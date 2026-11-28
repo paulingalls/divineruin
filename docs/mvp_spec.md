@@ -870,11 +870,31 @@ The following JSON entities implement the MVP story arc using the schemas define
     }
   },
   "global_hints": {
-    "stuck_stage_1": "Your companion might suggest checking with Torin at the guild hall, or simply heading north.",
-    "stuck_stage_2": "Your companion suggests talking to Elder Yanna or visiting the inn.",
-    "stuck_stage_3": "Your companion notices disturbing signs to the north and suggests investigating.",
-    "stuck_stage_4": "Your companion reminds you about the ruins. 'The lights. The connection to the Hollow. It's all there.'",
-    "stuck_stage_5": "Your companion suggests finding someone in the Accord who understands old Aelindran scholarship."
+    "stage_1_investigate": [
+      "The reports from the farms all come from up north.",
+      "I'd start where people heard the trouble for themselves.",
+      "Take the north road to Millhaven."
+    ],
+    "stage_2_gather_intel": [
+      "Talk of the Hollow dies down when strangers come near.",
+      "I'd ask Elder Yanna what the villagers have been hearing.",
+      "Ask Yanna and the people at Millhaven's inn about Hollow sightings and lights at the ruins."
+    ],
+    "stage_3_first_contact": [
+      "Beyond the north fields, even the birds have gone quiet.",
+      "I'd follow that quiet past the tree line and see what's out there.",
+      "Head into Northern Greyvale and confront the Hollow patrol."
+    ],
+    "stage_4_the_ruins": [
+      "The entrance hall smells of damp stone and old paper.",
+      "I'd look under the wrecked furniture. Paper can slip through the cracks.",
+      "Search beneath the fallen shelf in the entrance hall for the journal page."
+    ],
+    "stage_5_return": [
+      "The journal's strange markings are hard to make sense of here.",
+      "I know someone in the Accord who studies old writing like this.",
+      "Return to Emris's study in the Accord of Tides and tell them what you found."
+    ]
   }
 }
 ```
