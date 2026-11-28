@@ -60,7 +60,7 @@ def _validate_python(snapshot: dict) -> None:
     from inventory_pools import bound_inventory_pools, parse_inventory_pools
     from role_archetypes import validate_role_pool_binding
     from sale_pricing import economy_size, merchant_gold_allocation
-    from traveling_merchant import parse_itinerary
+    from traveling_merchant import EXOTIC_POOL, parse_itinerary
 
     pools = parse_inventory_pools(snapshot["inventory_pools"], snapshot["items"])
     economy = next((row["data"] for row in snapshot["pricing"] if row["id"] == "economy"), None)
@@ -72,11 +72,25 @@ def _validate_python(snapshot: dict) -> None:
             "pricing[economy].stock_modifiers.military.quantity_multiplier must match the inventory pool ids"
         )
     locations = {row["id"]: row["data"] for row in snapshot["locations"]}
+    item_ids = {row["id"] for row in snapshot["items"]}
     for npc in snapshot["npcs"]:
         if itinerary := parse_itinerary(npc["id"], npc["data"]):
             ctx = f"npcs[{npc['id']}].itinerary schedule location {itinerary.location_id!r}"
             location = parse_dict(locations.get(itinerary.location_id), ctx)
             economy_size(location.get("settlement_tier"), ctx)
+            general = pools["general_supplies"]
+            ordinary_stock = {
+                *general["tier_1_items"],
+                *(entry["item_id"] for entry in general["tier_2_items"]),
+                *(entry["item_id"] for entry in pools[EXOTIC_POOL]["tier_2_items"]),
+            }
+            field = f"npcs[{npc['id']}].itinerary.feature_rotation"
+            for feature in itinerary.feature_rotation:
+                item_id = feature["item_id"]
+                if item_id not in item_ids:
+                    raise ValueError(f"{field} references unknown item {item_id!r}")
+                if item_id in ordinary_stock:
+                    raise ValueError(f"{field} item {item_id!r} overlaps ordinary cart stock")
     merchant_pools = bound_inventory_pools(snapshot["npcs"], pools)
     for npc in snapshot["npcs"]:
         if binding := npc["data"]["inventory_pool"]:

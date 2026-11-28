@@ -5,6 +5,7 @@ import json
 from typing import NotRequired, TypedDict
 
 from consignment import OFFER_PREFIX, Consignment
+from traveling_merchant import FeatureItem
 from workspace import whole_silver
 
 
@@ -16,7 +17,14 @@ class MerchantState(TypedDict):
     buyback_history: dict[str, int]
     consigned_items: list[Consignment]
     visit_id: NotRequired[str]
+    feature_item: NotRequired[FeatureItem]
     unreported_returns: NotRequired[list[Consignment]]
+
+
+def require_visit_feature(state: MerchantState) -> FeatureItem:
+    if "feature_item" not in state:
+        raise ValueError(f"Missing feature item for visit {state.get('visit_id')!r}")
+    return state["feature_item"]
 
 
 class SaleOption(TypedDict):

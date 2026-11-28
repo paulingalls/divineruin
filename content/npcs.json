@@ -295,7 +295,25 @@
       "06:00-20:00": "millhaven"
     },
     "itinerary": {
-      "arrival_weekdays": [0, 3]
+      "arrival_weekdays": [0, 3],
+      "feature_rotation": [
+        {
+          "item_id": "drathian_ceremonial_blade",
+          "road_story": "A rider on the Drathian Steppe traded me this blade for a wheel that didn't squeak."
+        },
+        {
+          "item_id": "keldaran_mining_tool",
+          "road_story": "A Keldaran miner struck the rock with this and listened for water."
+        },
+        {
+          "item_id": "aelindran_star_chart",
+          "road_story": "An Aelindran ferryman used this chart when the fog swallowed his bell."
+        },
+        {
+          "item_id": "sealed_temple_reliquary",
+          "road_story": "I smelled incense through the rubble of the old temple before I found this."
+        }
+      ]
     },
     "default_disposition": "neutral",
     "inventory_pool": "general_supplies",
