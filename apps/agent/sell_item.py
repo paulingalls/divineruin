@@ -4,19 +4,28 @@ from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 from pydantic import Field
 
+import check_resolution
+import condition_voice_rules
 import db_content_queries
 import db_mutations_inventory
 import db_mutations_merchant
+import db_mutations_reputation
 import db_queries
+import event_types as E
 import sale_pricing
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
+from check_skill import skill_context
+from combat_state import CombatState
+from condition_consume import consume_beneficial_conditions, serialize_combat_check
 from consignment import OFFER_PREFIX, expires_on, place
-from db_errors import db_tool
+from db_errors import db_tool, validated_player_conditions
+from dice_roll_payloads import build_skill_dice_roll_payload
 from disposition import resolve_disposition
 from durability import max_hits
+from game_events import publish_game_event
 from inventory_selection import parse_stack_selector
 from merchant_purse import bind_sale_option, sale_terms
-from merchant_tools import merchant_visit, receipt
+from merchant_tools import MerchantVisit, merchant_visit, receipt
 from session_data import SessionData
 
 _REFUSAL = {
@@ -29,8 +38,62 @@ _REFUSAL = {
 }
 
 
+async def _resolve_fence_detection(
+    session: SessionData,
+    visit: MerchantVisit,
+    player: dict,
+    faction_id: str,
+    npc_id: str,
+    item_id: str,
+) -> tuple[check_resolution.SkillCheckResult, dict, CombatState | None]:
+    player_id, conn = visit.player_id, visit.conn
+    validated_player_conditions(player, player_id)
+    result = check_resolution.resolve_skill_check_dc(
+        condition_voice_rules.roll_data(player, session.combat_state, player_id),
+        "deception",
+        12,
+        ally_present=session.allies_present_for(player_id),
+        hearing_only=False,
+        player_id=player_id,
+        in_combat=session.combat_state is not None,
+        **await skill_context(session, player, "deception", player_id=player_id, conn=conn),
+    )
+    consumed_state = await consume_beneficial_conditions(
+        player_id, result.consumed_conditions, conn=conn, combat_state=session.combat_state
+    )
+    reputation_change = 0
+    reputation = {}
+    narrative_hint = "The sale went unnoticed."
+    if not result.success:
+        reputation_change = -3
+        reputation["reputation"] = await db_mutations_reputation.adjust_player_faction_reputation(
+            player_id,
+            faction_id,
+            reputation_change,
+            f"Detected fence sale of {item_id} at {npc_id} ({faction_id})",
+            conn=conn,
+        )
+        narrative_hint = "The faction caught wind of the sale. You lost 3 reputation with them."
+
+    details = {
+        "dc": result.dc,
+        "player_id": player_id,
+        "npc_id": npc_id,
+        "item_id": item_id,
+        "faction_id": faction_id,
+        "detected": not result.success,
+        "reputation_change": reputation_change,
+        "narrative_hint": narrative_hint,
+        **reputation,
+        **({"gift_name": result.gift_name} if result.gift_name else {}),
+        **({"context_synergy": result.context_synergy} if result.context_synergy is not None else {}),
+    }
+    return result, details, consumed_state
+
+
 @function_tool()
 @db_tool
+@serialize_combat_check
 async def sell_item(
     context: RunContext[SessionData],
     item_id: str,
@@ -40,6 +103,7 @@ async def sell_item(
 ) -> str:
     """Sell carried goods to a present merchant. Read offers aloud and wait for consent.
     Say what sold and how much silver was paid only for a completed sale.
+    If the receipt includes detection, voice the Deception result and any faction reputation loss.
 
     Args:
         item_id: The transact_item_id from query_info (inventory). Fences buy stolen stacks and ordinary merchants buy
@@ -51,6 +115,9 @@ async def sell_item(
     item_id, tainted, stolen_from = parse_stack_selector(item_id)
     if quantity < 1:
         raise ToolError("Sell at least one item.")
+    session = context.userdata
+    detection = None
+    consumed_state = None
     async with merchant_visit(context, npc_id) as visit:
         conn = visit.conn
         player_id = visit.player_id
@@ -92,6 +159,7 @@ async def sell_item(
         quote = sale_pricing.quote_sale(
             item, visit.pricing, kind="merchant", disposition=disposition, pool=visit.pool, pools=visit.pools
         )
+        player = None
         if fence:
             player = await db_queries.get_player(player_id, conn=conn)
             if player is None:
@@ -167,6 +235,19 @@ async def sell_item(
         )
         merchant.inventory_owners.add(player_id)
         await visit.credit(total_sp / visit.pricing["silver_per_gold"], "sale")
+        if stolen_from:
+            assert player is not None, "Faction-marked goods require a fence with a locked seller"
+            result, details, consumed_state = await _resolve_fence_detection(
+                session, visit, player, stolen_from, npc_id, item_id
+            )
+            detection = build_skill_dice_roll_payload(
+                result,
+                roll_type="fence_detection",
+                success=result.success,
+                dramatic=result.dramatic,
+                context=result.context,
+                **details,
+            )
         response = receipt(
             visit,
             {
@@ -177,8 +258,13 @@ async def sell_item(
                 "unit_price_sp": total_sp // quantity if total_sp % quantity == 0 else None,
                 "total_price_sp": total_sp,
                 **bonus_receipt,
+                **({"detection": detection} if detection is not None else {}),
             },
         )
 
-    await publish_action_sound(context.userdata, ACTION_SOUND_EXPORTS["ACTION_SELL_ITEM"])
+    if consumed_state is not None:
+        session.combat_state = consumed_state
+    if detection is not None:
+        await publish_game_event(session.room, E.DICE_ROLL, detection, event_bus=session.event_bus)
+    await publish_action_sound(session, ACTION_SOUND_EXPORTS["ACTION_SELL_ITEM"])
     return response
