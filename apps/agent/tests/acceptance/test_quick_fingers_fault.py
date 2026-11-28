@@ -68,7 +68,7 @@ async def test_swap_rolls_back_both_legs_and_buffered_events(fingers: FingersFig
     assert await fingers.inventory() == {("rend_shard", True, ""): 3}
     assert (await fingers.target()).carried_items == [
         POCKET[0],
-        {"item_id": "wolf_pelt", "quantity": 1, "tainted": True},
+        {"item_id": "wolf_pelt", "quantity": 1, "tainted": True, "stolen_from": None},
     ]
     assert await fingers.resources() == (8, 10)
     assert [e["type"] for e in fingers.inventory_events()[len(events) :]] == [E.ITEM_ACQUIRED, E.INVENTORY_UPDATED]
