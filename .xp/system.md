@@ -280,8 +280,17 @@ without certifying paid speech-recognition accuracy.
   Fate-held). For each consumer on each route, name a case whose fixture gives
   the property under test to only one role (aelora-bases
   guardian-intercept review-1 F1 and sprint test-vacuity F3).
-  Likewise, plan review traces each value a card stores: every writer, reader
-  and clearer. For each path that takes the value's owner off the clock that
+  Likewise, plan review traces each value or transition a card stores, and
+  writes the trace as a table in the plan (lessons #836, L37; human 2026-11-28).
+  For each stored value, list every writer, reader and clearer as file:line,
+  found by grepping the value's key repo-wide, on every route. Recheck the table
+  against any writer or clearer that an earlier card or a lead fix in the same
+  sprint added. Where a writer changes a player's state, including a write
+  triggered by another actor's call, the table names the DM-facing response that
+  tells that player, and each such route gets one case that checks what the DM
+  is told (merchant-purse consignment expiry F1; shop-stock state-lifecycle F1;
+  traveling-merchant state-lifecycle F1, a category copied from a spread pool).
+  For each path that takes the value's owner off the clock that
   would clear it, the plan names one case. These paths include settlement exits
   (hesitation, miss, concealment, a fallen target, a second reactor), departure,
   absence from the settling party, a refresh by another producer, and a
@@ -459,7 +468,12 @@ item number, not this section.
   Human: efficient tests, harness and tiering keep wall clock down without
   lowering the bar.
 
-**Story review drops each operand** (lessons #812, #776; human 2026-11-26). For
+**Story review drops each operand** (lessons #812, #776; human 2026-11-26). The
+reviewer builds the operand inventory from the range diff: every new raise,
+refusal return and guard condition in `git diff <base>..HEAD` over product
+sources (lesson #843). The handback's guard list is an input, not the
+inventory, and the review's fault-injection table lists each diff operand with
+its red or the reason it needs none. For
 each operand of a new product guard that Constraint 3 fault-injects in the story
 range, the story reviewer drops
 that operand alone on a scratch copy and runs the card's Acceptance tasks. A
