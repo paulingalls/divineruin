@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.95.3
+
+When a player leaves a party, their session recap can still open if the voice room disconnects before the recap arrives.
+
+Release steps: none.
+
 ## 0.95.2
 
 The local and sprint test runner (Proof) moves from v0.38.2 to v0.38.3, which keeps its peak memory close to the memory it is actually using. Nothing players see changes.
