@@ -180,7 +180,7 @@ without certifying paid speech-recognition accuracy.
   `spell tests=9526 code=1949 ratio=4.89 coupling=213` and
   `distance=53680 ratio=2.66 coupling=5222`. The final tree reads
   `spell tests=8721 code=2162 ratio=4.03 coupling=55` and
-  `distance=52485 ratio=2.64 coupling=5009`. Both count tracked agent Python,
+  `distance=52483 ratio=2.64 coupling=5009`. Both count tracked agent Python,
   with `/tests/` marking tests and fixtures. The spell scope takes basenames
   matching `_?(test_)?spells?_`, plus `spells.py` and `test_spells.py`.
   Coupling counts MagicMock and AsyncMock calls and imports matching the
@@ -189,14 +189,15 @@ without certifying paid speech-recognition accuracy.
 
   In the spell scope, tests added 398 and deleted 1,203 lines (−805),
   and production added 416 and deleted 203 (+213). Across agent Python,
-  tests added 637 and deleted 1,588 (−951), and production added 515 and
-  deleted 393 (+122). Distance fell by `951 + 2 × 122 = 1,195`. Extraction
+  tests added 635 and deleted 1,588 (−953), and production added 515 and
+  deleted 393 (+122). Distance fell by `953 + 2 × 122 = 1,197`. Extraction
   moves decisions between files, including across the spell-prefix boundary.
-  The cleanup alone removed 18 net test lines and 13 net production lines,
-  increasing distance by 8 from the effects-core checkpoint. Across
-  `apps packages`, the full pilot added 1.24 test lines per production line.
-  The cleanup alone added 43 test lines and 8 production lines (5.38×),
-  which requires lead review under the added-line rule.
+  The cleanup alone removed 20 net test lines and 13 net production lines,
+  increasing distance by 6 from the effects-core checkpoint. Across
+  `apps packages`, the full pilot added 1.23 test lines per production line.
+  The cleanup alone added 41 test lines and 8 production lines (5.13×).
+  The lead accepted it: those lines retarget existing rows from a patch of
+  our own pure function to real state, and test existing dart resolution.
 
   The three extraction cards removed 85 test definitions, including one
   rename, and added 20. Their replacement maps account for behavior and

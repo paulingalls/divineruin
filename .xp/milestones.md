@@ -63,7 +63,7 @@ Rule: shrinking the ratio by deleting a test is allowed only if every behavior i
 `spell tests=9526 code=1949 ratio=4.89 coupling=213` and
 `distance=53680 ratio=2.66 coupling=5222`. The final reading is
 `spell tests=8721 code=2162 ratio=4.03 coupling=55` and
-`distance=52485 ratio=2.64 coupling=5009`. The headline remains above 2.0×.
+`distance=52483 ratio=2.64 coupling=5009`. The headline remains above 2.0×.
 The extraction cards added 594 test and fixture lines across 85 removed
 definitions, including one rename, for 7.0 lines per definition in aggregate.
 The archived fault logs account for 106 failed runs across 83 mapped

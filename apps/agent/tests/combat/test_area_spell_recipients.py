@@ -96,7 +96,6 @@ async def test_authored_shapes_land_on_union_once(spell_fight, spell_id, points,
 async def test_assigned_darts_keep_multiplicity_and_scale(spell_fight, level, count, foe_hp):
     import db
     from check_resolution_save import roll_participant_save
-    from db_mutations_resonance import update_player_resonance
 
     ctx = spell_fight
     spell = await prepare_spell(ctx, "arcane_magic_missile")
@@ -107,7 +106,6 @@ async def test_assigned_darts_keep_multiplicity_and_scale(spell_fight, level, co
         level,
     )
     participant(ctx.userdata.combat_state, ctx.userdata.player_id).level = level
-    await update_player_resonance(ctx.userdata.player_id, 4, conn=pool)
     ctx.userdata.member_state(ctx.userdata.player_id).resonance.current = 4
     await add_enemies(ctx, {"foe": (0, 0, 0), "other": (10, 0, 0)})
     await declare_spell(ctx, spell.id, targets=["foe", "other"] + ["foe"] * (count - 2))
