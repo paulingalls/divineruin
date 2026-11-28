@@ -1,5 +1,6 @@
 import asyncio
 import json
+from contextlib import AsyncExitStack
 from functools import partial
 from random import Random
 
@@ -27,6 +28,7 @@ import db_mutations
 import db_mutations_merchant
 import dice
 import event_types as E
+from merchant_agent import MerchantAgent
 
 
 def receipt_data(receipt: llm.FunctionCallOutput) -> dict:
@@ -150,11 +152,11 @@ async def test_expiry_restores_inventory_once(
     async with (
         merchant_session(npc=MAREN, location=INN, disposition="friendly", held=2) as owner,
         merchant_session(npc=MAREN, location=INN, own_merchant=False, held=1) as visitor,
+        AsyncExitStack() as reconnect,
     ):
         await fund_merchant(MAREN, 13, current_inventory={"healers_kit": 2})
         entry = await consign(owner, 2)
         assert entry["expiry_day"] == entry["sale_day"] + 7
-        placed, *_ = await merchant_row(MAREN) or ({},)
         if read == "ledger":
             await stock(owner.player_id, SWORD, 1, equipped=True)
             await stock(owner.player_id, SWORD, 1, tainted=True)
@@ -207,15 +209,14 @@ async def test_expiry_restores_inventory_once(
         assert snapshot == (after_player, after_inventory)
         assert receipt_data(await visitor.ledger(MAREN)) == {"npc_id": MAREN, "entries": []}
         if offline:
-            assert state["unreported_returns"] == placed["consigned_items"]
-        elif read == "ledger":
+            owner = SaleSession(owner.player_id, owner.primary_id, INN)
+            await reconnect.enter_async_context(owner.session)
+            await owner.session.start(MerchantAgent())
+        if read == "ledger":
             assert receipt_data(await owner.ledger(MAREN)) == {"npc_id": MAREN, "entries": [], "returned": came_back}
-        if not offline:
-            assert "returned" not in receipt_data(await owner.ledger(MAREN))
-            assert (await owner.collect(MAREN, entry["consignment_id"])).is_error
+        assert "returned" not in receipt_data(await owner.ledger(MAREN))
+        assert (await owner.collect(MAREN, entry["consignment_id"])).is_error
         final, *_ = await merchant_row(MAREN) or ({},)
-        if offline:
-            assert final["unreported_returns"] == state["unreported_returns"]
         assert final["current_inventory"] == state["current_inventory"]
         assert await rows(owner.player_id) == (after_player, after_inventory)
         assert reader.publications[previous_packets:] == publications
