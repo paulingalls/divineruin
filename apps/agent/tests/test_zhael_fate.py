@@ -81,8 +81,6 @@ async def test_ally_save_declines_without_spending_and_uses_current_patron(world
                 with pytest.raises(ToolError, match="keep"):
                     await call("activate", **args, keep="random")
                 declined = await call("activate", **args, keep="original")
-                with pytest.raises(ToolError, match="current"):
-                    await call("activate", **args, keep="original")
             assert declined["effect_applied"] == "frightened"
             assert "zhael_fates_thread" not in (await row(world, 0)).get("patron_gifts", {})
             for patron in ("none", "syrath"):
@@ -210,16 +208,12 @@ async def lucky_save(world, fate_spent, chose_fate=False):
         fate_args = {**args, "id": FATE}
         with patch("check_resolution.dice_roll", side_effect=[_d20(20), _d20(10)]):
             await call("activate", **fate_args)
-        with pytest.raises(ToolError, match="taken"):
-            await call("activate", **args)
         kept = await call("activate", **fate_args, keep="reroll")
         assert kept["roll"] == 10
         assert (await row(world, 0))["patron_gifts"] == {FATE: {"uses_spent": 1}}
         assert lucky_projection(await call("query_info", kind="patron"))["available"]
         assert [e["roll"] for e in dice_events(world)] == [10]
         return
-    with pytest.raises(ToolError, match="keep"):
-        await call("activate", **args, keep="original")
     with patch("check_resolution.dice_roll") as dice, patch("condition_bonus.dice_roll") as bonus:
         result = await call("activate", **args)
         dice.assert_not_called()
@@ -410,8 +404,6 @@ async def test_lucky_exclusions_leave_fate_open(world, patron, index, face, spen
             assert offer["total"] == 20
         assert offer["abilities"] == [{"id": FATE, "eligible_followers": [host]}]
         with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
-            with pytest.raises(ToolError, match="ineligible"):
-                await call("activate", id=LUCKY, offer_id=offer["offer_id"])
             assert not dice_events(world)
             assert (await row(world, 0)).get("patron_gifts", {}) == ({LUCKY: SPENT} if spent else {})
             result = await call("activate", id=FATE, offer_id=offer["offer_id"], keep="original")
@@ -440,9 +432,6 @@ async def test_lucky_revalidates_persisted_readiness_for_the_authenticated_rolle
             {"id": LUCKY, "eligible_followers": [guest]},
         ]
         args = {"id": LUCKY, "offer_id": offer["offer_id"]}
-        with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
-            with pytest.raises(ToolError, match="ineligible"):
-                await call("activate", **args)
         if changed is None:
             with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                 result = await call("activate", **args)

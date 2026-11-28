@@ -25,6 +25,7 @@ import db
 import db_mutations
 import db_queries
 from combat_agent import CombatAgent
+from event_types import TRANSCRIPT_ENTRY
 from participant_lifecycle import _setup_party_join
 from session_data import SessionData
 from session_startup import GameplayInputOwner, gameplay_room_options
@@ -123,27 +124,31 @@ async def test_fate_attack_offer_and_choice_reach_guest_microphone(livekit_serve
         await encounter.start(room)
         return encounter.lifecycle.authorize
 
-    async def command(identity, name, **arguments):
+    async def command(
+        identity: str, name: str, *, error: str | None = None, **arguments: object
+    ) -> llm.FunctionCallOutput:
         count = len(encounter.model.commands) + 1
         encounter.model.commands.append((name, arguments))
         await harness.play(identity, CHOIR_COMMAND_SPEECH)
         await encounter.wait_for_receipts(count)
         receipt = list(encounter.model.receipts.values())[-1]
-        assert receipt.name == name and not receipt.is_error, receipt.output
+        assert receipt.name == name and receipt.is_error == (error is not None), receipt.output
         turn = encounter.transcripts[-1]
         assert turn.participant_identity == identity and turn.generation > 0 and turn.speech_events
-        return json.loads(receipt.output)
+        if error is not None:
+            assert receipt.output == error
+        return receipt
 
     try:
         with (
             patch("session_summary._call_llm_summary", new_callable=AsyncMock, return_value=None),
-            patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(20)]),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
+            patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(20)]) as d20,
+            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
         ):
             await harness.start(prepare, stt=BurstSTT())
             encounter.attach(harness.manager)
             await command(host, "declare_phase", declarations=[attack(host, "foe"), defend(guest), defend("foe")])
-            offered = await command(host, "resolve_phase")
+            offered = json.loads((await command(host, "resolve_phase")).output)
             offer = offered["fate_offer"]
             assert offer["roller_id"] == host and offer["eligible_followers"] == [guest]
             assert "Any other tool call, including query_info, lets the original stand." in offered["dm_cue"]
@@ -152,16 +157,39 @@ async def test_fate_attack_offer_and_choice_reach_guest_microphone(livekit_serve
                     await asyncio.sleep(0.02)
             assert required_player(await encounter.reload(), "foe").hp_current == 30
             args = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
-            shown = await command(guest, "activate", **args)
+            pool = await db.get_pool()
+            set_gifts = "UPDATE players SET data=jsonb_set(data,'{patron_gifts}',$2::jsonb) WHERE player_id=$1"
+            previous = await db_queries.get_player(guest)
+            assert previous is not None
+            await pool.execute(set_gifts, guest, json.dumps({args["id"]: {"uses_spent": 1}}))
+            players = [await db_queries.get_player(pid) for pid in (host, guest)]
+            combat = (await encounter.reload()).to_dict()
+            dice = (d20.call_count, damage.call_count)
+            held = encounter.sd.fate_offer
+            assert held is not None
+            encounter.sd.event_bus.drain()
+            for speaker, error in (
+                (guest, "Fate's Thread is unavailable or spent."),
+                (host, "This player is ineligible for that Fate's Thread offer choice."),
+            ):
+                await command(speaker, "activate", **args, error=error)
+                assert [await db_queries.get_player(pid) for pid in (host, guest)] == players
+                assert (await encounter.reload()).to_dict() == combat
+                assert encounter.sd.fate_offer is held
+                assert held.accepted_by is held.rerolled is held.accepted_flip is None
+                assert (d20.call_count, damage.call_count) == dice
+                assert [event for event in encounter.sd.event_bus.drain() if event.event_type != TRANSCRIPT_ENTRY] == []
+            await pool.execute(set_gifts, guest, json.dumps(previous.get("patron_gifts", {})))
+            shown = json.loads((await command(guest, "activate", **args)).output)
             assert shown["original"]["die"] == 1 and shown["reroll"]["die"] == 20
-            chosen = await command(guest, "activate", **args, keep="reroll")
+            chosen = json.loads((await command(guest, "activate", **args, keep="reroll")).output)
             assert chosen["packets"][0]["damage"] == 8
             assert required_player(await encounter.reload(), "foe").hp_current == 22
             guest_row = await db_queries.get_player(guest)
             host_row = await db_queries.get_player(host)
             assert guest_row is not None and guest_row["patron_gifts"]["zhael_fates_thread"] == {"uses_spent": 1}
             assert host_row is not None and "zhael_fates_thread" not in host_row.get("patron_gifts", {})
-            assert len(encounter.transcripts) == 4
+            assert len(encounter.transcripts) == 6
     finally:
         try:
             await encounter.aclose()
