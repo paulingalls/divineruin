@@ -388,6 +388,7 @@ async def _query_inventory_impl(
     session: SessionData = context.userdata
     from combat_item_rider import eligible_items, party_player
     from combat_quick_fingers import inventory_selector
+    from inventory_selection import stack_selector
     from item_effects import CONSUME_PREFIX, heal_profile
     from weapon_proficiency import validate_weapon_profile
 
@@ -407,6 +408,8 @@ async def _query_inventory_impl(
 
     results = []
     for item in items:
+        mark = item.get("stolen_from")
+        tainted = item.get("tainted", False)
         profile = heal_profile(item["id"], item)
         weapon = validate_weapon_profile(item["id"], item)
         results.append(
@@ -414,7 +417,15 @@ async def _query_inventory_impl(
                 "name": item.get("name"),
                 "type": item.get("type"),
                 "id": item.get("id"),
-                "quick_fingers_item": inventory_selector(item["id"], tainted=item.get("tainted", False)),
+                "transact_item_id": stack_selector(item["id"], tainted, mark),
+                "stolen_from": mark,
+                **(
+                    {"quick_fingers_item": inventory_selector(item["id"], tainted=tainted)}
+                    if mark is None
+                    else {
+                        "provenance": "Stolen, no faction" if mark == "" else f"Stolen from {mark}",
+                    }
+                ),
                 "item_target_id": f"item:{player_id}:{item['id']}",
                 **(
                     {"consume_id": f"{CONSUME_PREFIX}{item['id']}"}

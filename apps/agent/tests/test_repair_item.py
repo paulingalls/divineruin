@@ -34,7 +34,7 @@ def _repair_kwargs(*, item, disposition="neutral", crafting_tier="master", gold=
     if crafting_tier != "untrained":
         player["skill_tiers"] = {"crafting": crafting_tier}
     queries.get_player = AsyncMock(return_value=player)
-    queries.get_player_inventory = AsyncMock(return_value=[item] if item else [])
+    queries.first_consumable_stack = AsyncMock(return_value=(None, item["slot_info"]) if item else None)
     queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "grimjaw"}] if npc_present else [])
     queries.get_npc_disposition = AsyncMock(return_value=disposition)
     inv_mutations = MagicMock()
@@ -42,6 +42,9 @@ def _repair_kwargs(*, item, disposition="neutral", crafting_tier="master", gold=
     inv_mutations.debit_player_gold = AsyncMock(return_value={"new_balance": 14.8})
     content = MagicMock()
     content.get_npc = AsyncMock(return_value=None)
+    material = item if item and item.get("type") == "material" else None
+    content.get_item = AsyncMock(return_value=None if material else item)
+    content.get_material_definition = AsyncMock(return_value=material)
     # Pricing comes from the DB-loaded SSOT (story-011); inject the economy values
     # so the tool's charge math matches the REST quote without a live DB.
     pricing = MagicMock()
@@ -137,7 +140,7 @@ async def test_trusted_common_repair_rounds_to_one_silver():
     )
     raw = await repair_item._repair_item_impl(make_context(), "longsword_guild", "grimjaw", **kwargs)
     result = json.loads(raw)
-    assert result == {"item_id": "longsword_guild", "restored_to": 10, "price_sp": 1}
+    assert result == {"item_id": "longsword_guild", "stolen_from": None, "restored_to": 10, "price_sp": 1}
     inv_mutations.update_item_durability.assert_awaited_once()
     assert inv_mutations.update_item_durability.await_args.args[:3] == ("player_1", "longsword_guild", 10)
     inv_mutations.debit_player_gold.assert_awaited_once()

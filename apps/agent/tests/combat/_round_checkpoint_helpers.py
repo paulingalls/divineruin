@@ -186,7 +186,9 @@ class Fight:
             }:
                 expected["flags"] = captured
             slots = await self.pool.fetch(
-                "SELECT item_id, tainted, data FROM player_inventory WHERE player_id=$1 ORDER BY item_id, tainted", pid
+                "SELECT item_id, tainted, stolen_from, data FROM player_inventory WHERE player_id=$1 "
+                "ORDER BY item_id, tainted, stolen_from NULLS FIRST",
+                pid,
             )
             member = self.session.member_state(pid)
             assert snapshot["players"][pid] == {

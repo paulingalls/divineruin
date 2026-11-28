@@ -112,21 +112,10 @@ async def test_guest_starts_mentor_variant_from_own_eligibility():
 async def test_guest_repairs_own_item_at_own_price():
     context, actor = guest_context()
     queries = smith_queries("friendly")
-    queries.get_player_inventory = AsyncMock(
-        side_effect=lambda player_id, **_: (
-            [
-                {
-                    "id": "guest_blade",
-                    "name": "Blade",
-                    "rarity": "common",
-                    "durability_tier": "standard",
-                    "slot_info": {"current_hits": 3},
-                }
-            ]
-            if player_id == "player_2"
-            else []
-        )
+    queries.first_consumable_stack = AsyncMock(
+        side_effect=lambda player_id, **_: (None, {"current_hits": 3}) if player_id == "player_2" else None
     )
+    blade = {"id": "guest_blade", "name": "Blade", "rarity": "common", "durability_tier": "standard"}
     inventory = module(update_item_durability=None, debit_player_gold={"new_balance": 14.8})
     with actor:
         result = json.loads(
@@ -138,7 +127,7 @@ async def test_guest_repairs_own_item_at_own_price():
                 queries_mod=queries,
                 inv_mutations_mod=inventory,
                 pricing_mod=pricing(),
-                content_mod=module(get_npc=None),
+                content_mod=module(get_npc=None, get_item=blade),
             )
         )
     assert result["item_id"] == "guest_blade"
@@ -236,21 +225,10 @@ async def test_stale_variant_create_activity():
 async def test_stale_repair_gold_debit():
     context, actor, revocation = revocable_context()
     queries = smith_queries("friendly")
-    queries.get_player_inventory = AsyncMock(
-        side_effect=lambda player_id, **_: (
-            [
-                {
-                    "id": "guest_blade",
-                    "name": "Blade",
-                    "rarity": "common",
-                    "durability_tier": "standard",
-                    "slot_info": {"current_hits": 3},
-                }
-            ]
-            if player_id == "player_2"
-            else []
-        )
+    queries.first_consumable_stack = AsyncMock(
+        side_effect=lambda player_id, **_: (None, {"current_hits": 3}) if player_id == "player_2" else None
     )
+    blade = {"id": "guest_blade", "name": "Blade", "rarity": "common", "durability_tier": "standard"}
     inventory = module(update_item_durability=None, debit_player_gold={"new_balance": 14.8})
     revoke_after(inventory.update_item_durability, revocation)
     tx_db, tx_state = transaction_probe()
@@ -263,7 +241,7 @@ async def test_stale_repair_gold_debit():
             queries_mod=queries,
             inv_mutations_mod=inventory,
             pricing_mod=pricing(),
-            content_mod=module(get_npc=None),
+            content_mod=module(get_npc=None, get_item=blade),
         )
     inventory.debit_player_gold.assert_not_awaited()
     assert tx_state["rolled_back"]

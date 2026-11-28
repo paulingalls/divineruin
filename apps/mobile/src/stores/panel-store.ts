@@ -45,6 +45,7 @@ export interface InventoryItem {
   quantity: number;
   equipped: boolean;
   tainted: boolean;
+  stolen_from: string | null;
   imageUrl?: string;
 }
 

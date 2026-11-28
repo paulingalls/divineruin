@@ -710,6 +710,7 @@
       "$stack",
       "scripts/proof-db-clone.ts",
       "apps/agent/db_inventory_snapshot.py",
+      "apps/agent/db_mutations.py",
       "apps/agent/db_queries.py",
       "apps/agent/db.py",
       "apps/agent/uv.lock",

@@ -141,19 +141,20 @@ async def _restore_player(conn: asyncpg.Connection, pid: str, current: dict, sav
 
 
 async def _restore_inventory(conn: asyncpg.Connection, pid: str, current: list[dict], saved: list[dict]) -> bool:
-    before = {(slot["item_id"], slot["tainted"]): slot["data"] for slot in current}
-    after = {(slot["item_id"], slot["tainted"]): slot["data"] for slot in saved}
+    before = {(slot["item_id"], slot["tainted"], slot["stolen_from"]): slot["data"] for slot in current}
+    after = {(slot["item_id"], slot["tainted"], slot["stolen_from"]): slot["data"] for slot in saved}
     removed = before.keys() - after.keys()
     changed = [(pid, *key, json.dumps(data)) for key, data in after.items() if before.get(key) != data]
     if removed:
         await conn.executemany(
-            "DELETE FROM player_inventory WHERE player_id = $1 AND item_id = $2 AND tainted = $3",
-            [(pid, *key) for key in sorted(removed)],
+            "DELETE FROM player_inventory WHERE player_id = $1 AND item_id = $2 AND tainted = $3 "
+            "AND stolen_from IS NOT DISTINCT FROM $4",
+            [(pid, *key) for key in sorted(removed, key=lambda key: (key[0], key[1], key[2] is not None, key[2]))],
         )
     if changed:
         await conn.executemany(
-            """INSERT INTO player_inventory (player_id, item_id, tainted, data) VALUES ($1,$2,$3,$4::jsonb)
-            ON CONFLICT (player_id, item_id, tainted) DO UPDATE SET data = EXCLUDED.data""",
+            """INSERT INTO player_inventory (player_id, item_id, tainted, stolen_from, data) VALUES ($1,$2,$3,$4,$5::jsonb)
+            ON CONFLICT (player_id, item_id, tainted, stolen_from) DO UPDATE SET data = EXCLUDED.data""",
             changed,
         )
     return bool(removed or changed)

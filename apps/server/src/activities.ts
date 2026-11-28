@@ -160,9 +160,9 @@ export async function handleActivityDecision(
         if (craftedItemId && body.decision_id === "keep") {
           granted = true;
           await tx`
-            INSERT INTO player_inventory (player_id, item_id, data, tainted)
-            VALUES (${playerId}, ${craftedItemId}, ${{ quantity: 1, equipped: false }}, false)
-            ON CONFLICT (player_id, item_id, tainted)
+            INSERT INTO player_inventory (player_id, item_id, data, tainted, stolen_from)
+            VALUES (${playerId}, ${craftedItemId}, ${{ quantity: 1, equipped: false }}, false, NULL)
+            ON CONFLICT (player_id, item_id, tainted, stolen_from)
             DO UPDATE SET data = jsonb_set(
               player_inventory.data,
               '{quantity}',

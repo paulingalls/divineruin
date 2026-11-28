@@ -18,7 +18,9 @@ class TestCreateWorkspaceRental:
 class TestConsumePlayerMaterials:
     async def test_raises_on_short_stack_instead_of_deleting(self):
         conn = AsyncMock()
-        conn.fetch = AsyncMock(return_value=[{"item_id": "iron_ore", "quantity": 1, "tainted": False}])
+        conn.fetch = AsyncMock(
+            return_value=[{"item_id": "iron_ore", "quantity": 1, "tainted": False, "stolen_from": None}]
+        )
         with pytest.raises(ValueError, match="exceeds held quantity"):
             await db_mutations.consume_player_materials("p1", {"iron_ore": 2}, conn=conn)
         conn.execute.assert_not_awaited()

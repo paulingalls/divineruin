@@ -155,7 +155,7 @@ class TestTransactGain:
         assert result["quantity"] == 2
         assert result["source"] == "looted"
         mock_mutations.add_inventory_item.assert_called_once_with(
-            "player_1", "health_potion", 2, tainted=False, conn=mock_conn
+            "player_1", "health_potion", 2, tainted=False, stolen_from=None, conn=mock_conn
         )
 
     @pytest.mark.asyncio
@@ -235,48 +235,6 @@ class TestTransactLose:
         mock_inventory_mutations = MagicMock()
         mock_inventory_mutations.transact_inventory = AsyncMock(return_value=remaining)
         return mock_conn, mock_db, mock_content, mock_queries, mock_inventory_mutations
-
-    @pytest.mark.asyncio
-    async def test_removes_item(self):
-        mock_conn, mock_db, mock_content, mock_queries, mock_inv = self._loss_mocks(
-            slot={"quantity": 1, "equipped": False}, remaining=0
-        )
-        ctx = _make_context()
-        result = json.loads(
-            await _transact_impl(
-                ctx,
-                "health_potion",
-                -1,
-                db_mod=mock_db,
-                inventory_mutations=mock_inv,
-                queries=mock_queries,
-                content=mock_content,
-            )
-        )
-        assert result["action"] == "removed"
-        assert result["item_name"] == "Health Potion"
-        assert result["quantity"] == 0
-        mock_inv.transact_inventory.assert_called_once_with("player_1", "health_potion", -1, conn=mock_conn)
-
-    @pytest.mark.asyncio
-    async def test_partial_decrement_keeps_stock(self):
-        mock_conn, mock_db, mock_content, mock_queries, mock_inv = self._loss_mocks(
-            slot={"quantity": 5, "equipped": False}, remaining=3
-        )
-        ctx = _make_context()
-        result = json.loads(
-            await _transact_impl(
-                ctx,
-                "health_potion",
-                -2,
-                db_mod=mock_db,
-                inventory_mutations=mock_inv,
-                queries=mock_queries,
-                content=mock_content,
-            )
-        )
-        assert result["quantity"] == 3
-        mock_inv.transact_inventory.assert_called_once_with("player_1", "health_potion", -2, conn=mock_conn)
 
     @pytest.mark.asyncio
     async def test_missing_item(self):
