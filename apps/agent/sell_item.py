@@ -16,7 +16,7 @@ import sale_pricing
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from check_skill import skill_context
 from combat_state import CombatState
-from condition_consume import consume_beneficial_conditions
+from condition_consume import consume_beneficial_conditions, serialize_combat_check
 from consignment import OFFER_PREFIX, expires_on, place
 from db_errors import db_tool, validated_player_conditions
 from dice_roll_payloads import build_skill_dice_roll_payload
@@ -38,14 +38,14 @@ _REFUSAL = {
 }
 
 
-async def _fence_detection(
+async def _resolve_fence_detection(
     session: SessionData,
     visit: MerchantVisit,
     player: dict,
     faction_id: str,
     npc_id: str,
     item_id: str,
-) -> tuple[dict, CombatState | None]:
+) -> tuple[check_resolution.SkillCheckResult, dict, CombatState | None]:
     player_id, conn = visit.player_id, visit.conn
     validated_player_conditions(player, player_id)
     result = check_resolution.resolve_skill_check_dc(
@@ -75,29 +75,25 @@ async def _fence_detection(
         )
         narrative_hint = "The faction caught wind of the sale. You lost 3 reputation with them."
 
-    payload = build_skill_dice_roll_payload(
-        result,
-        roll_type="fence_detection",
-        success=result.success,
-        dramatic=result.dramatic,
-        context=result.context,
-        dc=result.dc,
-        player_id=player_id,
-        npc_id=npc_id,
-        item_id=item_id,
-        faction_id=faction_id,
-        detected=not result.success,
-        reputation_change=reputation_change,
-        narrative_hint=narrative_hint,
+    details = {
+        "dc": result.dc,
+        "player_id": player_id,
+        "npc_id": npc_id,
+        "item_id": item_id,
+        "faction_id": faction_id,
+        "detected": not result.success,
+        "reputation_change": reputation_change,
+        "narrative_hint": narrative_hint,
         **reputation,
         **({"gift_name": result.gift_name} if result.gift_name else {}),
         **({"context_synergy": result.context_synergy} if result.context_synergy is not None else {}),
-    )
-    return payload, consumed_state
+    }
+    return result, details, consumed_state
 
 
 @function_tool()
 @db_tool
+@serialize_combat_check
 async def sell_item(
     context: RunContext[SessionData],
     item_id: str,
@@ -241,7 +237,17 @@ async def sell_item(
         await visit.credit(total_sp / visit.pricing["silver_per_gold"], "sale")
         if stolen_from:
             assert player is not None, "Faction-marked goods require a fence with a locked seller"
-            detection, consumed_state = await _fence_detection(session, visit, player, stolen_from, npc_id, item_id)
+            result, details, consumed_state = await _resolve_fence_detection(
+                session, visit, player, stolen_from, npc_id, item_id
+            )
+            detection = build_skill_dice_roll_payload(
+                result,
+                roll_type="fence_detection",
+                success=result.success,
+                dramatic=result.dramatic,
+                context=result.context,
+                **details,
+            )
         response = receipt(
             visit,
             {
