@@ -1,7 +1,6 @@
 """Foretold Words forecasts and their session-scoped spent markers."""
 
 import json
-from typing import TypedDict
 
 import asyncpg
 from livekit.agents.llm import ToolError
@@ -10,22 +9,17 @@ from livekit.agents.voice import RunContext
 import db
 import db_content_queries
 import db_queries
-import social_resolution
 from condition_consume import serialize_combat_check
 from disposition import resolve_disposition
 from patron_synergy import has_engine_synergy
-from rules_engine import dc_for_tier
 from session_data import SessionData
 from skill_fate import StaleSkillOperation
 from tool_support import _validate_id
+from zhael_foretold_core import Binding as Binding
+from zhael_foretold_core import ForetoldWordsRefusal, bind_forecast, validate_forecast
 
 CLAUSE = "zhael_foretold_words"
 CLAUSE_RECEIPT = {"clause_id": CLAUSE, "clause_name": "Foretold Words"}
-
-
-class Binding(TypedDict):
-    skill: str
-    dc: int
 
 
 @serialize_combat_check
@@ -39,10 +33,8 @@ async def foretell(
     content=db_content_queries,
 ) -> str:
     _validate_id(npc_id, "npc_id")
-    if skill not in social_resolution.DISPOSITION_SHIFT:
-        raise ToolError(f"Unknown social skill: {skill!r}.")
     try:
-        base_dc = dc_for_tier(difficulty.lower())
+        base_dc = validate_forecast(skill, difficulty)
     except ValueError as error:
         raise ToolError(str(error)) from error
 
@@ -51,15 +43,23 @@ async def foretell(
     async with db.transaction() as conn:
         player = await queries.get_player(player_id, conn=conn, for_update=True)
         session.validate_acting_player(player_id)
-        if player is None or not has_engine_synergy(player, CLAUSE):
-            raise ToolError("Foretold Words is available only to a Zhael bard or diplomat.")
-        if await content.get_npc(npc_id) is None:
-            raise ToolError(f"Unknown NPC '{npc_id}'.")
+        entitled = player is not None and has_engine_synergy(player, CLAUSE)
+        npc = await content.get_npc(npc_id)
         disposition = await resolve_disposition(
-            npc_id, player_id, conn=conn, for_update=True, queries_mod=queries, content_mod=content
+            npc_id,
+            player_id,
+            conn=conn,
+            for_update=True,
+            queries_mod=queries,
+            default_disposition=npc.get("default_disposition") if npc else None,
+            content_mod=content,
         )
-        dc = social_resolution.social_dc(base_dc, disposition)
-        binding = Binding(skill=skill, dc=dc)
+        try:
+            binding = bind_forecast(
+                npc_id, skill, base_dc, entitled=entitled, npc_exists=npc is not None, disposition=disposition
+            )
+        except ForetoldWordsRefusal as error:
+            raise ToolError(str(error)) from error
         status = await conn.execute(
             "INSERT INTO zhael_foretold_words (player_id, npc_id, session_id, data) VALUES ($1, $2, $3, $4) "
             "ON CONFLICT DO NOTHING",
@@ -76,7 +76,7 @@ async def foretell(
             **CLAUSE_RECEIPT,
             "npc_id": npc_id,
             **binding,
-            "dm_cue": f"Tell the player that Foretold Words reveals a difficulty of {dc} for this {skill} check.",
+            "dm_cue": f"Tell the player that Foretold Words reveals a difficulty of {binding['dc']} for this {skill} check.",
         }
     )
 

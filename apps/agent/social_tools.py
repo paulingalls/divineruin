@@ -39,6 +39,7 @@ from patron_synergy import has_engine_synergy
 from session_data import SessionData
 from skill_fate import SkillScope, StaleSkillOperation, prepare_skill_offer
 from tool_support import _validate_id
+from zhael_foretold_core import Binding, CheckEffect, ForetoldWordsRefusal, binding_effect
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -109,13 +110,15 @@ async def _check_social_impl(
         if has_engine_synergy(player, zhael_foretold_words.CLAUSE)
         else None
     )
-    if binding is not None and binding["skill"] != skill_lower:
-        raise ToolError(f"Foretold Words binds the next check against {npc_id} to {binding['skill']}.")
     base_dc = rules_engine.dc_for_tier(difficulty.lower())
+    try:
+        effect = binding_effect(npc_id, skill_lower, base_dc, binding)
+    except ForetoldWordsRefusal as error:
+        raise ToolError(str(error)) from error
     roll = check_resolution.resolve_skill_check_dc(
         condition_voice_rules.roll_data(player, session.combat_state, player_id),
         skill_lower,
-        binding["dc"] if binding is not None else base_dc,
+        effect.roll_dc,
         rng,
         ally_present=session.allies_present_for(player_id),
         hearing_only=False,
@@ -137,6 +140,7 @@ async def _check_social_impl(
         base_dc,
         session_id=session_id,
         binding=binding,
+        effect=effect,
         queries=queries,
         npc_name=npc_name,
         default_disposition=default_disposition,
@@ -178,7 +182,8 @@ async def _finish_social(
     roll,
     *,
     session_id: str,
-    binding: zhael_foretold_words.Binding | None,
+    binding: Binding | None,
+    effect: CheckEffect,
     queries,
     npc_name: str,
     default_disposition: str,
@@ -202,7 +207,7 @@ async def _finish_social(
             skill=skill,
             roll_total=roll.total,
             base_dc=base_dc,
-            exact_dc=binding["dc"] if binding is not None else None,
+            exact_dc=effect.exact_dc,
         )
     except ValueError as error:
         raise ToolError(str(error)) from error
