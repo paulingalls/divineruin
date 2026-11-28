@@ -12,6 +12,7 @@ import db
 from db_inventory_snapshot import get_inventory_item as get_inventory_item
 from db_inventory_snapshot import get_inventory_snapshot as get_inventory_snapshot
 from db_inventory_snapshot import get_player_inventory as get_player_inventory
+from inventory_allocation import consumable_stacks as consumable_stacks
 from inventory_allocation import first_consumable_stack as first_consumable_stack
 from workspace import WorkspaceType
 

@@ -84,18 +84,11 @@ async def _transact_impl(
     item = await content.get_item(item_id)
 
     if delta > 0:
+        # Taint and theft marks come from their engine producers, never from a DM-chosen selector.
+        if tainted or stolen_from is not None:
+            raise ToolError("Gains take a catalog item_id.")
         return await _gain(
-            session,
-            player_id,
-            item_id,
-            delta,
-            source,
-            item,
-            stolen_from=stolen_from,
-            tainted=tainted,
-            db_mod=db_mod,
-            mutations=mutations,
-            queries=queries,
+            session, player_id, item_id, delta, source, item, db_mod=db_mod, mutations=mutations, queries=queries
         )
     return await _lose(
         session,
@@ -111,18 +104,14 @@ async def _transact_impl(
     )
 
 
-async def _gain(
-    session, player_id, item_id, delta, source, item, *, stolen_from, tainted, db_mod, mutations, queries
-) -> str:
+async def _gain(session, player_id, item_id, delta, source, item, *, db_mod, mutations, queries) -> str:
     if item is None:
         raise ToolError(f"Item '{item_id}' not found.")
     item_name = item.get("name", item_id)
 
     async with db_mod.transaction() as conn:
         session.validate_acting_player(player_id)
-        await mutations.add_inventory_item(
-            player_id, item_id, delta, tainted=tainted, stolen_from=stolen_from, conn=conn
-        )
+        await mutations.add_inventory_item(player_id, item_id, delta, tainted=False, conn=conn)
 
     # ONE builder for every ITEM_ACQUIRED writer (tool_support): the combat-loot pass emits the
     # same shape from the same place, so the client's item card can never go blank on one path
@@ -133,8 +122,6 @@ async def _gain(
         image_url=compute_item_image_url(item),
         quantity=delta,
         source=source,
-        stolen_from=stolen_from,
-        tainted=tainted,
         player_id=player_id,
     )
     await publish_game_event(
@@ -153,15 +140,7 @@ async def _gain(
 
     logger.info("transact result: +%d %s (%s)", delta, item_id, source)
     return json.dumps(
-        {
-            "action": "added",
-            "item_id": item_id,
-            "item_name": item_name,
-            "quantity": delta,
-            "source": source,
-            "stolen_from": stolen_from,
-            "tainted": tainted,
-        }
+        {"action": "added", "item_id": item_id, "item_name": item_name, "quantity": delta, "source": source}
     )
 
 

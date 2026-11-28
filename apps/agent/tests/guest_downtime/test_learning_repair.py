@@ -112,8 +112,8 @@ async def test_guest_starts_mentor_variant_from_own_eligibility():
 async def test_guest_repairs_own_item_at_own_price():
     context, actor = guest_context()
     queries = smith_queries("friendly")
-    queries.first_consumable_stack = AsyncMock(
-        side_effect=lambda player_id, _item_id, **_: (None, {"current_hits": 3}) if player_id == "player_2" else None
+    queries.consumable_stacks = AsyncMock(
+        side_effect=lambda player_id, _item_id, **_: [(None, {"current_hits": 3})] if player_id == "player_2" else []
     )
     blade = {"id": "guest_blade", "name": "Blade", "rarity": "common", "durability_tier": "standard"}
     inventory = module(update_item_durability=None, debit_player_gold={"new_balance": 14.8})
@@ -225,8 +225,8 @@ async def test_stale_variant_create_activity():
 async def test_stale_repair_gold_debit():
     context, actor, revocation = revocable_context()
     queries = smith_queries("friendly")
-    queries.first_consumable_stack = AsyncMock(
-        side_effect=lambda player_id, _item_id, **_: (None, {"current_hits": 3}) if player_id == "player_2" else None
+    queries.consumable_stacks = AsyncMock(
+        side_effect=lambda player_id, _item_id, **_: [(None, {"current_hits": 3})] if player_id == "player_2" else []
     )
     blade = {"id": "guest_blade", "name": "Blade", "rarity": "common", "durability_tier": "standard"}
     inventory = module(update_item_durability=None, debit_player_gold={"new_balance": 14.8})

@@ -93,10 +93,9 @@ async def _repair_item_impl(
         if not player:
             raise ToolError(f"Unknown player: {player_id}")
 
-        selected = await queries_mod.first_consumable_stack(player_id, item_id, conn=conn, for_update=True)
-        if selected is None:
+        stacks = await queries_mod.consumable_stacks(player_id, item_id, conn=conn, for_update=True)
+        if not stacks:
             raise ToolError(f"You aren't carrying '{item_id}' to repair.")
-        mark, slot = selected
         item = await content_mod.get_item(item_id, conn=conn)
         if item is None:
             material = await content_mod.get_material_definition(item_id, conn=conn)
@@ -114,11 +113,17 @@ async def _repair_item_impl(
         if durability_tier not in durability_mod.DURABILITY_MAX_HITS:
             raise ToolError(f"{name} has an unrepairable durability tier '{durability_tier}'.")
         max_h = durability_mod.max_hits(durability_tier)
-        current_hits = slot.get("current_hits")
-        if current_hits is None:  # never-damaged reads as full (story-003 lazy default)
-            current_hits = max_h
-        if current_hits >= max_h:
+
+        def hits(stack: dict) -> int:
+            current = stack.get("current_hits")
+            return max_h if current is None else current  # never-damaged reads as full (story-003 lazy default)
+
+        # Clean and stolen stacks of one item wear separately: repair the worn damaged one, else the
+        # first damaged in clean-first order.
+        damaged = [(stolen_from, stack) for stolen_from, stack in stacks if hits(stack) < max_h]
+        if not damaged:
             raise ToolError(f"{name} is not damaged.")
+        mark, _ = next((entry for entry in damaged if entry[1].get("equipped")), damaged[0])
 
         # disposition gate (refuse below Neutral) + price
         disposition = await resolve_disposition(

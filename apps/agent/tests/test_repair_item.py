@@ -34,7 +34,7 @@ def _repair_kwargs(*, item, disposition="neutral", crafting_tier="master", gold=
     if crafting_tier != "untrained":
         player["skill_tiers"] = {"crafting": crafting_tier}
     queries.get_player = AsyncMock(return_value=player)
-    queries.first_consumable_stack = AsyncMock(return_value=(None, item["slot_info"]) if item else None)
+    queries.consumable_stacks = AsyncMock(return_value=[(None, item["slot_info"])] if item else [])
     queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "grimjaw"}] if npc_present else [])
     queries.get_npc_disposition = AsyncMock(return_value=disposition)
     inv_mutations = MagicMock()
@@ -103,6 +103,34 @@ async def test_missing_current_hits_reads_as_full_and_refuses():
     with pytest.raises(ToolError, match="not damaged"):
         await repair_item._repair_item_impl(make_context(), "longsword_guild", "grimjaw", **kwargs)
     inv_mutations.update_item_durability.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    ("stacks", "repaired"),
+    [
+        (
+            [
+                (None, {"quantity": 1, "current_hits": 10}),
+                ("thornwatch", {"quantity": 1, "equipped": True, "current_hits": 3}),
+            ],
+            "thornwatch",
+        ),
+        (
+            [
+                (None, {"quantity": 1, "current_hits": 3}),
+                ("thornwatch", {"quantity": 1, "equipped": True, "current_hits": 2}),
+            ],
+            "thornwatch",
+        ),
+        ([(None, {"quantity": 1}), ("thornwatch", {"quantity": 1, "current_hits": 3})], "thornwatch"),
+    ],
+)
+async def test_repairs_the_worn_damaged_stack_of_one_item(stacks, repaired):
+    kwargs, inv_mutations = _repair_kwargs(item=_item())
+    kwargs["queries_mod"].consumable_stacks = AsyncMock(return_value=stacks)
+    receipt = json.loads(await repair_item._repair_item_impl(make_context(), "longsword_guild", "grimjaw", **kwargs))
+    assert receipt["stolen_from"] == repaired
+    assert inv_mutations.update_item_durability.await_args.kwargs["stolen_from"] == repaired
 
 
 async def test_item_not_found_raises():

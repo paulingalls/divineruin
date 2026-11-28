@@ -60,6 +60,10 @@ async def test_registered_equip_selects_one_provenance(reset_db_pool) -> None:
         )
         assert "Cleanse your tainted gear" in refusal
         assert await get_inventory_snapshot(pid) == before
+        for selector in (tainted["transact_item_id"], items["thornwatch"]["transact_item_id"]):
+            refusal = await h.command("transact", {"action": "exchange", "delta": 1, "item_id": selector}, error=True)
+            assert "Gains take a catalog item_id" in refusal
+        assert await get_inventory_snapshot(pid) == before
         other_weapon = "dagger_balanced"
         await add_inventory_item(pid, other_weapon, 1, tainted=False)
         await h.command("transact", {"action": "equip", "delta": 0, "item_id": other_weapon})

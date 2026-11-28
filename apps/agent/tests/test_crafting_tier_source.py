@@ -112,7 +112,7 @@ def _repair_item_case(player: dict, row_tier: str, required_tier: str):
     db_mod, _ = make_db_mod()
     queries = _queries(player, row_tier)
     queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "blacksmith"}])
-    queries.first_consumable_stack = AsyncMock(return_value=(None, {"current_hits": 1}))
+    queries.consumable_stacks = AsyncMock(return_value=[(None, {"current_hits": 1})])
     queries.get_npc_disposition = AsyncMock(return_value="neutral")
     content = MagicMock()
     content.get_npc = AsyncMock(return_value=None)
