@@ -9,8 +9,10 @@ from typing import NoReturn
 import pytest
 from _zhael_fate_fixtures import game_tools
 from acceptance.seeds import seed_player_with_pools
+from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
+import character_spells
 import db
 import db_mutations_concentration
 import db_mutations_resonance
@@ -111,6 +113,7 @@ async def test_cast_deducts_focus_and_persists_resonance(
                     await cast("activate", id=spell_id)
             else:
                 receipt = await cast("activate", id=spell_id)
+                assert "target_id" not in receipt
                 assert (receipt["resonance_generated"], receipt["state"]) == (generated, band)
                 assert await _focus_current(actor) == focus - spell.focus_cost
                 assert await db_mutations_resonance.read_player_resonance(actor, conn=pool) == {
@@ -174,3 +177,47 @@ async def test_repeated_casts_cross_resonance_bands(reset_db_pool: str) -> None:
 
     # Walked the full spec band ladder end-to-end (two flickering steps under per-round decay).
     assert observed_states == ["stable", "flickering", "flickering", "overreach"]
+
+
+@pytest.mark.parametrize(
+    "focus, known, reason",
+    [
+        (10, False, "arcane_fireball isn't a spell you know"),
+        (4, True, "Not enough Focus for Fireball: costs 5, you have 4."),
+    ],
+    ids=["not-known", "unaffordable"],
+)
+async def test_registered_cast_refusal_leaves_state_unchanged(
+    reset_db_pool: str, focus: int, known: bool, reason: str
+) -> None:
+    pool = await db.get_pool()
+    actor = await seed_player_with_pools(pool, focus_current=focus, known_spells=(_SPELL_ID,) if known else ())
+    await spells.load_spells()
+    await db_mutations_resonance.update_player_resonance(actor, 2, conn=pool)
+    concentration = ConcentrationState("arcane_invisibility")
+    await db_mutations_concentration.update_player_concentration(actor, concentration, conn=pool)
+
+    room = make_mock_room()
+    session = make_context(actor, room=room).userdata
+    player = await db_queries.get_player(actor, conn=pool)
+    assert player is not None
+    await hydrate_session_state(session, player)
+    member = session.member_state(actor)
+    assert member.concentration == concentration
+    baseline = await pool.fetchrow("SELECT * FROM players WHERE player_id = $1", actor)
+    library = await character_spells.get_known(actor, conn=pool)
+    standing = asdict(member.resonance)
+    room.local_participant.publish_data.reset_mock()
+    cast = game_tools(session, activate)
+
+    try:
+        receipt = await cast("activate", id=_SPELL_ID)
+    except ToolError as error:
+        assert str(error) == reason
+    else:
+        pytest.fail(f"Refused cast returned a receipt: {receipt}")
+    assert await pool.fetchrow("SELECT * FROM players WHERE player_id = $1", actor) == baseline
+    assert await character_spells.get_known(actor, conn=pool) == library
+    assert asdict(member.resonance) == standing
+    assert member.concentration == concentration
+    assert not published_payloads(room)

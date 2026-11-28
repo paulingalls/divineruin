@@ -3,7 +3,7 @@ from dataclasses import replace
 import pytest
 
 from caster_state import ConcentrationState
-from spell_cast_core import cast_cost, effective_focus_cost, generated_resonance
+from spell_cast_core import CastTargets, cast_cost, effective_focus_cost, gate_cast, generated_resonance
 from spells import Spell
 
 SPELL = Spell("test_arcane", "Test Arcane", "arcane", "standard", 3, "", "", True, False, {"arcane": 3})
@@ -120,3 +120,111 @@ def test_concentration_change(
     expected = ConcentrationState(SPELL.id, combat_id=origin[0], started_round=origin[1]) if concentrating else None
     assert plan.concentration == expected
     assert previous == ConcentrationState(prior, elapsed_seconds=12 if prior else 0)
+
+
+@pytest.mark.parametrize(
+    "spell, known, prepared, reason",
+    [
+        (None, False, True, "Unknown spell: 'test_arcane'"),
+        (
+            replace(SPELL, reaction_window="on_hit"),
+            False,
+            False,
+            "Test Arcane is cast as a reaction during its open combat window.",
+        ),
+        (SPELL, False, True, "Test Arcane has no reaction window."),
+        (SPELL, False, False, "test_arcane isn't a spell you know"),
+        (SPELL, True, False, "Test Arcane costs Focus but you have no Focus pool."),
+    ],
+    ids=["unknown", "ordinary-reaction", "prepared-ordinary", "not-known", "missing-focus"],
+)
+def test_cast_admission_order(spell: Spell | None, known: bool, prepared: bool, reason: str) -> None:
+    player = {} if known else {"focus": {"current": 2}}
+    ids = {SPELL.id} if known else set()
+    assert gate_cast(player, ids, SPELL.id, spell, prepared_reaction=prepared) == reason
+
+
+@pytest.mark.parametrize(
+    "cost, focus, gift, reason",
+    [
+        (3, {}, None, "Test Arcane costs Focus but you have no Focus pool."),
+        (3, {"max": 10}, None, "Test Arcane costs Focus but you have no Focus pool."),
+        (3, {"current": 2}, {"spent": False}, "Not enough Focus for Test Arcane: costs 3, you have 2."),
+        (3, {"current": 3}, None, None),
+        (0, {}, None, None),
+        (3, {}, {"spent": False, "armed": True}, None),
+        (3, {"current": 0}, {"spent": False, "armed": True}, None),
+    ],
+    ids=["empty", "no-current", "short", "exact", "free", "armed-no-pool", "armed-empty-pool"],
+)
+def test_cast_focus(cost: int, focus: dict, gift: dict | None, reason: str | None) -> None:
+    spell = replace(SPELL, focus_cost=cost)
+    player: dict = {"class": "skirmisher", "level": 1, "focus": focus}
+    if gift is not None:
+        player["patron_gifts"] = {"veythar_wellspring_echo": gift}
+    assert gate_cast(player, {spell.id}, spell.id, spell) == (spell if reason is None else reason)
+
+
+@pytest.mark.parametrize("value", ["bad id!", "drop;table", "a.b", "", "a" * 129])
+@pytest.mark.parametrize("in_list", [False, True], ids=["singular", "list"])
+def test_rejects_invalid_target_before_catalog(value: str, in_list: bool) -> None:
+    targets = CastTargets("caster", None if in_list else value, [value] if in_list else None, {})
+    assert gate_cast({}, set(), SPELL.id, None, targets=targets) == f"Invalid target_id: '{value[:64]}'"
+
+
+@pytest.mark.parametrize("target_id", ["ally_2", "altar_object", "blast_area_a3", "goblin-1", "a" * 128])
+def test_non_revival_needs_no_target_row(target_id: str) -> None:
+    player = {"focus": {"current": 3}, "hollow_killed": True}
+    targets = CastTargets("caster", target_id, None, {})
+    assert gate_cast(player, {SPELL.id}, SPELL.id, SPELL, targets=targets) == SPELL
+
+
+REVIVAL = replace(SPELL, id="divine_revivify", source="divine")
+HOLLOW_REFUSAL = "divine_revivify cannot reach the corpse — it is Hollow-killed."
+
+
+@pytest.mark.parametrize(
+    "target_id, hollow_caster, rows, reason",
+    [
+        ("ally", False, {}, "Unknown target: ally"),
+        ("ally", False, {"ally": {"hollow_killed": True}}, HOLLOW_REFUSAL),
+        ("ally", True, {"ally": {"hollow_killed": False}}, None),
+        (None, True, {}, HOLLOW_REFUSAL),
+        ("caster", True, {}, HOLLOW_REFUSAL),
+        (None, False, {}, None),
+        ("caster", False, {}, None),
+    ],
+    ids=[
+        "missing",
+        "other-hollow",
+        "other-living",
+        "implicit-hollow",
+        "explicit-hollow",
+        "implicit-living",
+        "explicit-living",
+    ],
+)
+def test_revival_checks_the_recipient(
+    target_id: str | None, hollow_caster: bool, rows: dict, reason: str | None
+) -> None:
+    player: dict = {"focus": {"current": 3}}
+    if hollow_caster:
+        player["hollow_killed"] = True
+    targets = CastTargets("caster", target_id, None, rows)
+    assert gate_cast(player, {REVIVAL.id}, REVIVAL.id, REVIVAL, targets=targets) == (
+        REVIVAL if reason is None else reason
+    )
+
+
+def test_revival_prevalidation_and_focus_precedence() -> None:
+    player = {"focus": {"current": 3}, "hollow_killed": True}
+    assert gate_cast(player, {REVIVAL.id}, REVIVAL.id, REVIVAL) == REVIVAL
+    targets = CastTargets("caster", "missing", None, {})
+    assert gate_cast({}, {REVIVAL.id}, REVIVAL.id, REVIVAL, targets=targets) == (
+        "Test Arcane costs Focus but you have no Focus pool."
+    )
+
+
+def test_prepared_reaction_is_castable() -> None:
+    spell = replace(SPELL, focus_cost=0, reaction_window="on_hit")
+    assert gate_cast({}, {spell.id}, spell.id, spell, prepared_reaction=True) == spell

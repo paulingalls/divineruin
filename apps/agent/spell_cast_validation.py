@@ -12,44 +12,36 @@ import spell_invisibility
 import spell_item_resolution
 import spell_knowledge
 import spells
-import veythar_wellspring
 import wild_shape
 from condition_catalog import CONDITION_CATALOG, INVISIBLE
 from condition_produce import resolve_effective_targets
 from declarations import Declaration, DeclarationType
 from party_state import PartyMember
 from patron_synergy_heal import mage_warding_spell
-from resource_costs import gate_pool
 from session_data import CombatState, SessionData
-from spell_cast_core import effective_focus_cost
+from spell_cast_core import REVIVAL_SPELL_IDS, CastTargets, gate_cast, unknown_spell_reason
 from tool_support import _validate_id
 
 
 def _gate_spell(
-    player: dict, spell_id: str, known_spell_ids: frozenset[str], *, spells_mod=spells, prepared_reaction: bool = False
-):
-    """Require spell knowledge and affordable Focus before either cast path writes."""
+    player: dict,
+    spell_id: str,
+    known_spell_ids: frozenset[str],
+    *,
+    spells_mod=spells,
+    prepared_reaction: bool = False,
+    targets: CastTargets | None = None,
+) -> spells.Spell:
+    """Translate admission refusals for prevalidation and cast preparation."""
     patron_echo_choice.gate(player)
     try:
         spell = spells_mod.get_spell(spell_id)
-    except ValueError as e:
-        raise ToolError(str(e)) from e
-    if not prepared_reaction and spell.reaction_window is not None:
-        raise ToolError(f"{spell.name} is cast as a reaction during its open combat window.")
-    if prepared_reaction and spell.reaction_window is None:
-        raise ToolError(f"{spell.name} has no reaction window.")
-    if spell.id not in known_spell_ids:
-        raise ToolError(f"{spell.id} isn't a spell you know")
-    armed = veythar_wellspring.state(player).get("armed", False)
-    gate_pool(player, "focus", effective_focus_cost(spell.focus_cost, wellspring_armed=armed), label=spell.name)
-    return spell
-
-
-REVIVAL_SPELL_IDS = frozenset({"divine_revivify"})
-
-
-def revivify_refused(character_data: dict) -> bool:
-    return bool(character_data.get("hollow_killed"))
+    except ValueError:
+        spell = None
+    result = gate_cast(player, known_spell_ids, spell_id, spell, prepared_reaction=prepared_reaction, targets=targets)
+    if isinstance(result, str):
+        raise ToolError(result)
+    return result
 
 
 async def _prepare_cast(
@@ -82,6 +74,9 @@ async def _prepare_cast(
 
     try:
         voice_spell = spells_mod.get_spell(spell_id)
+    except ValueError as e:
+        raise ToolError(unknown_spell_reason(spell_id)) from e
+    try:
         if voice_spell.wild_shape is not None and combat_state is None:
             raise ToolError(wild_shape.activation_refusal(in_combat=session.in_combat))
         combat_voice_rules.guard_spell(
@@ -164,17 +159,15 @@ async def _prepare_cast(
 
     known_rows = await character_spells_mod.get_known(player_id, conn=conn)
     known_spell_ids = spell_knowledge.castable_spell_ids(player.get("class"), (row["spell_id"] for row in known_rows))
-    spell = _gate_spell(player, spell_id, known_spell_ids, spells_mod=spells_mod, prepared_reaction=prepared_reaction)
-
-    if spell_id in REVIVAL_SPELL_IDS:
-        if target_id is not None and target_id != player_id:
-            gate_row = await queries_mod.get_player(target_id, conn=conn)
-            if gate_row is None:
-                raise ToolError(f"Unknown target: {target_id}")
-        else:
-            gate_row = player
-        if revivify_refused(gate_row):
-            raise ToolError(f"{spell_id} cannot reach the corpse — it is Hollow-killed.")
+    target_rows = {}
+    if spell_id in REVIVAL_SPELL_IDS and target_id is not None and target_id != player_id:
+        target = await queries_mod.get_player(target_id, conn=conn)
+        if target is not None:
+            target_rows[target_id] = target
+    targets = CastTargets(player_id, target_id if item_target is None else None, target_ids, target_rows)
+    spell = _gate_spell(
+        player, spell_id, known_spell_ids, spells_mod=spells_mod, prepared_reaction=prepared_reaction, targets=targets
+    )
     patron = (player.get("divine_favor") or {}).get("patron")
     try:
         cast_modifiers.patron_modifiers(patron)

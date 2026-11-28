@@ -1,4 +1,4 @@
-"""Plan a spell's resource and concentration changes from loaded facts."""
+"""Decide cast admission and plan resource changes from loaded facts."""
 
 from __future__ import annotations
 
@@ -14,11 +14,70 @@ from resonance import (
     calculate_resonance_generated,
     get_resonance_state,
 )
+from resource_cost_core import pool_refusal
 from terrain import is_earth_or_stone, is_natural, resonance_base
+from tool_ids import id_refusal
 from veil_ward import halve_generation
+from veythar_wellspring_core import state as wellspring_state
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence, Set
+
     from spells import Spell
+
+
+REVIVAL_SPELL_IDS = frozenset({"divine_revivify"})
+
+
+def unknown_spell_reason(spell_id: str) -> str:
+    return f"Unknown spell: {spell_id!r}"
+
+
+@dataclass(frozen=True)
+class CastTargets:
+    caster_id: str
+    target_id: str | None
+    target_ids: Sequence[str] | None
+    rows: Mapping[str, dict]
+
+
+def gate_cast(
+    player: dict,
+    known_spell_ids: Set[str],
+    spell_id: str,
+    spell: Spell | None,
+    *,
+    prepared_reaction: bool = False,
+    targets: CastTargets | None = None,
+) -> Spell | str:
+    """Return the admitted spell or its first refusal for the facts supplied."""
+    if targets is not None:
+        ids = () if targets.target_id is None else (targets.target_id,)
+        for target_id in (*ids, *(targets.target_ids or ())):
+            reason = id_refusal(target_id, "target_id")
+            if reason is not None:
+                return reason
+    if spell is None:
+        return unknown_spell_reason(spell_id)
+    if not prepared_reaction and spell.reaction_window is not None:
+        return f"{spell.name} is cast as a reaction during its open combat window."
+    if prepared_reaction and spell.reaction_window is None:
+        return f"{spell.name} has no reaction window."
+    if spell.id not in known_spell_ids:
+        return f"{spell.id} isn't a spell you know"
+    armed = wellspring_state(player).get("armed", False)
+    cost = effective_focus_cost(spell.focus_cost, wellspring_armed=armed)
+    reason = pool_refusal(player, "focus", cost, label=spell.name)
+    if reason is not None:
+        return reason
+    if targets is not None and spell_id in REVIVAL_SPELL_IDS:
+        target_id = targets.target_id
+        row = player if target_id is None or target_id == targets.caster_id else targets.rows.get(target_id)
+        if row is None:
+            return f"Unknown target: {target_id}"
+        if row.get("hollow_killed"):
+            return f"{spell_id} cannot reach the corpse — it is Hollow-killed."
+    return spell
 
 
 @dataclass(frozen=True)
