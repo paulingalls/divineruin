@@ -1,5 +1,6 @@
 import asyncio
 import json
+from contextlib import AsyncExitStack
 from functools import partial
 from random import Random
 
@@ -27,6 +28,7 @@ import db_mutations
 import db_mutations_merchant
 import dice
 import event_types as E
+from merchant_agent import MerchantAgent
 
 
 def receipt_data(receipt: llm.FunctionCallOutput) -> dict:
@@ -83,22 +85,32 @@ async def test_confirmed_consignment(
         assert snapshot == (player, inventory)
 
 
-async def test_wait_for_sale_dawn_and_collect_exactly_once(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("seed,offset", [(2, 1), (1, 2), (5, 3), (0, 4)])
+async def test_wait_for_sale_dawn_and_collect_exactly_once(
+    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, seed: int, offset: int
+) -> None:
     day = 8
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
-    monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(2)))
+    monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(seed)))
     async with merchant_session(npc=MAREN, location=INN, disposition="friendly", held=1, guest=True) as sale:
         pool = await db.get_pool()
         await seed_gold(pool, sale.player_id, 7.6)
         await fund_merchant(MAREN, 13, current_inventory={"healers_kit": 2})
         result = await consign(sale)
         entry_id = result["consignment_id"]
-        day = result["sale_day"] - 1
-        assert receipt_data(await sale.ledger(MAREN))["entries"][0]["status"] == "pending"
-        assert (await sale.collect(MAREN, entry_id)).is_error
-        pending, *_ = await merchant_row(MAREN) or ({},)
-        assert pending["current_inventory"] == {"healers_kit": 2}
-        day += 1
+        sale_day = 8 + offset
+        assert result["sale_day"] == sale_day
+        placed, *_ = await merchant_row(MAREN) or ({},)
+        before_gold = await merchant_player_gold(sale.player_id)
+        for pending_day in range(8, sale_day):
+            day = pending_day
+            (pending,) = receipt_data(await sale.ledger(MAREN))["entries"]
+            assert (pending["consignment_id"], pending["status"]) == (entry_id, "pending")
+            assert (await sale.collect(MAREN, entry_id)).is_error
+            assert await merchant_player_gold(sale.player_id) == before_gold
+            state, *_ = await merchant_row(MAREN) or ({},)
+            assert state["consigned_items"] == placed["consigned_items"]
+        day = sale_day
         await db_mutations.set_npc_disposition(MAREN, sale.player_id, "unfriendly", "fixture", conn=pool)
         (entry,) = receipt_data(await sale.ledger(MAREN))["entries"]
         assert (entry["status"], entry["consignment_id"], entry["sale_day"], entry["amount_sp"]) == (
@@ -108,8 +120,6 @@ async def test_wait_for_sale_dawn_and_collect_exactly_once(reset_db_pool: str, m
             49.5,
         )
         ready, *_ = await merchant_row(MAREN) or ({},)
-        assert ready["current_inventory"] == {"healers_kit": 1, "lantern_hooded": 1, "tent_two": 1, "holy_symbol": 1}
-        before_gold = await merchant_player_gold(sale.player_id)
         assert receipt_data(await sale.collect(MAREN, entry_id))["status"] == "collected"
         assert (await sale.collect(MAREN, entry_id)).is_error
         after_gold = await merchant_player_gold(sale.player_id)
@@ -129,17 +139,24 @@ async def test_wait_for_sale_dawn_and_collect_exactly_once(reset_db_pool: str, m
         assert snapshot == await rows(sale.player_id)
 
 
-@pytest.mark.parametrize("read", ["ledger", "owner_ledger", "collect", "sale"])
-async def test_expiry_restores_inventory_once(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, read: str) -> None:
+@pytest.mark.parametrize(
+    "read,late_days,offline",
+    [("ledger", 0, False), ("owner_ledger", 0, False), ("collect", 0, False), ("sale", 0, False), ("ledger", 2, True)],
+)
+async def test_expiry_restores_inventory_once(
+    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, read: str, late_days: int, offline: bool
+) -> None:
     day = 8
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(2)))
     async with (
         merchant_session(npc=MAREN, location=INN, disposition="friendly", held=2) as owner,
         merchant_session(npc=MAREN, location=INN, own_merchant=False, held=1) as visitor,
+        AsyncExitStack() as reconnect,
     ):
         await fund_merchant(MAREN, 13, current_inventory={"healers_kit": 2})
         entry = await consign(owner, 2)
+        assert entry["expiry_day"] == entry["sale_day"] + 7
         if read == "ledger":
             await stock(owner.player_id, SWORD, 1, equipped=True)
             await stock(owner.player_id, SWORD, 1, tainted=True)
@@ -152,7 +169,9 @@ async def test_expiry_restores_inventory_once(reset_db_pool: str, monkeypatch: p
             await stock(owner.player_id, SWORD, 1)
         visitor_before = await rows(visitor.player_id)
         before_player, before_inventory = await rows(owner.player_id)
-        day = entry["expiry_day"]
+        if offline:
+            await owner.session.aclose()
+        day = entry["expiry_day"] + late_days
         reader = visitor if read == "ledger" else owner
         previous_packets = len(reader.publications)
         came_back = [{"consignment_id": entry["consignment_id"], "item_id": SWORD, "quantity": 2}]
@@ -178,7 +197,6 @@ async def test_expiry_restores_inventory_once(reset_db_pool: str, monkeypatch: p
         assert after_player["inventory_revision"] > before_player["inventory_revision"]
         assert await rows(visitor.player_id) == visitor_before
         state, *_ = await merchant_row(MAREN) or ({},)
-        assert state["current_inventory"] == {"healers_kit": 1, "lantern_hooded": 1, "tent_two": 1, "grappling_hook": 1}
         assert all(item["consignment_id"] != entry["consignment_id"] for item in state["consigned_items"])
         publications = reader.publications[previous_packets:]
         assert len(publications) == (2 if read == "sale" else 1)
@@ -190,6 +208,10 @@ async def test_expiry_restores_inventory_once(reset_db_pool: str, monkeypatch: p
         assert {(item["id"], item["tainted"]): item["slot_info"] for item in packet["inventory"]} == after_inventory
         assert snapshot == (after_player, after_inventory)
         assert receipt_data(await visitor.ledger(MAREN)) == {"npc_id": MAREN, "entries": []}
+        if offline:
+            owner = SaleSession(owner.player_id, owner.primary_id, INN)
+            await reconnect.enter_async_context(owner.session)
+            await owner.session.start(MerchantAgent())
         if read == "ledger":
             assert receipt_data(await owner.ledger(MAREN)) == {"npc_id": MAREN, "entries": [], "returned": came_back}
         assert "returned" not in receipt_data(await owner.ledger(MAREN))

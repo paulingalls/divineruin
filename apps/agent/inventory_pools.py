@@ -202,7 +202,7 @@ def bound_inventory_pools(rows: list[dict], pools: dict[str, InventoryPool]) -> 
     return {pool_id: pools[pool_id] for pool_id in sorted(bound)}
 
 
-async def get_inventory_pools(*, conn: asyncpg.Connection) -> dict[str, InventoryPool]:
+async def get_inventory_pools(*, conn: asyncpg.Connection, extra_pool: str | None = None) -> dict[str, InventoryPool]:
     pools = await conn.fetch("SELECT id, data FROM inventory_pools")
     items = await conn.fetch("SELECT id, data FROM items")
     npcs = await conn.fetch("SELECT id, data FROM npcs")
@@ -210,4 +210,7 @@ async def get_inventory_pools(*, conn: asyncpg.Connection) -> dict[str, Inventor
         [{"id": row["id"], "data": json.loads(row["data"])} for row in pools],
         [{"id": row["id"], "data": json.loads(row["data"])} for row in items],
     )
-    return bound_inventory_pools([{"id": row["id"], "data": json.loads(row["data"])} for row in npcs], catalog)
+    bound = bound_inventory_pools([{"id": row["id"], "data": json.loads(row["data"])} for row in npcs], catalog)
+    if extra_pool is not None:
+        bound[extra_pool] = catalog[extra_pool]
+    return bound

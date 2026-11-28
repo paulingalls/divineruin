@@ -14,6 +14,7 @@ import {
 } from "../apps/server/src/role_archetypes.ts";
 import { parseMilestoneRow } from "../apps/server/src/milestones.ts";
 import { parsePricingRow } from "../apps/server/src/pricing.ts";
+import { validateItinerary } from "../apps/server/src/traveling_merchant.ts";
 import { merchantGoldAllocation } from "../apps/server/src/sale_pricing.ts";
 import { boundInventoryPools, parseInventoryPools } from "../apps/server/src/inventory_pools.ts";
 
@@ -57,6 +58,25 @@ for (const [table, parse] of parsers) {
 }
 
 const pools = parseInventoryPools(rows("inventory_pools"), rows("items"));
+const locations = new Map(rows("locations").map(({ id, data }) => [id, data]));
+const questStages = new Map(
+  rows("quests").map(({ id, data }) => {
+    const field = `quests[${id}].stages`;
+    const stages = asRecord(data, `quests[${id}]`).stages;
+    if (!Array.isArray(stages)) throw new Error(`${field} must be a list`);
+    return [
+      id,
+      new Set(
+        stages.map((stage, index) =>
+          parseString(asRecord(stage, `${field}[${index}]`).id, `${field}[${index}].id`),
+        ),
+      ),
+    ];
+  }),
+);
+for (const { id, data } of rows("npcs")) {
+  validateItinerary(id, asRecord(data, `npcs[${id}]`), locations, itemIds, pools, questStages);
+}
 const merchantPools = boundInventoryPools(rows("npcs"), pools);
 const poolIds = new Set(pools.keys());
 for (const { id, data } of rows("role_archetypes")) {
@@ -66,7 +86,6 @@ for (const { id, data } of rows("role_archetypes")) {
 const economy = rows("pricing").find(({ id }) => id === "economy");
 if (!economy) throw new Error("pricing: no 'economy' row");
 const pricing = parsePricingRow(economy.data, poolIds);
-const locations = new Map(rows("locations").map(({ id, data }) => [id, data]));
 for (const { id, data } of rows("npcs")) {
   const npc = asRecord(data, `npcs[${id}]`);
   const binding = npc.inventory_pool;
