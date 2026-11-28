@@ -84,7 +84,7 @@ SCENARIOS = {CLAUSE: ("zhael_foretold_words:foretell", forecast_and_attempt, [("
 
 @pytest.mark.parametrize(
     "original,current,dc,verdict,difficulty",
-    [("neutral", "unfriendly", 12, "success", "hard"), ("unfriendly", "neutral", 15, "failure", "moderate")],
+    [("neutral", "unfriendly", 12, "success", "legendary"), ("unfriendly", "neutral", 15, "failure", "moderate")],
 )
 async def test_disposition_and_difficulty_can_change(world, original, current, dc, verdict, difficulty) -> None:
     await follower(world)
@@ -191,7 +191,9 @@ async def test_fate_settles_against_the_forecast_once(world, party, keep, total,
     await follower(world, fate=True)
     await call(0, "check", roll=FORETELL)
     with patch("check_resolution.dice_roll", side_effect=[_d20(11), _d20(13)]):
-        offer = (await call(0, "check", roll=ATTEMPT))["fate_offer"]
+        check_receipt = await call(0, "check", roll={**ATTEMPT, "difficulty": "legendary"})
+        assert "fate_offer" in check_receipt, check_receipt
+        offer = check_receipt["fate_offer"]
         assert (await ledger(world))[0]["binding"] != "null"
         assert not published_payloads(world.ctx.userdata.room)
         await db_mutations.set_npc_disposition(NPC, world.ids[0], "unfriendly", "changed while held")
