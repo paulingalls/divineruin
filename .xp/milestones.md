@@ -59,11 +59,13 @@ Principles (Uncle Bob):
 - **SRP by actor:** one module per reason to change.
 - TDD stays red-green-refactor. Unit tests at the core API are the permanent tests, and each tool gets one wiring acceptance test. Delete the mock-heavy unit tests this replaces (Constraint 1).
 Rule: shrinking the ratio by deleting a test is allowed only if every behavior it covered still has a red elsewhere. A mutation that turns the deleted test red must turn a kept test red too (Constraint 1's bar).
-**Candidates.** The spellcasting pilot is measured. Its baseline was
+**Candidates.** The spellcasting pilot baseline at `c8d480c2` was
 `spell tests=9526 code=1949 ratio=4.89 coupling=231` and
-`distance=53680 ratio=2.66 coupling=5854`. The final reading is
+`distance=53680 ratio=2.66 coupling=5854`. The final reading at `df5ef2c3` was
 `spell tests=8714 code=2154 ratio=4.05 coupling=73` and
-`distance=52511 ratio=2.64 coupling=5637`. Coupling is counted by AST at both ends. The regex count read 213 to 55 and 5222 to 5009. The headline remains above 2.0×.
+`distance=52511 ratio=2.64 coupling=5637`. Coupling is counted by AST at both
+commits. Between those same commits, the regex coupling count went from 213
+to 55 for spells and from 5222 to 5009 overall. The headline remains above 2.0×.
 The extraction cards added 594 test and fixture lines across 85 removed
 definitions, including one rename, for 7.0 lines per definition in aggregate.
 The archived fault logs account for 106 failed runs across 83 mapped

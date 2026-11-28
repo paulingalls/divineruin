@@ -185,9 +185,13 @@ without certifying paid speech-recognition accuracy.
   against added production lines and stop for review above 2×. Track setup
   and proof runtime as well as line counts (Constraints 2, 13).
 
+  Each recorded reading names the commit it was taken on. A Measure card's
+  Acceptance checks the live tree's reading against thresholds (below the
+  baseline, or at or under a target), never against a recorded string.
+
   The pre-pilot tree `c8d480c2` read
   `spell tests=9526 code=1949 ratio=4.89 coupling=231` and
-  `distance=53680 ratio=2.66 coupling=5854`. The final tree reads
+  `distance=53680 ratio=2.66 coupling=5854`. The final tree `df5ef2c3` read
   `spell tests=8714 code=2154 ratio=4.05 coupling=73` and
   `distance=52511 ratio=2.64 coupling=5637`. Both count tracked agent Python,
   with `/tests/` marking tests and fixtures. The spell scope takes basenames
