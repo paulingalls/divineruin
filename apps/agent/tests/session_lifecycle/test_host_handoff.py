@@ -90,7 +90,7 @@ async def test_guest_gets_grace_and_timeout_removes_only_guest():
     ):
         await clock.advance(RECONNECT_GRACE_S)
         async with asyncio.timeout(1):
-            while not save.await_count:
+            while sd.party.contains("p2") or sd.departing_player_id is not None:
                 await asyncio.sleep(0)
     save.assert_awaited_once_with("p2", sd.session_id, {"summary": "p2 recap", "player_id": "p2"})
     session.aclose.assert_not_awaited()
@@ -147,8 +147,9 @@ async def test_host_grace_promotes_oldest_survivor():
     ):
         await clock.advance(RECONNECT_GRACE_S)
         async with asyncio.timeout(1):
-            while not save.await_count:
+            while sd.party.contains("host") or sd.departing_player_id is not None:
                 await asyncio.sleep(0)
+    save.assert_awaited_once()
     assert sd.primary_player_id == "p2"
     assert sd.party.member_ids == ["p2", "p3"]
     session.room_io.set_participant.assert_called_once_with("p2")

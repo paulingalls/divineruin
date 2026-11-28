@@ -44,6 +44,19 @@ end
 return 0
 """
 
+_INVALIDATE_DEPARTURE = """
+local raw = redis.call('GET', KEYS[1])
+if not raw then return end
+local current = cjson.decode(raw)
+if type(current) ~= 'table' or type(current.session_id) ~= 'string' or current.session_id == '' or
+    (current.state ~= 'live' and current.state ~= 'saved' and current.state ~= 'failed') then
+    error('Invalid session outcome record')
+end
+if current.session_id ~= ARGV[1] then return end
+current.state = ARGV[2]
+redis.call('SET', KEYS[1], cjson.encode(current), 'KEEPTTL')
+"""
+
 
 @dataclass
 class Predecessor:
@@ -111,6 +124,17 @@ async def complete(player_id: str, session_id: str, state: State, *, guest_compl
         json.dumps({"session_id": session_id, "state": state}),
         "guest" if guest_completion else "owner",
         TTL_S,
+    )
+
+
+async def invalidate_departure(player_id: str, session_id: str, *, guest_completion: bool) -> None:
+    redis = await db.get_redis()
+    await redis.eval(
+        _INVALIDATE_DEPARTURE,
+        1,
+        f"session_outcome:{player_id}",
+        session_id,
+        "failed" if guest_completion else "live",
     )
 
 

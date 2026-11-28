@@ -19,6 +19,7 @@ import {
   handleActivityDecision,
   handleAudioFile,
 } from "./activities.ts";
+import { handleGetSessionRecap } from "./session-recap.ts";
 import { handleGetCatchUpFeed } from "./catchup.ts";
 import { handleImageAsset } from "./image-assets.ts";
 import { handleGenerateImage } from "./image-gen-api.ts";
@@ -87,6 +88,11 @@ export async function handleRequest(req: Request, ip: string): Promise<Response>
 
   if (path === "/api/me" && req.method === "GET") {
     return withCors(await handleGetMe(req));
+  }
+
+  if (path === "/api/session/recap" && req.method === "GET") {
+    if (identity instanceof Response) return withCors(identity);
+    return withCors(await handleGetSessionRecap(identity.playerId));
   }
 
   if (path === "/api/livekit/token" && req.method === "POST") {

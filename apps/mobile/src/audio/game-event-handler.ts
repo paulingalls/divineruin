@@ -7,7 +7,8 @@ import * as E from "./event-types";
 import Constants from "expo-constants";
 import { getApiBase, resolveApiUrl } from "@/utils/base-url";
 import type { ReceivedDataMessage } from "@/livekit";
-import { sessionStore, type CombatDifficulty, type StoryMoment } from "@/stores/session-store";
+import { sessionStore, type CombatDifficulty } from "@/stores/session-store";
+import { mapSessionSummary } from "@/session/session-summary";
 import { characterStore } from "@/stores/character-store";
 import { authStore } from "@/stores/auth-store";
 import { transcriptStore } from "@/stores/transcript-store";
@@ -274,27 +275,10 @@ export function handleGameEvent(event: DataChannelEvent): void {
         store.setPhase("active");
         break;
       }
-      if (typeof event.summary === "string") {
-        const rawMoments = Array.isArray(event.story_moments)
-          ? (event.story_moments as Record<string, unknown>[])
-          : [];
-        const storyMoments: StoryMoment[] = rawMoments.map((m) => ({
-          momentKey: typeof m.moment_key === "string" ? m.moment_key : "",
-          description: typeof m.description === "string" ? m.description : "",
-          imageUrl: typeof m.image_url === "string" ? m.image_url : null,
-        }));
-        store.setSessionSummary({
-          summary: event.summary,
-          xpEarned: typeof event.xp_earned === "number" ? event.xp_earned : 0,
-          itemsFound: Array.isArray(event.items_found) ? (event.items_found as string[]) : [],
-          questProgress: Array.isArray(event.quest_progress)
-            ? (event.quest_progress as string[])
-            : [],
-          duration: typeof event.duration === "number" ? event.duration : 0,
-          nextHooks: Array.isArray(event.next_hooks) ? (event.next_hooks as string[]) : [],
-          lastLocationId: store.locationContext?.locationId ?? "",
-          storyMoments,
-        });
+      if (store.phase === "summary") break;
+      const summary = mapSessionSummary(event, store.locationContext?.locationId ?? "");
+      if (summary) {
+        store.setSessionSummary(summary);
         store.setPhase("summary");
       } else {
         store.setPhase("ended");

@@ -286,8 +286,8 @@ The client manages four independent audio channels, mixed locally:
 **Session End:**
 1. Player says "let's stop here" or taps the end-session button, or the DM initiates wrap-up
 2. The DM narrates a brief closing (2-3 sentences to a natural stopping point)
-3. Server sends `session_end` event with session summary
-4. Client transitions to a Session Summary screen: recap, XP earned, items found, quest progress
+3. The DM sends the recap in the `session_end` event. For party departures, the agent saves the recap and outcome before removing the player.
+4. The client opens the Session Summary screen from the event or recovers the recap via authenticated `GET /api/session/recap` if the room disconnects first.
 5. "Return Home" button → Home screen, where async activities are now available
 6. LiveKit room disconnects
 
@@ -867,7 +867,7 @@ Game state mutations (HP changes, inventory updates, quest progression, location
 3. **Final state flush:** All pending async writes are flushed. Any in-flight mutations complete.
 4. **Session summary generation:** A separate LLM call compresses the session's conversation history into a structured recap (~500 tokens): what happened, what the player learned, decisions they made, where things stand, unresolved threads. This recap becomes part of the next session's static prompt layer.
 5. **Session metadata logged:** Duration, tool calls made, XP earned, locations visited, NPCs interacted with, key narrative events. Used for analytics, the "last session recap" at next login, and player-facing session history.
-6. **Cleanup:** Background process stops, agent leaves the room, room is deleted.
+6. **Cleanup:** A whole-session end stops the background process and closes the room. A party departure saves that player’s recap and outcome before room removal. If removal fails, the agent invalidates that outcome for recovery and sends a cancelled `session_end` to the departing player.
 
 #### Reconnection
 

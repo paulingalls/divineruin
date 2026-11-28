@@ -98,11 +98,13 @@ export async function request(
   const { signJwt } = await import("./auth.ts");
   const { handleRequest } = await import("./index.ts");
   const bearer = await signJwt({ accountId: `account_${player}`, playerId: player });
+  const recap = path === "recap" || path.startsWith("recap?");
+  const apiPath = recap ? `session/${path}` : `livekit/${path}`;
   const response = await handleRequest(
-    new Request(`http://localhost/api/livekit/${path}`, {
-      method: "POST",
+    new Request(`http://localhost/api/${apiPath}`, {
+      method: recap ? "GET" : "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${bearer}` },
-      body: JSON.stringify(body),
+      body: recap ? undefined : JSON.stringify(body),
     }),
     crypto.randomUUID(),
   );
