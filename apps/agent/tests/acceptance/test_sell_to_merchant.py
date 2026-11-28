@@ -56,8 +56,9 @@ async def test_sale_commits_receipt_and_snapshots(
             primary_before = await rows(sale.primary_id)
         before_player, before_inventory = await rows(sale.player_id)
 
-        for mark, quantity in [("", 7), ("thornwatch", 9)]:
-            await db_mutations.add_inventory_item(sale.player_id, SWORD, quantity, tainted=False, stolen_from=mark)
+        marks = ("", "thornwatch") if setup.get("held") else ("thornwatch" if guest else "",)
+        for mark in marks:
+            await db_mutations.add_inventory_item(sale.player_id, SWORD, 7, tainted=False, stolen_from=mark)
         before = await db_queries.get_inventory_snapshot(sale.player_id)
         marked = [item for item in before["inventory"] if item["stolen_from"] is not None]
         before_gold = await merchant_player_gold(sale.player_id)
@@ -103,8 +104,11 @@ async def test_sale_commits_receipt_and_snapshots(
         ]
 
         if not before_inventory.get((SWORD, False)):
+            merchant, publications = await merchant_row(npc), sale.publications.copy()
             refused = await sale.sell(SWORD, npc, 1)
-            assert refused.is_error
+            assert refused.is_error and "fence" in refused.output, refused.output
+            assert await rows(sale.player_id) == (after_player, after_inventory)
+            assert await merchant_row(npc) == merchant and sale.publications == publications
             assert await db_queries.get_inventory_snapshot(sale.player_id) == snapshot
 
 

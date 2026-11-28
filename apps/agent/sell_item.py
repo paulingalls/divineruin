@@ -42,7 +42,7 @@ async def sell_item(
     Say what sold and how much silver was paid only for a completed sale.
 
     Args:
-        item_id: The item ID from the acting player's inventory. Equipped, tainted and quest items cannot be sold.
+        item_id: The item ID from the acting player's inventory. Equipped, tainted, stolen and quest items cannot be sold.
         npc_id: The merchant ID from the present NPCs shared at trade entry.
         quantity: How many units the player agrees to sell. Must be at least one.
         offer_id: Empty for a new sale request. After consent, use the ID of the offered option.
@@ -62,6 +62,11 @@ async def sell_item(
         if stack is None:
             if await db_queries.get_inventory_item(player_id, item_id, conn=conn, tainted=True) is not None:
                 raise ToolError(f"Merchants won't buy tainted {item['name']}.")
+            if any(
+                held["id"] == item_id and held["stolen_from"] is not None
+                for held in await db_queries.get_player_inventory(player_id, conn=conn)
+            ):
+                raise ToolError(f"Take stolen {item['name']} to a fence.")
             raise ToolError(f"You aren't carrying {item['name']}.")
         if quantity > stack["quantity"]:
             raise ToolError(f"You only carry {stack['quantity']} available to sell.")

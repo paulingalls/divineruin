@@ -12,6 +12,10 @@ def stack_selector(item_id: str, tainted: bool, stolen_from: str | None) -> str:
     return address if stolen_from is None else f"{address}:{stolen_from}"
 
 
+def stolen_provenance(mark: str) -> str:
+    return f"Stolen from {mark}" if mark else "Stolen, no faction"
+
+
 def parse_stack_selector(address: str) -> tuple[str, bool, str | None]:
     parts = address.split(":", 2)
     if len(parts) == 1:

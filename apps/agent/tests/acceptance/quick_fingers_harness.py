@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import AsyncIterator
+from random import Random
 from unittest.mock import patch
 
 import pytest
@@ -33,9 +34,9 @@ class FingersFight(MawlingHarness):
             "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", self.actor, json.dumps(data)
         )
 
-    async def inventory(self) -> dict[tuple[str, bool], int]:
+    async def inventory(self) -> dict[tuple[str, bool, str | None], int]:
         return {
-            (row["id"], row["tainted"]): row["slot_info"]["quantity"]
+            (row["id"], row["tainted"], row["stolen_from"]): row["slot_info"]["quantity"]
             for row in await db_queries.get_player_inventory(self.actor)
         }
 
@@ -109,17 +110,21 @@ async def fingers(reset_db_pool, request: pytest.FixtureRequest) -> AsyncIterato
             )
             if settings.get("owned", True):
                 await ability_persistence.set_elective_equipped(player, ABILITY, equipped=True)
-        entry = await h.command("enter_mode", {"mode": "combat", "encounter_id": h.encounter_id})
+        encounter = settings.get("encounter", h.encounter_id)
+        rng = Random(1)
+        with patch.object(rng, "random", return_value=0.0), patch("enemy_pockets.Random", return_value=rng):
+            entry = await h.command("enter_mode", {"mode": "combat", "encounter_id": encounter})
         h.roster = entry["participants"]
         h.enemies = [row["id"] for row in h.roster if row["type"] == "enemy"]
         state = await h.reload()
-        h.foe = h.enemies[0]
+        h.foe = settings.get("foe", h.enemies[0])
         target = state.get_participant(h.foe)
         assert target is not None
         target.hp_current = target.hp_max = 100
         target.ac = 10
         target.attributes["wisdom"] = 14
-        target.carried_items = [] if settings.get("empty") else [dict(drop) for drop in POCKET]
+        if "encounter" not in settings:
+            target.carried_items = [] if settings.get("empty") else [dict(drop) for drop in POCKET]
         state.initiative_order = [*h.players, *h.enemies]
         for index, pid in enumerate(state.initiative_order):
             participant = state.get_participant(pid)
