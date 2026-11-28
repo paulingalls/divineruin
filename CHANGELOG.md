@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.98.1
+
+Story review now treats the conditions inside SQL statements as guards to test, the same as code conditions. A missed delete condition in the fence sprint showed the gap.
+
+Release steps: none.
+
 ## 0.98.0
 
 Nella at Accord Dockside pays half the ordinary merchant quote, rounded down, for stolen goods. Hear her offer and accept it to sell the selected stack for silver.
