@@ -6,7 +6,7 @@
       "name": "divineruin",
       "devDependencies": {
         "@eslint/js": "^10.0.1",
-        "@pi-innovations/proof": "git+https://github.com/paulingalls/proof.git#v0.38.3",
+        "@pi-innovations/proof": "git+https://github.com/paulingalls/proof.git#v0.38.4",
         "@types/bun": "1.4.4",
         "eslint": "^10.15.0",
         "eslint-config-prettier": "^10.1.8",
@@ -531,7 +531,7 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.154.0", "", {}, "sha512-KYOUGQFlLWR+s4QMV2Q9ko38TZm7EdO87Qm7rvZLqk/webse/cDjtyxKhg/47l0byCbs/k46LT8qc4PKjAikzA=="],
 
-    "@pi-innovations/proof": ["@pi-innovations/proof@github:paulingalls/proof#52182f4", { "hasInstallScript": true, "bin": { "proof": "src/cli.ts" } }, "paulingalls-proof-52182f4", "sha512-R+AC6imX6P5weo+LQqHwHv06bn+vBucFTNIAhsOuyENK0trx9qyzut9Sj5TQRaKIdOyZRU51qibusg2/VLenZA=="],
+    "@pi-innovations/proof": ["@pi-innovations/proof@github:paulingalls/proof#e721469", { "hasInstallScript": true, "bin": { "proof": "src/cli.ts" } }, "paulingalls-proof-e721469", "sha512-1oxLNBNjAbVRYUbGCMKEuLKCbph8QNxjANm+wmT+yF3C0yo2w819rNmgUXIbi8FbtqPxWu053x1JNNaB3mYi8A=="],
 
     "@protobufjs/aspromise": ["@protobufjs/aspromise@1.1.2", "", {}, "sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ=="],
 
