@@ -71,6 +71,9 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
     owner, guest = f"live_material_owner_{suffix}", f"live_material_guest_{suffix}"
     await seed_material_owner(pool, owner, {"oak_wood": 2, "crystal_flask": 1})
     await seed_material_owner(pool, guest, {"oak_wood": 2})
+    marks = {"thornwatch": 7, "": 5}
+    for mark, quantity in marks.items():
+        await db_mutations.add_inventory_item(owner, "crystal_flask", quantity, tainted=False, stolen_from=mark)
     for pid in [owner, guest]:
         await db_mutations.add_player_known_recipe(pid, "wooden_club", "experimentation")
     publisher, subscriber = material_rooms
@@ -89,7 +92,8 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
     }
     quantities = {owner: {"oak_wood": 2, "crystal_flask": 1}, guest: {"oak_wood": 2}}
     assert {
-        pid: {row["id"]: row["slot_info"]["quantity"] for row in initial[pid]} for pid in [owner, guest]
+        pid: {row["id"]: row["slot_info"]["quantity"] for row in initial[pid] if row["stolen_from"] is None}
+        for pid in [owner, guest]
     } == quantities
 
     async def observe(phase, action, recipients):
@@ -112,7 +116,9 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
             for pid in [owner, guest]:
                 quantities[pid]["crystal_flask"] = quantities[pid].get("crystal_flask", 0) + 1
         for pid in [owner, guest]:
-            assert {row["id"]: row["slot_info"]["quantity"] for row in expected[pid]} == quantities[pid]
+            assert {
+                row["id"]: row["slot_info"]["quantity"] for row in expected[pid] if row["stolen_from"] is None
+            } == quantities[pid]
         assert snapshots == [await db_queries.get_inventory_snapshot(pid) for pid in sorted(recipients)]
         assert sent
         # Combat end pushes HP to each player's own identity, which this client is not.
@@ -126,6 +132,13 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
             assert identity == "material-agent"
             received.append(json.loads(payload))
             received_bytes.append(list(payload))
+        for packet in received:
+            if packet["type"] == E.INVENTORY_UPDATED and packet["player_id"] == owner:
+                assert {
+                    item["stolen_from"]: item["slot_info"]["quantity"]
+                    for item in packet["inventory"]
+                    if item["id"] == "crystal_flask" and item["stolen_from"] is not None
+                } == marks
         assert received == [{"type": e.event_type, **e.payload} for e in sent]
         steps.append({"phase": phase, "received": received, "received_bytes": received_bytes, "expected": expected})
         return expected
