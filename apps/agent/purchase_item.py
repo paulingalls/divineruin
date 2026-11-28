@@ -105,7 +105,9 @@ async def purchase_item(
         if visit.slot is not None:
             sink_context["premium_sp"] = quote.premium_sp
             exotics = visit.pools[EXOTIC_POOL]
-            if any(entry["item_id"] == item_id for entry in (*exotics["tier_2_items"], *visit.pool["tier_3_items"])):
+            # Rumor items have no source pool; they are Neris's exotic road goods (lead 2026-11-28).
+            exotic_ids = {entry["item_id"] for entry in (*exotics["tier_2_items"], *visit.pool["tier_3_items"])}
+            if rumor is not None or item_id in exotic_ids:
                 sink_category = exotics["sink_category"]
         await db_mutations_sink.record_merchant_purchase(
             player_id,

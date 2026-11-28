@@ -50,6 +50,7 @@ async def test_stage_rumor_browse_and_repeat_purchase(
         assert player[1][item, False]["quantity"] == 3
         assert Decimal(str(player[0]["gold"])) == 100 - Decimal(total) / 10
         assert len(sinks) == 2 and sum(sink["amount_sp"] for sink in sinks) == total
+        assert {sink["sink_category"] for sink in sinks} == {"lifestyle"}
         assert await pool.fetch(quest_sql, trade.player_id) == quests
         assert {packet["type"] for packet in packets} >= {"currency_spent", "inventory_updated"}
         assert all("quest" not in packet["type"] for packet in packets)
