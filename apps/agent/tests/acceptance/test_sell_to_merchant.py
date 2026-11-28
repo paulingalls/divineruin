@@ -33,6 +33,7 @@ import inventory_pools
 import pricing_queries
 from creation_rules import build_character_data
 from exploration_agent import ExplorationAgent
+from inventory_selection import stack_selector
 from session_data import SessionData
 
 
@@ -105,8 +106,9 @@ async def test_sale_commits_receipt_and_snapshots(
 
         if not before_inventory.get((SWORD, False)):
             merchant, publications = await merchant_row(npc), sale.publications.copy()
-            refused = await sale.sell(SWORD, npc, 1)
-            assert refused.is_error and "fence" in refused.output, refused.output
+            for selector in (SWORD, stack_selector(SWORD, False, "thornwatch")):
+                refused = await sale.sell(selector, npc, 1)
+                assert refused.is_error and "fence" in refused.output, refused.output
             assert await rows(sale.player_id) == (after_player, after_inventory)
             assert await merchant_row(npc) == merchant and sale.publications == publications
             assert await db_queries.get_inventory_snapshot(sale.player_id) == snapshot

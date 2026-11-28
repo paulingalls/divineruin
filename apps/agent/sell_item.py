@@ -14,10 +14,10 @@ from consignment import OFFER_PREFIX, expires_on, place
 from db_errors import db_tool
 from disposition import resolve_disposition
 from durability import max_hits
+from inventory_selection import parse_stack_selector
 from merchant_purse import bind_sale_option, sale_terms
 from merchant_tools import merchant_visit, receipt
 from session_data import SessionData
-from tool_support import _validate_id
 
 _REFUSAL = {
     "hostile": "This merchant is hostile and refuses to trade.",
@@ -42,12 +42,13 @@ async def sell_item(
     Say what sold and how much silver was paid only for a completed sale.
 
     Args:
-        item_id: The item ID from the acting player's inventory. Equipped, tainted, stolen and quest items cannot be sold.
+        item_id: The transact_item_id from query_info (inventory). Fences buy stolen stacks and ordinary merchants buy
+            clean stacks. Equipped, tainted and quest items cannot be sold.
         npc_id: The merchant ID from the present NPCs shared at trade entry.
         quantity: How many units the player agrees to sell. Must be at least one.
         offer_id: Empty for a new sale request. After consent, use the ID of the offered option.
     """
-    _validate_id(item_id, "item_id")
+    item_id, tainted, stolen_from = parse_stack_selector(item_id)
     if quantity < 1:
         raise ToolError("Sell at least one item.")
     async with merchant_visit(context, npc_id) as visit:
@@ -58,8 +59,20 @@ async def sell_item(
         if item is None:
             raise ToolError(f"'{item_id}' has no catalog sale value.")
 
-        stack = await db_queries.get_inventory_item(player_id, item_id, conn=conn, for_update=True)
+        fence = visit.npc["role_archetype"] == "fence"
+        if tainted:
+            raise ToolError(f"Merchants won't buy tainted {item['name']}.")
+        if fence and stolen_from is None:
+            raise ToolError(f"{visit.npc['name']} only buys stolen goods.")
+        if not fence and stolen_from is not None:
+            raise ToolError(f"Take stolen {item['name']} to a fence.")
+
+        stack = await db_queries.get_inventory_item(
+            player_id, item_id, conn=conn, for_update=True, stolen_from=stolen_from
+        )
         if stack is None:
+            if fence:
+                raise ToolError(f"You aren't carrying that stolen stack of {item['name']}.")
             if await db_queries.get_inventory_item(player_id, item_id, conn=conn, tainted=True) is not None:
                 raise ToolError(f"Merchants won't buy tainted {item['name']}.")
             if any(
@@ -79,6 +92,8 @@ async def sell_item(
         quote = sale_pricing.quote_sale(
             item, visit.pricing, kind="merchant", disposition=disposition, pool=visit.pool, pools=visit.pools
         )
+        if fence:
+            quote = sale_pricing.fence_quote(quote)
         if not quote["available"]:
             reason = _REFUSAL[quote["reason"]]
             if buyer := quote["merchant_kind"]:
@@ -86,7 +101,9 @@ async def sell_item(
             raise ToolError(reason)
 
         unit_sp = quote["price_sp"]
-        terms, refusal = sale_terms(merchant.state, item, item_id, quantity, unit_sp, disposition)
+        terms, refusal = sale_terms(
+            merchant.state, item, item_id, quantity, unit_sp, disposition, allow_consignment=not fence
+        )
         if any(kind == "consignment" for kind, _ in terms):
             hits = stack.get("current_hits")
             tier = item.get("durability_tier")
@@ -98,10 +115,12 @@ async def sell_item(
         if not terms:
             return receipt(visit, {"status": "refused", **refusal})
 
-        if not offer_id and terms[0][0] == "full":
+        if not fence and not offer_id and terms[0][0] == "full":
             total_sp = terms[0][1]
         else:
             quote_state = (npc_id, player_id, item_id, merchant.today, unit_sp, merchant.revision)
+            if fence:
+                quote_state = (*quote_state, stolen_from)
             options = [bind_sale_option(kind, total, quantity, quote_state) for kind, total in terms]
             chosen = next((option for option in options if option["offer_id"] == offer_id), None)
             if chosen is None:
@@ -137,7 +156,9 @@ async def sell_item(
                 )
 
         await db_mutations_merchant.record_sale(npc_id, merchant.state, item_id, quantity, total_sp, conn=conn)
-        await db_mutations_inventory.transact_inventory(player_id, item_id, -quantity, conn=conn)
+        await db_mutations_inventory.transact_inventory(
+            player_id, item_id, -quantity, conn=conn, stolen_from=stolen_from
+        )
         merchant.inventory_owners.add(player_id)
         await visit.credit(total_sp / visit.pricing["silver_per_gold"], "sale")
         response = receipt(

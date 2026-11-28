@@ -72,7 +72,11 @@ def _buys_type(pool: InventoryPool, item_type: str) -> bool:
 
 
 def _buyer_kind(pools: dict[str, InventoryPool], item_type: str, rarity: str) -> str | None:
-    buyers = [pool for pool in pools.values() if _buys_type(pool, item_type) and rarity in pool["buys_rarities"]]
+    buyers = [
+        pool
+        for pool in pools.values()
+        if pool["type"] != "fence" and _buys_type(pool, item_type) and rarity in pool["buys_rarities"]
+    ]
     explicit = next((pool for pool in buyers if pool["buys"] != "all"), None)
     if explicit is not None:
         return explicit["type"]
@@ -127,6 +131,16 @@ def quote_sale(
 
     # Scale the multiplier from the same JSON number representation as TypeScript.
     price = whole_silver(base, multiplier)
+    if price == 0:
+        return _refuse("priced_to_zero")
+    return SaleQuote(available=True, price_sp=price, reason="", merchant_kind=None)
+
+
+def fence_quote(ordinary: SaleQuote) -> SaleQuote:
+    """Floor half of the already-rounded ordinary unit price."""
+    if not ordinary["available"]:
+        return ordinary
+    price = ordinary["price_sp"] // 2
     if price == 0:
         return _refuse("priced_to_zero")
     return SaleQuote(available=True, price_sp=price, reason="", merchant_kind=None)

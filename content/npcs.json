@@ -1019,5 +1019,36 @@
     "faction": "independent",
     "voice_id": "TIDECALLER_MAREK",
     "voice_notes": "Light, musical baritone, relaxed and warm, speech paced to long easy breaths. Quickens and sharpens when the talk turns to danger at sea."
+  },
+  {
+    "id": "dockside_fence_nella",
+    "resistance_tags": ["pragmatic"],
+    "name": "Nella",
+    "tier": 2,
+    "role": "Dockside fence",
+    "role_archetype": "fence",
+    "species": "human",
+    "gender": "female",
+    "age": "early 40s",
+    "appearance": "Her boots scrape the planks. She smells of tar and salt.",
+    "personality": ["discreet", "practical"],
+    "speech_style": "Low and clipped. “Keep your voice low. I buy stolen goods, and I pay in silver.”",
+    "mannerisms": ["counts coins into a folded cloth"],
+    "backstory_summary": "Nella used to unload the night boats. Now crews bring her goods they can't sell openly.",
+    "knowledge": {
+      "free": ["buys stolen goods for immediate payment in silver"],
+      "disposition >= friendly": ["dock crews listen for two bells before they unload the night boats"]
+    },
+    "schedule": {
+      "06:00-18:00": "accord_dockside",
+      "18:00-06:00": "accord_dockside"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": "dockside_fence_buyback",
+    "secrets": [],
+    "faction": "independent",
+    "voice_id": "ROLE_FENCE",
+    "voice_notes": "Quiet and matter-of-fact, with a short pause before naming a price."
   }
 ]

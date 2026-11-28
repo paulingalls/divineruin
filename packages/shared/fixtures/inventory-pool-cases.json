@@ -736,13 +736,26 @@
         }
       ],
       "tier_3_items": []
+    },
+    {
+      "id": "dockside_fence_buyback",
+      "name": "Dockside Fence Buyback",
+      "type": "fence",
+      "merchant_kind": "black_market",
+      "sink_category": "lifestyle",
+      "buys": "all",
+      "buys_rarities": ["common", "uncommon", "rare", "legendary"],
+      "tier_1_items": [],
+      "tier_2_items": [],
+      "tier_3_items": []
     }
   ],
   "npc_bindings": {
     "innkeeper_maren": "general_supplies",
     "grimjaw_blacksmith": "weapons_armor_basic",
     "temple_warden_selene": "temple_supplies",
-    "aelora_guildmaster_dara": "general_supplies"
+    "aelora_guildmaster_dara": "general_supplies",
+    "dockside_fence_nella": "dockside_fence_buyback"
   },
   "role_bindings": {
     "merchant_general_goods": "general_supplies",
