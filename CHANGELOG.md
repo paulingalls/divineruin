@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.95.5
+
+First-episode and session-limit acceptance walks wait for the exploration HUD snapshot before taking another turn. The Audio and HUD milestone now tracks the combat victory gold chip alongside the DM's spoken reward.
+
+Release steps: none.
+
 ## 0.95.4
 
 The local and sprint test runner (Proof) moves from v0.38.3 to v0.38.4. Each test sandbox now keeps a short fingerprint of every file it checks instead of a full copy, so it uses less memory. Nothing players see changes.
