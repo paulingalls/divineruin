@@ -93,7 +93,10 @@ async def sell_item(
             item, visit.pricing, kind="merchant", disposition=disposition, pool=visit.pool, pools=visit.pools
         )
         if fence:
-            quote = sale_pricing.fence_quote(quote)
+            player = await db_queries.get_player(player_id, conn=conn)
+            if player is None:
+                raise ToolError("Unknown character.")
+            quote = sale_pricing.fence_quote(quote, player)
         if not quote["available"]:
             reason = _REFUSAL[quote["reason"]]
             if buyer := quote["merchant_kind"]:
@@ -101,6 +104,8 @@ async def sell_item(
             raise ToolError(reason)
 
         unit_sp = quote["price_sp"]
+        clause = quote.get("synergy_clause_id")
+        bonus_receipt = {"synergy_clause_id": clause} if clause is not None else {}
         terms, refusal = sale_terms(
             merchant.state, item, item_id, quantity, unit_sp, disposition, allow_consignment=not fence
         )
@@ -131,6 +136,7 @@ async def sell_item(
                     "quantity": quantity,
                     "quoted_total_price_sp": unit_sp * quantity,
                     "options": options,
+                    **bonus_receipt,
                 }
                 if offer_id:
                     response["reason"] = "That offer has changed. Ask about the current offer."
@@ -170,6 +176,7 @@ async def sell_item(
                 "quantity": quantity,
                 "unit_price_sp": total_sp // quantity if total_sp % quantity == 0 else None,
                 "total_price_sp": total_sp,
+                **bonus_receipt,
             },
         )
 

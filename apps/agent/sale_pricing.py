@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
 from catalog_parse import parse_dict
 from inventory_pools import InventoryPool
+from patron_synergy import has_engine_synergy
 from workspace import SettlementSize, whole_silver
 
 SALE_DISPOSITIONS = ("unfriendly", "neutral", "friendly", "trusted")
+FENCE_PRICE_SYNERGY = "aelora_fence_prices"
 
 
 ECONOMY_SIZES = (*tuple(SettlementSize), "capital")
@@ -65,6 +67,7 @@ class SaleQuote(TypedDict):
     price_sp: int
     reason: str
     merchant_kind: str | None
+    synergy_clause_id: NotRequired[str]
 
 
 def _buys_type(pool: InventoryPool, item_type: str) -> bool:
@@ -136,11 +139,16 @@ def quote_sale(
     return SaleQuote(available=True, price_sp=price, reason="", merchant_kind=None)
 
 
-def fence_quote(ordinary: SaleQuote) -> SaleQuote:
-    """Floor half of the already-rounded ordinary unit price."""
+def fence_quote(ordinary: SaleQuote, player: dict) -> SaleQuote:
+    """Floor the fence's share of the already-rounded ordinary unit price."""
     if not ordinary["available"]:
         return ordinary
-    price = ordinary["price_sp"] // 2
+    bonus = has_engine_synergy(player, FENCE_PRICE_SYNERGY)
+    unit = ordinary["price_sp"]
+    price = unit * 3 // 5 if bonus else unit // 2
     if price == 0:
         return _refuse("priced_to_zero")
-    return SaleQuote(available=True, price_sp=price, reason="", merchant_kind=None)
+    quote = SaleQuote(available=True, price_sp=price, reason="", merchant_kind=None)
+    if bonus:
+        quote["synergy_clause_id"] = FENCE_PRICE_SYNERGY
+    return quote

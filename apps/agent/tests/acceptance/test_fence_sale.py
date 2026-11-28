@@ -3,6 +3,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from acceptance.first_episode_harness import episode, until
@@ -16,7 +17,9 @@ from acceptance.merchant_harness import (
 )
 from livekit.agents.llm import FunctionCallOutput
 
+import db
 import event_types as E
+from attribute_increase_persistence import patch_player
 from creation_rules import build_character_data
 from db_inventory_snapshot import get_inventory_snapshot
 from db_mutations import add_inventory_item, create_player, set_player_flag
@@ -24,6 +27,7 @@ from db_mutations import add_inventory_item, create_player, set_player_flag
 FENCE = "dockside_fence_nella"
 DOCKS = "accord_dockside"
 POTION = "healing_potion_minor"
+FENCE_CLAUSE = "aelora_fence_prices"
 
 
 async def marked_selectors(
@@ -41,6 +45,55 @@ async def marked_selectors(
 
 async def sale_state(player_id: str, npc: str) -> tuple:
     return await rows(player_id), await get_inventory_snapshot(player_id), await merchant_row(npc)
+
+
+async def honest_hustle(world: SimpleNamespace, patron: str, archetype: str, unit: int, clause: str | None) -> None:
+    item = "arrows_flaming"
+    async with merchant_session(location=DOCKS, npc=FENCE, item=item, held=0) as sale:
+        await patch_player(
+            sale.player_id,
+            {"class": archetype, "divine_favor": {"patron": patron, "level": 40, "max": 100}},
+            conn=world.pool,
+        )
+        selectors = await marked_selectors(sale.command, sale.player_id, item, 2)
+        await fund_merchant(FENCE, 450)
+        before = await sale_state(sale.player_id, FENCE)
+        selector = selectors["thornwatch"]
+        offer = json.loads((await sale.sell(selector, FENCE, 2)).output)
+        (option,) = offer["options"]
+        assert offer["status"] == "offer" and await sale_state(sale.player_id, FENCE) == before
+        sold = json.loads((await sale.sell(selector, FENCE, 2, option["offer_id"])).output)
+        (player, _), inventory, merchant = await sale_state(sale.player_id, FENCE)
+        assert sold["status"] == "sold" and merchant
+        assert (
+            sold["unit_price_sp"],
+            sold["total_price_sp"],
+            sold.get("synergy_clause_id"),
+            player["gold"],
+            merchant[0]["current_gold_sp"],
+        ) == (unit, unit * 2, clause, 7 + unit * 2 / 10, 450 - unit * 2)
+        assert ("synergy_clause_id" in sold) == ("synergy_clause_id" in offer) == (clause is not None)
+        assert (offer["quoted_total_price_sp"], offer.get("synergy_clause_id")) == (unit * 2, clause)
+        assert (option["kind"], option["total_price_sp"], option["quantity"]) == ("full", unit * 2, 2)
+        assert inventory["inventory"] == [
+            stack for stack in before[1]["inventory"] if stack["stolen_from"] != "thornwatch"
+        ]
+        if clause:
+            corpus_path = Path(__file__).resolve().parents[4] / "packages/shared/fixtures/god_profiles.json"
+            profile = json.loads((await sale.command("query_info", kind="patron")).output)
+            assert profile["synergy"] == json.loads(corpus_path.read_text())["honest_hustle"]
+
+
+ELIGIBLE = ("aelora", "rogue", 7, FENCE_CLAUSE)
+SCENARIOS = {FENCE_CLAUSE: ("sale_pricing:fence_quote", honest_hustle, [ELIGIBLE])}
+
+
+@pytest.mark.parametrize(
+    "patron,archetype,unit,clause",
+    [ELIGIBLE, ("kaelen", "rogue", 6, None), ("aelora", "warrior", 6, None)],
+)
+async def test_honest_hustle(reset_db_pool: str, patron: str, archetype: str, unit: int, clause: str | None) -> None:
+    await honest_hustle(SimpleNamespace(pool=await db.get_pool()), patron, archetype, unit, clause)
 
 
 async def test_spoken_discovery_and_exact_settlement(
