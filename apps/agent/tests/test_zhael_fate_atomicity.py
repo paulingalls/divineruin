@@ -174,9 +174,7 @@ async def test_accept_rechecks_speaker_after_waiting_for_row(world):
 
 
 async def test_concentration_settlement_retries_without_replaying_committed_damage(world):
-    from acceptance._capstone_helpers import _player
     from sample_fixtures import published_payloads
-    from voice_condition_fixtures import place_actors
 
     from conditions import apply_condition, has_condition
     from db_mutations_concentration import update_player_concentration
