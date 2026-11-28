@@ -1,6 +1,6 @@
 {
   "name": "divineruin",
-  "version": "0.95.3",
+  "version": "0.95.5",
   "type": "module",
   "private": true,
   "packageManager": "bun@1.4.5",
@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@pi-innovations/proof": "git+https://github.com/paulingalls/proof.git#v0.38.3",
+    "@pi-innovations/proof": "git+https://github.com/paulingalls/proof.git#v0.38.4",
     "@types/bun": "1.4.4",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",

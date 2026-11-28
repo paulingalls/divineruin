@@ -2,15 +2,17 @@
 
 import asyncio
 import json
+from unittest.mock import patch
 
 import pytest
 from acceptance._livekit_client import register_data_packet_collector
-from acceptance.first_episode_harness import until
+from acceptance.first_episode_harness import EpisodeStream, until
 from acceptance.session_limits_harness import LimitsHarness
-from acceptance.test_leave_summary import end_packet
+from acceptance.test_leave_summary import end_packet, wait_for_game_event
 
 import db
 import db_queries
+import event_types as E
 from creation_agent import CreationAgent
 from multiplayer_transcription import _TranscriberAgent
 
@@ -100,10 +102,7 @@ async def test_player_resets_silence_agent_does_not(livekit_server, reset_db_poo
 
 
 async def test_guest_speech_ingress_precedes_blocked_dm_turn(livekit_server, reset_db_pool):
-    from unittest.mock import patch
-
     from acceptance._livekit_client import aclose_room
-    from acceptance.first_episode_harness import until
     from acceptance.test_leave_summary import join
 
     async with LimitsHarness(livekit_server) as harness:
@@ -227,13 +226,19 @@ async def test_creation_handoffs_keep_original_cap(livekit_server, reset_db_pool
         await harness.advance(100)
         result = await job.episode.turn("finalize_character")
         assert not result.is_error, result.output
-        await until(lambda: job.episode.session.current_agent.__class__.__name__ == "OnboardingAgent")
+        # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
+        await until(lambda: harness.instructions("deliver Beat 1: the Arrival"))
+        assert job.episode.session.current_agent.__class__.__name__ == "OnboardingAgent"
         assert sd.limits is owner
         await harness.advance(200)
-        for _ in range(3):
+        queue = asyncio.Queue()
+        for beat in (1, 2, 3):
+            if beat == 3:
+                harness.stack.callback(register_data_packet_collector(job.player, topic="game_events", queue=queue))
             result = await job.episode.turn("advance_onboarding_beat")
             assert not result.is_error, result.output
-        await until(lambda: job.episode.session.current_agent.__class__.__name__ == "ExplorationAgent")
+        await wait_for_game_event(queue, E.SESSION_INIT, timeout=25)
+        assert job.episode.session.current_agent.__class__.__name__ == "ExplorationAgent"
         assert sd.limits is owner and owner.started == 0
         for seconds in (500, 1000, 1500, 2000, 2500, 3000, 3500):
             await harness.advance(seconds)
@@ -246,9 +251,6 @@ async def test_creation_handoffs_keep_original_cap(livekit_server, reset_db_pool
 @pytest.mark.parametrize("early", [False, True])
 @pytest.mark.parametrize("limit_first", [False, True])
 async def test_end_triggers_share_one_task(livekit_server, reset_db_pool, early, limit_first, monkeypatch):
-    from unittest.mock import patch
-
-    from acceptance.first_episode_harness import until
     from acceptance.test_leave_summary import send
 
     for key, value in (("URL", "ws_url"), ("API_KEY", "api_key"), ("API_SECRET", "api_secret")):
@@ -386,10 +388,6 @@ async def test_idle_cues_are_revoked_and_fresh_silence_resets(livekit_server, re
 
 
 async def test_selected_and_livekit_queued_idle_speech_are_cancelled(livekit_server, reset_db_pool):
-    from unittest.mock import patch
-
-    from acceptance.first_episode_harness import EpisodeStream, until
-
     from bg_speech import SpeechPriority
     from session_data import CompanionState
 
@@ -462,8 +460,6 @@ async def test_selected_and_livekit_queued_idle_speech_are_cancelled(livekit_ser
 
 
 async def test_speech_during_prologue_resets_idle(livekit_server, reset_db_pool):
-    from unittest.mock import patch
-
     from base_agent import _silence
 
     async with LimitsHarness(livekit_server) as harness:
