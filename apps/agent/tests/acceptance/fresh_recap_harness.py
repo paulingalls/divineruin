@@ -182,8 +182,8 @@ class RecapHarness:
             await db_mutations.create_player(pid, None, data)
         return pid
 
-    async def start(self, pid):
-        job = Job(self.server, pid)
+    async def start(self, pid, *, prepare_player=None):
+        job = Job(self.server, pid, prepare_player)
         self.jobs.append(job)
         return await job.start()
 

@@ -63,6 +63,7 @@ async def run_guest_departure(sd: SessionData, player_id: str, session) -> None:
     end_published = False
     removed = False
     saved = False
+    guest_completion = player_id != (sd.outcome_player_id or sd.primary_player_id)
     summary_in_progress = False
     try:
         if sd.departing_player_id != player_id or not sd.party.contains(player_id):
@@ -78,42 +79,28 @@ async def run_guest_departure(sd: SessionData, player_id: str, session) -> None:
         payload = {**payload, "player_id": player_id}
         await publish_game_event(sd.room, E.SESSION_END, payload, sd.event_bus)
         end_published = True
+        summary_in_progress = True
+        await db_mutations.save_session_summary(player_id, sd.session_id, payload)
+        await session_outcome.complete(player_id, sd.session_id, "saved", guest_completion=guest_completion)
+        saved = True
         async with sd.combat_state_lock:
             await _end_departing_concentration(sd, player_id)
             await room_admin.remove_player(sd.room.name, player_id)
             removed = True
             lifecycle.mark_departed(player_id)
         if player_id == sd.primary_player_id:
-            summary_in_progress = True
-            await db_mutations.save_session_summary(player_id, sd.session_id, payload)
-            saved = True
-            await session_outcome.complete(
-                player_id,
-                sd.session_id,
-                "saved",
-                guest_completion=player_id != (sd.outcome_player_id or sd.primary_player_id),
-            )
             await promote_after_departure(sd, player_id, session)
         else:
             sd.party.members[:] = [member for member in sd.party.members if member.player_id != player_id]
-            summary_in_progress = True
-            await db_mutations.save_session_summary(player_id, sd.session_id, payload)
-            saved = True
-            await session_outcome.complete(
-                player_id,
-                sd.session_id,
-                "saved",
-                guest_completion=player_id != (sd.outcome_player_id or sd.primary_player_id),
-            )
     except Exception:
-        if not saved and summary_in_progress:
-            await session_outcome.complete(
-                player_id,
-                sd.session_id,
-                "failed",
-                guest_completion=player_id != (sd.outcome_player_id or sd.primary_player_id),
-            )
         logger.exception("Guest departure failed for %s", player_id)
+        try:
+            if saved and not removed:
+                await session_outcome.invalidate_departure(player_id, sd.session_id, guest_completion=guest_completion)
+            elif not saved and summary_in_progress:
+                await session_outcome.complete(player_id, sd.session_id, "failed", guest_completion=guest_completion)
+        except Exception:
+            logger.exception("Failed to update departure outcome for %s", player_id)
         if end_published and not removed:
             try:
                 await publish_game_event(
@@ -121,10 +108,8 @@ async def run_guest_departure(sd: SessionData, player_id: str, session) -> None:
                 )
             except Exception:
                 logger.exception("Failed to cancel guest end event for %s", player_id)
-        if saved:
+        if removed:
             instruction = "Tell the party the departure completed but the new primary could not be prepared."
-        elif removed:
-            instruction = "Tell the party briefly that the member left but their recap could not be saved."
         else:
             instruction = "Tell the party briefly that the departure failed and they can try again."
         session.generate_reply(instructions=instruction)
