@@ -13,12 +13,12 @@ async def drop_stale_merchant_stock(conn: asyncpg.Connection) -> None:
         SET data = jsonb_set_lax(
             m.data,
             '{current_inventory}',
-            COALESCE((
+            (
                 SELECT jsonb_object_agg(held.item_id, held.quantity)
                 FROM jsonb_each(m.data->'current_inventory') AS held(item_id, quantity)
                 WHERE held.item_id = ANY(pool_stock.item_ids)
                    OR (n.data ? 'itinerary' AND held.item_id = m.data#>>'{feature_item,item_id}')
-            ), CASE WHEN n.data ? 'itinerary' THEN '{}'::jsonb END),
+            ),
             true,
             'delete_key'
         )
