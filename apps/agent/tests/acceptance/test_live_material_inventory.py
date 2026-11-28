@@ -72,8 +72,6 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
     await seed_material_owner(pool, owner, {"oak_wood": 2, "crystal_flask": 1})
     await seed_material_owner(pool, guest, {"oak_wood": 2})
     marks = {"thornwatch": 7, "": 5}
-    for mark, quantity in marks.items():
-        await db_mutations.add_inventory_item(owner, "crystal_flask", quantity, tainted=False, stolen_from=mark)
     for pid in [owner, guest]:
         await db_mutations.add_player_known_recipe(pid, "wooden_club", "experimentation")
     publisher, subscriber = material_rooms
@@ -133,7 +131,11 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
             received.append(json.loads(payload))
             received_bytes.append(list(payload))
         for packet in received:
-            if packet["type"] == E.INVENTORY_UPDATED and packet["player_id"] == owner:
+            if (
+                phase in {"combat_distributed", "quest_party"}
+                and packet["type"] == E.INVENTORY_UPDATED
+                and packet["player_id"] == guest
+            ):
                 assert {
                     item["stolen_from"]: item["slot_info"]["quantity"]
                     for item in packet["inventory"]
@@ -166,6 +168,8 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
             [guest],
         )
     assert emptied[guest] == []
+    for mark, quantity in marks.items():
+        await db_mutations.add_inventory_item(guest, "crystal_flask", quantity, tainted=False, stolen_from=mark)
 
     players = [
         CombatParticipant(id=pid, name=pid, type="player", initiative=15, hp_current=20, hp_max=20, ac=14)
