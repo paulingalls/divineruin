@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.97.1
+
+Story review now checks that a test setup credited with covering an acceptance clause actually drives it: the reviewer makes that setup a no-op and reruns the case. If the case still passes, the clause is uncovered (retro lesson #864).
+
+Release steps: none.
+
 ## 0.97.0
 
 Neris Cartwright, a traveling merchant, now visits Millhaven twice a week. She trades in the square from 06:00 to 20:00 Aethos time on visit days, and at least one day passes between her visits. Her cart is rolled fresh on each visit: the everyday basics, a half load of the general goods a town shop carries, and one or two exotic goods. Anything that sells out stays gone until her next visit. She charges 10% over the usual price and pays 10% less when she buys, she takes no consignments, and she always says when she's leaving.
