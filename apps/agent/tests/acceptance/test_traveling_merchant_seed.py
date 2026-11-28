@@ -78,6 +78,21 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
     itineraries = [
         ("itinerary", {**route, "feature_rotation": entries}, diagnostic) for diagnostic, entries in feature_cases
     ]
+    rumor = {
+        "item_id": "ashmark_intelligence_report",
+        "quest_id": "greyvale_anomaly",
+        "stage_id": "stage_2_gather_intel",
+        "hook": "I heard the watch bell from the road.",
+    }
+    for key, bad_id, diagnostic in (
+        ("item_id", "missing_rumor_item", "unknown item 'missing_rumor_item'"),
+        ("quest_id", "missing_rumor_quest", "unknown quest 'missing_rumor_quest'"),
+        ("stage_id", "missing_rumor_stage", "unknown stage 'missing_rumor_stage'"),
+        ("stage_id", "stage_1_assess_defenses", "unknown stage 'stage_1_assess_defenses'"),
+        ("item_id", rotation[0]["item_id"], "overlaps shared cart stock"),
+    ):
+        invalid = {**rumor, key: bad_id}
+        itineraries.append(("itinerary", {**route, "rumors": [invalid]}, diagnostic))
     for field, value, expected in [
         *itineraries,
         *(

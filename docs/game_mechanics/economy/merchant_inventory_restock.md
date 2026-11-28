@@ -348,8 +348,9 @@ The first trade read of each visit rolls a fresh cart. Tier 1 general supplies a
 
 A purchase costs 110% of the rounded fixed-merchant total, rounded half up to whole silver. The purchase sink records the rounded premium as part of the charge. When Neris buys, she pays 90% of the fixed-merchant unit offer, rounded half up to whole silver per unit before applying quantity. She offers partial cash when available and declines consignments. Receipts include the final departure time.
 
+Neris also offers road rumors tied to active quest stages. She shares the Greyvale Road Sighting Notes while a player gathers intel for the Greyvale Anomaly and the Millhaven Defense Sketch while a player assesses the town’s defenses. Eligible players can buy any quantity. Purchases leave quest progress unchanged.
+
 **Not yet built** (design rules for later cards):
-- Each visit carries one unique "rumor item": something acquired on the last circuit, often quest-relevant (a map fragment, a foreign artifact, news of a Hollow sighting).
 - The higher-tier picks come from the pool matching the merchant's specialization: `weapons_armor_quality`, `alchemical_supplies_common` or `exotic_goods`. Neris specializes in exotic goods.
 - Hamlets see traveling merchants more frequently; they are often the only source of non-basic goods.
 

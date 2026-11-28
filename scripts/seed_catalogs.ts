@@ -59,8 +59,23 @@ for (const [table, parse] of parsers) {
 
 const pools = parseInventoryPools(rows("inventory_pools"), rows("items"));
 const locations = new Map(rows("locations").map(({ id, data }) => [id, data]));
+const questStages = new Map(
+  rows("quests").map(({ id, data }) => {
+    const field = `quests[${id}].stages`;
+    const stages = asRecord(data, `quests[${id}]`).stages;
+    if (!Array.isArray(stages)) throw new Error(`${field} must be a list`);
+    return [
+      id,
+      new Set(
+        stages.map((stage, index) =>
+          parseString(asRecord(stage, `${field}[${index}]`).id, `${field}[${index}].id`),
+        ),
+      ),
+    ];
+  }),
+);
 for (const { id, data } of rows("npcs")) {
-  validateItinerary(id, asRecord(data, `npcs[${id}]`), locations, itemIds, pools);
+  validateItinerary(id, asRecord(data, `npcs[${id}]`), locations, itemIds, pools, questStages);
 }
 const merchantPools = boundInventoryPools(rows("npcs"), pools);
 const poolIds = new Set(pools.keys());
