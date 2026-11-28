@@ -54,13 +54,13 @@ async def test_query_info_training_uses_guest_eligibility_progress_and_cycle():
 async def test_query_info_workspaces_uses_guest_access_and_quote():
     context, actor = guest_context()
     queries = module(
-        get_inventory_item=None,
+        first_consumable_stack=None,
         get_accessible_workspaces=None,
         get_npcs_at_location=[{"id": "grimjaw"}],
         get_npc_disposition=None,
     )
-    queries.get_inventory_item.side_effect = lambda player_id, *_, **__: (
-        {"quantity": 1} if player_id == "player_2" else None
+    queries.first_consumable_stack.side_effect = lambda player_id, *_, **__: (
+        (None, {"quantity": 1}) if player_id == "player_2" else None
     )
     queries.get_accessible_workspaces.side_effect = lambda player_id, *_, **__: (
         {"field", "laboratory"} if player_id == "player_2" else {"field"}

@@ -11,6 +11,28 @@
     "orenthel",
     "zhael"
   ],
+  "honest_hustle": {
+    "type": "unexpected",
+    "name": "Honest Hustle",
+    "clauses": [
+      {
+        "effect": "Commerce Persuasion +1.",
+        "status": "active",
+        "resolution": "engine",
+        "implementation_id": "aelora_commerce_persuasion",
+        "kind": "context_check",
+        "synergy_context": "commerce",
+        "skill": "persuasion",
+        "bonus": 1
+      },
+      {
+        "effect": "Better fence prices. Aelora respects the hustle",
+        "status": "active",
+        "resolution": "engine",
+        "implementation_id": "aelora_fence_prices"
+      }
+    ]
+  },
   "witness_shield": {
     "name": "Witness Shield",
     "type": "divine",

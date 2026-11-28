@@ -217,6 +217,7 @@ if (process.env[CONTRACT_CHILD] === "1") {
       value_base: 1,
       equipped: false,
       tainted: false,
+      stolen_from: null,
     } satisfies InventoryItem;
     panelStore.getState().acceptInventory(authStore.getState().playerId!, "1", [item]);
     await act(() => {

@@ -13,6 +13,7 @@ from sample_fixtures import published_payloads
 import async_worker
 import training_rules
 from db_inventory_snapshot import get_inventory_snapshot
+from db_mutations import add_inventory_item
 
 
 @pytest.fixture
@@ -26,6 +27,8 @@ async def h(reset_db_pool):
 
 async def test_escrow_uses_three_independent_persisted_training_cycles(h, monkeypatch):
     import purification_tools
+
+    await add_inventory_item(h.pid, h.item, 7, tainted=True, stolen_from="thornwatch")
 
     original = await h.pool.fetchval("SELECT data FROM training_activity_types WHERE id='skill_practice'")
     config = json.loads(original)
@@ -55,8 +58,8 @@ async def test_escrow_uses_three_independent_persisted_training_cycles(h, monkey
     assert datetime.fromisoformat(activity["resolve_at"]) == now + timedelta(seconds=seconds)
     assert result["resolve_at"] == activity["resolve_at"]
     rows = await h.rows()
-    assert [json.loads(r["data"])["quantity"] for r in rows] == [5, 1]
-    assert all(json.loads(r["data"])["source"] == "fixture" for r in rows)
+    assert [json.loads(r["data"])["quantity"] for r in rows] == [5, 1, 7]
+    assert all(json.loads(r["data"])["source"] == "fixture" for r in rows[:2])
     snapshot = await get_inventory_snapshot(h.pid)
     events = [e for e in published_payloads(h.sd.room) if e["type"] == "inventory_updated"]
     assert {k: events[-1][k] for k in snapshot} == snapshot
@@ -68,12 +71,14 @@ async def test_escrow_uses_three_independent_persisted_training_cycles(h, monkey
 async def test_worker_credits_escrow_once_after_due(reset_db_pool, item, output, clean):
     h = await PurificationHarness().start(item=item, clean=clean)
     try:
-        result = await h.begin(3)
+        for mark, quantity in [("", 4), ("thornwatch", 7)]:
+            await add_inventory_item(h.pid, item, quantity, tainted=True, stolen_from=mark)
+        result = await h.begin(5)
         with worker_services():
             await async_worker.resolve_due_activities()
             assert (await h.activity(result["activity_id"]))["status"] == "in_progress"
-            assert [(r["item_id"], json.loads(r["data"])["quantity"]) for r in await h.rows()] == (
-                [(item, clean)] if clean else []
+            assert [(r["stolen_from"], json.loads(r["data"])["quantity"]) for r in await h.rows()] == (
+                ([(None, clean)] if clean else []) + [("", 2), ("thornwatch", 7)]
             )
             await h.due(result["activity_id"])
             await async_worker.resolve_due_activities()
@@ -84,7 +89,12 @@ async def test_worker_credits_escrow_once_after_due(reset_db_pool, item, output,
         assert activity["narration_text"] and activity["narration_audio_url"]
         assert activity["decision_options"] == [{"id": "collect", "label": "Acknowledge purification"}]
         stacks = await h.rows()
-        assert [(r["item_id"], json.loads(r["data"])["quantity"]) for r in stacks] == [(output, clean + 3)]
+        assert {(r["item_id"], r["tainted"], r["stolen_from"]): json.loads(r["data"])["quantity"] for r in stacks} == {
+            (output, False, None): clean + 3,
+            (output, False, ""): 2,
+            (item, True, ""): 2,
+            (item, True, "thornwatch"): 7,
+        }
     finally:
         await h.close()
 

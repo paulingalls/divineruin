@@ -9,16 +9,23 @@ import { BrandColors, FontStyles, Spacing, Radius, RARITY_COLORS } from "@/const
 
 const MAX_CARRY_WEIGHT = 30;
 const NUM_COLUMNS = 3;
-const stackKey = (item: InventoryItem) => `${item.id}:${item.tainted}`;
+const stackKey = (item: InventoryItem) => JSON.stringify([item.id, item.tainted, item.stolen_from]);
+
+function provenance(item: InventoryItem): string | null {
+  if (item.stolen_from === null) return null;
+  return item.stolen_from === "" ? "Stolen, no faction" : `Stolen from ${item.stolen_from}`;
+}
 
 function ItemTile({ item, onPress }: { item: InventoryItem; onPress: () => void }) {
+  const mark = provenance(item);
+  const condition = item.tainted ? "tainted" : mark ? "untainted" : "clean";
   const borderColor = RARITY_COLORS[item.rarity] ?? BrandColors.charcoal;
 
   return (
     <Pressable
       style={[styles.tile, { borderColor }]}
       onPress={onPress}
-      accessibilityLabel={`${item.name}, ${item.tainted ? "tainted" : "clean"}, ${item.quantity}`}
+      accessibilityLabel={`${item.name}, ${condition}${mark ? `, ${mark}` : ""}, ${item.quantity}`}
     >
       {item.imageUrl ? (
         <CachedImage uri={item.imageUrl} style={styles.tileImage} borderRadius={6} />
@@ -28,6 +35,7 @@ function ItemTile({ item, onPress }: { item: InventoryItem; onPress: () => void 
         </ThemedText>
       )}
       {item.tainted && <ThemedText style={styles.tileName}>Tainted</ThemedText>}
+      {mark && <ThemedText style={styles.tileName}>{mark}</ThemedText>}
       {item.quantity > 1 && (
         <View style={styles.quantityBadge}>
           <ThemedText style={styles.quantityText}>{item.quantity}</ThemedText>
@@ -46,6 +54,8 @@ function ItemDetail({
   onBack: () => void;
   error: string | null;
 }) {
+  const mark = provenance(item);
+  const condition = item.tainted ? "Tainted" : mark ? "Untainted" : "Clean";
   const rarityColor = RARITY_COLORS[item.rarity] ?? BrandColors.ash;
 
   return (
@@ -58,7 +68,8 @@ function ItemDetail({
         <CachedImage uri={item.imageUrl} style={styles.detailImage} borderRadius={6} />
       )}
       <ThemedText style={styles.detailName}>{item.name}</ThemedText>
-      <ThemedText>{`${item.tainted ? "Tainted" : "Clean"} quantity ${item.quantity}`}</ThemedText>
+      <ThemedText>{`${condition} quantity ${item.quantity}`}</ThemedText>
+      {mark && <ThemedText>{mark}</ThemedText>}
       <ThemedText style={[styles.detailRarity, { color: rarityColor }]}>
         {item.rarity.toUpperCase()}
       </ThemedText>

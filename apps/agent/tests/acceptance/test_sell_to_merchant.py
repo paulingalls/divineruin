@@ -33,6 +33,7 @@ import inventory_pools
 import pricing_queries
 from creation_rules import build_character_data
 from exploration_agent import ExplorationAgent
+from inventory_selection import stack_selector
 from session_data import SessionData
 
 
@@ -40,8 +41,8 @@ from session_data import SessionData
     "setup,unit,total",
     [
         pytest.param({}, 50, 100, id="neutral"),
-        pytest.param({"disposition": "friendly", "held": 3}, 55, 110, id="friendly"),
-        pytest.param({"disposition": "unfriendly", "tainted": 1, "guest": True}, 45, 90, id="unfriendly-guest"),
+        pytest.param({"disposition": "friendly", "held": 3, "tainted": 1}, 55, 110, id="friendly"),
+        pytest.param({"disposition": "unfriendly", "guest": True}, 45, 90, id="unfriendly-guest"),
     ],
 )
 async def test_sale_commits_receipt_and_snapshots(
@@ -56,6 +57,11 @@ async def test_sale_commits_receipt_and_snapshots(
             primary_before = await rows(sale.primary_id)
         before_player, before_inventory = await rows(sale.player_id)
 
+        marks = ("", "thornwatch") if setup.get("held") else ("thornwatch" if guest else "",)
+        for mark in marks:
+            await db_mutations.add_inventory_item(sale.player_id, SWORD, 7, tainted=False, stolen_from=mark)
+        before = await db_queries.get_inventory_snapshot(sale.player_id)
+        marked = [item for item in before["inventory"] if item["stolen_from"] is not None]
         before_gold = await merchant_player_gold(sale.player_id)
         receipt = await sale.sell(SWORD, npc, 2)
         after_gold = await merchant_player_gold(sale.player_id)
@@ -79,6 +85,7 @@ async def test_sale_commits_receipt_and_snapshots(
             "total_price_sp": total,
         }
         snapshot = await db_queries.get_inventory_snapshot(sale.player_id)
+        assert [item for item in snapshot["inventory"] if item["stolen_from"] is not None] == marked
         assert snapshot["player_id"] == sale.player_id
         assert isinstance(snapshot["inventory_revision"], str)
         assert int(snapshot["inventory_revision"]) > int(before_player["inventory_revision"])
@@ -96,6 +103,15 @@ async def test_sale_commits_receipt_and_snapshots(
             ),
             ({"type": E.INVENTORY_UPDATED, **snapshot}, (after_player, after_inventory)),
         ]
+
+        if not before_inventory.get((SWORD, False)):
+            merchant, publications = await merchant_row(npc), sale.publications.copy()
+            for selector in (SWORD, stack_selector(SWORD, False, "thornwatch")):
+                refused = await sale.sell(selector, npc, 1)
+                assert refused.is_error and "fence" in refused.output, refused.output
+            assert await rows(sale.player_id) == (after_player, after_inventory)
+            assert await merchant_row(npc) == merchant and sale.publications == publications
+            assert await db_queries.get_inventory_snapshot(sale.player_id) == snapshot
 
 
 async def test_masterwork_sales_pay_each_variant_value(reset_db_pool: str) -> None:

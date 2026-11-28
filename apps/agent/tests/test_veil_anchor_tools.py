@@ -35,7 +35,9 @@ def _mocks(*, holds_item=True, covering_ward=None):
     ctx = make_context()
     mock_db, _conn = make_db_mod()
     queries = MagicMock()
-    queries.get_inventory_item = AsyncMock(return_value={"quantity": 1, "equipped": False} if holds_item else None)
+    queries.first_consumable_stack = AsyncMock(
+        return_value=(None, {"quantity": 1, "equipped": False}) if holds_item else None
+    )
     inventory = MagicMock()
     inventory.transact_inventory = AsyncMock(return_value=0)
     ward_mut = MagicMock()
@@ -76,7 +78,9 @@ class TestDeploySmallAnchor:
     async def test_consumes_the_anchor(self):
         ctx, mock_db, queries, inventory, ward_mut = _mocks()
         await _deploy(ctx, mock_db, queries, inventory, ward_mut, _SMALL)
-        inventory.transact_inventory.assert_awaited_once_with(ctx.userdata.player_id, _SMALL, -1, conn=ANY)
+        inventory.transact_inventory.assert_awaited_once_with(
+            ctx.userdata.player_id, _SMALL, -1, stolen_from=None, conn=ANY
+        )
 
     async def test_deducts_no_focus_and_no_stamina(self):
         ctx, mock_db, queries, inventory, ward_mut = _mocks()

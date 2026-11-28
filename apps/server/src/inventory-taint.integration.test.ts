@@ -17,11 +17,17 @@ type Snapshot = {
   inventory: {
     id: string;
     tainted: boolean;
+    stolen_from: string | null;
     slot_info: { quantity: number };
     image_url?: string;
   }[];
 };
-type StackRow = { item_id: string; tainted: boolean; data: Record<string, unknown> };
+type StackRow = {
+  item_id: string;
+  tainted: boolean;
+  stolen_from: string | null;
+  data: Record<string, unknown>;
+};
 
 const hasDb = Boolean(process.env.DATABASE_URL);
 test("required inventory database is available", () => assertDbRequired(hasDb));
@@ -48,7 +54,7 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
     return (await res.json()) as Snapshot;
   };
   const agentImports =
-    "import asyncio,json,sys; sys.path.insert(0,'../agent'); import db; from db_inventory_snapshot import get_inventory_snapshot";
+    "import asyncio,json,sys; sys.path.insert(0,'../agent'); import db; from db_inventory_snapshot import get_inventory_snapshot; from db_mutations import add_inventory_item";
   async function agentPython(script: string, ...args: string[]) {
     const child = Bun.spawn(
       [
@@ -77,9 +83,27 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
       "async def main():\n try: print(json.dumps(await get_inventory_snapshot(sys.argv[1])))\n finally: await db.close_all()\nasyncio.run(main())";
     return JSON.parse(await agentPython(script, pid)) as Snapshot;
   }
+  const marks = ["", "accord_guild", "thornwatch"] as const;
   async function seed(clean: number, tainted: number, equipment = false) {
     await sql`DELETE FROM async_activities WHERE player_id=${pid}`;
     await sql`DELETE FROM player_inventory WHERE player_id=${pid}`;
+    const script = `async def main():
+ try:
+  for item, tainted, mark, quantity in json.loads(sys.argv[2]):
+   await add_inventory_item(sys.argv[1], item, quantity, tainted=tainted, stolen_from=mark)
+ finally: await db.close_all()
+asyncio.run(main())`;
+    await agentPython(
+      script,
+      pid,
+      JSON.stringify(
+        (equipment ? ["oak_wood", "shortsword_basic"] : ["oak_wood"]).flatMap((item) =>
+          [false, true].flatMap((taint) =>
+            marks.map((mark, index) => [item, taint, mark, 7 + index]),
+          ),
+        ),
+      ),
+    );
     for (const [taint, quantity] of [
       [false, clean],
       [true, tainted],
@@ -100,7 +124,7 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
       snapshot: await snapshot(),
       rows: await sql<
         StackRow[]
-      >`SELECT item_id,tainted,data FROM player_inventory WHERE player_id=${pid} ORDER BY item_id,tainted`,
+      >`SELECT item_id,tainted,stolen_from,data FROM player_inventory WHERE player_id=${pid} ORDER BY item_id,tainted,stolen_from NULLS FIRST`,
       activities: await sql<
         { id: string; data: unknown }[]
       >`SELECT id,data FROM async_activities WHERE player_id=${pid} ORDER BY id`,
@@ -170,7 +194,7 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
     const actual = await snapshot();
     expect(actual).toEqual(await pythonSnapshot());
     expect(
-      actual.inventory.map((i: { id: string; tainted: boolean }) => [i.id, i.tainted]),
+      actual.inventory.filter((i) => i.stolen_from === null).map((i) => [i.id, i.tainted]),
     ).toEqual([
       ["crystal_flask", false],
       ["crystal_flask", true],
@@ -180,7 +204,20 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
       ["shortsword_basic", true],
     ]);
     expect(
-      actual.inventory.filter((i) => i.id === "shortsword_basic").map((i) => i.image_url),
+      actual.inventory
+        .filter((i) => i.stolen_from !== null)
+        .map((i) => [i.id, i.tainted, i.stolen_from, i.slot_info.quantity]),
+    ).toEqual(
+      ["oak_wood", "shortsword_basic"].flatMap((item) =>
+        [false, true].flatMap((taint) =>
+          marks.map((mark, index) => [item, taint, mark, 7 + index]),
+        ),
+      ),
+    );
+    expect(
+      actual.inventory
+        .filter((i) => i.id === "shortsword_basic" && i.stolen_from === null)
+        .map((i) => i.image_url),
     ).toEqual([
       "/api/assets/images/img_9df6915b16519226",
       "/api/assets/images/img_9df6915b16519226",
@@ -199,7 +236,9 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
     ).toBe(0);
     const res = await craft(0);
     expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toContain("Insufficient material");
+    const error = ((await res.json()) as { error: string }).error;
+    expect(error).toContain("Insufficient material");
+    expect(error).toContain("Stolen materials");
     expect(await state()).toEqual(before);
   });
   test("clean consumption leaves tainted metadata and quantity unchanged", async () => {
@@ -208,7 +247,7 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
     const res = await craft(0);
     expect(res.status).toBe(200);
     const after = await state();
-    expect(after.rows[1]).toEqual(before.rows[1]);
+    expect(after.rows.slice(1)).toEqual(before.rows.slice(1));
     expect(after.rows[0]!.data.quantity).toBe(1);
     const body = (await res.json()) as Snapshot;
     expect(body.inventory).toEqual(after.snapshot.inventory);
@@ -216,6 +255,7 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
   });
   test("allowed mixed craft spends tainted first and returns committed snapshot", async () => {
     await seed(2, 2);
+    const before = await state();
     const templates = (await (await request("/api/activity-templates")).json()) as {
       groups: TemplateGroup[];
     };
@@ -226,12 +266,15 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
     const res = await craft(1);
     expect(res.status).toBe(200);
     const body = (await res.json()) as Snapshot;
-    const actual = await snapshot();
+    const after = await state();
+    const actual = after.snapshot;
+    expect(after.rows.filter((i) => i.stolen_from !== null)).toEqual(
+      before.rows.filter((i) => i.stolen_from !== null),
+    );
     expect(
-      actual.inventory.map((i: { tainted: boolean; slot_info: { quantity: number } }) => [
-        i.tainted,
-        i.slot_info.quantity,
-      ]),
+      actual.inventory
+        .filter((i) => i.stolen_from === null)
+        .map((i) => [i.tainted, i.slot_info.quantity]),
     ).toEqual([[false, 1]]);
     expect(body.inventory).toEqual(actual.inventory);
     expect(body.inventory_revision).toBe(actual.inventory_revision);

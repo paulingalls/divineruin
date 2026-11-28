@@ -25,7 +25,9 @@ from session_data import SessionData
 
 
 class LootHarness(MawlingHarness):
-    async def start_loot(self, creature, tiers, count, item_rng=None, *, roles=None):
+    async def start_loot(
+        self, creature, tiers, count, item_rng=None, *, roles=None, stance_gate=None, player_overrides=None
+    ):
         self.pool = await db.get_pool()
         self.encounter_id = f"loot_{uuid4().hex}"
         self.owns_template = True
@@ -50,6 +52,8 @@ class LootHarness(MawlingHarness):
                 "zones": {},
             },
         }
+        if stance_gate is not None:
+            template["stance_gate"] = stance_gate
         await self.pool.execute(
             "INSERT INTO encounter_templates (id, data) VALUES ($1,$2::jsonb)", self.encounter_id, json.dumps(template)
         )
@@ -65,6 +69,8 @@ class LootHarness(MawlingHarness):
                 equipment={"main_hand": {"name": "Longsword", "damage": "1d8", "damage_type": "slashing"}},
                 hp={"current": 100, "max": 100},
             )
+            if player_overrides and pid == self.players[0]:
+                row.update(player_overrides)
             await self.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", pid, json.dumps(row))
             for skill, tier in skills.items():
                 if tier != "trained":

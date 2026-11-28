@@ -2,6 +2,7 @@
 
 import json
 import os
+from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import uuid4
 
@@ -17,10 +18,32 @@ import db_mutations
 import db_queries
 from caster_state import ConcentrationState, ResonanceTrack
 from combat_agent import CombatAgent
+from combat_state import CombatState
 from mode_tools import enter_mode
 from party_state import PartyMember
 from session_data import CompanionState, SessionData
 from weapon_proficiency import PROFILE_FIELDS
+
+
+async def drain_round(
+    session: SessionData,
+    command: Callable[[str, dict], Awaitable[dict]],
+    reload_checkpoint: Callable[[], Awaitable[CombatState]],
+) -> tuple[list[dict], dict]:
+    packets = []
+    state = session.combat_state
+    assert state is not None
+    round_number = state.round_number
+    for _ in range(12):
+        result = await command("resolve_phase", {})
+        if session.combat_state is None:
+            assert result["outcome"] in ("victory", "defeat")
+            return packets, result
+        packets.extend(result["packets"])
+        state = await reload_checkpoint()
+        if state.round_number != round_number:
+            return packets, result
+    raise AssertionError("round did not finish")
 
 
 class MawlingHarness:
@@ -200,22 +223,8 @@ class MawlingHarness:
         return await self.reload()
 
     async def drain(self):
-        packets = []
-        state = self.sd.combat_state
-        assert state is not None
-        round_number = state.round_number
-        for _ in range(12):
-            result = await self.command("resolve_phase", {})
-            if self.sd.combat_state is None:
-                assert result["outcome"] in ("victory", "defeat")
-                self.last_result = result
-                return packets
-            packets.extend(result["packets"])
-            state = await self.reload()
-            if state.round_number != round_number:
-                self.last_result = result
-                return packets
-        raise AssertionError("round did not finish")
+        packets, self.last_result = await drain_round(self.sd, self.command, self.reload)
+        return packets
 
     async def snapshot(self):
         state = await self.reload()

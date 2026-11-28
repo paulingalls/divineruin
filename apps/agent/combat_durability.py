@@ -71,12 +71,13 @@ async def _accrue_durability(
     if new_hits == current_hits and condition["broken"]:
         return {**condition, "current_hits": new_hits}
 
-    await mutations.update_item_durability(player_id, item["id"], new_hits, conn=conn)
+    mark = item.get("stolen_from")
+    await mutations.update_item_durability(player_id, item["id"], new_hits, stolen_from=mark, conn=conn)
     await emit_or_publish(
         sink,
         session.room,
         E.ITEM_DURABILITY_HIT,
-        {"item_id": item["id"], "item_type": item["type"], "current_hits": new_hits, **condition},
+        {"item_id": item["id"], "item_type": item["type"], "stolen_from": mark, "current_hits": new_hits, **condition},
         event_bus=session.event_bus,
     )
     return {**condition, "current_hits": new_hits}

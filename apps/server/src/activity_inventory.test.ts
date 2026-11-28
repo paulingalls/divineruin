@@ -39,8 +39,20 @@ function craftStubs() {
     {
       match: "item_id IN",
       result: [
-        { inventory_revision: "7", item_id: "iron_ingot", quantity: 3 },
-        { inventory_revision: "7", item_id: "leather_strip", quantity: 1 },
+        {
+          inventory_revision: "7",
+          item_id: "iron_ingot",
+          quantity: 3,
+          tainted: false,
+          stolen_from: null,
+        },
+        {
+          inventory_revision: "7",
+          item_id: "leather_strip",
+          quantity: 1,
+          tainted: false,
+          stolen_from: null,
+        },
       ],
     },
     { match: "LEFT JOIN items", result: snapshotRows },

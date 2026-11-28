@@ -45,7 +45,7 @@ def _queries(*, accessible=None, disposition="neutral", player=None, present_npc
     mod.get_npc_disposition = AsyncMock(return_value=disposition)
     mod.get_player = AsyncMock(return_value=player or {"player_id": "player_1", "gold": 15})
     mod.get_npcs_at_location = AsyncMock(return_value=[{"id": nid} for nid in present_npc_ids])
-    mod.get_inventory_item = AsyncMock(return_value={"quantity": 1} if has_lab else None)
+    mod.first_consumable_stack = AsyncMock(return_value=(None, {"quantity": 1}) if has_lab else None)
     return mod
 
 
@@ -57,7 +57,7 @@ class TestQueryAvailableWorkspaces:
             await _query_available_workspaces_impl(
                 make_context(), "bad npc", queries_mod=queries, pricing_mod=pricing, content_mod=_content()
             )
-        queries.get_inventory_item.assert_not_awaited()
+        queries.first_consumable_stack.assert_not_awaited()
         queries.get_accessible_workspaces.assert_not_awaited()
         pricing.get_economy_pricing.assert_not_awaited()
 

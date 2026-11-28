@@ -27,7 +27,7 @@ async def test_ward_explicit_other_caster_refused_before_read_or_debit(speaker, 
 async def test_guest_anchor_consumes_guest_stack_and_writes_ward():
     ctx = make_context(party_member_ids=["player_2"])
     db_mod, conn = make_db_mod()
-    queries = MagicMock(get_inventory_item=AsyncMock(return_value={"quantity": 1}))
+    queries = MagicMock(first_consumable_stack=AsyncMock(return_value=(None, {"quantity": 1})))
     inventory = MagicMock(transact_inventory=AsyncMock())
     wards = MagicMock(write_ward=AsyncMock())
     resolution = MagicMock(resolve_scope_ward=AsyncMock(return_value=None))
@@ -42,10 +42,12 @@ async def test_guest_anchor_consumes_guest_stack_and_writes_ward():
                 ward_mutations_mod=wards,
                 resolution_mod=resolution,
             )
-    queries.get_inventory_item.assert_awaited_once_with(
+    queries.first_consumable_stack.assert_awaited_once_with(
         "player_2", "veil_ward_anchor_small", conn=conn, for_update=True
     )
-    inventory.transact_inventory.assert_awaited_once_with("player_2", "veil_ward_anchor_small", -1, conn=conn)
+    inventory.transact_inventory.assert_awaited_once_with(
+        "player_2", "veil_ward_anchor_small", -1, stolen_from=None, conn=conn
+    )
     wards.write_ward.assert_awaited_once()
 
 
@@ -393,14 +395,14 @@ async def test_anchor_revoked_after_lock_refuses_before_ward_or_inventory_write(
     async def lock(*_args, **_kwargs):
         if revocation == "lock":
             await revoke()
-        return {"quantity": 1}
+        return None, {"quantity": 1}
 
     async def scope(*_args, **_kwargs):
         if revocation == "scope":
             await revoke()
         return None
 
-    queries = MagicMock(get_inventory_item=AsyncMock(side_effect=lock))
+    queries = MagicMock(first_consumable_stack=AsyncMock(side_effect=lock))
     wards = MagicMock(write_ward=AsyncMock(side_effect=revoke if revocation == "ward_write" else None))
     inventory = MagicMock(transact_inventory=AsyncMock())
     resolution = MagicMock(resolve_scope_ward=AsyncMock(side_effect=scope))

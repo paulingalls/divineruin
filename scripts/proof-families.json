@@ -18,7 +18,7 @@
   {
     "name": "merchant-sales",
     "tests": [
-      "apps/agent/tests/acceptance/test_(?:buy_from_merchant|sell_to_merchant|shop_browse|merchant_purse|merchant_restock|consignment|traveling_merchant(?:_rumors)?)(?:_guards)?\\.py"
+      "apps/agent/tests/acceptance/test_(?:buy_from_merchant|sell_to_merchant|fence_sale|shop_browse|merchant_purse|merchant_restock|consignment|traveling_merchant(?:_rumors)?)(?:_guards)?\\.py"
     ],
     "owns": [
       "apps/agent/(?:merchant_agent|merchant_tools|sale_pricing|sell_item|purchase_pricing|purchase_item|db_mutations_sink|merchant_purse|merchant_restock|db_mutations_merchant|consignment|traveling_merchant)\\.py"
@@ -159,7 +159,7 @@
   {
     "name": "npc-workspaces",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:inventory_taint|m52_workspace_resolution_capstone)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:inventory_taint|inventory_stolen|m52_workspace_resolution_capstone)\\.py"
     ],
     "owns": [
       "apps/agent/(?:inventory[^/]*|craft[^/]*|recipe[^/]*|loot[^/]*|material[^/]*|gather[^/]*|workspace[^/]*|quality[^/]*|equipment[^/]*|item[^/]*|artificer[^/]*)\\.py"
@@ -266,7 +266,7 @@
   {
     "name": "sessions",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|session_limits|session_room_ownership)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:first_episode(?:_atomicity|_reentry)?|m35_session_persistence_capstone|m83_patrons_playable_capstone|player_session_persistence|rest_.*|hollowed_(?:progression|wis_drain)|fresh_recap|leave_summary|session_limits|session_room_ownership)\\.py"
     ],
     "owns": [
       "apps/agent/(?:creation[^/]*|onboarding[^/]*|session[^/]*|participant[^/]*|rest[^/]*|hollowed_(?:hallucinations|progression)|first_episode[^/]*|character_creation[^/]*)\\.py"

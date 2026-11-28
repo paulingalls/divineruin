@@ -56,8 +56,8 @@ describe("handleCreateActivity", () => {
       {
         match: "item_id IN",
         result: [
-          { item_id: "iron_ingot", quantity: 1 },
-          { item_id: "leather_strip", quantity: 1 },
+          { item_id: "iron_ingot", quantity: 1, tainted: false, stolen_from: null },
+          { item_id: "leather_strip", quantity: 1, tainted: false, stolen_from: null },
         ],
       },
     ]);
@@ -89,8 +89,8 @@ describe("handleCreateActivity", () => {
       {
         match: "item_id IN",
         result: [
-          { item_id: "iron_ingot", quantity: 1 },
-          { item_id: "leather_strip", quantity: 1 },
+          { item_id: "iron_ingot", quantity: 1, tainted: false, stolen_from: null },
+          { item_id: "leather_strip", quantity: 1, tainted: false, stolen_from: null },
         ],
       },
     ]);
@@ -123,7 +123,10 @@ describe("handleCreateActivity", () => {
         result: [{ location_id: "millhaven", class: "warrior", proficiencies }],
       },
       slotsEmpty,
-      { match: "item_id IN", result: [{ item_id: "herb_bundle", quantity: 1 }] },
+      {
+        match: "item_id IN",
+        result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
+      },
     ]);
 
     const req = makeRequest("POST", "/api/activities", {
@@ -146,7 +149,10 @@ describe("handleCreateActivity", () => {
       },
       skillExpert,
       slotsEmpty,
-      { match: "item_id IN", result: [{ item_id: "herb_bundle", quantity: 1 }] },
+      {
+        match: "item_id IN",
+        result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
+      },
     ]);
 
     const req = makeRequest("POST", "/api/activities", {
@@ -176,7 +182,10 @@ describe("handleCreateActivity", () => {
         result: [{ tier: "untrained" }],
       },
       slotsEmpty,
-      { match: "item_id IN", result: [{ item_id: "herb_bundle", quantity: 1 }] },
+      {
+        match: "item_id IN",
+        result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
+      },
     ]);
 
     const req = makeRequest("POST", "/api/activities", {
@@ -200,7 +209,10 @@ describe("handleCreateActivity", () => {
         result: [{ location_id: "millhaven", class: "warrior", proficiencies: [] }],
       },
       slotsEmpty,
-      { match: "item_id IN", result: [{ item_id: "herb_bundle", quantity: 1 }] },
+      {
+        match: "item_id IN",
+        result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
+      },
     ]);
 
     const req = makeRequest("POST", "/api/activities", {
@@ -260,8 +272,8 @@ describe("handleCreateActivity", () => {
       {
         match: "item_id IN",
         result: [
-          { item_id: "iron_ingot", quantity: 1 },
-          { item_id: "leather_strip", quantity: 1 },
+          { item_id: "iron_ingot", quantity: 1, tainted: false, stolen_from: null },
+          { item_id: "leather_strip", quantity: 1, tainted: false, stolen_from: null },
         ],
       },
     ]);
@@ -325,7 +337,10 @@ describe("handleCreateActivity", () => {
       { match: "FROM players", result: [{ location_id: "millhaven", class: "artificer" }] },
       { match: "artificers_portable_lab", result: [{ owned: 1 }] }, // owns a Portable Lab
       slotsCraftingFull, // crafting slot full, training empty
-      { match: "item_id IN", result: [{ item_id: "herb_bundle", quantity: 1 }] },
+      {
+        match: "item_id IN",
+        result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
+      },
     ]);
     const req = makeRequest("POST", "/api/activities", {
       type: "crafting",
@@ -390,8 +405,8 @@ describe("handleCreateActivity", () => {
       {
         match: "item_id IN",
         result: [
-          { item_id: "iron_ingot", quantity: 1 },
-          { item_id: "leather_strip", quantity: 1 },
+          { item_id: "iron_ingot", quantity: 1, tainted: false, stolen_from: null },
+          { item_id: "leather_strip", quantity: 1, tainted: false, stolen_from: null },
         ],
       },
     ]);

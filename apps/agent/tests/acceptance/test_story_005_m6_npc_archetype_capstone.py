@@ -15,7 +15,7 @@ import role_archetypes
 from role_archetypes import RoleArchetype, parse_role_archetype_row
 
 _EXPECTED_ARCHETYPES = 19  # 12 base (incl. Shipwright) + 7 Merchant subtypes
-_EXPECTED_NPCS = 18
+_EXPECTED_NPCS = 19
 _DISPOSITION_LADDER = ("hostile", "unfriendly", "neutral", "friendly", "trusted")
 
 

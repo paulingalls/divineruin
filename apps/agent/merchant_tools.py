@@ -345,11 +345,16 @@ async def _enter_trade_impl(context: RunContext[SessionData]) -> tuple[Agent, st
         session.location_id
     )
     present = await db_queries.get_npcs_at_location(session.location_id)
-    npcs = [{"id": npc["id"], "name": npc["name"], "voice_id": npc.get("voice_id")} for npc in present]
+    npcs = []
+    for npc in present:
+        entry = {"id": npc["id"], "name": npc["name"], "voice_id": npc.get("voice_id")}
+        if npc.get("role_archetype") == "fence":
+            entry["buys"] = "stolen goods"
+        npcs.append(entry)
     chat = ChatContext()
     chat.add_message(
         role="system",
-        content=f"Present NPCs at {session.location_id} (id, name and voice key):\n{json.dumps(npcs)}",
+        content=f"Present NPCs at {session.location_id}:\n{json.dumps(npcs)}",
     )
 
     for message in reversed(caller.chat_ctx.messages()):

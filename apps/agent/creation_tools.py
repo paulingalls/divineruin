@@ -167,7 +167,8 @@ async def set_creation_choice(
 
     Args:
         category: One of "race", "class", "deity", "name", or "backstory".
-        value: ID for race/class/deity, free text for name/backstory.
+        value: ID for race/class/deity, free text for name/backstory. A deity may be any patron's lowercase name,
+            or "none" for the Unbound Path, even when the cards show fewer.
     """
     if category not in VALID_CHOICE_CATEGORIES:
         raise ToolError(f"Invalid category: {category}.")
@@ -187,8 +188,8 @@ async def set_creation_choice(
             raise ToolError(f"Unknown class: {_safe_id_snippet(value)}. Valid: {', '.join(ALLOWED_IDS['class'])}")
         cs.class_choice = value
     elif category == "deity":
-        if value not in ALLOWED_IDS["deity"]:
-            raise ToolError(f"Unknown deity: {_safe_id_snippet(value)}. Valid: {', '.join(ALLOWED_IDS['deity'])}")
+        if value not in DEITIES:
+            raise ToolError(f"Unknown deity: {_safe_id_snippet(value)}. Valid: {', '.join(DEITIES)}")
         cs.deity = value
     elif category == "name":
         sanitized = _sanitize_name(value)
@@ -310,6 +311,7 @@ async def finalize_character(context: RunContext) -> str | tuple:
 
     # Update session state
     sd.location_id = character_data["location_id"]
+    sd.patron_id = character_data["divine_favor"]["patron"]
     cs.phase = "complete"
 
     # Fire-and-forget async portrait generation (non-blocking)

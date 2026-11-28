@@ -217,7 +217,7 @@ async def prepare_case(case_id: str) -> Scenario:
         await _set_skill(pool, player_id, "crafting", "trained")
         await pool.execute(
             "INSERT INTO player_inventory (player_id, item_id, data) VALUES ($1, 'shortsword_basic', $2::jsonb) "
-            "ON CONFLICT (player_id, item_id, tainted) DO UPDATE SET data = $2::jsonb",
+            "ON CONFLICT (player_id, item_id, tainted, stolen_from) DO UPDATE SET data = $2::jsonb",
             player_id,
             json.dumps({"current_hits": 2}),
         )

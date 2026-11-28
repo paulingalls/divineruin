@@ -16,6 +16,7 @@ from livekit.agents import llm
 
 import db_queries
 import event_types as E
+from creation_deities import DEITIES
 from exploration_agent import ExplorationAgent
 from patron_passives import effective_hp
 
@@ -134,8 +135,7 @@ async def test_creation_cards_and_rejected_choices(livekit_server, reset_db_pool
         for category, value in (
             ("race", "draethar"),
             ("class", "paladin"),
-            ("deity", "mortaen"),
-            ("deity", "none"),
+            ("deity", "unknown"),
             ("race", "unknown"),
         ):
             assert run.session.userdata.creation_state is not None
@@ -143,7 +143,8 @@ async def test_creation_cards_and_rejected_choices(livekit_server, reset_db_pool
             events = len(run.events)
             receipt = await run.turn("set_creation_choice", category=category, value=value)
             assert receipt.is_error, receipt.output
-            assert set(receipt.output.split("Valid: ")[1].split(", ")) == ALLOWED[category]
+            valid_choices = set(DEITIES) if category == "deity" else ALLOWED[category]
+            assert set(receipt.output.split("Valid: ")[1].split(", ")) == valid_choices
             assert asdict(run.session.userdata.creation_state) == before
             assert not [
                 event

@@ -33,7 +33,7 @@ def _queries(player: dict, row_tier: str) -> MagicMock:
 def _start_project_case(player: dict, row_tier: str, required_tier: str):
     db_mod, _ = make_db_mod()
     queries = _queries(player, row_tier)
-    queries.get_inventory_item = AsyncMock(return_value=None)
+    queries.first_consumable_stack = AsyncMock(return_value=None)
     queries.get_player_known_recipe_ids = AsyncMock(return_value={"test_recipe"})
     queries.get_accessible_workspaces = AsyncMock(return_value={"forge"})
     queries.get_player_inventory = AsyncMock(return_value=[])
@@ -112,31 +112,18 @@ def _repair_item_case(player: dict, row_tier: str, required_tier: str):
     db_mod, _ = make_db_mod()
     queries = _queries(player, row_tier)
     queries.get_npcs_at_location = AsyncMock(return_value=[{"id": "blacksmith"}])
-    queries.get_player_inventory = AsyncMock(
-        return_value=[
-            {
-                "id": "test_item",
-                "name": "Test Item",
-                "rarity": "common",
-                "durability_tier": "reinforced" if required_tier == "expert" else "standard",
-                "slot_info": {"current_hits": 1},
-            }
-        ]
-    )
-    queries.get_inventory_snapshot = snapshot_query(
-        [
-            {
-                "id": "test_item",
-                "name": "Test Item",
-                "rarity": "common",
-                "durability_tier": "reinforced" if required_tier == "expert" else "standard",
-                "slot_info": {"current_hits": 1},
-            }
-        ]
-    )
+    queries.consumable_stacks = AsyncMock(return_value=[(None, {"current_hits": 1})])
     queries.get_npc_disposition = AsyncMock(return_value="neutral")
     content = MagicMock()
     content.get_npc = AsyncMock(return_value=None)
+    content.get_item = AsyncMock(
+        return_value={
+            "id": "test_item",
+            "name": "Test Item",
+            "rarity": "common",
+            "durability_tier": "reinforced" if required_tier == "expert" else "standard",
+        }
+    )
     pricing = MagicMock()
     pricing.get_economy_pricing = AsyncMock(
         return_value={

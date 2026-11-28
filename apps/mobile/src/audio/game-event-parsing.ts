@@ -49,6 +49,8 @@ export function parseRarity(value: unknown): ItemRarity {
 export function parseInventoryItems(rawItems: Record<string, unknown>[]): InventoryItem[] {
   return rawItems.map((raw) => {
     const slotInfo = raw.slot_info as Record<string, unknown> | undefined;
+    const mark = raw.stolen_from ?? null;
+    if (mark !== null && typeof mark !== "string") throw new Error("Invalid inventory provenance");
     return {
       id: typeof raw.id === "string" ? raw.id : "",
       name: typeof raw.name === "string" ? raw.name : "",
@@ -62,6 +64,7 @@ export function parseInventoryItems(rawItems: Record<string, unknown>[]): Invent
       quantity: typeof slotInfo?.quantity === "number" ? slotInfo.quantity : 1,
       equipped: slotInfo?.equipped === true,
       tainted: raw.tainted === true,
+      stolen_from: mark,
       ...(typeof raw.image_url === "string" ? { imageUrl: raw.image_url } : {}),
     };
   });
