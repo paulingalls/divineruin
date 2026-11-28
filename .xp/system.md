@@ -469,12 +469,8 @@ item number, not this section.
   lowering the bar.
 
 **Story review drops each operand** (lessons #812, #776; human 2026-11-26). The
-reviewer builds the operand inventory from the range diff: every new raise,
-refusal return and guard condition in `git diff <base>..HEAD` over product
-sources (lesson #843). The handback's guard list is an input, not the
-inventory, and the review's fault-injection table lists each diff operand with
-its red or the reason it needs none. For
-each operand of a new product guard that Constraint 3 fault-injects in the story
+plugin's reviewer (1.17.1+) builds the operand inventory from the range diff.
+For each operand of a new product guard that Constraint 3 fault-injects in the story
 range, the story reviewer drops
 that operand alone on a scratch copy and runs the card's Acceptance tasks. A
 silent or corrupting operand with no committed red, reached through state real
