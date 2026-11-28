@@ -65,6 +65,7 @@ async def update_item_durability(
     current_hits: int,
     *,
     tainted: bool = False,
+    stolen_from: str | None = None,
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> None:
     """Set current_hits on a single player_inventory row (per-instance durability).
@@ -78,12 +79,13 @@ async def update_item_durability(
         """
         UPDATE player_inventory
         SET data = jsonb_set(data, '{current_hits}', $3::jsonb)
-        WHERE player_id = $1 AND item_id = $2 AND tainted = $4
+        WHERE player_id = $1 AND item_id = $2 AND tainted = $4 AND stolen_from IS NOT DISTINCT FROM $5
         """,
         player_id,
         item_id,
         json.dumps(current_hits),
         tainted,
+        stolen_from,
     )
 
 
@@ -93,6 +95,7 @@ async def transact_inventory(
     delta: int,
     *,
     tainted: bool = False,
+    stolen_from: str | None = None,
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> int:
     """Decrement a stack's quantity by a negative delta; return the remaining quantity.
@@ -115,29 +118,32 @@ async def transact_inventory(
         f"""
         UPDATE player_inventory
         SET data = {db_mutations.quantity_delta_expr("data", "$3")}
-        WHERE player_id = $1 AND item_id = $2 AND tainted = $4
+        WHERE player_id = $1 AND item_id = $2 AND tainted = $4 AND stolen_from IS NOT DISTINCT FROM $5
         RETURNING (data->>'quantity')::int AS quantity
         """,
         player_id,
         item_id,
         delta,
         tainted,
+        stolen_from,
     )
     if row is None:
         raise ValueError(f"No inventory row for player {player_id!r} item {item_id!r} to transact.")
     remaining = row["quantity"]
     if remaining <= 0:
-        await db_mutations.remove_inventory_item(player_id, item_id, tainted=tainted, conn=_conn)
+        await db_mutations.remove_inventory_item(
+            player_id, item_id, tainted=tainted, stolen_from=stolen_from, conn=_conn
+        )
         return 0
     return remaining
 
 
 async def lock_equipment_stacks(
     player_id: str, item_id: str, item_type: str, *, conn: asyncpg.Connection
-) -> dict[str, dict]:
+) -> dict[tuple[str, str | None], dict]:
     rows = await conn.fetch(
         """
-        SELECT inv.item_id, inv.data
+        SELECT inv.item_id, inv.stolen_from, inv.data
         FROM player_inventory inv JOIN items item ON item.id = inv.item_id
         WHERE inv.player_id = $1 AND NOT inv.tainted
           AND (inv.item_id = $2 OR (
@@ -145,28 +151,26 @@ async def lock_equipment_stacks(
               AND NOT (item.data->'tags' ? 'cloak')
               AND inv.data @> '{"equipped": true}'
           ))
-        ORDER BY inv.item_id
+        ORDER BY inv.item_id, inv.stolen_from NULLS FIRST
         FOR UPDATE OF inv
         """,
         player_id,
         item_id,
         item_type,
     )
-    return {row["item_id"]: json.loads(row["data"]) for row in rows}
+    return {(row["item_id"], row["stolen_from"]): json.loads(row["data"]) for row in rows}
 
 
 async def set_equipped_flags(
-    player_id: str, item_id: str, changed_items: list[str], *, conn: asyncpg.Connection
+    player_id: str, selected: tuple[str, str | None], changed: list[tuple[str, str | None]], *, conn: asyncpg.Connection
 ) -> None:
-    await conn.execute(
+    await conn.executemany(
         """
         UPDATE player_inventory
-        SET data = jsonb_set(data, '{equipped}', to_jsonb(item_id = $2))
-        WHERE player_id = $1 AND item_id = ANY($3::text[]) AND NOT tainted
+        SET data = jsonb_set(data, '{equipped}', to_jsonb($4::boolean))
+        WHERE player_id = $1 AND item_id = $2 AND NOT tainted AND stolen_from IS NOT DISTINCT FROM $3
         """,
-        player_id,
-        item_id,
-        changed_items,
+        [(player_id, *key, key == selected) for key in changed],
     )
 
 

@@ -9,7 +9,11 @@ import logging
 import asyncpg
 
 import db
+from db_inventory_snapshot import get_inventory_item as get_inventory_item
 from db_inventory_snapshot import get_inventory_snapshot as get_inventory_snapshot
+from db_inventory_snapshot import get_player_inventory as get_player_inventory
+from inventory_allocation import consumable_stacks as consumable_stacks
+from inventory_allocation import first_consumable_stack as first_consumable_stack
 from npc_presence import npcs_at_location
 from workspace import WorkspaceType
 
@@ -214,24 +218,6 @@ async def get_targets_at_location(
     return [{"npc_id": row["npc_id"], **json.loads(row["data"])} for row in rows]
 
 
-async def get_player_inventory(player_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None) -> list[dict]:
-    from db_inventory_snapshot import project_inventory
-
-    connection = conn or await db.get_pool()
-    rows = await connection.fetch(
-        """
-        SELECT pi.item_id, pi.tainted, i.data AS item_data, m.data AS material_data, pi.data AS slot_data
-        FROM player_inventory pi
-        LEFT JOIN items i ON i.id = pi.item_id
-        LEFT JOIN materials_catalog m ON m.id = pi.item_id
-        WHERE pi.player_id = $1
-        ORDER BY pi.item_id, pi.tainted
-        """,
-        player_id,
-    )
-    return project_inventory(rows)
-
-
 async def get_skill_advancement(
     player_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
 ) -> dict[str, dict]:
@@ -313,11 +299,12 @@ async def get_player_materials(
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
     for_update: bool = False,
     allow_tainted: bool = False,
+    stolen_only: bool = False,
 ) -> dict[str, int]:
     from inventory_allocation import eligible_totals, read_stacks
 
     rows = await read_stacks(conn or await db.get_pool(), player_id, for_update=for_update)
-    return eligible_totals(rows, allow_tainted=allow_tainted)
+    return eligible_totals(rows, allow_tainted=allow_tainted, stolen_only=stolen_only)
 
 
 async def get_accessible_workspaces(
@@ -353,24 +340,6 @@ async def get_accessible_workspaces(
         accessible.add(WorkspaceType.WORKSHOP.value)
         accessible.add(WorkspaceType.LABORATORY.value)
     return accessible
-
-
-async def get_inventory_item(
-    player_id: str,
-    item_id: str,
-    *,
-    conn: asyncpg.Connection | asyncpg.Pool | None = None,
-    for_update: bool = False,
-    tainted: bool = False,
-) -> dict | None:
-    _conn = conn or await db.get_pool()
-    sql = "SELECT data FROM player_inventory WHERE player_id = $1 AND item_id = $2 AND tainted = $3"
-    if for_update:
-        sql += " FOR UPDATE"
-    row = await _conn.fetchrow(sql, player_id, item_id, tainted)
-    if row is None:
-        return None
-    return json.loads(row["data"])
 
 
 # --- Quest state ---

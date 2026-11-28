@@ -30,7 +30,7 @@ def _parsed() -> dict[str, dict]:
 
 def test_every_npc_parses_fail_loud():
     parsed = _parsed()
-    assert len(parsed) == 18
+    assert len(parsed) == 19
 
 
 def test_npc_ids_are_unique():

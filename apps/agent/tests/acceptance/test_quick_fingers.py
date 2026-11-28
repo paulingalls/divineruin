@@ -11,6 +11,7 @@ from acceptance.test_still_anchors import mock_combat_agent_factory as mock_comb
 import ability_persistence
 import db_mutations
 import db_mutations_inventory
+import db_queries
 import event_types as E
 import mentor_variant_progress
 
@@ -54,6 +55,7 @@ async def test_steal_precedes_the_killing_swing_and_cannot_pay_twice(fingers: Fi
     target.hp_current = 1
     state = fingers.sd.combat_state
     assert state is not None
+    assert state.faction_id is None
     other = state.get_participant(fingers.enemies[1])
     assert other is not None
     other.hp_current = 0
@@ -69,7 +71,7 @@ async def test_steal_precedes_the_killing_swing_and_cannot_pay_twice(fingers: Fi
     assert receipt == {
         "mode": "steal",
         "planted": None,
-        "stolen": {**POCKET[1], "name": "Rend Shard"},
+        "stolen": {**POCKET[1], "name": "Rend Shard", "stolen_from": "", "provenance": "Stolen, no faction"},
         "total": 12,
         "dc": 12,
         "success": True,
@@ -77,29 +79,66 @@ async def test_steal_precedes_the_killing_swing_and_cannot_pay_twice(fingers: Fi
         "pouch_empty": False,
     }
     assert await fingers.resources() == (8, 10)
-    assert await fingers.inventory() == {("wolf_fangs", False): 1, ("rend_shard", True): 3}
+    assert await fingers.inventory() == {("wolf_fangs", False, None): 1, ("rend_shard", True, ""): 3}
     assert [
         (e["item_id"], e["quantity"], e["source"]) for e in fingers.inventory_events() if e["type"] == E.ITEM_ACQUIRED
     ] == [
         ("rend_shard", 3, "quick_fingers"),
         ("wolf_fangs", 1, "combat_loot"),
     ]
+    updated = [event for event in fingers.inventory_events() if event["type"] == E.INVENTORY_UPDATED][-1]
+    assert updated["inventory"] == (await db_queries.get_inventory_snapshot(fingers.actor))["inventory"]
 
 
-@pytest.mark.parametrize("tainted", [False, True])
-async def test_plant_moves_one_exact_unit_and_victory_returns_its_taint(fingers: FingersFight, tainted: bool):
-    for is_tainted in (False, True):
-        await db_mutations.add_inventory_item(fingers.actor, PELT, 2 + is_tainted, tainted=is_tainted)
-    inventory = await fingers.command("query_info", {"kind": "inventory"})
-    item = next(row for row in inventory["items"] if row["id"] == PELT and row["tainted"] == tainted)
-    await fingers.declare(fingers.attack("plant", item["quick_fingers_item"]))
-    packet = await fingers.swing(11, 17)
-    plant = {"item_id": PELT, "quantity": 1, "tainted": tainted}
-    assert packet["hit"] and packet["quick_fingers"]["planted"] == {**plant, "name": "Wolf Pelt"}
+@pytest.mark.parametrize("fingers", [{"encounter": "ashmark_patrol", "foe": "ashmark_soldier_1"}], indirect=True)
+async def test_ashmark_soldier_theft_names_the_faction(fingers: FingersFight):
     target = await fingers.target()
-    assert target.carried_items == [*POCKET, plant]
-    assert await fingers.inventory() == {(PELT, False): 2 - (not tainted), (PELT, True): 3 - tainted}
-    assert await fingers.resources() == (8, 10)
+    state = fingers.sd.combat_state
+    assert state is not None and state.faction_id == "thornwatch"
+    assert target.carried_items
+    drop, *remaining = target.carried_items
+    item = drop["item_id"]
+    await db_mutations.add_inventory_item(fingers.actor, item, 5, tainted=False)
+    await fingers.declare(fingers.attack("steal"))
+    with patch("combat_quick_fingers.dice.roll", return_value=_d20(1)):
+        stolen = (await fingers.swing(11, 17))["quick_fingers"]["stolen"]
+    assert stolen == {
+        **drop,
+        "name": "Worked Bone Token",
+        "stolen_from": "thornwatch",
+        "provenance": "Stolen from thornwatch",
+    }
+    assert await fingers.inventory() == {(item, False, None): 5, (item, False, "thornwatch"): drop["quantity"]}
+    rows = (await fingers.command("query_info", {"kind": "inventory"}))["items"]
+    selectors = {row["stolen_from"]: row["quick_fingers_item"] for row in rows if row["id"] == item}
+    assert selectors == {None: f"clean:{item}", "thornwatch": f"clean:{item}:thornwatch"}
+    assert (await fingers.target()).carried_items == remaining
+    updated = next(event for event in fingers.inventory_events() if event["type"] == E.INVENTORY_UPDATED)
+    assert updated["inventory"] == (await db_queries.get_inventory_snapshot(fingers.actor))["inventory"]
+    await fingers.declare(fingers.attack("plant", f"clean:{item}"))
+    await fingers.swing(11, 17)
+    await fingers.declare(fingers.attack("steal"))
+    with patch("combat_quick_fingers.dice.roll", return_value=_d20(len(remaining) + 1)):
+        back = (await fingers.swing(11, 17))["quick_fingers"]["stolen"]
+    assert back["stolen_from"] is None
+    assert await fingers.inventory() == {(item, False, None): 5, (item, False, "thornwatch"): drop["quantity"]}
+
+
+async def test_plant_moves_one_exact_unit_and_victory_returns_its_mark(fingers: FingersFight):
+    item = "rend_shard"
+    await db_mutations.add_inventory_item(fingers.actor, item, 5, tainted=True)
+    assert "no longer carries" in await fingers.declare(fingers.attack("plant", f"tainted:{item}:"), error=True)
+    await fingers.declare(fingers.attack("steal"))
+    with patch("combat_quick_fingers.dice.roll", return_value=_d20(2)):
+        await fingers.swing(11, 17)
+    inventory = await fingers.command("query_info", {"kind": "inventory"})
+    stolen = next(row for row in inventory["items"] if row["stolen_from"] == "")
+    await fingers.declare(fingers.attack("plant", stolen["quick_fingers_item"]))
+    packet = await fingers.swing(11, 17)
+    plant = {"item_id": item, "quantity": 1, "tainted": True, "stolen_from": ""}
+    assert packet["hit"] and packet["quick_fingers"]["planted"] == {**plant, "name": "Rend Shard"}
+    assert (await fingers.target()).carried_items == [POCKET[0], plant]
+    assert await fingers.inventory() == {(item, True, None): 5, (item, True, ""): 2}
     state = fingers.sd.combat_state
     assert state is not None
     for enemy in fingers.enemies:
@@ -109,12 +148,7 @@ async def test_plant_moves_one_exact_unit_and_victory_returns_its_taint(fingers:
         foe.is_fallen = True
     await fingers.persist()
     await fingers.command("end_combat", {"outcome": "victory"})
-    assert await fingers.inventory() == {
-        (PELT, False): 2,
-        (PELT, True): 3,
-        ("wolf_fangs", False): 1,
-        ("rend_shard", True): 3,
-    }
+    assert await fingers.inventory() == {(item, True, None): 5, (item, True, ""): 3, ("wolf_fangs", False, None): 1}
 
 
 @pytest.mark.parametrize("mode,face", [("steal", 11), ("steal", 10), ("swap", 11)])
@@ -134,7 +168,7 @@ async def test_empty_pouch_still_spends_and_a_swap_plants(fingers: FingersFight,
     target = await fingers.target()
     if mode == "swap":
         assert receipt["planted"]["name"] == "Wolf Pelt"
-        assert target.carried_items == [{"item_id": PELT, "quantity": 1, "tainted": True}]
+        assert target.carried_items == [{"item_id": PELT, "quantity": 1, "tainted": True, "stolen_from": None}]
         assert [e["type"] for e in fingers.inventory_events()[len(events) :]] == [E.INVENTORY_UPDATED]
     else:
         assert target.carried_items == [] and fingers.inventory_events() == events

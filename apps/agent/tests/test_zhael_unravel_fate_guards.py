@@ -1,9 +1,10 @@
+from random import Random
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import patch
 
 import pytest
-from _zhael_fate_fixtures import defend, game_tools
+from _zhael_fate_fixtures import attack, defend, game_tools
 from _zhael_unravel_fixtures import (
     GIFT,
     activate,
@@ -24,8 +25,11 @@ from acceptance.test_still_anchors import strike
 from combat._round_checkpoint_helpers import Fight
 from livekit import rtc
 from livekit.agents.llm import ToolError
+from weapon_fixtures import DAGGER
 
+import ability_persistence
 import character_spells
+import db_queries
 from check_resolution import D20Roll
 from encounter_roles import EncounterRole
 from participant_lifecycle import _setup_party_join
@@ -150,22 +154,28 @@ async def test_rewind_refuses_even_when_joiner_spent_nothing(unravel: Fight, arr
 async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(unravel: Fight, departed: bool) -> None:
     fight = unravel
     restorer, rogue = fight.ids
-    await opening(fight, 1)
-    state = fight.session.combat_state
-    assert state is not None
-    enemy = next(p for p in state.participants if p.type == "enemy")
-    drop = {"item_id": "wolf_fangs", "quantity": 1, "tainted": False}
-    row = next(p for p in state.round_checkpoints[-1]["combat"]["participants"] if p["id"] == enemy.id)
-    row["carried_items"] = [drop]
-    enemy.carried_items = []
-    await fight.pool.execute(
-        """INSERT INTO player_inventory (player_id,item_id,data) VALUES ($1,$2,'{"quantity":1}')""",
-        rogue,
-        drop["item_id"],
-    )
-    await fight.write_row(state.to_dict())
+    await patch_player(fight, rogue, level=4, **{"class": "rogue"}, equipment={"main_hand": DAGGER})
+    await ability_persistence.set_elective_equipped(rogue, "rogue_quick_fingers", equipped=True)
+    rng = Random(1)
+    with patch.object(rng, "random", return_value=0.0), patch("enemy_pockets.Random", return_value=rng):
+        await fight.start("ashmark_patrol")
     await fight.declare()
-    await fight.finish_round(3)
+    await fight.finish_round(2)
+    state = fight.session.combat_state
+    enemy = state.get_participant("ashmark_soldier_1")
+    assert enemy is not None and enemy.carried_items
+    drop, *remaining = enemy.carried_items
+    strike = {**attack(rogue, enemy.id), "rider": "quick_fingers", "quick_fingers_mode": "steal"}
+    await fight.declare(strike, *(defend(p.id) for p in state.participants if p.id != rogue))
+    with (
+        patch("check_resolution.dice_roll", return_value=_d20(17)),
+        patch("check_resolution_attack.dice_roll", return_value=_damage_die(1)),
+    ):
+        await fight.finish_round(3)
+    settled = fight.session.combat_state.get_participant(enemy.id)
+    assert settled is not None and settled.carried_items == remaining
+    marked = await db_queries.get_inventory_item(rogue, drop["item_id"], stolen_from="thornwatch")
+    assert marked is not None and marked["quantity"] == drop["quantity"]
     if departed:
         await leave_unravel_guest(fight, rogue)
         await assert_refused(fight, "enemy pockets changed")

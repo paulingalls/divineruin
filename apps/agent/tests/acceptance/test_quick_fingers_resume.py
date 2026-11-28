@@ -14,7 +14,7 @@ import db_mutations
 import db_mutations_inventory
 import event_types as E
 
-PLANT = {"item_id": "wolf_pelt", "quantity": 1, "tainted": True}
+PLANT = {"item_id": "wolf_pelt", "quantity": 1, "tainted": True, "stolen_from": None}
 
 
 @pytest.mark.parametrize("mode,face", [("steal", 15), ("plant", 15), ("swap", 15), ("steal", 7)])
@@ -58,7 +58,7 @@ async def test_skill_then_weapon_fate_pauses_preserve_one_check_cost_and_transfe
         assert receipt["success"] is (face == 15)
         assert bool(state.quick_fingers_wary) is (face == 7)
         assert await fingers.resources() == (8, 10)
-        assert await fingers.inventory() == ({("rend_shard", True): 3} if stealing else {})
+        assert await fingers.inventory() == ({("rend_shard", True, ""): 3} if stealing else {})
         expected_events = ([E.ITEM_ACQUIRED] if stealing else []) + (
             [E.INVENTORY_UPDATED] if planting or stealing else []
         )
@@ -74,7 +74,7 @@ async def test_skill_then_weapon_fate_pauses_preserve_one_check_cost_and_transfe
     assert packet["hit"] and packet["quick_fingers"] == receipt
     assert (await fingers.target()).carried_items == expected_pocket
     assert await fingers.resources() == (8, 10)
-    assert await fingers.inventory() == ({("rend_shard", True): 3} if stealing else {})
+    assert await fingers.inventory() == ({("rend_shard", True, ""): 3} if stealing else {})
     assert [e["type"] for e in fingers.inventory_events()[len(events) :]] == expected_events
 
 

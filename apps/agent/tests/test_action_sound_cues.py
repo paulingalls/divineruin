@@ -231,7 +231,7 @@ async def test_ward_raise_and_dismiss_publish_after_commit():
 async def test_anchor_publishes_after_commit_and_refusal_does_not():
     ctx, log = recorded_context()
     db, _conn = db_with_commit(log)
-    queries = MagicMock(get_inventory_item=AsyncMock(return_value={"quantity": 1}))
+    queries = MagicMock(first_consumable_stack=AsyncMock(return_value=(None, {"quantity": 1})))
     inventory = MagicMock(transact_inventory=AsyncMock())
     ward = MagicMock(write_ward=AsyncMock(), read_active_ward=AsyncMock(return_value=None))
     resolution = MagicMock(resolve_scope_ward=AsyncMock(return_value=None))
@@ -249,7 +249,7 @@ async def test_anchor_publishes_after_commit_and_refusal_does_not():
     ward.write_ward.assert_awaited_once()
     assert_committed_cue(ctx, log, CASES["anchor"])
     ctx, log = recorded_context()
-    queries.get_inventory_item = AsyncMock(return_value=None)
+    queries.first_consumable_stack = AsyncMock(return_value=None)
     with pytest.raises(ToolError, match="not in inventory"):
         await _deploy_veil_anchor_impl(
             ctx,
@@ -260,7 +260,7 @@ async def test_anchor_publishes_after_commit_and_refusal_does_not():
             ward_mutations_mod=ward,
             resolution_mod=resolution,
         )
-    assert queries.get_inventory_item.await_count == 1
+    assert queries.first_consumable_stack.await_count == 1
     assert cues(ctx) == []
 
 

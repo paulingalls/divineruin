@@ -117,8 +117,12 @@ async def test_bound_guest_consumes_the_guests_inventory() -> None:
             content=content,
         )
 
-    queries.get_inventory_item.assert_awaited_once_with("player_2", "healing_potion", conn=conn, for_update=True)
-    inventory_mutations.transact_inventory.assert_awaited_once_with("player_2", "healing_potion", -1, conn=conn)
+    queries.get_inventory_item.assert_awaited_once_with(
+        "player_2", "healing_potion", conn=conn, for_update=True, tainted=False, stolen_from=None
+    )
+    inventory_mutations.transact_inventory.assert_awaited_once_with(
+        "player_2", "healing_potion", -1, conn=conn, tainted=False, stolen_from=None
+    )
 
 
 def test_primary_player_fallback_fails_loud_during_a_guest_turn() -> None:
@@ -145,7 +149,7 @@ async def test_inventory_revocation_during_an_await_cannot_write(delta: int) -> 
             live = False
         return {"name": "Potion"}
 
-    async def slot(_player_id, _item_id, *, conn, for_update):
+    async def slot(_player_id, _item_id, *, conn, for_update, tainted, stolen_from):
         nonlocal live
         live = False
         return {"quantity": 1, "equipped": False}

@@ -202,13 +202,14 @@ Sprint-002 reconciled this milestone against `game_mechanics_patrons.md` (366L) 
   <!-- Evidence (sprint unbound-self-reliance): test_unbound_path.py::test_unbound_refuses_all_patron_abilities refuses all 40 gods.json tier/gift IDs through registered activate with reason checks and unchanged player data; the registered query and test_unbound_milestones.py::test_discovery return empty abilities. -->
 - [x] `query_info(kind="patron")` returns `synergy: null` for Unbound players (no patron synergy applicable)
   <!-- Evidence (sprint archetype-synergies): test_patron_synergy.py exercises the registered Unbound query response. Scope: reuse query_info and retain the strict-schema tool budget; the universal alone_bonus remains a separate field. -->
-- [ ] All 10 patrons + Unbound Path are fully implemented and playable after this milestone
+- [x] All 10 patrons + Unbound Path are fully implemented and playable after this milestone
+  <!-- Evidence: test_m83_patrons_playable_capstone.py selects each path through registered creation tools, completes onboarding, queries the patron layers or Unbound capabilities, and verifies one Layer 1 gift or Raw Channeling with tool receipts and persisted effects. Valdris's Weight of Truth is narration-resolved with an engine-enforced short-rest spend. All authored tier abilities and Layer 4 clauses are active. -->
 - [x] Tests cover synergy lookup for all combinations, Unbound mechanics, and Layer 4 bonus stacking
   <!-- Evidence (sprint unbound-self-reliance): test_patron_synergy.py covers all 180 lookups; test_patron_synergy_engine.py covers Layer 1–3 composition/stacking; test_unbound_alone_bonus.py covers alone checks; test_unbound_path.py and test_unbound_milestones.py cover registered commands, Echo lifetime and durable rewards. -->
 
 **Review:** The human approved the final 180-row table on 2026-11-18 (table SHA-256 `5dee713a…`, content SHA-256 `c3238a53…`, commit `903ac541`), closing AC3. The approved table is retained in sprint DATA at `sprints/archetype-synergies/synergy-review.md` with every changed number. Content and design share the approved corrections, including Nythera’s live Animal Handling +1 instead of advantage. Pending clauses are unavailable.
 
-Layer 4 lookup covers 180 pairings and 200 clauses. 114 are active/engine, 85 are active/narrated, and 1 is pending/engine. Rally at Dawn adds 1 temporary HP to each recipient of an Orenthel marshal’s Rally within the shared pool. Evidence: `test_patron_synergy_engine.py` and `god-synergy.test.ts`.
+Layer 4 lookup covers 180 pairings and 200 clauses. 115 are active/engine, 85 are active/narrated, and 0 are pending. Rally at Dawn adds 1 temporary HP to each recipient of an Orenthel marshal’s Rally within the shared pool. Evidence: `test_patron_synergy_engine.py` and `god-synergy.test.ts`.
 
 Renewing Spark gives 1 temporary HP to the recipient of an Orenthel mage’s Shield, Fly, Invisibility or Haste. The ward keeps any higher pool. `test_orenthel_mage_warding.py` exercises settlement, interruptions, target eligibility and the Shield damage receipt.
 
@@ -218,7 +219,7 @@ Aelora’s Restoring Guard returns up to 2 Stamina after a guardian’s Intercep
 
 Shared Table gives Aelora clerics +1 Religion when blessing a shared meal. Civic Promise gives Aelora paladins +1 Persuasion when negotiating a community’s shared duties. The patron query surfaces the context tags and settled checks name the applied clause.
 
-Hearth Omen gives Aelora oracles +1 Insight when interpreting a household omen and stacks with Hearthkeeper’s Bond when an ally is present. Honest Hustle gives Aelora rogues +1 Persuasion on commerce skill and social checks. Better fence prices remain pending. Wild Covenant gives Thyra paladins +1 Religion when honoring a sacred grove. Seasonal Omen gives Thyra oracles +1 Nature when interpreting a seasonal omen. Wild Kinship grants Thyra druids, beastcallers and wardens 5 temporary HP when they take Wild Shape, keeping any larger pool. The combat receipt names the clause.
+Hearth Omen gives Aelora oracles +1 Insight when interpreting a household omen and stacks with Hearthkeeper’s Bond when an ally is present. Honest Hustle gives Aelora rogues +1 Persuasion on commerce skill and social checks. Nella pays Aelora rogues 60% of the ordinary unit quote for stolen goods and names the clause in the receipt (`test_fence_sale.py`). Wild Covenant gives Thyra paladins +1 Religion when honoring a sacred grove. Seasonal Omen gives Thyra oracles +1 Nature when interpreting a seasonal omen. Wild Kinship grants Thyra druids, beastcallers and wardens 5 temporary HP when they take Wild Shape, keeping any larger pool. The combat receipt names the clause.
 
 Nythera’s Shoreline Keeper gives wardens +1 Survival to find shelter on unfamiliar coasts. Harbor Courtesy gives diplomats +1 Persuasion to seek peaceful passage through unfamiliar ports. Voyager’s Tools gives artificers +1 to any skill check to repair a vessel during a journey.
 

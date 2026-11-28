@@ -62,14 +62,19 @@ async def read_inventory(conn: asyncpg.Connection, ids: list[str]) -> dict[str, 
     inventory: dict[str, list[dict]] = {pid: [] for pid in ids}
     slots = await conn.fetch(
         """
-        SELECT player_id, item_id, tainted, data FROM player_inventory
-        WHERE player_id = ANY($1::text[]) ORDER BY player_id, item_id, tainted
+        SELECT player_id, item_id, tainted, stolen_from, data FROM player_inventory
+        WHERE player_id = ANY($1::text[]) ORDER BY player_id, item_id, tainted, stolen_from NULLS FIRST
         """,
         ids,
     )
     for row in slots:
         inventory[row["player_id"]].append(
-            {"item_id": row["item_id"], "tainted": row["tainted"], "data": _json_object(row["data"])}
+            {
+                "item_id": row["item_id"],
+                "tainted": row["tainted"],
+                "stolen_from": row["stolen_from"],
+                "data": _json_object(row["data"]),
+            }
         )
     return inventory
 
@@ -139,11 +144,14 @@ def _validate_player(player: object) -> None:
     if not isinstance(slots, list):
         raise ValueError("invalid inventory")
     for slot in slots:
+        if isinstance(slot, dict):
+            slot.setdefault("stolen_from", None)
         if (
             not isinstance(slot, dict)
-            or slot.keys() != {"item_id", "tainted", "data"}
+            or slot.keys() != {"item_id", "tainted", "stolen_from", "data"}
             or not _id(slot["item_id"])
             or type(slot["tainted"]) is not bool
+            or (slot["stolen_from"] is not None and not isinstance(slot["stolen_from"], str))
             or not isinstance(slot["data"], dict)
         ):
             raise ValueError("invalid inventory slot")

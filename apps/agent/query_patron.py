@@ -200,6 +200,7 @@ async def query_patron(
             "favor_needed_to_next_tier": favor_needed,
             "favor_actions": patron["favor_actions"],
             "layer_1_gift": gift,
+            "layer_2_resonance": patron["layer_2_resonance"],
             "abilities": abilities,
             **await ecosystem_cue(session, favor),
             **senses,

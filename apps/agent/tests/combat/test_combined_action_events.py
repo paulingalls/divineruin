@@ -153,7 +153,9 @@ async def test_made_save_with_damage_costs_armor_after_the_announced_save():
 
     assert summary["durability"]["armor"]["current_hits"] == 9
     assert [event.event_type for event in sink.captured] == [E.DICE_ROLL, E.PLAY_SOUND, E.ITEM_DURABILITY_HIT]
-    durability_mutations.update_item_durability.assert_awaited_once_with("player_1", "plate_armor", 9, conn=None)
+    durability_mutations.update_item_durability.assert_awaited_once_with(
+        "player_1", "plate_armor", 9, stolen_from=None, conn=None
+    )
 
 
 async def test_failed_save_costs_armor_after_the_announced_damage():
@@ -163,7 +165,9 @@ async def test_failed_save_costs_armor_after_the_announced_damage():
 
     assert summary["durability"]["armor"]["current_hits"] == 9
     assert [event.event_type for event in sink.captured] == [E.DICE_ROLL, E.PLAY_SOUND, E.ITEM_DURABILITY_HIT]
-    durability_mutations.update_item_durability.assert_awaited_once_with("player_1", "plate_armor", 9, conn=None)
+    durability_mutations.update_item_durability.assert_awaited_once_with(
+        "player_1", "plate_armor", 9, stolen_from=None, conn=None
+    )
 
 
 async def test_made_save_with_zero_damage_does_not_cost_armor():

@@ -191,6 +191,7 @@ type InventoryRow = Record<string, unknown> & {
   id: string;
   name: string;
   type: string;
+  stolen_from?: string | null;
   slot_info: { quantity: number };
 };
 
@@ -305,13 +306,20 @@ test("committed inventory payloads reach independent consumers", async () => {
       expect(
         consumer.store
           .getState()
-          .inventory.map((item) => [item.id, item.name, item.type, item.quantity]),
+          .inventory.map((item) => [
+            item.id,
+            item.name,
+            item.type,
+            item.quantity,
+            item.stolen_from,
+          ]),
       ).toEqual(
         step.expected[consumer.owner].map((item) => [
           item.id,
           item.name,
           item.type,
           item.slot_info.quantity,
+          item.stolen_from ?? null,
         ]),
       );
       expect(consumer.store.getState().inventory).toEqual(

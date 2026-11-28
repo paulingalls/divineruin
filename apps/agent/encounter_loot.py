@@ -142,7 +142,7 @@ def generate_loot(loot_table: dict, role: str, party_tiers: Mapping[str, SkillTi
 
     Every authored requirement must meet the party's best tier per skill before any roll.
     Authored chance >= 1 skips the chance roll; quantity dice still roll before role scaling.
-    Other chances use the role modifier. Returns {item_id, quantity} in table order without
+    Other chances use the role modifier. Returns drops with any authored stolen mark in table order without
     mutating the input. Unknown skills or tiers fail loudly."""
     _validate_role(role)
     drops: list[dict] = []
@@ -156,5 +156,8 @@ def generate_loot(loot_table: dict, role: str, party_tiers: Mapping[str, SkillTi
         if entry["chance"] >= 1 or rng.random() < chance:
             authored = entry["quantity"]
             quantity = roll(authored, rng=rng).total if isinstance(authored, str) else authored
-            drops.append({"item_id": entry["item_id"], "quantity": _role_quantity(quantity, role)})
+            drop = {"item_id": entry["item_id"], "quantity": _role_quantity(quantity, role)}
+            if "stolen_from" in entry:
+                drop["stolen_from"] = entry["stolen_from"]
+            drops.append(drop)
     return drops

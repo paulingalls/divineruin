@@ -129,14 +129,21 @@ async def test_selected_party_owner_only(dispel):
     a, b, _ = h.players
     assert h.sd.companion is None
     await h.add(a, clean=4, tainted=6)
-    await h.add(b, clean=1, tainted=5)
+    await h.add(b, clean=1, tainted=0)
+    await db_mutations.add_inventory_item(b, "rend_shard", 5, tainted=True, stolen_from="thornwatch")
     before_a = await h.snapshot(a)
     result = await h.cast(await h.selector(b))
-    assert result["purified"]["player_id"] == b and result["purified"]["quantity"] == 5
+    assert result["purified"] == {
+        "player_id": b,
+        "item_id": "rend_shard",
+        "source_item_id": "rend_shard",
+        "quantity": 5,
+        "stolen_from": "thornwatch",
+    }
     assert await h.snapshot(a) == before_a
-    assert [(r["tainted"], r["slot_info"]["quantity"]) for r in await db_queries.get_player_inventory(b)] == [
-        (False, 6)
-    ]
+    assert [
+        (r["tainted"], r["stolen_from"], r["slot_info"]["quantity"]) for r in await db_queries.get_player_inventory(b)
+    ] == [(False, None, 1), (False, "thornwatch", 5)]
     assert await h.focus(a) == 7 and await h.focus(b) == 10
     await h.assert_snapshot(b)
 

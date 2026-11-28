@@ -93,11 +93,15 @@ async def _repair_item_impl(
         if not player:
             raise ToolError(f"Unknown player: {player_id}")
 
-        # locate item -> not-repairable -> no-op (already full)
-        inventory = await queries_mod.get_player_inventory(player_id, conn=conn)
-        item = next((it for it in inventory if it.get("id") == item_id and not it.get("tainted", False)), None)
-        if item is None:
+        stacks = await queries_mod.consumable_stacks(player_id, item_id, conn=conn, for_update=True)
+        if not stacks:
             raise ToolError(f"You aren't carrying '{item_id}' to repair.")
+        item = await content_mod.get_item(item_id, conn=conn)
+        if item is None:
+            material = await content_mod.get_material_definition(item_id, conn=conn)
+            if material is None:
+                raise ValueError(f"Inventory id {item_id!r} has no item or material catalog entry")
+            raise ToolError(f"{material.get('name', item_id)} is a material and cannot be repaired.")
         name = item.get("name", item_id)
         if item.get("type") == "material":
             raise ToolError(f"{name} is a material and cannot be repaired.")
@@ -109,11 +113,17 @@ async def _repair_item_impl(
         if durability_tier not in durability_mod.DURABILITY_MAX_HITS:
             raise ToolError(f"{name} has an unrepairable durability tier '{durability_tier}'.")
         max_h = durability_mod.max_hits(durability_tier)
-        current_hits = item.get("slot_info", {}).get("current_hits")
-        if current_hits is None:  # never-damaged reads as full (story-003 lazy default)
-            current_hits = max_h
-        if current_hits >= max_h:
+
+        def hits(stack: dict) -> int:
+            current = stack.get("current_hits")
+            return max_h if current is None else current  # never-damaged reads as full (story-003 lazy default)
+
+        # Clean and stolen stacks of one item wear separately: repair the worn damaged one, else the
+        # first damaged in clean-first order.
+        damaged = [(stolen_from, stack) for stolen_from, stack in stacks if hits(stack) < max_h]
+        if not damaged:
             raise ToolError(f"{name} is not damaged.")
+        mark, _ = next((entry for entry in damaged if entry[1].get("equipped")), damaged[0])
 
         # disposition gate (refuse below Neutral) + price
         disposition = await resolve_disposition(
@@ -139,7 +149,7 @@ async def _repair_item_impl(
             raise ToolError(f"Repairing {name} needs Crafting {required_tier}; you are {crafting_tier}.")
 
         price_gp = quote.price_sp / pricing["silver_per_gold"]
-        await inv_mutations_mod.update_item_durability(player_id, item_id, max_h, conn=conn)
+        await inv_mutations_mod.update_item_durability(player_id, item_id, max_h, stolen_from=mark, conn=conn)
         context.userdata.validate_acting_player(player_id)
         try:
             currency = await inv_mutations_mod.debit_player_gold(player_id, price_gp, source="repair", conn=conn)
@@ -156,4 +166,4 @@ async def _repair_item_impl(
         )
     logger.info("repair_item: player=%s npc=%s item=%s restored_to=%d", player_id, npc_id, item_id, max_h)
     await publish_action_sound(context.userdata, ACTION_SOUND_EXPORTS["ACTION_REPAIR_ITEM"])
-    return json.dumps({"item_id": item_id, "restored_to": max_h, "price_sp": quote.price_sp})
+    return json.dumps({"item_id": item_id, "stolen_from": mark, "restored_to": max_h, "price_sp": quote.price_sp})

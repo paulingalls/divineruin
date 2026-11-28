@@ -78,8 +78,7 @@ async def _owns_portable_lab(queries_mod, player_id: str, *, conn=None) -> bool:
     and the slot validator (_resolve_crafting_slot) — the single-read contract the TS twin
     uses (activity_create.ts). Quantity-aware to mirror its COALESCE((quantity)::int, 1) >= 1.
     """
-    lab = await queries_mod.get_inventory_item(player_id, _PORTABLE_LAB_ITEM_ID, conn=conn)
-    return lab is not None and lab.get("quantity", 1) >= 1
+    return await queries_mod.first_consumable_stack(player_id, _PORTABLE_LAB_ITEM_ID, conn=conn) is not None
 
 
 def _resolve_crafting_slot(
@@ -376,7 +375,14 @@ async def _start_crafting_project_impl(
         except ValueError as exc:
             raise ToolError(f"Cannot craft {recipe['name']}: invalid tier configuration ({exc})") from exc
         if not result.passed:
-            raise ToolError(f"Cannot craft {recipe['name']}: {result.reason}")
+            reason = result.reason
+            if result.failed_check == "materials":
+                stolen = await queries_mod.get_player_materials(
+                    player_id, conn=conn, stolen_only=True, allow_tainted=recipe["tainted_materials"]
+                )
+                if validation_mod.has_eligible_material(recipe["materials"], stolen, catalog):
+                    reason += ". Stolen materials cannot be used for crafting."
+            raise ToolError(f"Cannot craft {recipe['name']}: {reason}")
 
         # Authoritative disjoint allocation (allocate-then-deduct). The greedy pre-flight
         # Check 4 can pass where a real allocation can't (overlapping substitutable pools);

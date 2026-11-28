@@ -60,7 +60,8 @@ async def rows(player_id: str) -> tuple[dict, dict]:
     pool = await db.get_pool()
     player = await pool.fetchrow("SELECT data, inventory_revision FROM players WHERE player_id=$1", player_id)
     inventory = await pool.fetch(
-        "SELECT item_id, tainted, data FROM player_inventory WHERE player_id=$1 ORDER BY item_id, tainted", player_id
+        "SELECT item_id, tainted, data FROM player_inventory WHERE player_id=$1 AND stolen_from IS NULL ORDER BY item_id, tainted",
+        player_id,
     )
     return {**json.loads(player["data"]), "inventory_revision": player["inventory_revision"]}, {
         (row["item_id"], row["tainted"]): json.loads(row["data"]) for row in inventory

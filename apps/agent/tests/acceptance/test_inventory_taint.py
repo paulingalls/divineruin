@@ -16,7 +16,10 @@ from sample_fixtures import make_mock_room, published_payloads
 import db
 from activity_tools import begin_activity
 from db_inventory_snapshot import get_inventory_snapshot
+from db_mutations import add_inventory_item, remove_inventory_item
+from db_mutations_inventory import update_item_durability
 from inventory_tools import transact
+from query_tools import query_info
 from repair_item import repair_item
 from session_data import SessionData
 
@@ -40,7 +43,9 @@ async def rows(pool, pid):
     return [
         dict(r)
         for r in await pool.fetch(
-            "SELECT item_id,tainted,data FROM player_inventory WHERE player_id=$1 ORDER BY item_id,tainted", pid
+            """SELECT item_id,tainted,stolen_from,data FROM player_inventory
+            WHERE player_id=$1 ORDER BY item_id,tainted,stolen_from NULLS FIRST""",
+            pid,
         )
     ]
 
@@ -55,11 +60,11 @@ async def assert_published(h):
 
 
 class InventoryHarness(MawlingHarness):
-    async def start_inventory(self):
+    async def start_inventory(self, *, class_: str = "warrior"):
         self.pool = await db.get_pool()
         self.players = [f"taint_{uuid4().hex}"]
         self.encounter_id = "ruins_mawling_pair"
-        await seed_player_with_pools(self.pool, player_id=self.players[0], class_="warrior")
+        await seed_player_with_pools(self.pool, player_id=self.players[0], class_=class_)
         await self.pool.execute(
             "INSERT INTO skill_advancement(player_id,skill_id,tier) VALUES($1,'crafting','expert')", self.players[0]
         )
@@ -67,7 +72,7 @@ class InventoryHarness(MawlingHarness):
         self.model = ScenarioModel([])
         self.session = AgentSession(llm=self.model, max_tool_steps=5, userdata=self.sd)
         await self.session.start(
-            Agent(instructions="Execute the command.", tools=[transact, begin_activity, repair_item])
+            Agent(instructions="Execute the command.", tools=[transact, begin_activity, repair_item, query_info])
         )
         return self
 
@@ -149,17 +154,23 @@ async def test_craft_recipe_stack_policy(reset_db_pool, allow, clean, tainted, e
         await seed_stack(h.pool, pid, "oak_wood", tainted, True)
         if clean:
             await seed_stack(h.pool, pid, "oak_wood", clean, False)
+        for quantity, mark in enumerate(("", "accord_guild", "thornwatch"), 7):
+            await add_inventory_item(pid, "oak_wood", quantity, tainted=False, stolen_from=mark)
+        marked = [row for row in await rows(h.pool, pid) if row["stolen_from"] is not None]
         before = await get_inventory_snapshot(pid)
         result = await h.command(
             "begin_activity", {"activity": {"kind": "crafting", "recipe_id": recipe_id}}, error=expected is None
         )
         if expected:
             actual = await rows(h.pool, pid)
-            assert [(r["tainted"], json.loads(r["data"])["quantity"]) for r in actual] == expected
+            assert [r for r in actual if r["stolen_from"] is not None] == marked
+            assert [
+                (r["tainted"], json.loads(r["data"])["quantity"]) for r in actual if r["stolen_from"] is None
+            ] == expected
             assert result["activity_id"]
             await assert_published(h)
         else:
-            assert "have 0 usable" in result
+            assert "have 0 usable" in result and "Stolen materials" in result
             assert await get_inventory_snapshot(pid) == before
             assert await h.pool.fetchval("SELECT count(*) FROM async_activities WHERE player_id=$1", pid) == 0
     finally:
@@ -180,14 +191,17 @@ async def test_repair_targets_clean_gear_only(reset_db_pool):
         )
         for tainted, hits in [(False, 3), (True, 2)]:
             await seed_stack(h.pool, pid, "shortsword_basic", 1, tainted, current_hits=hits)
-        original = (await rows(h.pool, pid))[1]
-        await h.command("repair_item", {"item_id": "shortsword_basic", "npc_id": "grimjaw_blacksmith"})
-        actual = await rows(h.pool, pid)
-        assert actual[1] == original
-        assert json.loads(actual[0]["data"])["current_hits"] == 10
-        await h.pool.execute(
-            "DELETE FROM player_inventory WHERE player_id=$1 AND item_id='shortsword_basic' AND NOT tainted", pid
-        )
+        for mark in ("", "thornwatch"):
+            await add_inventory_item(pid, "shortsword_basic", 1, tainted=False, stolen_from=mark)
+            await update_item_durability(pid, "shortsword_basic", 4, stolen_from=mark)
+        for mark in (None, "", "thornwatch"):
+            original = await rows(h.pool, pid)
+            receipt = await h.command("repair_item", {"item_id": "shortsword_basic", "npc_id": "grimjaw_blacksmith"})
+            actual = await rows(h.pool, pid)
+            assert receipt["stolen_from"] == mark
+            assert actual[1:] == original[1:]
+            assert json.loads(actual[0]["data"])["current_hits"] == 10
+            assert await remove_inventory_item(pid, "shortsword_basic", stolen_from=mark)
         before = await get_inventory_snapshot(pid)
         inventory = await rows(h.pool, pid)
         gold = await h.pool.fetchval("SELECT data->'gold' FROM players WHERE player_id=$1", pid)
@@ -268,6 +282,9 @@ async def test_experiment_recipe_or_clean_default(reset_db_pool, matched, allow)
         await seed_stack(h.pool, pid, "oak_wood", 2 if allow else 3, True)
         if allow:
             await seed_stack(h.pool, pid, "oak_wood", 2, False)
+        for quantity, mark in enumerate(("", "accord_guild", "thornwatch"), 7):
+            await add_inventory_item(pid, "oak_wood", quantity, tainted=False, stolen_from=mark)
+        marked = [row for row in await rows(h.pool, pid) if row["stolen_from"] is not None]
         before = await get_inventory_snapshot(pid)
         result = await h.command(
             "begin_activity",
@@ -282,11 +299,14 @@ async def test_experiment_recipe_or_clean_default(reset_db_pool, matched, allow)
         )
         if allow:
             actual = await rows(h.pool, pid)
-            assert [(r["tainted"], json.loads(r["data"])["quantity"]) for r in actual] == [(False, 1)]
+            assert [r for r in actual if r["stolen_from"] is not None] == marked
+            assert [(r["tainted"], json.loads(r["data"])["quantity"]) for r in actual if r["stolen_from"] is None] == [
+                (False, 1)
+            ]
             assert result["outcome"] == "failure"
             await assert_published(h)
         else:
-            assert "material" in result.lower()
+            assert "Stolen materials" in result
             assert await get_inventory_snapshot(pid) == before
     finally:
         await h.close()

@@ -94,7 +94,8 @@ class PurificationHarness:
         return [
             dict(r)
             for r in await self.pool.fetch(
-                "SELECT item_id,tainted,data FROM player_inventory WHERE player_id=$1 ORDER BY item_id,tainted",
+                "SELECT item_id,tainted,stolen_from,data FROM player_inventory WHERE player_id=$1 "
+                "ORDER BY item_id,tainted,stolen_from NULLS FIRST",
                 self.pid,
             )
         ]

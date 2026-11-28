@@ -27,7 +27,8 @@ function buyerKind(
   rarity: string,
 ): string | null {
   const buyers = [...pools.values()].filter(
-    (pool) => buysType(pool, itemType) && pool.buys_rarities.includes(rarity),
+    (pool) =>
+      pool.type !== "fence" && buysType(pool, itemType) && pool.buys_rarities.includes(rarity),
   );
   return (buyers.find((pool) => pool.buys !== "all") ?? buyers[0])?.type ?? null;
 }

@@ -470,7 +470,12 @@ item number, not this section.
 
 **Story review drops each operand** (lessons #812, #776; human 2026-11-26). The
 plugin's reviewer (1.17.1+) builds the operand inventory from the range diff.
-For each operand of a new product guard that Constraint 3 fault-injects in the story
+Locally, operands also include the predicates inside SQL strings the
+diff adds or changes (WHERE terms, ON CONFLICT keys, IS NOT DISTINCT FROM
+terms) as well as Python and TypeScript conditions (fence retro, #869; human
+2026-11-28). The plan review's and the handback's operand lists are inputs, not
+the inventory. For
+each operand of a new product guard that Constraint 3 fault-injects in the story
 range, the story reviewer drops
 that operand alone on a scratch copy and runs the card's Acceptance tasks. A
 silent or corrupting operand with no committed red, reached through state real

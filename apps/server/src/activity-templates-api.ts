@@ -72,7 +72,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
     const inventoryPromise =
       allMaterialIds.size > 0
         ? (sql`
-            SELECT item_id, tainted,
+            SELECT item_id, tainted, stolen_from,
               COALESCE((data->>'quantity')::int, 1) AS quantity
             FROM player_inventory
             WHERE player_id = ${playerId} AND item_id IN ${sql([...allMaterialIds])}
