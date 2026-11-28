@@ -4561,5 +4561,29 @@
     "weight": 0.2,
     "effects": [],
     "value_base": 100
+  },
+  {
+    "id": "greyvale_road_sighting_notes",
+    "name": "Greyvale Road Sighting Notes",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "The folded paper smells of wet pine. A carter marked where he heard footsteps near the ruins.",
+    "tags": ["equipment", "trade"],
+    "weight": 0.1,
+    "effects": [],
+    "value_base": 4
+  },
+  {
+    "id": "millhaven_defense_sketch",
+    "name": "Millhaven Defense Sketch",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "The paper crackles as you unfold it. Charcoal marks a footpath that skirts the north gate.",
+    "tags": ["equipment", "trade"],
+    "weight": 0.1,
+    "effects": [],
+    "value_base": 5
   }
 ]

@@ -67,3 +67,16 @@ def daily_restock_at_dawn(
 
 def _quantity(entry: InventoryPoolTier3, rng: Random) -> int:
     return rng.randint(*entry["quantity"]) if "quantity" in entry else 1
+
+
+def roll_visit_cart(visit_id: str, general: InventoryPool, exotics: InventoryPool) -> dict[str, int]:
+    rng = Random(visit_id)
+    inventory = {}
+    for entry in general["tier_2_items"]:
+        quantity = (rng.randint(*stock_range(entry, "town")) + 1) // 2
+        if quantity:
+            inventory[entry["item_id"]] = quantity
+    choices = list(dict.fromkeys(entry["item_id"] for entry in exotics["tier_2_items"]))
+    for item_id in rng.sample(choices, rng.randint(1, 2)):
+        inventory[item_id] = 1
+    return inventory

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.97.2
+
+Plan review now writes a value trace table (writers, readers and clearers by file:line, including the DM response for writes another player triggers). Story review takes its guard list from the diff, not the handback (retro lessons #836, L37, #843).
+
+Release steps: none.
+
+## 0.97.1
+
+Story review now checks that a test setup credited with covering an acceptance clause actually drives it: the reviewer makes that setup a no-op and reruns the case. If the case still passes, the clause is uncovered (retro lesson #864).
+
+Release steps: none.
+
+## 0.97.0
+
+Neris Cartwright, a traveling merchant, now visits Millhaven twice a week. She trades in the square from 06:00 to 20:00 Aethos time on visit days, and at least one day passes between her visits. Her cart is rolled fresh on each visit: the everyday basics, a half load of the general goods a town shop carries, and one or two exotic goods. Anything that sells out stays gone until her next visit. She charges 10% over the usual price and pays 10% less when she buys, she takes no consignments, and she always says when she's leaving.
+
+Each visit brings one rare piece from her rotation, with a short story about where she found it, and no two visits in a row bring the same piece. City shops keep their own rare pieces. Players gathering intel on the Greyvale Anomaly or assessing Millhaven's defenses hear her road rumors and can buy her notes. Buying them doesn't advance the quest.
+
+Merchant tests now cover every settlement size and personality cell, the buyback-limit edges and every consignment expiry path.
+
+Release steps:
+- After deploy and before the agent starts, reseed content (`SEED_PRODUCTION=1 uv run --frozen --project scripts python scripts/seed_content.py`, from the deployed release checkout) against the production database. It writes production and isn't paid. The reseed loads Neris, her itinerary with its feature rotation and rumors, and the new rumor items. No migration.
+
 ## 0.96.1
 
 Recorded spell pilot measurements identify their commits. Measure Acceptance
