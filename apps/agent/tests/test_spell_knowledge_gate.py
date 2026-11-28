@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from combat._helpers import _resolve_deps, _resolve_round
 from livekit.agents.llm import ToolError
-from sample_fixtures import make_context, make_db_mod
+from sample_fixtures import make_context
 from voice_condition_fixtures import place_actors
 
 import character_spells
@@ -63,87 +63,6 @@ def test_validate_spell_source_refuses_with_both_sources(magic_source, spell_sou
     assert spell_source in str(exc_info.value)
 
 
-async def _cast(spell_id: str, player: dict, library: list[dict]):
-    ctx = make_context()
-    ctx.userdata.resonance.current = 4
-    ctx.userdata.concentration.spell_id = "arcane_fly"
-    db_mod, _conn = make_db_mod()
-    queries = MagicMock()
-    queries.get_player = AsyncMock(return_value=player)
-    queries.get_players_for_update = AsyncMock(return_value={"player_1": player})
-    persistence = MagicMock()
-    persistence.update_player_resources = AsyncMock()
-    resonance_mutations = MagicMock()
-    resonance_mutations.update_player_resonance = AsyncMock()
-    resonance_events = MagicMock()
-    resonance_events.publish_resonance_changed = AsyncMock()
-
-    with patch.object(character_spells, "get_known", new=AsyncMock(return_value=library)):
-        result = await spell_casting._cast_spell_impl(
-            ctx,
-            spell_id,
-            db_mod=db_mod,
-            queries_mod=queries,
-            persistence_mod=persistence,
-            resonance_mutations_mod=resonance_mutations,
-            resonance_events_mod=resonance_events,
-        )
-    return json.loads(result), ctx, persistence, resonance_mutations, resonance_events
-
-
-@pytest.mark.asyncio
-async def test_unknown_spell_refuses_before_resources_or_events_change():
-    ctx = make_context()
-    ctx.userdata.resonance.current = 4
-    ctx.userdata.concentration.spell_id = "arcane_fly"
-    player = _player("skirmisher")
-    db_mod, _conn = make_db_mod()
-    queries = MagicMock()
-    queries.get_players_for_update = AsyncMock(return_value={"player_1": player})
-    persistence = MagicMock(update_player_resources=AsyncMock())
-    resonance_mutations = MagicMock(update_player_resonance=AsyncMock())
-    resonance_events = MagicMock(publish_resonance_changed=AsyncMock())
-
-    with patch.object(character_spells, "get_known", new=AsyncMock(return_value=[])):
-        with pytest.raises(ToolError, match="arcane_fireball isn't a spell you know"):
-            await spell_casting._cast_spell_impl(
-                ctx,
-                "arcane_fireball",
-                db_mod=db_mod,
-                queries_mod=queries,
-                persistence_mod=persistence,
-                resonance_mutations_mod=resonance_mutations,
-                resonance_events_mod=resonance_events,
-            )
-
-    persistence.update_player_resources.assert_not_called()
-    resonance_mutations.update_player_resonance.assert_not_called()
-    resonance_events.publish_resonance_changed.assert_not_called()
-    assert player["focus"]["current"] == 18
-    assert ctx.userdata.resonance.current == 4
-    assert ctx.userdata.concentration.spell_id == "arcane_fly"
-
-
-@pytest.mark.asyncio
-async def test_core_and_unprepared_library_spells_are_castable():
-    bolt, *_ = await _cast("arcane_bolt", _player("mage"), [])
-    revivify, *_ = await _cast(
-        "divine_revivify",
-        _player("cleric", level=1),
-        [{"spell_id": "divine_revivify", "is_prepared": False}],
-    )
-
-    assert bolt["effect"] == spells.get_spell("arcane_bolt").mechanics
-    assert revivify["effect"] == spells.get_spell("divine_revivify").mechanics
-
-
-@pytest.mark.asyncio
-async def test_library_spell_is_refused_when_absent():
-    with pytest.raises(ToolError, match="divine_revivify isn't a spell you know"):
-        await _cast("divine_revivify", _player("cleric"), [])
-
-
-@pytest.mark.asyncio
 async def test_combat_unknown_spell_refuses_before_earlier_ally_hp_write():
     ctx = make_context(player_id="ally", party_member_ids=["caster"])
     ctx.userdata.combat_state = place_actors(

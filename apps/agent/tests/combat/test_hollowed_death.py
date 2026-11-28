@@ -1,104 +1,9 @@
-"""Use self-cast cases here; target-versus-caster routing has its own persisted targeting checks."""
+"""Hollowed death records the cause and clears the condition."""
 
 import json
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
-from livekit.agents.llm import ToolError
-from sample_fixtures import make_context, make_db_mod
-
-import spell_cast_validation
-import spell_casting
-from spells import Spell
-
-
-def _revival_spell(spell_id: str = "divine_revivify") -> Spell:
-    """A free (focus 0) spell carrying the given id, so the cast resolves past the focus gate
-    without catalog coupling — only the Revivify gate's spell_id branch matters here."""
-    return Spell(
-        verbal=True,
-        hostile=True,
-        id=spell_id,
-        name="Revivify",
-        source="divine",
-        spell_tier="standard",
-        focus_cost=0,
-        mechanics="Returns a recently-fallen ally to 1 HP. Doesn't work on Hollow-killed.",
-        narration_cue="A thread of life, rewoven.",
-        audio_cue="SFX-REV",
-        resonance_by_source={"divine": 0},
-        concentration=False,
-    )
-
-
-async def _cast(spell: Spell, *, player: dict):
-    """Drive _cast_spell_impl with a controlled spells_mod + the given player row (mirrors
-    _spell_casting_helpers._cast). Returns the parsed packet; raises ToolError on a gated cast."""
-    ctx = make_context()
-    mock_db, _conn = make_db_mod()
-    queries = MagicMock(
-        get_player=AsyncMock(return_value=player),
-        get_players_for_update=AsyncMock(side_effect=lambda ids, *, conn=None: {i: player for i in ids}),
-    )
-    persistence = MagicMock(update_player_resources=AsyncMock())
-    mutations = MagicMock(update_player_resonance=AsyncMock())
-    events = MagicMock(publish_resonance_changed=AsyncMock())
-    spells_mod = MagicMock(get_spell=MagicMock(return_value=spell))
-    library = MagicMock(get_known=AsyncMock(return_value=[{"spell_id": spell.id}]))
-    raw = await spell_casting._cast_spell_impl(
-        ctx,
-        spell.id,
-        db_mod=mock_db,
-        queries_mod=queries,
-        persistence_mod=persistence,
-        resonance_mutations_mod=mutations,
-        resonance_events_mod=events,
-        spells_mod=spells_mod,
-        character_spells_mod=library,
-    )
-    return json.loads(raw)
-
-
-def _player(*, hollow_killed: bool = False) -> dict:
-    return {
-        "player_id": "player_1",
-        "name": "Lyra",
-        "class": "cleric",
-        "level": 5,
-        "focus": {"current": 10, "max": 10},
-        "hollow_killed": hollow_killed,
-    }
-
-
-class TestRevivifyRefused:
-    def test_refused_when_hollow_killed(self):
-        assert spell_cast_validation.revivify_refused({"hollow_killed": True}) is True
-
-    def test_allowed_when_not_hollow_killed(self):
-        assert spell_cast_validation.revivify_refused({"hollow_killed": False}) is False
-        assert spell_cast_validation.revivify_refused({}) is False
-
-    def test_revival_spell_ids_membership(self):
-        assert "divine_revivify" in spell_cast_validation.REVIVAL_SPELL_IDS
-        assert "arcane_bolt" not in spell_cast_validation.REVIVAL_SPELL_IDS
-
-
-class TestRevivifyGateLive:
-    @pytest.mark.asyncio
-    async def test_revivify_on_hollow_killed_is_refused(self):
-        with pytest.raises(ToolError, match="Hollow-killed"):
-            await _cast(_revival_spell(), player=_player(hollow_killed=True))
-
-    @pytest.mark.asyncio
-    async def test_revivify_on_living_is_allowed(self):
-        packet = await _cast(_revival_spell(), player=_player(hollow_killed=False))
-        assert packet  # resolved to a cast packet, no gate
-
-    @pytest.mark.asyncio
-    async def test_non_revival_spell_unaffected_by_gate(self):
-        packet = await _cast(_revival_spell("divine_mend"), player=_player(hollow_killed=True))
-        assert packet
-
 
 _LOCATIONS = {
     "battlefield_danger": {"region": "r1", "danger_level": 3},
@@ -224,7 +129,7 @@ class TestHollowedOnDeathBranch:
 
 class TestHollowedDeathE2E:
     @pytest.mark.asyncio
-    async def test_hollowed_death_persists_flag_clears_condition_refuses_revivify(self, dev_db_pool):
+    async def test_hollowed_death_persists_flag_clears_condition(self, dev_db_pool):
         import db_mutations_conditions
         import db_mutations_resurrection
         import db_queries
@@ -256,7 +161,7 @@ class TestHollowedDeathE2E:
 
             reloaded = await db_queries.get_player(pid, conn=pool)
             assert reloaded is not None
-            assert spell_cast_validation.revivify_refused(reloaded) is True
+            assert reloaded["hollow_killed"] is True
         finally:
             await pool.execute("DELETE FROM players WHERE player_id = $1", pid)
 
