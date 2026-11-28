@@ -20,6 +20,7 @@ from merchant_tools import merchant_visit, receipt
 from purchase_pricing import PurchaseQuote, attempt_purchase
 from session_data import SessionData
 from tool_support import _validate_id
+from traveling_merchant import EXOTIC_POOL
 
 
 @function_tool()
@@ -100,11 +101,15 @@ async def purchase_item(
         balance = await visit.debit(Decimal(total_sp) / silver_per_gold, "merchant_purchase")
         await db_mutations.add_inventory_item(player_id, item_id, quantity, tainted=False, conn=conn)
         sink_context = {"npc_id": npc_id, "location_id": context.userdata.location_id, "quantity": quantity}
+        sink_category = visit.pool["sink_category"]
         if visit.slot is not None:
             sink_context["premium_sp"] = quote.premium_sp
+            exotics = visit.pools[EXOTIC_POOL]
+            if any(entry["item_id"] == item_id for entry in (*exotics["tier_2_items"], *visit.pool["tier_3_items"])):
+                sink_category = exotics["sink_category"]
         await db_mutations_sink.record_merchant_purchase(
             player_id,
-            visit.pool["sink_category"],
+            sink_category,
             item_id,
             total_sp,
             sink_context,

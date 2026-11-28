@@ -20,7 +20,7 @@ from acceptance.merchant_harness import (
     stock,
     wait_for_merchant_readers,
 )
-from acceptance.test_buy_from_merchant import result, snapshot
+from acceptance.test_buy_from_merchant import result, sink_rows, snapshot
 from acceptance.test_merchant_restock import merchant_state
 from livekit.agents.llm import FunctionCallOutput
 
@@ -190,6 +190,10 @@ async def test_registered_visit_lifecycle(
         spent_feature = {**feature, "quantity": 0, "in_stock": False}
         assert feature_bought["status"] == "purchased" and feature_bought["feature_item"] == spent_feature
         assert (await rows(run.player_id))[1][STAR_CHART, False]["quantity"] == 1
+        assert [(sink["item_id"], sink["sink_category"]) for sink in await sink_rows(run.player_id)] == [
+            (EXOTIC, "lifestyle"),
+            (STAR_CHART, "lifestyle"),
+        ]
         again = result(await run.turn("purchase_item", **trade, offer_id=""))
         assert again["status"] == "refused" and again["feature_item"] == spent_feature
         depleted = {**FIRST_CART, EXOTIC: 0, STAR_CHART: 0}
@@ -310,6 +314,7 @@ async def test_purchase_premium_funds_and_replay(
         assert state[0]["current_gold_sp"] == 19 and state[0]["current_inventory"] == FIRST_CART
         assert player[0]["gold"] == 0 and player[1][OIL, False]["quantity"] == 5
         (sink,) = sinks
+        assert sink["sink_category"] == "subsistence"
         assert sink["amount_sp"] == 6 and json.loads(sink["context"]).get("premium_sp") == 1
         assert {packet["type"] for packet in packets} >= {"currency_spent", "inventory_updated"}
         assert result(await trade.purchase(OIL, TRAVELER, 5, quote["offer_id"]))["status"] == "refused"
