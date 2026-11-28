@@ -100,7 +100,8 @@ async def query_info(
       the current player's owned ability ids, castable spells, reaction windows,
       and active learned variant ids (no target_id needed).
     - kind="patron": the current player's patron standing, progress, authored favor action ids,
-      Layer 1 gift, and abilities with ids and availability for activate (no target_id needed). Only an active gift is granted.
+      Layer 1 gift, Layer 2 Resonance modifier, and Layer 3 abilities with ids and availability for activate.
+      No target_id needed. Only an active gift is granted.
       Use the facts and narration_cue in deaths_awareness or horizon_sense when present.
       Signs of recent violent death and the direction north remain narrated.
       synergy is this archetype's Layer 4 enhancement from the current patron (null when Unbound); only its active clauses apply; a pending clause is promised, not yet a power.

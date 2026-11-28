@@ -187,8 +187,8 @@ async def set_creation_choice(
             raise ToolError(f"Unknown class: {_safe_id_snippet(value)}. Valid: {', '.join(ALLOWED_IDS['class'])}")
         cs.class_choice = value
     elif category == "deity":
-        if value not in ALLOWED_IDS["deity"]:
-            raise ToolError(f"Unknown deity: {_safe_id_snippet(value)}. Valid: {', '.join(ALLOWED_IDS['deity'])}")
+        if value not in DEITIES:
+            raise ToolError(f"Unknown deity: {_safe_id_snippet(value)}. Valid: {', '.join(DEITIES)}")
         cs.deity = value
     elif category == "name":
         sanitized = _sanitize_name(value)
@@ -310,6 +310,7 @@ async def finalize_character(context: RunContext) -> str | tuple:
 
     # Update session state
     sd.location_id = character_data["location_id"]
+    sd.patron_id = character_data["divine_favor"]["patron"]
     cs.phase = "complete"
 
     # Fire-and-forget async portrait generation (non-blocking)
