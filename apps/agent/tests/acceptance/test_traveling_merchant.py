@@ -218,7 +218,9 @@ async def test_contending_first_reads_write_one_cart(reset_db_pool: str, monkeyp
                 await blocker.execute("LOCK TABLE merchant_state IN SHARE MODE")
                 reads = [group.create_task(trade.browse(TRAVELER)) for trade in (first, second)]
                 await wait_for_merchant_readers(2)
-        assert result(reads[0].result()) == result(reads[1].result())
+        first_cart = result(reads[0].result())
+        assert first_cart == result(reads[1].result())
+        assert EXOTIC in {item["item_id"] for item in first_cart["highlights"]}
         assert await merchant_updates(TRAVELER) == 1
         assert (await merchant_state(TRAVELER))["current_inventory"] == FIRST_CART
         await second.browse(TRAVELER)
@@ -240,7 +242,7 @@ async def test_purchase_premium_funds_and_replay(
         assert quote["leaves_at"] == LEAVES
         assert await snapshot(trade, TRAVELER) == before
         if gold == "0.5":
-            assert (quote["status"], quote["reason"]) == ("refused", "insufficient_funds")
+            assert (quote["status"], quote.get("reason")) == ("refused", "insufficient_funds")
             return
         assert quote["total_price_sp"] == 6
 
@@ -258,7 +260,7 @@ async def test_purchase_premium_funds_and_replay(
         assert state[0]["current_gold_sp"] == 19 and state[0]["current_inventory"] == FIRST_CART
         assert player[0]["gold"] == 0 and player[1][OIL, False]["quantity"] == 5
         (sink,) = sinks
-        assert sink["amount_sp"] == 6 and json.loads(sink["context"])["premium_sp"] == 1
+        assert sink["amount_sp"] == 6 and json.loads(sink["context"]).get("premium_sp") == 1
         assert {packet["type"] for packet in packets} >= {"currency_spent", "inventory_updated"}
         assert result(await trade.purchase(OIL, TRAVELER, 5, quote["offer_id"]))["status"] == "refused"
         assert await snapshot(trade, TRAVELER) == (state, player, sinks, packets)
@@ -289,8 +291,8 @@ async def test_sale_rounds_per_unit_and_cash_only(
             return
         partial = result(await trade.sell(ROPE, TRAVELER, 3))
         assert partial["leaves_at"] == LEAVES
+        assert [(option["kind"], option["total_price_sp"]) for option in partial["options"]] == [("partial", 8)]
         (cash,) = partial["options"]
-        assert (cash["kind"], cash["total_price_sp"]) == ("partial", 8)
         paid = result(await trade.sell(ROPE, TRAVELER, 3, cash["offer_id"]))
         assert paid["status"] == "sold" and paid["total_price_sp"] == 8
         assert (await merchant_state(TRAVELER))["current_gold_sp"] == 0

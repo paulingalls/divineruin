@@ -105,4 +105,4 @@ def is_present(itinerary: Itinerary, slot: Opening, location_id: str, instant: d
 
 
 def cart_pool(general: InventoryPool, exotics: InventoryPool) -> InventoryPool:
-    return {**general, "tier_2_items": general["tier_2_items"] + exotics["tier_2_items"], "tier_3_items": []}
+    return {**general, "tier_2_items": exotics["tier_2_items"] + general["tier_2_items"], "tier_3_items": []}
