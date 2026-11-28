@@ -159,7 +159,12 @@ without certifying paid speech-recognition accuracy.
   decisions behind plain-data APIs that take loaded facts and explicit rolls.
   In the spell pilot this boundary decides admission, generation, Focus,
   concentration, cast packets, ward modifiers and Hollow Echo selection.
-  Keep infrastructure out of those operations. The shell loads the catalog,
+  Check the core's import graph in Acceptance. Start the agent's Python with
+  `-I`, explicitly add the agent source directory to `sys.path`, and import
+  the core in that fresh process. Fail if any loaded module in `sys.modules`
+  has a top-level name in `livekit`, `asyncpg`, `redis`, `valkey`, `db`,
+  `game_events`, or `session_data`, or one starting with `db_`. This catches
+  infrastructure reached through another module. The shell loads the catalog,
   library, target, terrain, racial and patron facts, enforces actor ownership
   and transactions, obtains rolls, invokes the existing condition, item,
   healing and patron policy owners, persists results, synchronizes member
