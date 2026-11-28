@@ -57,6 +57,8 @@ async def test_volunteered_creation(livekit_server, reset_db_pool, tmp_path):
                 run.session.current_agent.__class__.__name__ == "OnboardingAgent"
                 and run.session.userdata.onboarding_beat == 1
                 and run.packets(E.SESSION_INIT)
+                # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
+                and run.instructed("deliver Beat 1: the Arrival")
             )
         )
         saved = await db_queries.get_player(run.player_id)
@@ -197,6 +199,8 @@ async def test_calling_and_name_finalize(
                 run.session.current_agent.__class__.__name__ == "OnboardingAgent"
                 and run.session.userdata.onboarding_beat == 1
                 and run.packets(E.SESSION_INIT)
+                # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
+                and run.instructed("deliver Beat 1: the Arrival")
             )
         )
         assert run.session.current_agent.__class__.__name__ == "OnboardingAgent"

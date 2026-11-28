@@ -124,6 +124,13 @@ class Episode:
         assert receipt.name == name and receipt.output.strip()
         return receipt
 
+    def instructed(self, text):
+        return any(
+            text in (getattr(item, "text_content", None) or "")
+            for request in self.requests
+            for item in request["chat_ctx"].items
+        )
+
     def packets(self, event_type):
         return [event for event, sender in self.events if event["type"] == event_type and sender == "episode-agent"]
 

@@ -226,7 +226,9 @@ async def test_creation_handoffs_keep_original_cap(livekit_server, reset_db_pool
         await harness.advance(100)
         result = await job.episode.turn("finalize_character")
         assert not result.is_error, result.output
-        await until(lambda: job.episode.session.current_agent.__class__.__name__ == "OnboardingAgent")
+        # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
+        await until(lambda: harness.instructions("deliver Beat 1: the Arrival"))
+        assert job.episode.session.current_agent.__class__.__name__ == "OnboardingAgent"
         assert sd.limits is owner
         await harness.advance(200)
         queue = asyncio.Queue()
