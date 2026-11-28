@@ -467,8 +467,12 @@ silent or corrupting operand with no committed red, reached through state real
 setup can build, is a finding; a loud operand's red belongs in the handback
 (Constraint 3). An executor's or lead's claim that
 the operand is unreachable does not settle it: dead-reactions sprint test-vacuity
-F1 was such a claim, and a committed fixture disproved it. Restore the sources
-afterwards and leave `git status` clean.
+F1 was such a claim, and a committed fixture disproved it. The same applies on
+the test side (lesson #864): when a handback or review credits a test parameter
+or setup step with an AC clause, the reviewer makes that setup a no-op on a
+scratch copy and reruns the case. If it stays green, the clause is uncovered,
+and that is a finding (spell-core-pilot; traveling-merchant test-vacuity F1, the
+offline-owner row). Restore the sources afterwards and leave `git status` clean.
 
 **Handback contract** — what a story owes before it is handed back. Sprint 54
 lost review rounds to both halves of this, five times.
