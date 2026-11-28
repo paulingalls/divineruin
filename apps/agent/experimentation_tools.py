@@ -97,7 +97,13 @@ async def _experiment_with_materials_impl(
         if match is not None:
             alloc = validation_mod.allocate_materials(match["materials"], available, catalog)
             if not alloc.satisfied:
-                raise ToolError(f"You can't spare the materials for that: {alloc.reason}")
+                stolen = await queries_mod.get_player_materials(
+                    player_id, conn=conn, stolen_only=True, allow_tainted=match["tainted_materials"]
+                )
+                reason = alloc.reason
+                if validation_mod.has_eligible_material(match["materials"], stolen, catalog):
+                    reason += ". Stolen materials cannot be used for experimentation."
+                raise ToolError(f"You can't spare the materials for that: {reason}")
             context.userdata.validate_acting_player(player_id)
             await mutations_mod.consume_player_materials(
                 player_id, alloc.by_id, allow_tainted=match["tainted_materials"], conn=conn
@@ -146,6 +152,9 @@ async def _experiment_with_materials_impl(
                 return json.dumps({"outcome": "already_tried", "learned_recipe": None, "consumed": False})
             short = {mid: qty for mid, qty in materials.items() if available.get(mid, 0) < qty}
             if short:
+                stolen = await queries_mod.get_player_materials(player_id, conn=conn, stolen_only=True)
+                if any(stolen.get(mid, 0) > 0 for mid in short):
+                    raise ToolError("Stolen materials cannot be used for experimentation.")
                 raise ToolError("You don't have the materials you described.")
             await mutations_mod.consume_player_materials(player_id, materials, conn=conn)
             context.userdata.validate_acting_player(player_id)

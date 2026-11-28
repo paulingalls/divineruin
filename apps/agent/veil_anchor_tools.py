@@ -69,7 +69,7 @@ async def _deploy_veil_anchor_impl(
     async with db_mod.transaction() as conn:
         # Lock the stack before reading it, the same for_update read inventory_tools._lose does:
         # two concurrent deploys of one small anchor must not both consume it.
-        slot = await queries_mod.get_inventory_item(player_id, item_id, conn=conn, for_update=True)
+        slot = await queries_mod.first_consumable_stack(player_id, item_id, conn=conn, for_update=True)
         if slot is None:
             raise ToolError(f"Item '{item_id}' not in inventory.")
 
@@ -84,7 +84,7 @@ async def _deploy_veil_anchor_impl(
         await ward_mutations_mod.write_ward(scope, ANCHOR_SOURCE, expires_at, dismissible=anchor.dismissible, conn=conn)
         if anchor.consumed:
             session.validate_acting_player(player_id)
-            await inventory_mutations_mod.transact_inventory(player_id, item_id, -1, conn=conn)
+            await inventory_mutations_mod.transact_inventory(player_id, item_id, -1, stolen_from=slot[0], conn=conn)
 
     # Committed — NOW sync the in-memory mirror and push, so a rolled-back deploy leaves the session
     # pristine and publishes nothing (story-005's phantom-ward contract).

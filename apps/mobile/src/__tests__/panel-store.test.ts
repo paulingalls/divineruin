@@ -46,6 +46,7 @@ const SAMPLE_ITEM: InventoryItem = {
   quantity: 1,
   equipped: true,
   tainted: false,
+  stolen_from: null,
 };
 
 const SAMPLE_QUEST: QuestView = {

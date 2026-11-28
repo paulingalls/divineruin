@@ -18,6 +18,7 @@ async def equip(
     item_id: str,
     item: dict | None,
     *,
+    stolen_from: str | None = None,
     db_mod,
     queries,
     inventory_mutations,
@@ -33,9 +34,12 @@ async def equip(
             if item is None:
                 raise ToolError(f"Item '{item_id}' not found.")
             stacks = await inventory_mutations.lock_equipment_stacks(actor, item_id, item["type"], conn=conn)
-            owned = stacks.get(item_id)
+            selected = (item_id, stolen_from)
+            owned = stacks.get(selected)
             if owned is None or owned.get("quantity", 0) <= 0:
-                tainted = await queries.get_inventory_item(actor, item_id, tainted=True, conn=conn)
+                tainted = await queries.get_inventory_item(
+                    actor, item_id, tainted=True, stolen_from=stolen_from, conn=conn
+                )
                 if tainted is not None and tainted.get("quantity", 0) > 0:
                     raise ToolError("Cleanse your tainted gear with dispel_corruption before equipping it.")
                 raise ToolError(f"Item '{item_id}' is not owned.")
@@ -44,9 +48,9 @@ async def equip(
             equipment = {**player["equipment"], slot: entry}
             ac = calculate_ac(equipment, player["attributes"]["dexterity"])
             session.validate_acting_player(actor)
-            changed_stacks = [key for key, data in stacks.items() if data.get("equipped", False) != (key == item_id)]
+            changed_stacks = [key for key, data in stacks.items() if data.get("equipped", False) != (key == selected)]
             if changed_stacks or equipment != player["equipment"] or ac != player["ac"]:
-                await inventory_mutations.set_equipped_flags(actor, item_id, changed_stacks, conn=conn)
+                await inventory_mutations.set_equipped_flags(actor, selected, changed_stacks, conn=conn)
                 await inventory_mutations.save_loadout(actor, equipment, ac, conn=conn)
             if stowed is not None:
                 await db_mutations.add_inventory_item(actor, stowed, 1, tainted=False, conn=conn)
@@ -62,6 +66,7 @@ async def equip(
         {
             "action": "equipped",
             "item_id": item_id,
+            "stolen_from": stolen_from,
             "item_name": entry["name"],
             "slot": slot,
             "narration_cue": narration_cue,
@@ -69,9 +74,11 @@ async def equip(
     )
 
 
-def _starter_item(outgoing: dict | None, stacks: dict[str, dict]) -> str | None:
+def _starter_item(outgoing: dict | None, stacks: dict[tuple[str, str | None], dict]) -> str | None:
     """The catalog item to stow for starting gear, which has no inventory row of its own."""
-    if outgoing is None or stacks.get(outgoing.get("id", ""), {}).get("equipped", False):
+    if outgoing is None or any(
+        item_id == outgoing.get("id") and data.get("equipped", False) for (item_id, _), data in stacks.items()
+    ):
         return None
     item_id = STARTER_ITEM_IDS.get(outgoing["name"])
     if item_id is None:

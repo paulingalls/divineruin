@@ -37,10 +37,10 @@ async def _held_heal(holder_id, item_id, *, conn=None, queries=db_queries):
     if profile is None or item is None:
         raise ToolError(f"{item_id!r} is not a healing item.")
     name = item["name"]
-    slot = await queries.get_inventory_item(holder_id, item_id, conn=conn, for_update=conn is not None)
-    if slot is None or slot["quantity"] <= 0:
+    slot = await queries.first_consumable_stack(holder_id, item_id, conn=conn, for_update=conn is not None)
+    if slot is None:
         raise ToolError(f"{holder_id} has no untainted {name} to consume.")
-    return name, profile
+    return name, profile, slot[0]
 
 
 async def _combat_use(session, state, holder, decl, *, conn=None, queries=db_queries):
@@ -53,12 +53,12 @@ async def _combat_use(session, state, holder, decl, *, conn=None, queries=db_que
     ):
         raise ToolError("Only a conscious party player can administer a healing item.")
     item_id = decl.action.removeprefix(CONSUME_PREFIX)
-    name, profile = await _held_heal(holder.id, item_id, conn=conn, queries=queries)
+    name, profile, mark = await _held_heal(holder.id, item_id, conn=conn, queries=queries)
     try:
         target = combat_spell_heal.combat_ally(state, decl.target_id or holder.id, name)
     except ValueError as error:
         raise ToolError(str(error)) from error
-    return item_id, name, profile, target
+    return item_id, name, profile, target, mark
 
 
 async def preflight(session, state, declarations, *, conn=None, queries=db_queries):
@@ -85,12 +85,13 @@ async def preflight_declarations(session: SessionData, state: "CombatState") -> 
     )
 
 
-def _receipt(holder_id, item_id, name, remaining) -> dict:
+def _receipt(holder_id, item_id, name, remaining, mark) -> dict:
     packet = {
         "player_id": holder_id,
         "item_id": item_id,
         "item_name": name,
         "remaining_quantity": remaining,
+        "stolen_from": mark,
     }
     if item_id == "restoration_salve":
         packet["condition_removal"] = {"applied": False, "reason": "The salve has no condition selection rule."}
@@ -101,15 +102,17 @@ async def resolve_combat(session, state, holder, decl, *, conn, sink: EventSink 
     if conn is None or sink is None:
         raise RuntimeError("Combat item consumption requires a transaction and event buffer.")
     try:
-        item_id, name, profile, target = await _combat_use(session, state, holder, decl, conn=conn, queries=queries)
+        item_id, name, profile, target, mark = await _combat_use(
+            session, state, holder, decl, conn=conn, queries=queries
+        )
     except ToolError as error:
         # Earlier packets may have already committed at a Fate pause.
         return {"actor_id": holder.id, "resolved": False, "reason": str(error)}
     holder_row = await queries.get_player(holder.id, conn=conn, for_update=True)
     if holder_row is None:
         raise RuntimeError(f"Missing locked player row for healing item holder {holder.id}")
-    remaining = await db_mutations_inventory.transact_inventory(holder.id, item_id, -1, conn=conn)
-    packet = _receipt(holder.id, item_id, name, remaining)
+    remaining = await db_mutations_inventory.transact_inventory(holder.id, item_id, -1, stolen_from=mark, conn=conn)
+    packet = _receipt(holder.id, item_id, name, remaining, mark)
     packet["healing_results"] = await combat_spell_heal.land(
         profile, holder, [target], caster_row=holder_row, synergy=None, packet=packet, conn=conn
     )
@@ -138,10 +141,12 @@ async def consume_exploration(session: SessionData, item_id: str, target_id: str
             holder, target = rows.get(holder_id), rows.get(target_id)
             if holder is None or target is None or holder["location_id"] != target["location_id"]:
                 raise ToolError("Healing items require a party player at the holder's location.")
-            name, profile = await _held_heal(holder_id, item_id, conn=conn)
+            name, profile, mark = await _held_heal(holder_id, item_id, conn=conn)
             session.validate_acting_player(holder_id)
-            remaining = await db_mutations_inventory.transact_inventory(holder_id, item_id, -1, conn=conn)
-            packet = _receipt(holder_id, item_id, name, remaining)
+            remaining = await db_mutations_inventory.transact_inventory(
+                holder_id, item_id, -1, stolen_from=mark, conn=conn
+            )
+            packet = _receipt(holder_id, item_id, name, remaining, mark)
             packet["healing_results"] = await combat_spell_heal.land_exploration(
                 profile,
                 holder,

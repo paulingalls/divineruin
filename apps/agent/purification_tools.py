@@ -36,13 +36,8 @@ async def begin_purification(
             inventory_allocation.purification_output(item_id)
         except ValueError as error:
             raise ToolError(str(error)) from error
-        row = await conn.fetchrow(
-            "SELECT COALESCE((data->>'quantity')::int,1) AS quantity FROM player_inventory "
-            "WHERE player_id=$1 AND item_id=$2 AND tainted=true FOR UPDATE",
-            player_id,
-            item_id,
-        )
-        if row is None or quantity > row["quantity"]:
+        sources = await inventory_allocation.escrow_purification(conn, player_id, item_id, quantity)
+        if sources is None:
             raise ToolError("Purification quantity exceeds held tainted stock.")
         raw = await conn.fetchval("SELECT data FROM training_activity_types WHERE id='skill_practice'")
         if raw is None:
@@ -56,19 +51,6 @@ async def begin_purification(
         )
         now = utc_now()
         resolve_at = now + timedelta(seconds=seconds)
-        remaining = row["quantity"] - quantity
-        if remaining:
-            await conn.execute(
-                "UPDATE player_inventory SET data=jsonb_set(data,'{quantity}',$3::jsonb) "
-                "WHERE player_id=$1 AND item_id=$2 AND tainted=true",
-                player_id,
-                item_id,
-                json.dumps(remaining),
-            )
-        else:
-            await conn.execute(
-                "DELETE FROM player_inventory WHERE player_id=$1 AND item_id=$2 AND tainted=true", player_id, item_id
-            )
         activity_id = await db_mutations.create_async_activity(
             player_id,
             {
@@ -76,7 +58,11 @@ async def begin_purification(
                 "status": "in_progress",
                 "start_time": now.isoformat(),
                 "resolve_at": resolve_at.isoformat(),
-                "parameters": {"item_id": item_id, "quantity": quantity},
+                "parameters": {
+                    "item_id": item_id,
+                    "quantity": quantity,
+                    **({"sources": sources} if any(source["stolen_from"] is not None for source in sources) else {}),
+                },
             },
             conn=conn,
         )
@@ -98,10 +84,13 @@ def purification_outcome(activity: dict) -> dict:
 
 async def credit_purification(conn: asyncpg.Connection, activity: dict, outcome: dict) -> None:
     params = activity["parameters"]
-    outcome["item_id"] = await inventory_allocation.credit_clean(
-        conn,
-        activity["player_id"],
-        params["item_id"],
-        params["quantity"],
-    )
+    sources = params.get("sources", [{"stolen_from": None, "quantity": params["quantity"]}])
+    for source in sources:
+        outcome["item_id"] = await inventory_allocation.credit_clean(
+            conn,
+            activity["player_id"],
+            params["item_id"],
+            source["quantity"],
+            stolen_from=source["stolen_from"],
+        )
     await db_mutations.update_activity(activity["id"], {"outcome": outcome}, conn=conn)

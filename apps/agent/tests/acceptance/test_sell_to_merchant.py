@@ -56,6 +56,10 @@ async def test_sale_commits_receipt_and_snapshots(
             primary_before = await rows(sale.primary_id)
         before_player, before_inventory = await rows(sale.player_id)
 
+        for mark, quantity in [("", 7), ("thornwatch", 9)]:
+            await db_mutations.add_inventory_item(sale.player_id, SWORD, quantity, tainted=False, stolen_from=mark)
+        before = await db_queries.get_inventory_snapshot(sale.player_id)
+        marked = [item for item in before["inventory"] if item["stolen_from"] is not None]
         before_gold = await merchant_player_gold(sale.player_id)
         receipt = await sale.sell(SWORD, npc, 2)
         after_gold = await merchant_player_gold(sale.player_id)
@@ -79,6 +83,7 @@ async def test_sale_commits_receipt_and_snapshots(
             "total_price_sp": total,
         }
         snapshot = await db_queries.get_inventory_snapshot(sale.player_id)
+        assert [item for item in snapshot["inventory"] if item["stolen_from"] is not None] == marked
         assert snapshot["player_id"] == sale.player_id
         assert isinstance(snapshot["inventory_revision"], str)
         assert int(snapshot["inventory_revision"]) > int(before_player["inventory_revision"])
@@ -96,6 +101,11 @@ async def test_sale_commits_receipt_and_snapshots(
             ),
             ({"type": E.INVENTORY_UPDATED, **snapshot}, (after_player, after_inventory)),
         ]
+
+        if not before_inventory.get((SWORD, False)):
+            refused = await sale.sell(SWORD, npc, 1)
+            assert refused.is_error
+            assert await db_queries.get_inventory_snapshot(sale.player_id) == snapshot
 
 
 async def test_masterwork_sales_pay_each_variant_value(reset_db_pool: str) -> None:

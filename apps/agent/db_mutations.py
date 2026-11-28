@@ -141,14 +141,20 @@ def quantity_delta_expr(data_col: str, delta_param: str) -> str:
 
 
 async def add_inventory_item(
-    player_id: str, item_id: str, quantity: int, *, tainted: bool, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    player_id: str,
+    item_id: str,
+    quantity: int,
+    *,
+    tainted: bool,
+    stolen_from: str | None = None,
+    conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> None:
     _conn = conn or await db.get_pool()
     await _conn.execute(
         f"""
-        INSERT INTO player_inventory (player_id, item_id, data, tainted)
-        VALUES ($1, $2, $3::jsonb, $5)
-        ON CONFLICT (player_id, item_id, tainted)
+        INSERT INTO player_inventory (player_id, item_id, data, tainted, stolen_from)
+        VALUES ($1, $2, $3::jsonb, $5, $6)
+        ON CONFLICT (player_id, item_id, tainted, stolen_from)
         DO UPDATE SET data = {quantity_delta_expr("player_inventory.data", "$4")}
         """,
         player_id,
@@ -156,18 +162,26 @@ async def add_inventory_item(
         json.dumps({"quantity": quantity, "equipped": False}),
         quantity,
         tainted,
+        stolen_from,
     )
 
 
 async def remove_inventory_item(
-    player_id: str, item_id: str, *, tainted: bool = False, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    player_id: str,
+    item_id: str,
+    *,
+    tainted: bool = False,
+    stolen_from: str | None = None,
+    conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> bool:
     _conn = conn or await db.get_pool()
     result = await _conn.execute(
-        "DELETE FROM player_inventory WHERE player_id = $1 AND item_id = $2 AND tainted = $3",
+        "DELETE FROM player_inventory WHERE player_id = $1 AND item_id = $2 AND tainted = $3 "
+        "AND stolen_from IS NOT DISTINCT FROM $4",
         player_id,
         item_id,
         tainted,
+        stolen_from,
     )
     return result == "DELETE 1"
 
