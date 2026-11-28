@@ -169,8 +169,12 @@ without certifying paid speech-recognition accuracy.
   and transactions, obtains rolls, invokes the existing condition, item,
   healing and patron policy owners, persists results, synchronizes member
   mirrors and publishes after commit.
-  Drive extracted decisions through the public core and keep boundary checks
-  for loading, ownership, rollback and publication order. Before deleting a
+  Drive extracted decisions through the public core. In Acceptance, walk the
+  core tests' Python ASTs and reject any `ast.ImportFrom` whose imported name
+  starts with an underscore followed by a lowercase letter. Check
+  `alias.name` so dotted modules, parenthesized imports, local imports and
+  renaming with `as` all receive the same check. Keep boundary checks for
+  loading, ownership, rollback and publication order. Before deleting a
   test, map its behavior to a kept check and execute the same fault. Record
   the red from the product's receipt, state, packet or event. Keep separate
   policy coverage when composition leaves a gap. Inventory producers,
