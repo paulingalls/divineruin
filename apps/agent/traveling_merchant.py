@@ -9,7 +9,7 @@ from random import Random
 from typing import TYPE_CHECKING, TypedDict
 
 from aethos_clock import AETHOS_EPOCH, DAY_START_HOUR, aethos_dawn, aethos_day
-from catalog_parse import parse_dict, parse_str
+from catalog_parse import parse_dict, parse_int, parse_str
 
 if TYPE_CHECKING:
     from inventory_pools import InventoryPool
@@ -22,6 +22,13 @@ class FeatureItem(TypedDict):
     road_story: str
 
 
+class Rumor(TypedDict):
+    item_id: str
+    quest_id: str
+    stage_id: str
+    hook: str
+
+
 @dataclass(frozen=True)
 class Itinerary:
     location_id: str
@@ -29,6 +36,7 @@ class Itinerary:
     opens_minute: int
     closes_minute: int
     feature_rotation: tuple[FeatureItem, ...]
+    rumors: tuple[Rumor, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -75,13 +83,35 @@ def _parse_feature_rotation(raw: object, field: str) -> tuple[FeatureItem, ...]:
     return tuple(rotation)
 
 
+def _parse_rumors(raw: object, field: str) -> tuple[Rumor, ...]:
+    rumors: dict[str, Rumor] = {}
+    if not isinstance(raw, list):
+        raise ValueError(f"{field} must be a list")
+    for index, value in enumerate(raw):
+        ctx = f"{field}[{index}]"
+        entry = parse_dict(value, ctx)
+        keys = ("item_id", "quest_id", "stage_id", "hook")
+        if entry.keys() != set(keys):
+            raise ValueError(f"{ctx} must contain only item_id, quest_id, stage_id and hook")
+        item_id, quest_id, stage_id, hook = (parse_str(entry[key], f"{ctx}.{key}") for key in keys)
+        for key, text in zip(keys, (item_id, quest_id, stage_id, hook), strict=True):
+            if not text.strip():
+                raise ValueError(f"{ctx}.{key} must be nonblank")
+        if hook.splitlines() != [hook]:
+            raise ValueError(f"{ctx}.hook must be a single line")
+        if item_id in rumors:
+            raise ValueError(f"{field} repeats item {item_id!r}")
+        rumors[item_id] = Rumor(item_id=item_id, quest_id=quest_id, stage_id=stage_id, hook=hook)
+    return tuple(rumors.values())
+
+
 def parse_itinerary(npc_id: str, npc: dict) -> Itinerary | None:
     if "itinerary" not in npc:
         return None
     field = f"npcs[{npc_id}].itinerary"
     raw = npc["itinerary"]
-    if not isinstance(raw, dict) or raw.keys() != {"arrival_weekdays", "feature_rotation"}:
-        raise ValueError(f"{field} must contain only arrival_weekdays and feature_rotation")
+    if not isinstance(raw, dict) or raw.keys() - {"rumors"} != {"arrival_weekdays", "feature_rotation"}:
+        raise ValueError(f"{field} requires arrival_weekdays and feature_rotation and allows optional rumors")
     days = raw["arrival_weekdays"]
     if not isinstance(days, list) or len(days) != 2 or any(type(day) is not int for day in days):
         raise ValueError(f"{field}.arrival_weekdays must be two integers")
@@ -102,7 +132,26 @@ def parse_itinerary(npc_id: str, npc: dict) -> Itinerary | None:
     if not DAY_START_HOUR * 60 <= start < end <= 24 * 60:
         raise ValueError(f"{field} requires a daytime schedule from dawn through midnight")
     rotation = _parse_feature_rotation(raw["feature_rotation"], f"{field}.feature_rotation")
-    return Itinerary(location_id, (first, second), start, end, rotation)
+    rumors = _parse_rumors(raw.get("rumors", []), f"{field}.rumors")
+    return Itinerary(location_id, (first, second), start, end, rotation, rumors)
+
+
+def eligible_rumors(rumors: tuple[Rumor, ...], active_quests: list[dict]) -> tuple[Rumor, ...]:
+    quests = {quest["quest_id"]: quest for quest in active_quests}
+    eligible: list[Rumor] = []
+    for rumor in rumors:
+        quest_id = rumor["quest_id"]
+        quest = quests.get(quest_id)
+        if quest is None:
+            continue
+        stages = quest["stages"]
+        field = f"player_quests[{quest_id}].current_stage"
+        index = parse_int(quest["current_stage"], field)
+        if not 0 <= index <= len(stages):
+            raise ValueError(f"{field} is out of range: {index}")
+        if index < len(stages) and stages[index]["id"] == rumor["stage_id"]:
+            eligible.append(rumor)
+    return tuple(eligible)
 
 
 def visits_for_week(npc_id: str, itinerary: Itinerary, week: int) -> tuple[Visit, ...]:

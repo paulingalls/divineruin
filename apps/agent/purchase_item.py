@@ -15,6 +15,7 @@ import db_queries
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from db_errors import db_tool
 from disposition import resolve_disposition
+from inventory_pools import InventoryPool
 from merchant_tools import merchant_visit, receipt
 from purchase_pricing import PurchaseQuote, attempt_purchase
 from session_data import SessionData
@@ -42,6 +43,13 @@ async def purchase_item(
         _validate_id(item_id, "item_id")
         if quantity < 1:
             raise ToolError("Buy at least one item.")
+        request = {"item_id": item_id, "npc_id": npc_id, "quantity": quantity}
+        pool: InventoryPool = visit.pool
+        rumor = next((entry for entry in visit.rumors if entry["item_id"] == item_id), None)
+        if rumor is not None:
+            if not await visit.eligible_rumors((rumor,)):
+                return receipt(visit, {"status": "refused", **request, "reason": "not_sold_here"})
+            pool = {**pool, "tier_1_items": [*pool["tier_1_items"], item_id]}
         conn, player_id, merchant = visit.conn, visit.player_id, visit.merchant
         item = await db_content_queries.get_item(item_id, conn=conn)
         if item is None:
@@ -61,7 +69,7 @@ async def purchase_item(
             balance_sp = gold * silver_per_gold
         quote = attempt_purchase(
             merchant.state,
-            visit.pool,
+            pool,
             item,
             quantity,
             disposition,
@@ -70,7 +78,6 @@ async def purchase_item(
             pricing=visit.pricing,
             traveling=visit.slot is not None,
         )
-        request = {"item_id": item_id, "npc_id": npc_id, "quantity": quantity}
         if not isinstance(quote, PurchaseQuote):
             return receipt(visit, {"status": "refused", **request, "reason": quote})
 

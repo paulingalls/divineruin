@@ -313,6 +313,20 @@
           "item_id": "sealed_temple_reliquary",
           "road_story": "I smelled incense through the rubble of the old temple before I found this."
         }
+      ],
+      "rumors": [
+        {
+          "item_id": "greyvale_road_sighting_notes",
+          "quest_id": "greyvale_anomaly",
+          "stage_id": "stage_2_gather_intel",
+          "hook": "A carter swore he heard footsteps follow him past the ruins, and he marked where they stopped."
+        },
+        {
+          "item_id": "millhaven_defense_sketch",
+          "quest_id": "defend_millhaven",
+          "stage_id": "stage_1_assess_defenses",
+          "hook": "I heard the north gate drag when the watch tried to shut it, so I sketched the way around."
+        }
       ]
     },
     "default_disposition": "neutral",

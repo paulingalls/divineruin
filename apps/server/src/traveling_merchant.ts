@@ -27,22 +27,65 @@ function parseFeatureIds(raw: unknown, field: string): Set<string> {
   return seen;
 }
 
+function validateRumors(
+  raw: unknown,
+  field: string,
+  itemIds: ReadonlySet<string>,
+  questStages: ReadonlyMap<string, ReadonlySet<string>>,
+  cartStock: ReadonlySet<string>,
+): void {
+  if (!Array.isArray(raw)) throw new Error(`${field} must be a list`);
+  const seen = new Set<string>();
+  const keys = ["item_id", "quest_id", "stage_id", "hook"] as const;
+  for (const [index, value] of raw.entries()) {
+    const ctx = `${field}[${index}]`;
+    const entry = asRecord(value, ctx);
+    if (Object.keys(entry).length !== keys.length || !keys.every((key) => key in entry)) {
+      throw new Error(`${ctx} must contain only item_id, quest_id, stage_id and hook`);
+    }
+    const [itemId, questId, stageId, hook] = keys.map((key) => {
+      const text = parseString(entry[key], `${ctx}.${key}`);
+      if (!text.trim()) throw new Error(`${ctx}.${key} must be nonblank`);
+      return text;
+    }) as [string, string, string, string];
+    // eslint-disable-next-line no-control-regex -- Match Python's str.splitlines() boundaries.
+    if (/[\r\n\v\f\u001c-\u001e\u0085\u2028\u2029]/u.test(hook)) {
+      throw new Error(`${ctx}.hook must be a single line`);
+    }
+    if (seen.has(itemId)) throw new Error(`${field} repeats item '${itemId}'`);
+    seen.add(itemId);
+    if (!itemIds.has(itemId)) throw new Error(`${ctx} references unknown item '${itemId}'`);
+    if (cartStock.has(itemId)) {
+      throw new Error(`${ctx} item '${itemId}' overlaps shared cart stock`);
+    }
+    if (!questStages.has(questId)) throw new Error(`${ctx} references unknown quest '${questId}'`);
+    if (!questStages.get(questId)?.has(stageId)) {
+      throw new Error(`${ctx} references unknown stage '${stageId}' in quest '${questId}'`);
+    }
+  }
+}
+
 export function validateItinerary(
   npcId: string,
   npc: Record<string, unknown>,
   locations: ReadonlyMap<string, unknown>,
   itemIds: ReadonlySet<string>,
   pools: ReadonlyMap<string, InventoryPool>,
+  questStages: ReadonlyMap<string, ReadonlySet<string>>,
 ): void {
   if (!("itinerary" in npc)) return;
   const field = `npcs[${npcId}].itinerary`;
   const raw = asRecord(npc.itinerary, field);
   if (
-    Object.keys(raw).length !== 2 ||
+    Object.keys(raw).some(
+      (key) => !["arrival_weekdays", "feature_rotation", "rumors"].includes(key),
+    ) ||
     !("arrival_weekdays" in raw) ||
     !("feature_rotation" in raw)
   ) {
-    throw new Error(`${field} must contain only arrival_weekdays and feature_rotation`);
+    throw new Error(
+      `${field} requires arrival_weekdays and feature_rotation and allows optional rumors`,
+    );
   }
   const days = raw.arrival_weekdays;
   if (!Array.isArray(days) || days.length !== 2 || !days.every(Number.isInteger)) {
@@ -90,5 +133,14 @@ export function validateItinerary(
     if (ordinaryStock.has(itemId)) {
       throw new Error(`${rotationField} item '${itemId}' overlaps ordinary cart stock`);
     }
+  }
+  if ("rumors" in raw) {
+    validateRumors(
+      raw.rumors,
+      `${field}.rumors`,
+      itemIds,
+      questStages,
+      new Set([...ordinaryStock, ...featureIds]),
+    );
   }
 }

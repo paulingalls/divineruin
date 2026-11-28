@@ -43,7 +43,16 @@ class MerchantVisit:
     player_id: str
     slot: traveling_merchant.Opening | None = None
     feature: tuple[traveling_merchant.FeatureItem, str] | None = None
+    rumors: tuple[traveling_merchant.Rumor, ...] = ()
     currency: tuple[str, dict] | None = None
+
+    async def eligible_rumors(
+        self, rumors: tuple[traveling_merchant.Rumor, ...]
+    ) -> tuple[traveling_merchant.Rumor, ...]:
+        if not rumors:
+            return ()
+        quests = await db_queries.get_active_player_quests(self.player_id, conn=self.conn)
+        return traveling_merchant.eligible_rumors(rumors, quests)
 
     async def credit(self, amount: Decimal | float, source: str) -> None:
         payload = await db_mutations_inventory.credit_player_gold(self.player_id, amount, source=source, conn=self.conn)
@@ -118,7 +127,17 @@ async def merchant_visit(
                 name = await conn.fetchval("SELECT data->>'name' FROM items WHERE id = $1", item_id)
                 visit_feature = saved, parse_str(name, f"items[{item_id}].name")
             visit = MerchantVisit(
-                conn, npc, stock_pool, pools, pricing, traits, merchant, player_id, slot, visit_feature
+                conn,
+                npc,
+                stock_pool,
+                pools,
+                pricing,
+                traits,
+                merchant,
+                player_id,
+                slot,
+                visit_feature,
+                rumors=itinerary.rumors if itinerary else (),
             )
             yield visit
             session.validate_acting_player(player_id)
@@ -210,6 +229,8 @@ async def query_merchant_inventory(context: RunContext[SessionData], npc_id: str
     """Call on entering a shop and when the player asks about a specific item.
 
     If a traveling feature is in stock, share its road_story in the merchant's voice.
+    Voice each returned rumor hook as the merchant and keep IDs silent. Use purchase_item
+    to quote the rumor item and get the player's consent before confirming the purchase.
 
     Args:
         npc_id: The merchant ID from the present NPCs shared at trade entry.
@@ -223,8 +244,11 @@ async def query_merchant_inventory(context: RunContext[SessionData], npc_id: str
         }
         tier_1 = pool["tier_1_items"]
         tiers = {**finite_tiers, **dict.fromkeys(tier_1, 1)}
-        rows = await visit.conn.fetch("SELECT id, data->>'name' FROM items WHERE id = ANY($1)", list(tiers))
+        rumors = await visit.eligible_rumors(visit.rumors)
+        rumor_ids = [rumor["item_id"] for rumor in rumors]
+        rows = await visit.conn.fetch("SELECT id, data->>'name' FROM items WHERE id = ANY($1)", [*tiers, *rumor_ids])
         names = dict(rows)
+        rumor_items = {rumor["item_id"]: {**rumor, "name": names[rumor["item_id"]]} for rumor in rumors}
         inventory = visit.merchant.state["current_inventory"]
         items = {
             item_id: {
@@ -237,12 +261,19 @@ async def query_merchant_inventory(context: RunContext[SessionData], npc_id: str
         }
         if item_name:
             item_id = _match_merchant_item(item_name, names, visit.npc["name"])
+            if item_id in rumor_items:
+                rumor = rumor_items[item_id]
+                return receipt(
+                    visit,
+                    {"npc_id": npc_id, "item_id": item_id, "name": names[item_id], "in_stock": True, "rumors": [rumor]},
+                )
             return receipt(visit, {"npc_id": npc_id, **items[item_id]})
 
         highlights = [items[item_id] for item_id in finite_tiers if items[item_id]["in_stock"]][:4]
-        return receipt(
-            visit, {"npc_id": npc_id, "highlights": highlights, "tier_1_summary": _everyday_supplies(tier_1, names)}
-        )
+        overview = {"npc_id": npc_id, "highlights": highlights, "tier_1_summary": _everyday_supplies(tier_1, names)}
+        if visit.slot is not None:
+            overview["rumors"] = list(rumor_items.values())
+        return receipt(visit, overview)
 
 
 def _ledger_entry(entry: Consignment, today: int) -> dict:

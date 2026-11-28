@@ -52,6 +52,7 @@ export interface Npc {
   itinerary?: {
     arrival_weekdays: [number, number];
     feature_rotation: { item_id: string; road_story: string }[];
+    rumors?: { item_id: string; quest_id: string; stage_id: string; hook: string }[];
   };
   default_disposition: Disposition; // canonical 5-tier ladder (story-004); see role_archetype.ts
   disposition_modifiers?: Record<string, number>;
