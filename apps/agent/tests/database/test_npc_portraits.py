@@ -63,7 +63,7 @@ async def test_load_npcs_rejects_duplicate_voice_ids_before_replacing_the_catalo
     ):
         await npcs.load_npcs()
 
-    assert len(npcs.all_npcs()) == 17
+    assert len(npcs.all_npcs()) == 18
 
 
 def test_build_portraits_derives_only_portrait_bearing_catalog_rows():

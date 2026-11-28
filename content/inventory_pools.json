@@ -735,5 +735,17 @@
       }
     ],
     "tier_3_items": []
+  },
+  {
+    "id": "dockside_fence_buyback",
+    "name": "Dockside Fence Buyback",
+    "type": "fence",
+    "merchant_kind": "black_market",
+    "sink_category": "lifestyle",
+    "buys": "all",
+    "buys_rarities": ["common", "uncommon", "rare", "legendary"],
+    "tier_1_items": [],
+    "tier_2_items": [],
+    "tier_3_items": []
   }
 ]
