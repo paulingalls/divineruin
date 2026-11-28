@@ -91,7 +91,6 @@ async def purchase_item(
             total_sp,
             merchant.today,
             quote.stock_count,
-            *((rumor["quest_id"], rumor["stage_id"]) if rumor is not None else ()),
         )
         current_offer = hashlib.sha256(json.dumps(terms).encode()).hexdigest()
         if offer_id != current_offer:

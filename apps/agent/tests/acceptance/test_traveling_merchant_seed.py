@@ -90,6 +90,7 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
         ("stage_id", "missing_rumor_stage", "unknown stage 'missing_rumor_stage'"),
         ("stage_id", "stage_1_assess_defenses", "unknown stage 'stage_1_assess_defenses'"),
         ("item_id", rotation[0]["item_id"], "overlaps shared cart stock"),
+        ("item_id", "lantern_hooded", "overlaps shared cart stock"),
     ):
         invalid = {**rumor, key: bad_id}
         itineraries.append(("itinerary", {**route, "rumors": [invalid]}, diagnostic))
