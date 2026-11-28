@@ -26,10 +26,6 @@ def state(player: dict) -> dict[str, bool]:
     raise ValueError(f"Malformed patron ability state: {ECHO}")
 
 
-def effective_focus_cost(player: dict, authored_cost: int) -> int:
-    return 0 if state(player).get("armed") else authored_cost
-
-
 async def arm(player_id: str, *, conn: asyncpg.Connection) -> dict:
     from patron_gift_tools import write_state
 
@@ -37,13 +33,13 @@ async def arm(player_id: str, *, conn: asyncpg.Connection) -> dict:
     return {"armed": True, "dm_cue": f"{NAME} is armed. {ARMED_HINT}"}
 
 
-def cast_receipt(focus_saved: int, ordinary: int) -> dict:
+def cast_receipt(focus_saved: int, ordinary: int, generated: int) -> dict:
     return {
         "id": ECHO,
         "name": NAME,
         "focus_saved": focus_saved,
         "ordinary_resonance": ordinary,
-        "resonance_generated": ordinary * 2,
+        "resonance_generated": generated,
     }
 
 

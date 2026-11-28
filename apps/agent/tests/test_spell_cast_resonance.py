@@ -1,4 +1,3 @@
-from dataclasses import replace
 from unittest.mock import MagicMock
 
 from _spell_casting_helpers import _RACIAL_SPEC, _cast, _cast_racial, _spell
@@ -6,24 +5,6 @@ from racial_resonance_config_fixture import load_fixture_config
 
 
 class TestCastSpellResonance:
-    async def test_sufficient_focus_deducts(self):
-        _packet, _ctx, persistence, _mut, _ev = await _cast(_spell(focus_cost=3), focus=10)
-        persistence.update_player_resources.assert_awaited_once()
-        _args, kwargs = persistence.update_player_resources.call_args
-        assert kwargs["focus"] == 7  # 10 - 3
-
-    async def test_resonance_accrues_and_persists(self):
-        packet, ctx, _p, mutations, events = await _cast(_spell(source="arcane", focus_cost=10), start_resonance=0)
-        assert packet["resonance_generated"] == 6
-        assert ctx.userdata.resonance.current == 6
-        assert packet["state"] == "flickering"
-        mutations.update_player_resonance.assert_awaited_once()
-        args, kwargs = mutations.update_player_resonance.call_args
-        assert args[1] == 6 or kwargs.get("current") == 6
-        events.publish_resonance_changed.assert_awaited_once_with(
-            ctx.userdata, resonance_track=ctx.userdata.resonance, caster_id="player_1"
-        )
-
     async def test_cantrip_accrues_zero_and_scales_damage(self):
         packet, ctx, persistence, mutations, events = await _cast(
             _spell(tier="cantrip", focus_cost=0, resonance=0), focus=10, level=11
@@ -48,17 +29,6 @@ class TestCastSpellResonance:
         packet, _ctx, _p, _m, _ev = await _cast(_spell(tier="standard", focus_cost=3), focus=10)
         assert "damage_dice" not in packet
 
-    async def test_cast_uses_catalog_resonance_over_formula(self):
-        packet, _ctx, _p, _m, _ev = await _cast(_spell(source="arcane", focus_cost=10, resonance=3), start_resonance=0)
-        assert packet["resonance_generated"] == 3
-
-    async def test_cast_falls_back_to_formula_when_source_unmapped(self):
-        # When a spell carries no resonance_by_source entry for its source (in-code builds;
-        # catalog rows always do), the cast falls back to calculate_resonance_generated.
-        spell = replace(_spell(source="arcane", focus_cost=10), resonance_by_source={})
-        packet, _ctx, _p, _m, _ev = await _cast(spell, start_resonance=0)
-        assert packet["resonance_generated"] == 6  # ceil(10 * 0.6)
-
 
 def test_racial_spec_stub_matches_seeded_content():
     # Bind the cast tests' _RACIAL_SPEC stub to the REAL seeded table
@@ -70,10 +40,6 @@ def test_racial_spec_stub_matches_seeded_content():
 
 
 class TestCastSpellRacialResonance:
-    async def test_korath_arcane_is_not_reduced(self):
-        packet, _ctx, _m, _c, _e = await _cast_racial(_spell(source="arcane", focus_cost=3, resonance=3), race="korath")
-        assert packet["resonance_generated"] == 3
-
     async def test_thessyn_cast_honors_hydrated_flickering_bonus(self):
         packet, ctx, _m, _c, echo_events = await _cast_racial(
             _spell(source="arcane", focus_cost=3, resonance=9), race="thessyn", start_flickering_bonus=1

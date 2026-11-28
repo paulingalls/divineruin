@@ -1,0 +1,122 @@
+from dataclasses import replace
+
+import pytest
+
+from caster_state import ConcentrationState
+from spell_cast_core import cast_cost, effective_focus_cost, generated_resonance
+from spells import Spell
+
+SPELL = Spell("test_arcane", "Test Arcane", "arcane", "standard", 3, "", "", True, False, {"arcane": 3})
+PRIMAL = replace(SPELL, source="primal", resonance_by_source={"primal": 3})
+
+
+@pytest.mark.parametrize(
+    "authored, armed, focus, cost, generated", [(3, False, 10, 3, 3), (3, True, 0, 0, 6), (0, True, 0, 0, 3)]
+)
+def test_focus_and_wellspring(authored: int, armed: bool, focus: int, cost: int, generated: int) -> None:
+    spell = replace(SPELL, focus_cost=authored)
+    plan = cast_cost(spell, focus=focus, resonance=0, patron_adjusted_generation=3, wellspring_armed=armed)
+    assert plan.focus_cost == effective_focus_cost(authored, wellspring_armed=armed) == cost
+    assert (plan.focus_after, plan.focus_saved) == (focus - cost, authored - cost)
+    assert (plan.ordinary_generation, plan.generated, plan.new_resonance) == (3, generated, generated)
+
+
+@pytest.mark.parametrize(
+    "race, in_combat, standing, working, generation, expected",
+    [
+        ("human", False, 7, None, 3, 8),
+        (None, False, 7, None, 3, 9),
+        ("human", False, 1, None, 2, 2),
+        (None, True, 7, None, 3, 10),
+        ("human", True, 7, None, 3, 10),
+        (None, True, 7, 4, 3, 7),
+        (None, True, 7, 0, 3, 3),
+    ],
+)
+def test_decay_and_accrual(
+    race: str | None, in_combat: bool, standing: int, working: int | None, generation: int, expected: int
+) -> None:
+    plan = cast_cost(
+        SPELL,
+        focus=10,
+        resonance=standing,
+        race=race,
+        human_decay_bonus=1,
+        in_combat=in_combat,
+        hollow_combat_total=working,
+        patron_adjusted_generation=generation,
+    )
+    assert plan.effective_resonance == plan.new_resonance == expected
+
+
+@pytest.mark.parametrize("bonus, band", [(0, "overreach"), (1, "flickering")])
+def test_zero_generation_keeps_standing_band(bonus: int, band: str) -> None:
+    cantrip = replace(SPELL, spell_tier="cantrip", focus_cost=0, resonance_by_source={"arcane": 0})
+    assert generated_resonance(cantrip, ward_active=True) == 0
+    plan = cast_cost(
+        cantrip, focus=0, resonance=9, patron_adjusted_generation=0, wellspring_armed=True, flickering_bonus=bonus
+    )
+    assert (plan.focus_saved, plan.generated, plan.new_resonance) == (0, 0, None)
+    assert (plan.effective_resonance, plan.band) == (9, band)
+
+
+@pytest.mark.parametrize("catalog, expected", [({"arcane": 3}, 3), ({"arcane": 0}, 0), ({}, 6)])
+def test_catalog_precedes_focus_formula(catalog: dict[str, int], expected: int) -> None:
+    assert generated_resonance(replace(SPELL, focus_cost=10, resonance_by_source=catalog)) == expected
+
+
+@pytest.mark.parametrize(
+    "spell, race, terrain, ward, expected",
+    [
+        (SPELL, "korath", "forest", False, 3),
+        (PRIMAL, None, "forest", False, 3),
+        (PRIMAL, "korath", "coast", False, 3),
+        (PRIMAL, "korath", "forest", False, 2),
+        (replace(PRIMAL, focus_cost=25, resonance_by_source={}), "korath", "forest", True, 2),
+        (replace(PRIMAL, resonance_by_source={}), None, "forest", False, 1),
+        (replace(PRIMAL, resonance_by_source={"primal": 1}), None, "farmland", False, 2),
+    ],
+)
+def test_terrain_and_korath_before_ward(
+    spell: Spell, race: str | None, terrain: str, ward: bool, expected: int
+) -> None:
+    assert generated_resonance(spell, race=race, terrain=terrain, korath_reduction=1, ward_active=ward) == expected
+
+
+def test_primal_patron_steps_scale_catalog_on_natural_terrain() -> None:
+    assert generated_resonance(PRIMAL, terrain="forest", patron_steps=1) == 5
+    assert generated_resonance(PRIMAL, terrain="city", patron_steps=1) == 8
+    assert generated_resonance(SPELL, terrain="forest", patron_steps=1) == 3
+
+
+@pytest.mark.parametrize("ward, preview, adjusted, armed, expected", [(False, 5, 0, False, 0), (True, 2, 1, True, 2)])
+def test_hollow_before_ward_and_patron_before_wellspring(
+    ward: bool, preview: int, adjusted: int, armed: bool, expected: int
+) -> None:
+    assert generated_resonance(SPELL, hollow_bonus=2, ward_active=ward) == preview
+    plan = cast_cost(SPELL, focus=10, resonance=0, patron_adjusted_generation=adjusted, wellspring_armed=armed)
+    assert (plan.ordinary_generation, plan.generated) == (adjusted, expected)
+    assert plan.new_resonance == (expected or None)
+
+
+@pytest.mark.parametrize(
+    "concentrating, prior, origin, release",
+    [(True, None, (None, None), None), (True, "prior", ("fight", 3), "prior"), (False, "prior", (None, None), None)],
+)
+def test_concentration_change(
+    concentrating: bool, prior: str | None, origin: tuple[str | None, int | None], release: str | None
+) -> None:
+    previous = ConcentrationState(prior, elapsed_seconds=12 if prior else 0)
+    plan = cast_cost(
+        replace(SPELL, concentration=concentrating),
+        focus=10,
+        resonance=0,
+        concentration=previous,
+        combat_id=origin[0],
+        round_number=origin[1],
+        patron_adjusted_generation=3,
+    )
+    assert plan.release_spell_id == release
+    expected = ConcentrationState(SPELL.id, combat_id=origin[0], started_round=origin[1]) if concentrating else None
+    assert plan.concentration == expected
+    assert previous == ConcentrationState(prior, elapsed_seconds=12 if prior else 0)

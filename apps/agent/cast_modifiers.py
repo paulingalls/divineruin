@@ -1,50 +1,18 @@
-"""Pure per-cast composition of catalog/formula generation, racial contact and wards."""
+"""Patron cast adjustments, ward combat modifiers, and Hollow Echo rolls."""
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from _gods_content import load_gods
 from patron_synergy import has_engine_synergy
 from spells import Spell, SpellTier
-from terrain import is_earth_or_stone, is_natural, resonance_base
+from terrain import is_natural
 
 if TYPE_CHECKING:
     from hollow_echo import HollowEchoResult
     from patron_cast_context import PatronCastFacts
-
-
-def compute_generated_resonance(
-    spell: Spell, race: str | None, *, terrain: str | None, resonance, racial_mod, patron: str | None = None
-) -> int:
-    """Scale primal catalog generation by terrain, then apply Korath before ward halving.
-
-    Catalog values preserve spell-specific tuning; the Focus formula serves in-code builds
-    without a catalog entry. Decimal arithmetic preserves half-up ties such as farmland's 1.5.
-    """
-    base = resonance_base(terrain) if spell.source == "primal" else None  # type: ignore[arg-type]
-    steps = sum(
-        m["value"]
-        for m in patron_modifiers(patron)
-        if m["kind"] == "primal_multiplier_steps" and base is not None and terrain is not None and is_natural(terrain)
-    )
-    if steps:
-        base = max(Decimal(0), Decimal(str(base)) + Decimal("0.1") * steps)
-    generated = spell.resonance_by_source.get(spell.source)
-    if generated is None and steps:
-        raise ValueError("Patron primal multiplier requires catalog generation")
-    if generated is None:
-        generated = resonance.calculate_resonance_generated(spell.focus_cost, spell.source, terrain=terrain)
-    elif base is not None:
-        generated = int(
-            (Decimal(generated) * Decimal(str(base)) / Decimal("0.2")).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-        )
-
-    if race == "korath" and spell.source == "primal" and is_earth_or_stone(terrain) and generated > 0:  # type: ignore[arg-type]
-        reduction = racial_mod.get_racial_resonance_modifier("korath", "primal_reduction")
-        generated = resonance.apply_primal_reduction(generated, reduction)
-    return generated
 
 
 def patron_modifiers(patron: str | None) -> list[dict]:
@@ -94,40 +62,6 @@ def apply_patron_generation(
             generated = int(Decimal(generated) * Decimal(str(value)))
         applied.append(modifier["applies_to"])
     return max(0, generated), applied
-
-
-def compute_effective_resonance(
-    generated: int, current_resonance: int, race: str | None, in_combat: bool, *, resonance, racial_mod
-) -> int:
-    """The post-cast Resonance total: shed one round of standing decay, then accrue this cast.
-
-    Per-round decay is cast-paced (story-010): a real cast first sheds one round of standing
-    Resonance — base 1/round, +1 for a Human (Adaptive Resonance) => 2/round — before this cast's
-    generation lands. ``apply_resonance_decay`` floors at 0. A cantrip (``generated`` 0) skips decay
-    entirely, leaving the standing value untouched.
-
-    IN COMBAT the cast-paced shed is SUPPRESSED (story-007): the phase WRAP beat is the canonical
-    decay clock (decision resonance-decay-phase-canonical), so an in-combat cast only GENERATES.
-    """
-    should_decay = generated > 0 and not in_combat
-    decay_modifier = 0
-    if race == "human":
-        decay_modifier = racial_mod.get_racial_resonance_modifier("human", "decay_bonus")
-    base_resonance = (
-        resonance.apply_resonance_decay(current_resonance, decay_modifier) if should_decay else current_resonance
-    )
-    return base_resonance + generated
-
-
-def apply_ward_halving(generated: int, ward_active: bool, *, veil_ward) -> int:
-    """Halve generated Resonance (round down) under an active Veil Ward; Focus cost is not halved.
-
-    spec magic.md:197. The ``generated > 0`` guard is load-bearing beyond the arithmetic: it keeps a
-    cantrip (or a Korath cast floored to 0) out of the caller's resonance-write and HUD-push gates.
-    """
-    if ward_active and generated > 0:
-        return veil_ward.halve_generation(generated)
-    return generated
 
 
 def ward_combat_modifiers(
