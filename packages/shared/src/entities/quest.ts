@@ -53,5 +53,5 @@ export interface Quest {
   giver_context?: string;
   stages: QuestStage[];
   failure_conditions?: Record<string, QuestFailureCondition>;
-  global_hints?: Record<string, string>;
+  global_hints: Record<string, [nudge: string, companionSuggestion: string, direction: string]>;
 }

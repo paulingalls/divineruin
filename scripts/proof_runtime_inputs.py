@@ -130,6 +130,7 @@ def runtime_inputs(inventory, runtime):
         for path in paths:
             # Fixtures call seed(), but only main() launches the Bun validators.
             callers = {
+                ACCEPTANCE + "test_quest_hints_seed.py",
                 ACCEPTANCE + "test_seed_atomic.py",
                 ACCEPTANCE + "test_seed_content_cache.py",
                 ACCEPTANCE + "test_traveling_merchant_seed.py",

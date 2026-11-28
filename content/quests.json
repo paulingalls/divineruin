@@ -6,6 +6,48 @@
     "type": "main",
     "description": "Reports of Hollow creatures far south of the Ashmark. A farming town frightened. An ancient ruin that's started glowing at night. Something is wrong in the Greyvale — and it's not a random incursion.",
     "giver": "guildmaster_torin",
+    "global_hints": {
+      "stage_1_investigate": [
+        "The reports from the farms all come from up north.",
+        "I'd start where people heard the trouble for themselves.",
+        "Take the north road to Millhaven."
+      ],
+      "stage_2_gather_intel": [
+        "Talk of the Hollow dies down when strangers come near.",
+        "I'd ask Elder Yanna what the villagers have been hearing.",
+        "Ask Yanna and the people at Millhaven's inn about Hollow sightings and lights at the ruins."
+      ],
+      "stage_3_first_contact": [
+        "Beyond the north fields, even the birds have gone quiet.",
+        "I'd follow that quiet past the tree line and see what's out there.",
+        "Head into Northern Greyvale and defeat the Hollow patrol."
+      ],
+      "stage_4_the_ruins": [
+        "The entrance hall smells of damp stone and old paper.",
+        "I'd look under the wrecked furniture. Paper can slip through the cracks.",
+        "Search beneath the fallen shelf in the entrance hall for the journal page."
+      ],
+      "stage_ruins_fight": [
+        "A wet rasp carries across the entrance hall.",
+        "I'd find the source of that rasp before we try the inner door.",
+        "Defeat the Mawlings guarding the entrance hall."
+      ],
+      "stage_inner_chamber_artifact": [
+        "The low hum is coming from beyond the inner door.",
+        "I'd check the seal on the inner door. That hum sounds close.",
+        "Enter the inner chamber and take the warm tablet from its pedestal."
+      ],
+      "stage_artifact_choice": [
+        "The tablet warms your hand. Your companion has gone quiet.",
+        "Take a breath. Think about who you want to know what we found.",
+        "Decide whether to keep the tablet secret or show it to your companion."
+      ],
+      "stage_5_return": [
+        "The journal's strange markings are hard to make sense of here.",
+        "I know someone in the Accord who studies old writing like this.",
+        "Return to Emris's study in the Accord of Tides and tell them what you found."
+      ]
+    },
     "stages": [
       {
         "id": "stage_1_investigate",
@@ -194,6 +236,23 @@
     "description": "Aldric went to the ruins a month ago and came back wrong. He won't speak, barely eats, and traces strange shapes with his fingers. Elder Yanna has his stone but is afraid to show anyone. Something happened to him in those ruins, and finding out what might explain the Hollow's behavior in the Greyvale.",
     "giver": "elder_yanna",
     "prerequisite": "quest:greyvale_anomaly:stage >= 2",
+    "global_hints": {
+      "stage_1_learn_about_aldric": [
+        "Aldric's name makes the villagers lower their voices.",
+        "I'd ask someone who knew him before he left town.",
+        "Ask Yanna or Maren about Aldric's trip to the ruins and how he changed afterward."
+      ],
+      "stage_2_visit_aldric": [
+        "So far, you've only heard other people's stories about Aldric.",
+        "I'd find Aldric himself. Give him time to answer.",
+        "Visit Aldric at Millhaven's inn and ask what happened to him in the ruins."
+      ],
+      "stage_3_obtain_stone": [
+        "Aldric came back from the ruins with something in his pocket.",
+        "Yanna's been keeping what he brought back. I'd ask her about it.",
+        "Ask Elder Yanna to show you the stone Aldric brought back."
+      ]
+    },
     "stages": [
       {
         "id": "stage_1_learn_about_aldric",
@@ -260,6 +319,18 @@
     "description": "The Hollow creatures are pressing closer to Millhaven. The town needs to prepare — barricades, watchtowers, evacuation routes. How the player allocates resources determines what happens when the attack comes.",
     "giver": "elder_yanna",
     "prerequisite": "quest:greyvale_anomaly:stage >= 3",
+    "global_hints": {
+      "stage_1_assess_defenses": [
+        "Out past the last houses, the wind comes straight across the fields.",
+        "I'd walk the edge of town and see where an attack could come through.",
+        "Inspect Millhaven's northern approach and ask Yanna what hands and supplies are available."
+      ],
+      "stage_2_fortify": [
+        "The town has only so many hands and so much timber.",
+        "I'd weigh what matters most here. Time to fight, time to warn people, or time to get them out.",
+        "Choose what Millhaven should prepare. A northern barricade, a watchtower, or evacuation supplies."
+      ]
+    },
     "stages": [
       {
         "id": "stage_1_assess_defenses",
@@ -332,6 +403,18 @@
     "description": "Emris has been studying artifacts from Aelindra for thirty years. The Greyvale discovery changes everything — the notation matches their missing mentor's work. Helping Emris may unlock deeper understanding of what happened at the ruins, and what Veythar was doing.",
     "giver": "scholar_emris",
     "prerequisite": "quest:greyvale_anomaly:stage >= 8",
+    "global_hints": {
+      "stage_1_assist_research": [
+        "The smell of salt and old paper clings to Emris's notes.",
+        "I'd bring what we found in Greyvale to someone who can read those marks.",
+        "Help Emris examine the Greyvale artifacts in their study."
+      ],
+      "stage_2_mentor_letter": [
+        "Emris's voice softens whenever they mention their mentor.",
+        "I'd give Emris a chance to talk about the last time they heard from their mentor.",
+        "Ask Emris if they'll share their mentor's last letter."
+      ]
+    },
     "stages": [
       {
         "id": "stage_1_assist_research",
