@@ -58,6 +58,17 @@ def test_bad_drop_is_refused_with_table_and_item(change: dict, fragment: str) ->
     assert any("loot_probe" in e and "probe_item" in e and fragment in e for e in errors), errors
 
 
+@pytest.mark.parametrize("mark", ["thornwach", "Thornwatch Guard", 3, None])
+def test_authored_stolen_mark_must_name_a_faction(mark) -> None:
+    table = _table()
+    table["drops"][0]["stolen_from"] = mark
+    errors = seed_content.validate_loot_table(table, frozenset({"thornwatch"}))
+    assert any("probe_item" in e and "stolen_from" in e for e in errors), errors
+    for valid in ("", "thornwatch"):
+        table["drops"][0]["stolen_from"] = valid
+        assert seed_content.validate_loot_table(table, frozenset({"thornwatch"})) == []
+
+
 def test_compound_requirement_and_dice_quantity_conform() -> None:
     table = _table()
     table["drops"][0].update(

@@ -102,8 +102,11 @@ class _MinimumRoll(random.Random):
         return a
 
 
-def validate_loot_table(table: dict) -> list[str]:
-    """Validate authored loot data. M34 harvesting enforces requirements; loot rolls do not."""
+def validate_loot_table(table: dict, faction_ids: frozenset[str] = frozenset()) -> list[str]:
+    """Validate authored loot data. M34 harvesting enforces requirements; loot rolls do not.
+
+    An authored ``stolen_from`` is ``""`` (stolen, no faction) or a seeded faction id.
+    """
     table_id = table.get("id", "?")
     errors: list[str] = []
     if not table.get("drops"):
@@ -128,6 +131,8 @@ def validate_loot_table(table: dict) -> list[str]:
                 errors.append(f"{label} quantity must be valid dice notation")
         else:
             errors.append(f"{label} quantity must be an int or dice notation")
+        if "stolen_from" in drop and drop["stolen_from"] != "" and drop["stolen_from"] not in faction_ids:
+            errors.append(f'{label} stolen_from must be "" or a known faction id')
         if "requires" not in drop:
             continue
         requirements = drop["requires"]
@@ -348,9 +353,10 @@ async def validate(conn: asyncpg.Connection) -> list[str]:
     # that resolves to a loot_tables row.
     loot_rows = await conn.fetch("SELECT id, data FROM loot_tables")
     loot_table_ids = {row["id"] for row in loot_rows}
+    faction_ids = frozenset(row["id"] for row in await conn.fetch("SELECT id FROM factions"))
     for row in loot_rows:
         data = json.loads(row["data"])
-        errors.extend(validate_loot_table(data))
+        errors.extend(validate_loot_table(data, faction_ids))
         for drop in data.get("drops", []):
             item_ref = drop.get("item_id")
             owners = int(item_ref in item_ids) + int(item_ref in material_ids)
