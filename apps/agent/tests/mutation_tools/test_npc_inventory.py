@@ -155,7 +155,7 @@ class TestTransactGain:
         assert result["quantity"] == 2
         assert result["source"] == "looted"
         mock_mutations.add_inventory_item.assert_called_once_with(
-            "player_1", "health_potion", 2, tainted=False, stolen_from=None, conn=mock_conn
+            "player_1", "health_potion", 2, tainted=False, conn=mock_conn
         )
 
     @pytest.mark.asyncio
