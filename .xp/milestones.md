@@ -47,6 +47,27 @@ Goal: Run the scoped story engine and make Season 1 playable through it.
 Measure: python3 -c 'import re; print("distance=%d" % (len(re.findall(r"^- \[ \] ",open("docs/milestones/12_story_content.md").read(),re.M))+len(re.findall(r"^- \[ \] \[P12\] ",open("docs/milestones/11_world_loop.md").read(),re.M))))'
 Candidates: M12.1–M12.7, Phase 11 criteria beginning with [P12] and blocking decisions D-F (event scope), D-G (zone bands), D-H (drift clamp), D-I (campaign gates), D-J (god knowledge), D-K (god action tiers) and D-L (repeatable XP). A single boundary test can close the paired criteria for scoped occurrences (11:161 / 12:71), drift clamp (11:162 / 12:92) and delve respawn/contract board (11:164 / 12:138–139).
 
+## Testable design
+
+Goal: "hopefully soon we can figure out better ways to get coverage without so many assertions … we may need to rethink our test strategy a bit and maybe even our code design to make it easier to test" (human 2026-11-28). The design follows Robert C. Martin (human: "take some advice from Uncle Bob"). Agent test lines fall to at most 2x agent code lines (Constraint 2, repo-wide), and no behavior loses its red. Tests are coupled to behavior, not to structure.
+Measure: python3 -c 'import subprocess,re; fs=[f for f in subprocess.run(["git","ls-files","apps/agent"],capture_output=True,text=True).stdout.split() if f.endswith(".py")]; t=lambda f: "/tests/" in f; n=lambda f: sum(1 for _ in open(f,errors="ignore")); T=[f for f in fs if t(f)]; tl=sum(map(n,T)); cl=sum(n(f) for f in fs if not t(f)); src="".join(open(f,errors="ignore").read() for f in T); c=len(re.findall(r"\b(?:Magic|Async)Mock\(",src))+len(re.findall(r"^from \w+ import [^\n]*\b_[a-z]",src,re.M)); print("distance=%d ratio=%.2f coupling=%d" % (max(tl-2*cl,0),tl/cl,c))'
+The headline is `distance`: agent test lines minus 2x agent code lines, so 0 at 2.0x. `coupling` is reported beside it: `MagicMock(`/`AsyncMock(` calls plus test imports of private `_names`. Reading at creation (develop 451a18fd, 2026-11-28): distance=53636 ratio=2.66 coupling=5224.
+Principles (Uncle Bob):
+- **Humble Object** (Clean Architecture ch. 23): LiveKit tools, DB transactions and event publishing become thin shells with no decisions. Decisions move to a pure core that takes and returns plain data.
+- **The Dependency Rule:** the mechanics core imports no LiveKit, asyncpg or Valkey. Shells depend on the core, never the reverse.
+- **Test Contra-variance** (2017) and **the Test Boundary** (Clean Architecture ch. 28): tests drive the core's public API, so a refactor that keeps behavior keeps tests green. No private imports, and no mocks of our own modules. Mock only at the shell boundary, or not at all.
+- **SRP by actor:** one module per reason to change.
+- TDD stays red-green-refactor. Unit tests at the core API are the permanent tests, and each tool gets one wiring acceptance test. Delete the mock-heavy unit tests this replaces (Constraint 1).
+Rule: shrinking the ratio by deleting a test is allowed only if every behavior it covered still has a red elsewhere. A mutation that turns the deleted test red must turn a kept test red too (Constraint 1's bar).
+Candidates: pilot one subsystem first (human 2026-11-28: "Pilot one subsystem"), then report its ratio and coupling change before any wider rollout. The test-heavy families, as test lines against code lines by file prefix:
+- spell 8,961/1,949 (4.6x)
+- zhael 5,530/672 (8.2x)
+- patron 10,929/2,830 (3.9x)
+- multiplayer 3,653/381 (9.6x)
+- craft 2,523/605 (4.2x)
+- combat 39,921/20,726 (1.9x, the largest absolute)
+Lead recommendation: spellcasting (`spell_casting`, `spell_*` effect modules and their tests) as the pilot. It is small, test-heavy and freshly touched by sprint reaction-spells. Later: write what the pilot proves into `.xp/system.md` so every card follows it.
+
 ## Narrated-only mechanics
 
 Goal: Settle the missing base mechanics in the engine and certify the remaining spoken combat behaviors.
