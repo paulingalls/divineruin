@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, TypedDict
 
+from livekit.agents.llm import ToolError
+
 import abilities
 import ability_persistence
 import check_resolution
@@ -23,6 +25,7 @@ from asset_utils import compute_item_image_url
 from combat_ability import _gate_ability_condition, _with_variant
 from combat_ability_gate import QUICK_FINGERS, QUICK_FINGERS_RIDER, declared_ability
 from declarations import Declaration, resolve_declaration
+from inventory_selection import parse_stack_selector, stack_selector, stolen_provenance
 from rules_engine import attribute_modifier
 from tool_support import build_item_acquired_payload
 
@@ -40,8 +43,10 @@ class Wary(TypedDict):
     attack_pending: bool
 
 
-def inventory_selector(item_id: str, *, tainted: bool) -> str:
-    return f"{'tainted' if tainted else 'clean'}:{item_id}"
+def inventory_selector(item_id: str, *, tainted: bool, stolen_from: str | None = None) -> str:
+    if not tainted and stolen_from is None:
+        return f"clean:{item_id}"
+    return stack_selector(item_id, tainted, stolen_from)
 
 
 def require_target(target: CombatParticipant | None, weapon: dict | None) -> None:
@@ -62,11 +67,15 @@ async def _definition(item_id: str, *, conn: asyncpg.Connection | None) -> dict:
 
 
 async def _plant_row(player_id: str, selector: str, *, queries, conn: asyncpg.Connection | None = None) -> dict:
-    stack, _, item_id = selector.partition(":")
-    if stack not in ("clean", "tainted") or not item_id:
+    if not selector.startswith(("clean:", "tainted:")):
         raise ValueError("Choose a Quick Fingers item selector from the rogue's own inventory.")
-    tainted = stack == "tainted"
-    row = await queries.get_inventory_item(player_id, item_id, tainted=tainted, conn=conn, for_update=conn is not None)
+    try:
+        item_id, tainted, mark = parse_stack_selector(selector)
+    except ToolError as error:
+        raise ValueError(str(error)) from error
+    row = await queries.get_inventory_item(
+        player_id, item_id, tainted=tainted, stolen_from=mark, conn=conn, for_update=conn is not None
+    )
     if row is None or row["quantity"] < 1:
         raise ValueError("The rogue no longer carries the selected Quick Fingers item.")
     definition = await _definition(item_id, conn=conn)
@@ -75,7 +84,10 @@ async def _plant_row(player_id: str, selector: str, *, queries, conn: asyncpg.Co
         raise ValueError(f"Unequip {name} before using Quick Fingers to plant it.")
     if (hits := row.get("current_hits")) is not None and hits < durability.max_hits(definition["durability_tier"]):
         raise ValueError(f"{name} is worn. Quick Fingers can only plant an item at full durability.")
-    return {"item_id": item_id, "name": name, "quantity": 1, "tainted": tainted}
+    plant = {"item_id": item_id, "name": name, "quantity": 1, "tainted": tainted}
+    if mark is not None:
+        plant["stolen_from"] = mark
+    return plant
 
 
 async def preflight(state: CombatState, *, queries) -> None:
@@ -105,17 +117,31 @@ def take_advantage(state: CombatState, attacker: CombatParticipant, target: Comb
 
 
 async def _plant(actor_id: str, pocket: list[dict], plant: dict, *, conn: asyncpg.Connection) -> None:
-    await db_mutations_inventory.transact_inventory(actor_id, plant["item_id"], -1, tainted=plant["tainted"], conn=conn)
-    pocket.append({key: plant[key] for key in ("item_id", "quantity", "tainted")})
+    await db_mutations_inventory.transact_inventory(
+        actor_id, plant["item_id"], -1, tainted=plant["tainted"], stolen_from=plant.get("stolen_from"), conn=conn
+    )
+    pocket.append({key: value for key, value in plant.items() if key != "name"})
 
 
 async def _steal(
-    session: SessionData, actor_id: str, pocket: list[dict], index: int, *, conn: asyncpg.Connection, sink: EventSink
+    session: SessionData,
+    actor_id: str,
+    pocket: list[dict],
+    index: int,
+    *,
+    faction_id: str | None,
+    conn: asyncpg.Connection,
+    sink: EventSink,
 ) -> dict:
     drop = pocket.pop(index)
     item_id = drop["item_id"]
     definition = await _definition(item_id, conn=conn)
-    await db_mutations.add_inventory_item(actor_id, item_id, drop["quantity"], tainted=drop["tainted"], conn=conn)
+    mark = drop.get("stolen_from")
+    if mark is None:
+        mark = faction_id or ""
+    await db_mutations.add_inventory_item(
+        actor_id, item_id, drop["quantity"], tainted=drop["tainted"], stolen_from=mark, conn=conn
+    )
     await sink.emit(
         session.room,
         E.ITEM_ACQUIRED,
@@ -129,7 +155,7 @@ async def _steal(
         ),
         event_bus=session.event_bus,
     )
-    return {**drop, "name": definition["name"]}
+    return {**drop, "name": definition["name"], "stolen_from": mark, "provenance": stolen_provenance(mark)}
 
 
 async def _transfer(
@@ -139,6 +165,7 @@ async def _transfer(
     mode: str,
     plant: dict | None,
     *,
+    faction_id: str | None,
     queries,
     conn: asyncpg.Connection,
     sink: EventSink,
@@ -154,7 +181,7 @@ async def _transfer(
         await _plant(actor_id, pocket, plant, conn=conn)
     stolen = None
     if index is not None:
-        stolen = await _steal(session, actor_id, pocket, index, conn=conn, sink=sink)
+        stolen = await _steal(session, actor_id, pocket, index, faction_id=faction_id, conn=conn, sink=sink)
     if plant is not None or stolen is not None:
         inventory = await inventory_refresh.inventory_payload(actor_id, conn=conn, queries=queries)
         await sink.emit(session.room, E.INVENTORY_UPDATED, inventory, event_bus=session.event_bus)
@@ -220,7 +247,15 @@ async def resolve(
         receipt.update(total=result.total, success=result.success, wary=not result.success)
         if result.success:
             stolen, empty = await _transfer(
-                session, target, actor.id, mode, plant, queries=queries, conn=conn, sink=sink
+                session,
+                target,
+                actor.id,
+                mode,
+                plant,
+                faction_id=state.faction_id,
+                queries=queries,
+                conn=conn,
+                sink=sink,
             )
             receipt.update(planted=plant, stolen=stolen, pouch_empty=empty)
             if empty:

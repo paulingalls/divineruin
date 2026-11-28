@@ -137,7 +137,12 @@ async def distribute_loot(
                 raise ValueError(f"Loot drop '{drop['item_id']}' is ambiguous across item and material catalogs")
             definition = item
         await mutations.add_inventory_item(
-            recipient, drop["item_id"], drop["quantity"], tainted=drop["tainted"], conn=conn
+            recipient,
+            drop["item_id"],
+            drop["quantity"],
+            tainted=drop["tainted"],
+            stolen_from=drop.get("stolen_from"),
+            conn=conn,
         )
         if recipient == recipient_id:
             primary_loot.append(drop)

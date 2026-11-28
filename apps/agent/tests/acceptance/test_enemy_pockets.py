@@ -9,10 +9,14 @@ from uuid import uuid4
 
 import pytest
 from _zhael_unravel_fixtures import favor
+from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.loot_harness import LootHarness
 from acceptance.seeds import seed_player_with_pools
+from acceptance.test_martial_core_kit import weapon_attack
 from sample_fixtures import published_payloads
+from weapon_fixtures import DAGGER
 
+import ability_persistence
 import creature_schema
 import db
 import db_content_queries
@@ -26,8 +30,8 @@ from party_state import PartyMember
 ROLES = ["standard", "standard", "standard", "elite"]
 DROPS = [
     [
-        {"item_id": "wolf_pelt", "quantity": 2, "tainted": False},
-        {"item_id": "wolf_fangs", "quantity": 2, "tainted": False},
+        {"item_id": "wolf_pelt", "quantity": 2, "tainted": False, "stolen_from": "accord_guild"},
+        {"item_id": "wolf_fangs", "quantity": 2, "tainted": False, "stolen_from": ""},
         {"item_id": "wolf_meat", "quantity": 1, "tainted": False},
     ],
     [{"item_id": "rend_shard", "quantity": 2, "tainted": True}],
@@ -44,7 +48,9 @@ def mock_combat_agent_factory() -> None:
 @pytest.fixture(name="pocket_fight")
 async def fixture_pocket_fight(reset_db_pool, tmp_path, monkeypatch):
     @asynccontextmanager
-    async def open_fight(seats: int = 1) -> AsyncIterator[tuple[LootHarness, list[str], MagicMock]]:
+    async def open_fight(
+        seats: int = 1, *, player_overrides: dict | None = None
+    ) -> AsyncIterator[tuple[LootHarness, list[str], MagicMock]]:
         h = LootHarness()
         pool = await db.get_pool()
         base = json.loads(await pool.fetchval("SELECT data FROM creatures WHERE id='bandit'"))
@@ -52,7 +58,7 @@ async def fixture_pocket_fight(reset_db_pool, tmp_path, monkeypatch):
         ids = [f"pocket_{uuid4().hex}" for _ in DROPS]
         catalog = tmp_path / "loot_tables.json"
         for index, (table_id, drops) in enumerate(zip(ids, DROPS, strict=True)):
-            entries = [{"item_id": d["item_id"], "quantity": d["quantity"], "chance": 1.0} for d in drops]
+            entries = [{k: v for k, v in d.items() if k != "tainted"} | {"chance": 1.0} for d in drops]
             if index == 0:
                 entries[1]["quantity"] = "1d4"
                 entries[2]["chance"] = 0.8
@@ -76,8 +82,16 @@ async def fixture_pocket_fight(reset_db_pool, tmp_path, monkeypatch):
         monkeypatch.setattr(creature_schema, "LOOT_CATALOG", catalog)
         try:
             with patch("encounter_loot.generate_loot", wraps=encounter_loot.generate_loot) as generate:
+                patrol = await db_content_queries.get_encounter_template("ashmark_patrol")
+                assert patrol is not None
                 await h.start_loot(
-                    ids, [{"survival": "trained"}, *[{} for _ in range(seats - 1)]], len(ids), Random(1), roles=ROLES
+                    ids,
+                    [{"survival": "trained"}, *[{} for _ in range(seats - 1)]],
+                    len(ids),
+                    Random(1),
+                    roles=ROLES,
+                    stance_gate=patrol["stance_gate"],
+                    player_overrides=player_overrides,
                 )
                 yield h, ids, generate
         finally:
@@ -122,14 +136,16 @@ async def defend(h: LootHarness) -> None:
     )
 
 
-async def assert_payout(h: LootHarness, drops: list[dict], outsider: str | None = None) -> None:
+async def assert_payout(
+    h: LootHarness, drops: list[dict], outsider: str | None = None, *, source: str = "combat_loot"
+) -> None:
     rows = await h.pool.fetch(
-        "SELECT player_id,item_id,tainted,(data->>'quantity')::int AS quantity "
+        "SELECT player_id,item_id,tainted,stolen_from,(data->>'quantity')::int AS quantity "
         "FROM player_inventory WHERE player_id=ANY($1)",
         [*h.players, *([outsider] if outsider else [])],
     )
     expected = [
-        (h.players[i % len(h.players)], drop["item_id"], drop["tainted"], drop["quantity"])
+        (h.players[i % len(h.players)], drop["item_id"], drop["tainted"], drop.get("stolen_from"), drop["quantity"])
         for i, drop in enumerate(drops)
     ]
     assert sorted(tuple(row) for row in rows) == sorted(expected)
@@ -138,7 +154,7 @@ async def assert_payout(h: LootHarness, drops: list[dict], outsider: str | None 
         for p in published_payloads(h.sd.room)
         if p["type"] == E.ITEM_ACQUIRED
     ]
-    assert acquired == [(pid, item, quantity, "combat_loot") for pid, item, _, quantity in expected]
+    assert acquired == [(pid, item, quantity, source) for pid, item, _, _, quantity in expected]
 
 
 async def player_rewards(player_id: str) -> tuple[int, float]:
@@ -198,7 +214,8 @@ async def test_entry_and_manual_victory(pocket_fight, seats: int) -> None:
             await h.persist()
             xp_before = [(await player_rewards(pid))[0] for pid in h.players]
             forbid_rolls(generate)
-            await h.manual_victory(Random(1))
+            victory = await h.manual_victory(Random(1))
+            assert victory["loot"] == DROPS[0][::seats]
             await assert_payout(h, DROPS[0], outsider)
             assert generate.call_count == 0
             # Seed 1 rolls 2, 5, 1 silver for the three remaining tier-1 bandits.
@@ -207,6 +224,27 @@ async def test_entry_and_manual_victory(pocket_fight, seats: int) -> None:
             assert [await player_rewards(pid) for pid in h.players] == [(xp + xp_share, gold) for xp in xp_before]
         finally:
             await h.pool.execute("DELETE FROM players WHERE player_id=$1", outsider)
+
+
+@pytest.mark.parametrize("index", [0, 1])
+async def test_steal_keeps_an_authored_mark_in_a_thornwatch_encounter(pocket_fight, index: int) -> None:
+    rogue_setup = {"class": "rogue", "level": 4, "equipment": {"main_hand": DAGGER}}
+    async with pocket_fight(player_overrides=rogue_setup) as (h, _, _):
+        rogue = h.players[0]
+        await ability_persistence.set_elective_equipped(rogue, "rogue_quick_fingers", equipped=True)
+        assert (await h.reload()).faction_id == "thornwatch"
+        attack = weapon_attack(rogue, h.enemies[0], "quick_fingers", weapon=DAGGER["name"])
+        await h.command("declare_phase", {"declarations": [{**attack, "quick_fingers_mode": "steal"}]})
+        with (
+            patch("check_resolution.dice_roll", return_value=_d20(17)),
+            patch("check_resolution_attack.dice_roll", return_value=_damage_die(1)),
+            patch("combat_quick_fingers.dice.roll", return_value=_d20(index + 1)),
+        ):
+            packets = await h.drain()
+        drop = DROPS[0][index]
+        packet = next(packet for packet in packets if packet["actor_id"] == rogue)
+        assert packet["quick_fingers"]["stolen"]["stolen_from"] == drop["stolen_from"]
+        await assert_payout(h, [drop], source="quick_fingers")
 
 
 async def test_legacy_reload_rewind_and_natural_victory(pocket_fight) -> None:
