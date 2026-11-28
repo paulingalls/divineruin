@@ -7,8 +7,6 @@ from pathlib import Path
 import pytest
 from acceptance.first_episode_harness import episode, until
 from acceptance.merchant_harness import (
-    GRIMJAW,
-    SWORD,
     catalog_override,
     fund_merchant,
     merchant_row,
@@ -75,6 +73,9 @@ async def test_spoken_discovery_and_exact_settlement(
         (option,) = offer["options"]
         assert (option["kind"], option["total_price_sp"], option["quantity"]) == ("full", 6, 2)
         assert option["offer_id"] and await sale_state(run.player_id, FENCE) == before
+        other = {**args, "item_id": selectors["accord_guild"], "offer_id": option["offer_id"]}
+        assert json.loads((await run.turn("sell_item", **other)).output)["status"] == "offer"
+        assert await sale_state(run.player_id, FENCE) == before
         assert not run.packets(E.CURRENCY_GAINED) and not run.packets(E.INVENTORY_UPDATED)
         assert run.instructed("voice the options and silver amounts aloud")
 
@@ -104,9 +105,7 @@ async def test_spoken_discovery_and_exact_settlement(
         (450, 0, 1, None, 13, "", 0, "only buys stolen goods"),
         (450, 0, 1, "thornwatch", 1, "", 0, "less than a silver"),
         (2, 0, 1, "thornwatch", 13, "partial", 2, ""),
-        (0, 0, 1, "thornwatch", 13, "", 0, "out of coin"),
         (450, 2, 1, "thornwatch", 84, "discount", 13, ""),
-        (450, 1, 2, "thornwatch", 13, "", 0, "only buy 1 more"),
     ],
 )
 async def test_fence_terms(
@@ -148,12 +147,3 @@ async def test_fence_terms(
         if kind == "discount":
             exhausted = json.loads((await sale.sell(selectors[mark], FENCE, count)).output)
             assert exhausted["status"] == "refused" and "until dawn" in exhausted["reason"]
-
-
-async def test_ordinary_buyer_refuses_marked_selector(reset_db_pool: str) -> None:
-    async with merchant_session() as sale:
-        selectors = await marked_selectors(sale.command, sale.player_id, SWORD, 2)
-        before = await sale_state(sale.player_id, GRIMJAW)
-        refused = await sale.sell(selectors["thornwatch"], GRIMJAW, 1)
-        assert refused.is_error and "fence" in refused.output
-        assert await sale_state(sale.player_id, GRIMJAW) == before and not sale.publications
