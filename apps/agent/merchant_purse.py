@@ -15,6 +15,7 @@ class MerchantState(TypedDict):
     last_restock_day: int
     buyback_history: dict[str, int]
     consigned_items: list[Consignment]
+    visit_id: NotRequired[str]
     unreported_returns: NotRequired[list[Consignment]]
 
 
@@ -34,7 +35,14 @@ def buyback_limit(item: dict) -> int:
 
 
 def sale_terms(
-    merchant: MerchantState, item: dict, item_id: str, quantity: int, unit_sp: int, disposition: str
+    merchant: MerchantState,
+    item: dict,
+    item_id: str,
+    quantity: int,
+    unit_sp: int,
+    disposition: str,
+    *,
+    allow_consignment: bool = True,
 ) -> tuple[list[tuple[str, int]], dict]:
     bought = merchant["buyback_history"].get(item_id, 0)
     limit = buyback_limit(item)
@@ -60,7 +68,7 @@ def sale_terms(
     if cash >= total_sp:
         return [("full", total_sp)], {}
     options = [("partial", cash)] if cash else []
-    if disposition in ("friendly", "trusted"):
+    if allow_consignment and disposition in ("friendly", "trusted"):
         options.append(("consignment", total_sp))
     return options, {} if options else out_of_coin
 

@@ -49,6 +49,7 @@ export interface Npc {
   knowledge: NpcKnowledge;
   lost_scout_reports?: Record<"fought" | "fled" | "withdrew", string>;
   schedule: NpcSchedule;
+  itinerary?: { arrival_weekdays: [number, number] };
   default_disposition: Disposition; // canonical 5-tier ladder (story-004); see role_archetype.ts
   disposition_modifiers?: Record<string, number>;
   inventory_pool: string | null;

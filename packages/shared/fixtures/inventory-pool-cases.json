@@ -740,6 +740,7 @@
   ],
   "npc_bindings": {
     "innkeeper_maren": "general_supplies",
+    "traveling_merchant": "general_supplies",
     "grimjaw_blacksmith": "weapons_armor_basic",
     "temple_warden_selene": "temple_supplies",
     "aelora_guildmaster_dara": "general_supplies"

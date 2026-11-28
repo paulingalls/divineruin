@@ -17,6 +17,7 @@ import db_queries
 import event_types as E
 import inventory_pools
 import pricing_queries
+import traveling_merchant
 from catalog_parse import parse_dict
 from consignment import Consignment, expires_on, proceeds_sp
 from db_errors import db_tool
@@ -39,6 +40,7 @@ class MerchantVisit:
     traits: tuple[str, ...]
     merchant: db_mutations_merchant.LockedMerchant
     player_id: str
+    slot: traveling_merchant.Opening | None = None
     currency: tuple[str, dict] | None = None
 
     async def credit(self, amount: Decimal | float, source: str) -> None:
@@ -60,35 +62,62 @@ async def merchant_visit(
     session = context.userdata
     player_id = session.acting_player_id
     location_id = session.location_id
-    await require_npc_present(location_id, npc_id, suffix=" to trade")
-    async with db.transaction() as conn:
-        npc = await db_content_queries.get_npc(npc_id, conn=conn)
-        if npc is None:
-            raise ToolError(f"Unknown merchant: {npc_id}")
-        pool_id = npc["inventory_pool"]
-        if pool_id is None:
-            raise ToolError(f"{npc['name']} doesn't {no_pool_verb} goods.")
-        pools = await inventory_pools.get_inventory_pools(conn=conn)
-        pool = pools[pool_id]
-        pricing = await pricing_queries.get_economy_pricing(conn=conn)
-        location = await db_content_queries.get_location(location_id, conn=conn)
-        allocation = merchant_gold_allocation(pool, location, pricing, location_id=location_id)
-        location_ctx = f"locations[{location_id}]"
-        location_data = parse_dict(location, location_ctx)
-        traits = economy_traits(location_data.get("personality"), location_ctx)
-        merchant = await db_mutations_merchant.lock_merchant(
-            npc_id,
-            allocation,
-            player_id,
-            pool=pool,
-            size=economy_size(location_data.get("settlement_tier"), location_ctx),
-            traits=traits,
-            pricing=pricing,
-            conn=conn,
-        )
-        visit = MerchantVisit(conn, npc, pool, pools, pricing, traits, merchant, player_id)
-        yield visit
-        session.validate_acting_player(player_id)
+    npc = await db_content_queries.get_npc(npc_id)
+    itinerary = traveling_merchant.parse_itinerary(npc_id, npc) if npc is not None else None
+    slot = None
+    try:
+        if itinerary is None:
+            await require_npc_present(location_id, npc_id, suffix=" to trade")
+        else:
+            instant = traveling_merchant.now()
+            slot = traveling_merchant.opening(npc_id, itinerary, instant)
+            if not traveling_merchant.is_present(itinerary, slot, location_id, instant):
+                raise _merchant_absent(npc_id, slot)
+
+        async with db.transaction() as conn:
+            if npc is None:
+                raise ToolError(f"Unknown merchant: {npc_id}")
+            pool_id = npc["inventory_pool"]
+            if pool_id is None:
+                raise ToolError(f"{npc['name']} doesn't {no_pool_verb} goods.")
+            cart = None
+            if slot is None:
+                pools = await inventory_pools.get_inventory_pools(conn=conn)
+            else:
+                pools = await inventory_pools.get_inventory_pools(conn=conn, extra_pool=traveling_merchant.EXOTIC_POOL)
+                cart = db_mutations_merchant.VisitCart(slot, pools[traveling_merchant.EXOTIC_POOL])
+            pool = pools[pool_id]
+            pricing = await pricing_queries.get_economy_pricing(conn=conn)
+            location = await db_content_queries.get_location(location_id, conn=conn)
+            allocation = merchant_gold_allocation(pool, location, pricing, location_id=location_id)
+            location_ctx = f"locations[{location_id}]"
+            location_data = parse_dict(location, location_ctx)
+            traits = economy_traits(location_data.get("personality"), location_ctx)
+            merchant = await db_mutations_merchant.lock_merchant(
+                npc_id,
+                allocation,
+                player_id,
+                pool=pool,
+                size=economy_size(location_data.get("settlement_tier"), location_ctx),
+                traits=traits,
+                pricing=pricing,
+                conn=conn,
+                cart=cart,
+            )
+            stock_pool = traveling_merchant.cart_pool(pool, cart.exotics) if cart is not None else pool
+            visit = MerchantVisit(conn, npc, stock_pool, pools, pricing, traits, merchant, player_id, slot)
+            yield visit
+            session.validate_acting_player(player_id)
+            if itinerary is not None:
+                assert slot is not None
+                final = traveling_merchant.now()
+                if final >= slot.closes_at:
+                    slot = traveling_merchant.opening(npc_id, itinerary, final)
+                    raise _merchant_absent(npc_id, slot)
+    except ToolError as error:
+        if slot is None:
+            raise
+        raise ToolError(f"{error}. leaves_at: {slot.leaves_at.isoformat()}") from error
 
     if visit.currency is not None:
         event, payload = visit.currency
@@ -103,6 +132,10 @@ async def merchant_visit(
         )
 
 
+def _merchant_absent(npc_id: str, slot: traveling_merchant.Opening) -> ToolError:
+    return ToolError(f"{npc_id} isn't here to trade. returns_at: {slot.opens_at.isoformat()}")
+
+
 def receipt(visit: "MerchantVisit", payload: dict) -> str:
     """Serialize a merchant receipt with any unreported returns for the actor."""
     returned = [
@@ -111,6 +144,8 @@ def receipt(visit: "MerchantVisit", payload: dict) -> str:
     ]
     if returned:
         payload["returned"] = returned
+    if visit.slot is not None:
+        payload["leaves_at"] = visit.slot.leaves_at.isoformat()
     return json.dumps(payload)
 
 
@@ -224,8 +259,8 @@ async def collect_consignment(context: RunContext[SessionData], npc_id: str, con
         npc_id: The merchant ID from the present NPCs shared at trade entry.
         consignment_id: The consignment ID returned by query_merchant_ledger.
     """
-    _validate_id(consignment_id, "consignment_id")
     async with merchant_visit(context, npc_id) as visit:
+        _validate_id(consignment_id, "consignment_id")
         merchant = visit.merchant
         entries = merchant.state["consigned_items"]
         entry = next(
