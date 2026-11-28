@@ -3,7 +3,7 @@ from unittest.mock import patch
 import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
-from _zhael_fate_fixtures import attack, defend, game_tools
+from _zhael_fate_fixtures import attack, defend, fate_combat_tools, game_tools, seat_follower
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from livekit.agents.llm import ToolError
@@ -21,7 +21,7 @@ from session_data import SessionData
 
 
 async def inner_fire(world, reload):
-    await configure(world, "zhael", "mage", race="draethar", hp={"current": 100, "max": 100})
+    await seat_follower(world, race="draethar", hp={"current": 100, "max": 100})
     await configure(world, "none", "mage", index=1, race="draethar")
     pid, other = world.ids
     state = _build_state(pid, pid, [_enemy("foe", 30)])
@@ -84,7 +84,7 @@ async def inner_fire(world, reload):
 
 
 async def mawling_turn_start(world):
-    await configure(world, "zhael", "mage", hp={"current": 100, "max": 100})
+    await seat_follower(world, hp={"current": 100, "max": 100})
     pid = world.ids[0]
     catalog = await load_creature_enemy("hollow_mawling", encounter_id="maw", enemy_id="maw", role="standard")
     maw = _enemy("maw", 30)
@@ -123,7 +123,7 @@ async def mawling_turn_start(world):
 
 
 async def post_roll_window(world):
-    await configure(world, "zhael", "rogue", level=5, stamina={"current": 20, "max": 20})
+    await seat_follower(world, archetype="rogue", level=5, stamina={"current": 20, "max": 20})
     pid = world.ids[0]
     foe = _enemy("foe", 30)
     state = _build_state(pid, pid, [foe])
@@ -164,7 +164,7 @@ async def post_roll_window(world):
 async def hostile_multiattack_and_held_item(world, original, kept):
     from acceptance.test_inventory_taint import seed_stack
 
-    await configure(world, "zhael", "mage", hp={"current": 100, "max": 100})
+    await seat_follower(world, hp={"current": 100, "max": 100})
     pid = world.ids[0]
     item = "shortsword_basic"
     await seed_stack(world.pool, pid, item, 1, False, equipped=True, current_hits=10)
@@ -180,8 +180,7 @@ async def hostile_multiattack_and_held_item(world, original, kept):
     ]
     state = _build_state(pid, pid, [maw])
     session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, declare_phase, resolve_phase, activate)
+    call = fate_combat_tools(session, state)
 
     async def hits():
         return await world.pool.fetchval(
@@ -234,14 +233,13 @@ async def hostile_multiattack_and_held_item(world, original, kept):
 
 
 async def ally_swings(world, target_hp):
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     pid = world.ids[0]
     foe = _enemy("foe", target_hp)
     state = _build_state(pid, pid, [foe])
     required_player(state, pid).enhancers = ["extra_attack"]
     session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, declare_phase, resolve_phase, activate)
+    call = fate_combat_tools(session, state)
 
     def decline(offer):
         return call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
@@ -273,7 +271,7 @@ async def terminal_hostile_save(world):
 
     from check_tools import check
 
-    await configure(world, "zhael", "mage", hp={"current": 100, "max": 100})
+    await seat_follower(world, hp={"current": 100, "max": 100})
     pid = world.ids[0]
     foe = _enemy("foe", 30)
     state = _build_state(pid, pid, [foe])

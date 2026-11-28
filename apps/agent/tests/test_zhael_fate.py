@@ -4,7 +4,18 @@ import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, game_tools
+from _zhael_fate_fixtures import (
+    STEALTH,
+    attack,
+    defend,
+    fallen_fate_roller,
+    fate_combat_tools,
+    game_tools,
+    open_offer,
+    roll_faces,
+    seat_follower,
+    stealth_uses,
+)
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy
 from acceptance.seeds import seed_player_with_pools
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
@@ -15,15 +26,13 @@ from test_aelora_gift import _live_party
 import db_mutations
 from activate_tools import activate
 from check_tools import check
-from combat_death_save import request_death_save
-from combat_turn import declare_phase, resolve_phase
 from query_tools import query_info
 from rest_tools import rest
 
 
 async def test_unanswered_reroll_settles_original_before_query(world):
     await seed_player_with_pools(world.pool, player_id=world.ids[0], class_="mage")
-    await configure(world, "zhael", "mage", location_id="millhaven_inn")
+    await seat_follower(world, location_id="millhaven_inn")
     session = world.ctx.userdata
     session.location_id = "millhaven_inn"
     call = game_tools(session, check, activate, query_info, rest)
@@ -47,7 +56,7 @@ async def test_unanswered_reroll_settles_original_before_query(world):
     with patch("check_resolution.dice_roll", return_value=_d20(10)):
         immediate = await call("check", roll=SAVE)
     assert immediate["effect_applied"] == "frightened" and "fate_offer" not in immediate
-    await configure(world, "zhael", "mage", patron_gifts={FATE: {"uses_spent": 2}})
+    await seat_follower(world, patron_gifts={FATE: {"uses_spent": 2}})
     await call("rest", rest_type="short", use_song_of_rest=False)
     gift = (await call("query_info", kind="patron"))["layer_1_gift"]
     assert gift["remaining_uses"] == 0 and gift["spent"] and not gift["available"]
@@ -64,7 +73,7 @@ SAVE = {"kind": "save", "save_type": "wisdom", "dc": 15, "effect_on_fail": "frig
 
 
 async def test_ally_save_declines_without_spending_and_uses_current_patron(world):
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     await configure(world, "aelora", "mage", index=1)
     session = world.ctx.userdata
     host, guest = world.ids
@@ -107,7 +116,7 @@ async def test_ally_save_declines_without_spending_and_uses_current_patron(world
 async def test_ally_save_repeats_disadvantage_and_keeps_one_bonus(world, keep, kept_die, applied):
     from conditions import apply_condition
 
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     await configure(
         world,
         "aelora",
@@ -125,7 +134,7 @@ async def test_ally_save_repeats_disadvantage_and_keeps_one_bonus(world, keep, k
             patch("condition_bonus.dice_roll", return_value=_d20(3)) as bonus,
         ):
             with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
-                offer = (await call("check", roll=SAVE))["fate_offer"]
+                _, offer = await open_offer(call, "check", kind="save", roller=guest, roll=SAVE)
             assert offer["die"] == 4 and offer["total"] == 7
             assert not dice_events(world)
             args = dict(id="zhael_fates_thread", offer_id=offer["offer_id"])
@@ -158,10 +167,8 @@ async def lucky_save_setup(world, gifts=None):
     from conditions import apply_condition
 
     await seed_player_with_pools(world.pool, player_id=world.ids[0], class_="mage")
-    await configure(
+    await seat_follower(
         world,
-        "zhael",
-        "mage",
         location_id="millhaven_inn",
         divine_favor={"patron": "zhael", "level": 0, "max": 100},
         conditions=apply_condition(apply_condition([], "hollowed"), "inspired"),
@@ -217,6 +224,11 @@ async def lucky_save(world, fate_spent, chose_fate=False):
         assert lucky_projection(await call("query_info", kind="patron"))["available"]
         assert [e["roll"] for e in dice_events(world)] == [10]
         return
+    if fate_spent:
+        result = await call("activate", **args)
+        assert result["roll"] == 20
+        assert (await row(world, 0))["patron_gifts"] == {**gifts, LUCKY: SPENT}
+        return
     with pytest.raises(ToolError, match="Lucky resolves immediately and does not take keep"):
         await call("activate", **args, keep="original")
     with patch("check_resolution.dice_roll") as dice, patch("condition_bonus.dice_roll") as bonus:
@@ -251,33 +263,33 @@ async def lucky_save(world, fate_spent, chose_fate=False):
 async def lucky_attack(world, face):
     flip = face == 20
     gifts = {} if flip else {FATE: SPENT}
-    await configure(world, "zhael", "mage", patron_gifts=gifts)
+    await seat_follower(world, patron_gifts=gifts)
     pid = world.ids[0]
     target = _enemy("foe", 30)
     state = _build_state(pid, pid, [target])
     required_player(state, pid).attack_mod = 25
     session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, declare_phase, resolve_phase, activate)
+    call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[attack(pid, "foe"), defend("foe")])
         with (
             patch("check_resolution.dice_roll", side_effect=[_d20(face)]) as dice,
             patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
         ):
-            result = await call("resolve_phase")
             if flip:
-                offer = result["fate_offer"]
+                _, offer = await open_offer(call, "resolve_phase", kind="attack", roller=pid)
                 assert {a["id"] for a in offer["abilities"]} == {LUCKY, FATE}
                 saved = await db_mutations.load_combat_state(state.combat_id)
                 assert required_player(saved, "foe").hp_current == 30
                 assert not dice_events(world)
                 result = await call("activate", id=LUCKY, offer_id=offer["offer_id"])
+            else:
+                result = await call("resolve_phase")
             assert "fate_offer" not in result and dice.call_count == 1
-            assert damage.call_count == (0 if flip else 1)
 
         packet = result["packets"][0]
         assert (packet["hit"], packet["critical"], packet["damage"]) == (not flip, False, 0 if flip else 4)
+        assert damage.call_count == (0 if flip else 1)
         saved = await db_mutations.load_combat_state(state.combat_id)
         foe = required_player(saved, "foe")
         assert (foe.hp_current, foe.conditions) == (30 if flip else 26, target.conditions)
@@ -291,18 +303,10 @@ async def lucky_attack(world, face):
 
 
 async def lucky_death_save(world):
-    await configure(world, "zhael", "mage", hp={"current": 0, "max": 20}, patron_gifts={FATE: SPENT})
     pid = world.ids[0]
-    state = _build_state(pid, pid, [_enemy("foe", 30)])
-    faller = required_player(state, pid)
-    faller.hp_current, faller.is_fallen, faller.death_save_failures = 0, True, 2
-    session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, request_death_save, activate)
-    try:
-        await db_mutations.save_combat_state(state.combat_id, state.to_dict())
-        with patch("combat_resolution.dice_roll", side_effect=[_d20(1)]) as dice:
-            offer = (await call("request_death_save"))["fate_offer"]
+    async with fallen_fate_roller(world, patron_gifts={FATE: SPENT}) as (state, faller, call):
+        with roll_faces(1, target="combat_resolution.dice_roll") as dice:
+            _, offer = await open_offer(call, "request_death_save", kind="death_save", roller=pid)
             assert offer["abilities"] == [{"id": LUCKY, "eligible_followers": [pid]}]
             assert faller.death_save_failures == 2 and not dice_events(world)
             result = await call("activate", id=LUCKY, offer_id=offer["offer_id"])
@@ -319,39 +323,26 @@ async def lucky_death_save(world):
             0,
         )
         assert [(e["roll_type"], e["roll"]) for e in dice_events(world)] == [("death_save", 20)]
-    finally:
-        await db_mutations.delete_combat_state(state.combat_id)
 
 
 async def lucky_skill(world):
-    await configure(
+    await seat_follower(
         world,
-        "zhael",
-        "mage",
         location_id=world.ctx.userdata.location_id,
         flags={"concealed": False},
         patron_gifts={FATE: SPENT},
     )
     pid = world.ids[0]
     call = game_tools(world.ctx.userdata, check, activate)
-    counter = "SELECT use_counter FROM skill_advancement WHERE player_id=$1 AND skill_id='stealth'"
-    roll = {
-        "kind": "skill",
-        "synergy_context": "none",
-        "skill": "stealth",
-        "difficulty": "moderate",
-        "context_description": "Hide from the guard",
-        "hearing_only": False,
-    }
-    with patch("check_resolution.dice_roll", side_effect=[_d20(1)]) as dice:
-        offer = (await call("check", roll=roll))["fate_offer"]
+    with roll_faces(1) as dice:
+        _, offer = await open_offer(call, "check", kind="skill", roller=pid, roll=STEALTH)
         assert offer["abilities"] == [{"id": LUCKY, "eligible_followers": [pid]}]
-        assert await world.pool.fetchval(counter, pid) is None
+        assert await stealth_uses(world, pid) is None
         assert not (await row(world, 0))["flags"]["concealed"] and not dice_events(world)
         result = await call("activate", id=LUCKY, offer_id=offer["offer_id"])
         assert dice.call_count == 1
     assert result["roll"] == 20 and (await row(world, 0))["flags"]["concealed"]
-    assert await world.pool.fetchval(counter, pid) == 1
+    assert await stealth_uses(world, pid) == 1
     assert [e["roll"] for e in dice_events(world)] == [20]
 
 
@@ -387,10 +378,8 @@ SCENARIOS = {
 )
 async def test_lucky_exclusions_leave_fate_open(world, patron, index, face, spent):
     host, guest = world.ids
-    await configure(
+    await seat_follower(
         world,
-        "zhael",
-        "mage",
         patron_gifts={LUCKY: SPENT} if spent else {},
         attributes={"wisdom": 16},
     )
@@ -420,8 +409,8 @@ async def test_lucky_exclusions_leave_fate_open(world, patron, index, face, spen
 @pytest.mark.parametrize("changed", ["patron", "spend", None])
 async def test_lucky_revalidates_persisted_readiness_for_the_authenticated_roller(world, changed):
     host, guest = world.ids
-    await configure(world, "zhael", "mage")
-    await configure(world, "zhael", "mage", index=1)
+    await seat_follower(world)
+    await seat_follower(world, index=1)
     session = world.ctx.userdata
     lifecycle = _live_party(session, host, guest)
     call = game_tools(session, check, activate)

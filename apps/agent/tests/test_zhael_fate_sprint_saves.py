@@ -9,9 +9,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, game_tools
+from _zhael_fate_fixtures import attack, defend, fate_combat_tools, game_tools, seat_follower
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy
 from acceptance.seeds import seed_known_spells
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
@@ -19,7 +18,7 @@ from sample_fixtures import make_context
 
 import db_mutations
 from activate_tools import activate
-from combat_turn import declare_phase, resolve_phase
+from combat_turn import resolve_phase
 from conditions import has_condition
 
 
@@ -54,7 +53,7 @@ async def _settle(world, session, state, call, offer, reload):
 
 @pytest.mark.parametrize("reload", [False, True])
 async def test_knight_critical_save_is_held(world, reload):
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     pid = world.ids[0]
     knight = _enemy("knight", 30)
     knight.action_pool = [
@@ -65,8 +64,7 @@ async def test_knight_critical_save_is_held(world, reload):
     ]
     state = _build_state(pid, pid, [knight])
     session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, declare_phase, resolve_phase, activate)
+    call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[defend(pid), {**attack("knight", pid), "action": "Scimitar"}])
         with (
@@ -81,9 +79,17 @@ async def test_knight_critical_save_is_held(world, reload):
             assert not has_condition(required_player(session.combat_state, pid).conditions, "hollowed")
             result, final = await _settle(world, session, state, call, save, reload)
             assert dice.call_count == (2 if reload else 3)
-        packet = next(p for p in result["packets"] if p.get("critical_save"))
-        assert packet["critical_save"]["roll"] == (3 if reload else 19)
-        assert packet["critical_save"]["success"] is not reload
+        packet = next(p for p in result["packets"] if p.get("actor_id") == "knight" and p.get("hit"))
+        face = 3 if reload else 19
+        assert packet["critical"] and packet.get("critical_save") == {
+            "dc": 14,
+            "roll": face,
+            "total": face,
+            "success": not reload,
+            "combat_id": state.combat_id,
+            "round_number": 1,
+        }
+        assert packet.get("condition_inflicted") == ("hollowed" if reload else None)
         assert has_condition(required_player(final, pid).conditions, "hollowed") is reload
     finally:
         await db_mutations.delete_combat_state(state.combat_id)
@@ -92,7 +98,7 @@ async def test_knight_critical_save_is_held(world, reload):
 @pytest.mark.parametrize("reload", [False, True])
 async def test_unholy_fortitude_save_is_held(world, reload):
     """An enemy's save is "anyone's" d20: the Knight's Fortitude roll waits for the follower."""
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     pid = world.ids[0]
     knight = _enemy("knight", 5)
     from _zhael_marshal_rally_fixtures import pending
@@ -101,8 +107,7 @@ async def test_unholy_fortitude_save_is_held(world, reload):
     state = _build_state(pid, pid, [knight])
     pending(state, pid, world.ids[1])
     session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, declare_phase, resolve_phase, activate)
+    call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[attack(pid, "knight"), defend("knight")])
         with (
@@ -132,12 +137,11 @@ def _cast(actor_id, spell_id, targets):
 
 @pytest.mark.parametrize("reload", [False, True])
 async def test_single_target_save_spell_is_held(world, reload):
-    await configure(world, "zhael", "cleric")
+    await seat_follower(world, archetype="cleric")
     pid = world.ids[0]
     state = _build_state(pid, pid, [_enemy("foe", 30)])
     session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, declare_phase, resolve_phase, activate)
+    call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[_cast(pid, "divine_sacred_flame", ["foe"]), defend("foe")])
         with (
@@ -159,15 +163,14 @@ async def test_single_target_save_spell_is_held(world, reload):
 
 @pytest.mark.parametrize("reload", [False, True])
 async def test_area_save_spell_holds_each_recipient_in_order(world, reload):
-    await configure(world, "zhael", "mage", focus={"current": 20, "max": 20})
+    await seat_follower(world, focus={"current": 20, "max": 20})
     pid = world.ids[0]
     await seed_known_spells(world.pool, pid, ("arcane_fireball",))
     state = _build_state(pid, pid, [_enemy("foe", 30), _enemy("other", 30)])
     assert state.spatial is not None
     state.spatial["positions"].update(foe={"x": 30, "y": 0, "z": 0}, other={"x": 40, "y": 0, "z": 0})
     session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, declare_phase, resolve_phase, activate)
+    call = fate_combat_tools(session, state)
     try:
         await call(
             "declare_phase",
@@ -199,7 +202,7 @@ async def test_corruption_field_turn_start_save_is_held(world, reload):
 
     from creature_combat import translate_creature
 
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     pid = world.ids[0]
     row = next(r for r in catalog() if r["id"] == "hollow_veilrender")
     render = participant(translate_creature(row, encounter_id="test", enemy_id="render", role="standard"))
@@ -207,8 +210,7 @@ async def test_corruption_field_turn_start_save_is_held(world, reload):
     assert state.spatial is not None
     state.spatial["positions"]["render"] = {"x": 30, "y": 0, "z": 0}
     session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, declare_phase, resolve_phase, activate)
+    call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[defend(pid), defend("render")])
         with (

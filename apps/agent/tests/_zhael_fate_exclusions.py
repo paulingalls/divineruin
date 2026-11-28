@@ -2,7 +2,7 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from _patron_engine_fixtures import configure
-from _zhael_fate_fixtures import attack, defend, game_tools
+from _zhael_fate_fixtures import attack, defend, game_tools, seat_follower
 from acceptance._capstone_helpers import _build_state, _d20, _enemy
 from acceptance.seeds import seed_player
 from acceptance.test_inventory_taint import seed_stack
@@ -22,7 +22,7 @@ from mode_tools import enter_mode
 async def initiative(world):
     pid = world.ids[0]
     await seed_player(world.pool, player_id=pid, class_="mage")
-    await configure(world, "zhael", "mage", speed=30)
+    await seat_follower(world, speed=30)
     await configure(world, "aelora", "mage", index=1, speed=30)
     session = world.ctx.userdata
     try:
@@ -44,7 +44,7 @@ async def initiative(world):
 
 async def shove(world):
     pid = world.ids[0]
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     foe = _enemy("foe", 30)
     state = _build_state(pid, pid, [foe])
     session = world.ctx.userdata
@@ -71,7 +71,7 @@ async def shove(world):
 
 async def reaction_contest(world):
     host = world.ids[0]
-    await configure(world, "zhael", "diplomat", stamina={"current": 20, "max": 20})
+    await seat_follower(world, archetype="diplomat", stamina={"current": 20, "max": 20})
     foe = _enemy("foe", 30)
     foe.attributes["wisdom"] = 10
     state = _build_state(host, host, [foe])
@@ -102,7 +102,7 @@ async def reaction_contest(world):
 
 async def experimentation(world):
     pid = world.ids[0]
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     await seed_stack(world.pool, pid, "oak_wood", 1, False)
     session = world.ctx.userdata
     roller = SimpleNamespace(randint=Mock(return_value=11))
@@ -129,7 +129,7 @@ async def experimentation(world):
 
 
 async def echo_and_narrative(world):
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     session = world.ctx.userdata
     call = game_tools(session, activate, select, check)
     with patch("dice.roll", side_effect=[_d20(8), _d20(16)]) as dice:

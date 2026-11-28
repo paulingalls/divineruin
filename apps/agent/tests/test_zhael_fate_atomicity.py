@@ -7,7 +7,7 @@ import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, game_tools
+from _zhael_fate_fixtures import attack, defend, fate_combat_tools, game_tools, seat_follower
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from livekit.agents.llm import ToolError
@@ -27,7 +27,7 @@ SAVE = {"kind": "save", "save_type": "wisdom", "dc": 15, "effect_on_fail": "frig
 
 async def test_two_eligible_followers_race_for_one_offer(world):
     for index in range(2):
-        await configure(world, "zhael", "mage", index=index)
+        await seat_follower(world, index=index)
     session = world.ctx.userdata
     lifecycle = _live_party(session, *world.ids)
     call = game_tools(session, check, activate)
@@ -61,7 +61,7 @@ async def test_two_eligible_followers_race_for_one_offer(world):
 @pytest.mark.parametrize("archetype,spent", [("mage", 0), ("oracle", 1)])
 async def test_two_sessions_serialize_spend_on_the_player_row(world, archetype, spent):
     pid = world.ids[0]
-    await configure(world, "zhael", archetype, patron_gifts={FATE: {"uses_spent": spent}} if spent else {})
+    await seat_follower(world, archetype=archetype, patron_gifts={FATE: {"uses_spent": spent}} if spent else {})
     sessions = [world.ctx.userdata, SessionData(player_id=pid, location_id="accord_guild_hall")]
     calls = [game_tools(session, check, activate) for session in sessions]
     tasks = []
@@ -108,12 +108,11 @@ async def test_two_sessions_serialize_spend_on_the_player_row(world, archetype, 
 
 
 async def test_transaction_abort_preserves_offer_and_attack_checkpoint(world):
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     pid = world.ids[0]
     state = _build_state(pid, pid, [_enemy("foe", 30)])
     session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, declare_phase, resolve_phase, activate)
+    call = fate_combat_tools(session, state)
     write_state, save_combat_state = patron_gift_tools.write_state, db_mutations.save_combat_state
 
     async def abort_spend(*args, conn, **kwargs):
@@ -155,7 +154,7 @@ async def test_transaction_abort_preserves_offer_and_attack_checkpoint(world):
 async def test_accept_rechecks_speaker_after_waiting_for_row(world):
     from db_queries import get_player
 
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     session = world.ctx.userdata
     pid = world.ids[0]
     lifecycle = _live_party(session, *world.ids)
@@ -190,7 +189,7 @@ async def test_concentration_settlement_retries_without_replaying_committed_dama
     from db_mutations_concentration import update_player_concentration
 
     host, victim = world.ids
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     await configure(world, "aelora", "mage", index=1, hp={"current": 100, "max": 100})
     state = _build_state(host, host, [_enemy("foe", 30)])
     state.participants.append(_player(victim))
@@ -263,7 +262,7 @@ async def test_concentration_settlement_retries_without_replaying_committed_dama
 @pytest.mark.parametrize("reload", [False, True])
 async def test_departed_attack_roller_cancels(world, reload):
     host, guest = world.ids
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     await configure(world, "aelora", "mage", index=1)
     sd = world.ctx.userdata
     state = _build_state(uuid4().hex, host, [_enemy("foe", 30)])

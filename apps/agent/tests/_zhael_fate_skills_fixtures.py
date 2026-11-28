@@ -5,11 +5,10 @@ from uuid import uuid4
 
 import pytest
 from _patron_engine_fixtures import configure
-from _zhael_fate_fixtures import defend, game_tools
+from _zhael_fate_fixtures import defend, fate_party, game_tools, seat_follower
 from acceptance._capstone_helpers import _build_state, _enemy, _player
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
 from voice_condition_fixtures import place_actors
 
 import db_mutations
@@ -57,23 +56,21 @@ async def party(world, monkeypatch):
     monkeypatch.setattr("condition_bonus.dice_roll", lambda *_args, **_kwargs: SimpleNamespace(total=1))
     session = world.ctx.userdata
     session.location_id = ORIGIN
-    await configure(world, "zhael", "mage", location_id=ORIGIN, conditions=INSPIRED)
+    await seat_follower(world, location_id=ORIGIN, conditions=INSPIRED)
     await configure(world, "veythar", "mage", index=1, location_id=ORIGIN, flags={}, conditions=INSPIRED)
-    lifecycle = _live_party(session, *world.ids)
     agent = ExplorationAgent(
         initial_location=ORIGIN,
         tools=[check, activate, travel, declare_phase, resolve_phase, query_info],
     )
     call = game_tools(session, agent=agent)
 
-    async def as_player(index, name, **arguments):
-        with session._bind_authenticated_actor(world.ids[index], 1, lifecycle.require_authorized):
-            return await call(name, **arguments)
+    async with fate_party(world) as lifecycle:
 
-    try:
+        async def as_player(index, name, **arguments):
+            with session._bind_authenticated_actor(world.ids[index], 1, lifecycle.require_authorized):
+                return await call(name, **arguments)
+
         yield as_player, agent
-    finally:
-        await lifecycle.aclose()
 
 
 async def place_party(world, location):
