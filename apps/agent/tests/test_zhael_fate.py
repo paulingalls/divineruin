@@ -10,6 +10,7 @@ from _zhael_fate_fixtures import (
     defend,
     fallen_fate_roller,
     fate_combat_tools,
+    fate_party,
     game_tools,
     open_offer,
     roll_faces,
@@ -21,7 +22,6 @@ from acceptance.seeds import seed_player_with_pools
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
 
 import db_mutations
 from activate_tools import activate
@@ -77,9 +77,8 @@ async def test_ally_save_declines_without_spending_and_uses_current_patron(world
     await configure(world, "aelora", "mage", index=1)
     session = world.ctx.userdata
     host, guest = world.ids
-    lifecycle = _live_party(session, *world.ids)
     call = game_tools(session, check, activate)
-    try:
+    async with fate_party(world) as lifecycle:
         with patch("check_resolution.dice_roll", return_value=_d20(2)):
             with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                 packet = await call("check", roll=SAVE)
@@ -108,8 +107,6 @@ async def test_ally_save_declines_without_spending_and_uses_current_patron(world
                 assert "fate_offer" not in immediate and immediate["effect_applied"] == "frightened"
             assert FATE not in (await row(world, 0)).get("patron_gifts", {})
         assert [event["roll"] for event in dice_events(world)] == [2, 2, 2]
-    finally:
-        await lifecycle.aclose()
 
 
 @pytest.mark.parametrize(("keep", "kept_die", "applied"), [("original", 4, "frightened"), ("reroll", 14, None)])
@@ -126,9 +123,8 @@ async def test_ally_save_repeats_disadvantage_and_keeps_one_bonus(world, keep, k
     )
     session = world.ctx.userdata
     host, guest = world.ids
-    lifecycle = _live_party(session, *world.ids)
     call = game_tools(session, check, activate)
-    try:
+    async with fate_party(world) as lifecycle:
         with (
             patch("check_resolution.dice_roll", side_effect=[_d20(18), _d20(4), _d20(20), _d20(14)]) as dice,
             patch("condition_bonus.dice_roll", return_value=_d20(3)) as bonus,
@@ -154,8 +150,6 @@ async def test_ally_save_repeats_disadvantage_and_keeps_one_bonus(world, keep, k
             kept_die + 3,
             applied is None,
         )
-    finally:
-        await lifecycle.aclose()
 
 
 LUCKY = "zhael_lucky"
@@ -377,7 +371,7 @@ SCENARIOS = {
     ],
 )
 async def test_lucky_exclusions_leave_fate_open(world, patron, index, face, spent):
-    host, guest = world.ids
+    host = world.ids[0]
     await seat_follower(
         world,
         patron_gifts={LUCKY: SPENT} if spent else {},
@@ -386,9 +380,8 @@ async def test_lucky_exclusions_leave_fate_open(world, patron, index, face, spen
     if index == 1:
         await configure(world, patron, "mage", index=1)
     session = world.ctx.userdata
-    lifecycle = _live_party(session, host, guest)
     call = game_tools(session, check, activate)
-    try:
+    async with fate_party(world) as lifecycle:
         with (
             patch("check_resolution.dice_roll", return_value=_d20(face)),
             session._bind_authenticated_actor(world.ids[index], 1, lifecycle.require_authorized),
@@ -402,8 +395,6 @@ async def test_lucky_exclusions_leave_fate_open(world, patron, index, face, spen
             assert (await row(world, 0)).get("patron_gifts", {}) == ({LUCKY: SPENT} if spent else {})
             result = await call("activate", id=FATE, offer_id=offer["offer_id"], keep="original")
         assert result["roll"] == face and [e["roll"] for e in dice_events(world)] == [face]
-    finally:
-        await lifecycle.aclose()
 
 
 @pytest.mark.parametrize("changed", ["patron", "spend", None])
@@ -412,10 +403,9 @@ async def test_lucky_revalidates_persisted_readiness_for_the_authenticated_rolle
     await seat_follower(world)
     await seat_follower(world, index=1)
     session = world.ctx.userdata
-    lifecycle = _live_party(session, host, guest)
     call = game_tools(session, check, activate)
     gifts = {LUCKY: SPENT} if changed == "spend" else {}
-    try:
+    async with fate_party(world) as lifecycle:
         with (
             patch("check_resolution.dice_roll", return_value=_d20(1)),
             session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized),
@@ -443,5 +433,3 @@ async def test_lucky_revalidates_persisted_readiness_for_the_authenticated_rolle
         with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
             result = await call("activate", id=FATE, offer_id=offer["offer_id"], keep="original")
         assert result["roll"] == 1 and [e["roll"] for e in dice_events(world)] == [1]
-    finally:
-        await lifecycle.aclose()
