@@ -1035,7 +1035,8 @@
     "mannerisms": ["counts coins into a folded cloth"],
     "backstory_summary": "Nella used to unload the night boats. Now crews bring her goods they can't sell openly.",
     "knowledge": {
-      "free": ["buys stolen goods for immediate payment in silver"]
+      "free": ["buys stolen goods for immediate payment in silver"],
+      "disposition >= friendly": ["dock crews listen for two bells before they unload the night boats"]
     },
     "schedule": {
       "06:00-18:00": "accord_dockside",
