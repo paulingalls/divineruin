@@ -2,8 +2,18 @@ from dataclasses import replace
 
 import pytest
 
+import event_types as E
 from caster_state import ConcentrationState
-from spell_cast_core import CastTargets, cast_cost, effective_focus_cost, gate_cast, generated_resonance
+from spell_cast_core import (
+    CastEffectFacts,
+    CastTargets,
+    cast_cost,
+    cast_effects,
+    echo_roll_count,
+    effective_focus_cost,
+    gate_cast,
+    generated_resonance,
+)
 from spells import Spell
 
 SPELL = Spell("test_arcane", "Test Arcane", "arcane", "standard", 3, "", "", True, False, {"arcane": 3})
@@ -49,8 +59,8 @@ def test_decay_and_accrual(
     assert plan.effective_resonance == plan.new_resonance == expected
 
 
-@pytest.mark.parametrize("bonus, band", [(0, "overreach"), (1, "flickering")])
-def test_zero_generation_keeps_standing_band(bonus: int, band: str) -> None:
+@pytest.mark.parametrize("bonus, band, rolls", [(0, "overreach", (18,)), (1, "flickering", ())])
+def test_zero_generation_keeps_standing_band(bonus: int, band: str, rolls: tuple[int, ...]) -> None:
     cantrip = replace(SPELL, spell_tier="cantrip", focus_cost=0, resonance_by_source={"arcane": 0})
     assert generated_resonance(cantrip, ward_active=True) == 0
     plan = cast_cost(
@@ -58,6 +68,16 @@ def test_zero_generation_keeps_standing_band(bonus: int, band: str) -> None:
     )
     assert (plan.focus_saved, plan.generated, plan.new_resonance) == (0, 0, None)
     assert (plan.effective_resonance, plan.band) == (9, band)
+    facts = CastEffectFacts(cantrip_dice="3d6")
+    assert echo_roll_count(plan, facts) == len(rolls)
+    result = cast_effects(plan, cantrip, facts, rolls)
+    assert result.packet["damage_dice"] == "3d6"
+    assert result.packet["resonance_generated"] == 0
+    assert result.event_kinds == ((E.PLAY_SOUND, E.HOLLOW_ECHO_RESULT) if rolls else (E.PLAY_SOUND,))
+    if rolls:
+        assert result.packet["hollow_echo"]["band"] == "nothing"
+    else:
+        assert "hollow_echo" not in result.packet
 
 
 @pytest.mark.parametrize("catalog, expected", [({"arcane": 3}, 3), ({"arcane": 0}, 0), ({}, 6)])
@@ -228,3 +248,135 @@ def test_revival_prevalidation_and_focus_precedence() -> None:
 def test_prepared_reaction_is_castable() -> None:
     spell = replace(SPELL, focus_cost=0, reaction_window="on_hit")
     assert gate_cast({}, {spell.id}, spell.id, spell, prepared_reaction=True) == spell
+
+
+@pytest.mark.parametrize(
+    "ward, suppress, generated, state, modifiers, sound, events",
+    [
+        pytest.param(
+            False, False, 6, "flickering", (1, 0), "spell_fire", (E.PLAY_SOUND, E.RESONANCE_CHANGED), id="generated"
+        ),
+        pytest.param(True, True, 3, "stable", (-1, -1), "ward_break", (E.PLAY_SOUND,), id="warded-and-suppressed"),
+    ],
+)
+def test_effect_packet(
+    ward: bool,
+    suppress: bool,
+    generated: int,
+    state: str,
+    modifiers: tuple[int, int],
+    sound: str,
+    events: tuple[str, ...],
+) -> None:
+    spell = replace(
+        SPELL,
+        narration_cue="A surge snaps outward.",
+        audio_cue="SFX-001",
+        mechanics="Deals force damage.",
+        resonance_by_source={"arcane": 6},
+        sound_id=sound,
+    )
+    plan = cast_cost(
+        spell, focus=10, resonance=0, patron_adjusted_generation=generated_resonance(spell, ward_active=ward)
+    )
+    riders = (
+        {}
+        if ward
+        else {
+            "damage_type_override": "fire",
+            "turn_undead_dc_bonus": {"id": "valdris_absolute_authority", "name": "Absolute Authority", "bonus": 1},
+            "spell_attack_bonus": {"id": "nythera_saltwind_casting", "name": "Saltwind Casting", "bonus": 2},
+        }
+    )
+    facts = CastEffectFacts(ward_active=ward, suppress_resonance_changed=suppress, riders=riders, vaelti_advantage=True)
+    assert echo_roll_count(plan, facts) == 0
+    result = cast_effects(plan, spell, facts, ())
+    assert result.packet == {
+        "narration_cue": "A surge snaps outward.",
+        "audio_cue": "SFX-001",
+        "effect": "Deals force damage.",
+        "state": state,
+        "resonance_generated": generated,
+        "resonance_modifiers": dict(zip(("damage_dice", "dc"), modifiers, strict=True)),
+        "ward_active": ward,
+        **riders,
+    }
+    assert result.sound_payload == {"sound_name": sound}
+    assert result.event_kinds == events
+    assert result.echo_candidates == ()
+
+
+@pytest.mark.parametrize(
+    "total, ward, vaelti, choice, rolls, bands",
+    [
+        pytest.param(9, False, False, False, (1,), ("breach",), id="breach"),
+        pytest.param(9, False, False, False, (12,), ("veil_scar",), id="unwarded"),
+        pytest.param(9, True, False, False, (12,), ("whisper",), id="warded"),
+        pytest.param(12, True, False, False, (12,), ("veil_scar",), id="high-warded"),
+        pytest.param(15, True, False, False, (12,), ("sympathetic",), id="highest-warded"),
+        pytest.param(9, False, True, False, (1, 18), ("nothing",), id="vaelti-second"),
+        pytest.param(9, False, True, False, (18, 1), ("nothing",), id="vaelti-first"),
+        pytest.param(9, False, False, True, (1, 18), ("breach", "nothing"), id="zhael"),
+        pytest.param(9, False, True, True, (18, 1), ("nothing", "breach"), id="vaelti-and-zhael"),
+    ],
+)
+def test_effect_echo(
+    total: int, ward: bool, vaelti: bool, choice: bool, rolls: tuple[int, ...], bands: tuple[str, ...]
+) -> None:
+    plan = cast_cost(SPELL, focus=10, resonance=total - 3, patron_adjusted_generation=3, in_combat=True)
+    rows = ({"kind": "echo_roll_choice", "value": 2},) if choice else ()
+    facts = CastEffectFacts(ward_active=ward, vaelti_advantage=vaelti, patron_rows=rows)
+    assert echo_roll_count(plan, facts) == len(rolls)
+    result = cast_effects(plan, SPELL, facts, rolls)
+    assert tuple(echo.band for echo in result.echo_candidates) == bands
+    events = [E.PLAY_SOUND, E.RESONANCE_CHANGED]
+    if vaelti:
+        events.append(E.VAELTI_ECHO_WARNING)
+    if choice:
+        assert "hollow_echo" not in result.packet
+    else:
+        echo = result.echo_candidates[0]
+        assert result.packet["hollow_echo"] == {"band": bands[0], "name": echo.name, "effect": echo.effect}
+        assert echo.name and echo.effect
+        events.append(E.HOLLOW_ECHO_RESULT)
+    assert result.event_kinds == tuple(events)
+    assert result.packet["state"] == "overreach"
+    assert result.packet["resonance_modifiers"] == {"damage_dice": 2 - ward, "dc": 2 - ward}
+
+
+CANTRIP = replace(SPELL, spell_tier="cantrip", focus_cost=0)
+VEYTHAR = ({"kind": "flickering_damage_dice", "value": 2},)
+IMMUNITY = ({"kind": "ward_penalty_immunity", "value": True},)
+
+
+@pytest.mark.parametrize(
+    "spell, total, simplest, ward, rows, dice, dc",
+    [
+        pytest.param(SPELL, 6, False, False, VEYTHAR, 2, 0, id="flickering-amplified"),
+        pytest.param(CANTRIP, 0, True, False, VEYTHAR, 2, 0, id="stable-simplest"),
+        pytest.param(CANTRIP, 9, True, False, VEYTHAR, 4, 2, id="overreach-simplest"),
+        pytest.param(CANTRIP, 0, False, False, VEYTHAR, 0, 0, id="no-entitlement"),
+        pytest.param(SPELL, 0, True, False, VEYTHAR, 0, 0, id="standard-excluded"),
+        pytest.param(replace(CANTRIP, source="divine"), 6, True, False, VEYTHAR, 1, 0, id="divine-excluded"),
+        pytest.param(SPELL, 9, False, True, IMMUNITY, 2, 2, id="penalty-immunity"),
+    ],
+)
+def test_loaded_patron_effects(
+    spell: Spell, total: int, simplest: bool, ward: bool, rows: tuple[dict, ...], dice: int, dc: int
+) -> None:
+    generation = generated_resonance(replace(spell, resonance_by_source={spell.source: 6}), ward_active=ward)
+    plan = cast_cost(
+        spell, focus=10, resonance=total - generation, patron_adjusted_generation=generation, in_combat=True
+    )
+    facts = CastEffectFacts(
+        patron_rows=rows,
+        ward_active=ward,
+        simplest_mysteries=simplest,
+        cantrip_dice="3d6" if spell.spell_tier == "cantrip" else None,
+    )
+    rolls = (12,) if total == 9 else ()
+    result = cast_effects(plan, spell, facts, rolls)
+    assert result.packet["resonance_modifiers"] == {"damage_dice": dice, "dc": dc}
+    if ward:
+        assert result.packet["resonance_generated"] == 3
+        assert result.packet["hollow_echo"]["band"] == "whisper"
