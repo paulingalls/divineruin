@@ -13,12 +13,12 @@ async def test_rewind_restores_marked_stacks_and_removes_new_grants(unravel: Fig
     owner = fight.ids[0]
     for quantity, mark in enumerate((None, "", "thornwatch", "accord_guild"), 2):
         await add_inventory_item(owner, "oak_wood", quantity, tainted=False, stolen_from=mark, conn=fight.pool)
+    await add_inventory_item(owner, "rend_shard", 3, tainted=False, conn=fight.pool)
     old = await opening(fight, 1)
     async with fight.pool.acquire() as conn, conn.transaction():
         for mark, delta in [(None, -1), ("", -1), ("thornwatch", -4), ("accord_guild", -5)]:
             await transact_inventory(owner, "oak_wood", delta, stolen_from=mark, conn=conn)
-        for mark in (None, "thornwatch"):
-            await add_inventory_item(owner, "rend_shard", 3, tainted=False, stolen_from=mark, conn=conn)
+        await add_inventory_item(owner, "rend_shard", 3, tainted=False, stolen_from="thornwatch", conn=conn)
     await fight.declare()
     await fight.finish_round(3)
     await fight.reload()
