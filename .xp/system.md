@@ -154,6 +154,76 @@ without certifying paid speech-recognition accuracy.
 - `e2e/specs` — Playwright specs; `scripts/` — `migrate.ts`, `seed_content.py`
 
 **Conventions**:
+- **spell-core-pilot — public core and IO shell.** For every card, choose the
+  public behavioral boundary before replacing tests. Put deterministic
+  decisions behind plain-data APIs that take loaded facts and explicit rolls.
+  In the spell pilot this boundary decides admission, generation, Focus,
+  concentration, cast packets, ward modifiers and Hollow Echo selection.
+  Keep infrastructure out of those operations. The shell loads the catalog,
+  library, target, terrain, racial and patron facts, enforces actor ownership
+  and transactions, obtains rolls, invokes the existing condition, item,
+  healing and patron policy owners, persists results, synchronizes member
+  mirrors and publishes after commit.
+  Drive extracted decisions through the public core and keep boundary checks
+  for loading, ownership, rollback and publication order. Before deleting a
+  test, map its behavior to a kept check and execute the same fault. Record
+  the red from the product's receipt, state, packet or event. Keep separate
+  policy coverage when composition leaves a gap. Inventory producers,
+  consumers, imports, partials and expanded keywords across families. Use the
+  existing harness, mock owned IO at the boundary and feed real inputs to
+  pure functions. Remove uncalled seams and keep verification scaffolding out
+  of regular runs (Constraints 1, 3, 10). Count added test and fixture lines
+  against added production lines and stop for review above 2×. Track setup
+  and proof runtime as well as line counts (Constraints 2, 13).
+
+  The pre-pilot tree `c8d480c2` read
+  `spell tests=9526 code=1949 ratio=4.89 coupling=213` and
+  `distance=53680 ratio=2.66 coupling=5222`. The final tree reads
+  `spell tests=8721 code=2162 ratio=4.03 coupling=55` and
+  `distance=52483 ratio=2.64 coupling=5009`. Both count tracked agent Python,
+  with `/tests/` marking tests and fixtures. The spell scope takes basenames
+  matching `_?(test_)?spells?_`, plus `spells.py` and `test_spells.py`.
+  Coupling counts MagicMock and AsyncMock calls and imports matching the
+  Measure's private-name pattern. Headline distance is test lines minus
+  twice production lines, floored at zero.
+
+  In the spell scope, tests added 398 and deleted 1,203 lines (−805),
+  and production added 416 and deleted 203 (+213). Across agent Python,
+  tests added 635 and deleted 1,588 (−953), and production added 515 and
+  deleted 393 (+122). Distance fell by `953 + 2 × 122 = 1,197`. Extraction
+  moves decisions between files, including across the spell-prefix boundary.
+  The cleanup alone removed 20 net test lines and 13 net production lines,
+  increasing distance by 6 from the effects-core checkpoint. Across
+  `apps packages`, the full pilot added 1.23 test lines per production line.
+  The cleanup alone added 41 test lines and 8 production lines (5.13×).
+  The lead accepted it: those lines retarget existing rows from a patch of
+  our own pure function to real state, and test existing dart resolution.
+
+  The three extraction cards removed 85 test definitions, including one
+  rename, and added 20. Their replacement maps account for behavior and
+  parameter rows. A fake racial catalog assertion was dropped. The Vaelti
+  advantage decision has a core red, while authored content supplies no
+  advantage lookup value to exercise the shell branch. The extraction
+  checkpoint added 594 test and fixture lines across 85 removed definitions,
+  or 7.0 lines per definition in aggregate, including wiring and added
+  coverage. The archived core and boundary fault logs account for 106
+  failed runs across 83 mapped definitions, about 1.28 runs per definition
+  before separate rechecks. Shared tests and faults make this a group cost.
+  The timed core-only batches account for 93.94 pytest seconds, about 1.13
+  seconds per mapped definition. Boundary runs, provider lifecycle, baseline
+  runs and rechecks have separate timings in the story evidence. Some
+  historical timings are unavailable and no person-time was measured.
+
+  Before rolling out to another family, establish its baseline, public
+  boundary, real producers, consumers and lifecycle exits. Use a focused
+  boundary Acceptance and preserve the deletion-to-kept-red map. Zhael
+  needs held choice, continuation and Fate restore. Patron needs loaded
+  content and entitlements alongside durable gift and choice effects.
+  Multiplayer needs acting-member ownership, departure and restored state.
+  Craft needs recipe, inventory and resource transitions with transaction
+  receipts. Combat needs resolution phases, recipients, held and reaction
+  routes, and working-state and database mirrors. Apply the one-producer,
+  cross-language and Fate mirror rules where they reach those behaviors.
 - **One producer, no hand-built copies** (human 2026-11-28, lessons L15 and
   #848). When a card makes one production path the only producer of a state
   (departure, a mid-fight join, a reaction twin), its plan searches the tests
