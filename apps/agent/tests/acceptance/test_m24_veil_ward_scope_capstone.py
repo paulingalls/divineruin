@@ -13,6 +13,7 @@ import combat_init
 import combat_turn
 import db
 import db_mutations
+import db_mutations_resonance
 import event_types as E
 import spell_casting
 import spells
@@ -88,6 +89,8 @@ async def test_ward_raised_by_one_member_halves_every_caster_in_the_encounter(re
 
     room = make_mock_room()
     ctx = make_context(a, location_id=location, room=room, party_member_ids=[b])
+    # Different standing totals expose a cast that overwrites the other caster.
+    await spell_casting._cast_spell_impl(ctx, _SPELL_ID)
     raw = await combat_init._start_combat_impl(ctx, "hollow_wisp", "A hollow wisp coalesces from the drift.")
     assert isinstance(raw, tuple)  # hostile encounter -> combat handoff
     cs = ctx.userdata.combat_state
@@ -122,6 +125,11 @@ async def test_ward_raised_by_one_member_halves_every_caster_in_the_encounter(re
     assert packets2[a]["cast"]["resonance_generated"] == base // 2
     assert packets2[b]["cast"]["ward_active"] is True
     assert packets2[b]["cast"]["resonance_generated"] == base // 2
+
+    combat_generation_after_decay = base + base // 2 - 2
+    for player_id, expected in ((a, base + combat_generation_after_decay), (b, combat_generation_after_decay)):
+        persisted = await db_mutations_resonance.read_player_resonance(player_id, conn=pool)
+        assert ctx.userdata.member_state(player_id).resonance.current == persisted["current"] == expected
 
     # Both clients light up: ONE scope-wide broadcast, no caster_id to filter on.
     ward_events = _ward_events(room)
@@ -225,36 +233,42 @@ async def test_paladin_rounds_ward_expires_on_the_third_wrap(reset_db_pool: str)
         location,
         json.dumps({"id": location, **_HALL_LOCATION}),
     )
-    await seed_player_with_pools(pool, player_id=player_id, class_="paladin", focus_current=10, stamina_current=10)
+    await seed_player_with_pools(
+        pool, player_id=player_id, class_="paladin", focus_current=30, known_spells=(_SPELL_ID,)
+    )
     await _bump_level(pool, player_id, 10)
-    await _equip_weapon(pool, player_id)
+    await spells.load_spells()
+    spell = spells.get_spell(_SPELL_ID)
+    base = spell.resonance_by_source[spell.source]
 
     room = make_mock_room()
     ctx = make_context(player_id, location_id=location, room=room)
     raw = await combat_init._start_combat_impl(ctx, "hollow_wisp", "A hollow wisp coalesces from the drift.")
     assert isinstance(raw, tuple)
     combat_id = ctx.userdata.combat_state.combat_id
-    enemy = next(p for p in ctx.userdata.combat_state.participants if p.type == "enemy")
+    enemy = await _outlast_fireballs(ctx, pool)
 
     await veil_ward_tools._activate_veil_ward_impl(ctx, True)
     assert ctx.userdata.combat_state.veil_ward == {"source": "paladin", "rounds_remaining": 3}
     assert _ward_events(room)[-1]["active"] is True  # the raise lit the HUD
 
-    for expected_remaining in (2, 1, None):
+    for warded, expected_remaining in ((True, 2), (True, 1), (True, None), (False, None)):
         decls = {
-            player_id: {"type": "attack", "action": "Longsword", "target_id": enemy.id},
+            player_id: {"type": "ability", "action": _SPELL_ID, "target_id": enemy.id},
             enemy.id: {"type": "attack", "action": enemy.action_pool[0]["name"], "target_id": player_id},
         }
         await combat_turn._declare_phase_impl(ctx, decls)
-        # Fixed low damage -- the 22 HP wisp must outlast all 3 wraps so the clock is observed fully.
         result = await _resolve_round(ctx, resolver=_damage_resolver(1))
-        assert not isinstance(result, tuple)  # combat continues through all 3 wraps
+        assert not isinstance(result, tuple)
+        cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == player_id)
+        assert cast["ward_active"] is warded
+        assert cast["resonance_generated"] == (base // 2 if warded else base)
         ward = ctx.userdata.combat_state.veil_ward
         if expected_remaining is None:
-            assert ward is None  # dies on the 3rd wrap, not the 2nd
+            assert ward is None
         else:
             assert ward == {"source": "paladin", "rounds_remaining": expected_remaining}
-            assert _ward_events(room)[-1]["active"] is True  # still lit while the clock runs
+        assert _ward_events(room)[-1]["active"] is (expected_remaining is not None)
 
     # The expiring wrap darkened the HUD: no scope covers the party, so active=False.
     expiry = _ward_events(room)[-1]

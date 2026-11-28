@@ -50,8 +50,8 @@ Candidates: M12.1–M12.7, Phase 11 criteria beginning with [P12] and blocking d
 ## Testable design
 
 Goal: "hopefully soon we can figure out better ways to get coverage without so many assertions … we may need to rethink our test strategy a bit and maybe even our code design to make it easier to test" (human 2026-11-28). The design follows Robert C. Martin (human: "take some advice from Uncle Bob"). Agent test lines fall to at most 2x agent code lines (Constraint 2, repo-wide), and no behavior loses its red. Tests are coupled to behavior, not to structure.
-Measure: python3 -c 'import subprocess,re; fs=[f for f in subprocess.run(["git","ls-files","apps/agent"],capture_output=True,text=True).stdout.split() if f.endswith(".py")]; t=lambda f: "/tests/" in f; n=lambda f: sum(1 for _ in open(f,errors="ignore")); T=[f for f in fs if t(f)]; tl=sum(map(n,T)); cl=sum(n(f) for f in fs if not t(f)); src="".join(open(f,errors="ignore").read() for f in T); c=len(re.findall(r"\b(?:Magic|Async)Mock\(",src))+len(re.findall(r"^from \w+ import [^\n]*\b_[a-z]",src,re.M)); print("distance=%d ratio=%.2f coupling=%d" % (max(tl-2*cl,0),tl/cl,c))'
-The headline is `distance`: agent test lines minus 2x agent code lines, so 0 at 2.0x. `coupling` is reported beside it: `MagicMock(`/`AsyncMock(` calls plus test imports of private `_names`. Reading at creation (develop 451a18fd, 2026-11-28): distance=53636 ratio=2.66 coupling=5224.
+Measure: python3 -c 'import subprocess,re,ast; fs=[f for f in subprocess.run(["git","ls-files","apps/agent"],capture_output=True,text=True).stdout.split() if f.endswith(".py")]; t=lambda f: "/tests/" in f; n=lambda f: sum(1 for _ in open(f,errors="ignore")); T=[f for f in fs if t(f)]; tl=sum(map(n,T)); cl=sum(n(f) for f in fs if not t(f)); srcs=[open(f,errors="ignore").read() for f in T]; c=sum(len(re.findall(r"\b(?:Magic|Async)Mock\(",s)) for s in srcs)+sum(1 for s in srcs for x in ast.walk(ast.parse(s)) if isinstance(x,ast.ImportFrom) and any(re.match(r"_[a-z]",a.name) for a in x.names)); print("distance=%d ratio=%.2f coupling=%d" % (max(tl-2*cl,0),tl/cl,c))'
+The headline is `distance`: agent test lines minus 2x agent code lines, so 0 at 2.0x. `coupling` is reported beside it: `MagicMock(`/`AsyncMock(` calls plus `ImportFrom` statements, found by AST at any depth and from any module, that import a private `_name`. Sprint spell-core-pilot's review moved this from a regex, which missed dotted and function-local imports (about 60%). Reading at creation (develop 451a18fd, 2026-11-28): distance=53636 ratio=2.66 coupling=5224.
 Principles (Uncle Bob):
 - **Humble Object** (Clean Architecture ch. 23): LiveKit tools, DB transactions and event publishing become thin shells with no decisions. Decisions move to a pure core that takes and returns plain data.
 - **The Dependency Rule:** the mechanics core imports no LiveKit, asyncpg or Valkey. Shells depend on the core, never the reverse.
@@ -59,14 +59,28 @@ Principles (Uncle Bob):
 - **SRP by actor:** one module per reason to change.
 - TDD stays red-green-refactor. Unit tests at the core API are the permanent tests, and each tool gets one wiring acceptance test. Delete the mock-heavy unit tests this replaces (Constraint 1).
 Rule: shrinking the ratio by deleting a test is allowed only if every behavior it covered still has a red elsewhere. A mutation that turns the deleted test red must turn a kept test red too (Constraint 1's bar).
-Candidates: pilot one subsystem first (human 2026-11-28: "Pilot one subsystem"), then report its ratio and coupling change before any wider rollout. The test-heavy families, as test lines against code lines by file prefix:
-- spell 8,961/1,949 (4.6x)
-- zhael 5,530/672 (8.2x)
-- patron 10,929/2,830 (3.9x)
-- multiplayer 3,653/381 (9.6x)
-- craft 2,523/605 (4.2x)
-- combat 39,921/20,726 (1.9x, the largest absolute)
-Lead recommendation: spellcasting (`spell_casting`, `spell_*` effect modules and their tests) as the pilot. It is small, test-heavy and freshly touched by sprint reaction-spells. Later: write what the pilot proves into `.xp/system.md` so every card follows it.
+**Candidates.** The spellcasting pilot is measured. Its baseline was
+`spell tests=9526 code=1949 ratio=4.89 coupling=231` and
+`distance=53680 ratio=2.66 coupling=5854`. The final reading is
+`spell tests=8714 code=2154 ratio=4.05 coupling=73` and
+`distance=52511 ratio=2.64 coupling=5637`. Coupling is counted by AST at both ends. The regex count read 213 to 55 and 5222 to 5009. The headline remains above 2.0×.
+The extraction cards added 594 test and fixture lines across 85 removed
+definitions, including one rename, for 7.0 lines per definition in aggregate.
+The archived fault logs account for 106 failed runs across 83 mapped
+definitions before rechecks. The timed core batches took 93.94 pytest
+seconds. See the spell-core-pilot rule in .xp/system.md.
+
+Candidates for separate rollouts, with original prefix estimates:
+
+- Zhael (5,530/672). Held choices, continuations and Fate restore.
+- Patron (10,929/2,830). Hydrated facts and durable gift and choice effects.
+- Multiplayer (3,653/381). Acting-member ownership, departure and restore.
+- Craft (2,523/605). Recipe, inventory and resource transitions and receipts.
+- Combat (39,921/20,726). Phases, recipients, held and reaction routes, and state mirrors.
+
+Each needs a fresh baseline, public test boundary, producer and lifecycle
+inventory, existing harness, focused Acceptance and a deletion-to-kept-red
+map before rollout.
 
 ## Narrated-only mechanics
 

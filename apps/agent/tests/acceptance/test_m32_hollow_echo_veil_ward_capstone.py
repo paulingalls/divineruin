@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime, timedelta
 
+from acceptance import seeds
 from acceptance.seeds import seed_player_with_pools
 from sample_fixtures import make_context
 
@@ -12,8 +13,12 @@ import db
 import db_mutations_resonance
 import db_mutations_veil_ward
 import db_queries
+import event_types as E
+import racial_resonance
 import resonance
+import session_hydration
 import spells
+from event_bus import EventBus
 from spell_casting import _cast_spell_impl
 from veil_ward import WardScope
 
@@ -41,17 +46,23 @@ async def test_overreach_cast_fires_hollow_echo_and_persists(reset_db_pool: str)
     # 20 Focus funds 4 casts at focus 5: per-round decay (story-010) makes each post-first cast
     # net +2, so the Veil tears at Overreach on cast 4, not cast 3.
     await seed_player_with_pools(pool, player_id=player_id, focus_current=20, known_spells=(_SPELL_ID,))
+    await seeds._set_race(pool, player_id, "vaelti")
     await spells.load_spells()
+    await racial_resonance.load_racial_resonance()
 
     spell = spells.get_spell(_SPELL_ID)
     gen = spell.resonance_by_source[spell.source]  # 3 per cast (catalog SSOT)
 
-    ctx = make_context(player_id)  # one session -> Resonance accrues in-memory across casts
+    ctx = make_context(player_id)
+    ctx.userdata.event_bus = EventBus()
+    player = await db_queries.get_player(player_id, conn=pool)
+    assert player is not None
+    await session_hydration.hydrate_session_state(ctx.userdata, player, conn=pool)
     cumulative = 0
     casts = 4
     for cast_index in range(casts):
         packet = json.loads(await _cast_spell_impl(ctx, _SPELL_ID))
-        # Cast-paced decay sheds one round (base 1, race-less player) before this cast
+        # Cast-paced decay sheds one round (base 1 for Vaelti) before this cast
         # generates: 0 -> 3 -> 5 -> 7 -> 9, crossing stable -> flickering -> overreach.
         cumulative = resonance.apply_resonance_decay(cumulative, 0) + gen
 
@@ -60,10 +71,17 @@ async def test_overreach_cast_fires_hollow_echo_and_persists(reset_db_pool: str)
         assert persisted["current"] == cumulative
         assert packet["state"] == persisted["state"]
 
+        echo_events = [
+            event.event_type
+            for event in ctx.userdata.event_bus.drain()
+            if event.event_type in (E.VAELTI_ECHO_WARNING, E.HOLLOW_ECHO_RESULT)
+        ]
         if cast_index < casts - 1:
+            assert not echo_events
             assert "hollow_echo" not in packet  # stable(3)/flickering(5,7) — no echo yet
         else:
             # Cast 4: Resonance 9 -> Overreach tears the Veil; a Hollow Echo is produced.
+            assert echo_events == [E.VAELTI_ECHO_WARNING, E.HOLLOW_ECHO_RESULT]
             assert packet["state"] == "overreach"
             echo = packet["hollow_echo"]
             assert echo["band"] and echo["name"] and echo["effect"]
