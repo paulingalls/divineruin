@@ -57,6 +57,8 @@ async def test_volunteered_creation(livekit_server, reset_db_pool, tmp_path):
                 run.session.current_agent.__class__.__name__ == "OnboardingAgent"
                 and run.session.userdata.onboarding_beat == 1
                 and run.packets(E.SESSION_INIT)
+                # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
+                and run.instructed("deliver Beat 1: the Arrival")
             )
         )
         saved = await db_queries.get_player(run.player_id)
@@ -197,6 +199,8 @@ async def test_calling_and_name_finalize(
                 run.session.current_agent.__class__.__name__ == "OnboardingAgent"
                 and run.session.userdata.onboarding_beat == 1
                 and run.packets(E.SESSION_INIT)
+                # current_agent is set before the activity can take a turn; its Beat 1 narration proves entry.
+                and run.instructed("deliver Beat 1: the Arrival")
             )
         )
         assert run.session.current_agent.__class__.__name__ == "OnboardingAgent"
@@ -271,6 +275,7 @@ async def test_calling_and_name_finalize(
                 assert not saved["flags"].get("companion_met")
                 assert run.session.userdata.companion is None
                 assert len(run.packets(E.PLAY_SOUND)) == sounds
+            snapshot_count = len(run.packets(E.SESSION_INIT))
             receipt = await run.turn("advance_onboarding_beat")
             assert not receipt.is_error, receipt.output
             result = json.loads(receipt.output)
@@ -283,7 +288,8 @@ async def test_calling_and_name_finalize(
                 assert saved["flags"]["onboarding_beat"] == run.session.userdata.onboarding_beat == beat + 1
             else:
                 assert result == {"onboarding_complete": True, "location": "accord_market_square"}
-                await until(lambda: run.session.current_agent.__class__.__name__ == "ExplorationAgent")
+                await until(lambda snapshot_count=snapshot_count: len(run.packets(E.SESSION_INIT)) > snapshot_count)
+                assert run.session.current_agent.__class__.__name__ == "ExplorationAgent"
                 assert run.session.userdata.onboarding_beat is None
                 assert saved["flags"]["onboarding_beat"] == "complete"
                 assert saved["flags"]["companion_met"] is True
