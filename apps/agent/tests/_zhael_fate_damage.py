@@ -3,11 +3,10 @@ from unittest.mock import patch
 import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
-from _zhael_fate_fixtures import attack, defend, fate_combat_tools, game_tools, seat_follower
+from _zhael_fate_fixtures import attack, defend, fate_combat_tools, fate_party, game_tools, seat_follower
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from livekit.agents.llm import ToolError
-from test_aelora_gift import _live_party
 from voice_condition_fixtures import place_actors
 
 import db_mutations
@@ -134,30 +133,29 @@ async def post_roll_window(world):
     player.has_reaction_ability = True
     session = world.ctx.userdata
     session.combat_state = state
-    lifecycle = _live_party(session, *world.ids)
-    call = game_tools(session, declare_phase, resolve_phase, activate)
     try:
-        await call("declare_phase", declarations=[defend(pid), {**attack(foe.id, pid), "action": "Scimitar"}])
-        await call("resolve_phase")
-        with (
-            patch("check_resolution.dice_roll", return_value=_d20(19)) as dice,
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(6)),
-        ):
-            held = (await call("resolve_phase"))["fate_offer"]
-            assert held["roller_id"] == foe.id
-            window = (await call("activate", id=reaction))["next"]["waiting_on"]
-            assert window["stage"] == "post_roll" and "on_hit" in window["triggers"]
-            assert (await row(world, 0))["stamina"]["current"] == 20
-            assert required_player(session.combat_state, pid).hp_current == 100
-            with session._bind_authenticated_actor(pid, 1, lifecycle.require_authorized):
-                await call("activate", id=reaction)
-            result = await call("resolve_phase")
-            assert dice.call_count == 1
-        blows = [packet for packet in result["packets"] if packet.get("attacker") == foe.name]
-        assert [packet["damage"] for packet in blows] == [3]
-        assert required_player(session.combat_state, pid).hp_current == 97
+        async with fate_party(world) as lifecycle:
+            call = game_tools(session, declare_phase, resolve_phase, activate)
+            await call("declare_phase", declarations=[defend(pid), {**attack(foe.id, pid), "action": "Scimitar"}])
+            await call("resolve_phase")
+            with (
+                patch("check_resolution.dice_roll", return_value=_d20(19)) as dice,
+                patch("check_resolution_attack.dice_roll", return_value=_damage_die(6)),
+            ):
+                held = (await call("resolve_phase"))["fate_offer"]
+                assert held["roller_id"] == foe.id
+                window = (await call("activate", id=reaction))["next"]["waiting_on"]
+                assert window["stage"] == "post_roll" and "on_hit" in window["triggers"]
+                assert (await row(world, 0))["stamina"]["current"] == 20
+                assert required_player(session.combat_state, pid).hp_current == 100
+                with session._bind_authenticated_actor(pid, 1, lifecycle.require_authorized):
+                    await call("activate", id=reaction)
+                result = await call("resolve_phase")
+                assert dice.call_count == 1
+            blows = [packet for packet in result["packets"] if packet.get("attacker") == foe.name]
+            assert [packet["damage"] for packet in blows] == [3]
+            assert required_player(session.combat_state, pid).hp_current == 97
     finally:
-        await lifecycle.aclose()
         await db_mutations.delete_combat_state(state.combat_id)
 
 

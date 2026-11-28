@@ -3,12 +3,11 @@ from unittest.mock import patch
 import pytest
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
-from _zhael_fate_fixtures import attack, defend, fate_combat_tools, game_tools, open_offer, seat_follower
+from _zhael_fate_fixtures import attack, defend, fate_combat_tools, fate_party, game_tools, open_offer, seat_follower
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
-from test_aelora_gift import _live_party
 from voice_condition_fixtures import place_actors
 
 import db_mutations
@@ -71,34 +70,33 @@ async def test_nested_ally_offers_delay_incoming_tool_until_both_settle(world):
     place_actors(state)
     session = world.ctx.userdata
     session.combat_state = state
-    lifecycle = _live_party(session, host, guest)
-    call = game_tools(session, declare_phase, resolve_phase, check)
-    narrative = {"kind": "dice", "notation": "1d4"}
     try:
-        await call("declare_phase", declarations=[attack(host, "foe"), attack(guest, "foe"), defend("foe")])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(19)]),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-        ):
-            original = (await call("resolve_phase"))["fate_offer"]
-            partial = await call("check", roll=narrative)
-            assert partial["fate_offer"]["offer_id"] != original["offer_id"]
-            assert partial["fate_offer"]["roller_id"] == guest and partial["packets"][0]["actor_id"] == host
-            assert partial["packets"][0]["damage"] == 8
-            assert required_player(session.combat_state, "foe").hp_current == 22
+        async with fate_party(world):
+            call = game_tools(session, declare_phase, resolve_phase, check)
+            narrative = {"kind": "dice", "notation": "1d4"}
+            await call("declare_phase", declarations=[attack(host, "foe"), attack(guest, "foe"), defend("foe")])
+            with (
+                patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(19)]),
+                patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
+            ):
+                original = (await call("resolve_phase"))["fate_offer"]
+                partial = await call("check", roll=narrative)
+                assert partial["fate_offer"]["offer_id"] != original["offer_id"]
+                assert partial["fate_offer"]["roller_id"] == guest and partial["packets"][0]["actor_id"] == host
+                assert partial["packets"][0]["damage"] == 8
+                assert required_player(session.combat_state, "foe").hp_current == 22
+                assert [e.get("roll_type") for e in published_payloads(session.room) if e["type"] == "dice_roll"] == [
+                    "attack"
+                ]
+                result = await call("check", roll=narrative)
+            assert result["notation"] == "1d4" and result["settled_fate"]["packets"][0]["actor_id"] == guest
+            assert required_player(session.combat_state, "foe").hp_current == 18
             assert [e.get("roll_type") for e in published_payloads(session.room) if e["type"] == "dice_roll"] == [
-                "attack"
+                "attack",
+                "attack",
+                "narrative",
             ]
-            result = await call("check", roll=narrative)
-        assert result["notation"] == "1d4" and result["settled_fate"]["packets"][0]["actor_id"] == guest
-        assert required_player(session.combat_state, "foe").hp_current == 18
-        assert [e.get("roll_type") for e in published_payloads(session.room) if e["type"] == "dice_roll"] == [
-            "attack",
-            "attack",
-            "narrative",
-        ]
     finally:
-        await lifecycle.aclose()
         await db_mutations.delete_combat_state(state.combat_id)
 
 

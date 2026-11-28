@@ -2,12 +2,11 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from _patron_engine_fixtures import configure
-from _zhael_fate_fixtures import attack, defend, game_tools, seat_follower
+from _zhael_fate_fixtures import attack, defend, fate_party, game_tools, seat_follower
 from acceptance._capstone_helpers import _build_state, _d20, _enemy
 from acceptance.seeds import seed_player
 from acceptance.test_inventory_taint import seed_stack
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
-from test_aelora_gift import _live_party
 
 import db_mutations
 from activate_tools import activate
@@ -81,22 +80,21 @@ async def reaction_contest(world):
     player.has_reaction_ability, player.reaction_ids = True, [ability]
     session = world.ctx.userdata
     session.combat_state = state
-    lifecycle = _live_party(session, *world.ids)
-    call = game_tools(session, declare_phase, resolve_phase, activate)
     try:
-        await call("declare_phase", declarations=[defend(host), {**attack(foe.id, host), "action": "Scimitar"}])
-        await call("resolve_phase")
-        window = (await call("resolve_phase"))["next"]["waiting_on"]
-        assert window["stage"] == "pre_roll"
-        with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
-            await call("activate", id=ability)
-        roller = SimpleNamespace(randint=Mock(side_effect=[14, 11]))
-        with patch("combat_reaction_contest.random", roller):
-            result = await call("resolve_phase")
-        assert result["packets"][0]["mechanical_effect"] == "action_hesitated"
-        assert roller.randint.call_count == 2 and session.fate_offer is None and "fate_offer" not in result
+        async with fate_party(world) as lifecycle:
+            call = game_tools(session, declare_phase, resolve_phase, activate)
+            await call("declare_phase", declarations=[defend(host), {**attack(foe.id, host), "action": "Scimitar"}])
+            await call("resolve_phase")
+            window = (await call("resolve_phase"))["next"]["waiting_on"]
+            assert window["stage"] == "pre_roll"
+            with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
+                await call("activate", id=ability)
+            roller = SimpleNamespace(randint=Mock(side_effect=[14, 11]))
+            with patch("combat_reaction_contest.random", roller):
+                result = await call("resolve_phase")
+            assert result["packets"][0]["mechanical_effect"] == "action_hesitated"
+            assert roller.randint.call_count == 2 and session.fate_offer is None and "fate_offer" not in result
     finally:
-        await lifecycle.aclose()
         await db_mutations.delete_combat_state(state.combat_id)
 
 
