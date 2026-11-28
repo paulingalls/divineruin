@@ -13,6 +13,11 @@ PurchaseRefusal = Literal["not_sold_here", "out_of_stock", "insufficient_funds"]
 class PurchaseQuote:
     total_price_sp: int
     stock_count: int | None
+    premium_sp: int = 0
+
+
+def _half_up(amount: Fraction) -> int:
+    return int(amount + Fraction(1, 2))
 
 
 def purchase_price(base_sp: int, quantity: int, disposition: str, traits: tuple[str, ...], *, pricing: dict) -> int:
@@ -24,7 +29,7 @@ def purchase_price(base_sp: int, quantity: int, disposition: str, traits: tuple[
     if "frontier" in traits:
         multiplier *= Fraction(str(pricing["purchase_frontier_multiplier"]))
     multiplier = min(Fraction(3), max(Fraction(1, 2), multiplier))
-    return int(base_sp * quantity * multiplier + Fraction(1, 2))
+    return _half_up(base_sp * quantity * multiplier)
 
 
 def attempt_purchase(
@@ -37,6 +42,7 @@ def attempt_purchase(
     *,
     balance_sp: Decimal,
     pricing: dict,
+    traveling: bool = False,
 ) -> PurchaseQuote | PurchaseRefusal:
     item_id = item["id"]
     unlimited = item_id in pool["tier_1_items"]
@@ -47,6 +53,7 @@ def attempt_purchase(
     if stock_count is not None and stock_count < quantity:
         return "out_of_stock"
     price = purchase_price(item["value_base"], quantity, disposition, traits, pricing=pricing)
-    if balance_sp < price:
+    charge = _half_up(Fraction(price * 11, 10)) if traveling else price
+    if balance_sp < charge:
         return "insufficient_funds"
-    return PurchaseQuote(price, stock_count)
+    return PurchaseQuote(charge, stock_count, charge - price)

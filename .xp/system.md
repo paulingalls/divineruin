@@ -154,6 +154,91 @@ without certifying paid speech-recognition accuracy.
 - `e2e/specs` — Playwright specs; `scripts/` — `migrate.ts`, `seed_content.py`
 
 **Conventions**:
+- **spell-core-pilot — public core and IO shell.** For every card, choose the
+  public behavioral boundary before replacing tests. Put deterministic
+  decisions behind plain-data APIs that take loaded facts and explicit rolls.
+  In the spell pilot this boundary decides admission, generation, Focus,
+  concentration, cast packets, ward modifiers and Hollow Echo selection.
+  Check the core's import graph in Acceptance. Start the agent's Python with
+  `-I`, explicitly add the agent source directory to `sys.path`, and import
+  the core in that fresh process. Fail if any loaded module in `sys.modules`
+  has a top-level name in `livekit`, `asyncpg`, `redis`, `valkey`, `db`,
+  `game_events`, or `session_data`, or one starting with `db_`. This catches
+  infrastructure reached through another module. The shell loads the catalog,
+  library, target, terrain, racial and patron facts, enforces actor ownership
+  and transactions, obtains rolls, invokes the existing condition, item,
+  healing and patron policy owners, persists results, synchronizes member
+  mirrors and publishes after commit.
+  Drive extracted decisions through the public core. In Acceptance, walk the
+  core tests' Python ASTs and reject any `ast.ImportFrom` whose imported name
+  starts with an underscore followed by a lowercase letter. Check
+  `alias.name` so dotted modules, parenthesized imports, local imports and
+  renaming with `as` all receive the same check. Keep boundary checks for
+  loading, ownership, rollback and publication order. Before deleting a
+  test, map its behavior to a kept check and execute the same fault. Record
+  the red from the product's receipt, state, packet or event. Keep separate
+  policy coverage when composition leaves a gap. Inventory producers,
+  consumers, imports, partials and expanded keywords across families. Use the
+  existing harness, mock owned IO at the boundary and feed real inputs to
+  pure functions. Remove uncalled seams and keep verification scaffolding out
+  of regular runs (Constraints 1, 3, 10). Count added test and fixture lines
+  against added production lines and stop for review above 2×. Track setup
+  and proof runtime as well as line counts (Constraints 2, 13).
+
+  Each recorded reading names the commit it was taken on. A Measure card's
+  Acceptance checks the live tree's reading against thresholds (below the
+  baseline, or at or under a target), never against a recorded string.
+
+  The pre-pilot tree `c8d480c2` read
+  `spell tests=9526 code=1949 ratio=4.89 coupling=231` and
+  `distance=53680 ratio=2.66 coupling=5854`. The final tree `df5ef2c3` read
+  `spell tests=8714 code=2154 ratio=4.05 coupling=73` and
+  `distance=52511 ratio=2.64 coupling=5637`. Both count tracked agent Python,
+  with `/tests/` marking tests and fixtures. The spell scope takes basenames
+  matching `_?(test_)?spells?_`, plus `spells.py` and `test_spells.py`.
+  Coupling counts MagicMock and AsyncMock calls plus AST `ImportFrom`
+  statements that import a private `_name`. Headline distance is test lines minus
+  twice production lines, floored at zero.
+
+  In the spell scope, tests added 391 and deleted 1,203 lines (−812),
+  and production added 408 and deleted 203 (+205). Across agent Python,
+  tests added 629 and deleted 1,588 (−959), and production added 492 and
+  deleted 387 (+105). Distance fell by `959 + 2 × 105 = 1,169`. Sprint
+  review made the cast shell the one owner of target-id syntax and removed the
+  core's copy and the `tool_ids` module made for it. Extraction
+  moves decisions between files, including across the spell-prefix boundary.
+  The cleanup alone removed 20 net test lines and 13 net production lines,
+  increasing distance by 6 from the effects-core checkpoint. Across
+  `apps packages`, the full pilot added 1.28 test lines per production line.
+  The cleanup alone added 41 test lines and 8 production lines (5.13×).
+  The lead accepted it: those lines retarget existing rows from a patch of
+  our own pure function to real state, and test existing dart resolution.
+
+  The three extraction cards removed 85 test definitions, including one
+  rename, and added 20. Their replacement maps account for behavior and
+  parameter rows. A fake racial catalog assertion was dropped. The Vaelti
+  advantage decision has a core red, while authored content supplies no
+  advantage lookup value to exercise the shell branch. The extraction
+  checkpoint added 594 test and fixture lines across 85 removed definitions,
+  or 7.0 lines per definition in aggregate, including wiring and added
+  coverage. The archived core and boundary fault logs account for 106
+  failed runs across 83 mapped definitions, about 1.28 runs per definition
+  before separate rechecks. Shared tests and faults make this a group cost.
+  The timed core-only batches account for 93.94 pytest seconds, about 1.13
+  seconds per mapped definition. Boundary runs, provider lifecycle, baseline
+  runs and rechecks have separate timings in the story evidence. Some
+  historical timings are unavailable and no person-time was measured.
+
+  Before rolling out to another family, establish its baseline, public
+  boundary, real producers, consumers and lifecycle exits. Use a focused
+  boundary Acceptance and preserve the deletion-to-kept-red map. Zhael
+  needs held choice, continuation and Fate restore. Patron needs loaded
+  content and entitlements alongside durable gift and choice effects.
+  Multiplayer needs acting-member ownership, departure and restored state.
+  Craft needs recipe, inventory and resource transitions with transaction
+  receipts. Combat needs resolution phases, recipients, held and reaction
+  routes, and working-state and database mirrors. Apply the one-producer,
+  cross-language and Fate mirror rules where they reach those behaviors.
 - **One producer, no hand-built copies** (human 2026-11-28, lessons L15 and
   #848). When a card makes one production path the only producer of a state
   (departure, a mid-fight join, a reaction twin), its plan searches the tests
@@ -195,8 +280,17 @@ without certifying paid speech-recognition accuracy.
   Fate-held). For each consumer on each route, name a case whose fixture gives
   the property under test to only one role (aelora-bases
   guardian-intercept review-1 F1 and sprint test-vacuity F3).
-  Likewise, plan review traces each value a card stores: every writer, reader
-  and clearer. For each path that takes the value's owner off the clock that
+  Likewise, plan review traces each value or transition a card stores, and
+  writes the trace as a table in the plan (lessons #836, L37; human 2026-11-28).
+  For each stored value, list every writer, reader and clearer as file:line,
+  found by grepping the value's key repo-wide, on every route. Recheck the table
+  against any writer or clearer that an earlier card or a lead fix in the same
+  sprint added. Where a writer changes a player's state, including a write
+  triggered by another actor's call, the table names the DM-facing response that
+  tells that player, and each such route gets one case that checks what the DM
+  is told (merchant-purse consignment expiry F1; shop-stock state-lifecycle F1;
+  traveling-merchant state-lifecycle F1, a category copied from a spread pool).
+  For each path that takes the value's owner off the clock that
   would clear it, the plan names one case. These paths include settlement exits
   (hesitation, miss, concealment, a fallen target, a second reactor), departure,
   absence from the settling party, a refresh by another producer, and a
@@ -374,7 +468,12 @@ item number, not this section.
   Human: efficient tests, harness and tiering keep wall clock down without
   lowering the bar.
 
-**Story review drops each operand** (lessons #812, #776; human 2026-11-26). For
+**Story review drops each operand** (lessons #812, #776; human 2026-11-26). The
+reviewer builds the operand inventory from the range diff: every new raise,
+refusal return and guard condition in `git diff <base>..HEAD` over product
+sources (lesson #843). The handback's guard list is an input, not the
+inventory, and the review's fault-injection table lists each diff operand with
+its red or the reason it needs none. For
 each operand of a new product guard that Constraint 3 fault-injects in the story
 range, the story reviewer drops
 that operand alone on a scratch copy and runs the card's Acceptance tasks. A
@@ -382,8 +481,12 @@ silent or corrupting operand with no committed red, reached through state real
 setup can build, is a finding; a loud operand's red belongs in the handback
 (Constraint 3). An executor's or lead's claim that
 the operand is unreachable does not settle it: dead-reactions sprint test-vacuity
-F1 was such a claim, and a committed fixture disproved it. Restore the sources
-afterwards and leave `git status` clean.
+F1 was such a claim, and a committed fixture disproved it. The same applies on
+the test side (lesson #864): when a handback or review credits a test parameter
+or setup step with an AC clause, the reviewer makes that setup a no-op on a
+scratch copy and reruns the case. If it stays green, the clause is uncovered,
+and that is a finding (spell-core-pilot; traveling-merchant test-vacuity F1, the
+offline-owner row). Restore the sources afterwards and leave `git status` clean.
 
 **Handback contract** — what a story owes before it is handed back. Sprint 54
 lost review rounds to both halves of this, five times.

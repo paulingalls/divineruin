@@ -342,18 +342,17 @@ This prevents farming exploits (kill a bandit camp, sell 12 short swords for ful
 
 #### Traveling Merchants
 
-Traveling merchants carry rotating inventory that changes between visits. Their stock is generated fresh each time they enter a settlement.
+Neris Cartwright visits Millhaven twice per Aethos week, starting on weekdays 0 and 3 (counting from 0). Each visit lasts a seeded one or two days. At least one full day separates visits. On visit days she trades from 06:00 inclusive to 20:00 exclusive, Aethos time.
 
-**Visit frequency:** Defined by route — typically 1 visit per real-week per settlement on their circuit. Hamlets see traveling merchants more frequently (they're often the only source of non-basic goods).
+The first trade read of each visit rolls a fresh cart. Tier 1 general supplies are unlimited. Each general-supplies Tier 2 town roll is halved and rounded up. The cart also carries one each of one or two distinct exotic Tier 2 goods. Depletion carries through the visit, including overnight. The purse and buyback limits reset at dawn. Each visit also carries one feature piece from the merchant’s authored rotation. Neris tells its road story, and once sold the piece stays gone until the next visit brings a different one.
 
-**Inventory generation:** When a traveling merchant arrives:
-- Common goods drawn from `general_supplies` (0.5× quantity, since they have limited cart space)
-- 1-2 items drawn from a higher-tier pool (`weapons_armor_quality`, `alchemical_supplies_common`, or `exotic_goods`) based on the merchant's specialization
-- 1 unique "rumor item" — something acquired on their last circuit, often quest-relevant (a map fragment, a foreign artifact, news of a Hollow sighting)
+A purchase costs 110% of the rounded fixed-merchant total, rounded half up to whole silver. The purchase sink records the rounded premium as part of the charge. When Neris buys, she pays 90% of the fixed-merchant unit offer, rounded half up to whole silver per unit before applying quantity. She offers partial cash when available and declines consignments. Receipts include the final departure time.
 
-**Stay duration:** 1-2 days per visit, then they leave. Their inventory does not restock during the visit.
+Neris also offers road rumors tied to active quest stages. She shares the Greyvale Road Sighting Notes while a player gathers intel for the Greyvale Anomaly and the Millhaven Defense Sketch while a player assesses the town’s defenses. Eligible players can buy any quantity. Purchases leave quest progress unchanged.
 
-**Pricing:** Traveling merchants charge +10% over standard prices (transportation cost) but are often the only source of rare goods in remote areas. They also pay slightly less when buying (-10%) due to transport limits.
+**Not yet built** (design rules for later cards):
+- The higher-tier picks come from the pool matching the merchant's specialization: `weapons_armor_quality`, `alchemical_supplies_common` or `exotic_goods`. Neris specializes in exotic goods.
+- Hamlets see traveling merchants more frequently; they are often the only source of non-basic goods.
 
 #### Faction-Restricted Inventory
 

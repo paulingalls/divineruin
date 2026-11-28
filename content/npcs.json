@@ -271,6 +271,70 @@
     "voice_notes": "alto, brisk, northern accent, softens when talking about people she cares about"
   },
   {
+    "id": "traveling_merchant",
+    "resistance_tags": ["pragmatic"],
+    "name": "Neris Cartwright",
+    "tier": 2,
+    "role": "traveling merchant",
+    "role_archetype": "merchant_traveling",
+    "species": "human",
+    "gender": "female",
+    "age": "mid 40s",
+    "appearance": "A wool coat that smells of rain and cedar.",
+    "personality": ["practical", "warm", "watchful"],
+    "speech_style": "Short, easy sentences. She names the price before telling the story.",
+    "mannerisms": ["Taps the cart rail with her ring."],
+    "backstory_summary": "Neris hauls goods between Greyvale settlements. In Millhaven, she parks where the mill wheels drown out the road.",
+    "knowledge": {
+      "free": ["I can hear the mill from the road. That's how I know I'm close."],
+      "disposition >= friendly": [
+        "The south road smells of pine pitch these days. The carters are patching their wheel hubs."
+      ]
+    },
+    "schedule": {
+      "06:00-20:00": "millhaven"
+    },
+    "itinerary": {
+      "arrival_weekdays": [0, 3],
+      "feature_rotation": [
+        {
+          "item_id": "drathian_ceremonial_blade",
+          "road_story": "A rider on the Drathian Steppe traded me this blade for a wheel that didn't squeak."
+        },
+        {
+          "item_id": "keldaran_mining_tool",
+          "road_story": "A Keldaran miner struck the rock with this and listened for water."
+        },
+        {
+          "item_id": "aelindran_star_chart",
+          "road_story": "An Aelindran ferryman used this chart when the fog swallowed his bell."
+        },
+        {
+          "item_id": "sealed_temple_reliquary",
+          "road_story": "I smelled incense through the rubble of the old temple before I found this."
+        }
+      ],
+      "rumors": [
+        {
+          "item_id": "greyvale_road_sighting_notes",
+          "quest_id": "greyvale_anomaly",
+          "stage_id": "stage_2_gather_intel",
+          "hook": "A carter swore he heard footsteps follow him past the ruins, and he marked where they stopped."
+        },
+        {
+          "item_id": "millhaven_defense_sketch",
+          "quest_id": "defend_millhaven",
+          "stage_id": "stage_1_assess_defenses",
+          "hook": "I heard the north gate drag when the watch tried to shut it, so I sketched the way around."
+        }
+      ]
+    },
+    "default_disposition": "neutral",
+    "inventory_pool": "general_supplies",
+    "faction": "independent",
+    "voice_id": "ROLE_MERCHANT_TRAVELING"
+  },
+  {
     "id": "faction_investigator_valdris",
     "resistance_tags": ["pragmatic"],
     "name": "Investigator Valdris",

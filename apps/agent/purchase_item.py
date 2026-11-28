@@ -15,10 +15,12 @@ import db_queries
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from db_errors import db_tool
 from disposition import resolve_disposition
+from inventory_pools import InventoryPool
 from merchant_tools import merchant_visit, receipt
 from purchase_pricing import PurchaseQuote, attempt_purchase
 from session_data import SessionData
 from tool_support import _validate_id
+from traveling_merchant import EXOTIC_POOL
 
 
 @function_tool()
@@ -38,11 +40,17 @@ async def purchase_item(
         quantity: How many units the player wants to buy. Must be at least one.
         offer_id: Empty to quote. After reading the price aloud and getting consent, use the returned ID.
     """
-    _validate_id(item_id, "item_id")
-    if quantity < 1:
-        raise ToolError("Buy at least one item.")
-
     async with merchant_visit(context, npc_id, no_pool_verb="trade") as visit:
+        _validate_id(item_id, "item_id")
+        if quantity < 1:
+            raise ToolError("Buy at least one item.")
+        request = {"item_id": item_id, "npc_id": npc_id, "quantity": quantity}
+        pool: InventoryPool = visit.pool
+        rumor = next((entry for entry in visit.rumors if entry["item_id"] == item_id), None)
+        if rumor is not None:
+            if not await visit.eligible_rumors((rumor,)):
+                return receipt(visit, {"status": "refused", **request, "reason": "not_sold_here"})
+            pool = {**pool, "tier_1_items": [*pool["tier_1_items"], item_id]}
         conn, player_id, merchant = visit.conn, visit.player_id, visit.merchant
         item = await db_content_queries.get_item(item_id, conn=conn)
         if item is None:
@@ -62,15 +70,15 @@ async def purchase_item(
             balance_sp = gold * silver_per_gold
         quote = attempt_purchase(
             merchant.state,
-            visit.pool,
+            pool,
             item,
             quantity,
             disposition,
             visit.traits,
             balance_sp=balance_sp,
             pricing=visit.pricing,
+            traveling=visit.slot is not None,
         )
-        request = {"item_id": item_id, "npc_id": npc_id, "quantity": quantity}
         if not isinstance(quote, PurchaseQuote):
             return receipt(visit, {"status": "refused", **request, "reason": quote})
 
@@ -92,12 +100,21 @@ async def purchase_item(
         await db_mutations_merchant.record_purchase(npc_id, merchant.state, item_id, quantity, quote, conn=conn)
         balance = await visit.debit(Decimal(total_sp) / silver_per_gold, "merchant_purchase")
         await db_mutations.add_inventory_item(player_id, item_id, quantity, tainted=False, conn=conn)
+        sink_context = {"npc_id": npc_id, "location_id": context.userdata.location_id, "quantity": quantity}
+        sink_category = visit.pool["sink_category"]
+        if visit.slot is not None:
+            sink_context["premium_sp"] = quote.premium_sp
+            exotics = visit.pools[EXOTIC_POOL]
+            # Rumor items have no source pool; they are Neris's exotic road goods (lead 2026-11-28).
+            exotic_ids = {entry["item_id"] for entry in (*exotics["tier_2_items"], *visit.pool["tier_3_items"])}
+            if rumor is not None or item_id in exotic_ids:
+                sink_category = exotics["sink_category"]
         await db_mutations_sink.record_merchant_purchase(
             player_id,
-            visit.pool["sink_category"],
+            sink_category,
             item_id,
             total_sp,
-            {"npc_id": npc_id, "location_id": context.userdata.location_id, "quantity": quantity},
+            sink_context,
             conn=conn,
         )
         stack = await db_queries.get_inventory_item(player_id, item_id, conn=conn)

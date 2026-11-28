@@ -496,7 +496,7 @@ Wealth-by-level curves, faucet/sink ratios, god-agent economic intervention, sea
 
 ---
 
-## game_mechanics/economy/merchant_inventory_restock.md (646 lines)
+## game_mechanics/economy/merchant_inventory_restock.md (645 lines)
 
 Three-tier stock model, inventory pools, daily restock, merchant gold pools, voice-first communication.
 
@@ -507,10 +507,10 @@ Three-tier stock model, inventory pools, daily restock, merchant gold pools, voi
 | Stock Limits by Settlement | 204-236 | Hamlet/Village/Town/City/Capital caps |
 | Daily Restock Mechanics | 237-279 | Restock cadence, randomization, supply chain |
 | Merchant Gold Pool | 280-340 | What merchants can afford to buy from players |
-| Special Inventory Categories | 341-378 | Rare items, faction stock, festival inventory |
-| Voice-First Inventory Communication | 379-448 | How the DM narrates browsing without lists |
-| Implementation Reference | 449-625 | Algorithms, data shapes, restock pseudocode |
-| Design Decisions | 626-646 | Locked decisions for inventory/restock |
+| Special Inventory Categories | 341-377 | Rare items, faction stock, festival inventory |
+| Voice-First Inventory Communication | 378-447 | How the DM narrates browsing without lists |
+| Implementation Reference | 448-624 | Algorithms, data shapes, restock pseudocode |
+| Design Decisions | 625-645 | Locked decisions for inventory/restock |
 
 ---
 

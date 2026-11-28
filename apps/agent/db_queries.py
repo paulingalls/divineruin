@@ -14,6 +14,7 @@ from db_inventory_snapshot import get_inventory_snapshot as get_inventory_snapsh
 from db_inventory_snapshot import get_player_inventory as get_player_inventory
 from inventory_allocation import consumable_stacks as consumable_stacks
 from inventory_allocation import first_consumable_stack as first_consumable_stack
+from npc_presence import npcs_at_location
 from workspace import WorkspaceType
 
 logger = logging.getLogger("divineruin.db")
@@ -203,18 +204,7 @@ async def get_players_for_update(
 async def get_npcs_at_location(
     location_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
 ) -> list[dict]:
-    _conn = conn or await db.get_pool()
-    rows = await _conn.fetch(
-        """
-        SELECT id, data FROM npcs
-        WHERE EXISTS (
-            SELECT 1 FROM jsonb_each_text(data->'schedule') AS s(k, v)
-            WHERE v = $1
-        )
-        """,
-        location_id,
-    )
-    return [{"id": row["id"], **json.loads(row["data"])} for row in rows]
+    return await npcs_at_location(location_id, conn or await db.get_pool())
 
 
 async def get_targets_at_location(

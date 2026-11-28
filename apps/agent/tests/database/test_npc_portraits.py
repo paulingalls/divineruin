@@ -46,6 +46,7 @@ def test_set_npcs_rejects_duplicate_voice_ids():
 
 @pytest.mark.asyncio
 async def test_load_npcs_rejects_duplicate_voice_ids_before_replacing_the_catalog():
+    before = deepcopy(npcs.all_npcs())
     rows = list(load_fixture_config().items())[:2]
     duplicate = deepcopy(rows[1][1])
     duplicate["voice_id"] = rows[0][1]["voice_id"]
@@ -63,7 +64,7 @@ async def test_load_npcs_rejects_duplicate_voice_ids_before_replacing_the_catalo
     ):
         await npcs.load_npcs()
 
-    assert len(npcs.all_npcs()) == 18
+    assert npcs.all_npcs() == before
 
 
 def test_build_portraits_derives_only_portrait_bearing_catalog_rows():

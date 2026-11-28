@@ -73,6 +73,7 @@ async def test_finite_purse_and_empty_refusal(reset_db_pool: str) -> None:
         assert (await rows(sale.player_id), await merchant_row(GRIMJAW), sale.packets) == before
 
 
+@pytest.mark.parametrize("bought", [0, 2], ids=["fresh", "last-slot"])
 @pytest.mark.parametrize(
     "standing,ordinary,options",
     [
@@ -82,9 +83,11 @@ async def test_finite_purse_and_empty_refusal(reset_db_pool: str) -> None:
         ("trusted", 60, ["partial", "consignment"]),
     ],
 )
-async def test_maren_partial_offer(reset_db_pool: str, standing: str | None, ordinary: int, options: list[str]) -> None:
+async def test_maren_partial_offer(
+    reset_db_pool: str, standing: str | None, ordinary: int, options: list[str], bought: int
+) -> None:
     async with merchant_session(location=INN, npc=MAREN, disposition=standing, held=1) as sale:
-        await fund_merchant(MAREN, 13)
+        await fund_merchant(MAREN, 13, buyback_history={SWORD: bought})
         before = await rows(sale.player_id), await merchant_row(MAREN)
         receipt = await sale.sell(SWORD, MAREN, 1)
         assert not receipt.is_error, receipt.output
@@ -109,7 +112,7 @@ async def test_maren_partial_offer(reset_db_pool: str, standing: str | None, ord
         player, inventory = await rows(sale.player_id)
         assert (player["gold"], inventory) == (8.3, {})
         state = await purse(MAREN)
-        assert (state["current_gold_sp"], state["buyback_history"]) == (0, {SWORD: 1})
+        assert (state["current_gold_sp"], state["buyback_history"]) == (0, {SWORD: bought + 1})
         assert len(sale.publications) == 2
         after_gold = await merchant_player_gold(sale.player_id)
         assert sale.publications[0][0] == {

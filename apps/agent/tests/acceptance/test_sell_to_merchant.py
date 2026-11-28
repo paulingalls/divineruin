@@ -237,8 +237,8 @@ def test_sale_schema_has_only_ids_and_quantity() -> None:
     assert params["additionalProperties"] is False
 
 
-@pytest.mark.parametrize("quantity", [0, -1, True, 1.0, 1.5, "2", None])
-async def test_invalid_quantity_reads_nothing(monkeypatch: pytest.MonkeyPatch, quantity: object) -> None:
+@pytest.mark.parametrize("quantity", [True, 1.0, 1.5, "2", None])
+async def test_quantity_schema_rejections_read_nothing(monkeypatch: pytest.MonkeyPatch, quantity: object) -> None:
     def unexpected_io(*_args: object, **_kwargs: object) -> None:
         pytest.fail("invalid quantity reached a sale read or transaction")
 

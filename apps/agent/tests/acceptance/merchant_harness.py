@@ -212,9 +212,11 @@ class SaleSession:
     async def purchase(self, item: str, npc: str, quantity: int | float, offer_id: str = "") -> llm.FunctionCallOutput:
         return await self.command("purchase_item", item_id=item, npc_id=npc, quantity=quantity, offer_id=offer_id)
 
-    async def command(self, name: str, **arguments: str | int | float) -> llm.FunctionCallOutput:
+    async def command(
+        self, name: str, *, actor: str | None = None, **arguments: str | int | float
+    ) -> llm.FunctionCallOutput:
         self.model.commands.append((name, arguments))
-        with self.data._bind_authenticated_actor(self.player_id, 1, lambda *_: None):
+        with self.data._bind_authenticated_actor(actor if actor is not None else self.player_id, 1, lambda *_: None):
             await self.session.run(user_input="I'd like to trade.")
         receipt = list(self.model.receipts.values())[-1]
         assert receipt.name == name
