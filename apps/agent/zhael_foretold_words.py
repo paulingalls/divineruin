@@ -15,8 +15,7 @@ from patron_synergy import has_engine_synergy
 from session_data import SessionData
 from skill_fate import StaleSkillOperation
 from tool_support import _validate_id
-from zhael_foretold_core import Binding as Binding
-from zhael_foretold_core import ForetoldWordsRefusal, bind_forecast, validate_forecast
+from zhael_foretold_core import Binding, ForetoldWordsRefusal, bind_forecast, validate_forecast
 
 CLAUSE = "zhael_foretold_words"
 CLAUSE_RECEIPT = {"clause_id": CLAUSE, "clause_name": "Foretold Words"}
