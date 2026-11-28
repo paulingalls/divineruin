@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.97.2
+
+Plan review now writes a value trace table (writers, readers and clearers by file:line, including the DM response for writes another player triggers). Story review takes its guard list from the diff, not the handback (retro lessons #836, L37, #843).
+
+Release steps: none.
+
 ## 0.97.1
 
 Story review now checks that a test setup credited with covering an acceptance clause actually drives it: the reviewer makes that setup a no-op and reruns the case. If the case still passes, the clause is uncovered (retro lesson #864).
