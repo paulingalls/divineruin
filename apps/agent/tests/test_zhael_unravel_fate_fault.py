@@ -1,12 +1,11 @@
 import pytest
 from _zhael_unravel_fixtures import GIFT, activate, adopt_opening, cached, durable, opening, patch_player
-from _zhael_unravel_fixtures import unravel as unravel
+from _zhael_unravel_fixtures import fight as fight
 
 import db_mutations
 
 
-async def test_late_restore_failure_rolls_back_before_adoption(unravel, monkeypatch) -> None:
-    fight = unravel
+async def test_late_restore_failure_rolls_back_before_adoption(fight, monkeypatch) -> None:
     actor, guest = fight.ids
     third = await opening(fight)
     checkpoint = third["round_checkpoints"][0]

@@ -6,10 +6,12 @@ import pytest
 from _zhael_fate_fixtures import attack, defend
 from _zhael_unravel_fixtures import (
     GIFT,
+    advance_round,
     assert_restored,
     discovered,
     durable,
     favor,
+    keep_original,
     opening,
     patch_player,
     unravel_fight,
@@ -50,8 +52,7 @@ async def test_rewind_publishes_restored_effective_hp(dev_db_pool, maximum: int)
         target.hp_current, target.temp_hp = 12, 0
         await patch_player(fight, guest, hp={"current": 12, "max": 20}, temp_hp=0)
         await fight.write_row(state.to_dict())
-        await fight.declare()
-        await fight.finish_round(3)
+        await advance_round(fight, 3)
         before = (await durable(fight))["players"][guest]["data"]
         assert (before["hp"]["current"], before["temp_hp"]) == (12, 0)
         room = fight.session.room
@@ -114,8 +115,7 @@ async def exercise_rewind(fight: Fight) -> None:
     positions["bandit_2"] = {"x": 5, "y": 5, "z": 0}
     positions[rogue] = {"x": 5, "y": -5, "z": 0}
     await fight.call("activate", actor=rogue, id="syrath_shadow_veil")
-    await fight.declare()
-    await fight.finish_round(2)
+    await advance_round(fight, 2)
     start = (await fight.row())["round_checkpoints"][-1]
     assert start["players"][rogue]["data"]["flags"]["shadow_veil"]["remaining_rounds"] == 1
     await fight.call("activate", actor=rogue, id="syrath_veilstep", destination={"x": 5, "y": -4, "z": 0})
@@ -164,8 +164,7 @@ async def exercise_rewind(fight: Fight) -> None:
     assert_restored(fight, committed, start, warrior)
     assert_snapshots(fight, before_events, start, revisions, committed, warrior, rogue, mover)
 
-    await fight.declare()
-    await fight.finish_round(3)
+    await advance_round(fight, 3)
     replay = await fight.row()
     assert [point["round_number"] for point in replay["round_checkpoints"]] == [2, 3]
     assert replay["round_checkpoints"][0] == committed["combat"]["round_checkpoints"][0]
@@ -198,7 +197,7 @@ async def play_second_round(fight: Fight, warrior: str, mage: str, rogue: str, m
             result = await fight.call("resolve_phase")
             if offer := result.get("fate_offer"):
                 await fight.call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"])
-                await fight.call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
+                await keep_original(fight, offer)
                 break
         else:
             raise AssertionError("No Fate's Thread offer during round 2")
