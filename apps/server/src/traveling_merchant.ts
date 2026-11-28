@@ -31,7 +31,7 @@ export function validateItinerary(
   if (slots.length !== 1) throw new Error(`${field} requires one schedule slot`);
   const [slot, locationId] = slots[0]!;
   const match = /^([0-9]{2}):([0-5][0-9])-([0-9]{2}):([0-5][0-9])$/.exec(slot);
-  if (!match || match[0] !== slot || typeof locationId !== "string" || !locationId) {
+  if (!match || typeof locationId !== "string" || !locationId) {
     throw new Error(`${field} requires an HH:MM-HH:MM schedule and location`);
   }
   const start = Number(match[1]) * 60 + Number(match[2]);

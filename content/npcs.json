@@ -272,6 +272,7 @@
   },
   {
     "id": "traveling_merchant",
+    "resistance_tags": ["pragmatic"],
     "name": "Neris Cartwright",
     "tier": 2,
     "role": "traveling merchant",
