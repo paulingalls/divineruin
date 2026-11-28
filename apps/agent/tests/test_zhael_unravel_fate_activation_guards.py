@@ -38,6 +38,7 @@ async def test_refuses_without_changing_the_fight(unravel: Fight, case: str, rea
         fight.session.combat_state = state
     elif case == "terminal":
         state.deescalated = True
+        state.beat = "resolution"
         await fight.write_row(state.to_dict())
     elif case == "stale":
         state.round_number -= 1

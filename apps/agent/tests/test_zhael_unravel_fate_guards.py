@@ -143,36 +143,26 @@ async def test_rewind_refuses_even_when_joiner_spent_nothing(unravel: Fight, arr
     assert fight.session.combat_state.get_participant(joiner) is None
     spent = {key for key in before_turn.keys() | before["players"][joiner]["data"].keys() if key != "resonance"}
     assert all(before["players"][joiner]["data"].get(key) == before_turn.get(key) for key in spent)
-    try:
-        await assert_refused(fight, JOINER_REFUSAL)
-        if arrival == "previous":
-            assert (await discovered(fight, joiner))["available"]
-            await assert_refused(fight, JOINER_REFUSAL, joiner)
-    finally:
-        await fight.reload()
-        assert await durable(fight) == before
+    await assert_refused(fight, JOINER_REFUSAL)
+    if arrival == "previous":
+        assert (await discovered(fight, joiner))["available"]
+        await assert_refused(fight, JOINER_REFUSAL, joiner)
 
 
 @pytest.mark.parametrize("departed", [False, True])
 async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(unravel: Fight, departed: bool) -> None:
     fight = unravel
     restorer, rogue = fight.ids
-    await patch_player(
-        fight,
-        rogue,
-        **{"class": "rogue", "level": 4, "equipment": {"main_hand": DAGGER}},
-    )
+    await patch_player(fight, rogue, **{"class": "rogue", "level": 4, "equipment": {"main_hand": DAGGER}})
     await ability_persistence.set_elective_equipped(rogue, "rogue_quick_fingers", True, conn=fight.pool)
     item_id = "wolf_fangs"
     with patch("encounter_loot.generate_loot", return_value=[{"item_id": item_id, "quantity": 1}]):
-        await fight.start()
+        row = await opening(fight, 1)
+    start = row["round_checkpoints"][-1]
     state = fight.session.combat_state
     enemy = "mawling_1"
     origin = combat_spatial.position(combat_spatial.require_spatial(state), rogue)
     combat_spatial.place(state, enemy, {**origin, "x": origin["x"] + 5})
-    await fight.declare()
-    await fight.finish_round(2)
-    start = (await fight.row())["round_checkpoints"][-1]
     (drop,) = next(p["carried_items"] for p in start["combat"]["participants"] if p["id"] == enemy)
     assert drop["item_id"] == item_id
 
@@ -181,39 +171,31 @@ async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(unravel: F
         {**attack, "quick_fingers_mode": "steal"},
         *(defend(p.id) for p in state.participants if p.id != rogue),
     )
-    packets = []
     with (
         patch("check_resolution.dice_roll", return_value=_d20(19)),
         patch("check_resolution_attack.dice_roll", return_value=_damage_die(1)),
     ):
-        for _ in range(12):
-            result = await fight.call("resolve_phase")
-            packets.extend(result["packets"])
-            while offer := result.get("fate_offer"):
-                result = await fight.call(
-                    "activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original"
-                )
-                packets.extend(result["packets"])
-            if fight.session.combat_state.round_number == 3:
-                break
-        else:
-            pytest.fail("The round after the theft did not open")
-    (receipt,) = [packet["quick_fingers"] for packet in packets if packet.get("quick_fingers")]
+        result = await fight.call("resolve_phase")
+        for _ in range(2):
+            result = await fight.call(
+                "activate", id="zhael_fates_thread", offer_id=result["fate_offer"]["offer_id"], keep="original"
+            )
+        await fight.finish_round(3)
+    (receipt,) = [packet["quick_fingers"] for packet in result["packets"] if packet.get("quick_fingers")]
     assert receipt["success"] and receipt["stolen"]["item_id"] == item_id
 
     await fight.reload()
     stolen = {"item_id": item_id, "tainted": drop["tainted"], "data": {"equipped": False, "quantity": 1}}
     original_inventory = start["players"][rogue]["inventory"]
-    changed = await durable(fight)
     stolen_inventory = sorted([*original_inventory, stolen], key=lambda slot: slot["item_id"])
-    assert_inventory(changed, rogue, stolen_inventory)
-    assert not fight.session.combat_state.get_participant(enemy).carried_items
     if departed:
         await leave_unravel_guest(fight, rogue)
         await fight.reload()
+    changed = await durable(fight)
+    assert_inventory(changed, rogue, stolen_inventory)
+    assert not fight.session.combat_state.get_participant(enemy).carried_items
+    if departed:
         await assert_refused(fight, "enemy pockets changed")
-        assert_inventory(await durable(fight), rogue, stolen_inventory)
-        assert not fight.session.combat_state.get_participant(enemy).carried_items
     else:
         room = fight.session.room
         event_count = len(published_payloads(room))

@@ -4,11 +4,10 @@ from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import attack, defend
-from _zhael_unravel_fixtures import activate, cached, durable, favor, patch_player
+from _zhael_unravel_fixtures import activate, assert_refused, durable, favor, patch_player
 from _zhael_unravel_fixtures import unravel as unravel
 from acceptance.test_departed_member_leaves_fight_guards import leave_unravel_guest
 from combat._round_checkpoint_helpers import Fight
-from livekit.agents.llm import ToolError
 from weapon_fixtures import DAGGER
 
 from exploration_agent import ExplorationAgent
@@ -34,15 +33,7 @@ async def test_oath_breach_rewind_after_checkpoint_reload(unravel: Fight, scope:
         if scope == "departed_breacher":
             await leave_unravel_guest(fight, paladin)
             assert paladin in (await fight.reload())["departed_player_ids"]
-        before, scratch = await durable(fight), cached(fight)
-        refusal = None
-        try:
-            await activate(fight)
-        except ToolError as error:
-            refusal = str(error)
-        assert await durable(fight) == before
-        assert cached(fight) == scratch
-        assert refusal == "Unravel Fate cannot rewind across a broken Oath of Justice."
+        await assert_refused(fight, r"^Unravel Fate cannot rewind across a broken Oath of Justice\.$")
         return
 
     if scope == "other_combat":
