@@ -84,10 +84,9 @@ async def _plant_row(player_id: str, selector: str, *, queries, conn: asyncpg.Co
         raise ValueError(f"Unequip {name} before using Quick Fingers to plant it.")
     if (hits := row.get("current_hits")) is not None and hits < durability.max_hits(definition["durability_tier"]):
         raise ValueError(f"{name} is worn. Quick Fingers can only plant an item at full durability.")
-    plant = {"item_id": item_id, "name": name, "quantity": 1, "tainted": tainted}
-    if mark is not None:
-        plant["stolen_from"] = mark
-    return plant
+    # A plant always records its mark, None for the rogue's own clean goods, so a steal-back
+    # never brands the rogue's property with the encounter's faction.
+    return {"item_id": item_id, "name": name, "quantity": 1, "tainted": tainted, "stolen_from": mark}
 
 
 async def preflight(state: CombatState, *, queries) -> None:
@@ -118,7 +117,7 @@ def take_advantage(state: CombatState, attacker: CombatParticipant, target: Comb
 
 async def _plant(actor_id: str, pocket: list[dict], plant: dict, *, conn: asyncpg.Connection) -> None:
     await db_mutations_inventory.transact_inventory(
-        actor_id, plant["item_id"], -1, tainted=plant["tainted"], stolen_from=plant.get("stolen_from"), conn=conn
+        actor_id, plant["item_id"], -1, tainted=plant["tainted"], stolen_from=plant["stolen_from"], conn=conn
     )
     pocket.append({key: value for key, value in plant.items() if key != "name"})
 
@@ -136,9 +135,7 @@ async def _steal(
     drop = pocket.pop(index)
     item_id = drop["item_id"]
     definition = await _definition(item_id, conn=conn)
-    mark = drop.get("stolen_from")
-    if mark is None:
-        mark = faction_id or ""
+    mark = drop.get("stolen_from", faction_id or "")
     await db_mutations.add_inventory_item(
         actor_id, item_id, drop["quantity"], tainted=drop["tainted"], stolen_from=mark, conn=conn
     )

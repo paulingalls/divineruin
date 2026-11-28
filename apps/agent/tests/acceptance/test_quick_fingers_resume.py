@@ -14,7 +14,7 @@ import db_mutations
 import db_mutations_inventory
 import event_types as E
 
-PLANT = {"item_id": "wolf_pelt", "quantity": 1, "tainted": True}
+PLANT = {"item_id": "wolf_pelt", "quantity": 1, "tainted": True, "stolen_from": None}
 
 
 @pytest.mark.parametrize("mode,face", [("steal", 15), ("plant", 15), ("swap", 15), ("steal", 7)])

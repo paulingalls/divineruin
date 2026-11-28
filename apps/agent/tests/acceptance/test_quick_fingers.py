@@ -115,6 +115,13 @@ async def test_ashmark_soldier_theft_names_the_faction(fingers: FingersFight):
     assert (await fingers.target()).carried_items == remaining
     updated = next(event for event in fingers.inventory_events() if event["type"] == E.INVENTORY_UPDATED)
     assert updated["inventory"] == (await db_queries.get_inventory_snapshot(fingers.actor))["inventory"]
+    await fingers.declare(fingers.attack("plant", f"clean:{item}"))
+    await fingers.swing(11, 17)
+    await fingers.declare(fingers.attack("steal"))
+    with patch("combat_quick_fingers.dice.roll", return_value=_d20(len(remaining) + 1)):
+        back = (await fingers.swing(11, 17))["quick_fingers"]["stolen"]
+    assert back["stolen_from"] is None
+    assert await fingers.inventory() == {(item, False, None): 5, (item, False, "thornwatch"): drop["quantity"]}
 
 
 async def test_plant_moves_one_exact_unit_and_victory_returns_its_mark(fingers: FingersFight):
@@ -161,7 +168,7 @@ async def test_empty_pouch_still_spends_and_a_swap_plants(fingers: FingersFight,
     target = await fingers.target()
     if mode == "swap":
         assert receipt["planted"]["name"] == "Wolf Pelt"
-        assert target.carried_items == [{"item_id": PELT, "quantity": 1, "tainted": True}]
+        assert target.carried_items == [{"item_id": PELT, "quantity": 1, "tainted": True, "stolen_from": None}]
         assert [e["type"] for e in fingers.inventory_events()[len(events) :]] == [E.INVENTORY_UPDATED]
     else:
         assert target.carried_items == [] and fingers.inventory_events() == events
