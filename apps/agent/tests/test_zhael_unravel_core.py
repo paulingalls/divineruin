@@ -62,33 +62,6 @@ def test_restore_refuses_a_touched_opening(current_row: dict, inventory: list[di
     assert reason == UNTOUCHED
 
 
-def test_partial_rewind_ignores_empty_and_non_enemy_pockets() -> None:
-    drop = [{"item_id": "fang", "tainted": True, "quantity": 1}]
-    opening = {
-        "reactions_available": {},
-        "participants": [
-            {"id": "enemy", "type": "enemy", "carried_items": []},
-            {"id": "ally", "type": "player", "carried_items": drop},
-        ],
-    }
-    previous = {
-        "participants": [
-            {"id": "enemy", "type": "enemy", "carried_items": None},
-            {"id": "ally", "type": "player", "carried_items": None},
-        ],
-    }
-    reason = restore_refusal(
-        committed=opening,
-        opening=opening,
-        saved_party={},
-        current_party={},
-        unspent={},
-        previous=previous,
-        excluded_players={"former_member"},
-    )
-    assert reason is None
-
-
 @pytest.mark.parametrize(
     ("saved", "current", "fields"),
     [

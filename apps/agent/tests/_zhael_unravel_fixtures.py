@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _zhael_fate_fixtures import defend, game_tools
 from combat._round_checkpoint_helpers import Fight
 from livekit.agents.llm import ToolError
 from sample_fixtures import FixedRng, make_context, make_mock_room
@@ -54,11 +54,28 @@ async def unravel(dev_db_pool) -> AsyncIterator[Fight]:
         yield fight
 
 
+fight = unravel
+
+
+async def advance_round(fight: Fight, next_round: int) -> None:
+    await fight.declare()
+    await fight.finish_round(next_round)
+
+
+async def declare_solo(fight: Fight, action: dict) -> None:
+    await fight.declare(
+        action, *(defend(p.id) for p in fight.session.combat_state.participants if p.id != action["actor_id"])
+    )
+
+
+async def keep_original(fight: Fight, offer: dict) -> dict:
+    return await fight.call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
+
+
 async def opening(fight: Fight, rounds: int = 2) -> dict:
     await fight.start()
     for index in range(rounds):
-        await fight.declare()
-        await fight.finish_round(index + 2)
+        await advance_round(fight, index + 2)
     return await fight.row()
 
 

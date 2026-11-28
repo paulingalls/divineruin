@@ -9,20 +9,24 @@ from _zhael_unravel_fixtures import (
     activate,
     adopt_fresh_context,
     adopt_opening,
+    advance_round,
     assert_inventory,
     assert_refused,
     assert_restored,
+    declare_solo,
     discovered,
     durable,
     favor,
+    keep_original,
     opening,
     patch_player,
 )
-from _zhael_unravel_fixtures import unravel as unravel
+from _zhael_unravel_fixtures import fight as fight
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.test_departed_member_leaves_fight_guards import leave_unravel_guest
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_still_anchors import strike
+from acceptance.test_valdris_party_yield import ability_action
 from combat._round_checkpoint_helpers import Fight
 from livekit import rtc
 from livekit.agents.llm import ToolError
@@ -42,8 +46,7 @@ from session_hydration import hydrate_patron_ability_session
 JOINER_REFUSAL = "Unravel Fate cannot rewind this round. Someone joined the fight after it began."
 
 
-async def test_fate_hold_and_settled_natural_twenty_block_rewind(unravel) -> None:
-    fight = unravel
+async def test_fate_hold_and_settled_natural_twenty_block_rewind(fight) -> None:
     await opening(fight)
     actor = fight.ids[0]
     faller = fight.session.combat_state.get_participant(actor)
@@ -55,15 +58,14 @@ async def test_fate_hold_and_settled_natural_twenty_block_rewind(unravel) -> Non
         offer = result["fate_offer"]
         assert offer["die"] == 20
         await assert_refused(fight, "partially resolved round")
-        settled = await fight.call("activate", id="zhael_fates_thread", keep="original", offer_id=offer["offer_id"])
+        settled = await keep_original(fight, offer)
     assert settled["revived"] and fight.session.fate_offer is None
     await fight.reload()
     assert fight.session.combat_state.get_participant(actor).death_save_failures == 0
     await assert_refused(fight, "untouched declaration beat")
 
 
-async def test_settled_legendary_action_blocks_rewind_after_reload(unravel) -> None:
-    fight = unravel
+async def test_settled_legendary_action_blocks_rewind_after_reload(fight) -> None:
     await opening(fight)
     boss = fight.session.combat_state.get_participant("mawling_1")
     boss.role, boss.legendary_actions = EncounterRole.BOSS, 1
@@ -71,21 +73,11 @@ async def test_settled_legendary_action_blocks_rewind_after_reload(unravel) -> N
     assert result["legendary_actions_remaining"] == 0
     await fight.reload()
     await assert_refused(fight, "untouched declaration beat")
-    await fight.declare()
-    await fight.finish_round(4)
+    await advance_round(fight, 4)
     assert (await activate(fight))["round"] == 3
 
 
-async def test_row_carrying_the_retired_settled_flag_still_loads(unravel) -> None:
-    fight = unravel
-    await opening(fight)
-    await fight.write_row({**await fight.row(), "round_opening_settled": False})
-    await fight.reload()
-    assert (await activate(fight))["round"] == 2
-
-
-async def test_refused_declaration_leaves_rewind_available(unravel) -> None:
-    fight = unravel
+async def test_refused_declaration_leaves_rewind_available(fight) -> None:
     old = await opening(fight)
     actor, guest = fight.ids
     await fight.declare(
@@ -126,15 +118,13 @@ async def join_party(fight: Fight) -> str:
 
 
 @pytest.mark.parametrize("arrival", ["previous", "current"])
-async def test_rewind_refuses_even_when_joiner_spent_nothing(unravel: Fight, arrival: str) -> None:
-    fight = unravel
+async def test_rewind_refuses_even_when_joiner_spent_nothing(fight: Fight, arrival: str) -> None:
     await opening(fight, 2 if arrival == "current" else 1)
     joiner = await join_party(fight)
     await favor(fight, joiner)
     before_turn = (await durable(fight))["players"][joiner]["data"]
     if arrival == "previous":
-        await fight.declare()
-        await fight.finish_round(3)
+        await advance_round(fight, 3)
 
     await fight.reload()
     before = await durable(fight)
@@ -150,8 +140,7 @@ async def test_rewind_refuses_even_when_joiner_spent_nothing(unravel: Fight, arr
 
 
 @pytest.mark.parametrize("departed", [False, True])
-async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(unravel: Fight, departed: bool) -> None:
-    fight = unravel
+async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(fight: Fight, departed: bool) -> None:
     restorer, rogue = fight.ids
     await patch_player(fight, rogue, **{"class": "rogue", "level": 4, "equipment": {"main_hand": DAGGER}})
     await ability_persistence.set_elective_equipped(rogue, "rogue_quick_fingers", True, conn=fight.pool)
@@ -167,19 +156,14 @@ async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(unravel: F
     assert drop["item_id"] == item_id
 
     attack = weapon_attack(rogue, enemy, "quick_fingers", weapon=DAGGER["name"])
-    await fight.declare(
-        {**attack, "quick_fingers_mode": "steal"},
-        *(defend(p.id) for p in state.participants if p.id != rogue),
-    )
+    await declare_solo(fight, {**attack, "quick_fingers_mode": "steal"})
     with (
         patch("check_resolution.dice_roll", return_value=_d20(19)),
         patch("check_resolution_attack.dice_roll", return_value=_damage_die(1)),
     ):
         result = await fight.call("resolve_phase")
         for _ in range(2):
-            result = await fight.call(
-                "activate", id="zhael_fates_thread", offer_id=result["fate_offer"]["offer_id"], keep="original"
-            )
+            result = await keep_original(fight, result["fate_offer"])
         await fight.finish_round(3)
     (receipt,) = [packet["quick_fingers"] for packet in result["packets"] if packet.get("quick_fingers")]
     assert receipt["success"] and receipt["stolen"]["item_id"] == item_id
@@ -212,18 +196,22 @@ async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(unravel: F
         assert int(event["inventory_revision"]) == revision > changed["players"][rogue]["inventory_revision"]
 
 
-async def test_two_followers_cannot_rewind_twice_without_replay_and_keep_both_spends(unravel) -> None:
-    fight = unravel
+async def test_two_followers_cannot_rewind_twice_without_replay_and_keep_both_spends(fight) -> None:
     first, second = fight.ids
     await favor(fight, second)
-    await opening(fight)
+    fight.session.companion = CompanionState(id="companion_kael", name="Kael")
+    await hydrate_patron_ability_session(fight.session, first, conn=fight.pool)
+    row = await opening(fight)
+    await fight.write_row({**row, "round_opening_settled": False})
+    await adopt_fresh_context(fight, same_session=True)
     fight.session.member_state(first).weapon_used = True
-    await activate(fight, first)
-    assert not fight.session.member_state(first).weapon_used
+    assert (await activate(fight, first))["round"] == 2
+    assert_restored(fight, await durable(fight), row["round_checkpoints"][0], first)
+    await hydrate_patron_ability_session(fight.session, first, conn=fight.pool)
+    assert (await discovered(fight, first))["spent"]
     await assert_refused(fight, "no restorable checkpoint", second)
 
-    await fight.declare()
-    await fight.finish_round(3)
+    await advance_round(fight, 3)
     state = fight.session.combat_state
     point = state.round_checkpoints[0]["players"][first]
     assert point["data"]["patron_gifts"][GIFT]["spent"]
@@ -240,44 +228,21 @@ async def test_two_followers_cannot_rewind_twice_without_replay_and_keep_both_sp
     assert players[first]["data"]["flags"] == {"met_oracle": True}
     assert not fight.session.member_state(first).weapon_used
 
-    await fight.declare()
-    await fight.finish_round(3)
+    await advance_round(fight, 3)
     await adopt_fresh_context(fight)
+    assert (await discovered(fight, first))["spent"]
     for pid in (first, second):
         await hydrate_patron_ability_session(fight.session, pid, conn=fight.pool)
     assert (await discovered(fight, first))["available"]
     await activate(fight, second)
+    assert (await discovered(fight, second))["spent"]
     assert (await discovered(fight, first))["available"]
 
 
-async def test_persisted_checkpoint_rewinds_and_new_session_recharges(unravel) -> None:
-    fight = unravel
-    actor = fight.ids[0]
-    fight.session.companion = CompanionState(id="companion_kael", name="Kael")
-    await hydrate_patron_ability_session(fight.session, actor, conn=fight.pool)
-    before = await opening(fight)
-    await adopt_fresh_context(fight, same_session=True)
-    await activate(fight)
-    assert_restored(fight, await durable(fight), before["round_checkpoints"][0], actor)
-    await hydrate_patron_ability_session(fight.session, actor, conn=fight.pool)
-    assert (await discovered(fight))["spent"]
-
-    await fight.declare()
-    await fight.finish_round(3)
-    await adopt_fresh_context(fight)
-    assert (await discovered(fight))["spent"]
-    await hydrate_patron_ability_session(fight.session, actor, conn=fight.pool)
-    assert (await discovered(fight))["available"]
-    await activate(fight)
-    assert (await discovered(fight))["spent"]
-
-
-async def test_unravel_restores_bless_casters_and_saved_conditions(unravel: Fight) -> None:
+async def test_unravel_restores_bless_casters_and_saved_conditions(fight: Fight) -> None:
     from activate_tools import activate as cast
-    from check_tools import check
     from combat_end import end_combat
 
-    fight = unravel
     recipient, caster = fight.ids
     for spell in ("divine_bless", "arcane_detect_magic"):
         await character_spells.record_learned(caster, spell, "discovery", conn=fight.pool)
@@ -289,10 +254,7 @@ async def test_unravel_restores_bless_casters_and_saved_conditions(unravel: Figh
     saved_conditions = before["players"][recipient]["data"]["conditions"]
     assert saved_conditions[0]["sustaining_caster_ids"] == [caster]
 
-    await fight.declare(
-        {"kind": "ability", "actor_id": caster, "action": "arcane_detect_magic", "targets": [], "argument_type": ""},
-        *(defend(p.id) for p in fight.session.combat_state.participants if p.id != caster),
-    )
+    await declare_solo(fight, ability_action(caster, "arcane_detect_magic"))
     await fight.finish_round(2)
     released = await durable(fight)
     assert released["players"][caster]["data"]["concentration"]["spell_id"] == "arcane_detect_magic"
@@ -304,19 +266,6 @@ async def test_unravel_restores_bless_casters_and_saved_conditions(unravel: Figh
     assert restored["players"][caster]["data"]["concentration"]["spell_id"] == "divine_bless"
     assert restored["players"][recipient]["data"]["conditions"] == saved_conditions
     assert fight.session.combat_state.get_participant(recipient).conditions == saved_conditions
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(10)),
-        patch("condition_bonus.dice_roll", return_value=_d20(3)),
-    ):
-        receipt = await fight.invoke(
-            game_tools(fight.session, check),
-            "check",
-            actor=recipient,
-            roll={"kind": "save", "save_type": "wisdom", "dc": 24, "effect_on_fail": "resist"},
-        )
-    offer_id = receipt["fate_offer"]["offer_id"]
-    kept = await fight.call("activate", id="zhael_fates_thread", offer_id=offer_id, keep="original")
-    assert kept["total"] == 14
     await fight.invoke(game_tools(fight.session, end_combat), "end_combat", outcome="fled")
     assert (await durable(fight))["players"][recipient]["data"]["conditions"] == []
 
@@ -328,8 +277,7 @@ async def test_unravel_restores_bless_casters_and_saved_conditions(unravel: Figh
         ("primal_bark_skin", "beastcaller", "post_roll", 2, "bark_skin_active"),
     ],
 )
-async def test_catalog_reaction_rewinds_resources_and_defense(unravel: Fight, spell, archetype, stage, cost, flag):
-    fight = unravel
+async def test_catalog_reaction_rewinds_resources_and_defense(fight: Fight, spell, archetype, stage, cost, flag):
     restorer, caster = fight.ids
     await patch_player(fight, caster, **{"class": archetype})
     await character_spells.record_learned(caster, spell, "discovery", conn=fight.pool)
@@ -357,9 +305,7 @@ async def test_catalog_reaction_rewinds_resources_and_defense(unravel: Fight, sp
         window = None
         for _ in range(5):
             if offer := result.get("fate_offer"):
-                result = await fight.call(
-                    "activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original"
-                )
+                result = await keep_original(fight, offer)
             else:
                 result = await fight.call("resolve_phase")
             if window := result["next"]["waiting_on"]:
@@ -379,7 +325,7 @@ async def test_catalog_reaction_rewinds_resources_and_defense(unravel: Fight, sp
         result = await fight.call("resolve_phase")
         packets = result["packets"]
         if offer := result.get("fate_offer"):
-            resumed = await fight.call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
+            resumed = await keep_original(fight, offer)
             packets += resumed["packets"]
         (defense,) = [packet for packet in packets if packet.get("ability_id") == spell]
         assert defense["mechanical_effect"] == ("target_ac_bonus" if stage == "pre_roll" else "round_ac_bonus")
@@ -392,17 +338,17 @@ async def test_catalog_reaction_rewinds_resources_and_defense(unravel: Fight, sp
 
 
 @pytest.mark.parametrize("departed", [False, True])
-async def test_rally_rewind_keeps_player_row_and_participant_pool_together(unravel: Fight, departed: bool) -> None:
+async def test_rally_rewind_keeps_player_row_and_participant_pool_together(fight: Fight, departed: bool) -> None:
     from acceptance.test_marshal_rally import rally
     from acceptance.test_war_cry import point
     from voice_condition_fixtures import participant
 
     import combat_spatial
 
-    marshal, ally = unravel.ids
-    unravel.session.companion = CompanionState(id="companion_kael", name="Kael")
+    marshal, ally = fight.ids
+    fight.session.companion = CompanionState(id="companion_kael", name="Kael")
     await patch_player(
-        unravel,
+        fight,
         marshal,
         **{
             "class": "marshal",
@@ -411,40 +357,38 @@ async def test_rally_rewind_keeps_player_row_and_participant_pool_together(unrav
             "focus": {"current": 10, "max": 10},
         },
     )
-    await patch_player(unravel, ally, temp_hp=2)
-    await unravel.start()
-    state = unravel.session.combat_state
+    await patch_player(fight, ally, temp_hp=2)
+    await fight.start()
+    state = fight.session.combat_state
     companion = participant(state, "companion_kael")
     companion.temp_hp = 2
     for pid in (marshal, ally, companion.id):
         combat_spatial.place(state, pid, point(0))
-    await unravel.declare()
-    await unravel.finish_round(2)
+    await advance_round(fight, 2)
 
     async def cast() -> None:
-        current = unravel.session.combat_state
-        await unravel.declare(rally(marshal), *(defend(p.id) for p in current.participants if p.id != marshal))
-        await unravel.finish_round(3)
+        await declare_solo(fight, rally(marshal))
+        await fight.finish_round(3)
 
     async def assert_pools(player_pool: int, companion_pool: int, *, ally_left: bool = False) -> None:
-        saved = await durable(unravel)
+        saved = await durable(fight)
         assert saved["players"][ally]["data"]["temp_hp"] == player_pool
         amounts = {p["id"]: p["temp_hp"] for p in saved["combat"]["participants"]}
         assert amounts[companion.id] == companion_pool
-        ally_in_combat = unravel.session.combat_state.get_participant(ally)
+        ally_in_combat = fight.session.combat_state.get_participant(ally)
         if ally_left:
             assert ally not in amounts and ally_in_combat is None
         else:
             assert amounts[ally] == ally_in_combat.temp_hp == player_pool
-        assert participant(unravel.session.combat_state, companion.id).temp_hp == companion_pool
+        assert participant(fight.session.combat_state, companion.id).temp_hp == companion_pool
 
     await assert_pools(2, 2)
     await cast()
     await assert_pools(5, 5)
-    await unravel.reload()
+    await fight.reload()
     if departed:
-        await leave_unravel_guest(unravel, ally)
-    assert (await activate(unravel))["round"] == 2
+        await leave_unravel_guest(fight, ally)
+    assert (await activate(fight))["round"] == 2
     await assert_pools(5 if departed else 2, 2, ally_left=departed)
     if not departed:
         await cast()

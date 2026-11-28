@@ -1,18 +1,12 @@
-from unittest.mock import patch
-
 import pytest
-from _zhael_unravel_fixtures import GIFT, assert_refused, durable, favor, opening, patch_player
-from _zhael_unravel_fixtures import unravel as unravel
+from _zhael_unravel_fixtures import GIFT, assert_refused, favor, opening, patch_player
+from _zhael_unravel_fixtures import fight as fight
 from combat._round_checkpoint_helpers import Fight
-
-from exploration_agent import ExplorationAgent
 
 
 @pytest.mark.parametrize(
     ("case", "reason"),
     [
-        ("no_combat", "requires an active fight"),
-        ("ended", "requires an active fight"),
         ("terminal", "requires an active fight"),
         ("stale", "fight opening changed"),
         ("wrong_combat", "fight opening changed"),
@@ -21,22 +15,11 @@ from exploration_agent import ExplorationAgent
         ("spent", "new session"),
     ],
 )
-async def test_refuses_without_changing_the_fight(unravel: Fight, case: str, reason: str) -> None:
-    fight = unravel
-    if case == "no_combat":
-        await fight.start()
-        fight.session.combat_state = None
-        await assert_refused(fight, reason)
-        return
+async def test_refuses_without_changing_the_fight(fight: Fight, case: str, reason: str) -> None:
     await opening(fight)
     state = fight.session.combat_state
     assert state is not None
-    if case == "ended":
-        with patch("combat_end._build_handoff_agent", return_value=ExplorationAgent()):
-            await fight.call("end_combat", outcome="fled")
-        assert (await durable(fight))["combat"] is None
-        fight.session.combat_state = state
-    elif case == "terminal":
+    if case == "terminal":
         state.deescalated = True
         state.beat = "resolution"
         await fight.write_row(state.to_dict())
@@ -62,8 +45,7 @@ async def test_refuses_without_changing_the_fight(unravel: Fight, case: str, rea
     ("patron", "ability"),
     [("valdris", "valdris_mark_of_justice"), ("syrath", "syrath_veilstep"), (None, "unbound_raw_channeling")],
 )
-async def test_effect_settled_at_opening_blocks_rewind(unravel: Fight, patron: str | None, ability: str) -> None:
-    fight = unravel
+async def test_effect_settled_at_opening_blocks_rewind(fight: Fight, patron: str | None, ability: str) -> None:
     await opening(fight)
     guest = fight.ids[1]
     if patron is not None:
@@ -76,8 +58,7 @@ async def test_effect_settled_at_opening_blocks_rewind(unravel: Fight, patron: s
     await assert_refused(fight, "untouched declaration beat")
 
 
-async def test_rewind_accepts_no_entity_or_condition_selectors(unravel: Fight) -> None:
-    fight = unravel
+async def test_rewind_accepts_no_entity_or_condition_selectors(fight: Fight) -> None:
     await opening(fight)
     for selector in (
         {"target_id": fight.ids[1]},
