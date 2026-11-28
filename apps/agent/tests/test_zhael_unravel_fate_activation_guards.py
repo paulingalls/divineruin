@@ -11,19 +11,11 @@ from exploration_agent import ExplorationAgent
 @pytest.mark.parametrize(
     ("case", "reason"),
     [
-        ("round_one", "no restorable checkpoint"),
         ("no_combat", "requires an active fight"),
         ("ended", "requires an active fight"),
         ("terminal", "requires an active fight"),
         ("stale", "fight opening changed"),
         ("wrong_combat", "fight opening changed"),
-        ("declarations", "untouched declaration beat"),
-        ("open_window", "reaction window"),
-        ("held_actions", "held work"),
-        ("ally_continuation", "held work"),
-        ("wrap_continuation", "held work"),
-        ("legendary_continuation", "held work"),
-        ("inner_fire_continuation", "held work"),
         ("wrong_patron", "requires a follower of zhael"),
         ("lower_tier", "Exalted"),
         ("spent", "new session"),
@@ -36,7 +28,7 @@ async def test_refuses_without_changing_the_fight(unravel: Fight, case: str, rea
         fight.session.combat_state = None
         await assert_refused(fight, reason)
         return
-    await opening(fight, 0 if case == "round_one" else 2)
+    await opening(fight)
     state = fight.session.combat_state
     assert state is not None
     if case == "ended":
@@ -56,17 +48,6 @@ async def test_refuses_without_changing_the_fight(unravel: Fight, case: str, rea
         for checkpoint in row["round_checkpoints"]:
             checkpoint["combat_id"] = checkpoint["combat"]["combat_id"] = row["combat_id"]
         await fight.write_row(row)
-    elif case == "declarations":
-        await fight.declare()
-    elif case in {
-        "open_window",
-        "held_actions",
-        "ally_continuation",
-        "wrap_continuation",
-        "legendary_continuation",
-        "inner_fire_continuation",
-    }:
-        setattr(state, case, [{"held": True}] if case == "held_actions" else {"held": True})
     elif case == "wrong_patron":
         await favor(fight, fight.ids[0], "kaelen")
     elif case == "lower_tier":

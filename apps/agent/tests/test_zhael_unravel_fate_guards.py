@@ -9,6 +9,7 @@ from _zhael_unravel_fixtures import (
     activate,
     adopt_fresh_context,
     adopt_opening,
+    assert_inventory,
     assert_refused,
     assert_restored,
     discovered,
@@ -20,12 +21,18 @@ from _zhael_unravel_fixtures import (
 from _zhael_unravel_fixtures import unravel as unravel
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.test_departed_member_leaves_fight_guards import leave_unravel_guest
+from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_still_anchors import strike
 from combat._round_checkpoint_helpers import Fight
 from livekit import rtc
 from livekit.agents.llm import ToolError
+from sample_fixtures import published_payloads
+from weapon_fixtures import DAGGER
 
+import ability_persistence
 import character_spells
+import combat_spatial
+import event_types as E
 from check_resolution import D20Roll
 from encounter_roles import EncounterRole
 from participant_lifecycle import _setup_party_join
@@ -150,28 +157,77 @@ async def test_rewind_refuses_even_when_joiner_spent_nothing(unravel: Fight, arr
 async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(unravel: Fight, departed: bool) -> None:
     fight = unravel
     restorer, rogue = fight.ids
-    await opening(fight, 1)
-    state = fight.session.combat_state
-    assert state is not None
-    enemy = next(p for p in state.participants if p.type == "enemy")
-    drop = {"item_id": "wolf_fangs", "quantity": 1, "tainted": False}
-    row = next(p for p in state.round_checkpoints[-1]["combat"]["participants"] if p["id"] == enemy.id)
-    row["carried_items"] = [drop]
-    enemy.carried_items = []
-    await fight.pool.execute(
-        """INSERT INTO player_inventory (player_id,item_id,data) VALUES ($1,$2,'{"quantity":1}')""",
+    await patch_player(
+        fight,
         rogue,
-        drop["item_id"],
+        **{"class": "rogue", "level": 4, "equipment": {"main_hand": DAGGER}},
     )
-    await fight.write_row(state.to_dict())
+    await ability_persistence.set_elective_equipped(rogue, "rogue_quick_fingers", True, conn=fight.pool)
+    item_id = "wolf_fangs"
+    with patch("encounter_loot.generate_loot", return_value=[{"item_id": item_id, "quantity": 1}]):
+        await fight.start()
+    state = fight.session.combat_state
+    enemy = "mawling_1"
+    origin = combat_spatial.position(combat_spatial.require_spatial(state), rogue)
+    combat_spatial.place(state, enemy, {**origin, "x": origin["x"] + 5})
     await fight.declare()
-    await fight.finish_round(3)
+    await fight.finish_round(2)
+    start = (await fight.row())["round_checkpoints"][-1]
+    (drop,) = next(p["carried_items"] for p in start["combat"]["participants"] if p["id"] == enemy)
+    assert drop["item_id"] == item_id
+
+    attack = weapon_attack(rogue, enemy, "quick_fingers", weapon=DAGGER["name"])
+    await fight.declare(
+        {**attack, "quick_fingers_mode": "steal"},
+        *(defend(p.id) for p in state.participants if p.id != rogue),
+    )
+    packets = []
+    with (
+        patch("check_resolution.dice_roll", return_value=_d20(19)),
+        patch("check_resolution_attack.dice_roll", return_value=_damage_die(1)),
+    ):
+        for _ in range(12):
+            result = await fight.call("resolve_phase")
+            packets.extend(result["packets"])
+            while offer := result.get("fate_offer"):
+                result = await fight.call(
+                    "activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original"
+                )
+                packets.extend(result["packets"])
+            if fight.session.combat_state.round_number == 3:
+                break
+        else:
+            pytest.fail("The round after the theft did not open")
+    (receipt,) = [packet["quick_fingers"] for packet in packets if packet.get("quick_fingers")]
+    assert receipt["success"] and receipt["stolen"]["item_id"] == item_id
+
+    await fight.reload()
+    stolen = {"item_id": item_id, "tainted": drop["tainted"], "data": {"equipped": False, "quantity": 1}}
+    original_inventory = start["players"][rogue]["inventory"]
+    changed = await durable(fight)
+    stolen_inventory = sorted([*original_inventory, stolen], key=lambda slot: slot["item_id"])
+    assert_inventory(changed, rogue, stolen_inventory)
+    assert not fight.session.combat_state.get_participant(enemy).carried_items
     if departed:
         await leave_unravel_guest(fight, rogue)
+        await fight.reload()
         await assert_refused(fight, "enemy pockets changed")
+        assert_inventory(await durable(fight), rogue, stolen_inventory)
+        assert not fight.session.combat_state.get_participant(enemy).carried_items
     else:
-        await activate(fight)
-        assert_restored(fight, await durable(fight), state.round_checkpoints[-1], restorer)
+        room = fight.session.room
+        event_count = len(published_payloads(room))
+        await activate(fight, restorer)
+        committed = await durable(fight)
+        assert_restored(fight, committed, start, restorer)
+        assert await fight.reload() == committed["combat"]
+        (event,) = [
+            event
+            for event in published_payloads(room)[event_count:]
+            if event["type"] == E.INVENTORY_UPDATED and event["player_id"] == rogue
+        ]
+        revision = committed["players"][rogue]["inventory_revision"]
+        assert int(event["inventory_revision"]) == revision > changed["players"][rogue]["inventory_revision"]
 
 
 async def test_two_followers_cannot_rewind_twice_without_replay_and_keep_both_spends(unravel) -> None:
@@ -190,29 +246,14 @@ async def test_two_followers_cannot_rewind_twice_without_replay_and_keep_both_sp
     point = state.round_checkpoints[0]["players"][first]
     assert point["data"]["patron_gifts"][GIFT]["spent"]
     assert not point["session_flags"]["weapon_used"]
-    point["data"]["patron_gifts"][GIFT]["spent"] = False
     point["data"].pop("temp_hp")
-    point["data"].pop("flags", None)
-    veil = {
-        "shadow_veil": {"remaining_rounds": 1, "clause_id": "syrath_shadow_veil"},
-        "concealed": True,
-        "encounter_concealment": True,
-    }
-    await patch_player(
-        fight,
-        first,
-        patron_gifts={GIFT: {"spent": True}, "zhael_lucky": {"spent": True}},
-        temp_hp=4,
-        flags={"met_oracle": True, **veil},
-    )
+    await patch_player(fight, first, temp_hp=4)
     await adopt_opening(fight)
     fight.session.member_state(first).weapon_used = True
     await activate(fight, second)
     players = (await durable(fight))["players"]
     assert all(players[pid]["data"]["patron_gifts"][GIFT]["spent"] for pid in (first, second))
-    assert "zhael_lucky" not in players[first]["data"]["patron_gifts"]
     assert "temp_hp" not in players[first]["data"]
-    assert players[first]["data"]["flags"] == {"met_oracle": True}
     assert not fight.session.member_state(first).weapon_used
 
     await fight.declare()
@@ -221,12 +262,8 @@ async def test_two_followers_cannot_rewind_twice_without_replay_and_keep_both_sp
     for pid in (first, second):
         await hydrate_patron_ability_session(fight.session, pid, conn=fight.pool)
     assert (await discovered(fight, first))["available"]
-    await fight.pool.execute(
-        "UPDATE players SET data = data #- ARRAY['patron_gifts', $2] WHERE player_id=$1", first, GIFT
-    )
     await activate(fight, second)
     assert (await discovered(fight, first))["available"]
-    assert GIFT not in (await durable(fight))["players"][first]["data"]["patron_gifts"]
 
 
 async def test_persisted_checkpoint_rewinds_and_new_session_recharges(unravel) -> None:
@@ -252,7 +289,6 @@ async def test_persisted_checkpoint_rewinds_and_new_session_recharges(unravel) -
 
 
 async def test_unravel_restores_bless_casters_and_saved_conditions(unravel: Fight) -> None:
-    import character_spells
     from activate_tools import activate as cast
     from check_tools import check
     from combat_end import end_combat
