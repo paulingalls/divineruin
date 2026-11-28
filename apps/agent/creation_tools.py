@@ -167,7 +167,8 @@ async def set_creation_choice(
 
     Args:
         category: One of "race", "class", "deity", "name", or "backstory".
-        value: ID for race/class/deity, free text for name/backstory.
+        value: ID for race/class/deity, free text for name/backstory. A deity may be any patron's lowercase name,
+            or "none" for the Unbound Path, even when the cards show fewer.
     """
     if category not in VALID_CHOICE_CATEGORIES:
         raise ToolError(f"Invalid category: {category}.")
