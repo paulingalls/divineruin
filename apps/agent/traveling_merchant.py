@@ -1,0 +1,108 @@
+"""Aethos visit calendar and visit-scoped cart policy."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from random import Random
+from typing import TYPE_CHECKING
+
+from aethos_clock import AETHOS_EPOCH, DAY_START_HOUR, aethos_dawn, aethos_day
+
+if TYPE_CHECKING:
+    from inventory_pools import InventoryPool
+
+EXOTIC_POOL = "exotic_goods"
+
+
+@dataclass(frozen=True)
+class Itinerary:
+    location_id: str
+    arrivals: tuple[int, int]
+    opens_minute: int
+    closes_minute: int
+
+
+@dataclass(frozen=True)
+class Visit:
+    id: str
+    arrival_day: int
+    last_day: int
+
+
+@dataclass(frozen=True)
+class Opening:
+    visit_id: str
+    today: int
+    opens_at: datetime
+    closes_at: datetime
+    leaves_at: datetime
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+def parse_itinerary(npc_id: str, npc: dict) -> Itinerary | None:
+    if "itinerary" not in npc:
+        return None
+    field = f"npcs[{npc_id}].itinerary"
+    raw = npc["itinerary"]
+    if not isinstance(raw, dict) or raw.keys() != {"arrival_weekdays"}:
+        raise ValueError(f"{field} must contain only arrival_weekdays")
+    days = raw["arrival_weekdays"]
+    if not isinstance(days, list) or len(days) != 2 or any(type(day) is not int for day in days):
+        raise ValueError(f"{field}.arrival_weekdays must be two integers")
+    first, second = days
+    if not (first >= 0 and second <= 5 and 3 <= second - first <= 4):
+        raise ValueError(f"{field}.arrival_weekdays must fit two visits with an absent day between them")
+    if npc.get("role_archetype") != "merchant_traveling" or npc.get("inventory_pool") != "general_supplies":
+        raise ValueError(f"{field} requires the traveling role and general_supplies pool")
+    schedule = npc.get("schedule")
+    if not isinstance(schedule, dict) or len(schedule) != 1:
+        raise ValueError(f"{field} requires one schedule slot")
+    ((slot, location_id),) = schedule.items()
+    match = re.fullmatch(r"([0-9]{2}):([0-5][0-9])-([0-9]{2}):([0-5][0-9])", slot)
+    if not match or not isinstance(location_id, str) or not location_id:
+        raise ValueError(f"{field} requires an HH:MM-HH:MM schedule and location")
+    start_h, start_m, end_h, end_m = map(int, match.groups())
+    start, end = start_h * 60 + start_m, end_h * 60 + end_m
+    if not DAY_START_HOUR * 60 <= start < end <= 24 * 60:
+        raise ValueError(f"{field} requires a daytime schedule from dawn through midnight")
+    return Itinerary(location_id, (first, second), start, end)
+
+
+def visits_for_week(npc_id: str, itinerary: Itinerary, week: int) -> tuple[Visit, ...]:
+    rng = Random(f"{npc_id}:itinerary:week:{week}")
+    arrivals = (week * 7 + weekday for weekday in itinerary.arrivals)
+    return tuple(Visit(f"{npc_id}:visit:{day}", day, day + rng.randrange(2)) for day in arrivals)
+
+
+def _at_minute(day: int, minute: int) -> datetime:
+    return aethos_dawn(day).astimezone(AETHOS_EPOCH.tzinfo) + timedelta(minutes=minute - DAY_START_HOUR * 60)
+
+
+def opening(npc_id: str, itinerary: Itinerary, instant: datetime) -> Opening:
+    today = aethos_day(instant)
+    week = today // 7
+    for visit in (*visits_for_week(npc_id, itinerary, week), *visits_for_week(npc_id, itinerary, week + 1)):
+        for day in range(max(today, visit.arrival_day), visit.last_day + 1):
+            closes = _at_minute(day, itinerary.closes_minute)
+            if instant < closes:
+                return Opening(
+                    visit.id,
+                    today,
+                    _at_minute(day, itinerary.opens_minute),
+                    closes,
+                    _at_minute(visit.last_day, itinerary.closes_minute),
+                )
+    raise ValueError(f"No next opening for {npc_id}")
+
+
+def is_present(itinerary: Itinerary, slot: Opening, location_id: str, instant: datetime) -> bool:
+    return itinerary.location_id == location_id and slot.opens_at <= instant
+
+
+def cart_pool(general: InventoryPool, exotics: InventoryPool) -> InventoryPool:
+    return {**general, "tier_2_items": general["tier_2_items"] + exotics["tier_2_items"], "tier_3_items": []}

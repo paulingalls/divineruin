@@ -59,10 +59,10 @@ def _validate_python(snapshot: dict) -> None:
     from economy_pricing import parse_economy_pricing
     from inventory_pools import bound_inventory_pools, parse_inventory_pools
     from role_archetypes import validate_role_pool_binding
-    from sale_pricing import merchant_gold_allocation
+    from sale_pricing import economy_size, merchant_gold_allocation
+    from traveling_merchant import parse_itinerary
 
     pools = parse_inventory_pools(snapshot["inventory_pools"], snapshot["items"])
-    merchant_pools = bound_inventory_pools(snapshot["npcs"], pools)
     economy = next((row["data"] for row in snapshot["pricing"] if row["id"] == "economy"), None)
     if economy is None:
         raise ValueError("pricing: no 'economy' row")
@@ -72,6 +72,12 @@ def _validate_python(snapshot: dict) -> None:
             "pricing[economy].stock_modifiers.military.quantity_multiplier must match the inventory pool ids"
         )
     locations = {row["id"]: row["data"] for row in snapshot["locations"]}
+    for npc in snapshot["npcs"]:
+        if itinerary := parse_itinerary(npc["id"], npc["data"]):
+            ctx = f"npcs[{npc['id']}].itinerary schedule location {itinerary.location_id!r}"
+            location = parse_dict(locations.get(itinerary.location_id), ctx)
+            economy_size(location.get("settlement_tier"), ctx)
+    merchant_pools = bound_inventory_pools(snapshot["npcs"], pools)
     for npc in snapshot["npcs"]:
         if binding := npc["data"]["inventory_pool"]:
             pool = merchant_pools[binding]

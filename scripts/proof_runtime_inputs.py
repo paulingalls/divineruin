@@ -129,10 +129,17 @@ def runtime_inputs(inventory, runtime):
         paths = set().union(*(set(runtime[root]) for root in roots))
         for path in paths:
             # Fixtures call seed(), but only main() launches the Bun validators.
-            callers = {ACCEPTANCE + "test_seed_atomic.py", ACCEPTANCE + "test_seed_content_cache.py"}
+            callers = {
+                ACCEPTANCE + "test_seed_atomic.py",
+                ACCEPTANCE + "test_seed_content_cache.py",
+                ACCEPTANCE + "test_traveling_merchant_seed.py",
+            }
             readers.setdefault(path, set()).update(callers if module == "scripts/seed_catalogs.py" else {module})
     # The crafting boundary test exercises the server producer through real HTTP.
-    for path in ("apps/server/src/activity_create.ts", "apps/server/src/activity_crafting_patron.ts"):
+    for path in (
+        "apps/server/src/activity_create.ts",
+        "apps/server/src/activity_crafting_patron.ts",
+    ):
         readers[path].add(ACCEPTANCE + "test_common_bond_crafting.py")
     media = {
         str(p)

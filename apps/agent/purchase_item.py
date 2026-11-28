@@ -38,11 +38,10 @@ async def purchase_item(
         quantity: How many units the player wants to buy. Must be at least one.
         offer_id: Empty to quote. After reading the price aloud and getting consent, use the returned ID.
     """
-    _validate_id(item_id, "item_id")
-    if quantity < 1:
-        raise ToolError("Buy at least one item.")
-
     async with merchant_visit(context, npc_id, no_pool_verb="trade") as visit:
+        _validate_id(item_id, "item_id")
+        if quantity < 1:
+            raise ToolError("Buy at least one item.")
         conn, player_id, merchant = visit.conn, visit.player_id, visit.merchant
         item = await db_content_queries.get_item(item_id, conn=conn)
         if item is None:
@@ -69,6 +68,7 @@ async def purchase_item(
             visit.traits,
             balance_sp=balance_sp,
             pricing=visit.pricing,
+            traveling=visit.slot is not None,
         )
         request = {"item_id": item_id, "npc_id": npc_id, "quantity": quantity}
         if not isinstance(quote, PurchaseQuote):
@@ -92,12 +92,15 @@ async def purchase_item(
         await db_mutations_merchant.record_purchase(npc_id, merchant.state, item_id, quantity, quote, conn=conn)
         balance = await visit.debit(Decimal(total_sp) / silver_per_gold, "merchant_purchase")
         await db_mutations.add_inventory_item(player_id, item_id, quantity, tainted=False, conn=conn)
+        sink_context = {"npc_id": npc_id, "location_id": context.userdata.location_id, "quantity": quantity}
+        if visit.slot is not None:
+            sink_context["premium_sp"] = quote.premium_sp
         await db_mutations_sink.record_merchant_purchase(
             player_id,
             visit.pool["sink_category"],
             item_id,
             total_sp,
-            {"npc_id": npc_id, "location_id": context.userdata.location_id, "quantity": quantity},
+            sink_context,
             conn=conn,
         )
         stack = await db_queries.get_inventory_item(player_id, item_id, conn=conn)

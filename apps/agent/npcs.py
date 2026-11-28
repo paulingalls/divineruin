@@ -22,6 +22,7 @@ import logging
 from catalog_parse import parse_dict, parse_str, parse_str_list
 from role_archetypes import DISPOSITIONS
 from social_resolution import RESISTANCE_TAGS
+from traveling_merchant import parse_itinerary
 
 logger = logging.getLogger("divineruin.npcs")
 
@@ -69,6 +70,7 @@ def parse_npc_row(npc_id: str, data: dict) -> dict:
         parse_dict(data["knowledge"], f"{npc_id}.knowledge")
         if "lost_scout_reports" in data:
             lost_scout_report_lines(npc_id, data)
+        parse_itinerary(npc_id, data)
         parse_dict(data["schedule"], f"{npc_id}.schedule")
         disposition = parse_str(data["default_disposition"], f"{npc_id}.default_disposition")
         if disposition not in DISPOSITIONS:

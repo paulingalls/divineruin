@@ -14,8 +14,9 @@ from aethos_clock import aethos_day
 from consignment import Consignment, expires_on, read_ledger
 from inventory_pools import InventoryPool
 from merchant_purse import MerchantState
-from merchant_restock import daily_restock_at_dawn
+from merchant_restock import daily_restock_at_dawn, roll_visit_cart
 from purchase_pricing import PurchaseQuote
+from traveling_merchant import Opening, cart_pool
 
 
 @dataclass
@@ -25,6 +26,12 @@ class LockedMerchant:
     revision: int
     returned: list[Consignment]
     inventory_owners: set[str]
+
+
+@dataclass(frozen=True)
+class VisitCart:
+    opening: Opening
+    exotics: InventoryPool
 
 
 def aethos_today() -> int:
@@ -52,6 +59,7 @@ async def lock_merchant(
     traits: Sequence[str],
     pricing: dict,
     conn: asyncpg.Connection,
+    cart: VisitCart | None = None,
 ) -> LockedMerchant:
     inserted = await conn.fetchval(
         """
@@ -64,13 +72,13 @@ async def lock_merchant(
     if raw is None:
         raise RuntimeError(f"Missing merchant state after initialization: {npc_id}")
 
-    today = aethos_today()
+    today = cart.opening.today if cart is not None else aethos_today()
     state = cast(MerchantState, json.loads(raw))
     needs_stock = "current_inventory" not in state
     previous = None
     if not needs_stock:
         inventory = state["current_inventory"]
-        _check_inventory(inventory, pool)
+        _check_inventory(inventory, cart_pool(pool, cart.exotics) if cart is not None else pool)
         previous = (state["last_restock_day"], inventory)
     entries = [] if inserted else read_ledger(state["consigned_items"])
     remaining: list[Consignment] = []
@@ -89,8 +97,18 @@ async def lock_merchant(
         raise ValueError(f"Consignors missing from players: {sorted(missing)}")
 
     restock = inserted is not None or state["last_restock_day"] < today
-    if restock or needs_stock:
-        state["current_inventory"] = daily_restock_at_dawn(pool, size, traits, npc_id, today, previous, pricing=pricing)
+    if cart is not None:
+        visit_id = cart.opening.visit_id
+        refresh_stock = state.get("visit_id") != visit_id
+        if refresh_stock:
+            state["current_inventory"] = roll_visit_cart(visit_id, pool, cart.exotics)
+            state["visit_id"] = visit_id
+    else:
+        refresh_stock = restock or needs_stock
+        if refresh_stock:
+            state["current_inventory"] = daily_restock_at_dawn(
+                pool, size, traits, npc_id, today, previous, pricing=pricing
+            )
     if restock:
         state.update(current_gold_sp=allocation, max_gold_sp=allocation, last_restock_day=today, buyback_history={})
     for entry in expired:
@@ -106,7 +124,7 @@ async def lock_merchant(
     if other_returns:
         state["unreported_returns"] = other_returns
     state["consigned_items"] = remaining
-    if restock or needs_stock or expired or returned:
+    if restock or refresh_stock or expired or returned:
         await write_merchant(npc_id, state, conn=conn)
 
     revision = await conn.fetchval("SELECT inventory_revision FROM players WHERE player_id = $1", player_id)

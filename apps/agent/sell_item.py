@@ -18,6 +18,7 @@ from merchant_purse import bind_sale_option, sale_terms
 from merchant_tools import merchant_visit, receipt
 from session_data import SessionData
 from tool_support import _validate_id
+from workspace import whole_silver
 
 _REFUSAL = {
     "hostile": "This merchant is hostile and refuses to trade.",
@@ -47,10 +48,10 @@ async def sell_item(
         quantity: How many units the player agrees to sell. Must be at least one.
         offer_id: Empty for a new sale request. After consent, use the ID of the offered option.
     """
-    _validate_id(item_id, "item_id")
-    if quantity < 1:
-        raise ToolError("Sell at least one item.")
     async with merchant_visit(context, npc_id) as visit:
+        _validate_id(item_id, "item_id")
+        if quantity < 1:
+            raise ToolError("Sell at least one item.")
         conn = visit.conn
         player_id = visit.player_id
         merchant = visit.merchant
@@ -81,7 +82,12 @@ async def sell_item(
             raise ToolError(reason)
 
         unit_sp = quote["price_sp"]
-        terms, refusal = sale_terms(merchant.state, item, item_id, quantity, unit_sp, disposition)
+        traveling = visit.slot is not None
+        if traveling:
+            unit_sp = whole_silver(unit_sp, 0.9)
+        terms, refusal = sale_terms(
+            merchant.state, item, item_id, quantity, unit_sp, disposition, allow_consignment=not traveling
+        )
         if any(kind == "consignment" for kind, _ in terms):
             hits = stack.get("current_hits")
             tier = item.get("durability_tier")
@@ -89,7 +95,12 @@ async def sell_item(
                 terms = [(kind, total) for kind, total in terms if kind != "consignment"]
                 refusal = {"reason": f"{item['name']} is damaged. Please get it mended first."}
         if offer_id.startswith(OFFER_PREFIX) and not any(kind == "consignment" for kind, _ in terms):
-            raise ToolError(refusal.get("reason", "That item is no longer eligible for consignment."))
+            reason = (
+                "Traveling merchants do not take consignments."
+                if traveling
+                else refusal.get("reason", "That item is no longer eligible for consignment.")
+            )
+            raise ToolError(reason)
         if not terms:
             return receipt(visit, {"status": "refused", **refusal})
 
