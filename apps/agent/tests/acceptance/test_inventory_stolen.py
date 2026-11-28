@@ -8,6 +8,7 @@ from acceptance.test_inventory_taint import mock_combat_agent_factory as mock_co
 
 import db
 from creation_rules import build_character_data
+from db_inventory_snapshot import get_inventory_snapshot
 from db_mutations import add_inventory_item
 from db_mutations_inventory import transact_inventory
 
@@ -47,14 +48,28 @@ async def test_registered_equip_selects_one_provenance(reset_db_pool) -> None:
             )
             assert receipt["stolen_from"] == "thornwatch" and receipt["quantity"] == remaining
             await assert_published(h)
+        await add_inventory_item(pid, ITEM, 13, tainted=True, stolen_from="accord_guild")
+        tainted = next(
+            item
+            for item in (await h.command("query_info", {"kind": "inventory"}))["items"]
+            if item["id"] == ITEM and item["tainted"]
+        )
+        before = await get_inventory_snapshot(pid)
+        refusal = await h.command(
+            "transact", {"action": "equip", "delta": 0, "item_id": tainted["transact_item_id"]}, error=True
+        )
+        assert "Cleanse your tainted gear" in refusal
+        assert await get_inventory_snapshot(pid) == before
         other_weapon = "dagger_balanced"
         await add_inventory_item(pid, other_weapon, 1, tainted=False)
         await h.command("transact", {"action": "equip", "delta": 0, "item_id": other_weapon})
-        equipment = await h.pool.fetch("SELECT item_id,stolen_from,data FROM player_inventory WHERE player_id=$1", pid)
-        holdings = {(r["item_id"], r["stolen_from"]): json.loads(r["data"]) for r in equipment}
-        assert holdings[("greataxe_basic", None)] == {"quantity": 1, "equipped": False}
-        assert (ITEM, "thornwatch") not in holdings
-        assert {key for key, slot in holdings.items() if slot["equipped"]} == {(other_weapon, None)}
+        equipment = await h.pool.fetch(
+            "SELECT item_id,tainted,stolen_from,data FROM player_inventory WHERE player_id=$1", pid
+        )
+        holdings = {(r["item_id"], r["tainted"], r["stolen_from"]): json.loads(r["data"]) for r in equipment}
+        assert holdings[("greataxe_basic", False, None)] == {"quantity": 1, "equipped": False}
+        assert (ITEM, False, "thornwatch") not in holdings
+        assert {key for key, slot in holdings.items() if slot["equipped"]} == {(other_weapon, False, None)}
         await assert_published(h)
     finally:
         await h.close()
