@@ -66,8 +66,9 @@ Rule: shrinking the ratio by deleting a test is allowed only if every behavior i
 `distance=52485 ratio=2.64 coupling=5009`. The headline remains above 2.0×.
 The extraction cards added 594 test and fixture lines across 85 removed
 definitions, including one rename, for 7.0 lines per definition in aggregate.
-Replacement proof uses kept product-output reds, fault attempts and recorded
-focused timings. See the spell-core-pilot rule in .xp/system.md.
+The archived fault logs account for 106 failed runs across 83 mapped
+definitions before rechecks. The timed core batches took 93.94 pytest
+seconds. See the spell-core-pilot rule in .xp/system.md.
 
 Candidates for separate rollouts, with original prefix estimates:
 

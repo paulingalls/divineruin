@@ -205,9 +205,13 @@ without certifying paid speech-recognition accuracy.
   advantage lookup value to exercise the shell branch. The extraction
   checkpoint added 594 test and fixture lines across 85 removed definitions,
   or 7.0 lines per definition in aggregate, including wiring and added
-  coverage. The story evidence records the replacement groups, observed
-  fault runs and focused runtimes. Some historical runs lack timing and no
-  person-time was measured.
+  coverage. The archived core and boundary fault logs account for 106
+  failed runs across 83 mapped definitions, about 1.28 runs per definition
+  before separate rechecks. Shared tests and faults make this a group cost.
+  The timed core-only batches account for 93.94 pytest seconds, about 1.13
+  seconds per mapped definition. Boundary runs, provider lifecycle, baseline
+  runs and rechecks have separate timings in the story evidence. Some
+  historical timings are unavailable and no person-time was measured.
 
   Before rolling out to another family, establish its baseline, public
   boundary, real producers, consumers and lifecycle exits. Use a focused
