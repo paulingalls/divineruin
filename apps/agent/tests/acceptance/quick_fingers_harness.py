@@ -111,8 +111,7 @@ async def fingers(reset_db_pool, request: pytest.FixtureRequest) -> AsyncIterato
             if settings.get("owned", True):
                 await ability_persistence.set_elective_equipped(player, ABILITY, equipped=True)
         encounter = settings.get("encounter", h.encounter_id)
-        rng = Random(1)
-        with patch.object(rng, "random", return_value=0.0), patch("enemy_pockets.Random", return_value=rng):
+        with patch("enemy_pockets.Random", return_value=Random(2)):
             entry = await h.command("enter_mode", {"mode": "combat", "encounter_id": encounter})
         h.roster = entry["participants"]
         h.enemies = [row["id"] for row in h.roster if row["type"] == "enemy"]

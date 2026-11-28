@@ -40,8 +40,8 @@ from session_data import SessionData
     "setup,unit,total",
     [
         pytest.param({}, 50, 100, id="neutral"),
-        pytest.param({"disposition": "friendly", "held": 3}, 55, 110, id="friendly"),
-        pytest.param({"disposition": "unfriendly", "tainted": 1, "guest": True}, 45, 90, id="unfriendly-guest"),
+        pytest.param({"disposition": "friendly", "held": 3, "tainted": 1}, 55, 110, id="friendly"),
+        pytest.param({"disposition": "unfriendly", "guest": True}, 45, 90, id="unfriendly-guest"),
     ],
 )
 async def test_sale_commits_receipt_and_snapshots(
