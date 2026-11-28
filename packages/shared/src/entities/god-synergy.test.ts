@@ -301,11 +301,9 @@ for (const [patron, archetype, type, name, tag, skill, implementation, effect] o
       },
     ];
     if (patron === "aelora" && archetype === "rogue") {
-      clauses.push({
-        effect: "Better fence prices. Aelora respects the hustle",
-        status: "pending",
-        resolution: "engine",
-      });
+      expect(matrix?.[archetype]?.clauses[0]).toEqual(clauses[0]);
+      expect<unknown>(matrix?.[archetype]).toEqual(corpus.honest_hustle);
+      return;
     }
     expect(matrix?.[archetype]).toEqual({ name, type, clauses });
   });

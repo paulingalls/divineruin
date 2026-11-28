@@ -1047,8 +1047,9 @@
           },
           {
             "effect": "Better fence prices. Aelora respects the hustle",
-            "status": "pending",
-            "resolution": "engine"
+            "status": "active",
+            "resolution": "engine",
+            "implementation_id": "aelora_fence_prices"
           }
         ]
       },
