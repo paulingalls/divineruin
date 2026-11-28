@@ -13,10 +13,10 @@ import db_mutations
 from aethos_clock import aethos_day
 from consignment import Consignment, expires_on, read_ledger
 from inventory_pools import InventoryPool
-from merchant_purse import MerchantState
+from merchant_purse import MerchantState, require_visit_feature
 from merchant_restock import daily_restock_at_dawn, roll_visit_cart
 from purchase_pricing import PurchaseQuote
-from traveling_merchant import Opening, cart_pool
+from traveling_merchant import FeatureItem, Opening, cart_pool
 
 
 @dataclass
@@ -32,6 +32,7 @@ class LockedMerchant:
 class VisitCart:
     opening: Opening
     exotics: InventoryPool
+    feature: FeatureItem
 
 
 def aethos_today() -> int:
@@ -78,7 +79,8 @@ async def lock_merchant(
     previous = None
     if not needs_stock:
         inventory = state["current_inventory"]
-        _check_inventory(inventory, cart_pool(pool, cart.exotics) if cart is not None else pool)
+        previous_pool = cart_pool(pool, cart.exotics, require_visit_feature(state)) if cart is not None else pool
+        _check_inventory(inventory, previous_pool)
         previous = (state["last_restock_day"], inventory)
     entries = [] if inserted else read_ledger(state["consigned_items"])
     remaining: list[Consignment] = []
@@ -102,6 +104,8 @@ async def lock_merchant(
         refresh_stock = state.get("visit_id") != visit_id
         if refresh_stock:
             state["current_inventory"] = roll_visit_cart(visit_id, pool, cart.exotics)
+            state["current_inventory"][cart.feature["item_id"]] = 1
+            state["feature_item"] = cart.feature
             state["visit_id"] = visit_id
     else:
         refresh_stock = restock or needs_stock

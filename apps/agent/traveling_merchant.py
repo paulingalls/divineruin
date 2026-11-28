@@ -6,14 +6,20 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from random import Random
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict
 
 from aethos_clock import AETHOS_EPOCH, DAY_START_HOUR, aethos_dawn, aethos_day
+from catalog_parse import parse_dict, parse_str
 
 if TYPE_CHECKING:
     from inventory_pools import InventoryPool
 
 EXOTIC_POOL = "exotic_goods"
+
+
+class FeatureItem(TypedDict):
+    item_id: str
+    road_story: str
 
 
 @dataclass(frozen=True)
@@ -22,6 +28,7 @@ class Itinerary:
     arrivals: tuple[int, int]
     opens_minute: int
     closes_minute: int
+    feature_rotation: tuple[FeatureItem, ...]
 
 
 @dataclass(frozen=True)
@@ -34,6 +41,7 @@ class Visit:
 @dataclass(frozen=True)
 class Opening:
     visit_id: str
+    ordinal: int
     today: int
     opens_at: datetime
     closes_at: datetime
@@ -44,13 +52,36 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
+def _parse_feature_rotation(raw: object, field: str) -> tuple[FeatureItem, ...]:
+    if not isinstance(raw, list) or len(raw) < 2:
+        raise ValueError(f"{field} must contain at least two entries")
+    rotation: list[FeatureItem] = []
+    seen: set[str] = set()
+    for index, value in enumerate(raw):
+        ctx = f"{field}[{index}]"
+        entry = parse_dict(value, ctx)
+        if entry.keys() != {"item_id", "road_story"}:
+            raise ValueError(f"{ctx} must contain only item_id and road_story")
+        item_id = parse_str(entry["item_id"], f"{ctx}.item_id")
+        story = parse_str(entry["road_story"], f"{ctx}.road_story")
+        if not item_id.strip():
+            raise ValueError(f"{ctx}.item_id must be nonblank")
+        if not story.strip() or story.splitlines() != [story]:
+            raise ValueError(f"{ctx}.road_story must be a nonblank single line")
+        if item_id in seen:
+            raise ValueError(f"{field} repeats item {item_id!r}")
+        seen.add(item_id)
+        rotation.append(FeatureItem(item_id=item_id, road_story=story))
+    return tuple(rotation)
+
+
 def parse_itinerary(npc_id: str, npc: dict) -> Itinerary | None:
     if "itinerary" not in npc:
         return None
     field = f"npcs[{npc_id}].itinerary"
     raw = npc["itinerary"]
-    if not isinstance(raw, dict) or raw.keys() != {"arrival_weekdays"}:
-        raise ValueError(f"{field} must contain only arrival_weekdays")
+    if not isinstance(raw, dict) or raw.keys() != {"arrival_weekdays", "feature_rotation"}:
+        raise ValueError(f"{field} must contain only arrival_weekdays and feature_rotation")
     days = raw["arrival_weekdays"]
     if not isinstance(days, list) or len(days) != 2 or any(type(day) is not int for day in days):
         raise ValueError(f"{field}.arrival_weekdays must be two integers")
@@ -70,7 +101,8 @@ def parse_itinerary(npc_id: str, npc: dict) -> Itinerary | None:
     start, end = start_h * 60 + start_m, end_h * 60 + end_m
     if not DAY_START_HOUR * 60 <= start < end <= 24 * 60:
         raise ValueError(f"{field} requires a daytime schedule from dawn through midnight")
-    return Itinerary(location_id, (first, second), start, end)
+    rotation = _parse_feature_rotation(raw["feature_rotation"], f"{field}.feature_rotation")
+    return Itinerary(location_id, (first, second), start, end, rotation)
 
 
 def visits_for_week(npc_id: str, itinerary: Itinerary, week: int) -> tuple[Visit, ...]:
@@ -90,8 +122,10 @@ def opening(npc_id: str, itinerary: Itinerary, instant: datetime) -> Opening:
         for day in range(max(today, visit.arrival_day), visit.last_day + 1):
             closes = _at_minute(day, itinerary.closes_minute)
             if instant < closes:
+                arrival_week, weekday = divmod(visit.arrival_day, 7)
                 return Opening(
                     visit.id,
+                    2 * arrival_week + itinerary.arrivals.index(weekday),
                     today,
                     _at_minute(day, itinerary.opens_minute),
                     closes,
@@ -104,5 +138,17 @@ def is_present(itinerary: Itinerary, slot: Opening, location_id: str, instant: d
     return itinerary.location_id == location_id and slot.opens_at <= instant
 
 
-def cart_pool(general: InventoryPool, exotics: InventoryPool) -> InventoryPool:
-    return {**general, "tier_2_items": exotics["tier_2_items"] + general["tier_2_items"], "tier_3_items": []}
+def cart_pool(general: InventoryPool, exotics: InventoryPool, feature: FeatureItem) -> InventoryPool:
+    return {
+        **general,
+        "tier_2_items": exotics["tier_2_items"] + general["tier_2_items"],
+        "tier_3_items": [
+            {
+                "item_id": feature["item_id"],
+                # The visit owns this stock. Fixed-merchant restocking cannot roll it.
+                "settlements": [],
+                "presence_chance": 0,
+                "restock_check": "daily",
+            }
+        ],
+    }

@@ -344,7 +344,7 @@ This prevents farming exploits (kill a bandit camp, sell 12 short swords for ful
 
 Neris Cartwright visits Millhaven twice per Aethos week, starting on weekdays 0 and 3 (counting from 0). Each visit lasts a seeded one or two days. At least one full day separates visits. On visit days she trades from 06:00 inclusive to 20:00 exclusive, Aethos time.
 
-The first trade read of each visit rolls a fresh cart. Tier 1 general supplies are unlimited. Each general-supplies Tier 2 town roll is halved and rounded up. The cart also carries one each of one or two distinct exotic Tier 2 goods. Depletion carries through the visit, including overnight. The purse and buyback limits reset at dawn. The rotating feature item is separate from this cart.
+The first trade read of each visit rolls a fresh cart. Tier 1 general supplies are unlimited. Each general-supplies Tier 2 town roll is halved and rounded up. The cart also carries one each of one or two distinct exotic Tier 2 goods. Depletion carries through the visit, including overnight. The purse and buyback limits reset at dawn. Each visit also carries one feature piece from the merchant’s authored rotation. Neris tells its road story, and once sold the piece stays gone until the next visit brings a different one.
 
 A purchase costs 110% of the rounded fixed-merchant total, rounded half up to whole silver. The purchase sink records the rounded premium as part of the charge. When Neris buys, she pays 90% of the fixed-merchant unit offer, rounded half up to whole silver per unit before applying quantity. She offers partial cash when available and declines consignments. Receipts include the final departure time.
 

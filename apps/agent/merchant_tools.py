@@ -18,12 +18,13 @@ import event_types as E
 import inventory_pools
 import pricing_queries
 import traveling_merchant
-from catalog_parse import parse_dict
+from catalog_parse import parse_dict, parse_str
 from consignment import Consignment, expires_on, proceeds_sp
 from db_errors import db_tool
 from game_events import publish_game_event
 from inventory_pools import InventoryPool
 from inventory_refresh import inventory_payload
+from merchant_purse import require_visit_feature
 from sale_pricing import economy_size, economy_traits, merchant_gold_allocation
 from session_data import SessionData
 from tool_preconditions import require_npc_present
@@ -41,6 +42,7 @@ class MerchantVisit:
     merchant: db_mutations_merchant.LockedMerchant
     player_id: str
     slot: traveling_merchant.Opening | None = None
+    feature: tuple[traveling_merchant.FeatureItem, str] | None = None
     currency: tuple[str, dict] | None = None
 
     async def credit(self, amount: Decimal | float, source: str) -> None:
@@ -81,11 +83,14 @@ async def merchant_visit(
             if pool_id is None:
                 raise ToolError(f"{npc['name']} doesn't {no_pool_verb} goods.")
             cart = None
-            if slot is None:
+            if itinerary is None:
                 pools = await inventory_pools.get_inventory_pools(conn=conn)
             else:
                 pools = await inventory_pools.get_inventory_pools(conn=conn, extra_pool=traveling_merchant.EXOTIC_POOL)
-                cart = db_mutations_merchant.VisitCart(slot, pools[traveling_merchant.EXOTIC_POOL])
+                assert slot is not None
+                rotation = itinerary.feature_rotation
+                feature = rotation[slot.ordinal % len(rotation)]
+                cart = db_mutations_merchant.VisitCart(slot, pools[traveling_merchant.EXOTIC_POOL], feature)
             pool = pools[pool_id]
             pricing = await pricing_queries.get_economy_pricing(conn=conn)
             location = await db_content_queries.get_location(location_id, conn=conn)
@@ -104,8 +109,17 @@ async def merchant_visit(
                 conn=conn,
                 cart=cart,
             )
-            stock_pool = traveling_merchant.cart_pool(pool, cart.exotics) if cart is not None else pool
-            visit = MerchantVisit(conn, npc, stock_pool, pools, pricing, traits, merchant, player_id, slot)
+            stock_pool = pool
+            visit_feature = None
+            if cart is not None:
+                saved = require_visit_feature(merchant.state)
+                stock_pool = traveling_merchant.cart_pool(pool, cart.exotics, saved)
+                item_id = saved["item_id"]
+                name = await conn.fetchval("SELECT data->>'name' FROM items WHERE id = $1", item_id)
+                visit_feature = saved, parse_str(name, f"items[{item_id}].name")
+            visit = MerchantVisit(
+                conn, npc, stock_pool, pools, pricing, traits, merchant, player_id, slot, visit_feature
+            )
             yield visit
             session.validate_acting_player(player_id)
             if itinerary is not None:
@@ -146,6 +160,15 @@ def receipt(visit: "MerchantVisit", payload: dict) -> str:
         payload["returned"] = returned
     if visit.slot is not None:
         payload["leaves_at"] = visit.slot.leaves_at.isoformat()
+    if visit.feature is not None:
+        feature, name = visit.feature
+        quantity = visit.merchant.state["current_inventory"][feature["item_id"]]
+        payload["feature_item"] = {
+            **feature,
+            "name": name,
+            "quantity": quantity,
+            "in_stock": quantity > 0,
+        }
     return json.dumps(payload)
 
 
@@ -185,6 +208,8 @@ def _everyday_supplies(item_ids: list[str], names: dict[str, str]) -> dict | Non
 @db_tool
 async def query_merchant_inventory(context: RunContext[SessionData], npc_id: str, item_name: str = "") -> str:
     """Call on entering a shop and when the player asks about a specific item.
+
+    If a traveling feature is in stock, share its road_story in the merchant's voice.
 
     Args:
         npc_id: The merchant ID from the present NPCs shared at trade entry.

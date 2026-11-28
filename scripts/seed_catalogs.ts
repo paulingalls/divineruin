@@ -60,7 +60,7 @@ for (const [table, parse] of parsers) {
 const pools = parseInventoryPools(rows("inventory_pools"), rows("items"));
 const locations = new Map(rows("locations").map(({ id, data }) => [id, data]));
 for (const { id, data } of rows("npcs")) {
-  validateItinerary(id, asRecord(data, `npcs[${id}]`), locations);
+  validateItinerary(id, asRecord(data, `npcs[${id}]`), locations, itemIds, pools);
 }
 const merchantPools = boundInventoryPools(rows("npcs"), pools);
 const poolIds = new Set(pools.keys());

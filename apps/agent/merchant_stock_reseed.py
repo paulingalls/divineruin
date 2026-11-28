@@ -17,6 +17,7 @@ async def drop_stale_merchant_stock(conn: asyncpg.Connection) -> None:
                 SELECT jsonb_object_agg(held.item_id, held.quantity)
                 FROM jsonb_each(m.data->'current_inventory') AS held(item_id, quantity)
                 WHERE held.item_id = ANY(pool_stock.item_ids)
+                   OR (n.data ? 'itinerary' AND held.item_id = m.data#>>'{feature_item,item_id}')
             ), CASE WHEN n.data ? 'itinerary' THEN '{}'::jsonb END),
             true,
             'delete_key'
@@ -35,7 +36,10 @@ async def drop_stale_merchant_stock(conn: asyncpg.Connection) -> None:
             ) AS item_ids
         ) pool_stock
         WHERE n.id = m.npc_id
-          AND NOT (ARRAY(SELECT jsonb_object_keys(m.data->'current_inventory')) <@ pool_stock.item_ids)
+          AND NOT (array_remove(
+              ARRAY(SELECT jsonb_object_keys(m.data->'current_inventory')),
+              CASE WHEN n.data ? 'itinerary' THEN m.data#>>'{feature_item,item_id}' END
+          ) <@ pool_stock.item_ids)
         """,
         EXOTIC_POOL,
     )
