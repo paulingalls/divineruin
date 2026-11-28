@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.95.4
+
+The local and sprint test runner (Proof) moves from v0.38.3 to v0.38.4. Each test sandbox now keeps a short fingerprint of every file it checks instead of a full copy, so it uses less memory. Nothing players see changes.
+
+Release steps: none.
+
 ## 0.95.3
 
 When a player leaves a party, their session recap can still open if the voice room disconnects before the recap arrives.
