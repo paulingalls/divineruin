@@ -4,12 +4,16 @@ import asyncio
 import json
 from unittest.mock import patch
 
+import pytest
 from acceptance._livekit_client import register_data_packet_collector
 from acceptance.fresh_recap_harness import RecapHarness
 
 import db
 import db_mutations
 import db_queries
+import event_types as E
+import room_admin
+import session_end
 
 
 async def send(room):
@@ -137,7 +141,8 @@ async def server_request(player, operation, room):
     return json.loads(stdout.decode().split("BOUNDARY:")[-1])
 
 
-async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch):
+@pytest.mark.parametrize("delivery", ["packet", "recap", "cancel", "takeover"])
+async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch, delivery):
     from acceptance._livekit_client import (
         aclose_audio,
         aclose_room,
@@ -150,13 +155,14 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch):
 
     for key, value in (("URL", "ws_url"), ("API_KEY", "api_key"), ("API_SECRET", "api_secret")):
         monkeypatch.setenv(f"LIVEKIT_{key}", livekit_server[value])
-    for primary_leaves in (False, True):
+    for primary_leaves in (False,) if delivery == "takeover" else (False, True):
         async with RecapHarness(livekit_server) as harness:
             host, guest = await harness.player(), await harness.player()
             job = await harness.start(host)
             sd = await job.wait()
             assert (await server_request(host, "token", job.room_name))["status"] == 200
             room = await join(job, guest)
+            replacement_name = None
             try:
                 assert sd.multiplayer_owner is not None
                 lifecycle = sd.multiplayer_owner.lifecycle
@@ -170,24 +176,96 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch):
                 register_data_packet_collector(departing_room, topic="game_events", queue=queue)
                 disconnected = asyncio.Event()
                 departing_room.on("disconnected", disconnected.set)
+                removal_gate, removing = asyncio.Event(), asyncio.Event()
+                removal_fails = delivery in ("cancel", "takeover")
+                publish, remove = session_end.publish_game_event, room_admin.remove_player
+
+                async def publish_with_loss(room, kind, payload, bus, *, leaver=leaver, publish=publish):
+                    if (
+                        delivery == "recap"
+                        and kind == E.SESSION_END
+                        and payload.get("player_id") == leaver
+                        and not payload.get("cancelled")
+                    ):
+                        return
+                    await publish(room, kind, payload, bus)
+
+                async def controlled_removal(
+                    name, player_id, *, removing=removing, gate=removal_gate, fail=removal_fails, remove=remove
+                ):
+                    if delivery != "recap":
+                        removing.set()
+                        await gate.wait()
+                    if fail:
+                        raise RuntimeError("room removal rejected")
+                    await remove(name, player_id)
+                    if delivery == "recap":
+                        await gate.wait()
+
                 seen: list[str] = []
-                try:
-                    async with asyncio.timeout(15):
-                        await send(departing_room)
-                        packet = await end_packet(queue, seen)
-                        await disconnected.wait()
-                        assert sd.departure_task is not None
-                        await sd.departure_task
-                except TimeoutError as error:
-                    # Capture where a stalled leave stopped: hint, recap, publish or room removal.
-                    raise AssertionError(
-                        f"leave stalled after {seen}; departing={sd.departing_player_id} "
-                        f"departure={sd.departure_task!r} end={sd.session_end_task!r} "
-                        f"party={sd.party.member_ids} disconnected={disconnected.is_set()}"
-                    ) from error
+                with (
+                    patch("session_end.publish_game_event", side_effect=publish_with_loss),
+                    patch("room_admin.remove_player", side_effect=controlled_removal),
+                ):
+                    try:
+                        async with asyncio.timeout(15):
+                            await send(departing_room)
+                            if delivery != "recap":
+                                packet = await end_packet(queue, seen)
+                                await removing.wait()
+                            if delivery == "takeover":
+
+                                async def prepare_replacement(next_job):
+                                    response = await server_request(next_job.player_id, "token", next_job.room_name)
+                                    assert response["status"] == 200, response
+
+                                next_room = await harness.start(leaver, prepare_player=prepare_replacement)
+                                replacement_name = next_room.room_name
+                                assert (await next_room.wait()).session_id != sd.session_id
+                            if removal_fails:
+                                removal_gate.set()
+                                assert sd.departure_task is not None
+                                with pytest.raises(RuntimeError, match="room removal rejected"):
+                                    await sd.departure_task
+                                cancelled = await end_packet(queue, seen)
+                                assert cancelled == {"type": E.SESSION_END, "player_id": leaver, "cancelled": True}
+                                assert departing_room.isconnected() and not disconnected.is_set()
+                                assert sd.primary_player_id == host and sd.party.member_ids == [host, guest]
+                                assert await lifecycle.authorize(leaver) is not None
+                                response = await server_request(leaver, "recap", job.room_name)
+                                assert response["status"] == (
+                                    202 if primary_leaves or delivery == "takeover" else 404
+                                ), response
+                                row = await db_queries.get_last_session_summary(leaver)
+                                assert (
+                                    row and row["session_id"] == sd.session_id and row["summary"] == packet["summary"]
+                                )
+                                continue
+                            if delivery == "packet":
+                                removal_gate.set()
+                            await disconnected.wait()
+                            if delivery == "recap":
+                                response = await server_request(leaver, "recap", job.room_name)
+                                assert response["status"] == 200, response
+                                packet = response["body"]
+                                while not queue.empty():
+                                    assert json.loads(queue.get_nowait()[0])["type"] != E.SESSION_END
+                            assert sd.departure_task is not None
+                            removal_gate.set()
+                            await sd.departure_task
+                    except TimeoutError as error:
+                        raise AssertionError(
+                            f"leave stalled after {seen}; departing={sd.departing_player_id} "
+                            f"departure={sd.departure_task!r} end={sd.session_end_task!r} "
+                            f"party={sd.party.member_ids} disconnected={disconnected.is_set()}"
+                        ) from error
+                    finally:
+                        removal_gate.set()
                 assert packet["player_id"] == leaver
                 row = await db_queries.get_last_session_summary(leaver)
                 assert row and row["summary"] == packet["summary"]
+                if delivery == "recap":
+                    assert row == packet
                 assert await db_queries.get_last_session_summary(survivor) is None
                 assert sd.primary_player_id == survivor and sd.party.member_ids == [survivor]
                 assert await lifecycle.authorize(leaver) is None
@@ -226,7 +304,10 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch):
                 redis = await db.get_redis()
                 for pid in (host, guest):
                     await redis.delete(f"player_room:{pid}")
-                for name in (job.room_name, f"replacement-{host}"):
+                names = (job.room_name, f"replacement-{host}")
+                if replacement_name is not None:
+                    names += (replacement_name,)
+                for name in names:
                     await redis.delete(f"room_owner:{name}", f"room_dispatched:{name}")
 
 
@@ -283,8 +364,6 @@ async def test_sender_authorization_survives_handoff(livekit_server, reset_db_po
 
 
 async def test_failed_recap_still_closes(livekit_server, reset_db_pool):
-    import pytest
-
     async with RecapHarness(livekit_server) as harness:
         pid = await harness.player()
         job = await harness.start(pid)

@@ -3,6 +3,7 @@ import { useRouter } from "expo-router";
 import { ConnectionState } from "livekit-client";
 import { useStore } from "zustand";
 import { sessionStore } from "@/stores/session-store";
+import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
 import { transcriptStore } from "@/stores/transcript-store";
 import { hudStore } from "@/stores/hud-store";
@@ -12,7 +13,66 @@ import { startSoundscapeEngine, stopSoundscapeEngine } from "@/audio/soundscape-
 import { startMusicEngine, stopMusicEngine } from "@/audio/music-player";
 import { stopNarration } from "@/audio/narration-player";
 
+import { fetchSessionRecap } from "./session-recap-api";
+import { mapSessionSummary } from "./session-summary";
+
+const DISCONNECT_TIMEOUT_MS = 2000;
+const RECAP_RETRY_MS = 250;
 const RECONNECT_TIMEOUT_MS = 2 * 60 * 1000;
+
+function recoverDisconnectedRecap(onLeave: () => void) {
+  const controller = new AbortController();
+  let stopped = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+
+  function stop() {
+    stopped = true;
+    controller.abort();
+    clearTimeout(retry);
+    clearTimeout(deadline);
+    unsubscribeSession();
+    unsubscribeAuth();
+  }
+
+  const deadline = setTimeout(() => {
+    stop();
+    if (sessionStore.getState().phase !== "summary") onLeave();
+  }, DISCONNECT_TIMEOUT_MS);
+
+  const unsubscribeSession = sessionStore.subscribe(({ phase }) => {
+    if (phase === "summary") {
+      controller.abort();
+      clearTimeout(retry);
+    } else if (phase !== "ended") {
+      stop();
+    }
+  });
+  const unsubscribeAuth = authStore.subscribe((state, previous) => {
+    if (state.playerId !== previous.playerId || state.token !== previous.token) stop();
+  });
+
+  async function recover() {
+    try {
+      const payload = await fetchSessionRecap(controller.signal);
+      const store = sessionStore.getState();
+      if (stopped || store.phase === "summary") return;
+      if (payload === "live") {
+        retry = setTimeout(() => void recover(), RECAP_RETRY_MS);
+      } else if (payload) {
+        const summary = mapSessionSummary(payload, store.locationContext?.locationId ?? "");
+        if (summary) {
+          store.setSessionSummary(summary);
+          store.setPhase("summary");
+        }
+      }
+    } catch {
+      // The disconnect deadline still owns the exit if HTTP fails.
+    }
+  }
+
+  void recover();
+  return stop;
+}
 
 export function useSessionExit(releaseRoom: () => void) {
   const router = useRouter();
@@ -39,7 +99,11 @@ export function useSessionLifecycle(connectionState: ConnectionState, onLeave: (
   const phase = useStore(sessionStore, (s) => s.phase);
   const reconnecting = useStore(sessionStore, (s) => s.reconnecting);
   const wasActive = useRef(false);
+  const leave = useRef(onLeave);
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    leave.current = onLeave;
+  }, [onLeave]);
   useEffect(() => {
     return () => {
       stopSoundscapeEngine();
@@ -95,7 +159,7 @@ export function useSessionLifecycle(connectionState: ConnectionState, onLeave: (
         reconnectTimer.current = setTimeout(() => {
           sessionStore.getState().setReconnecting(false);
           sessionStore.getState().setPhase("ended");
-          onLeave();
+          leave.current();
         }, RECONNECT_TIMEOUT_MS);
       }
     }
@@ -103,9 +167,8 @@ export function useSessionLifecycle(connectionState: ConnectionState, onLeave: (
     if (connectionState === ConnectionState.Disconnected && wasActive.current && !reconnecting) {
       if (sessionStore.getState().phase !== "summary") {
         sessionStore.getState().setPhase("ended");
-        const timer = setTimeout(() => onLeave(), 2000);
-        return () => clearTimeout(timer);
+        return recoverDisconnectedRecap(() => leave.current());
       }
     }
-  }, [connectionState, onLeave, reconnecting]);
+  }, [connectionState, reconnecting]);
 }

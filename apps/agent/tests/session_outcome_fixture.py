@@ -22,5 +22,8 @@ def isolated_outcome_startup():
 
 @pytest.fixture(autouse=True)
 def isolated_outcome_completion():
-    with patch("session_outcome.complete", new_callable=AsyncMock):
+    with (
+        patch("session_outcome.complete", new_callable=AsyncMock),
+        patch("session_outcome.invalidate_departure", new_callable=AsyncMock),
+    ):
         yield
