@@ -109,6 +109,9 @@ async def test_ashmark_soldier_theft_names_the_faction(fingers: FingersFight):
         "provenance": "Stolen from thornwatch",
     }
     assert await fingers.inventory() == {(item, False, None): 5, (item, False, "thornwatch"): drop["quantity"]}
+    rows = (await fingers.command("query_info", {"kind": "inventory"}))["items"]
+    selectors = {row["stolen_from"]: row["quick_fingers_item"] for row in rows if row["id"] == item}
+    assert selectors == {None: f"clean:{item}", "thornwatch": f"clean:{item}:thornwatch"}
     assert (await fingers.target()).carried_items == remaining
     updated = next(event for event in fingers.inventory_events() if event["type"] == E.INVENTORY_UPDATED)
     assert updated["inventory"] == (await db_queries.get_inventory_snapshot(fingers.actor))["inventory"]
