@@ -1,11 +1,13 @@
-"""Decide cast admission and plan resource changes from loaded facts."""
+"""Decide cast admission, costs, and effects from loaded facts."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
+import event_types as E
+from cast_modifiers import resolve_overreach_echo, ward_combat_modifiers
 from caster_state import ConcentrationState
 from resonance import (
     ResState,
@@ -23,6 +25,7 @@ from veythar_wellspring_core import state as wellspring_state
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence, Set
 
+    from hollow_echo import HollowEchoResult
     from spells import Spell
 
 
@@ -175,3 +178,83 @@ def cast_cost(
         release_spell_id=release_spell_id,
         concentration=update,
     )
+
+
+@dataclass(frozen=True)
+class CastEffectFacts:
+    ward_active: bool = False
+    patron_rows: Sequence[dict] = ()
+    vaelti_advantage: bool = False
+    simplest_mysteries: bool = False
+    suppress_resonance_changed: bool = False
+    cantrip_dice: str | None = None
+    riders: Mapping[str, str | dict] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class CastEffects:
+    packet: dict
+    sound_payload: dict[str, str]
+    event_kinds: tuple[str, ...]
+    echo_candidates: tuple[HollowEchoResult, ...]
+
+
+def _echo_choice_count(facts: CastEffectFacts) -> int:
+    count = next((row["value"] for row in facts.patron_rows if row["kind"] == "echo_roll_choice"), 1)
+    if count not in (1, 2):
+        raise ValueError(f"Unsupported Echo choice count: {count}")
+    return count
+
+
+def echo_roll_count(cost: CastCost, facts: CastEffectFacts) -> int:
+    """Return the number of d20s the shell must draw in order."""
+    if cost.band != "overreach":
+        return 0
+    return max(_echo_choice_count(facts), 2 if facts.vaelti_advantage else 1)
+
+
+def cast_effects(cost: CastCost, spell: Spell, facts: CastEffectFacts, rolls: tuple[int, ...]) -> CastEffects:
+    """Assemble the cast packet and choose its events from loaded facts and rolls."""
+    demand = echo_roll_count(cost, facts)
+    if len(rolls) != demand:
+        raise ValueError(f"Expected {demand} Echo rolls, got {len(rolls)}")
+    if (spell.spell_tier == "cantrip") != (facts.cantrip_dice is not None):
+        raise ValueError("Cantrip damage dice must be supplied exactly for cantrips")
+
+    packet = {
+        "narration_cue": spell.narration_cue,
+        "audio_cue": spell.audio_cue,
+        "effect": spell.mechanics,
+        "state": cost.band,
+        "resonance_generated": cost.generated,
+        "resonance_modifiers": ward_combat_modifiers(
+            cost.band,
+            facts.ward_active,
+            patron_rows=facts.patron_rows,
+            simplest_mysteries=facts.simplest_mysteries,
+            spell_tier=spell.spell_tier,
+            source=spell.source,
+        ),
+        "ward_active": facts.ward_active,
+        **facts.riders,
+    }
+    if facts.cantrip_dice is not None:
+        packet["damage_dice"] = facts.cantrip_dice
+
+    events = [E.PLAY_SOUND]
+    if cost.generated > 0 and not facts.suppress_resonance_changed:
+        events.append(E.RESONANCE_CHANGED)
+
+    candidates: tuple[HollowEchoResult, ...] = ()
+    if demand:
+        candidates = resolve_overreach_echo(
+            cost.effective_resonance, facts.ward_active, rolls, choice_count=_echo_choice_count(facts)
+        )
+        # The background process voices these events in publication order.
+        if facts.vaelti_advantage:
+            events.append(E.VAELTI_ECHO_WARNING)
+        if len(candidates) == 1:
+            echo = candidates[0]
+            packet["hollow_echo"] = {"band": echo.band, "name": echo.name, "effect": echo.effect}
+            events.append(E.HOLLOW_ECHO_RESULT)
+    return CastEffects(packet, {"sound_name": spell.sound_id}, tuple(events), candidates)

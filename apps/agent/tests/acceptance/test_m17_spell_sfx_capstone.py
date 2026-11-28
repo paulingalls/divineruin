@@ -12,6 +12,8 @@ from acceptance.seeds import seed_known_spells
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import db
+import db_mutations_resonance
+import db_queries
 import event_types as E
 import spells
 from spell_casting import _cast_spell_impl
@@ -84,7 +86,7 @@ def test_registry_resolves_every_catalog_sound_id_via_bun() -> None:
 # --- 3. A real cast deterministically emits PLAY_SOUND with a registry-valid key, no LLM (AC2 + E2E) ---
 
 
-@pytest.mark.parametrize("spell_id", _CANTRIPS_BY_SOURCE)
+@pytest.mark.parametrize("spell_id", (*_CANTRIPS_BY_SOURCE, "arcane_fireball"))
 async def test_real_cast_emits_deterministic_play_sound(reset_db_pool: str, spell_id: str) -> None:
     pool = await db.get_pool()
     caster_id = f"cap_m17_{spell_id}"
@@ -92,7 +94,20 @@ async def test_real_cast_emits_deterministic_play_sound(reset_db_pool: str, spel
     await spells.load_spells()
     spell = spells.get_spell(spell_id)
 
-    ctx = make_context(player_id=caster_id, room=make_mock_room())
+    room = make_mock_room()
+    ctx = make_context(player_id=caster_id, room=room)
+
+    async def observe_sound(data: bytes, **_transport: object) -> None:
+        if json.loads(data)["type"] != E.PLAY_SOUND:
+            return
+        async with db.transaction() as observer:
+            player = await db_queries.get_player(caster_id, conn=observer)
+            track = await db_mutations_resonance.read_player_resonance(caster_id, conn=observer)
+        assert player is not None
+        assert player["focus"]["current"] == 10 - spell.focus_cost
+        assert track["current"] == ctx.userdata.resonance.current == spell.resonance_by_source[spell.source]
+
+    room.local_participant.publish_data.side_effect = observe_sound
     # The real cast entry point cast_spell delegates to -- no spells_mod injection, no LLM.
     await _cast_spell_impl(ctx, spell_id)
 

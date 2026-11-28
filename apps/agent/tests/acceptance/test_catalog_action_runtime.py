@@ -72,6 +72,7 @@ async def runtime(reset_db_pool):
             json.dumps(
                 {
                     "id": encounter_id,
+                    "difficulty": "moderate",
                     "recommended_party_level": 2,
                     "enemies": [enemy],
                     "scene_placement": {

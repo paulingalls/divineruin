@@ -2,7 +2,6 @@
 
 from livekit.agents.llm import ToolError
 
-import cast_modifiers
 import combat_spell_heal
 import event_types as E
 import hp_changed_payload
@@ -12,6 +11,7 @@ import unbound_tools
 from game_events import publish_game_event
 from party_state import PartyMember
 from patron_location import is_coastal_location
+from patron_synergy import has_engine_synergy
 from patron_synergy_combat import (
     NYTHERA_SALTWIND_CASTING,
     VALDRIS_ABSOLUTE_AUTHORITY,
@@ -20,29 +20,28 @@ from patron_synergy_combat import (
     turn_undead_dc_bonus,
 )
 from patron_synergy_heal import for_cast, grant_mage_warding, mage_warding_spell
-from session_data import ConcentrationState, SessionData
+from session_data import SessionData
+from spell_cast_core import CastCost, CastEffectFacts, cast_effects, echo_roll_count
 from spell_cast_result import CastResult
 from spell_condition_cleanse import Cleanse
+from spells import Spell
 
 
 async def _finish_cast(
     *,
     session: SessionData,
     spell_id: str,
-    spell,
+    spell: Spell,
     player: dict,
     caster: PartyMember,
     target_id: str | None,
     target_ids: list[str] | None,
     conn,
-    generated,
-    effective_resonance,
-    new_resonance,
-    state,
-    concentration_update: ConcentrationState | None,
-    ward_active,
-    patron,
-    race,
+    cost: CastCost,
+    ward_active: bool,
+    patron: str | None,
+    patron_rows: list[dict],
+    race: str | None,
     terrain: str | None,
     first_stay: bool,
     wrongdoing,
@@ -54,11 +53,8 @@ async def _finish_cast(
     cleanse: Cleanse | None,
     revalidate_actor: bool,
     suppress_resonance_changed: bool,
-    resonance,
     resonance_events_mod,
-    veil_ward,
     dice_mod,
-    hollow_echo,
     racial_mod,
     vaelti_warning_mod,
     echo_events_mod,
@@ -71,50 +67,11 @@ async def _finish_cast(
     """Build the cast result, condition writes, and callbacks for post-commit publication."""
     player_id = caster.player_id
 
-    # Every client event is deferred for the caller to flush post-commit (rollback-safe). The cast's own
-    # RESONANCE_CHANGED is omitted when suppressed (in combat the WRAP push is authoritative) and when
-    # nothing generated (a cantrip leaves the state unchanged).
-    events: list = []
-    events.append(
-        lambda: publish_game_event(
-            session.room, E.PLAY_SOUND, {"sound_name": spell.sound_id}, event_bus=session.event_bus
-        )
-    )
-    if generated > 0 and not suppress_resonance_changed:
-        events.append(
-            lambda: resonance_events_mod.publish_resonance_changed(
-                session, resonance_track=caster.resonance, caster_id=caster.player_id
-            )
-        )
-
-    modifiers = cast_modifiers.ward_combat_modifiers(
-        state,
-        ward_active,
-        resonance=resonance,
-        veil_ward=veil_ward,
-        player=player,
-        spell_tier=spell.spell_tier,
-        patron=patron,
-        source=spell.source,
-    )
-    packet = {
-        "narration_cue": spell.narration_cue,
-        "audio_cue": spell.audio_cue,
-        "effect": spell.mechanics,
-        "state": state,
-        "resonance_generated": generated,
-        "resonance_modifiers": modifiers,
-        "ward_active": ward_active,
-    }
-    if cleanse is not None:
-        if revalidate_actor:
-            session.validate_acting_player(player_id)
-        packet.update(await cleanse.land(conn=conn, queries=queries_mod))
-        packet["effect"] = packet["narration_cue"]
+    riders: dict[str, str | dict] = {}
     if damage_type := spell_damage_type_override(player, spell_id):
-        packet["damage_type_override"] = damage_type
+        riders["damage_type_override"] = damage_type
     if bonus := turn_undead_dc_bonus(player, spell_id):
-        packet["turn_undead_dc_bonus"] = {
+        riders["turn_undead_dc_bonus"] = {
             "id": VALDRIS_ABSOLUTE_AUTHORITY,
             "name": "Absolute Authority",
             "bonus": bonus,
@@ -122,7 +79,44 @@ async def _finish_cast(
     if session.in_combat and (spell.combat_damage or {}).get("resolution") == "attack" and first_stay:
         coastal = await is_coastal_location(session.location_id, conn=conn)
         if bonus := saltwind_casting_bonus(player, coastal=coastal):
-            packet["spell_attack_bonus"] = {"id": NYTHERA_SALTWIND_CASTING, "name": "Saltwind Casting", "bonus": bonus}
+            riders["spell_attack_bonus"] = {"id": NYTHERA_SALTWIND_CASTING, "name": "Saltwind Casting", "bonus": bonus}
+
+    facts = CastEffectFacts(
+        ward_active=ward_active,
+        patron_rows=patron_rows,
+        vaelti_advantage=race == "vaelti"
+        and bool(racial_mod.get_racial_resonance_modifier("vaelti", "echo_save_advantage")),
+        simplest_mysteries=has_engine_synergy(player, "veythar_simplest_mysteries"),
+        suppress_resonance_changed=suppress_resonance_changed,
+        cantrip_dice=leveling_mod.cantrip_damage_dice(player.get("level", 1))
+        if spell.spell_tier == "cantrip"
+        else None,
+        riders=riders,
+    )
+    rolls = tuple(dice_mod.roll("d20").total for _ in range(echo_roll_count(cost, facts)))
+    effects = cast_effects(cost, spell, facts, rolls)
+    packet = effects.packet
+
+    events: list = []
+    for kind in effects.event_kinds:
+        if kind == E.PLAY_SOUND:
+            events.append(
+                lambda: publish_game_event(
+                    session.room, E.PLAY_SOUND, effects.sound_payload, event_bus=session.event_bus
+                )
+            )
+        elif kind == E.RESONANCE_CHANGED:
+            events.append(
+                lambda: resonance_events_mod.publish_resonance_changed(
+                    session, resonance_track=caster.resonance, caster_id=caster.player_id
+                )
+            )
+
+    if cleanse is not None:
+        if revalidate_actor:
+            session.validate_acting_player(player_id)
+        packet.update(await cleanse.land(conn=conn, queries=queries_mod))
+        packet["effect"] = packet["narration_cue"]
     if wrongdoing is not None:
         packet["wrongdoing"] = wrongdoing
     if concealment_packet is not None:
@@ -138,45 +132,29 @@ async def _finish_cast(
         ]
     if target_id is not None:
         packet["target_id"] = target_id
-    # The background process voices the Vaelti warning before the echo, so its
-    # deferred event must precede the echo publish.
     mastery_spent = False
-    if state == "overreach":
-        choice_count = next(
-            (m["value"] for m in cast_modifiers.patron_modifiers(patron) if m["kind"] == "echo_roll_choice"), 1
-        )
-        candidates, vaelti_warned = cast_modifiers.resolve_overreach_echo(
-            effective_resonance,
-            race,
-            ward_active,
-            dice_mod=dice_mod,
-            hollow_echo=hollow_echo,
-            veil_ward=veil_ward,
-            racial_mod=racial_mod,
-            choice_count=choice_count,
-        )
-        if vaelti_warned:
+    for kind in effects.event_kinds:
+        if kind == E.VAELTI_ECHO_WARNING:
             events.append(lambda: vaelti_warning_mod.publish_vaelti_echo_warning(session))
-        if choice_count == 2:
-            if revalidate_actor:
-                session.validate_acting_player(player_id)
-            packet["pending_choice"] = await patron_echo_choice.create(player_id, candidates, conn=conn)
-        else:
+        elif kind == E.HOLLOW_ECHO_RESULT:
             autonomy_tier = (
                 unbound_tools.read_autonomy(player.get("unbound_autonomy"))["tier"]
                 if unbound_tools.is_unbound(patron)
                 else None
             )
-            echo, mastery_spent = unbound_tools.veil_mastery(candidates[0], patron, caster, autonomy_tier)
-            packet["hollow_echo"] = {
-                "band": echo.band,
-                "name": echo.name,
-                "effect": echo.effect,
-                **({"veil_mastery": True} if mastery_spent else {}),
-            }
-            events.append(lambda: echo_events_mod.publish_hollow_echo(session, echo))
-    if spell.spell_tier == "cantrip":
-        packet["damage_dice"] = leveling_mod.cantrip_damage_dice(player.get("level", 1))
+            echo, mastery_spent = unbound_tools.veil_mastery(effects.echo_candidates[0], patron, caster, autonomy_tier)
+            if mastery_spent:
+                packet["hollow_echo"] = {
+                    "band": echo.band,
+                    "name": echo.name,
+                    "effect": echo.effect,
+                    "veil_mastery": True,
+                }
+            events.append(lambda settled=echo: echo_events_mod.publish_hollow_echo(session, settled))
+    if len(effects.echo_candidates) == 2:
+        if revalidate_actor:
+            session.validate_acting_player(player_id)
+        packet["pending_choice"] = await patron_echo_choice.create(player_id, effects.echo_candidates, conn=conn)
 
     # Combat applies conditions on its working participant state; OOC must write
     # them here, within the caller's transaction after resource and echo handling.
@@ -211,6 +189,7 @@ async def _finish_cast(
 
     resonance_updates: dict[str, int] = {}
     if heal_rows is not None:
+        assert spell.heal is not None
         if revalidate_actor:
             session.validate_acting_player(player_id)
         packet["healing_results"] = await combat_spell_heal.land_exploration(
@@ -261,9 +240,9 @@ async def _finish_cast(
 
     return CastResult(
         packet=packet,
-        new_resonance=new_resonance,
-        concentration_update=concentration_update,
-        generated=generated,
+        new_resonance=cost.new_resonance,
+        concentration_update=cost.concentration,
+        generated=cost.generated,
         events=events,
         unbound_veil_mastery_spent=mastery_spent,
         terrain=terrain,

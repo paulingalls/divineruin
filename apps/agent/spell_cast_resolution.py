@@ -18,19 +18,16 @@ import db_mutations_conditions
 import db_mutations_resonance
 import db_queries
 import dice
-import hollow_echo as hollow_echo_mod
 import hollow_echo_events
 import leveling
 import patron_cast_context
 import racial_resonance
-import resonance as resonance_mod
 import resonance_events
 import spell_cast_core
 import spell_invisibility
 import spell_item_resolution
 import spells
 import vaelti_echo_warning
-import veil_ward as veil_ward_mod
 import veythar_wellspring
 import ward_resolution
 from combat_terrain import resolve_terrain
@@ -62,11 +59,8 @@ async def _resolve_cast(
     resonance_mutations_mod=db_mutations_resonance,
     resonance_events_mod=resonance_events,
     spells_mod=spells,
-    resonance=resonance_mod,
     leveling_mod=leveling,
-    veil_ward=veil_ward_mod,
     ward_resolution_mod=ward_resolution,
-    hollow_echo=hollow_echo_mod,
     dice_mod=dice,
     echo_events_mod=hollow_echo_events,
     racial_mod=racial_resonance,
@@ -238,13 +232,10 @@ async def _resolve_cast(
         target_id=target_id,
         target_ids=target_ids,
         conn=conn,
-        generated=plan.generated,
-        effective_resonance=plan.effective_resonance,
-        new_resonance=plan.new_resonance,
-        state=plan.band,
-        concentration_update=plan.concentration,
+        cost=plan,
         ward_active=ward_active,
         patron=patron,
+        patron_rows=patron_modifiers,
         race=race,
         terrain=terrain,
         first_stay=facts.first_stay,
@@ -257,11 +248,8 @@ async def _resolve_cast(
         cleanse=cleanse,
         revalidate_actor=revalidate_actor,
         suppress_resonance_changed=suppress_resonance_changed,
-        resonance=resonance,
         resonance_events_mod=resonance_events_mod,
-        veil_ward=veil_ward,
         dice_mod=dice_mod,
-        hollow_echo=hollow_echo,
         racial_mod=racial_mod,
         vaelti_warning_mod=vaelti_warning_mod,
         echo_events_mod=echo_events_mod,
