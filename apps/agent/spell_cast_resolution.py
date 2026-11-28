@@ -1,5 +1,7 @@
 """Shared cast orchestration and resource persistence."""
 
+from typing import cast
+
 from livekit.agents.llm import ToolError
 
 import ability_persistence
@@ -23,6 +25,7 @@ import patron_cast_context
 import racial_resonance
 import resonance as resonance_mod
 import resonance_events
+import spell_cast_core
 import spell_invisibility
 import spell_item_resolution
 import spells
@@ -33,7 +36,7 @@ import ward_resolution
 from combat_terrain import resolve_terrain
 from condition_catalog import INVISIBLE
 from party_state import PartyMember
-from session_data import CombatState, ConcentrationState, SessionData
+from session_data import CombatState, SessionData
 from spell_cast_effects import _finish_cast
 from spell_cast_result import CastResult
 from spell_cast_validation import _prepare_cast
@@ -105,12 +108,12 @@ async def _resolve_cast(
     race = player.get("race")
     patron = (player.get("divine_favor") or {}).get("patron")
     current_focus = (player.get("focus") or {}).get("current", 0)
-    focus_cost = veythar_wellspring.effective_focus_cost(player, spell.focus_cost)
+    wellspring_armed = veythar_wellspring.state(player).get("armed", False)
+    patron_modifiers = cast_modifiers.patron_modifiers(patron)
 
     terrain = (
         await resolve_terrain(session, combat_state=combat_state, content_mod=content_mod)
-        if spell.source == "primal"
-        or any(m["applies_to"] == "natural_ground" for m in cast_modifiers.patron_modifiers(patron))
+        if spell.source == "primal" or any(m["applies_to"] == "natural_ground" for m in patron_modifiers)
         else None
     )
     # An active Veil Ward halves generated Resonance. Resolved from the DB, never the in-memory
@@ -119,19 +122,32 @@ async def _resolve_cast(
         await ward_resolution_mod.resolve_scope_ward(session, conn=conn, combat_state=combat_state) is not None
     )
 
-    def generation(cast_patron: str | None) -> int:
+    active_combat = combat_state or session.combat_state
+    hollow_bonus = combat_hollow_resonance.cast_bonus(active_combat, caster, spell)
+    patron_steps = sum(m["value"] for m in patron_modifiers if m["kind"] == "primal_multiplier_steps")
+
+    def generation(steps: int) -> int:
         try:
-            raw = cast_modifiers.compute_generated_resonance(
-                spell, race, terrain=terrain, resonance=resonance, racial_mod=racial_mod, patron=cast_patron
+            korath_reduction = (
+                cast(int, racial_mod.get_racial_resonance_modifier("korath", "primal_reduction"))
+                if race == "korath" and spell.source == "primal"
+                else 0
+            )
+            return spell_cast_core.generated_resonance(
+                spell,
+                race=race,
+                terrain=terrain,
+                korath_reduction=korath_reduction,
+                patron_steps=steps,
+                hollow_bonus=hollow_bonus,
+                ward_active=ward_active,
             )
         except ValueError as e:
             raise ToolError(f"Cannot cast {spell.name}: {e}") from e
-        raw = combat_hollow_resonance.cast_generation(combat_state or session.combat_state, caster, spell, raw)
-        return cast_modifiers.apply_ward_halving(raw, ward_active, veil_ward=veil_ward)
 
-    generated, patron_resonance, facts = await patron_cast_context.apply_patron(
-        generation(patron),
-        generation(None),
+    adjusted_generation, patron_resonance, facts = await patron_cast_context.apply_patron(
+        generation(patron_steps),
+        generation(0),
         patron,
         session,
         player,
@@ -145,10 +161,23 @@ async def _resolve_cast(
         target_ids=target_ids,
     )
 
-    echo = None
-    if focus_cost < spell.focus_cost:
-        echo = veythar_wellspring.cast_receipt(spell.focus_cost - focus_cost, generated)
-        generated = echo["resonance_generated"]
+    plan = spell_cast_core.cast_cost(
+        spell,
+        focus=current_focus,
+        resonance=caster.resonance.current,
+        patron_adjusted_generation=adjusted_generation,
+        race=race,
+        concentration=caster.concentration,
+        flickering_bonus=caster.resonance.flickering_bonus,
+        in_combat=session.in_combat,
+        human_decay_bonus=(
+            cast(int, racial_mod.get_racial_resonance_modifier("human", "decay_bonus")) if race == "human" else 0
+        ),
+        hollow_combat_total=combat_hollow_resonance.working_total(combat_state, player_id),
+        wellspring_armed=wellspring_armed,
+        combat_id=active_combat.combat_id if active_combat is not None else None,
+        round_number=active_combat.round_number if active_combat is not None else None,
+    )
 
     concealment_packet = None
     combat_spell_attack = combat_state is not None and (spell.combat_damage or {}).get("resolution") == "attack"
@@ -174,34 +203,21 @@ async def _resolve_cast(
         purified = await spell_item_resolution.purify_item(
             session, item_target, conn, caster_id=player_id, revalidate_actor=revalidate_actor
         )
-    if focus_cost > 0:
+    if plan.focus_cost > 0:
         if revalidate_actor:
             session.validate_acting_player(player_id)
-        await persistence_mod.update_player_resources(player_id, focus=current_focus - focus_cost, conn=conn)
+        await persistence_mod.update_player_resources(player_id, focus=plan.focus_after, conn=conn)
 
-    # The post-cast total is persisted via conn but kept LOCAL: the caller syncs session.resonance
-    # post-commit, so a rollback leaves the in-memory track untouched.
-    effective_resonance = cast_modifiers.compute_effective_resonance(
-        generated,
-        combat_hollow_resonance.current_total(combat_state, caster),
-        race,
-        session.in_combat,
-        resonance=resonance,
-        racial_mod=racial_mod,
-    )
-    new_resonance = effective_resonance if generated > 0 else None
-    if generated > 0:
+    if plan.new_resonance is not None:
         if revalidate_actor:
             session.validate_acting_player(player_id)
-        await resonance_mutations_mod.update_player_resonance(player_id, effective_resonance, conn=conn)
-        combat_hollow_resonance.stage_total(combat_state, player_id, effective_resonance)
+        await resonance_mutations_mod.update_player_resonance(player_id, plan.new_resonance, conn=conn)
+        combat_hollow_resonance.stage_total(combat_state, player_id, plan.new_resonance)
 
-    concentration_update: ConcentrationState | None = None
-    if spell.concentration:
+    if plan.concentration is not None:
         if revalidate_actor:
             session.validate_acting_player(player_id)
-        prior_spell_id = caster.concentration.spell_id
-        if prior_spell_id is not None:
+        if (prior_spell_id := plan.release_spell_id) is not None:
             prior = spells_mod.get_spell(prior_spell_id)
             if prior.applies_condition is not None:
                 await concentration_break.release_persisted_spell_conditions(
@@ -211,12 +227,7 @@ async def _resolve_cast(
                 concentration_break.remove_owned_spell_conditions(
                     combat_state, prior_spell_id, player_id, applied=prior.applies_condition
                 )
-        concentration_update = ConcentrationState(spell_id)
-        active_combat = combat_state or session.combat_state
-        if active_combat is not None:
-            concentration_update.combat_id = active_combat.combat_id
-            concentration_update.started_round = active_combat.round_number
-        await concentration_mutations_mod.update_player_concentration(player_id, concentration_update, conn=conn)
+        await concentration_mutations_mod.update_player_concentration(player_id, plan.concentration, conn=conn)
 
     result = await _finish_cast(
         session=session,
@@ -227,10 +238,11 @@ async def _resolve_cast(
         target_id=target_id,
         target_ids=target_ids,
         conn=conn,
-        generated=generated,
-        effective_resonance=effective_resonance,
-        new_resonance=new_resonance,
-        concentration_update=concentration_update,
+        generated=plan.generated,
+        effective_resonance=plan.effective_resonance,
+        new_resonance=plan.new_resonance,
+        state=plan.band,
+        concentration_update=plan.concentration,
         ward_active=ward_active,
         patron=patron,
         race=race,
@@ -260,7 +272,8 @@ async def _resolve_cast(
         conditions_mutations_mod=conditions_mutations_mod,
     )
     result.packet.update(visibility_receipt)
-    if echo is not None:
+    if plan.focus_saved > 0:
+        echo = veythar_wellspring.cast_receipt(plan.focus_saved, plan.ordinary_generation, plan.generated)
         result.packet["wellspring_echo"] = echo
         result.packet["dm_cue"] = veythar_wellspring.describe_cast(echo)
         if combat_state is None:

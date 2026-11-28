@@ -38,6 +38,7 @@ async def _finish_cast(
     generated,
     effective_resonance,
     new_resonance,
+    state,
     concentration_update: ConcentrationState | None,
     ward_active,
     patron,
@@ -69,7 +70,6 @@ async def _finish_cast(
 ) -> CastResult:
     """Build the cast result, condition writes, and callbacks for post-commit publication."""
     player_id = caster.player_id
-    state = resonance.get_resonance_state(effective_resonance, flickering_bonus=caster.resonance.flickering_bonus)
 
     # Every client event is deferred for the caller to flush post-commit (rollback-safe). The cast's own
     # RESONANCE_CHANGED is omitted when suppressed (in combat the WRAP push is authoritative) and when

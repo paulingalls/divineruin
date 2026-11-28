@@ -21,6 +21,7 @@ from party_state import PartyMember
 from patron_synergy_heal import mage_warding_spell
 from resource_costs import gate_pool
 from session_data import CombatState, SessionData
+from spell_cast_core import effective_focus_cost
 from tool_support import _validate_id
 
 
@@ -39,7 +40,8 @@ def _gate_spell(
         raise ToolError(f"{spell.name} has no reaction window.")
     if spell.id not in known_spell_ids:
         raise ToolError(f"{spell.id} isn't a spell you know")
-    gate_pool(player, "focus", veythar_wellspring.effective_focus_cost(player, spell.focus_cost), label=spell.name)
+    armed = veythar_wellspring.state(player).get("armed", False)
+    gate_pool(player, "focus", effective_focus_cost(spell.focus_cost, wellspring_armed=armed), label=spell.name)
     return spell
 
 
