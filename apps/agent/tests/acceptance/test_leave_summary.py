@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from typing import Any
 from unittest.mock import patch
 
 from acceptance._livekit_client import register_data_packet_collector
@@ -10,6 +11,7 @@ from acceptance.fresh_recap_harness import RecapHarness
 import db
 import db_mutations
 import db_queries
+import event_types as E
 
 
 async def send(room):
@@ -17,10 +19,20 @@ async def send(room):
 
 
 async def end_packet(queue, seen=None):
-    async with asyncio.timeout(15):
+    return await wait_for_game_event(queue, E.SESSION_END, timeout=15, seen=seen)
+
+
+async def wait_for_game_event(
+    queue: asyncio.Queue[tuple[bytes, str]],
+    event_type: str,
+    *,
+    timeout: float,
+    seen: list[str] | None = None,
+) -> dict[str, Any]:
+    async with asyncio.timeout(timeout):
         while True:
             packet = json.loads((await queue.get())[0])
-            if packet["type"] == "session_end":
+            if packet["type"] == event_type:
                 return packet
             if seen is not None:
                 seen.append(packet["type"])
