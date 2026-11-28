@@ -18,7 +18,6 @@ from resonance import (
 )
 from resource_cost_core import pool_refusal
 from terrain import is_earth_or_stone, is_natural, resonance_base
-from tool_ids import id_refusal
 from veil_ward import halve_generation
 from veythar_wellspring_core import state as wellspring_state
 
@@ -40,7 +39,6 @@ def unknown_spell_reason(spell_id: str) -> str:
 class CastTargets:
     caster_id: str
     target_id: str | None
-    target_ids: Sequence[str] | None
     rows: Mapping[str, dict]
 
 
@@ -54,12 +52,6 @@ def gate_cast(
     targets: CastTargets | None = None,
 ) -> Spell | str:
     """Return the admitted spell or its first refusal for the facts supplied."""
-    if targets is not None:
-        ids = () if targets.target_id is None else (targets.target_id,)
-        for target_id in (*ids, *(targets.target_ids or ())):
-            reason = id_refusal(target_id, "target_id")
-            if reason is not None:
-                return reason
     if spell is None:
         return unknown_spell_reason(spell_id)
     if not prepared_reaction and spell.reaction_window is not None:

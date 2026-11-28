@@ -186,24 +186,26 @@ without certifying paid speech-recognition accuracy.
   and proof runtime as well as line counts (Constraints 2, 13).
 
   The pre-pilot tree `c8d480c2` read
-  `spell tests=9526 code=1949 ratio=4.89 coupling=213` and
-  `distance=53680 ratio=2.66 coupling=5222`. The final tree reads
-  `spell tests=8721 code=2162 ratio=4.03 coupling=55` and
-  `distance=52483 ratio=2.64 coupling=5009`. Both count tracked agent Python,
+  `spell tests=9526 code=1949 ratio=4.89 coupling=231` and
+  `distance=53680 ratio=2.66 coupling=5854`. The final tree reads
+  `spell tests=8714 code=2154 ratio=4.05 coupling=73` and
+  `distance=52511 ratio=2.64 coupling=5637`. Both count tracked agent Python,
   with `/tests/` marking tests and fixtures. The spell scope takes basenames
   matching `_?(test_)?spells?_`, plus `spells.py` and `test_spells.py`.
-  Coupling counts MagicMock and AsyncMock calls and imports matching the
-  Measure's private-name pattern. Headline distance is test lines minus
+  Coupling counts MagicMock and AsyncMock calls plus AST `ImportFrom`
+  statements that import a private `_name`. Headline distance is test lines minus
   twice production lines, floored at zero.
 
-  In the spell scope, tests added 398 and deleted 1,203 lines (−805),
-  and production added 416 and deleted 203 (+213). Across agent Python,
-  tests added 635 and deleted 1,588 (−953), and production added 515 and
-  deleted 393 (+122). Distance fell by `953 + 2 × 122 = 1,197`. Extraction
+  In the spell scope, tests added 391 and deleted 1,203 lines (−812),
+  and production added 408 and deleted 203 (+205). Across agent Python,
+  tests added 629 and deleted 1,588 (−959), and production added 492 and
+  deleted 387 (+105). Distance fell by `959 + 2 × 105 = 1,169`. Sprint
+  review made the cast shell the one owner of target-id syntax and removed the
+  core's copy and the `tool_ids` module made for it. Extraction
   moves decisions between files, including across the spell-prefix boundary.
   The cleanup alone removed 20 net test lines and 13 net production lines,
   increasing distance by 6 from the effects-core checkpoint. Across
-  `apps packages`, the full pilot added 1.23 test lines per production line.
+  `apps packages`, the full pilot added 1.28 test lines per production line.
   The cleanup alone added 41 test lines and 8 production lines (5.13×).
   The lead accepted it: those lines retarget existing rows from a patch of
   our own pure function to real state, and test existing dart resolution.

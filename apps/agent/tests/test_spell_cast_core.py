@@ -185,17 +185,10 @@ def test_cast_focus(cost: int, focus: dict, gift: dict | None, reason: str | Non
     assert gate_cast(player, {spell.id}, spell.id, spell) == (spell if reason is None else reason)
 
 
-@pytest.mark.parametrize("value", ["bad id!", "drop;table", "a.b", "", "a" * 129])
-@pytest.mark.parametrize("in_list", [False, True], ids=["singular", "list"])
-def test_rejects_invalid_target_before_catalog(value: str, in_list: bool) -> None:
-    targets = CastTargets("caster", None if in_list else value, [value] if in_list else None, {})
-    assert gate_cast({}, set(), SPELL.id, None, targets=targets) == f"Invalid target_id: '{value[:64]}'"
-
-
 @pytest.mark.parametrize("target_id", ["ally_2", "altar_object", "blast_area_a3", "goblin-1", "a" * 128])
 def test_non_revival_needs_no_target_row(target_id: str) -> None:
     player = {"focus": {"current": 3}, "hollow_killed": True}
-    targets = CastTargets("caster", target_id, None, {})
+    targets = CastTargets("caster", target_id, {})
     assert gate_cast(player, {SPELL.id}, SPELL.id, SPELL, targets=targets) == SPELL
 
 
@@ -230,7 +223,7 @@ def test_revival_checks_the_recipient(
     player: dict = {"focus": {"current": 3}}
     if hollow_caster:
         player["hollow_killed"] = True
-    targets = CastTargets("caster", target_id, None, rows)
+    targets = CastTargets("caster", target_id, rows)
     assert gate_cast(player, {REVIVAL.id}, REVIVAL.id, REVIVAL, targets=targets) == (
         REVIVAL if reason is None else reason
     )
@@ -239,7 +232,7 @@ def test_revival_checks_the_recipient(
 def test_revival_prevalidation_and_focus_precedence() -> None:
     player = {"focus": {"current": 3}, "hollow_killed": True}
     assert gate_cast(player, {REVIVAL.id}, REVIVAL.id, REVIVAL) == REVIVAL
-    targets = CastTargets("caster", "missing", None, {})
+    targets = CastTargets("caster", "missing", {})
     assert gate_cast({}, {REVIVAL.id}, REVIVAL.id, REVIVAL, targets=targets) == (
         "Test Arcane costs Focus but you have no Focus pool."
     )

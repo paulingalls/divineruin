@@ -4,13 +4,14 @@ Pure functions and constants only — no DB imports, no async IO.
 Domain tool modules import from here instead of tools.py.
 """
 
+import re
+
 from livekit.agents.llm import ToolError
 
 import temp_hp
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 from patron_passives import effective_hp
 from role_archetypes import DISPOSITION_INDEX, DISPOSITIONS, disposition_rank
-from tool_ids import id_refusal
 
 __all__ = [
     "DISPOSITION_ORDER",
@@ -80,6 +81,8 @@ def build_item_acquired_payload(
     return payload
 
 
+_ID_RE = re.compile(r"^[a-zA-Z0-9_-]+$")
+
 LOCATION_CORRUPTION: dict[str, int] = {
     "greyvale_wilderness_north": 1,
     "hollow_incursion_site": 2,
@@ -90,9 +93,8 @@ LOCATION_CORRUPTION: dict[str, int] = {
 
 def _validate_id(value: str, label: str) -> None:
     """Raise ToolError if the ID is invalid (canonical agent-tool error shape, ADR 0002)."""
-    reason = id_refusal(value, label)
-    if reason is not None:
-        raise ToolError(reason)
+    if not value or len(value) > 128 or not _ID_RE.match(value):
+        raise ToolError(f"Invalid {label}: '{value[:64]}'")
 
 
 def _cap_str(value: str, max_len: int, name: str) -> None:

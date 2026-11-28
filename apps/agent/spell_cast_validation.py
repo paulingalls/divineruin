@@ -164,7 +164,7 @@ async def _prepare_cast(
         target = await queries_mod.get_player(target_id, conn=conn)
         if target is not None:
             target_rows[target_id] = target
-    targets = CastTargets(player_id, target_id if item_target is None else None, target_ids, target_rows)
+    targets = CastTargets(player_id, target_id if item_target is None else None, target_rows)
     spell = _gate_spell(
         player, spell_id, known_spell_ids, spells_mod=spells_mod, prepared_reaction=prepared_reaction, targets=targets
     )

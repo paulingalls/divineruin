@@ -180,15 +180,16 @@ async def test_repeated_casts_cross_resonance_bands(reset_db_pool: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "focus, known, reason",
+    "focus, known, targets, reason",
     [
-        (10, False, "arcane_fireball isn't a spell you know"),
-        (4, True, "Not enough Focus for Fireball: costs 5, you have 4."),
+        (10, False, {}, "arcane_fireball isn't a spell you know"),
+        (4, True, {}, "Not enough Focus for Fireball: costs 5, you have 4."),
+        (10, True, {"target_id": "bad id!"}, "Invalid target_id: 'bad id!'"),
     ],
-    ids=["not-known", "unaffordable"],
+    ids=["not-known", "unaffordable", "invalid-target"],
 )
 async def test_registered_cast_refusal_leaves_state_unchanged(
-    reset_db_pool: str, focus: int, known: bool, reason: str
+    reset_db_pool: str, focus: int, known: bool, targets: dict, reason: str
 ) -> None:
     pool = await db.get_pool()
     actor = await seed_player_with_pools(pool, focus_current=focus, known_spells=(_SPELL_ID,) if known else ())
@@ -211,7 +212,7 @@ async def test_registered_cast_refusal_leaves_state_unchanged(
     cast = game_tools(session, activate)
 
     try:
-        receipt = await cast("activate", id=_SPELL_ID)
+        receipt = await cast("activate", id=_SPELL_ID, **targets)
     except ToolError as error:
         assert str(error) == reason
     else:
