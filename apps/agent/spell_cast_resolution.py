@@ -19,7 +19,6 @@ import db_mutations_resonance
 import db_queries
 import dice
 import hollow_echo_events
-import leveling
 import patron_cast_context
 import racial_resonance
 import resonance_events
@@ -59,11 +58,9 @@ async def _resolve_cast(
     resonance_mutations_mod=db_mutations_resonance,
     resonance_events_mod=resonance_events,
     spells_mod=spells,
-    leveling_mod=leveling,
     ward_resolution_mod=ward_resolution,
     dice_mod=dice,
     echo_events_mod=hollow_echo_events,
-    racial_mod=racial_resonance,
     vaelti_warning_mod=vaelti_echo_warning,
     concentration_mutations_mod=db_mutations_concentration,
     conditions_mod=conditions,
@@ -123,7 +120,7 @@ async def _resolve_cast(
     def generation(steps: int) -> int:
         try:
             korath_reduction = (
-                cast(int, racial_mod.get_racial_resonance_modifier("korath", "primal_reduction"))
+                cast(int, racial_resonance.get_racial_resonance_modifier("korath", "primal_reduction"))
                 if race == "korath" and spell.source == "primal"
                 else 0
             )
@@ -165,7 +162,7 @@ async def _resolve_cast(
         flickering_bonus=caster.resonance.flickering_bonus,
         in_combat=session.in_combat,
         human_decay_bonus=(
-            cast(int, racial_mod.get_racial_resonance_modifier("human", "decay_bonus")) if race == "human" else 0
+            cast(int, racial_resonance.get_racial_resonance_modifier("human", "decay_bonus")) if race == "human" else 0
         ),
         hollow_combat_total=combat_hollow_resonance.working_total(combat_state, player_id),
         wellspring_armed=wellspring_armed,
@@ -250,10 +247,8 @@ async def _resolve_cast(
         suppress_resonance_changed=suppress_resonance_changed,
         resonance_events_mod=resonance_events_mod,
         dice_mod=dice_mod,
-        racial_mod=racial_mod,
         vaelti_warning_mod=vaelti_warning_mod,
         echo_events_mod=echo_events_mod,
-        leveling_mod=leveling_mod,
         condition_produce_mod=condition_produce_mod,
         queries_mod=queries_mod,
         conditions_mod=conditions_mod,

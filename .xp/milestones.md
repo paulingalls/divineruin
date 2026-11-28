@@ -59,14 +59,27 @@ Principles (Uncle Bob):
 - **SRP by actor:** one module per reason to change.
 - TDD stays red-green-refactor. Unit tests at the core API are the permanent tests, and each tool gets one wiring acceptance test. Delete the mock-heavy unit tests this replaces (Constraint 1).
 Rule: shrinking the ratio by deleting a test is allowed only if every behavior it covered still has a red elsewhere. A mutation that turns the deleted test red must turn a kept test red too (Constraint 1's bar).
-Candidates: pilot one subsystem first (human 2026-11-28: "Pilot one subsystem"), then report its ratio and coupling change before any wider rollout. The test-heavy families, as test lines against code lines by file prefix:
-- spell 8,961/1,949 (4.6x)
-- zhael 5,530/672 (8.2x)
-- patron 10,929/2,830 (3.9x)
-- multiplayer 3,653/381 (9.6x)
-- craft 2,523/605 (4.2x)
-- combat 39,921/20,726 (1.9x, the largest absolute)
-Lead recommendation: spellcasting (`spell_casting`, `spell_*` effect modules and their tests) as the pilot. It is small, test-heavy and freshly touched by sprint reaction-spells. Later: write what the pilot proves into `.xp/system.md` so every card follows it.
+**Candidates.** The spellcasting pilot is measured. Its baseline was
+`spell tests=9526 code=1949 ratio=4.89 coupling=213` and
+`distance=53680 ratio=2.66 coupling=5222`. The final reading is
+`spell tests=8721 code=2162 ratio=4.03 coupling=55` and
+`distance=52485 ratio=2.64 coupling=5009`. The headline remains above 2.0×.
+The extraction cards added 594 test and fixture lines across 85 removed
+definitions, including one rename, for 7.0 lines per definition in aggregate.
+Replacement proof uses kept product-output reds, fault attempts and recorded
+focused timings. See the spell-core-pilot rule in .xp/system.md.
+
+Candidates for separate rollouts, with original prefix estimates:
+
+- Zhael (5,530/672). Held choices, continuations and Fate restore.
+- Patron (10,929/2,830). Hydrated facts and durable gift and choice effects.
+- Multiplayer (3,653/381). Acting-member ownership, departure and restore.
+- Craft (2,523/605). Recipe, inventory and resource transitions and receipts.
+- Combat (39,921/20,726). Phases, recipients, held and reaction routes, and state mirrors.
+
+Each needs a fresh baseline, public test boundary, producer and lifecycle
+inventory, existing harness, focused Acceptance and a deletion-to-kept-red
+map before rollout.
 
 ## Narrated-only mechanics
 

@@ -18,9 +18,7 @@ import db_mutations_resonance
 import db_queries
 import dice
 import hollow_echo_events
-import leveling
 import mage_warding_direct
-import racial_resonance
 import resonance_events
 import spells
 import vaelti_echo_warning
@@ -52,11 +50,9 @@ async def _cast_spell_impl(
     resonance_mutations_mod=db_mutations_resonance,
     resonance_events_mod=resonance_events,
     spells_mod=spells,
-    leveling_mod=leveling,
     ward_resolution_mod=ward_resolution,
     dice_mod=dice,
     echo_events_mod=hollow_echo_events,
-    racial_mod=racial_resonance,
     vaelti_warning_mod=vaelti_echo_warning,
     concentration_mutations_mod=db_mutations_concentration,
     conditions_mod=conditions,
@@ -92,11 +88,9 @@ async def _cast_spell_impl(
                 resonance_mutations_mod=resonance_mutations_mod,
                 resonance_events_mod=resonance_events_mod,
                 spells_mod=spells_mod,
-                leveling_mod=leveling_mod,
                 ward_resolution_mod=ward_resolution_mod,
                 dice_mod=dice_mod,
                 echo_events_mod=echo_events_mod,
-                racial_mod=racial_mod,
                 vaelti_warning_mod=vaelti_warning_mod,
                 concentration_mutations_mod=concentration_mutations_mod,
                 conditions_mod=conditions_mod,

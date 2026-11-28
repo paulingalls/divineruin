@@ -5,7 +5,9 @@ from livekit.agents.llm import ToolError
 import combat_spell_heal
 import event_types as E
 import hp_changed_payload
+import leveling
 import patron_echo_choice
+import racial_resonance
 import spell_item_resolution
 import unbound_tools
 from game_events import publish_game_event
@@ -55,10 +57,8 @@ async def _finish_cast(
     suppress_resonance_changed: bool,
     resonance_events_mod,
     dice_mod,
-    racial_mod,
     vaelti_warning_mod,
     echo_events_mod,
-    leveling_mod,
     condition_produce_mod,
     queries_mod,
     conditions_mod,
@@ -85,12 +85,10 @@ async def _finish_cast(
         ward_active=ward_active,
         patron_rows=patron_rows,
         vaelti_advantage=race == "vaelti"
-        and bool(racial_mod.get_racial_resonance_modifier("vaelti", "echo_save_advantage")),
+        and bool(racial_resonance.get_racial_resonance_modifier("vaelti", "echo_save_advantage")),
         simplest_mysteries=has_engine_synergy(player, "veythar_simplest_mysteries"),
         suppress_resonance_changed=suppress_resonance_changed,
-        cantrip_dice=leveling_mod.cantrip_damage_dice(player.get("level", 1))
-        if spell.spell_tier == "cantrip"
-        else None,
+        cantrip_dice=leveling.cantrip_damage_dice(player.get("level", 1)) if spell.spell_tier == "cantrip" else None,
         riders=riders,
     )
     rolls = tuple(dice_mod.roll("d20").total for _ in range(echo_roll_count(cost, facts)))

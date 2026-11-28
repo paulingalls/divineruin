@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _enemy, _resolve_round
-from combat.test_spell_damage_lands import declare_spell, load_combat, prepare_spell
+from combat.test_spell_damage_lands import declare_spell, load_combat, minimum_roll, prepare_spell
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from voice_condition_fixtures import participant, place_actors
 
@@ -92,9 +92,11 @@ async def test_authored_shapes_land_on_union_once(spell_fight, spell_id, points,
         assert all(r["damage"] == 14 for r in results)
 
 
-@pytest.mark.parametrize("level,count", [(1, 3), (5, 4), (11, 5), (17, 6)])
-async def test_assigned_darts_keep_multiplicity_and_scale(spell_fight, level, count):
+@pytest.mark.parametrize("level,count,foe_hp", [(1, 3, 95), (5, 4, 93), (11, 5, 91), (17, 6, 89)])
+async def test_assigned_darts_keep_multiplicity_and_scale(spell_fight, level, count, foe_hp):
     import db
+    from check_resolution_save import roll_participant_save
+    from db_mutations_resonance import update_player_resonance
 
     ctx = spell_fight
     spell = await prepare_spell(ctx, "arcane_magic_missile")
@@ -105,24 +107,24 @@ async def test_assigned_darts_keep_multiplicity_and_scale(spell_fight, level, co
         level,
     )
     participant(ctx.userdata.combat_state, ctx.userdata.player_id).level = level
+    await update_player_resonance(ctx.userdata.player_id, 4, conn=pool)
+    ctx.userdata.member_state(ctx.userdata.player_id).resonance.current = 4
     await add_enemies(ctx, {"foe": (0, 0, 0), "other": (10, 0, 0)})
     await declare_spell(ctx, spell.id, targets=["foe", "other"] + ["foe"] * (count - 2))
-    import resonance
-
-    modifiers = resonance.get_state_modifiers
-    rigged = patch("resonance.get_state_modifiers", side_effect=lambda s: {**modifiers(s), "damage_dice": 1})
-    with rigged, patch("dice.roll", side_effect=[SimpleNamespace(total=i) for i in range(1, count + 1)]) as rolls:
-        from check_resolution_save import roll_participant_save
-
-        with patch("check_resolution_save.roll_participant_save", wraps=roll_participant_save) as saves:
-            result = await _resolve_round(ctx)
+    with (
+        patch("dice.roll", side_effect=minimum_roll) as rolls,
+        patch("check_resolution_save.roll_participant_save", wraps=roll_participant_save) as saves,
+    ):
+        result = await _resolve_round(ctx)
     cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == ctx.userdata.player_id)
-    assert saves.call_count == 0 and rolls.call_count == count
+    saved = await load_combat(ctx.userdata.combat_state.combat_id)
+    assert participant(saved, "foe").hp_current == foe_hp
+    assert participant(saved, "other").hp_current == 98
+    assert cast["state"] == "flickering" and cast["resonance_modifiers"] == {"damage_dice": 1, "dc": 0}
     results = cast["damage_results"]
     assert [r["dart_indices"] for r in results] == [[0, *range(2, count)], [1]]
-    saved = await load_combat(ctx.userdata.combat_state.combat_id)
-    assert participant(saved, "foe").hp_current == 100 - (sum(range(1, count + 1)) - 2)
-    assert participant(saved, "other").hp_current == 100 - 2
+    assert [[dart["damage"] for dart in r["darts"]] for r in results] == [[3] + [2] * (count - 2), [2]]
+    assert saves.call_count == 0 and rolls.call_count == count
     assert rolls.call_args_list[0].args[0] == "2d4+1"
     assert all(c.args[0] == "1d4+1" for c in rolls.call_args_list[1:])
 
@@ -141,7 +143,6 @@ async def test_chain_primary_range_cap_and_secondary_damage(spell_fight, explici
     state.spatial["speeds"]["near_ally"] = 30
     targets = ["foe", "d", "b"] if explicit else ["foe"]
     await declare_spell(ctx, "arcane_chain_lightning", targets=targets)
-    from combat.test_spell_damage_lands import minimum_roll
 
     with patch("check_resolution.dice_roll", return_value=_d20(1)), patch("dice.roll", side_effect=minimum_roll):
         result = await _resolve_round(ctx)
@@ -389,17 +390,23 @@ async def test_mixed_component_area_preserves_death_affinities_and_concentration
 
 
 async def test_first_dart_reduced_to_no_dice_lands_zero(spell_fight):
+    from _zhael_fate_fixtures import game_tools
+
+    from activate_tools import activate
+
     ctx = spell_fight
+    await prepare_spell(ctx, "divine_bless")
+    await game_tools(ctx.userdata, activate)("activate", id="veil_ward")
     spell = await prepare_spell(ctx, "arcane_magic_missile")
     await add_enemies(ctx, {"foe": (0, 0, 0), "other": (10, 0, 0)})
     await declare_spell(ctx, spell.id, targets=["foe", "other", "foe", "foe"])
-    import resonance
-
-    modifiers = resonance.get_state_modifiers
-    rigged = patch("resonance.get_state_modifiers", side_effect=lambda s: {**modifiers(s), "damage_dice": -1})
-    with rigged, patch("dice.roll", side_effect=[SimpleNamespace(total=i) for i in (5, 6, 7)]) as rolls:
-        await _resolve_round(ctx)
-    assert [c.args[0] for c in rolls.call_args_list] == ["1d4+1"] * 3
+    with patch("dice.roll", side_effect=minimum_roll) as rolls:
+        result = await _resolve_round(ctx)
+    cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == ctx.userdata.player_id)
     saved = await load_combat(ctx.userdata.combat_state.combat_id)
-    assert participant(saved, "foe").hp_current == 100 - 13
-    assert participant(saved, "other").hp_current == 100 - 5
+    assert participant(saved, "foe").hp_current == 96
+    assert participant(saved, "other").hp_current == 98
+    assert cast["ward_active"] and cast["state"] == "stable"
+    assert cast["resonance_modifiers"] == {"damage_dice": -1, "dc": -1}
+    assert [r["damage"] for r in cast["damage_results"]] == [4, 2]
+    assert [c.args[0] for c in rolls.call_args_list] == ["1d4+1"] * 3

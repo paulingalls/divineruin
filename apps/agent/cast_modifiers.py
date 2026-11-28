@@ -5,9 +5,9 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-import resonance
 from _gods_content import load_gods
 from hollow_echo import resolve_hollow_echo
+from resonance import get_state_modifiers
 from terrain import is_natural
 from veil_ward import WARD_DAMAGE_DIE_PENALTY, WARD_DC_PENALTY, WARD_ECHO_BONUS
 
@@ -80,7 +80,7 @@ def ward_combat_modifiers(
     spell_tier: SpellTier,
     source: str,
 ) -> dict[str, int]:
-    modifiers = resonance.get_state_modifiers(state)
+    modifiers = get_state_modifiers(state)
     patron_effects = {m["kind"]: m["value"] for m in patron_rows}
     if source == "arcane" and "flickering_damage_dice" in patron_effects:
         flickering_dice = patron_effects["flickering_damage_dice"]
