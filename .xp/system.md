@@ -154,6 +154,14 @@ without certifying paid speech-recognition accuracy.
 - `e2e/specs` — Playwright specs; `scripts/` — `migrate.ts`, `seed_content.py`
 
 **Conventions**:
+- **One producer, no hand-built copies** (human 2026-11-28, lessons L15 and
+  #848). When a card makes one production path the only producer of a state
+  (departure, a mid-fight join, a reaction twin), its plan searches the tests
+  for code that builds that state by hand (`party.members =`, participant
+  copies, faked entitlements). Each hit moves to the production path, or is
+  deleted together with the branch it alone guards. A bug's red is reproduced
+  through a production producer before the bug is filed: #840 was filed, fixed
+  and closed on a deep-copied joiner that no real join produces.
 - Python agents live in `apps/agent`; content seeding uses the separate `scripts`
   uv project. Other services use Bun/TS. State crosses languages through the DB
   and Valkey, never shared code.
@@ -351,9 +359,10 @@ item number, not this section.
   Wrath's new tests ran about 3x their new production lines, and each story reviewer asked the lead
   how to count. Those tests drove the existing shared damage path through the
   registered tools: lock and rollback, receipts, falls and boss protections.
-  "The lines they test" includes existing code that a new boundary test runs
-  through and can fail on, not only the card's new lines. Reviewers still cut
-  duplicates under Constraint 1. Sprint encounter-facts (notes `c8f59dee`,
+  The basis is lines added (human 2026-11-28, superseding 2026-11-20's
+  "existing code a new boundary test runs through"): `git diff --numstat
+  <base>..HEAD -- apps packages`, test and fixture lines against the rest.
+  Reviewers still cut duplicates under Constraint 1. Sprint encounter-facts (notes `c8f59dee`,
   `5043e1fb`) still ran over after that count: the death-save heal test was 169
   lines against about 50, and Focus renewal was 442 against about 95. The lead
   accepted both, on three conditions: each case is the only red for a distinct
@@ -368,9 +377,10 @@ item number, not this section.
 **Story review drops each operand** (lessons #812, #776; human 2026-11-26). For
 each operand of a new product guard that Constraint 3 fault-injects in the story
 range, the story reviewer drops
-that operand alone on a scratch copy and runs the card's Acceptance tasks. An
-operand with no committed red, reached through state real setup can build, is
-a finding. An executor's or lead's claim that
+that operand alone on a scratch copy and runs the card's Acceptance tasks. A
+silent or corrupting operand with no committed red, reached through state real
+setup can build, is a finding; a loud operand's red belongs in the handback
+(Constraint 3). An executor's or lead's claim that
 the operand is unreachable does not settle it: dead-reactions sprint test-vacuity
 F1 was such a claim, and a committed fixture disproved it. Restore the sources
 afterwards and leave `git status` clean.
@@ -411,6 +421,15 @@ lost review rounds to both halves of this, five times.
   child liveness about every 45 seconds. Inspect a stopped job's actual cause
   before choosing amend, direct review or resume; a stale marker alone is not
   evidence that the current job stopped.
+- TESTS BUILD ON THE HARNESS, AND 2X IS A STOP (human 2026-11-28, sprint
+  reaction-spells). New tests use the existing harness helpers; a new driver or
+  helper needs two cases that use it. A loud operand's red goes in the
+  handback, never a committed row, whatever a lead ruling says. An executor
+  whose added test lines pass 2x the added code lines (Constraint 2's basis)
+  stops and reports before handback; it never compresses tests to fit.
+  Spell-shield-of-faith reached 3.51x through a 215-line bespoke driver, and
+  departed-member-leaves-fight packed rows into a string DSL; each cost a
+  cleanup card.
 - IF A COMMAND WILL NOT RUN, SAY WHICH AND WHY in the handback. A phantom red
   from the wrong command is worse than a missing run: story-087's handback
   claimed "infrastructure contamination" from 3 failures that `bun run
