@@ -247,13 +247,15 @@ async def test_two_followers_cannot_rewind_twice_without_replay_and_keep_both_sp
     assert point["data"]["patron_gifts"][GIFT]["spent"]
     assert not point["session_flags"]["weapon_used"]
     point["data"].pop("temp_hp")
-    await patch_player(fight, first, temp_hp=4)
+    point["data"].pop("flags", None)
+    await patch_player(fight, first, temp_hp=4, flags={"met_oracle": True, "concealed": True})
     await adopt_opening(fight)
     fight.session.member_state(first).weapon_used = True
     await activate(fight, second)
     players = (await durable(fight))["players"]
     assert all(players[pid]["data"]["patron_gifts"][GIFT]["spent"] for pid in (first, second))
     assert "temp_hp" not in players[first]["data"]
+    assert players[first]["data"]["flags"] == {"met_oracle": True}
     assert not fight.session.member_state(first).weapon_used
 
     await fight.declare()
