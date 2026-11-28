@@ -36,6 +36,7 @@ from creation_rules import build_character_data
 from db_inventory_snapshot import get_inventory_snapshot
 from db_mutations import add_inventory_item, create_player, set_player_flag, update_player_location
 from db_mutations_conditions import read_player_conditions, save_player_conditions
+from session_data import CompanionState
 
 FENCE = "dockside_fence_nella"
 DOCKS = "accord_dockside"
@@ -288,15 +289,24 @@ async def test_only_accepted_stolen_potion_sale_is_detected(fingers: FingersFigh
         assert (POTION, False, "thornwatch") not in await fingers.inventory()
 
 
-@pytest.mark.parametrize("bonus", [0, 2])
-async def test_unnoticed_fence_sale_matches_live_deception(reset_db_pool: str, bonus: int) -> None:
+@pytest.mark.parametrize(
+    "inspired, hearthkeeper, bonus",
+    [(False, False, 0), (True, False, 2), (False, True, 1)],
+    ids=["base", "inspired", "hearthkeepers-bond"],
+)
+async def test_unnoticed_fence_sale_matches_live_deception(
+    reset_db_pool: str, inspired: bool, hearthkeeper: bool, bonus: int
+) -> None:
     async with merchant_session(location=DOCKS, npc=FENCE, item=POTION, held=0) as sale:
         pid = sale.player_id
-        await patch_player(pid, {"attributes": {"charisma": 14}, "divine_favor": KAELEN}, conn=await db.get_pool())
+        favor = {**KAELEN, "patron": "aelora"} if hearthkeeper else KAELEN
+        await patch_player(pid, {"attributes": {"charisma": 14}, "divine_favor": favor}, conn=await db.get_pool())
+        if hearthkeeper:
+            sale.data.companion = CompanionState(id="companion_kael", name="Kael")
         selector = (await marked_selectors(sale.command, pid, POTION, 1))["thornwatch"]
         await fund_merchant(FENCE, 450)
         offer = json.loads((await sale.sell(selector, FENCE, 1)).output)
-        active = apply_condition([], "inspired", source="ally") if bonus else []
+        active = apply_condition([], "inspired", source="ally") if inspired else []
         await save_player_conditions(pid, active)
         face = 10 - bonus
         with (
