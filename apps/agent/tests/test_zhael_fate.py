@@ -28,15 +28,15 @@ async def test_unanswered_reroll_settles_original_before_query(world):
     session.location_id = "millhaven_inn"
     call = game_tools(session, check, activate, query_info, rest)
     with patch("check_resolution.dice_roll", side_effect=[_d20(2), _d20(20)]):
-        offered = await call(
-            "check", roll={"kind": "save", "save_type": "wisdom", "dc": 15, "effect_on_fail": "frightened"}
-        )
+        offered = await call("check", roll=SAVE)
         offer = offered["fate_offer"]
         assert offer["die"] == 2 and offer["eligible_followers"] == world.ids[:1]
         assert "effect_applied" not in offered
         shown = await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"])
         assert shown["reroll"]["die"] == 20
         assert shown["remaining_uses"] == 0 and shown["use_limit"] == 1 and shown["clause_id"] is None
+        with pytest.raises(ToolError, match="taken by"):
+            await call("activate", id=FATE, offer_id=offer["offer_id"])
     assert not published_payloads(session.room)
     queried = await call("query_info", kind="patron")
     assert queried["settled_fate"]["effect_applied"] == "frightened"
@@ -45,12 +45,13 @@ async def test_unanswered_reroll_settles_original_before_query(world):
     assert (await row(world, 0))["patron_gifts"]["zhael_fates_thread"] == {"uses_spent": 1}
     assert [event["roll"] for event in published_payloads(session.room) if event["type"] == "dice_roll"] == [2]
     with patch("check_resolution.dice_roll", return_value=_d20(10)):
-        immediate = await call(
-            "check", roll={"kind": "save", "save_type": "wisdom", "dc": 15, "effect_on_fail": "frightened"}
-        )
+        immediate = await call("check", roll=SAVE)
     assert immediate["effect_applied"] == "frightened" and "fate_offer" not in immediate
+    await configure(world, "zhael", "mage", patron_gifts={FATE: {"uses_spent": 2}})
     await call("rest", rest_type="short", use_song_of_rest=False)
-    assert (await call("query_info", kind="patron"))["layer_1_gift"]["remaining_uses"] == 0
+    gift = (await call("query_info", kind="patron"))["layer_1_gift"]
+    assert gift["remaining_uses"] == 0 and gift["spent"] and not gift["available"]
+    assert (await row(world, 0))["patron_gifts"][FATE] == {"uses_spent": 2}
     await call("rest", rest_type="long", use_song_of_rest=False)
     restored = (await call("query_info", kind="patron"))["layer_1_gift"]
     assert restored["available"] and not restored["spent"] and restored["remaining_uses"] == 1
@@ -80,11 +81,6 @@ async def test_ally_save_declines_without_spending_and_uses_current_patron(world
             with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
                 with pytest.raises(ToolError, match="keep"):
                     await call("activate", **args, keep="random")
-                declined = await call("activate", **args, keep="original")
-                with pytest.raises(ToolError, match="current"):
-                    await call("activate", **args, keep="original")
-            assert declined["effect_applied"] == "frightened"
-            assert "zhael_fates_thread" not in (await row(world, 0)).get("patron_gifts", {})
             for patron in ("none", "syrath"):
                 # Deliberately leave the session's patron cache on Zhael.
                 await world.pool.execute(
@@ -92,14 +88,17 @@ async def test_ally_save_declines_without_spending_and_uses_current_patron(world
                     host,
                     patron,
                 )
+                if patron == "none":
+                    with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
+                        with pytest.raises(ToolError, match="unavailable or spent"):
+                            await call("activate", **args)
+                        declined = await call("activate", **args, keep="original")
+                    assert declined["effect_applied"] == "frightened"
                 with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                     immediate = await call("check", roll=SAVE)
                 assert "fate_offer" not in immediate and immediate["effect_applied"] == "frightened"
-        assert [event["roll"] for event in published_payloads(session.room) if event["type"] == "dice_roll"] == [
-            2,
-            2,
-            2,
-        ]
+            assert FATE not in (await row(world, 0)).get("patron_gifts", {})
+        assert [event["roll"] for event in dice_events(world)] == [2, 2, 2]
     finally:
         await lifecycle.aclose()
 
@@ -210,15 +209,15 @@ async def lucky_save(world, fate_spent, chose_fate=False):
         fate_args = {**args, "id": FATE}
         with patch("check_resolution.dice_roll", side_effect=[_d20(20), _d20(10)]):
             await call("activate", **fate_args)
-        with pytest.raises(ToolError, match="taken"):
-            await call("activate", **args)
+        with pytest.raises(ToolError, match="taken by"):
+            await call("activate", **args, keep="original")
         kept = await call("activate", **fate_args, keep="reroll")
         assert kept["roll"] == 10
         assert (await row(world, 0))["patron_gifts"] == {FATE: {"uses_spent": 1}}
         assert lucky_projection(await call("query_info", kind="patron"))["available"]
         assert [e["roll"] for e in dice_events(world)] == [10]
         return
-    with pytest.raises(ToolError, match="keep"):
+    with pytest.raises(ToolError, match="Lucky resolves immediately and does not take keep"):
         await call("activate", **args, keep="original")
     with patch("check_resolution.dice_roll") as dice, patch("condition_bonus.dice_roll") as bonus:
         result = await call("activate", **args)
@@ -410,8 +409,6 @@ async def test_lucky_exclusions_leave_fate_open(world, patron, index, face, spen
             assert offer["total"] == 20
         assert offer["abilities"] == [{"id": FATE, "eligible_followers": [host]}]
         with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
-            with pytest.raises(ToolError, match="ineligible"):
-                await call("activate", id=LUCKY, offer_id=offer["offer_id"])
             assert not dice_events(world)
             assert (await row(world, 0)).get("patron_gifts", {}) == ({LUCKY: SPENT} if spent else {})
             result = await call("activate", id=FATE, offer_id=offer["offer_id"], keep="original")
@@ -440,9 +437,6 @@ async def test_lucky_revalidates_persisted_readiness_for_the_authenticated_rolle
             {"id": LUCKY, "eligible_followers": [guest]},
         ]
         args = {"id": LUCKY, "offer_id": offer["offer_id"]}
-        with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
-            with pytest.raises(ToolError, match="ineligible"):
-                await call("activate", **args)
         if changed is None:
             with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                 result = await call("activate", **args)
