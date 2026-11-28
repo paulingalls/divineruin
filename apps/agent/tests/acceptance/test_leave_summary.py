@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -14,6 +15,10 @@ import db_queries
 import event_types as E
 import room_admin
 import session_end
+
+CANCELLED = json.loads((Path(__file__).resolve().parents[4] / "packages/shared/fixtures/event_wire.json").read_text())[
+    "events"
+]["session_end_cancelled"]
 
 
 async def send(room):
@@ -228,7 +233,7 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch, delivery
                                 with pytest.raises(RuntimeError, match="room removal rejected"):
                                     await sd.departure_task
                                 cancelled = await end_packet(queue, seen)
-                                assert cancelled == {"type": E.SESSION_END, "player_id": leaver, "cancelled": True}
+                                assert cancelled == {**CANCELLED, "player_id": leaver}
                                 assert departing_room.isconnected() and not disconnected.is_set()
                                 assert sd.primary_player_id == host and sd.party.member_ids == [host, guest]
                                 assert await lifecycle.authorize(leaver) is not None
