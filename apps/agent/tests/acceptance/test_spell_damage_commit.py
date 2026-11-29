@@ -3,13 +3,13 @@
 import json
 from copy import deepcopy
 from dataclasses import asdict
-from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock
 
 import pytest
 from _hollow_resonance_fixtures import hollow
-from acceptance._capstone_helpers import _d20, _enemy, _resolve_round
+from acceptance._capstone_helpers import _enemy, _resolve_round
 from acceptance._catalog_cutover_helpers import started as started
+from acceptance._spell_hostile_condition_helpers import expose_choir
 from combat.test_area_spell_recipients import add_enemies
 from combat.test_area_spell_recipients import area_party as area_party
 from combat.test_spell_damage_lands import declare_spell, load_combat, prepare_spell, saved_player
@@ -27,7 +27,7 @@ async def dev_db_pool(reset_db_pool):
 
 
 @pytest.mark.parametrize("spell_id", ["arcane_bolt", "arcane_magic_missile"])
-async def test_spell_destroyed_hollow_receipt_and_resonance_persist_once(spell_fight, spell_id, monkeypatch):
+async def test_spell_destroyed_hollow_receipt_and_resonance_persist_once(spell_fight, spell_id, monkeypatch, rolls):
     ctx = spell_fight
     await prepare_spell(ctx, spell_id)
     state = ctx.userdata.combat_state
@@ -43,10 +43,8 @@ async def test_spell_destroyed_hollow_receipt_and_resonance_persist_once(spell_f
     death = AsyncMock(wraps=combat_hollow_death.accrue_death)
     monkeypatch.setattr(combat_hollow_death, "accrue_death", death)
     await declare_spell(ctx, spell_id)
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(15)),
-        patch("check_resolution_attack.dice_roll", return_value=SimpleNamespace(total=7)),
-    ):
+    script = {20: [15], 6: [3, 4]} if spell_id == "arcane_bolt" else {4: 1}
+    with rolls(script):
         result = await _resolve_round(ctx)
     cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == ctx.userdata.player_id)
     loaded = await load_combat(state.combat_id)
@@ -67,17 +65,14 @@ async def test_spell_destroyed_hollow_receipt_and_resonance_persist_once(spell_f
     assert ctx.userdata.resonance.current == max(0, total - 1)
 
 
-async def test_last_hollow_spell_kill_ends_normally(spell_fight):
+async def test_last_hollow_spell_kill_ends_normally(spell_fight, rolls):
     ctx = spell_fight
     state = ctx.userdata.combat_state
     target = hollow("foe")
     target.hp_current = 1
     state.participants[1] = target
     await declare_spell(ctx)
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(15)),
-        patch("check_resolution_attack.dice_roll", return_value=SimpleNamespace(total=7)),
-    ):
+    with rolls({20: [15], 6: [3, 4]}):
         result = await _resolve_round(ctx)
     assert json.loads(result[1])["outcome"] == "victory"
     assert ctx.userdata.combat_state is None
@@ -139,15 +134,13 @@ async def test_paid_damage_rolls_back_hp_focus_and_events_then_retries_once(area
 @pytest.mark.parametrize(
     "spell_id,broken", [("arcane_bolt", "divine_bless"), ("primal_call_lightning", "primal_call_lightning")]
 )
-async def test_redirected_spell_damage_breaks_real_concentration(started, spell_id, broken):
-    from acceptance.test_choir_encounter import search
-
+async def test_redirected_spell_damage_breaks_real_concentration(started, spell_id, broken, rolls):
     import combat_turn
     import db_mutations_concentration
     from declaration_payloads import AbilityDecl, DefendDecl
 
     ctx, _ = await started("hollow_choir", player_class="mage")
-    await search(ctx)
+    await expose_choir(ctx)
     pid = ctx.userdata.player_id
     if spell_id != "arcane_bolt":
         import character_spells
@@ -170,26 +163,8 @@ async def test_redirected_spell_damage_breaks_real_concentration(started, spell_
             DefendDecl(reshape=[], kind="defend", actor_id="choir_zone"),
         ],
     )
-    import random
-
-    import check_resolution_attack
-    import check_resolution_save
-
-    attack = check_resolution_attack.resolve_attack
-    save = check_resolution_save.resolve_saving_throw
-
-    def fixed_attack(*args, **kwargs):
-        return attack(*args, **{**kwargs, "rng": random.Random(0)})
-
-    def fixed_save(*args, **kwargs):
-        face = 20 if args[3] == "Aura of Lost Voices" else 1
-        with patch("check_resolution.dice_roll", return_value=_d20(face)):
-            return save(*args, **kwargs)
-
-    with (
-        patch("check_resolution_attack.resolve_attack", side_effect=fixed_attack),
-        patch("check_resolution_save.resolve_saving_throw", side_effect=fixed_save),
-    ):
+    script = {20: [20, 1, 15, 1], 4: [3, 3, 3, 3], 6: [4, 4, 4]} if prior else {20: [20, 1, 1, 1], 8: [4, 4]}
+    with rolls(script):
         result = await _resolve_round(ctx)
     cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == pid)
     assert cast["damage_result"]["damage"] > 0
@@ -201,18 +176,13 @@ async def test_redirected_spell_damage_breaks_real_concentration(started, spell_
     assert not participant(saved, pid).conditions
 
 
-async def test_mixed_spell_filters_choir_components_before_one_hp_landing(started):
-    import random
-
-    from acceptance.test_choir_encounter import search
-
+async def test_mixed_spell_filters_choir_components_before_one_hp_landing(started, rolls):
     import character_spells
-    import check_resolution_save
     import combat_turn
     from declaration_payloads import AbilityDecl, DefendDecl
 
     ctx, _ = await started("hollow_choir", player_class="mage")
-    await search(ctx)
+    await expose_choir(ctx)
     spell = await prepare_spell(ctx, "divine_flame_strike")
     await character_spells.record_learned(ctx.userdata.player_id, spell.id, "discovery")
     await combat_turn.declare_phase(
@@ -228,15 +198,7 @@ async def test_mixed_spell_filters_choir_components_before_one_hp_landing(starte
             DefendDecl(reshape=[], kind="defend", actor_id="choir_zone"),
         ],
     )
-    save = check_resolution_save.resolve_saving_throw
-
-    def fixed_save(*args, **kwargs):
-        return save(*args, **{**kwargs, "rng": random.Random(31 if args[3] == spell.name else 5)})
-
-    with (
-        patch("check_resolution_save.resolve_saving_throw", side_effect=fixed_save),
-        patch("dice.roll", return_value=SimpleNamespace(total=3)),
-    ):
+    with rolls({20: [20, 20, 1], 6: [1, 2, 1, 2]}):
         result = await _resolve_round(ctx)
     cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == ctx.userdata.player_id)
     damage = cast["damage_result"]

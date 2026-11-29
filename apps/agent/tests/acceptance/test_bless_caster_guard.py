@@ -55,9 +55,9 @@ async def test_exclusive_bless_ends_without_touching_other_caster(spell_fight, c
         await play(ctx, cast_spell(a, BLESS, a), defend(b), defend("foe"))
     else:
         if cause == "incapacitation":
-            blow, faces = cast_spell(foe.id, "Hold Person", a), [1] * 8
+            blow, faces = cast_spell(foe.id, "Hold Person", a), [1, 1]
         else:
-            blow, faces = attack(foe.id, foe.action_pool[0]["name"], a), [19, 1, *([1] * 6)]
+            blow, faces = attack(foe.id, foe.action_pool[0]["name"], a), [19, 1]
         packets, _ = await play(ctx, defend(a), defend(b), blow, faces=faces)
         hit = next(packet for packet in packets if packet["actor_id"] == foe.id)
         if cause == "incapacitation":

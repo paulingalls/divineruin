@@ -54,7 +54,7 @@ async def test_faerie_fire_cube_saves(spell_fight):
         outside_y={"x": 40, "y": 11, "z": 0},
     )
     before = await saved_player(caster)
-    packets, state = await play(ctx, cast_spell(caster, FIRE), faces=[1, 1, 20, 1, 1, 1])
+    packets, state = await play(ctx, cast_spell(caster, FIRE), faces=[1, 1, 20])
     cast = receipt(packets, caster)
     assert [(r["target_id"], r["save"]["attribute"], r["save"]["success"]) for r in cast["condition_results"]] == [
         ("foe", "dexterity", False),
@@ -216,9 +216,7 @@ async def test_slow_refuses_paired_attacks(spell_fight, rider, enhancer):
         await combat_turn.declare_phase(ctx, [AttackDecl(**pair)])
     assert (await reload(ctx)).to_dict() == initial
     assert await saved_player(actor) == row
-    packets, state = await play(
-        ctx, attack(actor, DAGGER["name"], "foe", "plain" if enhancer else ""), faces=[17, 1, 1]
-    )
+    packets, state = await play(ctx, attack(actor, DAGGER["name"], "foe", "plain" if enhancer else ""), faces=[17, 1])
     swing = next(p for p in packets if p["actor_id"] == actor)
     assert swing["hit"] and participant(state, "foe").hp_current == 100 - swing["damage"]
     assert "riders" not in swing and "cunning_action" not in swing
@@ -258,7 +256,9 @@ async def test_concentration_break_removes_all_own_conditions(spell_fight, spell
         held = next(c for c in participant(state, foe).conditions if c["type"] == condition)
         assert (held["type"], held["originating_participant_id"]) == (condition, owner)
     blow = attack(assailant.id, assailant.action_pool[0]["name"], caster)
-    packets, state = await play(ctx, defend(caster), defend(other), blow, faces=[19, 1, 1])
+    packets, state = await play(
+        ctx, defend(caster), defend(other), blow, faces=[19, 1, 1] if spell == SLOW else [19, 1]
+    )
     assert next(p for p in packets if p["actor_id"] == assailant.id)["concentration_broken"] == spell
     assert [c["type"] for c in participant(state, "foe").conditions] == ["wounded"]
     assert not participant(state, "second").conditions

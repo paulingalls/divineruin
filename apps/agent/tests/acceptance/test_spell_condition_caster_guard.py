@@ -1,10 +1,9 @@
 """Silent condition outcomes checked at the phase receipt and persisted-state boundary."""
 
 import json
-from unittest.mock import patch
 
 import pytest
-from acceptance._capstone_helpers import _d20, _resolve_round
+from acceptance._capstone_helpers import _resolve_round
 from acceptance._spell_hostile_condition_helpers import (
     DETECT,
     HOLD,
@@ -46,7 +45,7 @@ async def test_successful_wisdom_save_prevents_paralysis(spell_fight):
 
 
 @pytest.mark.parametrize("hp", [70, 75, 76, 80])
-async def test_stun_ceiling_spends_focus_and_keeps_failure_private(spell_fight, hp):
+async def test_stun_ceiling_spends_focus_and_keeps_failure_private(spell_fight, hp, rolls):
     ctx = spell_fight
     player = ctx.userdata.player_id
     await set_foe(ctx, hp=hp)
@@ -54,7 +53,7 @@ async def test_stun_ceiling_spends_focus_and_keeps_failure_private(spell_fight, 
     _, control = await play(ctx, defend(player), defend("foe"))
     assert (await saved_player(player))["focus"] == before["focus"]
     await combat_turn.declare_phase(ctx, [cast_spell(player, STUN), defend("foe")])
-    with patch("check_resolution.dice_roll", return_value=_d20(20)):
+    with rolls({}):
         first = json.loads(await combat_turn.resolve_phase(ctx))
     saved = await reload(ctx)
     cast = receipt(first["packets"], player)
@@ -106,7 +105,7 @@ async def test_replacement_frees_only_the_old_casters_target(spell_fight, replac
         ctx,
         cast_spell(player, replacement, "foe" if replacement == HOLD else None),
         defend(other),
-        faces=[20, 1, 1] if replacement == HOLD else None,
+        faces=[20, 1] if replacement == HOLD else None,
     )
     assert participant(saved, "foe").conditions == []
     assert participant(saved, "other_foe").conditions == second_hold
@@ -168,10 +167,10 @@ async def test_break_keeps_other_casters_hold_and_own_independent_stun(spell_fig
 
     if cause == "incapacitation":
         blow = cast_spell(assailant.id, "Hold Person", player)
-        faces = [1] * 8
+        faces = [1] * 4
     else:
         blow = attack(assailant.id, assailant.action_pool[0]["name"], player)
-        faces = [19, 19 if cause == "damage_pass" else 1, *([1] * 6)]
+        faces = [19, 19, 1, 1, 1] if cause == "damage_pass" else [19, 1, 1, 1]
     packets, saved = await play(ctx, defend(player), defend(other), blow, faces=faces)
     keeps = cause == "damage_pass"
     attack_packet = next(p for p in packets if p["actor_id"] == assailant.id)
@@ -187,7 +186,7 @@ async def test_break_keeps_other_casters_hold_and_own_independent_stun(spell_fig
     assert (await saved_player(other))["concentration"]["spell_id"] == HOLD
 
 
-async def test_weapon_stun_refresh_discards_spell_clearing_save(spell_fight):
+async def test_weapon_stun_refresh_discards_spell_clearing_save(spell_fight, rolls):
     ctx = spell_fight
     player = ctx.userdata.player_id
     warrior = await add_player(ctx, "warrior")
@@ -196,7 +195,7 @@ async def test_weapon_stun_refresh_discards_spell_clearing_save(spell_fight):
     await set_foe(ctx, hp=70)
     await play(ctx, cast_spell(player, STUN), defend(warrior))
     await combat_turn.declare_phase(ctx, [defend(player), attack(warrior, DAGGER["name"], "foe", "shield_bash")])
-    with patch("check_resolution.dice_roll", side_effect=[_d20(15), _d20(1)]):
+    with rolls({20: [15, 1], 8: [1]}):
         first = json.loads(await combat_turn.resolve_phase(ctx))
     hit = next(p for p in first["packets"] if p["actor_id"] == warrior)
     assert hit["condition_inflicted"] == "stunned"
@@ -210,7 +209,7 @@ async def test_weapon_stun_refresh_discards_spell_clearing_save(spell_fight):
 
 
 @pytest.mark.parametrize("face", [1, 20])
-async def test_held_initial_save_resumes_after_reload_with_one_debit(spell_fight, face):
+async def test_held_initial_save_resumes_after_reload_with_one_debit(spell_fight, face, rolls):
     ctx = spell_fight
     session = ctx.userdata
     player = session.player_id
@@ -223,7 +222,7 @@ async def test_held_initial_save_resumes_after_reload_with_one_debit(spell_fight
     )
     before = await saved_player(player)
     await combat_turn.declare_phase(ctx, [cast_spell(player, HOLD), defend("foe")])
-    with patch("check_resolution.dice_roll", return_value=_d20(face)):
+    with rolls({20: [face]}):
         async with session.fate_lock:
             offered = json.loads(await combat_turn.resolve_phase(ctx))["fate_offer"]
     saved = await reload(ctx)
@@ -231,7 +230,7 @@ async def test_held_initial_save_resumes_after_reload_with_one_debit(spell_fight
     assert participant(saved, "foe").conditions == []
     assert (await saved_player(player))["focus"]["current"] == before["focus"]["current"] - 3
 
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({20: [1] if face == 1 else []}):
         async with session.fate_lock:
             kept = json.loads(await activate(ctx, "zhael_fates_thread", offer_id=offered["offer_id"], keep="original"))
         await _resolve_round(ctx)
@@ -242,13 +241,13 @@ async def test_held_initial_save_resumes_after_reload_with_one_debit(spell_fight
     assert (await saved_player(player))["focus"]["current"] == before["focus"]["current"] - 3
 
 
-async def test_absorbed_stun_has_no_landed_condition(spell_fight):
+async def test_absorbed_stun_has_no_landed_condition(spell_fight, rolls):
     ctx = spell_fight
     player = ctx.userdata.player_id
     target = await set_foe(ctx, "hollow_veilrender", hp=50)
     target.hp_max = 100
     await combat_turn.declare_phase(ctx, [cast_spell(player, STUN), defend("foe")])
-    with patch("check_resolution.dice_roll", return_value=_d20(20)):
+    with rolls({20: [20]}):
         first = json.loads(await combat_turn.resolve_phase(ctx))
     packets, saved = first["packets"], await reload(ctx)
     cast = receipt(packets, player)
@@ -274,7 +273,7 @@ async def test_fallen_target_revalidated_after_an_earlier_ally_attack(spell_figh
     assert (await saved_player(other))["focus"]["current"] == before["focus"]["current"] - 7
 
 
-async def test_redirected_stun_checks_the_effective_recipient(spell_fight):
+async def test_redirected_stun_checks_the_effective_recipient(spell_fight, rolls):
     ctx = spell_fight
     player = ctx.userdata.player_id
     await set_foe(ctx, "hollow_choir", hp=70)
@@ -283,7 +282,7 @@ async def test_redirected_stun_checks_the_effective_recipient(spell_fight):
     choir_encounter.initialize(state)
     state.choir_encounter["phase"] = "exposed"
     await combat_turn.declare_phase(ctx, [cast_spell(player, STUN), defend("foe")])
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({20: [1, 1]}):
         first = json.loads(await combat_turn.resolve_phase(ctx))
     cast = receipt(first["packets"], player)
     saved = await reload(ctx)
