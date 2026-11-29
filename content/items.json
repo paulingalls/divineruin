@@ -27,6 +27,7 @@
       "greyvale_ruins_inner"
     ],
     "art_template": {
+      "asset_id": "item_sealed_research_tablet",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a sealed stone tablet covered in ancient runes",
@@ -64,6 +65,7 @@
       "hollow_incursion_site"
     ],
     "art_template": {
+      "asset_id": "item_hollow_bone_fragment",
       "template_id": "item_corrupted_artifact",
       "vars": {
         "item_description": "a fragment of bone with an unnatural crystalline growth",
@@ -96,6 +98,7 @@
       "greyvale_ruins_entrance"
     ],
     "art_template": {
+      "asset_id": "item_torn_journal_page",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a torn vellum page with dense handwritten notation",
@@ -171,6 +174,7 @@
       "millhaven_inn"
     ],
     "art_template": {
+      "asset_id": "item_healing_potion",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a small clay vial sealed with wax",
@@ -205,6 +209,7 @@
       "millhaven"
     ],
     "art_template": {
+      "asset_id": "item_hollow_ward_charm",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a carved bone pendant on a leather cord",
@@ -274,6 +279,7 @@
       "millhaven"
     ],
     "art_template": {
+      "asset_id": "item_humming_stone",
       "template_id": "item_corrupted_artifact",
       "vars": {
         "item_description": "a smooth palm-sized stone with an iridescent surface",
@@ -315,6 +321,7 @@
       "accord_forge"
     ],
     "art_template": {
+      "asset_id": "item_shortsword",
       "template_id": "item_weapon",
       "vars": {
         "weapon_type": "shortsword"
@@ -360,6 +367,7 @@
       "accord_forge"
     ],
     "art_template": {
+      "asset_id": "item_guild_longsword",
       "template_id": "item_weapon",
       "vars": {
         "weapon_type": "longsword with a small guild mark near the crossguard"
@@ -407,6 +415,7 @@
       "accord_forge"
     ],
     "art_template": {
+      "asset_id": "item_balanced_dagger",
       "template_id": "item_weapon",
       "vars": {
         "weapon_type": "balanced throwing dagger"
@@ -449,6 +458,7 @@
       "accord_market_square"
     ],
     "art_template": {
+      "asset_id": "item_leather_armor",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a suit of cured leather armor",
@@ -490,6 +500,7 @@
       "accord_forge"
     ],
     "art_template": {
+      "asset_id": "item_chain_shirt",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a shirt of interlocking metal chain rings",
@@ -594,6 +605,7 @@
       "accord_forge"
     ],
     "art_template": {
+      "asset_id": "item_iron_shield",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a round shield with an iron boss and wooden body",
@@ -750,6 +762,7 @@
       "accord_temple_row"
     ],
     "art_template": {
+      "asset_id": "item_holy_water",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a small crystal vial of blessed water",
@@ -819,6 +832,7 @@
       "accord_forge"
     ],
     "art_template": {
+      "asset_id": "item_hunting_bow",
       "template_id": "item_weapon",
       "vars": {
         "weapon_type": "short recurve hunting bow with a worn leather grip"
@@ -865,6 +879,7 @@
       "accord_market_square"
     ],
     "art_template": {
+      "asset_id": "item_oak_quarterstaff",
       "template_id": "item_weapon",
       "vars": {
         "weapon_type": "iron-shod oak quarterstaff"
@@ -908,6 +923,7 @@
       "accord_temple_row"
     ],
     "art_template": {
+      "asset_id": "item_war_mace",
       "template_id": "item_weapon",
       "vars": {
         "weapon_type": "flanged steel war mace with leather-wrapped handle"
@@ -946,6 +962,7 @@
       "accord_forge"
     ],
     "art_template": {
+      "asset_id": "item_scale_mail",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a coat of overlapping steel scales riveted to leather backing",
@@ -989,6 +1006,7 @@
       "accord_hearthstone_tavern"
     ],
     "art_template": {
+      "asset_id": "item_travelers_cloak",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a heavy dark wool cloak with a deep hood",
@@ -1045,6 +1063,7 @@
       "accord_forge"
     ],
     "art_template": {
+      "asset_id": "item_hollow_edge_blade",
       "template_id": "item_corrupted_artifact",
       "vars": {
         "item_description": "a short blade with a faint teal sheen along the edge",
@@ -1095,6 +1114,7 @@
       "greyvale_ruins_inner"
     ],
     "art_template": {
+      "asset_id": "item_aelindran_focus_crystal",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a faceted crystal in a tarnished silver cage on a fine chain",
@@ -1139,6 +1159,7 @@
       "greyvale_ruins_entrance"
     ],
     "art_template": {
+      "asset_id": "item_veil_touched_ring",
       "template_id": "item_quest",
       "vars": {
         "item_description": "a plain iron ring with tiny engraved script on the inside",

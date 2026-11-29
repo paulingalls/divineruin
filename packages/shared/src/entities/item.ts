@@ -13,6 +13,7 @@ export interface ItemEffect {
 }
 
 export interface ItemArtTemplate {
+  asset_id?: string;
   template_id: string;
   vars: Record<string, string>;
 }
