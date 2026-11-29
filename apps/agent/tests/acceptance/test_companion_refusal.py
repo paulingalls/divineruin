@@ -211,6 +211,7 @@ async def exercise_artifact_choice(run, companion_id):
     args = {"quest_id": QUEST, "new_stage_id": 7}
     reason = await run.command("update_quest", {**args, "option_id": "show_companion"}, error=True)
     assert "declined their companion" in reason
+    assert run.instructed("quest step: The Greyvale Anomaly: Decide what to do with the artifact.")
     assert not await db_queries.get_player_flag(run.player_id, "companion_knows_artifact")
     assert await db_queries.get_npc_disposition(companion_id, run.player_id) == disposition
     assert (await run.command("update_quest", {**args, "option_id": "keep_artifact"}))["new_stage"] == 7
