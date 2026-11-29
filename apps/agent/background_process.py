@@ -25,6 +25,7 @@ from companion_refusal import get_companion_refusal
 from guidance_ladder import rank_objectives
 from guidance_session import GuidanceSession, wait_for_signal
 from hollowed_hallucinations import HallucinationSelections
+from npc_presence import project_refused_companion
 from quest_world_effects import project_quest_without_companion
 from sanitize import sanitize_for_prompt
 from scene_beat_hints import companion_idle, scene_beat_hint
@@ -345,6 +346,11 @@ class BackgroundProcess:
         if self._sd.companion and is_companion_cue(top.instructions, self._sd.companion):
             self._sd.companion.last_speech_time = time.time()
 
+    async def refresh_companion_context(self) -> None:
+        self.player_activity()
+        if not await self._rebuild_warm_layer():
+            raise RuntimeError("Could not refresh the companion context")
+
     async def _rebuild_warm_layer(self) -> bool:
         async with self._warm_lock:
             return await self._build_warm_layer()
@@ -392,6 +398,9 @@ class BackgroundProcess:
 
             present = self._sd.present_member_ids
             hallucinations = await self._hallucinations.for_present_players(players, present, self._sd.location_id)
+            # Hot NPC names above are shared. Project personal encounters only into the owner-labelled warm facts.
+            if (player := players.get(primary)) is not None and not self._sd.in_combat:
+                npcs_raw = project_refused_companion(npcs_raw, player, self._sd.location_id)
             base = await build_warm_layer(
                 self._sd.location_id,
                 self._sd.primary_player_id,

@@ -1,16 +1,21 @@
 """Decode the player-owned refusal and resolve companion assignment."""
 
-from typing import Literal, TypedDict, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 from companion_profiles import select_companion_for_archetype
 
 RefusalKind = Literal["soft", "hard"]
 REFUSAL_FLAG = "companion_refusal"
+PLAYER_INITIATED_FLAG = "companion_player_initiated"
+REINVITATION_PREFIX = "companion_reinvitation:"
+GUILD_HALL = "accord_guild_hall"
+SOFT_LOCATIONS = frozenset({"millhaven", "greyvale_ruins_entrance", "greyvale_ruins_exterior"})
 
 
 class CompanionRefusal(TypedDict):
     kind: RefusalKind
     companion_id: str
+    asked_at_guild_hall: NotRequired[Literal[True]]
 
 
 def get_companion_refusal(player: dict) -> CompanionRefusal | None:
@@ -25,7 +30,23 @@ def get_companion_refusal(player: dict) -> CompanionRefusal | None:
         or not refusal["companion_id"]
     ):
         raise RuntimeError("Invalid stored companion refusal")
+    if "asked_at_guild_hall" in refusal and (refusal["kind"] != "hard" or refusal["asked_at_guild_hall"] is not True):
+        raise RuntimeError("Invalid stored companion guild-hall ask")
     return cast(CompanionRefusal, refusal)
+
+
+def refused_companion_present(refusal: CompanionRefusal, location_id: str) -> bool:
+    if refusal["kind"] == "soft":
+        return location_id in SOFT_LOCATIONS
+    return location_id == GUILD_HALL and refusal.get("asked_at_guild_hall", False)
+
+
+def can_seek_companion(refusal: CompanionRefusal, location_id: str) -> bool:
+    return refusal["kind"] == "hard" and location_id == GUILD_HALL
+
+
+def reinvitation_action(companion_id: str, option: Literal["seek", "invite"]) -> dict[str, str]:
+    return {"choice_id": REINVITATION_PREFIX + companion_id, "option": option}
 
 
 def assigned_companion_id(player: dict) -> str | None:

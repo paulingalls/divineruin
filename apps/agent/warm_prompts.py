@@ -243,6 +243,7 @@ async def build_warm_layer(
     import db_content_queries
     import db_queries
     from errand_risk import numeric_to_danger
+    from npc_presence import reinvitation_facts
     from tool_support import _location_for_narration, _npc_summary, _resolve_ambient_sounds, apply_time_conditions
 
     sections: list[str] = []
@@ -262,13 +263,13 @@ async def build_warm_layer(
         if quests is None:
             location, npcs_raw, quests = await asyncio.gather(
                 db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id),
+                db_queries.get_npcs_at_location(location_id, player_id=player_id),
                 db_queries.get_active_player_quests(player_id, guidance=True),
             )
         else:
             location, npcs_raw = await asyncio.gather(
                 db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id),
+                db_queries.get_npcs_at_location(location_id, player_id=player_id),
             )
     elif quests is None:
         quests = await db_queries.get_active_player_quests(player_id, guidance=True)
@@ -328,6 +329,14 @@ async def build_warm_layer(
                 locked_exits.append((direction, exit_entry))
             else:
                 go_exits.append(f"{direction} → {exit_entry.get('destination', 'unknown')}")
+
+        if facts := reinvitation_facts(npcs_raw or [], player_id):
+            action = facts["action"]
+            lead = f" {facts['lead']}" if "lead" in facts else ""
+            sections.append(
+                f"For player {player_id} only — {facts['name']} ({facts['npc_id']}).{lead} "
+                f'On their spoken request, select(choice_id="{action["choice_id"]}", option="{action["option"]}").'
+            )
 
         address_lines: list[str] = []
         if npcs_raw and region == REGION_CITY:

@@ -146,8 +146,10 @@ def runtime_inputs(inventory, runtime):
         "apps/server/src/activity_create.ts",
         "apps/server/src/assigned_companion.ts",
         "apps/server/src/catchup.ts",
+        "apps/server/src/companion_chatter.ts",
     ):
         readers[path].add(ACCEPTANCE + "test_companion_refusal.py")
+        readers[path].add(ACCEPTANCE + "test_companion_reinvitation.py")
     media = {
         str(p)
         for root in ("apps/mobile/assets", "apps/audio", "assets")

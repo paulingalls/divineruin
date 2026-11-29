@@ -15,7 +15,7 @@ from db_inventory_snapshot import get_inventory_snapshot as get_inventory_snapsh
 from db_inventory_snapshot import get_player_inventory as get_player_inventory
 from inventory_allocation import consumable_stacks as consumable_stacks
 from inventory_allocation import first_consumable_stack as first_consumable_stack
-from npc_presence import npcs_at_location
+from npc_presence import npcs_at_location, project_refused_companion
 from workspace import WorkspaceType
 
 logger = logging.getLogger("divineruin.db")
@@ -203,9 +203,12 @@ async def get_players_for_update(
 
 
 async def get_npcs_at_location(
-    location_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    location_id: str, *, player_id: str | None = None, conn: asyncpg.Connection | asyncpg.Pool | None = None
 ) -> list[dict]:
-    return await npcs_at_location(location_id, conn or await db.get_pool())
+    connection = conn or await db.get_pool()
+    present = await npcs_at_location(location_id, connection)
+    player = await get_player(player_id, conn=connection) if player_id is not None else None
+    return project_refused_companion(present, player, location_id) if player is not None else present
 
 
 async def get_targets_at_location(

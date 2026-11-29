@@ -17,6 +17,7 @@ from pydantic import Field, StrictInt
 
 import attribute_increase_tools
 import attribute_increases
+import companion_reinvitation
 import db
 import db_content_queries
 import db_mutations
@@ -28,6 +29,7 @@ import milestone_persistence
 import milestones
 import oath_choice
 import patron_echo_choice
+from companion_refusal import REINVITATION_PREFIX
 from db_errors import db_tool
 from milestones import Milestone
 from oaths import ObjectiveInput
@@ -54,6 +56,7 @@ async def select(
     and terms. For timed oaths, send the offered objective_kind and eligible target_id and the
     player's last_round. For every non-timed selection send objective_kind="none", target_id=""
     and last_round=0.
+    For a refused companion, use the offered seek or invite action after the named player asks aloud.
     query_info(kind="abilities") recovers attribute increases until the next long rest and elective techniques until chosen.
     Read elective options aloud and wait for a spoken choice. Use the emitted choice_id and option id. For Hollow Echo, offer both descriptions aloud and wait for the
     player's spoken choice before selecting. For a Lost Scout report, use the report_action from
@@ -93,7 +96,11 @@ async def _select_impl(
     context.disallow_interruptions()
     # Validate at the boundary before opening a transaction — choice_id/option are
     # externally supplied (DM voice tool-call or, in story-005, a HUD tap).
-    _validate_id(choice_id, "choice_id")
+    if choice_id.startswith(REINVITATION_PREFIX):
+        _validate_id(choice_id.replace(":", "-", 1), "choice_id")
+        _validate_id(choice_id.removeprefix(REINVITATION_PREFIX), "companion_id")
+    else:
+        _validate_id(choice_id, "choice_id")
     _validate_id(option, "option")
     session: SessionData = context.userdata
     actor = session.acting_player_id
@@ -106,6 +113,9 @@ async def _select_impl(
             raise ToolError("A timed oath requires a positive integer last_round.")
     elif (objective_kind, target_id, last_round) != ("none", "", 0):
         raise ToolError("Use neutral oath fields for a non-timed selection.")
+
+    if choice_id.startswith(REINVITATION_PREFIX):
+        return await companion_reinvitation.select(session, actor, choice_id.removeprefix(REINVITATION_PREFIX), option)
 
     if choice_id.startswith(oath_choice.PREFIX):
         return await oath_choice.select(
