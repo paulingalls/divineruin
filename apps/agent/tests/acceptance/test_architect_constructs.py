@@ -174,27 +174,33 @@ async def test_grouped_slam_turns_use_catalog_modifier_and_damage(fight, rolls):
         assert (await fight.reload()).get_participant(player.id).hp_current == 82
 
 
+async def fell_construct(fight, state, player, target):
+    weapon = next(action for action in state.get_participant(player).action_pool if action["name"] == "Longsword")
+    original_damage = weapon["damage"]
+    weapon["damage"] = "4d6"
+    await fight.persist()
+    result = await attack(fight, player, target, "Longsword", faces={20: [19], 6: [6, 6, 6, 1]})
+    state = await fight.reload()
+    next(action for action in state.get_participant(player).action_pool if action["name"] == "Longsword")["damage"] = (
+        original_damage
+    )
+    await fight.persist()
+    return result
+
+
 async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fight, rolls):
     await summon(fight, 2)
     state = await fight.reload()
     target, survivor = state.architect_encounter["construct_ids"]
     player = fight.players[0]
     combat_spatial.place(state, player, pos(0))
-    weapon = next(action for action in state.get_participant(player).action_pool if action["name"] == "Longsword")
-    original_damage = weapon["damage"]
-    weapon["damage"] = "4d6"
-    await fight.persist()
 
-    result = await attack(fight, player, target, "Longsword", faces={20: [19], 6: [6, 6, 6, 1]})
+    result = await fell_construct(fight, state, player, target)
     assert result["damage"] == 20
     state = await fight.reload()
     dropped = state.get_participant(target)
     assert dropped.hp_current == 0 and dropped.is_fallen
     assert not fight.last_result["death_saves_due"]
-    next(action for action in state.get_participant(player).action_pool if action["name"] == "Longsword")["damage"] = (
-        original_damage
-    )
-    await fight.persist()
     wound = await attack(fight, player, survivor, "Longsword", face=19, damage=3)
     assert wound["damage"] == 4
     state = await fight.reload()
@@ -233,16 +239,7 @@ async def test_flee_reentry_keeps_summons_and_the_last_acting_round(fight, rolls
     state = await fight.reload()
     ids = state.architect_encounter["construct_ids"]
     combat_spatial.place(state, player, pos(0))
-    weapon = next(action for action in state.get_participant(player).action_pool if action["name"] == "Longsword")
-    original_damage = weapon["damage"]
-    weapon["damage"] = "4d6"
-    await fight.persist()
-    await attack(fight, player, ids[0], "Longsword", faces={20: [19], 6: [6, 6, 6, 1]})
-    state = await fight.reload()
-    next(action for action in state.get_participant(player).action_pool if action["name"] == "Longsword")["damage"] = (
-        original_damage
-    )
-    await fight.persist()
+    await fell_construct(fight, state, player, ids[0])
     await attack(fight, player, ids[1], "Longsword", face=19, damage=5)
     before = await fight.reload()
     assert before.round_number == 5
