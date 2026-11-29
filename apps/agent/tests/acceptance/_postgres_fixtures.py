@@ -7,14 +7,18 @@ import os
 import sys
 from collections.abc import Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
 from uuid import uuid4
 
 import asyncpg
 import docker
 import pytest
-from acceptance._livekit import _handle_docker_unavailable
+from acceptance._livekit import _handle_docker_unavailable, checkout_livekit_settings
 from docker.errors import DockerException
+
+if TYPE_CHECKING:
+    from testcontainers.community.postgres import PostgresContainer
 
 # The acceptance-pg-container decision disables Ryuk even for ad-hoc fixture users.
 os.environ.setdefault("TESTCONTAINERS_RYUK_DISABLED", "true")
@@ -53,10 +57,17 @@ async def _apply_migrations_and_seed(dsn: str) -> None:
         await conn.close()
 
 
-def _owned_postgres_container():
+def _owned_postgres_container() -> PostgresContainer:
     from testcontainers.community.postgres import PostgresContainer
 
-    return PostgresContainer(_PG_IMAGE).with_name(f"divineruin-test-{os.getpid()}-pg-{uuid4().hex}")
+    clone = checkout_livekit_settings()["WT_CLONE_ID"]
+    if not clone:
+        raise RuntimeError("checkout identity did not provide a Git clone ID")
+    return PostgresContainer(
+        _PG_IMAGE,
+        name=f"divineruin-test-{os.getpid()}-pg-{uuid4().hex}",
+        labels={"com.divineruin.clone": clone},
+    )
 
 
 def provider_database() -> Iterator[str]:
