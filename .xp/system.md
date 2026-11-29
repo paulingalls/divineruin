@@ -263,10 +263,19 @@ without certifying paid speech-recognition accuracy.
   skill and death-save receipt coverage uses shared setup and party lifecycle.
   Keep distinct reds for continuation, rollback, exclusion, reload, departure
   and restore at the boundary that owns each outcome. Reuse the shared harness
-  and map every deleted check to a kept receipt, state or event red. These cases
-  still supply deterministic dice through module-path patches. Testable design
-  in [.xp/milestones.md](milestones.md#testable-design) carries the cross-family
-  roll source candidate.
+  and map every deleted check to a kept receipt, state or event red. Zhael tests
+  script dice through the `rolls` fixture. Four direct-random patches remain until
+  their producers migrate. In `_zhael_fate_exclusions.py` they patch
+  `combat_maneuver.random`, `combat_reaction_contest.random` and
+  `experimentation.random`. In `test_zhael_marshal_rally_guards.py` the target is
+  `combat_reaction_contest.random.randint`. See the migration inventory in
+  [ADR 0009](../docs/decisions/0009-roll-source.md#direct-random-cutover-candidates).
+
+- New tests script rolls through the `rolls` fixture and never patch a module's dice or random name.
+  For example, `with rolls({20: [1, 19], 8: 4}): ...` scripts two d20 faces
+  and repeats 4 on every d8 draw. Consume every queued face within the scope.
+  For direct-random migrations and explicit `rng=` precedence, see
+  [ADR 0009](../docs/decisions/0009-roll-source.md).
 
   | Reading | Commit | Zhael tests / code | Zhael ratio / coupling | Agent tests / code | Headline distance / ratio / coupling |
   |---|---|---:|---:|---:|---:|
