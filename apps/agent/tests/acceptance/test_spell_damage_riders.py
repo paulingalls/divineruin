@@ -67,12 +67,7 @@ async def resolve_step(ctx) -> dict:
 async def settle_cast(ctx, spell, face, *, target="foe", extra=()):
     caster = ctx.userdata.player_id
     await combat_turn.declare_phase(ctx, [cast_spell(caster, spell, target), *extra])
-    faces = {20: [face]}
-    if spell == JUDGMENT:
-        faces[8] = [1] * 8
-    elif face != 1:
-        faces[6 if spell == FROST else 4] = [1, 1]
-    with scripted_rolls(faces):
+    with scripted_rolls({20: [face], 4: 1, 6: 1, 8: 1}):
         response = await resolve_step(ctx)
     result = receipt(response["packets"], caster)
     return result["damage_result"], await reload(ctx)
