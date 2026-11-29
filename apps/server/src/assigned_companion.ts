@@ -23,14 +23,6 @@ export async function resolveAssignedCompanion(
   `;
   const flags = parseJsonb<Record<string, unknown> | null>(player?.flags);
   if (flags && Object.hasOwn(flags, "companion_refusal")) {
-    const refusal = flags.companion_refusal as { kind?: unknown; companion_id?: unknown } | null;
-    if (
-      (refusal?.kind !== "soft" && refusal?.kind !== "hard") ||
-      typeof refusal.companion_id !== "string" ||
-      !refusal.companion_id
-    ) {
-      return { ok: false, status: 500, error: "Invalid stored companion refusal" };
-    }
     return {
       ok: false,
       status: 400,
