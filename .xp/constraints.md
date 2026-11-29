@@ -8,19 +8,24 @@ Constraint case law.
 1. **Test behavior at the outermost boundary that reaches it, once.** When an
    integration or acceptance test covers a behavior, delete the unit tests that
    duplicate it. Unit tests are TDD scaffolding, not a permanent asset.
-2. **Tests cost what code costs.** Test lines stay at or below twice the lines
-   they test. The commit hook finishes in under a minute; everything slower runs at
-   story land, push, sprint close, PR CI, or scheduled fresh super. A slow test is a
-   defect in the test.
+2. **Each kept test earns its place.** Name each test's behavior and boundary.
+   Each kept test catches a defect no other test catches: remove the code it
+   covers and it goes red where the others stay green. Delete a test a higher
+   boundary covers. Never compress a test, drop an assertion or why-comment, or
+   move test data where it is not counted, to save lines. The commit hook
+   finishes in under a minute; everything slower runs at story land, push,
+   sprint close, PR CI, or scheduled fresh super. A slow test is a defect in the
+   test.
 3. **A product guard is fault-injected once, when it is added, in its own test
    file, and only if its failure would be silent or corrupting.** A test of a
    test, a hook, a gate or a dev tool is build-time scaffolding: record its red
    and green in the handback, never commit it into a regular run. Delete
    meta-tests on sight. A loud failure needs no guard at all.
-4. **Small files: target 300 lines, hard cap 500 — tests included, because
-   tests ARE production code**: same review bar, never skipped for tests.
-   Over-cap means extract, not scroll. CODE ONLY (human 2026-09-04): authored
-   data — `content/*.json`, fixtures, generated files — is exempt.
+4. **Small files: target 300 lines, hard cap 500, tests included.** An agent
+   reads one file whole. Meet the cap by moving out a second responsibility that
+   changes for its own reason, never by cutting at a line count. CODE ONLY
+   (human 2026-09-04): authored data (`content/*.json`, fixtures, generated
+   files) is exempt.
 5. **Comments carry only what neither a test nor a name can** — the why, an
    external constraint, a rejected design. Restates the code → delete. Narrates
    history → delete (git holds it). Checkable claim → make it a test.
