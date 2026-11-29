@@ -163,7 +163,12 @@ async def test_ooc_precise_strike_reconciles_at_combat_end(catalog_fight, spell_
 
 def test_disadvantage_cancels_and_critical_doubles():
     rogue, weapon = {"level": 1, "attributes": {}, "sneak_attack_available": True}, {"damage": "1d8", "advantage": True}
-    with rolls((15, 20, 20)):
+    with rolls((15, 3, 20, 20)):
         canceled = check_resolution_attack.resolve_attack({**rogue, "conditions": [{"type": "prone"}]}, weapon, 10, 50)
         critical = check_resolution_attack.resolve_attack(rogue, weapon, 10, 50)
-    assert (canceled.hit, canceled.sneak_attack_dice, critical.sneak_attack_dice) == (True, None, "2d6")
+    assert (canceled.roll, canceled.hit, canceled.sneak_attack_dice, critical.sneak_attack_dice) == (
+        15,
+        True,
+        None,
+        "2d6",
+    )

@@ -2,12 +2,11 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from _patron_engine_fixtures import configure
-from _zhael_fate_fixtures import attack, defend, game_tools
+from _zhael_fate_fixtures import attack, defend, fate_party, game_tools, seat_follower
 from acceptance._capstone_helpers import _build_state, _d20, _enemy
 from acceptance.seeds import seed_player
 from acceptance.test_inventory_taint import seed_stack
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
-from test_aelora_gift import _live_party
 
 import db_mutations
 from activate_tools import activate
@@ -22,7 +21,7 @@ from mode_tools import enter_mode
 async def initiative(world):
     pid = world.ids[0]
     await seed_player(world.pool, player_id=pid, class_="mage")
-    await configure(world, "zhael", "mage", speed=30)
+    await seat_follower(world, speed=30)
     await configure(world, "aelora", "mage", index=1, speed=30)
     session = world.ctx.userdata
     try:
@@ -44,7 +43,7 @@ async def initiative(world):
 
 async def shove(world):
     pid = world.ids[0]
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     foe = _enemy("foe", 30)
     state = _build_state(pid, pid, [foe])
     session = world.ctx.userdata
@@ -71,7 +70,7 @@ async def shove(world):
 
 async def reaction_contest(world):
     host = world.ids[0]
-    await configure(world, "zhael", "diplomat", stamina={"current": 20, "max": 20})
+    await seat_follower(world, archetype="diplomat", stamina={"current": 20, "max": 20})
     foe = _enemy("foe", 30)
     foe.attributes["wisdom"] = 10
     state = _build_state(host, host, [foe])
@@ -81,28 +80,27 @@ async def reaction_contest(world):
     player.has_reaction_ability, player.reaction_ids = True, [ability]
     session = world.ctx.userdata
     session.combat_state = state
-    lifecycle = _live_party(session, *world.ids)
-    call = game_tools(session, declare_phase, resolve_phase, activate)
     try:
-        await call("declare_phase", declarations=[defend(host), {**attack(foe.id, host), "action": "Scimitar"}])
-        await call("resolve_phase")
-        window = (await call("resolve_phase"))["next"]["waiting_on"]
-        assert window["stage"] == "pre_roll"
-        with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
-            await call("activate", id=ability)
-        roller = SimpleNamespace(randint=Mock(side_effect=[14, 11]))
-        with patch("combat_reaction_contest.random", roller):
-            result = await call("resolve_phase")
-        assert result["packets"][0]["mechanical_effect"] == "action_hesitated"
-        assert roller.randint.call_count == 2 and session.fate_offer is None and "fate_offer" not in result
+        async with fate_party(world) as lifecycle:
+            call = game_tools(session, declare_phase, resolve_phase, activate)
+            await call("declare_phase", declarations=[defend(host), {**attack(foe.id, host), "action": "Scimitar"}])
+            await call("resolve_phase")
+            window = (await call("resolve_phase"))["next"]["waiting_on"]
+            assert window["stage"] == "pre_roll"
+            with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
+                await call("activate", id=ability)
+            roller = SimpleNamespace(randint=Mock(side_effect=[14, 11]))
+            with patch("combat_reaction_contest.random", roller):
+                result = await call("resolve_phase")
+            assert result["packets"][0]["mechanical_effect"] == "action_hesitated"
+            assert roller.randint.call_count == 2 and session.fate_offer is None and "fate_offer" not in result
     finally:
-        await lifecycle.aclose()
         await db_mutations.delete_combat_state(state.combat_id)
 
 
 async def experimentation(world):
     pid = world.ids[0]
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     await seed_stack(world.pool, pid, "oak_wood", 1, False)
     session = world.ctx.userdata
     roller = SimpleNamespace(randint=Mock(return_value=11))
@@ -129,7 +127,7 @@ async def experimentation(world):
 
 
 async def echo_and_narrative(world):
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     session = world.ctx.userdata
     call = game_tools(session, activate, select, check)
     with patch("dice.roll", side_effect=[_d20(8), _d20(16)]) as dice:

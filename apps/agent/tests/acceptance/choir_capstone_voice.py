@@ -123,9 +123,7 @@ class TurnStream(llm.LLMStream):
             for item in self._chat_ctx.items
             if isinstance(item, llm.ChatMessage) and item.role == "user"
         ]
-        available = max(
-            (int(text.split("capstone turn ")[-1].split()[0]) for text in texts if "capstone turn " in text), default=0
-        )
+        available = model.available_turns(texts)
         command_index = len(model.calls)
         function_call = None
         if command_index < min(available, len(model.commands)):
@@ -140,7 +138,7 @@ class TurnStream(llm.LLMStream):
                     "model_branch",
                     f"plain_reply available={available} calls={len(model.calls)} commands={len(model.commands)}",
                 )
-            delta = llm.ChoiceDelta(role="assistant", content="Your command reaches me.")
+            delta = llm.ChoiceDelta(role="assistant", content=model.reply())
         self._event_ch.send_nowait(llm.ChatChunk(id=uuid.uuid4().hex, delta=delta))
         if capture is not None and function_call is not None:
             capture.tool_issued(command_index + 1, function_call.call_id, function_call.name)
@@ -148,6 +146,14 @@ class TurnStream(llm.LLMStream):
 
 class TurnModel(ScenarioModel):
     capture: "ChoirTurnCapture | None" = None
+
+    def available_turns(self, texts: list[str]) -> int:
+        return max(
+            (int(text.split("capstone turn ")[-1].split()[0]) for text in texts if "capstone turn " in text), default=0
+        )
+
+    def reply(self) -> str:
+        return "Your command reaches me."
 
     def chat(self, *, chat_ctx, tools=None, conn_options=DEFAULT_API_CONNECT_OPTIONS, **_kwargs):
         turn = self.capture.model_started(chat_ctx) if self.capture is not None else None

@@ -231,14 +231,47 @@ without certifying paid speech-recognition accuracy.
 
   Before rolling out to another family, establish its baseline, public
   boundary, real producers, consumers and lifecycle exits. Use a focused
-  boundary Acceptance and preserve the deletion-to-kept-red map. Zhael
-  needs held choice, continuation and Fate restore. Patron needs loaded
+  boundary Acceptance and preserve the deletion-to-kept-red map. See
+  `zhael-core` for the Zhael rollout. Patron needs loaded
   content and entitlements alongside durable gift and choice effects.
   Multiplayer needs acting-member ownership, departure and restored state.
   Craft needs recipe, inventory and resource transitions with transaction
   receipts. Combat needs resolution phases, recipients, held and reaction
   routes, and working-state and database mirrors. Apply the one-producer,
   cross-language and Fate mirror rules where they reach those behaviors.
+- **zhael-core — deterministic decisions and lifecycle boundaries.** Use the
+  public, plain-data cores for the deterministic rules and drive lifecycle
+  behavior through the registered tools and shared party harness.
+
+  | Core | Decisions | Shell responsibilities |
+  |---|---|---|
+  | `zhael_fate_core` | Candidate eligibility rules, offer and actor admission, accepted-choice rules, legacy and current use-state validation, availability and reroll spend decision | `zhael_fate` loads patron content and entitlements, authenticates actors, locks and persists spends, obtains rolls, runs callbacks, settles held offers and publishes events. |
+  | `zhael_foretold_core` | Skill and difficulty validation, admission from entitlement and NPC facts, disposition-bound DC and next-check effect | `zhael_foretold_words` and `social_tools` load player, NPC and disposition facts, insert and compare-and-clear the ledger binding, settle immediate and Fate-held checks, and own transactions and publication. |
+  | `zhael_unravel_core` | Opening and checkpoint admission, untouched-opening and pocket comparisons, player and inventory restore plan and resonance calculation | `zhael_unravel_fate` locks and reads rows, adapts party and departure state, uses the existing oath and spend policy, applies the plan, captures checkpoints, synchronizes working-state mirrors and publishes after commit. |
+
+  Shell coverage proves the ordering of IO, authenticated ownership and
+  integration with existing policy owners. Attack, save, authenticated guest
+  skill and death-save receipt coverage uses shared setup and party lifecycle.
+  Keep distinct reds for continuation, rollback, exclusion, reload, departure
+  and restore at the boundary that owns each outcome. Reuse the shared harness
+  and map every deleted check to a kept receipt, state or event red. These cases
+  still supply deterministic dice through module-path patches. Testable design
+  in [.xp/milestones.md](milestones.md#testable-design) carries the cross-family
+  roll source candidate.
+
+  | Reading | Commit | Zhael tests / code | Zhael ratio / coupling | Agent tests / code | Headline distance / ratio / coupling |
+  |---|---|---:|---:|---:|---:|
+  | Before | `3d5b8b6523db53198201d3785732eb44a9a744f9` | 6799 / 672 | 10.12 / 46 | 215867 / 81678 | 52511 / 2.64 / 5637 |
+  | After | `a52ad34530728398a19b7049ac74a31cd16a4ae7` | 6816 / 915 | 7.45 / 41 | 217632 / 82713 | 52206 / 2.63 / 5638 |
+
+  Count physical lines in tracked agent Python, with `/tests/` marking
+  tests and fixtures and basename pattern `_?(test_)?zhael` defining the family.
+  Use the spell-core-pilot coupling and headline distance measures. The three
+  core modules brought a net increase of 243 family code lines. That larger
+  denominator lowered the ratio despite 17 additional family test lines.
+  Family coupling fell by 5 and the family ratio remains above 2×. Headline
+  distance fell by 305 and headline coupling rose by 1 across an interval
+  that also includes merges from develop.
 - **One producer, no hand-built copies** (human 2026-11-28, lessons L15 and
   #848). When a card makes one production path the only producer of a state
   (departure, a mid-fight join, a reaction twin), its plan searches the tests

@@ -20,12 +20,12 @@ from combat_state import CombatState
 from combat_ui_update import build_combat_ui_update
 from game_events import publish_game_event
 from patron_favor import get_patron_tier
+from zhael_fate_core import LUCKY as LUCKY
 
 if TYPE_CHECKING:
     from session_data import SessionData
 
 TIERS = ("Acknowledged", "Devoted", "Exalted")
-LUCKY = "zhael_lucky"
 WEIGHT_OF_TRUTH = "valdris_weight_of_truth"
 _REST = {"short_rest": "a short rest", "long_rest": "a long rest", "per_session": "a new session"}
 
