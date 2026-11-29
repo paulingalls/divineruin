@@ -68,6 +68,7 @@ The test of the line is M17.4: a whole new region goes live with a zero-line cod
 4. **Operator surface.** Recommendation: a CLI over one operator module first, with every action audited. A web console only when a second operator exists.
 5. **Phase 12 M12.7 overlap.** Recommendation: M12.7 keeps beat rehearsal, the content calendar and volume math. Its telemetry and live-tuning criteria move to M17.5 and M17.6.
 6. **Season 1's size.** How many real weeks, which level bands and which regions open. This sets the Phase 15 authoring budget and is the human's call.
+7. **Where content lives (human 2026-11-29: "each into their own directory in the repo, or even have the content in its own repo … then I can make other games on the same engine").** Recommendation: one repo, one self-contained game pack directory, no second repo yet. The boundary that matters is the release artifact (M17.2), not the repository. While schemas still change weekly, a split repo turns every schema change into two coordinated merges and breaks Proof's single-tree keying. Once the engine consumes only a built release, moving the pack to its own repo is a file move. Nothing else is built for a second game now.
 
 ---
 
@@ -85,6 +86,7 @@ Each Measure is a proposal for `.xp/milestones.md`.
 - [ ] No non-test code reads `content/*.json` from disk at runtime. Today 12 readers do.
 - [ ] No test pins the corpus by count or id list. Tests that need content use fixture packs.
 - [ ] Closed lists that name world content (`REGION_IDS` in two languages, `REGION_GATHERING_DC`, `LOCATION_CORRUPTION`, `CULTURE_START_LOCATIONS`, `EFFECT_NPC_MAP`, mobile `map-layout.ts`) are content rows.
+- [ ] The game is one pack directory (`games/divineruin/`: content, schema instances, audio manifest and prompts, voices, and later its mechanics kits). The engine finds it through one configured path, and `content check` and the release build take that path as their only input.
 
 **Measure:** direct disk readers plus unvalidated reference kinds plus closed world lists in code. Reads about 12 + 5 + 6 today.
 
