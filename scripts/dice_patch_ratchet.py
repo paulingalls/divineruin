@@ -64,13 +64,12 @@ def main() -> int:
         for path, line, target in locations:
             print(f"{path}:{line}: {target}", file=sys.stderr)
         return 1
-    if args.require_exact_below is not None:
-        if count != ceiling:
-            print("The dice patch count must equal the ceiling.", file=sys.stderr)
-            return 1
-        if count >= args.require_exact_below:
-            print(f"The dice patch count must be below {args.require_exact_below}.", file=sys.stderr)
-            return 1
+    if count < ceiling:
+        print(f"Lower scripts/dice-patch-ceiling.txt to {count}.", file=sys.stderr)
+        return 1
+    if args.require_exact_below is not None and count >= args.require_exact_below:
+        print(f"The dice patch count must be below {args.require_exact_below}.", file=sys.stderr)
+        return 1
     return 0
 
 

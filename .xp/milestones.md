@@ -122,8 +122,9 @@ positional argument is a string literal matching
 `.random.`, or starting with `dice.`. Computed targets, callables renamed
 away from `patch`, `patch.object`, `monkeypatch.setattr` and dynamically
 constructed or helper-supplied target strings are outside the scan.
-Migration cards lower `scripts/dice-patch-ceiling.txt` to their readings.
-Exact mode checks equality with the ceiling at sprint tip.
+The commit check requires the count to match `scripts/dice-patch-ceiling.txt`.
+When the count falls, lower the ceiling in the same commit.
+Sprint-tip Acceptance also checks that the count is below the baseline.
 
 Candidates for separate rollouts, with original prefix estimates:
 
