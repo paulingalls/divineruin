@@ -256,7 +256,7 @@
     "id": "onboarding.advance_beat",
     "profile": "onboarding",
     "seed": "onboarding.advance_beat",
-    "prompt": "The arrival beat is complete. Advance onboarding once, then narrate and include the word market.",
+    "prompt": "The arrival beat is complete. Advance onboarding once with no companion choice, then narrate and include the word market.",
     "expected_tool": "advance_onboarding_beat",
     "expected_variant": null,
     "prerequisite": null,

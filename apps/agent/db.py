@@ -12,7 +12,8 @@ import redis.asyncio as aioredis
 
 import npcs
 from asset_utils import slug_asset_url
-from companion_profiles import get_companion_profile, select_companion_for_archetype
+from companion_profiles import get_companion_profile
+from companion_refusal import assigned_companion_id
 
 logger = logging.getLogger("divineruin.db")
 
@@ -189,11 +190,10 @@ def resolve_player_companion_id(player: dict | None) -> str | None:
     whose own caller logs and continues, and raising here would drop the whole session_init —
     character sheet, inventory, quests and map — over one field.
     """
-    archetype = (player or {}).get("class")
-    if not archetype:
+    if player is None or not (archetype := player.get("class")):
         return None
     try:
-        return select_companion_for_archetype(archetype)
+        return assigned_companion_id(player)
     except ValueError:
         logger.warning("No companion resolves for archetype %r; session_init ships a null companion", archetype)
         return None

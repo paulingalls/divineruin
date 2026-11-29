@@ -30,6 +30,7 @@ from livekit import rtc
 from livekit.agents import AgentSession, llm
 from livekit.agents.testing import fake_job_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
+from livekit.agents.voice.generation import _RUNNING_PLACEHOLDER_KEY
 
 import agent
 import db
@@ -45,8 +46,14 @@ class EpisodeStream(llm.LLMStream):
 
     async def _run(self):
         model = self.model
+        # A generation that starts while a tool still runs sees LiveKit's in-progress placeholder pair.
+        running = {
+            item.call_id
+            for item in self._chat_ctx.items
+            if isinstance(item, llm.FunctionCall) and item.extra.get(_RUNNING_PLACEHOLDER_KEY)
+        }
         for item in self._chat_ctx.items:
-            if isinstance(item, llm.FunctionCallOutput) and item.call_id in model.calls:
+            if isinstance(item, llm.FunctionCallOutput) and item.call_id in model.calls and item.call_id not in running:
                 model.receipts[item.call_id] = item
         if not self.no_tools and len(model.calls) < len(model.commands):
             name, arguments = model.commands[len(model.calls)]
@@ -202,6 +209,7 @@ async def episode(
     initial_agent="CreationAgent",
     reload_companions=False,
     player_id=None,
+    room_name=None,
     preserve=False,
     world_time: str | None = None,
 ):
@@ -219,12 +227,15 @@ async def episode(
         from companion_profiles import set_companion_profiles
 
         set_companion_profiles({})
-    room_name = run.player_id
+    room_name = room_name or run.player_id
 
-    async def connect(identity):
+    async def connect(identity, listening_room: rtc.Room | None = None):
         token = mint_access_token(
             api_key=server["api_key"], api_secret=server["api_secret"], room_name=room_name, identity=identity
         )
+        if listening_room is not None:
+            await listening_room.connect(server["ws_url"], token)
+            return listening_room
         return await connect_room(server["ws_url"], token)
 
     player = run.player = await connect(run.player_id)
@@ -275,8 +286,9 @@ async def episode(
                 off, unregister = unregister, None
                 off()
         await until(lambda: owner.is_disconnected(run.player_id))
-        player = run.player = await connect(run.player_id)
+        player = run.player = rtc.Room()
         unregister = register_data_packet_collector(player, topic="game_events", queue=queue)
+        await connect(run.player_id, player)
         run.source, _, publication = await create_microphone_track(
             player, sample_rate=16000, channels=1, name="episode-voice"
         )

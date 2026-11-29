@@ -94,19 +94,25 @@ async def test_mode_constructor_failure_has_no_cue(mode):
 
 @pytest.fixture
 def meeting():
+    @asynccontextmanager
+    async def transaction():
+        yield conn
+
+    conn = object()
     with (
+        patch("onboarding_tools.db.transaction", transaction),
         patch(
             "onboarding_tools.db_queries.get_player",
             new_callable=AsyncMock,
-            return_value={"class": "warrior", "level": 1},
+            return_value={"class": "warrior", "level": 1, "flags": {"onboarding_beat": 3}},
         ),
         patch(
-            "companion_relationship_queries.hydrate_assigned_companion_state",
+            "onboarding_tools.hydrate_assigned_companion_state",
             new_callable=AsyncMock,
             return_value=CompanionState(id="companion_lira", name="Lira"),
         ),
     ):
-        yield
+        yield conn
 
 
 @pytest.mark.parametrize("beat", [1, 3])
@@ -114,13 +120,13 @@ async def test_onboarding_failure_has_no_cue(beat, meeting):
     ctx = context()
     ctx.userdata.onboarding_beat = beat
 
-    async def persist(_player_id, flag, _value):
+    async def persist(_player_id, flag, _value, *, conn=None):
         if flag == "onboarding_beat":
             raise RuntimeError("write failed")
 
     with patch("onboarding_tools.db_mutations.set_player_flag", side_effect=persist):
         with pytest.raises(RuntimeError, match="write failed"):
-            await advance_onboarding_beat._func(ctx)
+            await advance_onboarding_beat._func(ctx, companion_choice="accept" if beat == 3 else None)
     assert cues(ctx) == []
 
 
@@ -132,8 +138,8 @@ async def test_completed_onboarding_agent_failure_has_no_cue(meeting):
         patch("gameplay_agent.create_gameplay_agent", side_effect=RuntimeError("agent failed")) as factory,
     ):
         with pytest.raises(RuntimeError, match="agent failed"):
-            await advance_onboarding_beat._func(ctx)
-    write.assert_any_await(ctx.userdata.player_id, "onboarding_beat", "complete")
+            await advance_onboarding_beat._func(ctx, companion_choice="accept")
+    write.assert_any_await(ctx.userdata.player_id, "onboarding_beat", "complete", conn=meeting)
     factory.assert_called_once()
     assert cues(ctx) == []
 
@@ -147,11 +153,11 @@ async def test_completed_onboarding_cue_failure_preserves_handoff(meeting):
             ctx.userdata.room.local_participant, "publish_data", side_effect=RuntimeError("cue failed")
         ) as publish,
     ):
-        result = await advance_onboarding_beat._func(ctx)
+        result = await advance_onboarding_beat._func(ctx, companion_choice="accept")
     assert isinstance(result, tuple)
     assert json.loads(result[1])["onboarding_complete"] is True
     assert ctx.userdata.onboarding_beat is None
-    write.assert_any_await(ctx.userdata.player_id, "onboarding_beat", "complete")
+    write.assert_any_await(ctx.userdata.player_id, "onboarding_beat", "complete", conn=meeting)
     publish.assert_awaited_once()
 
 

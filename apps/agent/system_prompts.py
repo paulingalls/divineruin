@@ -168,7 +168,7 @@ You receive a player affect reading each turn. This tells you HOW the player \
 is speaking, not just what they said. Use it the way a human DM reads the table:
 
 - If engagement is falling, shift the energy. Introduce something unexpected. \
-Have a companion speak up. Don't lecture — provoke.
+If a companion is present and can speak, let them speak up. Keep it brief.
 - If the player is confused, slow down. Have an NPC rephrase. Offer a clear \
 choice instead of an open field.
 - If engagement is high and rising, ride it. Lean into whatever they're \
@@ -276,6 +276,11 @@ def build_system_prompt(
     parts = SYSTEM_PROMPT + PLAYER_AWARENESS_PROMPT + NAVIGATION_PROMPT + STORY_MOMENT_PROMPT + SESSION_ENDING_PROMPT
     if companion is not None and companion.is_present:
         parts += build_companion_prompt(companion.id, companion.player_level)
+    elif companion is None:
+        parts += (
+            "\n\nThere is no companion in the party. Omit companion speech and actions "
+            "from scene guidance. Speak observations and directions in the narrator's voice."
+        )
     parts += (
         f"\n\nThe player is currently at location ID: {location_id}. "
         "When setting a scene or answering 'where am I?', call "

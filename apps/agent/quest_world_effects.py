@@ -24,15 +24,68 @@ _EFFECT_DISPOSITION_RE = re.compile(r"^(\w+)_disposition\s*([+-]\d+)$")
 _EFFECT_REPUTATION_RE = re.compile(r"^(\w+)_reputation\s+(\w+)$")
 
 
-def decision_option(condition: dict, option_id: str | None) -> dict | None:
+COMPANION_SHARE = "show_companion"
+
+
+def decision_options(condition: dict, *, companion_refused: bool) -> dict:
+    options = condition["options"]
+    if companion_refused:
+        return {key: option for key, option in options.items() if key != COMPANION_SHARE}
+    return options
+
+
+# Solo text for a stage whose authored copy assumes a companion. It lives here, not in
+# content/quests.json, by the story's no-content-edit ruling; the option set pins the authored
+# stage it was written against.
+SOLO_STAGE_TEXT = {
+    ("greyvale_anomaly", "stage_artifact_choice"): {
+        "options": frozenset({"keep_artifact", COMPANION_SHARE}),
+        "objective": "Decide what to do with the artifact.",
+        "hints": ["The tablet warms your hand.", "", "Decide what to do with the artifact."],
+    },
+}
+
+
+def project_quest_without_companion(quest: dict) -> dict:
+    quest_id = quest["quest_id"] if "quest_id" in quest else quest["id"]
+    stages = []
+    projected = quest
+    for stage in quest["stages"]:
+        condition = stage.get("completion_conditions", {})
+        options = condition.get("options", {})
+        solo = SOLO_STAGE_TEXT.get((quest_id, stage["id"]))
+        if solo is None:
+            if COMPANION_SHARE in options:
+                raise RuntimeError(f"{quest_id}.{stage['id']} offers {COMPANION_SHARE} but has no SOLO_STAGE_TEXT")
+            stages.append(stage)
+            continue
+        if set(options) != solo["options"]:
+            raise RuntimeError(
+                f"SOLO_STAGE_TEXT for {quest_id}.{stage['id']} assumes options {sorted(solo['options'])}; "
+                f"content now authors {sorted(options)}"
+            )
+        stage = {
+            **stage,
+            "objective": solo["objective"],
+            "completion_conditions": {**condition, "options": decision_options(condition, companion_refused=True)},
+        }
+        if "global_hints" in projected:
+            projected = {**projected, "global_hints": {**projected["global_hints"], stage["id"]: list(solo["hints"])}}
+        stages.append(stage)
+    return {**projected, "stages": stages}
+
+
+def decision_option(condition: dict, option_id: str | None, *, companion_refused: bool = False) -> dict | None:
     if condition.get("type") != "decision_made":
         if option_id is not None:
             raise ToolError("This stage is not a decision; omit option_id.")
         return None
-    options = condition["options"]
-    if option_id not in options:
+    if option_id not in condition["options"]:
+        options = decision_options(condition, companion_refused=companion_refused)
         raise ToolError(f"Choose option_id for {condition['decision']}. Valid options: {', '.join(options)}.")
-    return options[option_id]
+    if companion_refused and option_id == COMPANION_SHARE:
+        raise ToolError("The player declined their companion and cannot show them the artifact.")
+    return condition["options"][option_id]
 
 
 async def _apply_world_effects(

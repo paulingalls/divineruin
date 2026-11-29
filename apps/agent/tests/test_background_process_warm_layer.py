@@ -123,6 +123,7 @@ class TestWarmLayerRebuild:
                         quest_decisions={},
                         hallucinations=[],
                         resolved_activities_by_player={},
+                        refused_player_ids=frozenset(),
                     )
                     mock_agent.update_instructions.assert_awaited_once_with("full prompt")
                     assert bp._last_warm_layer == "warm layer content"
