@@ -271,12 +271,6 @@ without certifying paid speech-recognition accuracy.
   `combat_reaction_contest.random.randint`. See the migration inventory in
   [ADR 0009](../docs/decisions/0009-roll-source.md#direct-random-cutover-candidates).
 
-- New tests script rolls through the `rolls` fixture and never patch a module's dice or random name.
-  For example, `with rolls({20: [1, 19], 8: 4}): ...` scripts two d20 faces
-  and repeats 4 on every d8 draw. Consume every queued face within the scope.
-  For direct-random migrations and explicit `rng=` precedence, see
-  [ADR 0009](../docs/decisions/0009-roll-source.md).
-
   | Reading | Commit | Zhael tests / code | Zhael ratio / coupling | Agent tests / code | Headline distance / ratio / coupling |
   |---|---|---:|---:|---:|---:|
   | Before | `3d5b8b6523db53198201d3785732eb44a9a744f9` | 6799 / 672 | 10.12 / 46 | 215867 / 81678 | 52511 / 2.64 / 5637 |
@@ -290,6 +284,11 @@ without certifying paid speech-recognition accuracy.
   Family coupling fell by 5 and the family ratio remains above 2×. Headline
   distance fell by 305 and headline coupling rose by 1 across an interval
   that also includes merges from develop.
+- New tests script rolls through the `rolls` fixture and never patch a module's dice or random name.
+  For example, `with rolls({20: [1, 19], 8: 4}): ...` scripts two d20 faces
+  and repeats 4 on every d8 draw. Consume every queued face within the scope.
+  For direct-random migrations and explicit `rng=` precedence, see
+  [ADR 0009](../docs/decisions/0009-roll-source.md).
 - **One producer, no hand-built copies** (human 2026-11-28, lessons L15 and
   #848). When a card makes one production path the only producer of a state
   (departure, a mid-fight join, a reaction twin), its plan searches the tests
