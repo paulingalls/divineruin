@@ -30,6 +30,7 @@ from livekit import rtc
 from livekit.agents import AgentSession, llm
 from livekit.agents.testing import fake_job_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
+from livekit.agents.voice.generation import _RUNNING_PLACEHOLDER_KEY
 
 import agent
 import db
@@ -45,8 +46,14 @@ class EpisodeStream(llm.LLMStream):
 
     async def _run(self):
         model = self.model
+        # A generation that starts while a tool still runs sees LiveKit's in-progress placeholder pair.
+        running = {
+            item.call_id
+            for item in self._chat_ctx.items
+            if isinstance(item, llm.FunctionCall) and item.extra.get(_RUNNING_PLACEHOLDER_KEY)
+        }
         for item in self._chat_ctx.items:
-            if isinstance(item, llm.FunctionCallOutput) and item.call_id in model.calls:
+            if isinstance(item, llm.FunctionCallOutput) and item.call_id in model.calls and item.call_id not in running:
                 model.receipts[item.call_id] = item
         if not self.no_tools and len(model.calls) < len(model.commands):
             name, arguments = model.commands[len(model.calls)]
