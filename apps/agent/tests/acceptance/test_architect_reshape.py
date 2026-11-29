@@ -1,7 +1,6 @@
 from unittest.mock import patch
 
 import pytest
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
@@ -39,7 +38,7 @@ async def test_wall_reshapes_in_resolution(fight):
     assert wall not in state.spatial["structures"]
 
 
-async def test_wall_moves_keep_damage_and_change_attack_preparation(fight):
+async def test_wall_moves_keep_damage_and_change_attack_preparation(fight, rolls):
     state = await fight.reload()
     owner = state.architect_encounter["owner_id"]
     player = fight.players[0]
@@ -64,10 +63,7 @@ async def test_wall_moves_keep_damage_and_change_attack_preparation(fight):
     assert wall in blocked
     movement = {"kind": "move_wall", "wall_id": wall, "start": pos(20, 15), "end": pos(38, 15)}
     await declare(fight, {**strike, "reshape": [movement]})
-    with (
-        patch("check_resolution.dice_roll", side_effect=AssertionError("automatic hit prepared a d20")),
-        patch("dice.roll", return_value=_damage_die(12)),
-    ):
+    with rolls({8: [6]}):
         [packet] = [p for p in await fight.drain() if p["actor_id"] == owner]
     assert packet["hit"] and packet["damage"] > 0
     assert packet["reshape"] == [{"kind": "move_wall", "section_id": wall}]
@@ -77,15 +73,15 @@ async def test_wall_moves_keep_damage_and_change_attack_preparation(fight):
 
     before = state.to_dict()
     create = {"kind": "create_wall", "start": pos(0, 5), "end": pos(20, 5)}
-    refused = await declare(fight, {**strike, "reshape": [create]}, error=True)
+    with rolls({}):
+        refused = await declare(fight, {**strike, "reshape": [create]}, error=True)
     assert "Line blocked" in refused
     assert (await fight.reload()).to_dict() == before
 
     await declare(fight, {**strike, "reshape": [{"kind": "destroy_wall", "wall_id": wall}]})
-    with patch("check_resolution.dice_roll", return_value=_d20(1)) as rolls:
+    with rolls({20: [1]}):
         [packet] = [p for p in await fight.drain() if p["actor_id"] == owner]
     assert not packet["hit"]
-    rolls.assert_called_once()
 
 
 async def test_round_budget_is_strictly_below_half(fight):

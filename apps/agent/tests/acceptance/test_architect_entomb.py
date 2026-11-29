@@ -1,8 +1,4 @@
-from types import SimpleNamespace
-from unittest.mock import patch
-
 import pytest
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_architect_fight import WORKS, declare_attack, pos, reload_held
@@ -13,6 +9,7 @@ from acceptance.test_still_anchors import fresh_session
 from combat_participant import CombatParticipant
 from conditions import apply_condition
 from db_mutations_concentration import update_player_concentration
+from dice import scripted_rolls
 from mode_tools import enter_mode
 from scene_tools import enter_location
 
@@ -49,18 +46,13 @@ def discover_entomb(fight):
     )
 
 
-async def test_saved_entomb_spends_and_recharges_on_round_wrap(fight):
+async def test_saved_entomb_spends_and_recharges_on_round_wrap(fight, rolls):
     owner, action = discover_entomb(fight)
     victim = fight.players[0]
     before, players = await fight.snapshot()
     await declare_attack(fight, owner, victim, action)
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(20)) as save,
-        patch("combat_recharge.roll", return_value=SimpleNamespace(total=5)) as recharge,
-    ):
+    with rolls({20: [20], 6: [5]}):
         cast = next(packet for packet in await fight.drain() if packet["actor_id"] == owner)
-    save.assert_called_once()
-    recharge.assert_called_once()
     assert cast["save_success"]
     state = await fight.reload()
     assert not state.spatial.get("chambers")
@@ -71,9 +63,10 @@ async def test_saved_entomb_spends_and_recharges_on_round_wrap(fight):
     )
     assert state.get_participant(owner).action_ledger[action.casefold()]["remaining"] == 0
     spent = await fight.snapshot()
-    assert "unavailable" in await fight.command(
-        "declare_phase", {"declarations": [strike(owner, victim, action)]}, error=True
-    )
+    with rolls({}):
+        assert "unavailable" in await fight.command(
+            "declare_phase", {"declarations": [strike(owner, victim, action)]}, error=True
+        )
     assert await fight.snapshot() == spent
     await fight.command(
         "declare_phase",
@@ -84,9 +77,8 @@ async def test_saved_entomb_spends_and_recharges_on_round_wrap(fight):
             ]
         },
     )
-    with patch("combat_recharge.roll", return_value=SimpleNamespace(total=6)) as recharge:
+    with rolls({6: [6]}):
         await fight.drain()
-    recharge.assert_called_once()
     assert (await fight.reload()).get_participant(owner).action_ledger[action.casefold()]["remaining"] == 1
 
 
@@ -94,14 +86,13 @@ async def seal(fight, victim=None):
     owner, action = discover_entomb(fight)
     victim = victim or fight.players[0]
     await declare_attack(fight, owner, victim, action)
-    with patch("check_resolution.dice_roll", return_value=_d20(1)) as save:
+    with scripted_rolls({20: [1], 6: [6]}):
         cast = next(packet for packet in await fight.drain() if packet["actor_id"] == owner)
-    save.assert_called_once()
     assert (cast["save_type"], cast["save_dc"], cast["save_success"]) == ("strength", 20, False)
     return owner, victim, cast["chamber_id"]
 
 
-async def test_entomb_surfaces_chamber_and_compresses_at_each_turn_start(fight):
+async def test_entomb_surfaces_chamber_and_compresses_at_each_turn_start(fight, rolls):
     before = (await fight.snapshot())[1][0]["hp"]
     owner, victim, chamber_id = await seal(fight)
     state = await fight.reload()
@@ -117,9 +108,8 @@ async def test_entomb_surfaces_chamber_and_compresses_at_each_turn_start(fight):
     assert (await fight.snapshot())[1][0]["hp"] == before
     for turn, actor in enumerate((victim, owner), 1):
         await fight.command("declare_phase", {"declarations": [{"reshape": [], "actor_id": actor, "kind": "defend"}]})
-        with patch("combat_turn_start.dice_roll", return_value=SimpleNamespace(total=4)) as damage:
+        with rolls({8: [2, 2]}):
             packets = await fight.drain()
-        damage.assert_called_once_with("2d8")
         tick = next(packet for packet in packets if packet.get("source_id") == chamber_id)
         assert tick["target_id"] == victim and tick["damage"] == 4 and tick["damage_type"] == "bludgeoning"
         state = await fight.reload()
@@ -142,7 +132,7 @@ def strike(actor, target, action):
     }
 
 
-async def test_entomb_range_refuses_65_and_accepts_60(fight):
+async def test_entomb_range_refuses_65_and_accepts_60(fight, rolls):
     owner, action = discover_entomb(fight)
     victim = fight.players[0]
     state = await fight.reload()
@@ -150,14 +140,14 @@ async def test_entomb_range_refuses_65_and_accepts_60(fight):
     await fight.persist()
     before = await fight.snapshot()
     declarations = {"declarations": [strike(owner, victim, action)]}
-    with patch("check_resolution.dice_roll") as save:
+    with rolls({}):
         assert "65 feet" in await fight.command("declare_phase", declarations, error=True)
-    save.assert_not_called()
     assert await fight.snapshot() == before
     state = await fight.reload()
     state.spatial["positions"][victim] = pos(60)
     await fight.persist()
-    assert (await fight.command("declare_phase", declarations))["accepted_actors"] == [owner]
+    with rolls({}):
+        assert (await fight.command("declare_phase", declarations))["accepted_actors"] == [owner]
 
 
 @pytest.mark.parametrize("fight", [((20, 20), None)], indirect=True)
@@ -185,60 +175,54 @@ async def favor(fight):
 
 
 @pytest.mark.parametrize("face,success", [(2, False), (20, True)])
-async def test_held_entomb_save_reloads_without_reroll_or_second_spend(fight, face, success):
+async def test_held_entomb_save_reloads_without_reroll_or_second_spend(fight, rolls, face, success):
     owner, action = discover_entomb(fight)
     victim = fight.players[0]
     await favor(fight)
     await declare_attack(fight, owner, victim, action)
     await fight.command("resolve_phase", {})
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(face)) as save,
-        patch("combat_recharge.roll", return_value=SimpleNamespace(total=4)) as recharge,
-    ):
+    with rolls({20: [face]}):
         offer = (await fight.command("resolve_phase", {}))["fate_offer"]
-        assert (offer["roll_kind"], offer["roller_id"]) == ("save", victim)
-        state = await fight.reload()
-        assert state.get_participant(owner).action_ledger["entomb"]["remaining"] == 0
-        assert not state.spatial.get("chambers")
+    assert (offer["roll_kind"], offer["roller_id"]) == ("save", victim)
+    state = await fight.reload()
+    assert state.get_participant(owner).action_ledger["entomb"]["remaining"] == 0
+    assert not state.spatial.get("chambers")
+    with rolls({}):
         await fresh_session(fight, state)
+    with rolls({6: [4]}):
         cast = next(p for p in await fight.drain() if p["actor_id"] == owner)
-        assert cast["save_success"] is success
-    save.assert_called_once()
-    recharge.assert_called_once()
+    assert cast["save_success"] is success
     state = await fight.reload()
     assert len(state.spatial.get("chambers", {})) == int(not success)
     assert state.get_participant(victim).hp_current == 100
 
 
-async def test_compression_reuses_damage_receipt_across_concentration_hold(fight):
+async def test_compression_reuses_damage_receipt_across_concentration_hold(fight, rolls):
     _, victim, chamber = await seal(fight)
     await favor(fight)
     await update_player_concentration(victim, "divine_bless")
     fight.sd.concentration.spell_id = "divine_bless"
     defend = {"declarations": [{"reshape": [], "actor_id": victim, "kind": "defend"}]}
     await fight.command("declare_phase", defend)
-    with (
-        patch("combat_turn_start.dice_roll", return_value=SimpleNamespace(total=4)) as damage,
-        patch("check_resolution.dice_roll", return_value=_d20(2)) as saves,
-    ):
+    with rolls({8: [2, 2], 20: [2]}):
         offer = (await fight.command("resolve_phase", {}))["fate_offer"]
-        assert (offer["roll_kind"], offer["roller_id"]) == ("save", victim)
-        state = await fight.reload()
-        assert state.get_participant(victim).hp_current == 96
-        assert (await fight.snapshot())[1][0]["hp"]["current"] == 96
+    assert (offer["roll_kind"], offer["roller_id"]) == ("save", victim)
+    state = await fight.reload()
+    assert state.get_participant(victim).hp_current == 96
+    assert (await fight.snapshot())[1][0]["hp"]["current"] == 96
+    with rolls({}):
         await reload_held(fight, state)
         result = await fight.command("resolve_phase", {})
-        tick = next(p for p in result["packets"] if p.get("source_id") == chamber)
-        assert tick["concentration_broken"] == "divine_bless"
-        assert (await fight.snapshot())[1][0]["hp"]["current"] == 96
-        assert fight.sd.concentration.spell_id is None
+    tick = next(p for p in result["packets"] if p.get("source_id") == chamber)
+    assert tick["concentration_broken"] == "divine_bless"
+    assert (await fight.snapshot())[1][0]["hp"]["current"] == 96
+    assert fight.sd.concentration.spell_id is None
+    with rolls({}):
         await fresh_session(fight, await fight.reload())
         await fight.drain()
-        damage.assert_called_once_with("2d8")
-        saves.assert_called_once()
-        await fight.command("declare_phase", defend)
+    await fight.command("declare_phase", defend)
+    with rolls({8: [2, 2]}):
         await fight.drain()
-    assert damage.call_count == 2
     assert (await fight.snapshot())[1][0]["hp"]["current"] == 92
 
 
@@ -247,7 +231,7 @@ def spell(actor, action, anchor):
 
 
 @pytest.mark.parametrize("fight", [((20, 20), None)], indirect=True)
-async def test_chamber_blocks_spells_and_keeps_its_own_wall_targetable(fight):
+async def test_chamber_blocks_spells_and_keeps_its_own_wall_targetable(fight, rolls):
     owner, victim, chamber = await seal(fight)
     ally = fight.players[1]
     for actor in (victim, ally):
@@ -266,22 +250,14 @@ async def test_chamber_blocks_spells_and_keeps_its_own_wall_targetable(fight):
     ):
         assert chamber in await fight.command("declare_phase", {"declarations": [declaration]}, error=True)
     await fight.command("declare_phase", {"declarations": [spell(ally, "divine_flame_strike", chamber)]})
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(20)),
-        patch("dice.roll", return_value=_damage_die(2)),
-        patch("combat_turn_start.dice_roll", return_value=SimpleNamespace(total=4)),
-    ):
+    with rolls({20: [20, 20], 6: [1] * 8, 8: [2, 2]}):
         packets = await fight.drain()
     cast = next(p["cast"] for p in packets if p["actor_id"] == ally)
     assert ally in {r["target_id"] for r in cast["damage_results"]}
     assert chamber in {r["target_id"] for r in cast["damage_results"]}
     assert victim not in {r["target_id"] for r in cast["damage_results"]}
     await fight.command("declare_phase", {"declarations": [spell(victim, "divine_flame_strike", chamber)]})
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(20)),
-        patch("dice.roll", return_value=_damage_die(2)),
-        patch("combat_turn_start.dice_roll", return_value=SimpleNamespace(total=4)),
-    ):
+    with rolls({20: [20], 6: [1] * 4, 8: [2, 2]}):
         packets = await fight.drain()
     cast = next(p["cast"] for p in packets if p["actor_id"] == victim)
     assert [r["target_id"] for r in cast["damage_results"]] == [chamber]
@@ -290,7 +266,7 @@ async def test_chamber_blocks_spells_and_keeps_its_own_wall_targetable(fight):
 
 
 @pytest.mark.parametrize("fight", [((20,), "companion_kael")], indirect=True)
-async def test_companion_compresses_when_unable_to_act(fight):
+async def test_companion_compresses_when_unable_to_act(fight, rolls):
     state = await fight.reload()
     companion = next(p for p in state.participants if p.type == "companion")
     owner, victim, chamber = await seal(fight, companion.id)
@@ -299,15 +275,14 @@ async def test_companion_compresses_when_unable_to_act(fight):
     target.conditions = apply_condition(target.conditions, "stunned", duration=1)
     await fight.persist()
     await fight.command("declare_phase", {"declarations": [{"reshape": [], "actor_id": owner, "kind": "defend"}]})
-    with patch("combat_turn_start.dice_roll", return_value=SimpleNamespace(total=3)) as damage:
+    with rolls({8: [1, 2]}):
         packets = await fight.drain()
-    damage.assert_called_once_with("2d8")
     assert next(p for p in packets if p.get("source_id") == chamber)["target_id"] == victim
     assert (await fight.reload()).get_participant(victim).hp_current == companion.hp_current - 3
 
 
 @pytest.mark.parametrize("fight", [((20,), "companion_kael")], indirect=True)
-async def test_dead_companion_is_not_compressed(fight):
+async def test_dead_companion_is_not_compressed(fight, rolls):
     state = await fight.reload()
     companion = next(p for p in state.participants if p.type == "companion")
     owner, victim, chamber = await seal(fight, companion.id)
@@ -316,13 +291,12 @@ async def test_dead_companion_is_not_compressed(fight):
     target.is_dead = target.is_fallen = True
     await fight.persist()
     await fight.command("declare_phase", {"declarations": [{"reshape": [], "actor_id": owner, "kind": "defend"}]})
-    with patch("combat_turn_start.dice_roll", return_value=SimpleNamespace(total=3)) as damage:
+    with rolls({}):
         packets = await fight.drain()
-    damage.assert_not_called()
     assert all(packet.get("source_id") != chamber for packet in packets)
 
 
-async def test_live_chamber_blocks_an_already_declared_enemy_attack(fight):
+async def test_live_chamber_blocks_an_already_declared_enemy_attack(fight, rolls):
     owner, action = discover_entomb(fight)
     victim = fight.players[0]
     state = await fight.reload()
@@ -347,29 +321,28 @@ async def test_live_chamber_blocks_an_already_declared_enemy_attack(fight):
     await fight.command(
         "declare_phase", {"declarations": [strike(owner, victim, action), strike(enemy.id, victim, "Bow")]}
     )
-    with patch("check_resolution.dice_roll", return_value=_d20(1)) as save:
+    with rolls({20: [1], 6: [6]}):
         packets = await fight.drain()
     seal_packet, blocked = [p for p in packets if p["actor_id"] in (owner, enemy.id)]
     assert seal_packet["actor_id"] == owner and blocked["actor_id"] == enemy.id
     assert blocked["resolved"] is False and seal_packet["chamber_id"] in blocked["reason"]
-    save.assert_called_once()
     assert (await fight.snapshot())[1][0]["hp"]["current"] == 100
 
 
-async def test_immune_traveller_is_not_sealed(fight):
+async def test_immune_traveller_is_not_sealed(fight, rolls):
     owner, action = discover_entomb(fight)
     victim = fight.players[0]
     state = await fight.reload()
     state.get_participant(victim).condition_immunities = {"restrained": "test protection"}
     await fight.persist()
     await declare_attack(fight, owner, victim, action)
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({20: [1], 6: [6]}):
         cast = next(p for p in await fight.drain() if p["actor_id"] == owner)
     assert not cast["save_success"] and cast["condition_immunity_source"] == "test protection"
     assert "chamber_id" not in cast and not (await fight.reload()).spatial.get("chambers")
 
 
-async def test_grapple_and_chamber_keep_separate_turn_start_receipts(fight):
+async def test_grapple_and_chamber_keep_separate_turn_start_receipts(fight, rolls):
     _, victim, chamber = await seal(fight)
     state = await fight.reload()
     maw = CombatParticipant(
@@ -394,25 +367,20 @@ async def test_grapple_and_chamber_keep_separate_turn_start_receipts(fight):
     await update_player_concentration(victim, "divine_bless")
     fight.sd.concentration.spell_id = "divine_bless"
     await fight.command("declare_phase", {"declarations": [{"reshape": [], "actor_id": victim, "kind": "defend"}]})
-    with (
-        patch(
-            "combat_turn_start.dice_roll", side_effect=[SimpleNamespace(total=3), SimpleNamespace(total=4)]
-        ) as damage,
-        patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(2)]) as saves,
-    ):
-        for hp in (97, 93):
+    for hp, faces in ((97, {6: [3], 20: [19]}), (93, {8: [2, 2], 20: [2]})):
+        with rolls(faces):
             assert (await fight.command("resolve_phase", {}))["fate_offer"]["roller_id"] == victim
-            assert (await fight.snapshot())[1][0]["hp"]["current"] == hp
+        assert (await fight.snapshot())[1][0]["hp"]["current"] == hp
+        with rolls({}):
             await reload_held(fight, await fight.reload())
+    with rolls({}):
         result = await fight.command("resolve_phase", {})
-        tick = next(p for p in result["packets"] if p.get("source_id") == maw.id)
-        (compression,) = tick["turn_start_effects"]
-        assert tick["damage"] == 3 and tick["concentration_broken"] is None
-        assert (compression["source_id"], compression["damage"], compression["concentration_broken"]) == (
-            chamber,
-            4,
-            "divine_bless",
-        )
-    assert saves.call_count == 2
-    assert [call.args for call in damage.call_args_list] == [("1d6",), ("2d8",)]
+    tick = next(p for p in result["packets"] if p.get("source_id") == maw.id)
+    (compression,) = tick["turn_start_effects"]
+    assert tick["damage"] == 3 and tick["concentration_broken"] is None
+    assert (compression["source_id"], compression["damage"], compression["concentration_broken"]) == (
+        chamber,
+        4,
+        "divine_bless",
+    )
     assert (await fight.snapshot())[1][0]["hp"]["current"] == 93

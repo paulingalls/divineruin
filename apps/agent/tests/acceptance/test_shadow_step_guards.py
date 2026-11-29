@@ -6,7 +6,6 @@ from acceptance._shadow_step_helpers import DESTINATION, step
 from acceptance._shadow_step_helpers import shadow_fight as shadow_fight
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import pos
-from acceptance.test_architect_reaction import forced_rolls
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import receipt
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
@@ -100,7 +99,9 @@ def test_unrelated_engine_ability_refuses_destination() -> None:
 @pytest.mark.parametrize(
     "change,reason", [("destroyed", "cover"), ("raised", "blocked by Architect"), ("pit", "Climb out of the pit")]
 )
-async def test_queued_step_rechecks_the_battlefield(shadow_fight: MawlingHarness, change: str, reason: str) -> None:
+async def test_queued_step_rechecks_the_battlefield(
+    shadow_fight: MawlingHarness, change: str, reason: str, rolls
+) -> None:
     walk = shadow_fight
     rogue, ally = walk.players
     state = await walk.reload()
@@ -129,7 +130,8 @@ async def test_queued_step_rechecks_the_battlefield(shadow_fight: MawlingHarness
         trap(await walk.reload(), rogue)
         await walk.persist()
     before_combat, before_players = await walk.snapshot()
-    with forced_rolls():
+    faces = {"destroyed": {20: [20], 8: [4, 4]}, "raised": {20: [20], 6: [4, 4]}, "pit": {}}
+    with rolls(faces[change]):
         packets = await resolve_allies(walk)
 
     refused = receipt(packets, rogue)
