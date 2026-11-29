@@ -115,9 +115,94 @@ async def guest_isolation(run, companion_id, location, *, guest_refused):
             yield events, arrival
         finally:
             await unpublish_audio(guest, source, publication)
+            try:
+                await depart(run, guest, guest_id)
+            finally:
+                await guest.disconnect()
+    finally:
+        await _delete_saved_player(guest_id)
+
+
+async def depart(run, guest, guest_id):
+    sd = run.session.userdata
+    await send(guest)
+    await until(lambda: not sd.party.contains(guest_id) and sd.departing_player_id is None)
+
+
+async def guest_asks_torin(run):
+    guest_id = run.player_id + "-hall-guest"
+    try:
+        await prepare_persisted_player(guest_id)
+        await db_mutations.update_player_location(guest_id, HALL)
+        guest, _ = await run.connect_member(guest_id)
+        try:
+            source, _, publication = await create_microphone_track(
+                guest, sample_rate=16000, channels=1, name="hall-guest"
+            )
+            try:
+                with patch.object(run, "source", source):
+                    torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
+                assert LEAD not in torin["knowledge"] and "reinvitation_action" not in torin
+            finally:
+                await unpublish_audio(guest, source, publication)
+            await depart(run, guest, guest_id)
+        finally:
             await guest.disconnect()
     finally:
         await _delete_saved_player(guest_id)
+
+
+async def seek_at_hall(run, companion_id):
+    scene = await move(run, HALL)
+    facts = scene["companion_reinvitation"]
+    assert facts["lead"] == LEAD
+    seek = facts["action"]
+    assert seek == selection(companion_id, "seek")
+    await assert_presence(run, companion_id, set())
+    await guest_asks_torin(run)
+    torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
+    assert LEAD in torin["knowledge"] and LEAD in latest_prompt(run)
+    assert torin["reinvitation_action"] == seek
+    invite = selection(companion_id, "invite")
+    await refused(run, invite, "not present", companion_id)
+    before_seek = await snapshot(run, companion_id)
+    receipt = await run.command("select", seek)
+    assert receipt["player_id"] == run.player_id and not receipt["joined"]
+    assert receipt["location_id"] == HALL and "guild hall" in receipt["narration"]
+    assert get_companion_profile(companion_id).name in receipt["narration"]
+    before = await snapshot(run, companion_id)
+    assert before[0]["flags"]["companion_refusal"] == {
+        "kind": "hard",
+        "companion_id": companion_id,
+        "asked_at_guild_hall": True,
+    }
+    assert before[0]["flags"] == {
+        **before_seek[0]["flags"],
+        "companion_refusal": before[0]["flags"]["companion_refusal"],
+    }
+    assert before[1:] == before_seek[1:]
+    assert "companion_player_initiated" not in before[0]["flags"]
+    assert (await run.command("select", seek))["joined"] is False
+    assert await snapshot(run, companion_id) == before
+    await move(run, MARKET)
+    remote = await run.command("enter_location", {"location_id": HALL})
+    assert companion_id not in json.dumps(remote) and LEAD not in json.dumps(remote)
+    await refused(run, seek, "only seek a hard-refused", companion_id)
+    await refused(run, invite, "not present", companion_id)
+    torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
+    assert LEAD not in torin["knowledge"] and "reinvitation_action" not in torin
+    assert (await move(run, HALL))["companion_reinvitation"]["action"] == invite
+    await run.reconnect()
+    scene = await run.command("enter_location", {"location_id": HALL})
+    assert companion_id in {npc["id"] for npc in scene["npcs"]}
+    await assert_presence(run, companion_id, {HALL})
+
+
+async def end_session(run):
+    ended = len(run.packets(E.SESSION_END))
+    await send(run.player)
+    await until(lambda: len(run.packets(E.SESSION_END)) > ended)
+    await join_end(run.session.userdata)
 
 
 async def assert_presence(run, companion_id, expected):
@@ -229,7 +314,11 @@ def player_id_for_companion_chatter() -> str:
         ("hard", "spy", "companion_sable"),
     ],
 )
-async def test_reinvitation_journey(livekit_server, reset_db_pool, tmp_path, server, choice, archetype, companion_id):
+async def test_reinvitation_journey(
+    livekit_server, reset_db_pool, tmp_path, server, monkeypatch, choice, archetype, companion_id
+):
+    for key, field in (("LIVEKIT_URL", "ws_url"), ("LIVEKIT_API_KEY", "api_key"), ("LIVEKIT_API_SECRET", "api_secret")):
+        monkeypatch.setenv(key, livekit_server[field])
     prepare = partial(prepare_persisted_player, beat=3, archetype=archetype)
     clock = ManualClock()
     with patch("background_process.LimitClock", return_value=clock):
@@ -261,52 +350,6 @@ async def test_reinvitation_journey(livekit_server, reset_db_pool, tmp_path, ser
             headers = {"Authorization": "Bearer " + mint_server_jwt(run.player_id)}
             reply = await client.get("/api/catchup", headers=headers)
             assert reply.status_code == 200 and all(item["type"] != "companion_idle" for item in reply.json()["items"])
-            if choice == "hard":
-                scene = await move(run, HALL)
-                facts = scene["companion_reinvitation"]
-                assert facts["lead"] == LEAD
-                seek = facts["action"]
-                assert seek == selection(companion_id, "seek")
-                await assert_presence(run, companion_id, set())
-                torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
-                assert LEAD in torin["knowledge"] and LEAD in latest_prompt(run)
-                assert torin["reinvitation_action"] == seek
-                invite = selection(companion_id, "invite")
-                await refused(run, invite, "not present", companion_id)
-                before_seek = await snapshot(run, companion_id)
-                receipt = await run.command("select", seek)
-                assert receipt["player_id"] == run.player_id and not receipt["joined"]
-                assert receipt["location_id"] == HALL and "guild hall" in receipt["narration"]
-                assert get_companion_profile(companion_id).name in receipt["narration"]
-                before = await snapshot(run, companion_id)
-                assert before[0]["flags"]["companion_refusal"] == {
-                    "kind": "hard",
-                    "companion_id": companion_id,
-                    "asked_at_guild_hall": True,
-                }
-                assert before[0]["flags"] == {
-                    **before_seek[0]["flags"],
-                    "companion_refusal": before[0]["flags"]["companion_refusal"],
-                }
-                assert before[1:] == before_seek[1:]
-                assert "companion_player_initiated" not in before[0]["flags"]
-                assert (await run.command("select", seek))["joined"] is False
-                assert await snapshot(run, companion_id) == before
-                await move(run, MARKET)
-                remote = await run.command("enter_location", {"location_id": HALL})
-                assert companion_id not in json.dumps(remote) and LEAD not in json.dumps(remote)
-                await refused(run, seek, "only seek a hard-refused", companion_id)
-                await refused(run, invite, "not present", companion_id)
-                torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
-                assert LEAD not in torin["knowledge"] and "reinvitation_action" not in torin
-                assert (await move(run, HALL))["companion_reinvitation"]["action"] == invite
-                await run.reconnect()
-                scene = await run.command("enter_location", {"location_id": HALL})
-                assert companion_id in {npc["id"] for npc in scene["npcs"]}
-                await assert_presence(run, companion_id, {HALL})
-                await send(run.player)
-                await until(lambda: run.packets(E.SESSION_END))
-                await join_end(run.session.userdata)
 
         if choice == "soft":
             async with episode(
@@ -332,6 +375,7 @@ async def test_reinvitation_journey(livekit_server, reset_db_pool, tmp_path, ser
                 await move(fresh, ROAD)
                 location = "millhaven"
             else:
+                await seek_at_hall(fresh, companion_id)
                 location = HALL
                 scene = await fresh.command("enter_location", {"location_id": location})
                 assert companion_id in {npc["id"] for npc in scene["npcs"]}
@@ -380,3 +424,5 @@ async def test_reinvitation_journey(livekit_server, reset_db_pool, tmp_path, ser
                     assert (await move(fresh, "greyvale_ruins_entrance"))["companion_reinvitation"]["action"] == invite
                 assert invite is not None
                 await joined(fresh, clock, client, headers, choice, companion_id, invite, guest_events)
+            if choice == "hard":
+                await end_session(fresh)
