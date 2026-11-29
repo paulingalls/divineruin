@@ -97,7 +97,7 @@ async def test_departure_during_player_read_cannot_spend(dev_db_pool, monkeypatc
 
 async def test_concurrent_lucky_calls_apply_one_flip(world):
     call = await lucky_save_setup(world)
-    args, _ = await open_lucky_save(call)
+    args, _ = await open_lucky_save(call, world.rolls)
     results = await asyncio.gather(*(call("activate", **args) for _ in range(2)), return_exceptions=True)
     successes = [r for r in results if isinstance(r, dict)]
     refusals = [r for r in results if isinstance(r, ToolError)]
@@ -114,7 +114,7 @@ async def test_fault_during_lucky_settlement_never_applies_original(world, stage
     import check_tools
 
     call = await lucky_save_setup(world)
-    args, _ = await open_lucky_save(call)
+    args, _ = await open_lucky_save(call, world.rolls)
     effect = "consume_beneficial_conditions" if stage == "before_commit" else "publish_game_event"
     with (
         patch.object(check_tools, effect, side_effect=ToolError("injected settlement failure")),

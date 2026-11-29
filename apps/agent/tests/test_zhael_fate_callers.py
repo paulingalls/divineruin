@@ -1,10 +1,8 @@
-from unittest.mock import patch
-
 import pytest
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, defend, fate_combat_tools, fate_party, game_tools, open_offer, seat_follower
-from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
+from acceptance._capstone_helpers import _build_state, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
@@ -29,11 +27,7 @@ async def attack_choice(world):
     call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[attack(player_id, "foe"), defend("foe")])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(20)]),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
-            patch("condition_bonus.dice_roll", return_value=_damage_die(1)),
-        ):
+        with world.rolls({20: [1, 20], 8: [4, 4]}):
             offered, offer = await open_offer(call, "resolve_phase", kind="attack", roller=player_id)
             assert offered["next"] == {"phase": "resolution", "verbs": ["activate"], "waiting_on": None}
             held = session.combat_state
@@ -42,7 +36,7 @@ async def attack_choice(world):
             assert moved["x"] == 15
             assert offer["die"] == 1 and required_player(session.combat_state, "foe").hp_current == 30
             shown = await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"])
-            assert shown["reroll"]["die"] == 20 and not damage.called
+            assert shown["reroll"]["die"] == 20
             assert required_player(session.combat_state, "foe").hp_current == 30
             settled = await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="reroll")
         packet = settled["packets"][0]
@@ -75,10 +69,7 @@ async def test_nested_ally_offers_delay_incoming_tool_until_both_settle(world):
             call = game_tools(session, declare_phase, resolve_phase, check)
             narrative = {"kind": "dice", "notation": "1d4"}
             await call("declare_phase", declarations=[attack(host, "foe"), attack(guest, "foe"), defend("foe")])
-            with (
-                patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(19)]),
-                patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-            ):
+            with world.rolls({20: [19, 19], 8: [4, 4, 4], 4: [1]}):
                 original = (await call("resolve_phase"))["fate_offer"]
                 partial = await call("check", roll=narrative)
                 assert partial["fate_offer"]["offer_id"] != original["offer_id"]
@@ -108,7 +99,7 @@ async def test_reload_applies_original_and_preserves_spend(world):
     call = game_tools(world.ctx.userdata, declare_phase, resolve_phase, activate)
     try:
         await call("declare_phase", declarations=[attack(host, "foe"), defend("foe")])
-        with patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(1)]) as dice:
+        with world.rolls({20: [19, 1]}):
             offer = (await call("resolve_phase"))["fate_offer"]
             await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"])
             fresh = SessionData(player_id=host, location_id="accord_guild_hall")
@@ -116,9 +107,9 @@ async def test_reload_applies_original_and_preserves_spend(world):
             with pytest.raises(ToolError, match="resolve_phase"):
                 await game_tools(fresh, end_combat)("end_combat", outcome="fled")
             assert await db_mutations.load_combat_state(state.combat_id) is not None
-            with patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)):
+            with world.rolls({8: [4, 4]}):
                 done = await game_tools(fresh, resolve_phase)("resolve_phase")
-            assert dice.call_count == 2
+
         assert done["beat"] == "narration" and "fate_offer" not in done
         assert done["packets"][0]["critical"] and required_player(fresh.combat_state, "foe").hp_current == 22
         assert (await row(world, 0))["patron_gifts"]["zhael_fates_thread"] == {"uses_spent": 1}
@@ -140,10 +131,7 @@ async def test_second_swing_after_a_rerolled_held_swing_uses_its_own_die(world):
     call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[attack(pid, "foe"), defend("foe")])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(20), _d20(15), _d20(14)]),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-        ):
+        with world.rolls({20: [20, 15, 14], 8: [4, 4]}):
             offer = (await call("resolve_phase"))["fate_offer"]
             fate = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
             await call("activate", **fate)
@@ -166,10 +154,7 @@ async def test_hostile_attack_holds_before_impact(world, original, kept, damage)
     try:
         await call("declare_phase", declarations=[defend(player_id), strike])
         await call("resolve_phase")
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(original), _d20(kept)]),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage_die,
-        ):
+        with world.rolls({20: [original, kept], 6: [4] if damage else []}):
             _, offer = await open_offer(call, "resolve_phase", kind="attack", roller="foe")
             assert offer["die"] == original
             assert offer["abilities"] == [{"id": "zhael_fates_thread", "eligible_followers": [player_id]}]
@@ -177,7 +162,7 @@ async def test_hostile_attack_holds_before_impact(world, original, kept, damage)
             assert required_player(held, player_id).hp_current == 100
             args = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
             await call("activate", **args)
-            assert not damage_die.called
+
             settled = await call("activate", **args, keep="reroll")
         assert settled["packets"][0]["roll"] == kept
         assert settled["packets"][0]["damage"] == damage
@@ -210,10 +195,7 @@ async def test_wrap_holds_clearing_saves_and_recovers_next_original(world):
     try:
         await call("declare_phase", declarations=[defend(pid), defend(foe.id)])
         await call("resolve_phase")
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(7), _d20(18)]) as dice,
-            patch("condition_bonus.dice_roll", return_value=_damage_die(1)),
-        ):
+        with world.rolls({20: [7, 18], 4: [1]}):
             held = (await call("resolve_phase"))["fate_offer"]
             assert held["roll_kind"] == "save" and held["roller_id"] == pid
             assert has_condition(required_player(session.combat_state, pid).conditions, "frightened")
@@ -230,7 +212,7 @@ async def test_wrap_holds_clearing_saves_and_recovers_next_original(world):
             with pytest.raises(ToolError, match="resolve_phase"):
                 await resumed("consume_legendary_action", boss_id=foe.id, action_id="", target_id="", reshape=[])
             result = await resumed("resolve_phase")
-            assert dice.call_count == 2
+
         assert result["round"] == 2 and result["beat"] == "declaration"
         assert fresh.resonance.current == 8
         assert result["legendary_available"][0]["actor_id"] == foe.id
@@ -278,11 +260,7 @@ async def test_combined_attack_pauses_concentration_before_condition_save(world)
     try:
         await call("declare_phase", declarations=[defend(pid), {**attack(foe.id, pid), "action": "Scimitar"}])
         await call("resolve_phase")
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(7), _d20(11)]) as dice,
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
-            patch("condition_bonus.dice_roll", return_value=_damage_die(1)),
-        ):
+        with world.rolls({20: [19, 7, 11], 6: [4], 4: [1]}):
             strike = (await call("resolve_phase"))["fate_offer"]
             held_concentration = (await keep(strike))["fate_offer"]
             assert held_concentration["roller_id"] == pid and held_concentration["die"] == 7
@@ -294,7 +272,7 @@ async def test_combined_attack_pauses_concentration_before_condition_save(world)
             assert session.concentration.spell_id is None
             assert not has_condition(required_player(session.combat_state, pid).conditions, "deafened")
             result = await keep(held_condition)
-            assert dice.call_count == 3 and damage.call_count == 1
+
         player = required_player(await db_mutations.load_combat_state(state.combat_id), pid)
         assert player.hp_current == 96
         assert has_condition(player.conditions, "deafened") and not has_condition(player.conditions, "blessed")

@@ -22,7 +22,6 @@ from _zhael_unravel_fixtures import (
     patch_player,
 )
 from _zhael_unravel_fixtures import fight as fight
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.test_departed_member_leaves_fight_guards import leave_unravel_guest
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_still_anchors import strike
@@ -37,7 +36,6 @@ import ability_persistence
 import character_spells
 import combat_spatial
 import event_types as E
-from check_resolution import D20Roll
 from encounter_roles import EncounterRole
 from participant_lifecycle import _setup_party_join
 from session_data import CompanionState
@@ -46,14 +44,14 @@ from session_hydration import hydrate_patron_ability_session
 JOINER_REFUSAL = "Unravel Fate cannot rewind this round. Someone joined the fight after it began."
 
 
-async def test_fate_hold_and_settled_natural_twenty_block_rewind(fight) -> None:
+async def test_fate_hold_and_settled_natural_twenty_block_rewind(fight, rolls) -> None:
     await opening(fight)
     actor = fight.ids[0]
     faller = fight.session.combat_state.get_participant(actor)
     faller.hp_current, faller.is_fallen, faller.death_save_failures = 0, True, 2
     await patch_player(fight, actor, hp={"current": 0, "max": faller.hp_max})
     await fight.write_row(fight.session.combat_state.to_dict())
-    with patch("combat_resolution.dice_roll", return_value=_d20(20)):
+    with rolls({20: [20]}):
         result = await fight.call("request_death_save", player_id=actor)
         offer = result["fate_offer"]
         assert offer["die"] == 20
@@ -140,7 +138,7 @@ async def test_rewind_refuses_even_when_joiner_spent_nothing(fight: Fight, arriv
 
 
 @pytest.mark.parametrize("departed", [False, True])
-async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(fight: Fight, departed: bool) -> None:
+async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(fight: Fight, departed: bool, rolls) -> None:
     restorer, rogue = fight.ids
     await patch_player(fight, rogue, **{"class": "rogue", "level": 4, "equipment": {"main_hand": DAGGER}})
     await ability_persistence.set_elective_equipped(rogue, "rogue_quick_fingers", True, conn=fight.pool)
@@ -157,10 +155,7 @@ async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(fight: Fig
 
     attack = weapon_attack(rogue, enemy, "quick_fingers", weapon=DAGGER["name"])
     await declare_solo(fight, {**attack, "quick_fingers_mode": "steal"})
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(19)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(1)),
-    ):
+    with rolls({20: [19, 19], 8: [1], 6: [1]}):
         result = await fight.call("resolve_phase")
         for _ in range(2):
             result = await keep_original(fight, result["fate_offer"])
@@ -282,7 +277,7 @@ async def test_unravel_restores_bless_casters_and_saved_conditions(fight: Fight)
         ("primal_bark_skin", "beastcaller", "post_roll", 2, "bark_skin_active"),
     ],
 )
-async def test_catalog_reaction_rewinds_resources_and_defense(fight: Fight, spell, archetype, stage, cost, flag):
+async def test_catalog_reaction_rewinds_resources_and_defense(fight: Fight, spell, archetype, stage, cost, flag, rolls):
     restorer, caster = fight.ids
     await patch_player(fight, caster, **{"class": archetype})
     await character_spells.record_learned(caster, spell, "discovery", conn=fight.pool)
@@ -302,10 +297,10 @@ async def test_catalog_reaction_rewinds_resources_and_defense(fight: Fight, spel
     before = start["players"][caster]["data"]
     await fight.write_row(state.to_dict())
     await fight.declare({"actor_id": enemy.id, **strike(caster, action="Claw")})
-    with (
-        patch.object(D20Roll, "roll", lambda self, _rng=None: self.evaluate(self.dc - self.modifier)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(3)),
-    ):
+    claw = next(action for action in enemy.action_pool if action["name"] == "Claw")
+    face = target.ac - claw["to_hit"] - enemy.attack_mod
+    faces = [4, face + 5] if stage == "pre_roll" else [face, 4]
+    with rolls({20: faces, 4: [2]}):
         result = {}
         window = None
         for _ in range(5):

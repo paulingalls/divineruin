@@ -6,7 +6,6 @@ from _zhael_unravel_fixtures import activate, assert_refused, declare_solo, open
 from _zhael_unravel_fixtures import unravel as unravel
 from acceptance.test_departed_member_leaves_fight_guards import leave_unravel_guest
 from acceptance.test_paladin_oath_swear import stored, timed
-from test_encounter_facts_damage import dice
 from voice_condition_fixtures import participant
 from weapon_fixtures import LONGSWORD
 
@@ -21,32 +20,32 @@ async def swear(fight, deadline: int, *, actor=None, objective="defeat_target") 
     )
 
 
-async def end_round(fight, next_round: int, action=None) -> dict:
+async def end_round(fight, rolls, next_round: int, action=None, faces=None) -> dict:
     if action is None:
         await fight.declare()
     else:
         await declare_solo(fight, action)
     change = {}
-    for _ in range(10):
-        with dice(*([19] if action is not None else [])):
+    with rolls(faces or {}):
+        for _ in range(10):
             result = await fight.call("resolve_phase")
-        if changes := result.get("oath_changes"):
-            [change] = changes
-        if result["round"] == next_round and result["beat"] == "declaration":
-            await fight.reload()
-            return change
+            if changes := result.get("oath_changes"):
+                [change] = changes
+            if result["round"] == next_round and result["beat"] == "declaration":
+                await fight.reload()
+                return change
     raise AssertionError("Round did not wrap")
 
 
-async def test_registration_touches_current_and_previous_openings(unravel) -> None:
+async def test_registration_touches_current_and_previous_openings(unravel, rolls) -> None:
     await patch_player(unravel, unravel.ids[0], **{"class": "paladin"})
     await opening(unravel, 1)
     oath = await swear(unravel, 8)
     await unravel.reload()
     await assert_refused(unravel, "sworn Promised Hour")
-    await end_round(unravel, 3)
+    await end_round(unravel, rolls, 3)
     await assert_refused(unravel, "sworn Promised Hour")
-    await end_round(unravel, 4)
+    await end_round(unravel, rolls, 4)
     assert (await activate(unravel))["round"] == 3
     book = await stored(unravel.ids[0])
     assert book is not None
@@ -64,7 +63,7 @@ async def test_registration_touches_current_and_previous_openings(unravel) -> No
         ("ally_fell", "next_round"),
     ],
 )
-async def test_transition_blocks_exactly_the_round_it_settled(unravel, event, control) -> None:
+async def test_transition_blocks_exactly_the_round_it_settled(unravel, event, control, rolls) -> None:
     hero, ally = unravel.ids
     owner = ally if control == "departed" else hero
     spent = {"zhael_fates_thread": {"spent": True}, "zhael_lucky": {"spent": True}}
@@ -77,7 +76,7 @@ async def test_transition_blocks_exactly_the_round_it_settled(unravel, event, co
     await opening(unravel, 0)
     objective = "keep_ally_standing" if event == "ally_fell" else "defeat_target"
     oath = await swear(unravel, 2, actor=owner, objective=objective)
-    await end_round(unravel, 2)
+    await end_round(unravel, rolls, 2)
     action = None
     state = unravel.session.combat_state
     if event != "deadline":
@@ -88,7 +87,8 @@ async def test_transition_blocks_exactly_the_round_it_settled(unravel, event, co
         combat_spatial.place(state, victim.id, combat_spatial.position(state.spatial, striker))
         name = LONGSWORD["name"] if event == "defeat" else opponent.action_pool[0]["name"]
         action = attack(striker, victim.id, name)
-    change = await end_round(unravel, 3, action)
+    damage = {8: [5]} if event == "defeat" else {4: [4]}
+    change = await end_round(unravel, rolls, 3, action, {20: [19], **damage} if action else {})
     expected = "fulfilled" if event == "defeat" else "lapsed"
     assert (change["oath_id"], change["new_status"], change["round_number"]) == (oath["oath_id"], expected, 2)
     if control == "departed":
@@ -101,6 +101,6 @@ async def test_transition_blocks_exactly_the_round_it_settled(unravel, event, co
         await opening(unravel, 1)
         assert (await activate(unravel))["round"] == 1
     else:
-        await end_round(unravel, 4)
+        await end_round(unravel, rolls, 4)
         assert (await activate(unravel))["round"] == 3
     assert await stored(owner) == book

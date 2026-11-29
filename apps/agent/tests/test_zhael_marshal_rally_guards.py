@@ -5,8 +5,7 @@ from unittest.mock import patch
 import pytest
 from _unbound_path_fixtures import world as world
 from _zhael_marshal_rally_fixtures import CLAUSE, INTERCEDE, bonus, pending, save_action
-from acceptance._capstone_helpers import _damage_die
-from test_encounter_facts_damage import GOBLIN, dice, fight, goblin_strike
+from test_encounter_facts_damage import GOBLIN, fight, goblin_strike
 from voice_condition_fixtures import participant
 
 import reaction_spend
@@ -28,7 +27,7 @@ async def test_interceding_applies_ac_without_rally(world, patron, own_blow) -> 
         assert any(r["id"] == INTERCEDE for r in result["next"]["waiting_on"]["reactions"])
         with f.session._bind_authenticated_actor(f.hero, 1, lambda *_: None):
             await f.call("activate", id=INTERCEDE, target_id=target)
-        with dice(11):
+        with world.rolls({20: [11]}):
             result = await f.call("resolve_phase")
         packet = next(p for p in result["packets"] if p.get("ability_id") == INTERCEDE)
         assert packet["mechanical_effect"] == "target_ac_bonus"
@@ -43,13 +42,12 @@ async def test_auto_failed_save_keeps_bonus_for_next_rolled_save(world) -> None:
         pending(state, f.ally, f.hero)
         stunned = participant(state, f.ally)
         stunned.conditions = apply_condition([], "stunned", source=GOBLIN, duration=2)
-        with patch("combat_enemy_action.dice_roll", return_value=_damage_die(4)):
-            packets = await f.round(save_action(f, f.ally, save="DEX"), faces=())
-            save = next(p for p in packets if "save_total" in p)
-            assert (save["save_roll"], save.get("rally_bonuses")) == (0, None)
-            assert (await f.reload()).encounter_facts["rally_pending"] == {f.hero: f.ally}
-            participant(f.session.combat_state, f.ally).conditions = []
-            packets = await f.round(save_action(f, f.ally, save="DEX"), faces=(10,))
+        packets = await f.round(save_action(f, f.ally, save="DEX"), roll_scope=world.rolls({4: [4]}))
+        save = next(p for p in packets if "save_total" in p)
+        assert (save["save_roll"], save.get("rally_bonuses")) == (0, None)
+        assert (await f.reload()).encounter_facts["rally_pending"] == {f.hero: f.ally}
+        participant(f.session.combat_state, f.ally).conditions = []
+        packets = await f.round(save_action(f, f.ally, save="DEX"), roll_scope=world.rolls({20: [10], 4: [4]}))
         save = next(p for p in packets if "save_total" in p)
         assert (save["save_total"], save["rally_bonuses"]) == (11, [bonus(f.hero, f.ally)])
         assert (await f.reload()).encounter_facts["rally_pending"] == {}
@@ -79,7 +77,10 @@ async def test_interceding_that_does_not_change_ac_does_not_spend_rally(world, o
             await f.call("activate", id=other_reaction, target_id=GOBLIN if cls == "diplomat" else f.ally)
         with f.session._bind_authenticated_actor(f.hero, 1, lambda *_: None):
             await f.call("activate", id=INTERCEDE, target_id=f.ally)
-        with dice(11), patch("combat_reaction_contest.random.randint", side_effect=[20, 1]):
+        with (
+            world.rolls({20: [11] if cls == "cleric" else []}),
+            patch("combat_reaction_contest.random.randint", side_effect=[20, 1]),
+        ):
             result = await f.call("resolve_phase")
             packets = list(result["packets"])
             while result["beat"] != "declaration":
@@ -91,7 +92,7 @@ async def test_interceding_that_does_not_change_ac_does_not_spend_rally(world, o
         assert interceding["mechanical_effect"] is None and "rally_grant" not in interceding
         facts = (await f.reload()).encounter_facts
         assert facts["rally_pending"] == {} and CLAUSE not in facts["once_spent"]
-        packets = await f.round(ability(f.hero, "marshal_direct_strike", f.ally, GOBLIN), faces=())
+        packets = await f.round(ability(f.hero, "marshal_direct_strike", f.ally, GOBLIN), roll_scope=world.rolls({}))
         assert next(p for p in packets if p.get("action") == "marshal_direct_strike")["rally_grant"] == bonus(
             f.hero, f.ally
         )
@@ -127,7 +128,7 @@ async def test_order_before_interceding_shares_rally_budget(world) -> None:
         assert any(reaction["id"] == INTERCEDE for reaction in wait["reactions"])
         with f.session._bind_authenticated_actor(f.hero, 1, lambda *_: None):
             await f.call("activate", id=INTERCEDE, target_id=f.ally)
-        with dice(11):
+        with world.rolls({20: [11]}):
             packets = (await f.call("resolve_phase"))["packets"]
         reaction = next(p for p in packets if p.get("ability_id") == INTERCEDE)
         assert reaction["mechanical_effect"] == "target_ac_bonus" and "rally_grant" not in reaction
@@ -146,7 +147,7 @@ async def test_stale_held_rally_fails_loudly(world, mismatch) -> None:
         await configure(world, "zhael", "marshal", patron_gifts={"zhael_lucky": {"spent": True}})
         pending(f.session.combat_state, f.ally, f.hero)
         await f.declare(save_action(f, f.ally))
-        with dice(10):
+        with world.rolls({20: [10]}):
             await f.call("resolve_phase")
             held = (await f.call("resolve_phase"))["fate_offer"]
         assert held["roll_kind"] == "save"

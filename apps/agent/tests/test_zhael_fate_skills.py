@@ -1,5 +1,4 @@
 from contextlib import nullcontext
-from unittest.mock import patch
 
 import pytest
 from _unbound_path_fixtures import row
@@ -24,7 +23,6 @@ from _zhael_fate_skills_fixtures import (
 )
 from _zhael_fate_skills_fixtures import party as party
 from _zhael_fate_skills_fixtures import travel_quest as travel_quest
-from acceptance._capstone_helpers import _d20
 from sample_fixtures import published_payloads
 
 import db_mutations
@@ -42,7 +40,7 @@ async def test_ally_social_sway_waits_and_uses_current_standing(world, party, ne
     session = world.ctx.userdata
     npc = SOCIAL["npc_id"]
     await db_mutations.set_npc_disposition(npc, guest, "neutral", "setup")
-    with patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(20)]):
+    with world.rolls({20: [1, 20], 4: [1]}):
         offer = (await call(1, "check", roll=SOCIAL))["fate_offer"]
         assert offer["roller_id"] == guest
         assert await db_queries.get_npc_disposition(npc, guest) == "neutral"
@@ -90,7 +88,7 @@ async def test_ally_gather_waits_and_selects_from_current_nodes(world, party, de
         async def node():
             return next(n for n in await get_gathering_nodes_at_location(DESTINATION) if n["id"] == node_id)
 
-        with patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(20)]):
+        with world.rolls({20: [1, 20], 4: [1]}):
             offer = (await call(1, "check", roll=GATHER))["fate_offer"]
             assert offer["roller_id"] == guest
             assert (await node())["quantity"] == 1 and not (await node())["discovered"]
@@ -135,7 +133,7 @@ async def test_ally_discovery_waits_before_granting_and_advances_primary_quest(w
     else:
         await place_party(world, "greyvale_ruins_entrance")
     quest_id = "greyvale_anomaly"
-    with patch("check_resolution.dice_roll", side_effect=[_d20(21 - kept_face), _d20(kept_face)]):
+    with world.rolls({20: [21 - kept_face, kept_face], 4: [1]}):
         offer = (await call(1, "check", roll=DISCOVER))["fate_offer"]
         assert offer["roller_id"] == guest
         assert not (await row(world))["flags"].get(f"{JOURNAL}.discovered")
@@ -172,9 +170,7 @@ async def test_ally_navigation_waits_before_party_writes(world, party, travel_qu
     original_players = [await row(world, i) for i in range(2)]
     location = DESTINATION if kept_face else "greyvale_south_road"
     hours = 4 if kept_face != 1 else 12
-    with patch(
-        "check_resolution.dice_roll", side_effect=[_d20(21 - kept_face), _d20(kept_face)] if kept_face else []
-    ) as d20:
+    with world.rolls({20: [21 - kept_face, kept_face] if kept_face else [], 4: [1] if kept_face else []}):
         result = await call(
             1,
             "travel",
@@ -191,7 +187,7 @@ async def test_ally_navigation_waits_before_party_writes(world, party, travel_qu
             assert await quest_stage(host, travel_quest) == 0
             result = await keep(call, result["fate_offer"])
         else:
-            assert "fate_offer" not in result and not d20.called
+            assert "fate_offer" not in result
     arrived = kept_face != 1
     assert result["arrived"] == arrived
     assert result["time_cost"] == (16 if not arrived else 4)
@@ -244,7 +240,7 @@ async def test_veythar_reroll_gets_its_own_fate_offer(world, party, roll):
             roll["skill"],
         )
 
-    with patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(2), _d20(20)]) as die:
+    with world.rolls({20: [1, 2, 20], 4: [1]}):
         original = (await call(1, "check", roll=roll))["fate_offer"]
         await call(0, "activate", id=FATE, offer_id=original["offer_id"], keep="original")
         expected_uses = 1 if roll is SKILL else None
@@ -259,7 +255,7 @@ async def test_veythar_reroll_gets_its_own_fate_offer(world, party, roll):
         await call(0, "activate", **choice)
         kept = await call(0, "activate", **choice, keep="reroll")
     assert kept["roll"] == 20 and "reroll_offer" not in kept
-    assert die.call_count == 3
+
     assert await uses() == expected_uses
     assert (await row(world, 0))["patron_gifts"][FATE] == {"uses_spent": 1}
     if roll is DISCOVER:
@@ -286,7 +282,7 @@ async def test_departed_roller_cancels_the_held_operation(world, party, producer
         "social": SOCIAL,
         "gather": GATHER,
     }
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with world.rolls({20: [1, 1] if producer.startswith("insight") else [1], 4: [1]}):
         if producer == "travel":
             held = await call(1, "travel", destination_id=DESTINATION, mode="scenic")
         else:
@@ -315,7 +311,7 @@ async def test_held_operation_surfaces_changed_precondition(world, party, change
     # Millhaven has no resource_table, so its one finite node is all there is to forage.
     node = herb_node(world, ORIGIN) if change == "foraged-out" else nullcontext()
     async with node as node_id:
-        with patch("check_resolution.dice_roll", return_value=_d20(20)):
+        with world.rolls({20: [20], 4: [1]}):
             if change == "origin":
                 held = await call(1, "check", roll=SOCIAL)
                 session.location_id = DESTINATION

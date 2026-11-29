@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from acceptance.test_paladin_oath_swear import stored, timed
 from acceptance.test_valdris_party_yield import registered
-from test_encounter_facts_damage import GOBLIN, dice, fight
+from test_encounter_facts_damage import GOBLIN, fight
 
 
 @asynccontextmanager
@@ -26,15 +26,15 @@ async def oath_record(f):
     return record
 
 
-async def manual_save(f, face=9):
-    with dice(face):
+async def manual_save(f, rolls, face=9):
+    with rolls({20: [face]}):
         return await f.call(
             "check", roll={"kind": "save", "save_type": "constitution", "dc": 10, "effect_on_fail": "stagger"}
         )
 
 
-async def wrap(f, *faces):
-    with dice(*faces):
+async def wrap(f, rolls, faces=None):
+    with rolls(faces or {}):
         for _ in range(5):
             result = await f.call("resolve_phase")
             if isinstance(result, tuple):

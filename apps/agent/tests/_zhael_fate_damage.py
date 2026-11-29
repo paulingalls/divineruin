@@ -1,10 +1,8 @@
-from unittest.mock import patch
-
 import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _zhael_fate_fixtures import attack, defend, fate_combat_tools, fate_party, game_tools, seat_follower
-from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
+from acceptance._capstone_helpers import _build_state, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from livekit.agents.llm import ToolError
 from voice_condition_fixtures import place_actors
@@ -36,11 +34,7 @@ async def inner_fire(world, reload):
     await update_player_concentration(pid, "divine_bless")
     call = game_tools(session, activate)
     try:
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(8), _d20(19)]) as dice,
-            patch("dice.roll", return_value=_damage_die(4)) as burn,
-            patch("condition_bonus.dice_roll", return_value=_damage_die(1)),
-        ):
+        with world.rolls({20: [8] if reload else [8, 19], 6: [4], 4: [1]}):
             held = await call("activate", id="draethar_inner_fire")
             offer = held["fate_offer"]
             assert offer["roller_id"] == pid and offer["roll_kind"] == "save" and offer["die"] == 8
@@ -70,8 +64,7 @@ async def inner_fire(world, reload):
                 args = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
                 await call("activate", **args)
                 result = await call("activate", **args, keep="reroll")
-            assert dice.call_count == (1 if reload else 2)
-            assert burn.call_count == 1
+
         assert result["fire_damage"] == 4
         assert result["concentration_broken"] == ("divine_bless" if reload else None)
         stored = await db_mutations.load_combat_state(state.combat_id)
@@ -100,10 +93,7 @@ async def mawling_turn_start(world):
     call = game_tools(session, declare_phase, resolve_phase)
     try:
         await call("declare_phase", declarations=[defend(pid), defend(maw.id)])
-        with (
-            patch("check_resolution.dice_roll", return_value=_d20(8)) as dice,
-            patch("combat_turn_start.dice_roll", return_value=_damage_die(4)) as damage,
-        ):
+        with world.rolls({20: [8], 6: [4]}):
             held = (await call("resolve_phase"))["fate_offer"]
             assert held["roller_id"] == pid and held["roll_kind"] == "save"
             assert required_player(session.combat_state, pid).hp_current == 96
@@ -112,7 +102,7 @@ async def mawling_turn_start(world):
             fresh.combat_state = await db_mutations.load_combat_state(state.combat_id)
             fresh.concentration.spell_id = "divine_bless"
             result = await game_tools(fresh, resolve_phase)("resolve_phase")
-            assert dice.call_count == damage.call_count == 1
+
         automatic, defense = result["packets"]
         assert automatic["automatic"] and automatic["concentration_broken"] == "divine_bless"
         assert defense["actor_id"] == pid and defense["resolved"]
@@ -138,10 +128,7 @@ async def post_roll_window(world):
             call = game_tools(session, declare_phase, resolve_phase, activate)
             await call("declare_phase", declarations=[defend(pid), {**attack(foe.id, pid), "action": "Scimitar"}])
             await call("resolve_phase")
-            with (
-                patch("check_resolution.dice_roll", return_value=_d20(19)) as dice,
-                patch("check_resolution_attack.dice_roll", return_value=_damage_die(6)),
-            ):
+            with world.rolls({20: [19], 6: [6]}):
                 held = (await call("resolve_phase"))["fate_offer"]
                 assert held["roller_id"] == foe.id
                 window = (await call("activate", id=reaction))["next"]["waiting_on"]
@@ -151,7 +138,7 @@ async def post_roll_window(world):
                 with session._bind_authenticated_actor(pid, 1, lifecycle.require_authorized):
                     await call("activate", id=reaction)
                 result = await call("resolve_phase")
-                assert dice.call_count == 1
+
             blows = [packet for packet in result["packets"] if packet.get("attacker") == foe.name]
             assert [packet["damage"] for packet in blows] == [3]
             assert required_player(session.combat_state, pid).hp_current == 97
@@ -202,11 +189,7 @@ async def hostile_multiattack_and_held_item(world, original, kept):
             ],
         )
         await call("resolve_phase")
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(18), _d20(original), _d20(kept)]),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-            patch("combat_item_rider.dice_roll", return_value=_damage_die(2)) as corrosion,
-        ):
+        with world.rolls({20: [19, 18, original, kept], 8: [2], 6: [1, 1], 4: [2] if kept < 13 else []}):
             one = (await call("resolve_phase"))["fate_offer"]
             first_id = session.combat_state.held_actions[0]["execution_id"]
             assert required_player(session.combat_state, pid).hp_current == 100
@@ -218,13 +201,13 @@ async def hostile_multiattack_and_held_item(world, original, kept):
             after_hits = required_player(session.combat_state, pid).hp_current
             assert rider["roll_kind"] == "save" and rider["die"] == original and await hits() == 10
             await fate(rider)
-            assert not corrosion.called
+
             result = await fate(rider, keep="reroll")
             assert required_player(session.combat_state, pid).hp_current == after_hits
         packet = result["packets"][0]["durability_rider"]
         assert packet["save_roll"] == kept and packet["applied"] is (kept < 13)
         assert await hits() == (6 if kept < 13 else 10)
-        assert corrosion.call_count == (1 if kept < 13 else 0)
+
     finally:
         await world.pool.execute("DELETE FROM player_inventory WHERE player_id=$1 AND item_id=$2", pid, item)
         await db_mutations.delete_combat_state(state.combat_id)
@@ -244,10 +227,7 @@ async def ally_swings(world, target_hp):
 
     try:
         await call("declare_phase", declarations=[attack(pid, foe.id), defend(foe.id)])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(18)]) as dice,
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-        ):
+        with world.rolls({20: [19, 18] if target_hp > 8 else [19], 8: [4] * (3 if target_hp > 8 else 2)}):
             first = (await call("resolve_phase"))["fate_offer"]
             assert required_player(session.combat_state, foe.id).hp_current == target_hp
             result = await decline(first)
@@ -259,7 +239,7 @@ async def ally_swings(world, target_hp):
                 assert [(hit["roll"], hit["damage"]) for hit in result["packets"][0]["attacks"]] == [(19, 8), (18, 4)]
             else:
                 assert "fate_offer" not in result
-            assert dice.call_count == (2 if target_hp > 8 else 1)
+
         assert required_player(session.combat_state, foe.id).hp_current == max(0, target_hp - 12)
     finally:
         await db_mutations.delete_combat_state(state.combat_id)
@@ -281,10 +261,10 @@ async def terminal_hostile_save(world):
     try:
         await call("declare_phase", declarations=[defend(pid), {**attack(foe.id, pid), "action": "Scimitar"}])
         await call("resolve_phase")
-        with patch("check_resolution.dice_roll", return_value=_d20(1)) as dice:
+        with world.rolls({20: [1]}):
             offer = (await call("resolve_phase"))["fate_offer"]
             _, result = await call("check", roll={"kind": "dice", "notation": "1d20"})
-            assert dice.call_count == 1
+
         assert result["outcome"] == "deescalated" and "notation" not in result
         assert session.combat_state is None
         assert await db_mutations.load_combat_state(state.combat_id) is None

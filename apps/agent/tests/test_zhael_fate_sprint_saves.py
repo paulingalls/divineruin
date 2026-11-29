@@ -5,13 +5,10 @@ player's own save and an enemy's save are both in scope. Each test holds the sav
 reloads (the original stands) or chooses the reroll.
 """
 
-from types import SimpleNamespace
-from unittest.mock import patch
-
 import pytest
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, defend, fate_combat_tools, game_tools, seat_follower
-from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy
+from acceptance._capstone_helpers import _build_state, _enemy
 from acceptance.seeds import seed_known_spells
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from sample_fixtures import make_context
@@ -67,10 +64,7 @@ async def test_knight_critical_save_is_held(world, reload):
     call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[defend(pid), {**attack("knight", pid), "action": "Scimitar"}])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(20), _d20(3), _d20(19)]) as dice,
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(2)),
-        ):
+        with world.rolls({20: [20, 3] if reload else [20, 3, 19], 6: [2, 2]}):
             await call("resolve_phase")
             blow = (await call("resolve_phase"))["fate_offer"]
             assert blow["roll_kind"] == "attack" and blow["roller_id"] == "knight"
@@ -78,7 +72,7 @@ async def test_knight_critical_save_is_held(world, reload):
             assert save["roll_kind"] == "save" and save["roller_id"] == pid and save["die"] == 3
             assert not has_condition(required_player(session.combat_state, pid).conditions, "hollowed")
             result, final = await _settle(world, session, state, call, save, reload)
-            assert dice.call_count == (2 if reload else 3)
+
         packet = next(p for p in result["packets"] if p.get("actor_id") == "knight" and p.get("hit"))
         face = 3 if reload else 19
         assert packet["critical"] and packet.get("critical_save") == {
@@ -110,17 +104,14 @@ async def test_unholy_fortitude_save_is_held(world, reload):
     call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[attack(pid, "knight"), defend("knight")])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(15), _d20(2), _d20(18)]) as dice,
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(8)),
-        ):
+        with world.rolls({20: [15, 2] if reload else [15, 2, 18], 8: [8]}):
             swing = (await call("resolve_phase"))["fate_offer"]
             assert swing["roll_kind"] == "attack" and swing["roller_id"] == pid
             save = (await _keep(call, swing))["fate_offer"]
             assert save["roll_kind"] == "save" and save["roller_id"] == "knight" and save["die"] == 2
             assert required_player(session.combat_state, "knight").hp_current == 5
             result, final = await _settle(world, session, state, call, save, reload)
-            assert dice.call_count == (2 if reload else 3)
+
         fortitude = result["packets"][0]["unholy_fortitude"]
         assert fortitude["roll"] == (2 if reload else 18) and fortitude["success"] is not reload
         assert "rally_bonuses" not in fortitude
@@ -144,15 +135,12 @@ async def test_single_target_save_spell_is_held(world, reload):
     call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[_cast(pid, "divine_sacred_flame", ["foe"]), defend("foe")])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(3), _d20(18)]) as dice,
-            patch("dice.roll", return_value=SimpleNamespace(total=5)),
-        ):
+        with world.rolls({20: [5, 5, 3] if reload else [5, 5, 3, 18], 6: [1, 2, 2]}):
             save = (await call("resolve_phase"))["fate_offer"]
             assert save["roll_kind"] == "save" and save["roller_id"] == "foe" and save["die"] == 3
             assert required_player(session.combat_state, "foe").hp_current == 30
             result, final = await _settle(world, session, state, call, save, reload)
-            assert dice.call_count == (1 if reload else 2)
+
         landed = result["packets"][0]["cast"]["damage_result"]
         assert landed["save"]["roll"] == (3 if reload else 18) and landed["save"]["success"] is not reload
         assert required_player(final, "foe").hp_current == 30 - landed["damage"]
@@ -176,10 +164,7 @@ async def test_area_save_spell_holds_each_recipient_in_order(world, reload):
             "declare_phase",
             declarations=[_cast(pid, "arcane_fireball", ["foe"]), defend("foe"), defend("other")],
         )
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(3), _d20(4), _d20(19)]) as dice,
-            patch("dice.roll", return_value=SimpleNamespace(total=6)),
-        ):
+        with world.rolls({20: [6, 6, 3, 4] if reload else [6, 6, 3, 4, 19], 6: [1, 1, 1, 1, 2] * 2}):
             first = (await call("resolve_phase"))["fate_offer"]
             assert first["roll_kind"] == "save" and first["roller_id"] == "foe" and first["die"] == 3
             second = (await _keep(call, first))["fate_offer"]
@@ -187,7 +172,7 @@ async def test_area_save_spell_holds_each_recipient_in_order(world, reload):
             assert required_player(session.combat_state, "foe").hp_current == 30 - 6
             assert required_player(session.combat_state, "other").hp_current == 30
             result, final = await _settle(world, session, state, call, second, reload)
-            assert dice.call_count == (2 if reload else 3)
+
         landed = {r["target_id"]: r for r in result["packets"][0]["cast"]["damage_results"]}
         assert [r["save"]["roll"] for r in landed.values()] == [3, 4 if reload else 19]
         assert required_player(final, "foe").hp_current == 30 - 6
@@ -213,15 +198,12 @@ async def test_corruption_field_turn_start_save_is_held(world, reload):
     call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[defend(pid), defend("render")])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(3), _d20(19)]) as dice,
-            patch("dice.roll", return_value=SimpleNamespace(total=3)),
-        ):
+        with world.rolls({20: [3] if reload else [3, 19], 4: [3] if reload else []}):
             save = (await call("resolve_phase"))["fate_offer"]
             assert save["roll_kind"] == "save" and save["roller_id"] == pid and save["die"] == 3
             assert required_player(session.combat_state, pid).hp_current == 100
             result, final = await _settle(world, session, state, call, save, reload)
-            assert dice.call_count == (1 if reload else 2)
+
         effects = next(p["turn_start_effects"] for p in result["packets"] if p.get("turn_start_effects"))
         field = next(e for e in effects if e["effect"] == "corruption_field")
         assert field["save_success"] is not reload

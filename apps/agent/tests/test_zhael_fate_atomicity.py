@@ -8,7 +8,7 @@ from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, defend, fate_combat_tools, fate_party, game_tools, seat_follower
-from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
+from acceptance._capstone_helpers import _build_state, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from livekit.agents.llm import ToolError
 from voice_condition_fixtures import place_actors
@@ -24,7 +24,7 @@ FATE = "zhael_fates_thread"
 SAVE = {"kind": "save", "save_type": "wisdom", "dc": 15, "effect_on_fail": "frightened"}
 
 
-async def test_two_eligible_followers_race_for_one_offer(world):
+async def test_two_eligible_followers_race_for_one_offer(world, rolls):
     for index in range(2):
         await seat_follower(world, index=index)
     session = world.ctx.userdata
@@ -37,16 +37,17 @@ async def test_two_eligible_followers_race_for_one_offer(world):
             with session._bind_authenticated_actor(player_id, 1, lifecycle.require_authorized):
                 return await call("activate", id=FATE, offer_id=offer_id, **extra)
 
-        with patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(20)]) as dice:
+        with rolls({20: [1, 20]}):
             offer = (await call("check", roll=SAVE))["fate_offer"]
-            assert offer["eligible_followers"] == world.ids
+            assert offer["die"] == 1 and offer["eligible_followers"] == world.ids
             attempts = [asyncio.create_task(respond(pid, offer["offer_id"])) for pid in world.ids]
             start.set()
             results = await asyncio.gather(*attempts, return_exceptions=True)
             winner = next(i for i, result in enumerate(results) if isinstance(result, dict))
             loser = 1 - winner
             assert isinstance(results[loser], ToolError) and world.ids[winner] in str(results[loser])
-            assert dice.call_count == 2
+            accepted = results[winner]
+            assert isinstance(accepted, dict) and accepted["reroll"]["die"] == 20
         assert (await row(world, winner))["patron_gifts"][FATE] == {"uses_spent": 1}
         assert FATE not in (await row(world, loser)).get("patron_gifts", {})
         with pytest.raises(ToolError, match=world.ids[winner]):
@@ -61,7 +62,7 @@ async def test_two_sessions_serialize_spend_on_the_player_row(world, archetype, 
     sessions = [world.ctx.userdata, SessionData(player_id=pid, location_id="accord_guild_hall")]
     calls = [game_tools(session, check, activate) for session in sessions]
     tasks = []
-    with patch("check_resolution.dice_roll", side_effect=[_d20(2), _d20(3), _d20(20), _d20(20)]) as dice:
+    with world.rolls({20: [2, 3, 20]}):
         offers = [(await call("check", roll=SAVE))["fate_offer"] for call in calls]
         choices = [{"id": FATE, "offer_id": offer["offer_id"]} for offer in offers]
         try:
@@ -95,7 +96,7 @@ async def test_two_sessions_serialize_spend_on_the_player_row(world, archetype, 
         loser = refusals[0]
         result = results[1 - loser]
         assert isinstance(result, dict) and result["reroll"]["die"] == 20 and result["remaining_uses"] == 0
-        assert dice.call_count == 3
+
     expected = {"uses_spent": spent + 1}
     assert (await row(world, 0))["patron_gifts"][FATE] == expected
     original = await calls[loser]("activate", **choices[loser], keep="original")
@@ -121,10 +122,7 @@ async def test_transaction_abort_preserves_offer_and_attack_checkpoint(world):
 
     try:
         await call("declare_phase", declarations=[attack(pid, "foe"), defend("foe")])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(19), _d20(20)]) as dice,
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-        ):
+        with world.rolls({20: [1, 19, 20], 8: [4] * 4}):
             offer = (await call("resolve_phase"))["fate_offer"]
             accept = {"id": FATE, "offer_id": offer["offer_id"]}
             checkpoint = session.combat_state.to_dict()
@@ -140,7 +138,7 @@ async def test_transaction_abort_preserves_offer_and_attack_checkpoint(world):
             assert saved is not None and saved.to_dict() == checkpoint
             assert (await row(world, 0))["patron_gifts"][FATE] == {"uses_spent": 1}
             kept = await call("activate", **accept, keep="reroll")
-            assert kept["packets"][0]["damage"] == 8 and dice.call_count == 3
+            assert kept["packets"][0]["damage"] == 8
         saved = await db_mutations.load_combat_state(state.combat_id)
         assert required_player(saved, "foe").hp_current == 22
     finally:
@@ -161,7 +159,7 @@ async def test_accept_rechecks_speaker_after_waiting_for_row(world):
             lifecycle.mark_departed(pid)
             return player
 
-        with patch("check_resolution.dice_roll", return_value=_d20(2)) as dice:
+        with world.rolls({20: [2]}):
             offer = (await call("check", roll=SAVE))["fate_offer"]
             with (
                 session._bind_authenticated_actor(pid, 1, lifecycle.require_authorized),
@@ -169,7 +167,7 @@ async def test_accept_rechecks_speaker_after_waiting_for_row(world):
                 pytest.raises(ToolError, match="stale"),
             ):
                 await call("activate", id=FATE, offer_id=offer["offer_id"])
-            assert dice.call_count == 1
+
         assert FATE not in (await row(world, 0)).get("patron_gifts", {})
 
 
@@ -217,9 +215,7 @@ async def test_concentration_settlement_retries_without_replaying_committed_dama
             await call("resolve_phase")
             with (
                 session._bind_authenticated_actor(host, 1, lifecycle.require_authorized),
-                patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(5)]) as dice,
-                patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
-                patch("condition_bonus.dice_roll", return_value=_damage_die(1)),
+                world.rolls({20: [19, 5], 6: [4], 4: [1]}),
             ):
                 attack_offer = (await call("resolve_phase"))["fate_offer"]
                 save_offer = (await keep(attack_offer))["fate_offer"]
@@ -242,7 +238,7 @@ async def test_concentration_settlement_retries_without_replaying_committed_dama
                     settled = await keep(save_offer)
                 assert publish.called
                 assert settled["packets"][0]["concentration_broken"] == "divine_bless"
-                assert dice.call_count == 2 and damage.call_count == 1
+
                 with pytest.raises(ToolError, match="current Fate"):
                     await keep(save_offer)
             persisted = await db_mutations.load_combat_state(state.combat_id)
@@ -269,10 +265,7 @@ async def test_departed_attack_roller_cancels(world, reload):
         async with fate_party(world) as lifecycle:
             call = game_tools(sd, declare_phase, resolve_phase, activate)
             await call("declare_phase", declarations=[defend(host), attack(guest, "foe"), defend("foe")])
-            with (
-                patch("check_resolution.dice_roll", return_value=_d20(19)),
-                patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-            ):
+            with world.rolls({20: [19]}):
                 offer = (await call("resolve_phase"))["fate_offer"]
                 assert offer["roller_id"] == guest
                 lifecycle.mark_departed(guest)

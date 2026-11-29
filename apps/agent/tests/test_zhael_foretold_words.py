@@ -1,14 +1,11 @@
 """Foretold Words through the registered social, patron and Fate commands."""
 
-from unittest.mock import patch
-
 import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
 from _zhael_fate_skills_fixtures import FATE, ORIGIN, SOCIAL
 from _zhael_fate_skills_fixtures import party as party
-from acceptance._capstone_helpers import _d20
 from livekit.agents.llm import ToolContext, ToolError
 from sample_fixtures import make_context, published_payloads
 
@@ -61,9 +58,9 @@ async def forecast_and_attempt(world, archetype) -> None:
     session = world.ctx.userdata
     await follower(world, archetype)
     call = game_tools(session, check)
-    with patch("check_resolution.dice_roll", return_value=_d20(13)) as die:
+    with world.rolls({20: [13, 13]}):
         forecast = await call("check", roll=FORETELL)
-        die.assert_not_called()
+
         assert (forecast["clause_id"], forecast["clause_name"]) == (CLAUSE, "Foretold Words")
         assert (forecast["npc_id"], forecast["skill"], forecast["dc"]) == (NPC, "persuasion", 12)
         assert "12" in forecast["dm_cue"] and "Tell" in forecast["dm_cue"]
@@ -92,7 +89,7 @@ async def test_disposition_and_difficulty_can_change(world, original, current, d
     await db_mutations.set_npc_disposition(NPC, world.ids[0], original, "setup")
     assert (await call("check", roll=FORETELL))["dc"] == dc
     await db_mutations.set_npc_disposition(NPC, world.ids[0], current, "changed standing")
-    with patch("check_resolution.dice_roll", return_value=_d20(13)):
+    with world.rolls({20: [13]}):
         result = await call("check", roll={**ATTEMPT, "difficulty": difficulty})
     assert (result["dc"], result["outcome"], result["margin"], result["previous_disposition"]) == (
         dc,
@@ -114,7 +111,7 @@ async def test_budget_by_actor_npc_and_session(world, party) -> None:
     await call(0, "check", roll={**FORETELL, "npc_id": OTHER_NPC})
     await configure(world, "zhael", "diplomat", index=1, patron_gifts={FATE: {"uses_spent": 1}})
     await db_mutations.set_npc_disposition(NPC, world.ids[1], "unfriendly", "setup")
-    with patch("check_resolution.dice_roll", return_value=_d20(13)):
+    with world.rolls({20: [13], 4: [1]}):
         guest = await call(1, "check", roll=ATTEMPT)
     assert guest.get("dc") == 15 and "clause_id" not in guest, guest
     await db_mutations.set_npc_disposition(NPC, world.ids[1], "neutral", "setup")
@@ -132,7 +129,7 @@ async def test_budget_by_actor_npc_and_session(world, party) -> None:
     }
     with pytest.raises(ToolError, match="already foretold"):
         await reload_call("check", roll=FORETELL)
-    with patch("check_resolution.dice_roll", return_value=_d20(13)):
+    with world.rolls({20: [13]}):
         assert (await reload_call("check", roll=ATTEMPT))["clause_id"] == CLAUSE
     rows = (await reload_call("query_info", kind="patron"))["foretold_words"]["foretold_npcs"]
     assert {"npc_id": NPC, "binding": None} in rows
@@ -143,7 +140,7 @@ async def test_budget_by_actor_npc_and_session(world, party) -> None:
 
     fresh.session_id = next_session
     assert (await reload_call("query_info", kind="patron"))["foretold_words"]["foretold_npcs"] == []
-    with patch("check_resolution.dice_roll", return_value=_d20(13)):
+    with world.rolls({20: [13]}):
         assert "clause_id" not in await reload_call("check", roll={**ATTEMPT, "npc_id": OTHER_NPC})
     await reload_call("check", roll=FORETELL)
     assert (await ledger(world, session=next_session))[0]["binding"] != "null"
@@ -151,7 +148,7 @@ async def test_budget_by_actor_npc_and_session(world, party) -> None:
 
     await db_mutations.set_npc_disposition(OTHER_NPC, world.ids[0], "neutral", "setup")
     await reload_call("check", roll={**FORETELL, "npc_id": OTHER_NPC})
-    with patch("check_resolution.dice_roll", return_value=_d20(13)):
+    with world.rolls({20: [13]}):
         await reload_call("check", roll={**ATTEMPT, "npc_id": OTHER_NPC})
     assert (await ledger(world, OTHER_NPC, session=original_session))[0]["binding"] != "null"
 
@@ -167,9 +164,9 @@ async def test_budget_by_actor_npc_and_session(world, party) -> None:
 async def test_refuses_ineligible_actor_or_unknown_npc(world, patron, archetype, npc, error) -> None:
     await follower(world, archetype, patron=patron)
     call = game_tools(world.ctx.userdata, check)
-    with patch("check_resolution.dice_roll") as die, pytest.raises(ToolError, match=error):
+    with world.rolls({}), pytest.raises(ToolError, match=error):
         await call("check", roll={**FORETELL, "npc_id": npc})
-    die.assert_not_called()
+
     assert not await ledger(world, npc)
     assert not published_payloads(world.ctx.userdata.room)
 
@@ -178,10 +175,10 @@ async def test_forecast_binds_the_skill_before_dice(world) -> None:
     await follower(world)
     call = game_tools(world.ctx.userdata, check)
     await call("check", roll=FORETELL)
-    with patch("check_resolution.dice_roll", return_value=_d20(13)) as die:
+    with world.rolls({20: [13]}):
         with pytest.raises(ToolError, match="persuasion"):
             await call("check", roll={**ATTEMPT, "skill": "deception"})
-        die.assert_not_called()
+
         assert (await call("check", roll=ATTEMPT))["clause_id"] == CLAUSE
 
 
@@ -190,7 +187,7 @@ async def test_fate_settles_against_the_forecast_once(world, party, keep, total,
     call, _ = party
     await follower(world, fate=True)
     await call(0, "check", roll=FORETELL)
-    with patch("check_resolution.dice_roll", side_effect=[_d20(11), _d20(13)]):
+    with world.rolls({20: [11, 13]}):
         check_receipt = await call(0, "check", roll={**ATTEMPT, "difficulty": "legendary"})
         assert "fate_offer" in check_receipt, check_receipt
         offer = check_receipt["fate_offer"]
@@ -217,7 +214,7 @@ async def test_held_roll_cancels_if_another_connection_settled_the_binding(world
     reconnected = make_context(player_id=world.ids[0]).userdata
     reconnected.session_id = world.ctx.userdata.session_id
     reconnect_call = game_tools(reconnected, check)
-    with patch("check_resolution.dice_roll", side_effect=[_d20(11), _d20(18), _d20(13)]):
+    with world.rolls({20: [11, 18, 13]}):
         offer = (await call(0, "check", roll=ATTEMPT))["fate_offer"]
         choice = {"id": FATE, "offer_id": offer["offer_id"]}
         await call(0, "activate", **choice)

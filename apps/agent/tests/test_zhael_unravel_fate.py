@@ -1,6 +1,5 @@
 import json
 from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import attack, defend
@@ -16,7 +15,6 @@ from _zhael_unravel_fixtures import (
     patch_player,
     unravel_fight,
 )
-from acceptance._capstone_helpers import _d20, _damage_die
 from combat._round_checkpoint_helpers import Fight
 from sample_fixtures import directed_hp_packets, published_payloads
 from test_aelora_gift import _live_party
@@ -67,10 +65,10 @@ async def test_rewind_publishes_restored_effective_hp(dev_db_pool, maximum: int)
 
 async def whole_round(world) -> None:
     async with unravel_fight(world.pool) as fight:
-        await exercise_rewind(fight)
+        await exercise_rewind(fight, world.rolls)
 
 
-async def exercise_rewind(fight: Fight) -> None:
+async def exercise_rewind(fight: Fight, rolls) -> None:
     warrior, mage = fight.ids
     rogue, mover = await fight.join(), await fight.join()
     session = fight.session
@@ -120,7 +118,7 @@ async def exercise_rewind(fight: Fight) -> None:
     assert start["players"][rogue]["data"]["flags"]["shadow_veil"]["remaining_rounds"] == 1
     await fight.call("activate", actor=rogue, id="syrath_veilstep", destination={"x": 5, "y": -4, "z": 0})
     await fight.call("activate", actor=mover, id="valdris_mark_of_justice", target_id="bandit_captain")
-    await play_second_round(fight, warrior, mage, rogue, mover)
+    await play_second_round(fight, rolls, warrior, mage, rogue, mover)
     third = await durable(fight)
     assert_round_changed(start, third, warrior, mage, rogue, mover)
     room = session.room
@@ -172,7 +170,7 @@ async def exercise_rewind(fight: Fight) -> None:
     assert all("round_checkpoints" not in point["combat"] for point in replay["round_checkpoints"])
 
 
-async def play_second_round(fight: Fight, warrior: str, mage: str, rogue: str, mover: str) -> None:
+async def play_second_round(fight: Fight, rolls, warrior: str, mage: str, rogue: str, mover: str) -> None:
     await fight.declare(
         {**defend(warrior), "kind": "ability", "action": "warrior_devastating_strike", "targets": ["bandit_captain"]},
         {**defend(mage), "kind": "ability", "action": "arcane_haste", "targets": [mage]},
@@ -189,10 +187,7 @@ async def play_second_round(fight: Fight, warrior: str, mage: str, rogue: str, m
         {**attack("bandit_3", warrior), "action": "Light Crossbow"},
         *(defend(pid) for pid in ("bandit_captain", "bandit_1", "bandit_4", "companion_kael")),
     )
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(19)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(8)),
-    ):
+    with rolls({20: [19, 19, 4, 19, 19, 19], 8: [8, 8, 5, 6], 6: [6], 4: [2, 2]}):
         for _ in range(20):
             result = await fight.call("resolve_phase")
             if offer := result.get("fate_offer"):
