@@ -21,14 +21,14 @@ from check_resolution import D20Roll
 from session_data import CompanionState
 
 
-async def reveal_and_wake(still, count=1, *, action="Longsword"):
+async def reveal_and_wake(still, count=1, *, action="Longsword", rolls=None):
     response, initial = await enter(still)
     record = initial.still_encounter
     search = response["still"]["search_actions"][0]
     for _ in range(count):
-        await search_round(still, search)
+        await search_round(still, search, rolls=rolls)
     await declare(still, **strike(record["anchor_ids"][0], action=action))
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({20: [1], 6: [6]}) if rolls else patch("check_resolution.dice_roll", return_value=_d20(1)):
         await still.drain()
     return await still.reload()
 

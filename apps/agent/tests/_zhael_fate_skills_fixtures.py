@@ -1,6 +1,5 @@
 import json
 from contextlib import asynccontextmanager
-from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
@@ -52,8 +51,7 @@ SKILL = {
 
 
 @pytest.fixture
-async def party(world, monkeypatch):
-    monkeypatch.setattr("condition_bonus.dice_roll", lambda *_args, **_kwargs: SimpleNamespace(total=1))
+async def party(world):
     session = world.ctx.userdata
     session.location_id = ORIGIN
     await seat_follower(world, location_id=ORIGIN, conditions=INSPIRED)

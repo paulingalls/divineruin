@@ -3,7 +3,7 @@ from unittest.mock import Mock, patch
 
 from _patron_engine_fixtures import configure
 from _zhael_fate_fixtures import attack, defend, fate_party, game_tools, seat_follower
-from acceptance._capstone_helpers import _build_state, _d20, _enemy
+from acceptance._capstone_helpers import _build_state, _enemy
 from acceptance.seeds import seed_player
 from acceptance.test_inventory_taint import seed_stack
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
@@ -25,7 +25,7 @@ async def initiative(world):
     await configure(world, "aelora", "mage", index=1, speed=30)
     session = world.ctx.userdata
     try:
-        with patch("combat_resolution.dice_roll", return_value=_d20(12)) as dice:
+        with world.rolls({20: [12] * 3}):
             _, result = await game_tools(session, enter_mode)(
                 "enter_mode",
                 mode="combat",
@@ -34,7 +34,7 @@ async def initiative(world):
             )
         assert len(result["initiative_order"]) >= 2
         assert {actor["roll"] for actor in result["initiative_order"]} == {12}
-        assert dice.call_count == len(result["initiative_order"])
+
         assert "fate_offer" not in result and session.fate_offer is None
     finally:
         if session.combat_state is not None:
@@ -130,11 +130,11 @@ async def echo_and_narrative(world):
     await seat_follower(world)
     session = world.ctx.userdata
     call = game_tools(session, activate, select, check)
-    with patch("dice.roll", side_effect=[_d20(8), _d20(16)]) as dice:
+    with world.rolls({20: [8, 16]}):
         result = await call("activate", id="arcane_bolt")
         choice = result["pending_choice"]
         assert choice["kind"] == "hollow_echo" and "fate_offer" not in result
-        assert dice.call_count == 2
+
         selected = await call("select", choice_id=choice["choice_id"], option="second")
         assert selected["hollow_echo"]["band"] == choice["options"][1]["band"]
     free_roll = await call("check", roll={"kind": "dice", "notation": "1d20"})

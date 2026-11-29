@@ -1,11 +1,8 @@
-from unittest.mock import patch
-
 import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
-from acceptance._capstone_helpers import _d20
 from acceptance.seeds import seed_player_with_pools
 
 from _gods_content import load_gods
@@ -68,7 +65,7 @@ async def twice_woven(world):
         await query(remaining)
 
     await query(2)
-    with patch("check_resolution.dice_roll", side_effect=[_d20(face) for face in (12, 18, 12, 12, 18, 12, 12)]):
+    with world.rolls({20: [face for face in (12, 18, 12, 12, 18, 12, 12)]}):
         await spend(1)
         await call("activate", **await offer(), keep="original")
         await call("rest", rest_type="short", use_song_of_rest=False)

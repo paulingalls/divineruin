@@ -1,16 +1,13 @@
 """Moment to Rally at the registered combat boundaries."""
 
-from unittest.mock import patch
-
 import pytest
 from _unbound_path_fixtures import world as world
 from _zhael_marshal_rally_fixtures import CLAUSE, INTERCEDE, ability, bonus, save_action
-from acceptance._capstone_helpers import _damage_die
 from acceptance.test_architect_reshape_reload import set_favor
 from combat.test_marshal_orders import DIRECT, MEDIC, ORDERS, REPOSITION, SACRIFICE, declare, enter
 from combat.test_marshal_orders import marshal as marshal
 from combat.test_marshal_orders import mock_combat_agent_factory as mock_combat_agent_factory
-from test_encounter_facts_damage import GOBLIN, dice, fight, goblin_strike
+from test_encounter_facts_damage import GOBLIN, fight, goblin_strike
 
 import reaction_spend
 from _gods_content import load_gods
@@ -36,7 +33,7 @@ async def intercede_then_save(world) -> None:
         with f.session._bind_authenticated_actor(f.hero, 1, lambda *_: None):
             await f.call("activate", id=INTERCEDE, target_id=f.ally)
         assert (await f.reload()).encounter_facts["rally_pending"] == {}
-        with dice(11):
+        with world.rolls({20: [11]}):
             result = await f.call("resolve_phase")
             packets = result["packets"]
             while result["beat"] != "declaration":
@@ -49,19 +46,18 @@ async def intercede_then_save(world) -> None:
         assert reaction["rally_grant"] == bonus(f.hero, f.ally)
         assert (await f.reload()).encounter_facts["rally_pending"] == {f.hero: f.ally}
 
-        with patch("combat_enemy_action.dice_roll", return_value=_damage_die(4)):
-            for first in (True, False):
-                packets = await f.round(save_action(f, f.ally), faces=(10,))
-                save = next(p for p in packets if "save_total" in p)
-                assert (save["save_total"], save["save_success"], save["damage"]) == (
-                    11 if first else 10,
-                    first,
-                    2 if first else 4,
-                )
-                assert save.get("rally_bonuses") == ([bonus(f.hero, f.ally)] if first else None)
-                assert (await f.reload()).encounter_facts["rally_pending"] == {}
+        for first in (True, False):
+            packets = await f.round(save_action(f, f.ally), roll_scope=world.rolls({20: [10], 4: [4]}))
+            save = next(p for p in packets if "save_total" in p)
+            assert (save["save_total"], save["save_success"], save["damage"]) == (
+                11 if first else 10,
+                first,
+                2 if first else 4,
+            )
+            assert save.get("rally_bonuses") == ([bonus(f.hero, f.ally)] if first else None)
+            assert (await f.reload()).encounter_facts["rally_pending"] == {}
 
-        packets = await f.round(ability(f.hero, DIRECT, f.ally, GOBLIN), faces=())
+        packets = await f.round(ability(f.hero, DIRECT, f.ally, GOBLIN), roll_scope=world.rolls({}))
         assert "rally_grant" not in next(p for p in packets if p.get("action") == DIRECT)
         assert (await f.reload()).encounter_facts["once_spent"][CLAUSE] == [f.hero]
 
@@ -74,10 +70,10 @@ SCENARIOS = {CLAUSE: ("patron_synergy_combat:grant_marshal_rally", intercede_the
 
 
 @pytest.mark.parametrize("order,level,slots,focus,stamina", ORDERS)
-async def test_declared_order_rallies_its_first_ally(marshal, order, level, slots, focus, stamina) -> None:
+async def test_declared_order_rallies_its_first_ally(marshal, rolls, order, level, slots, focus, stamina) -> None:
     harness = await marshal(level, owned=(order,) if order in (MEDIC, SACRIFICE) else ())
     await set_favor(harness, "zhael", 40)
-    await enter(harness)
+    await enter(harness, rolls=rolls)
     source, ally, other = harness.players
     targets = [[*harness.players, *harness.enemies][slot] for slot in slots]
     await declare(harness, order, targets)
@@ -96,7 +92,7 @@ async def test_declared_order_rallies_its_first_ally(marshal, order, level, slot
     if order == DIRECT:
         await harness.drain()
         await harness.command("end_combat", {"outcome": "fled"})
-        await enter(harness)
+        await enter(harness, rolls=rolls)
         assert (await harness.reload()).encounter_facts["rally_pending"] == {}
         await declare(harness, REPOSITION, [ally])
         receipt = next(
@@ -120,21 +116,24 @@ async def test_two_marshals_stack_and_keep_their_spent_budget(world) -> None:
         state.initiative_order.append(companion.id)
         place_actors(state)
         sources = (f.hero, f.ally)
-        receipt = await f.round(*(ability(source, DIRECT, companion.id, GOBLIN) for source in sources), faces=())
+        receipt = await f.round(
+            *(ability(source, DIRECT, companion.id, GOBLIN) for source in sources), roll_scope=world.rolls({})
+        )
         grants = [p["rally_grant"] for p in receipt if "rally_grant" in p]
         assert grants == [bonus(source, companion.id) for source in sources]
-        with patch("combat_enemy_action.dice_roll", return_value=_damage_die(4)):
-            for first in (True, False):
-                packets = await f.round(save_action(f, companion.id), faces=(9,))
-                save = next(p for p in packets if "save_total" in p)
-                assert (save["save_total"], save["save_success"]) == (11 if first else 9, first)
-                assert save.get("rally_bonuses") == (
-                    sorted(grants, key=lambda grant: grant["marshal_id"]) if first else None
-                )
-                facts = (await f.reload()).encounter_facts
-                assert facts["rally_pending"] == {}
-                assert facts["once_spent"][CLAUSE] == list(sources)
+        for first in (True, False):
+            packets = await f.round(save_action(f, companion.id), roll_scope=world.rolls({20: [9], 4: [4]}))
+            save = next(p for p in packets if "save_total" in p)
+            assert (save["save_total"], save["save_success"]) == (11 if first else 9, first)
+            assert save.get("rally_bonuses") == (
+                sorted(grants, key=lambda grant: grant["marshal_id"]) if first else None
+            )
+            facts = (await f.reload()).encounter_facts
+            assert facts["rally_pending"] == {}
+            assert facts["once_spent"][CLAUSE] == list(sources)
         packet = next(
-            p for p in await f.round(ability(f.hero, DIRECT, f.ally, GOBLIN), faces=()) if p.get("action") == DIRECT
+            p
+            for p in await f.round(ability(f.hero, DIRECT, f.ally, GOBLIN), roll_scope=world.rolls({}))
+            if p.get("action") == DIRECT
         )
         assert "rally_grant" not in packet
