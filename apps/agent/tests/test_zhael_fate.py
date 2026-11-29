@@ -210,7 +210,8 @@ async def lucky_save(world, fate_spent, chose_fate=False):
         assert [e["roll"] for e in dice_events(world)] == [10]
         return
     if fate_spent:
-        result = await call("activate", **args)
+        with world.rolls({}):
+            result = await call("activate", **args)
         assert result["roll"] == 20
         assert (await row(world, 0))["patron_gifts"] == {**gifts, LUCKY: SPENT}
         return

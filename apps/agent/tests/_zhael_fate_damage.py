@@ -189,7 +189,7 @@ async def hostile_multiattack_and_held_item(world, original, kept):
             ],
         )
         await call("resolve_phase")
-        with world.rolls({20: [19, 18, original, kept], 8: [2], 6: [1, 1], 4: [2] if kept < 13 else []}):
+        with world.rolls({20: [19, 18, original, kept], 8: [2], 6: [1, 1]}):
             one = (await call("resolve_phase"))["fate_offer"]
             first_id = session.combat_state.held_actions[0]["execution_id"]
             assert required_player(session.combat_state, pid).hp_current == 100
@@ -201,7 +201,7 @@ async def hostile_multiattack_and_held_item(world, original, kept):
             after_hits = required_player(session.combat_state, pid).hp_current
             assert rider["roll_kind"] == "save" and rider["die"] == original and await hits() == 10
             await fate(rider)
-
+        with world.rolls({4: [2]} if kept < 13 else {}):
             result = await fate(rider, keep="reroll")
             assert required_player(session.combat_state, pid).hp_current == after_hits
         packet = result["packets"][0]["durability_rider"]

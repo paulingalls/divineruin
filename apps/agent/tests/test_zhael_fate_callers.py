@@ -27,7 +27,7 @@ async def attack_choice(world):
     call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[attack(player_id, "foe"), defend("foe")])
-        with world.rolls({20: [1, 20], 8: [4, 4]}):
+        with world.rolls({20: [1, 20]}):
             offered, offer = await open_offer(call, "resolve_phase", kind="attack", roller=player_id)
             assert offered["next"] == {"phase": "resolution", "verbs": ["activate"], "waiting_on": None}
             held = session.combat_state
@@ -38,6 +38,7 @@ async def attack_choice(world):
             shown = await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"])
             assert shown["reroll"]["die"] == 20
             assert required_player(session.combat_state, "foe").hp_current == 30
+        with world.rolls({8: [4, 4]}):
             settled = await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="reroll")
         packet = settled["packets"][0]
         assert packet["hit"] and packet["critical"] and packet["damage"] == 8
@@ -154,7 +155,7 @@ async def test_hostile_attack_holds_before_impact(world, original, kept, damage)
     try:
         await call("declare_phase", declarations=[defend(player_id), strike])
         await call("resolve_phase")
-        with world.rolls({20: [original, kept], 6: [4] if damage else []}):
+        with world.rolls({20: [original, kept]}):
             _, offer = await open_offer(call, "resolve_phase", kind="attack", roller="foe")
             assert offer["die"] == original
             assert offer["abilities"] == [{"id": "zhael_fates_thread", "eligible_followers": [player_id]}]
@@ -162,7 +163,7 @@ async def test_hostile_attack_holds_before_impact(world, original, kept, damage)
             assert required_player(held, player_id).hp_current == 100
             args = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
             await call("activate", **args)
-
+        with world.rolls({6: [4]} if damage else {}):
             settled = await call("activate", **args, keep="reroll")
         assert settled["packets"][0]["roll"] == kept
         assert settled["packets"][0]["damage"] == damage

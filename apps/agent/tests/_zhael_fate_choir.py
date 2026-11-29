@@ -86,13 +86,14 @@ async def shield_and_bolt(world):
                 defend(choir.id),
             ],
         )
-        with world.rolls({20: [19, 20, 4, 4, 19], 6: [1, 1, 2] * 2}):
+        with world.rolls({20: [19, 20, 4, 4, 19]}):
             aura = (await call("resolve_phase"))["fate_offer"]
             shield = (await keep_original(call, aura))["fate_offer"]
             assert shield["roll_kind"] == "save" and shield["die"] == 20
             strike = (await keep_original(call, shield))["fate_offer"]
             assert strike["roll_kind"] == "attack" and strike["die"] == 19
             assert required_player(session.combat_state, choir.id).hp_current == 200
+        with world.rolls({6: [1, 1, 2] * 2}):
             result = await keep_original(call, strike)
 
         assert result["packets"][0]["cast"]["damage_result"]["hit"]
@@ -185,7 +186,7 @@ async def melody(world, save_succeeds, countercharm):
                 *([defend(bard)] if countercharm else []),
             ],
         )
-        with world.rolls({20: aura_dice + melody_dice, 4: [] if save_succeeds else [3], 6: [3]}):
+        with world.rolls({20: aura_dice + melody_dice}):
             aura = (await call("resolve_phase"))["fate_offer"]
             with acting(pid):
                 await keep_original(call, aura)
@@ -202,8 +203,8 @@ async def melody(world, save_succeeds, countercharm):
             assert offer["roller_id"] == pid and offer["roll_kind"] == "save"
 
             assert required_player(session.combat_state, choir.id).action_ledger["stolen melody"]["remaining"] == 0
-            with acting(pid):
-                result = await keep_original(call, offer)
+        with world.rolls({4: [] if save_succeeds else [3], 6: [3]}), acting(pid):
+            result = await keep_original(call, offer)
         reactions = [packet for packet in result["packets"] if packet.get("declaration_type") == "reaction"]
         assert [packet["mechanical_effect"] for packet in reactions] == (["save_advantage"] if countercharm else [])
         assert result["packets"][-1]["save_success"] is save_succeeds

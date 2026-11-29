@@ -24,11 +24,12 @@ async def test_held_spell_attack_outside_the_choir_waits_for_the_choice(world):
                 defend("foe"),
             ],
         )
-        with world.rolls({20: [4, 4, 1, 20], 6: [1, 1, 2] * 2}):
+        with world.rolls({20: [4, 4, 1, 20]}):
             offer = (await call("resolve_phase"))["fate_offer"]
             assert offer["roll_kind"] == "attack" and offer["die"] == 1
             assert required_player(session.combat_state, "foe").hp_current == 30
             await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"])
+        with world.rolls({6: [1, 1, 2] * 2}):
             settled = await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="reroll")
         landed = settled["packets"][0]["cast"]["damage_result"]
         assert landed["hit"] and landed["critical"] and landed["roll"] == 20
