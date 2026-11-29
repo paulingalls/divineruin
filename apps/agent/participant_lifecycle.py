@@ -161,12 +161,9 @@ class ReconnectionLifecycle:
         fire = getattr(self.agent, "_fire_and_forget", None)
         if fire:
             fire(reconnect_reply)
-        # A session that entered through onboarding still uses solo room input after the handoff.
-        if (
-            self.userdata.background is not None
-            and self.userdata.multiplayer_owner is None
-            and self.userdata.companion is None
-        ):
+        # Party lifecycle republishes a multiplayer member's snapshot when it rejoins. A solo
+        # session, including one that entered through onboarding, has no party owner to do it.
+        if self.userdata.background is not None and self.userdata.multiplayer_owner is None:
             try:
                 await _publish_player_snapshot(self.room, self.userdata, identity)
             except Exception:
