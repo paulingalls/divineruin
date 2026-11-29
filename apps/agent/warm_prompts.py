@@ -242,7 +242,7 @@ async def build_warm_layer(
     import db_queries
     from errand_risk import numeric_to_danger
     from npc_presence import reinvitation_facts
-    from quest_world_effects import quests_for_player
+    from quest_world_effects import COMPANION_SHARE, quests_for_player
     from tool_support import _location_for_narration, _npc_summary, _resolve_ambient_sounds, apply_time_conditions
 
     sections: list[str] = []
@@ -254,7 +254,7 @@ async def build_warm_layer(
                     fact += (
                         ". The companion does not know about the artifact; do not disclose it through companion speech."
                     )
-                elif option == "show_companion":
+                elif option == COMPANION_SHARE:
                     fact += ". The companion knows about the artifact."
             sections.append(fact)
 
