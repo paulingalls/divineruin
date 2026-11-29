@@ -96,13 +96,14 @@ asyncio.run(main())`;
     await agentPython(
       script,
       pid,
-      JSON.stringify(
-        (equipment ? ["oak_wood", "shortsword_basic"] : ["oak_wood"]).flatMap((item) =>
+      JSON.stringify([
+        ...(equipment ? [["greyvale_veil_fragment", false, null, 1]] : []),
+        ...(equipment ? ["oak_wood", "shortsword_basic"] : ["oak_wood"]).flatMap((item) =>
           [false, true].flatMap((taint) =>
             marks.map((mark, index) => [item, taint, mark, 7 + index]),
           ),
         ),
-      ),
+      ]),
     );
     for (const [taint, quantity] of [
       [false, clean],
@@ -198,6 +199,7 @@ asyncio.run(main())`;
     ).toEqual([
       ["crystal_flask", false],
       ["crystal_flask", true],
+      ["greyvale_veil_fragment", false],
       ["oak_wood", false],
       ["oak_wood", true],
       ["shortsword_basic", false],
@@ -218,10 +220,12 @@ asyncio.run(main())`;
       actual.inventory
         .filter((i) => i.id === "shortsword_basic" && i.stolen_from === null)
         .map((i) => i.image_url),
-    ).toEqual([
-      "/api/assets/images/img_9df6915b16519226",
-      "/api/assets/images/img_9df6915b16519226",
-    ]);
+    ).toEqual(["/api/assets/images/item_shortsword", "/api/assets/images/item_shortsword"]);
+    for (const item of actual.inventory) {
+      if (item.id === "greyvale_veil_fragment" || item.id === "crystal_flask") {
+        expect(item).not.toHaveProperty("image_url");
+      }
+    }
     expect(typeof actual.inventory_revision).toBe("string");
   });
   test("clean recipe refuses tainted-only holdings without any mutation", async () => {

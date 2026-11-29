@@ -11,7 +11,7 @@ Co-change is counted as TS commits / Python commits / commits touching both. Pre
 Fix these first. When one of them drifts, a player gets a different result through REST than through voice, and nothing fails loudly.
 
 **Acceptance criteria:**
-- [ ] Image asset id: S/image-gen.ts `computeAssetId` (plus the copy in S/inventory_snapshot.ts) ↔ A/asset_utils.py. **This pair has drifted** (bug #879): JSON.stringify and json.dumps produce different hash payloads. Owner: store `asset_id` on the item row. 9/3/1.
+- [x] Image asset id (free-item-image-ids, #879). The item catalog owns the slug. Catalog checks verify tracked PNGs, and the HTTP inventory, Python snapshot and room packets use the catalog slug.
 - [ ] Sale quote: S/sale_pricing.ts `quoteSale`, `merchantGoldAllocation` ↔ A/sale_pricing.py. REST crafted sales run the TS copy live. Owner: Py. 6/9/6.
 - [ ] Whole-silver rounding: S/pricing.ts `wholeSilver` ↔ A/workspace.py `whole_silver`. Owner: Py.
 - [ ] Repair quote vs charge: S/repair.ts `repairQuote`, `resolveDisposition` ↔ A/repair_item.py, A/workspace.py `compute_rental_price`, A/disposition.py. Owner: Py, which charges. 8/35/2.

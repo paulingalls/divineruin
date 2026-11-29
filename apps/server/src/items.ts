@@ -273,6 +273,13 @@ export function parseItemRow(id: string, raw: unknown): Item {
       if (typeof v !== "string") throw new Error(`${ctx}.art_template.vars[${k}] is not a string`);
     }
     item.art_template = { template_id: at.template_id, vars: vars as Record<string, string> };
+    const assetId = at.asset_id;
+    if (assetId !== undefined) {
+      if (typeof assetId !== "string" || !/^[a-zA-Z0-9_]+$/.test(assetId)) {
+        throw new Error(`${ctx}.art_template.asset_id is not a valid slug`);
+      }
+      item.art_template.asset_id = assetId;
+    }
   }
 
   // Per-type structured-field requirements (story-002 c4): the degradable/equippable
