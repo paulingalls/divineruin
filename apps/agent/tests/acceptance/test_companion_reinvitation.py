@@ -252,7 +252,7 @@ async def joined(run, clock, client, headers, choice, companion_id, invite, gues
     assert f"## Companion — {profile.name}" in latest_prompt(run)
     assert (INITIATED in latest_prompt(run)) is (choice == "hard")
     await until(lambda: run.session.current_speech is None and clock.waiting is not None)
-    (quest,) = await db_queries.get_active_player_quests(run.player_id, guidance=True)
+    (quest,) = await db_queries.get_active_player_quests(run.player_id)
     stage = quest["stages"][quest["current_stage"]]
     nudge, hint, _ = quest["global_hints"][stage["id"]]
     await step(run, clock, clock.now() + 18, nudge)

@@ -137,6 +137,10 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
         quests = [{**project_quest_without_companion(quest), "hints": []} for quest in quests]
     else:
         quests = await _enrich_quests_with_scene_hints(quests)
+    quests = [
+        {key: value for key, value in quest.items() if key not in ("global_hints", "type", "updated_at")}
+        for quest in quests
+    ]
     portraits = db._build_portraits(companion_id)
 
     # Character-sheet spell list: core (archetype-fixed) + learned electives (story-007).

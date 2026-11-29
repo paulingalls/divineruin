@@ -46,8 +46,8 @@ def rank_objectives(quests: list[dict], location_id: str) -> list[QuestObjective
         objectives,
         key=lambda objective: (
             objective.stage.get("target_location_id") != location_id,
-            objective.quest.get("type") != "main",
-            _recent_first(objective.quest.get("updated_at")),
+            objective.quest["type"] != "main",
+            _recent_first(objective.quest["updated_at"]),
             objective.quest_id,
         ),
     )

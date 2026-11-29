@@ -264,7 +264,7 @@ async def build_warm_layer(
             location, npcs_raw, quests = await asyncio.gather(
                 db_content_queries.get_location(location_id),
                 db_queries.get_npcs_at_location(location_id, player_id=player_id),
-                db_queries.get_active_player_quests(player_id, guidance=True),
+                db_queries.get_active_player_quests(player_id),
             )
         else:
             location, npcs_raw = await asyncio.gather(
@@ -272,7 +272,7 @@ async def build_warm_layer(
                 db_queries.get_npcs_at_location(location_id, player_id=player_id),
             )
     elif quests is None:
-        quests = await db_queries.get_active_player_quests(player_id, guidance=True)
+        quests = await db_queries.get_active_player_quests(player_id)
 
     # The Stage (§7): narration + register + affordances-grouped-by-verb + scene band.
     if location:

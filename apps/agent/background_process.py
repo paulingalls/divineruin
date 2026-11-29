@@ -360,7 +360,7 @@ class BackgroundProcess:
         craft_members = self._sd.present_member_ids
         try:
             quests, location, npcs_raw, training, episode, (decisions, resolved) = await asyncio.gather(
-                db_queries.get_active_player_quests(primary, guidance=True),
+                db_queries.get_active_player_quests(primary),
                 db_content_queries.get_location(self._sd.location_id),
                 db_queries.get_npcs_at_location(self._sd.location_id),
                 db_training.get_player_active_training_activities(self._sd.primary_player_id),

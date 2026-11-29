@@ -45,6 +45,8 @@ async def test_hot_context_tracks_authenticated_speaker_on_each_turn():
             {
                 "quest_id": "host",
                 "quest_name": "Host Quest",
+                "type": "main",
+                "updated_at": None,
                 "current_stage": 0,
                 "stages": [{"objective": "Find host map"}],
             }
@@ -53,6 +55,8 @@ async def test_hot_context_tracks_authenticated_speaker_on_each_turn():
             {
                 "quest_id": "guest",
                 "quest_name": "Guest Quest",
+                "type": "main",
+                "updated_at": None,
                 "current_stage": 0,
                 "stages": [{"objective": "Find guest key"}],
             }
@@ -63,8 +67,7 @@ async def test_hot_context_tracks_authenticated_speaker_on_each_turn():
     async def get_player(pid):
         return players[pid]
 
-    async def get_quests(pid, *, guidance=False):
-        assert guidance == (pid == "host")
+    async def get_quests(pid):
         return quests[pid]
 
     async def get_activities(pid, status):
@@ -269,6 +272,8 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
         {
             "quest_id": "host",
             "quest_name": "Host Quest",
+            "type": "main",
+            "updated_at": None,
             "current_stage": 0,
             "stages": [
                 {

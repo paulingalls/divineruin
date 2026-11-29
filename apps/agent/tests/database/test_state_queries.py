@@ -1,6 +1,7 @@
 """Tests for non-cached state queries (player, NPC dispositions, inventory, flags)."""
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -92,10 +93,13 @@ class TestStateQueries:
             return_value=[
                 {
                     "quest_id": "q1",
+                    "updated_at": datetime(2026, 11, 28, tzinfo=UTC),
                     "pq_data": json.dumps({"current_stage": 2}),
                     "q_data": json.dumps(
                         {
                             "name": "The Quest",
+                            "type": "main",
+                            "global_hints": {"stage3": ["nudge", "suggestion", "direction"]},
                             "stages": ["stage1", "stage2", "stage3"],
                         }
                     ),
@@ -112,6 +116,10 @@ class TestStateQueries:
         assert result[0]["current_stage"] == 2
         assert len(result[0]["stages"]) == 3
 
+        assert result[0]["type"] == "main"
+        assert result[0]["global_hints"] == {"stage3": ["nudge", "suggestion", "direction"]}
+        assert result[0]["updated_at"] == "2026-11-28T00:00:00+00:00"
+
     @pytest.mark.asyncio
     async def test_get_active_player_quests_includes_scene_graph(self):
         """get_active_player_quests should include scene_graph when present."""
@@ -120,6 +128,7 @@ class TestStateQueries:
             return_value=[
                 {
                     "quest_id": "q1",
+                    "updated_at": None,
                     "pq_data": json.dumps({"current_stage": 0}),
                     "q_data": json.dumps(
                         {

@@ -69,8 +69,7 @@ def project_quest_without_companion(quest: dict) -> dict:
             "objective": solo["objective"],
             "completion_conditions": {**condition, "options": decision_options(condition, companion_refused=True)},
         }
-        if "global_hints" in projected:
-            projected = {**projected, "global_hints": {**projected["global_hints"], stage["id"]: list(solo["hints"])}}
+        projected = {**projected, "global_hints": {**projected["global_hints"], stage["id"]: list(solo["hints"])}}
         stages.append(stage)
     return {**projected, "stages": stages}
 
