@@ -125,19 +125,15 @@ async def declare_attack(harness, actor, target, action):
     )
 
 
-async def attack(harness, actor, target, action, *, face: int | None = 15, damage=4, action_dice=4, faces=None):
+async def attack(harness, actor, target, action, *, face: int | None = 15, damage=4, faces=None):
     await declare_attack(harness, actor, target, action)
     if faces is None:
         faces = {} if face is None else {20: [face]}
         if face != 1:
-            if action == "Construct Slam":
-                faces.update({10: [1, 1] * (2 if face == 20 else 1), 6: [damage]})
-            else:
-                faces[8] = [action_dice if face is None else damage] * (2 if face == 20 else 1)
+            faces[8] = [damage] * (2 if face == 20 else 1)
     with scripted_rolls(faces):
         packets = await harness.drain()
-    receipt = next(p for p in packets if p["actor_id"] == actor)
-    return receipt, receipt.get("roll"), receipt.get("collision")
+    return next(p for p in packets if p["actor_id"] == actor)
 
 
 @pytest.mark.parametrize("case", ["clear", "miss", "wall", "end", "beyond", "high", "off_path", "structure", "overlap"])
@@ -173,7 +169,8 @@ async def test_construct_slam(fight, case):
     else:
         force_and_collision = [4, 2, 2] if case in {"wall", "end"} else [4]
         faces = {20: [15], 10: [1, 1], 6: force_and_collision}
-    summary, _, collision = await attack(fight, owner_id, target, "Construct Slam", faces=faces)
+    summary = await attack(fight, owner_id, target, "Construct Slam", faces=faces)
+    collision = summary.get("collision")
     state = await fight.reload()
     if case == "overlap":
         assert not summary["resolved"] and "horizontal" in summary["reason"]
@@ -213,7 +210,7 @@ async def test_geometry_strike(fight, case):
             combat_structures.add_wall(state, "unowned", "Other wall", pos(15, 10), pos(35, 10))
     await fight.persist()
     fight.sd.room.local_participant.publish_data.reset_mock()
-    summary, _, _ = await attack(
+    summary = await attack(
         fight, owner, player, "Geometry Strike", face=None if case == "edge" else 15 if case == "normal_hit" else 1
     )
     state = await fight.reload()
@@ -444,9 +441,7 @@ async def test_slam_landing_leaves_same_side_ally_a_clear_heal(reset_db_pool):
         combat_spatial.place(state, healer, pos(7, 1))
         combat_structures.add_wall(state, "collision", "Collision wall", pos(10, -5), pos(10, 5))
         await harness.persist()
-        summary, _, _ = await attack(
-            harness, owner, patient, "Construct Slam", faces={20: [15], 10: [1, 1], 6: [4, 2, 2]}
-        )
+        summary = await attack(harness, owner, patient, "Construct Slam", faces={20: [15], 10: [1, 1], 6: [4, 2, 2]})
         assert summary["push"]["wall_id"] == "collision"
         await harness.command(
             "declare_phase",

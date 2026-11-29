@@ -185,7 +185,7 @@ async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fi
     weapon["damage"] = "4d6"
     await fight.persist()
 
-    result, _, _ = await attack(fight, player, target, "Longsword", faces={20: [19], 6: [6, 6, 6, 1]})
+    result = await attack(fight, player, target, "Longsword", faces={20: [19], 6: [6, 6, 6, 1]})
     assert result["damage"] == 20
     state = await fight.reload()
     dropped = state.get_participant(target)
@@ -195,7 +195,7 @@ async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fi
         original_damage
     )
     await fight.persist()
-    wound, _, _ = await attack(fight, player, survivor, "Longsword", face=19, damage=3)
+    wound = await attack(fight, player, survivor, "Longsword", face=19, damage=3)
     assert wound["damage"] == 4
     state = await fight.reload()
     actor = state.get_participant(player)
@@ -272,7 +272,7 @@ async def test_flee_reentry_keeps_summons_and_the_last_acting_round(fight, rolls
         assert current.round_number == expected and current.get_participant(ids[1]).hp_current == 14
     combat_spatial.place(current, player, current.spatial["positions"][ids[1]])
     await fight.persist()
-    slam, _, _ = await attack(fight, ids[1], player, "Slam", faces={20: [19], 8: [4]})
+    slam = await attack(fight, ids[1], player, "Slam", faces={20: [19], 8: [4]})
     assert slam["hit"] and slam["damage"] == 9
     expired = await fight.reload()
     assert expired.round_number == 13 and not expired.get_participant(owner).is_fallen

@@ -155,7 +155,7 @@ async def test_construct_slam_pushes_a_traveller_out_of_a_pit(fight, rolls):
         summary = await play(fight, owner, defend(player), {**defend(owner), "reshape": [floor]})
     assert (await fight.reload()).architect_encounter["pits"][player] == summary["reshape"][0]["section_id"]
 
-    summary, _, _ = await enemy_attack(fight, owner, player, "Construct Slam", faces={20: [15, 15], 10: [1, 1], 6: [4]})
+    summary = await enemy_attack(fight, owner, player, "Construct Slam", faces={20: [15, 15], 10: [1, 1], 6: [4]})
     state = await fight.reload()
     assert summary["hit"] and state.spatial["positions"][player] == pos(20)
     assert player not in state.architect_encounter["pits"]
