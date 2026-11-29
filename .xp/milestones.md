@@ -72,9 +72,38 @@ The archived fault logs account for 106 failed runs across 83 mapped
 definitions before rechecks. The timed core batches took 93.94 pytest
 seconds. See the spell-core-pilot rule in .xp/system.md.
 
+Zhael completed the held-choice, continuation and Fate restore rollout.
+At `3d5b8b6523db53198201d3785732eb44a9a744f9`, the family read
+`zhael tests=6799 code=672 ratio=10.12 coupling=46` and the headline read
+`distance=52511 ratio=2.64 coupling=5637`. At
+`a52ad34530728398a19b7049ac74a31cd16a4ae7`, the family read
+`zhael tests=6816 code=915 ratio=7.45 coupling=41` and the headline read
+`distance=52206 ratio=2.63 coupling=5638`. Family code grew by 243 lines
+and tests grew by 17, lowering the ratio to 7.45×, still above the 2× goal.
+The headline interval includes merges from develop. See the `zhael-core`
+rule in [.xp/system.md](system.md).
+
+**Cross-family roll source.** The shell supplies one roll source and
+deterministic decisions take explicit rolls. Tests supply a deterministic
+source in place of module-path dice patches. Trace attack, save, skill and
+death-save producers through original, reroll and flip selection, held
+continuations and checkpoint reload. Inventory the live producers and
+consumers and map each replaced test to a kept red on a receipt, state or
+event before changing the interface.
+
+At `a52ad34530728398a19b7049ac74a31cd16a4ae7`, the agent tests contain
+1,203 literal patch calls across 19 dice targets in 272 files.
+`check_resolution.dice_roll` accounts for 672 calls across 222 files,
+including 76 calls in 18 Zhael-family files. The next largest targets are
+`check_resolution_attack.dice_roll` (256), `dice.roll` (122),
+`condition_bonus.dice_roll` (35), `combat_resolution.dice_roll` (32) and
+`combat_enemy_action.dice_roll` (30). The AST inventory counts calls to
+`patch` or an attribute named `patch` whose first positional argument is
+a string literal ending in `.dice_roll` or `dice.roll`. Dynamic targets such
+as the one passed by `roll_faces` are outside that count.
+
 Candidates for separate rollouts, with original prefix estimates:
 
-- Zhael (5,530/672). Held choices, continuations and Fate restore.
 - Patron (10,929/2,830). Hydrated facts and durable gift and choice effects.
 - Multiplayer (3,653/381). Acting-member ownership, departure and restore.
 - Craft (2,523/605). Recipe, inventory and resource transitions and receipts.
