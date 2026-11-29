@@ -460,3 +460,10 @@ def test_quest_stages_use_scene_hints():
     for quest in quests:
         for stage in quest["stages"]:
             assert "hints" not in stage, (quest["id"], stage["id"])
+
+
+def test_every_quest_projects_for_a_refused_player():
+    from quest_world_effects import project_quest_without_companion
+
+    for quest in _load_json("quests.json"):
+        project_quest_without_companion(quest)

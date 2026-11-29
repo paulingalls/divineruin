@@ -22,7 +22,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [ ] Craft duration: S/recipes.ts `craftingDurationSeconds` ↔ A/crafting_tools.py (14400 s per cycle, 900 s floor, max = 2 × min). Owner: duration stored on the recipe row. 5/33/0.
 - [ ] Inventory allocation: S/inventory_allocation.ts ↔ A/inventory_allocation.py. Covers stolen excluded, tainted first. Owner: Py or SQL. 2/3/2.
 - [ ] Workspace tier: S/workspace.ts `accessibleWorkspaceTier` ↔ A/db_queries.py `get_accessible_workspaces`. Owner: Py or a DB view. 3/48/0.
-- [ ] Assigned companion: S/assigned_companion.ts ↔ A/companion_profiles.py `select_companion_for_archetype`. Owner: stored on the player row. 2/25/0.
+- [ ] Assigned companion: S/assigned_companion.ts ↔ A/companion_profiles.py `select_companion_for_archetype`. Owner: stored on the player row. 2/25/0. Sprint escalating-guidance added the refusal rule to both sides: S/assigned_companion.ts reads `flags.companion_refusal` and its presence, and A/companion_refusal.py decodes it for A/errand_tools.py and the A/db.py session-init.
 - [ ] Training cycle start: S/training_state_machine.ts `startTrainingCycle` ↔ A/training_rules.py `start_training_cycle`. Owner: Py, the worker. 7/6/2.
 - [ ] Spell-tier unlock: H/archetype_tiers.ts ↔ A/leveling.py. Owner: Py. 2/10/1.
 - [ ] Patron favor tier: S/activity_crafting_patron.ts ↔ A/patron_favor.py `tier_index`. Covers the 40% and 75% thresholds. Owner: Py. 2/4/0.
@@ -60,7 +60,7 @@ The engine/content seam. Both sides strictly parse the same `content/*.json`. On
 - [ ] Locations and the exit grammar: S/locations.ts ↔ A/db_content_queries.py `_validate_location`, A/movement_tools.py. 6/21/0.
 - [ ] Items: S/items.ts, H/item.ts ↔ A/item_effects.py, A/class_groups.py. 19/9/9.
 - [ ] Sound catalogs: M/audio/sound-registry.ts ↔ A/combat_sound_content.py, A/action_sound_content.py. 15/4/2.
-- [ ] Seeding: scripts/seed_catalogs.ts ↔ scripts/seed_catalogs.py, which each run their side's full parser set. 10/12/9.
+- [ ] Seeding: scripts/seed_catalogs.ts ↔ scripts/seed_catalogs.py, which each run their side's full parser set. 10/12/9. Sprint escalating-guidance added the quest `global_hints` shape rule (keyed by stage id, three non-blank lines) to both validators, plus a tuple type in packages/shared/src/entities/quest.ts. Its only runtime reader is A/guidance_ladder.py.
 - [ ] Activity templates: S/activity_templates.ts (training programs, errand templates) ↔ A/db_content_queries.py raw reads. 11/15/1.
 
 ### Milestone 16.3 — Shared enums and kind lists (7)

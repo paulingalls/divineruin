@@ -36,11 +36,20 @@ def decision_options(condition: dict, *, companion_refused: bool) -> dict:
 
 
 # Solo text for a stage whose authored copy assumes a companion. It lives here, not in
-# content/quests.json, by the story's no-content-edit ruling; the option set pins the authored
-# stage it was written against.
+# content/quests.json, by the story's no-content-edit ruling. `authored` pins the options and
+# text it was written against, so a content edit fails the content-validation test instead of
+# leaving a stale solo copy.
 SOLO_STAGE_TEXT = {
     ("greyvale_anomaly", "stage_artifact_choice"): {
         "options": frozenset({"keep_artifact", COMPANION_SHARE}),
+        "authored": (
+            "Decide whether to keep the artifact secret or show it to your companion.",
+            (
+                "The tablet warms your hand. Your companion has gone quiet.",
+                "Take a breath. Think about who you want to know what we found.",
+                "Decide whether to keep the tablet secret or show it to your companion.",
+            ),
+        ),
         "objective": "Decide what to do with the artifact.",
         "hints": ["The tablet warms your hand.", "", "Decide what to do with the artifact."],
     },
@@ -60,10 +69,11 @@ def project_quest_without_companion(quest: dict) -> dict:
                 raise RuntimeError(f"{quest_id}.{stage['id']} offers {COMPANION_SHARE} but has no SOLO_STAGE_TEXT")
             stages.append(stage)
             continue
-        if set(options) != solo["options"]:
+        authored = (stage.get("objective"), tuple(quest.get("global_hints", {}).get(stage["id"], ())))
+        if set(options) != solo["options"] or authored != solo["authored"]:
             raise RuntimeError(
-                f"SOLO_STAGE_TEXT for {quest_id}.{stage['id']} assumes options {sorted(solo['options'])}; "
-                f"content now authors {sorted(options)}"
+                f"SOLO_STAGE_TEXT for {quest_id}.{stage['id']} was written against other authored options or text; "
+                "rewrite its solo copy"
             )
         stage = {
             **stage,
