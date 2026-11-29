@@ -138,11 +138,12 @@ async def test_live_loop_escalates(livekit_server, reset_db_pool, tmp_path):
         await until(lambda: clock.waiting is not None and clock.waiting > 93)
         assert len(run.speeches) == 4
 
+        request_start = len(run.requests)
         run.stt.transcript = "What were we doing?"
         await run.turn("query_info", kind="location", target_id="accord_market_square")
         matching = [
             item.text_content
-            for request in run.requests
+            for request in run.requests[request_start:]
             for item in request["chat_ctx"].items
             if "speak these journal objectives in order" in (getattr(item, "text_content", None) or "")
         ]
