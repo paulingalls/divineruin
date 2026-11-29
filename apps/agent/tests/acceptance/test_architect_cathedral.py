@@ -3,7 +3,6 @@ from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import attack, defend
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.seeds import seed_known_spells
 from acceptance.test_architect_entomb import favor, spell, strike
 from acceptance.test_architect_entomb import fight as fight
@@ -19,6 +18,7 @@ import db_mutations
 from combat_participant import CombatParticipant
 from conditions import apply_condition
 from db_mutations_concentration import update_player_concentration
+from dice import scripted_rolls
 
 
 def discover(fight):
@@ -33,7 +33,7 @@ def discover(fight):
     )
 
 
-async def test_cathedral_crushes_through_walls_and_spends_once(fight):
+async def test_cathedral_crushes_through_walls_and_spends_once(fight, rolls):
     cathedral = discover(fight)
     assert cathedral is not None
     owner, action = cathedral
@@ -46,13 +46,8 @@ async def test_cathedral_crushes_through_walls_and_spends_once(fight):
     before_cast = await fight.persist()
     wall_hp = {p.id: p.hp_current for p in before_cast.participants if p.is_structure}
     await declare_attack(fight, owner, victim, action)
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(2)) as saves,
-        patch("combat_enemy_action.dice_roll", return_value=_damage_die(6)) as damage,
-    ):
+    with rolls({20: [2], 10: [3, 3]}):
         cast = next(packet for packet in await fight.drain() if packet["actor_id"] == owner)
-    saves.assert_called_once()
-    damage.assert_called_once_with("2d10")
     assert [target["target_id"] for target in cast["targets"]] == [victim]
     result = cast["targets"][0]
     assert (result["save_type"], result["save_dc"], result["save_success"]) == ("dexterity", 20, False)
@@ -89,12 +84,12 @@ async def cast_cathedral(fight):
     discovered = discover(fight)
     assert discovered is not None
     owner, action = discovered
-    with patch("check_resolution.dice_roll", return_value=_d20(20)):
+    with scripted_rolls({20: [20], 10: [3, 3]}):
         await play(fight, owner, strike(owner, fight.players[0], action))
     return owner
 
 
-async def test_cathedral_defense_ends_on_first_exit(fight):
+async def test_cathedral_defense_ends_on_first_exit(fight, rolls):
     owner = await cast_cathedral(fight)
     player = fight.players[0]
     state = await fight.reload()
@@ -103,10 +98,7 @@ async def test_cathedral_defense_ends_on_first_exit(fight):
     await fight.persist()
 
     async def check_ac(expected):
-        with (
-            patch("check_resolution.dice_roll", return_value=_d20(17)),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-        ):
+        with rolls({20: [17]} if expected == 21 else {20: [17], 8: [4]}):
             summary = await play(fight, player, attack(player, owner, "Longsword"))
         assert (summary["attack_total"], summary["target_ac"], summary["hit"]) == (20, expected, expected == 19)
         assert (await fight.reload()).get_participant(owner).ac == 19
@@ -138,14 +130,13 @@ async def test_cathedral_defense_ends_on_first_exit(fight):
     architect.conditions = apply_condition([], "frightened", duration=3)
     await fight.persist()
     await fight.command("declare_phase", {"declarations": [defend(player)]})
-    with patch("check_resolution.dice_roll", return_value=_d20(9)) as saves:
+    with rolls({20: [9]}):
         await fight.drain()
-    saves.assert_called_once()
     assert (await fight.reload()).get_participant(owner).conditions[0]["type"] == "frightened"
 
 
 @pytest.mark.parametrize("route", ["floor", "wrap", "spell", "ability"])
-async def test_cathedral_bolsters_the_architects_saves(fight, route):
+async def test_cathedral_bolsters_the_architects_saves(fight, rolls, route):
     owner = await cast_cathedral(fight)
     player = fight.players[0]
     state = await fight.reload()
@@ -184,36 +175,38 @@ async def test_cathedral_bolsters_the_architects_saves(fight, route):
         actions = [spell(player, "warrior_unstoppable_charge", owner)]
         face = 10
     await fight.persist()
-    rolls = []
+    observed_saves = []
     original = check_resolution_save.roll_participant_save
 
     def observe(participant, *args, **kwargs):
         result = original(participant, *args, **kwargs)
-        rolls.append((participant.id, result))
+        observed_saves.append((participant.id, result))
         return result
 
     await fight.command("declare_phase", {"declarations": actions})
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(face)) as d20s,
-        patch("check_resolution_save.roll_participant_save", side_effect=observe),
-        patch("dice.roll", return_value=_damage_die(4)),
-    ):
+    with patch("check_resolution_save.roll_participant_save", side_effect=observe):
         if route == "spell":
-            offer = (await fight.command("resolve_phase", {}))["fate_offer"]
+            with rolls({20: [face]}):
+                offer = (await fight.command("resolve_phase", {}))["fate_offer"]
             assert (offer["roller_id"], offer["total"]) == (owner, face + 2)
-            await reload_held(fight, await fight.reload())
-        packets = await fight.drain()
-    assert d20s.call_count == (2 if route == "floor" else 1)
-    assert any(participant_id == owner for participant_id, _ in rolls), packets
-    [saved] = [result for participant_id, result in rolls if participant_id == owner]
+            with rolls({}):
+                await reload_held(fight, await fight.reload())
+            with rolls({6: [1] * 4}):
+                packets = await fight.drain()
+        else:
+            faces = {20: [face, face], 6: [2, 2]} if route == "floor" else {20: [face]}
+            with rolls(faces):
+                packets = await fight.drain()
+    assert any(participant_id == owner for participant_id, _ in observed_saves), packets
+    [saved] = [result for participant_id, result in observed_saves if participant_id == owner]
     assert (saved.roll, saved.modifier, saved.total, saved.dc, saved.success) == (face, 2, face + 2, face + 1, True)
-    for participant_id, result in rolls:
+    for participant_id, result in observed_saves:
         if participant_id != owner:
             assert result.modifier == 0
 
 
 @pytest.mark.parametrize("fight", [((20, 20), "companion_kael")], indirect=True)
-async def test_cathedral_resumes_each_victim_once_after_save_and_damage_holds(fight):
+async def test_cathedral_resumes_each_victim_once_after_save_and_damage_holds(fight, rolls):
     discovered = discover(fight)
     assert discovered is not None
     owner, action = discovered
@@ -253,7 +246,7 @@ async def test_cathedral_resumes_each_victim_once_after_save_and_damage_holds(fi
     await fight.persist()
     await fight.command("declare_phase", {"declarations": [strike(owner, player, action)]})
     await fight.command("resolve_phase", {})
-    rolls = []
+    observed_saves = []
     original = check_resolution_save.roll_participant_save
 
     async def reload_party(state):
@@ -264,42 +257,42 @@ async def test_cathedral_resumes_each_victim_once_after_save_and_damage_holds(fi
         fight.sd.companion = companion_state
 
     def observe(participant, *args, **kwargs):
-        rolls.append(participant.id)
+        observed_saves.append(participant.id)
         return original(participant, *args, **kwargs)
 
-    with (
-        patch("check_resolution.dice_roll", side_effect=map(_d20, (2, 2, 20, 2, 2, 2))) as saves,
-        patch("check_resolution_save.roll_participant_save", side_effect=observe),
-        patch("combat_enemy_action.dice_roll", return_value=_damage_die(8)) as damage,
-    ):
-        entry = (await fight.command("resolve_phase", {}))["fate_offer"]
+    with patch("check_resolution_save.roll_participant_save", side_effect=observe):
+        with rolls({20: [2]}):
+            entry = (await fight.command("resolve_phase", {}))["fate_offer"]
         assert (entry["roll_kind"], entry["roller_id"]) == ("save", player)
         held = await fight.reload()
         assert held.get_participant(player).hp_current == 100
         assert held.get_participant(owner).action_ledger["cathedral"]["remaining"] == 0
-        await reload_party(held)
-        concentration = (await fight.command("resolve_phase", {}))["fate_offer"]
+        with rolls({}):
+            await reload_party(held)
+        with rolls({10: [4, 4], 20: [2]}):
+            concentration = (await fight.command("resolve_phase", {}))["fate_offer"]
         assert (concentration["roll_kind"], concentration["roller_id"]) == ("save", player)
         held = await fight.reload()
         assert held.get_participant(player).hp_current == 92
-        await reload_party(held)
-        settled = await fight.command("resolve_phase", {})
-        for victim in (edge, companion.id, "construct", "fallen"):
+        with rolls({}):
+            await reload_party(held)
+        with rolls({20: [20]}):
+            settled = await fight.command("resolve_phase", {})
+        for victim, next_face in ((edge, [2]), (companion.id, [2]), ("construct", [2]), ("fallen", [])):
             offer = settled["fate_offer"]
             assert (offer["roll_kind"], offer["roller_id"]) == ("save", victim)
-            settled = await fight.command(
-                "activate",
-                {"id": offer["abilities"][0]["id"], "offer_id": offer["offer_id"], "keep": "original"},
-            )
-        cast = next(packet for packet in settled["packets"] if packet["actor_id"] == owner)
+            with rolls({10: [4, 4], 20: next_face}):
+                settled = await fight.command(
+                    "activate",
+                    {"id": offer["abilities"][0]["id"], "offer_id": offer["offer_id"], "keep": "original"},
+                )
+    cast = next(packet for packet in settled["packets"] if packet["actor_id"] == owner)
     roster_owner = next(participant for participant in settled["participants"] if participant["id"] == owner)
     spent = next(entry for entry in roster_owner["executable_actions"] if entry["id"] == action)
     assert not spent["available"] and spent["reason"] == "spent"
     results = {target["target_id"]: target for target in cast["targets"]}
     assert set(results) == {player, edge, companion.id, "construct", "fallen"}
-    assert rolls == [target["target_id"] for target in cast["targets"]]
-    assert saves.call_count == 6
-    assert damage.call_args_list == [(("2d10",), {})] * 5
+    assert observed_saves == [target["target_id"] for target in cast["targets"]]
     assert all((result["save_type"], result["save_dc"]) == ("dexterity", 20) for result in results.values())
     assert results[edge]["save_success"] and results[edge]["damage"] == 0
     assert all(results[target]["damage_type"] == "force" for target in (player, companion.id, "construct"))
@@ -312,13 +305,12 @@ async def test_cathedral_resumes_each_victim_once_after_save_and_damage_holds(fi
     assert state.get_participant("fallen").death_save_failures == 1
     assert state.get_participant(owner).action_ledger["cathedral"]["remaining"] == 0
     assert sum(zone.get("kind") == "cathedral" for zone in state.spatial["zones"].values()) == 1
-    with patch("check_resolution.dice_roll") as later:
+    with rolls({}):
         await play(fight, "above", move("above", pos(55, 0, 1)))
-    later.assert_not_called()
     assert (await fight.reload()).get_participant("above").hp_current == 20
 
 
-async def test_cathedral_collapses_in_the_lethal_transaction(fight, monkeypatch):
+async def test_cathedral_collapses_in_the_lethal_transaction(fight, rolls, monkeypatch):
     owner = await cast_cathedral(fight)
     player = fight.players[0]
     state = await fight.reload()
@@ -339,10 +331,7 @@ async def test_cathedral_collapses_in_the_lethal_transaction(fight, monkeypatch)
 
     monkeypatch.setattr(db_mutations, "save_combat_state", capture)
     await fight.command("declare_phase", {"declarations": [attack(player, owner, "Longsword")]})
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(20)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-    ):
+    with rolls({20: [20], 8: [4, 4]}):
         await fight.drain()
     first = saved[0]
     assert zone_id not in first["spatial"]["zones"]

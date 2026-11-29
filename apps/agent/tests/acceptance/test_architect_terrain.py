@@ -3,7 +3,6 @@ from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import attack, defend
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import WORKS, enter, pos
 from acceptance.test_architect_fight import attack as enemy_attack
@@ -47,7 +46,7 @@ async def set_favor(fight, patron, level):
 
 
 @pytest.mark.parametrize("succeeds,approach", [(True, False), (False, False), (False, True)])
-async def test_floor_save_and_full_movement_exit(fight, succeeds, approach):
+async def test_floor_save_and_full_movement_exit(fight, rolls, succeeds, approach):
     state = await fight.reload()
     player = fight.players[0]
     owner = state.architect_encounter["owner_id"]
@@ -61,8 +60,7 @@ async def test_floor_save_and_full_movement_exit(fight, succeeds, approach):
     old_conditions = state.get_participant(player).conditions.copy()
     floor = {"kind": "open_floor", "min": pos(24, -5), "max": pos(29, 5)}
     with (
-        patch("check_resolution.dice_roll", return_value=_d20(20 if succeeds else 1)),
-        patch("architect_reshape.dice.roll", return_value=_damage_die(8)) as damage,
+        rolls({20: [20]} if succeeds else {20: [1], 6: [4, 4]}),
         patch(
             "architect_reshape.check_resolution_save.roll_participant_save",
             wraps=check_resolution_save.roll_participant_save,
@@ -81,18 +79,16 @@ async def test_floor_save_and_full_movement_exit(fight, succeeds, approach):
     row = await db_queries.get_player(player)
     assert row is not None and state.get_participant(player).hp_current == row["hp"]["current"] == hp
     if succeeds:
-        damage.assert_not_called()
         assert state.get_participant(player).conditions == old_conditions
         assert not state.architect_encounter["pits"]
         return
-    damage.assert_called_once_with("2d6")
     assert result["damage_type"] == "bludgeoning"
     assert state.architect_encounter["pits"] == {player: receipt["section_id"]}
     assert any(condition["type"] == "prone" for condition in state.get_participant(player).conditions)
 
     action = attack(player, "far_wall", "Longsword") if approach else move(player, pos(40))
     await declare(fight, action, defend(owner))
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({}):
         phase = await fight.command("resolve_phase", {})
     assert not any(packet.get("opportunity_attack") for packet in phase["packets"])
     [result] = [packet for packet in phase["packets"] if packet["actor_id"] == player]
@@ -111,7 +107,7 @@ async def test_floor_save_and_full_movement_exit(fight, succeeds, approach):
     assert result["moved_ft"] == 5 and result["movement_spent_ft"] == 10
 
 
-async def test_held_enemy_climbs_before_it_can_provoke(reset_db_pool: str) -> None:
+async def test_held_enemy_climbs_before_it_can_provoke(reset_db_pool: str, rolls) -> None:
     fight = MawlingHarness()
     try:
         await fight.prepare((20, 20), companion=None, location=WORKS)
@@ -127,7 +123,7 @@ async def test_held_enemy_climbs_before_it_can_provoke(reset_db_pool: str) -> No
         architect.action_ledger["legendary resistance"]["remaining"] = 0
         await fight.persist()
         floor = {"kind": "open_floor", "min": pos(24, -1), "max": pos(26, 1)}
-        with patch("check_resolution.dice_roll", return_value=_d20(1)):
+        with rolls({20: [1], 6: [4, 4]}):
             await play(fight, owner, defend(warrior), defend(target), {**defend(owner), "reshape": [floor]})
         state = await fight.reload()
         assert state.architect_encounter is not None and owner in state.architect_encounter["pits"]
@@ -136,7 +132,8 @@ async def test_held_enemy_climbs_before_it_can_provoke(reset_db_pool: str) -> No
         await declare(fight, defend(warrior), defend(target), slam)
         await fight.command("resolve_phase", {})
         assert not (await fight.reload()).reactions_available[warrior]["spent"]
-        phase = await fight.command("resolve_phase", {})
+        with rolls({}):
+            phase = await fight.command("resolve_phase", {})
         assert phase["next"]["waiting_on"] is None
         [result] = [packet for packet in phase["packets"] if packet["actor_id"] == owner]
         assert result["left_pit"] and result["moved_ft"] == 0 and not result["attack_resolved"]
@@ -147,18 +144,18 @@ async def test_held_enemy_climbs_before_it_can_provoke(reset_db_pool: str) -> No
         await fight.close()
 
 
-async def test_construct_slam_pushes_a_traveller_out_of_a_pit(fight):
+async def test_construct_slam_pushes_a_traveller_out_of_a_pit(fight, rolls):
     state = await fight.reload()
     player, owner = fight.players[0], state.architect_encounter["owner_id"]
     combat_spatial.place(state, owner, pos(0))
     combat_spatial.place(state, player, pos(5))
     await fight.persist()
     floor = {"kind": "open_floor", "min": pos(4, -1), "max": pos(6, 1)}
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({20: [1], 6: [4, 4]}):
         summary = await play(fight, owner, defend(player), {**defend(owner), "reshape": [floor]})
     assert (await fight.reload()).architect_encounter["pits"][player] == summary["reshape"][0]["section_id"]
 
-    summary, _, _ = await enemy_attack(fight, owner, player, "Construct Slam")
+    summary = await enemy_attack(fight, owner, player, "Construct Slam", faces={20: [15, 15], 10: [1, 1], 6: [4]})
     state = await fight.reload()
     assert summary["hit"] and state.spatial["positions"][player] == pos(20)
     assert player not in state.architect_encounter["pits"]

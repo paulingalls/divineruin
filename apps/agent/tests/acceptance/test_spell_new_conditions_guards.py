@@ -23,7 +23,7 @@ from acceptance.test_architect_fight import isolated_content_cache as isolated_c
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_architect_fight import pos
 from acceptance.test_architect_reaction import archers as archers
-from acceptance.test_architect_reaction import cast, declare, forced_rolls, wall_raised
+from acceptance.test_architect_reaction import cast, declare, wall_raised
 from acceptance.test_choir_encounter import search
 from acceptance.test_spell_new_conditions import CROSSBOW, FIRE, SLOW, equip, move, slow
 from combat.test_spell_damage_lands import prepare_spell, saved_player
@@ -230,7 +230,7 @@ async def test_choir_redirects_one_recipient_without_moving_cube(started):
         assert not any(c["type"] == "outlined" for c in participant(state, target).conditions)
 
 
-async def test_architect_intercepts_only_one_cube_delivery_in_round(archers):
+async def test_architect_intercepts_only_one_cube_delivery_in_round(archers, rolls):
     first, second, _ = archers.players
     for actor in (first, second):
         await archers.pool.execute(
@@ -247,7 +247,7 @@ async def test_architect_intercepts_only_one_cube_delivery_in_round(archers):
     spatial_record(state)["speeds"]["in_cube"] = 30
     before = await archers.persist()
     await declare(archers, cast(first, FIRE, owner), cast(second, FIRE, owner))
-    with forced_rolls(1):
+    with rolls({20: [1, 1]}):
         result = await archers.command("resolve_phase", {})
     first_cast, second_cast = (receipt(result["packets"], actor) for actor in (first, second))
     assert first_cast["condition_targets"] == ["in_cube"]

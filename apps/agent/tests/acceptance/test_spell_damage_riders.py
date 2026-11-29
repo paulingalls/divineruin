@@ -14,7 +14,7 @@ from acceptance.test_architect_fight import isolated_content_cache as isolated_c
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_architect_fight import pos
 from acceptance.test_architect_reaction import archers as archers
-from acceptance.test_architect_reaction import bow, cast, forced_rolls, teach
+from acceptance.test_architect_reaction import bow, cast, teach
 from acceptance.test_architect_reaction import declare as declare_archers
 from combat.test_spell_damage_lands import minimum_roll, prepare_spell, saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
@@ -32,6 +32,7 @@ from combat_state import CombatState
 from creature_catalog import query_creature_by_id
 from creature_combat import translate_creature
 from declaration_payloads import MoveDecl
+from dice import scripted_rolls
 
 JUDGMENT = "divine_divine_judgment"
 FROST = "arcane_frost_touch"
@@ -66,7 +67,7 @@ async def resolve_step(ctx) -> dict:
 async def settle_cast(ctx, spell, face, *, target="foe", extra=()):
     caster = ctx.userdata.player_id
     await combat_turn.declare_phase(ctx, [cast_spell(caster, spell, target), *extra])
-    with forced_rolls(face), patch("dice.roll", side_effect=minimum_roll):
+    with scripted_rolls({20: [face], 4: 1, 6: 1, 8: 1}):
         response = await resolve_step(ctx)
     result = receipt(response["packets"], caster)
     return result["damage_result"], await reload(ctx)
@@ -170,7 +171,7 @@ async def test_frost_touch_changes_live_movement_for_one_turn(spell_fight, face,
 
 
 @pytest.mark.parametrize("fight", [{"bandit": "hollow_mawling"}], indirect=True)
-async def test_spark_blocks_mawling_until_casters_own_departure(fight):
+async def test_spark_blocks_mawling_until_casters_own_departure(fight, rolls):
     mover, caster = fight.players
     await fight.pool.execute(
         "UPDATE players SET data=jsonb_set(data,'{class}',to_jsonb('mage'::text)) WHERE player_id=$1", caster
@@ -182,12 +183,12 @@ async def test_spark_blocks_mawling_until_casters_own_departure(fight):
     combat_spatial.place(state, caster, pos(3))
     await fight.persist()
     await declare(fight, cast(caster, SPARK, "bandit"))
-    with forced_rolls(18):
+    with rolls({20: [18], 4: [4] * 2}):
         packets = await fight.drain()
     assert receipt(packets, caster)["damage_result"]["hit"]
     before = await fight.reload()
     await declare(fight, move(mover, 20), move(caster, 20))
-    with forced_rolls(18):
+    with rolls({20: [18], 8: [4]}):
         packets = await resolve_allies(fight)
     assert [strike["target_id"] for strike in strikes(packets)] == [caster]
     after = await fight.reload()
@@ -197,7 +198,7 @@ async def test_spark_blocks_mawling_until_casters_own_departure(fight):
     assert participant(before, "bandit").conditions[0]["type"] == "reactions_suppressed"
 
 
-async def test_spark_suppresses_reactive_architecture_until_caster_starts(archers):
+async def test_spark_suppresses_reactive_architecture_until_caster_starts(archers, rolls):
     caster, early, late = archers.players
     await teach(archers, SPARK)
     state = await archers.reload()
@@ -211,7 +212,7 @@ async def test_spark_suppresses_reactive_architecture_until_caster_starts(archer
         combat_spatial.place(state, actor, position)
     await archers.persist()
     await declare_archers(archers, bow(early, owner), cast(caster, SPARK, owner))
-    with forced_rolls():
+    with rolls({20: [20, 20], 6: [4, 4], 4: [4] * 8}):
         packets = await archers.drain()
     pre = next(p for p in packets if p["actor_id"] == early)
     assert pre["target_id"] == pre["reactive_architecture"]["wall_id"]
@@ -219,7 +220,7 @@ async def test_spark_suppresses_reactive_architecture_until_caster_starts(archer
     before = await archers.reload()
 
     await declare_archers(archers, bow(early, owner), bow(late, owner))
-    with forced_rolls():
+    with rolls({20: [20, 20], 6: [4] * 4}):
         result = await archers.command("resolve_phase", {})
     packets = {p["actor_id"]: p for p in result["packets"]}
     assert packets[early]["target"] == participant(before, owner).name

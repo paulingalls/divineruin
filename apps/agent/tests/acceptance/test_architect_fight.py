@@ -3,7 +3,6 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_still_anchors import fresh_session
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
@@ -17,10 +16,10 @@ import combat_structures
 import db_mutations
 import db_queries
 import event_types as E
-from check_resolution import D20Roll
 from combat_agent import CombatAgent
 from db_mutations_concentration import update_player_concentration
 from db_mutations_resonance import read_player_resonance
+from dice import scripted_rolls
 from mode_tools import enter_mode
 from movement_tools import move_player
 from query_tools import query_info
@@ -49,14 +48,14 @@ async def enter(harness: MawlingHarness):
 
 
 @pytest.mark.parametrize("levels,warns", [((16, 16), True), ((17, 17), True), ((17, 18), False), ((18, 18), False)])
-async def test_works_entry(reset_db_pool, levels, warns):
+async def test_works_entry(reset_db_pool, rolls, levels, warns):
     harness = MawlingHarness()
     try:
         await harness.prepare(levels, companion=None, location=STILL, tools=(move_player,))
         scene = await harness.command(enter_location.id, {"location_id": STILL})
         destination = scene["location"]["exits"]["northwest"]["destination"]
         assert destination == WORKS
-        with patch.object(D20Roll, "roll", lambda self, _rng=None: self.evaluate(20)):
+        with rolls({20: [20, 20]} if levels == (18, 18) else {}):
             moved = await harness.command(move_player.id, {"destination_id": destination})
             if levels == (18, 18):
                 back = moved["location"]["exits"]["southeast"]["destination"]
@@ -126,20 +125,15 @@ async def declare_attack(harness, actor, target, action):
     )
 
 
-async def attack(harness, actor, target, action, *, face: int | None = 15, damage=4, action_dice=4):
+async def attack(harness, actor, target, action, *, face: int | None = 15, damage=4, faces=None):
     await declare_attack(harness, actor, target, action)
-    d20 = (
-        patch("check_resolution.dice_roll", side_effect=AssertionError("automatic hit prepared a d20"))
-        if face is None
-        else patch("check_resolution.dice_roll", return_value=_d20(face))
-    )
-    with (
-        d20,
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(damage)) as rolled,
-        patch("dice.roll", return_value=_damage_die(action_dice)) as extra,
-    ):
+    if faces is None:
+        faces = {} if face is None else {20: [face]}
+        if face != 1:
+            faces[8] = [damage] * (2 if face == 20 else 1)
+    with scripted_rolls(faces):
         packets = await harness.drain()
-    return next(p for p in packets if p["actor_id"] == actor), rolled, extra
+    return next(p for p in packets if p["actor_id"] == actor)
 
 
 @pytest.mark.parametrize("case", ["clear", "miss", "wall", "end", "beyond", "high", "off_path", "structure", "overlap"])
@@ -168,17 +162,23 @@ async def test_construct_slam(fight, case):
         combat_structures.add_wall(state, "near", "Near wall", pos(x, 1 if case == "off_path" else -4), pos(x, 4))
     await fight.persist()
     target = "near" if case == "structure" else player_id
-    summary, rolls, extra = await attack(fight, owner_id, target, "Construct Slam", face=1 if case == "miss" else 15)
+    if case == "overlap":
+        faces = {}
+    elif case == "miss":
+        faces = {20: [1]}
+    else:
+        force_and_collision = [4, 2, 2] if case in {"wall", "end"} else [4]
+        faces = {20: [15], 10: [1, 1], 6: force_and_collision}
+    summary = await attack(fight, owner_id, target, "Construct Slam", faces=faces)
+    collision = summary.get("collision")
     state = await fight.reload()
     if case == "overlap":
         assert not summary["resolved"] and "horizontal" in summary["reason"]
-        assert rolls.call_count == extra.call_count == 0
     elif case == "miss":
         assert not summary["hit"] and state.get_participant(target).hp_current == 100
         assert state.spatial["positions"][target] == origin
-        assert rolls.call_count == extra.call_count == 0
     elif case == "structure":
-        assert summary["hit"] and state.get_participant(target).hp_current == 22
+        assert summary["hit"] and state.get_participant(target).hp_current == 20
         assert state.spatial["positions"][target] == pos(5)
     else:
         assert summary["hit"] and summary["bonus_damage_type"] == "force" and summary["bonus_damage"] == 4
@@ -187,13 +187,13 @@ async def test_construct_slam(fight, case):
             assert summary["push"]["wall_id"] == "near"
             assert end == pytest.approx(pos(10 if case == "wall" else 20))
             assert not combat_structures.blocks_path(end, origin, state.spatial["structures"]["near"])
-            assert extra.call_count == 1
-            assert state.get_participant(target).hp_current == (92 if case == "wall" else 88)
+            assert collision["damage"] == (2 if case == "wall" else 4)
+            assert state.get_participant(target).hp_current == (91 if case == "wall" else 86)
         else:
             expected = pos(12, 16, 4) if case == "clear" else pos(20, 0, 22 if case == "high" else 0)
             assert end == pytest.approx(expected)
-            assert state.get_participant(target).hp_current == 92
-            assert extra.call_count == 0
+            assert state.get_participant(target).hp_current == 90
+            assert collision is None
 
 
 @pytest.mark.parametrize("case", ["edge", "outside", "destroyed", "unrelated", "normal_hit"])
@@ -210,11 +210,11 @@ async def test_geometry_strike(fight, case):
             combat_structures.add_wall(state, "unowned", "Other wall", pos(15, 10), pos(35, 10))
     await fight.persist()
     fight.sd.room.local_participant.publish_data.reset_mock()
-    summary, _, _ = await attack(
+    summary = await attack(
         fight, owner, player, "Geometry Strike", face=None if case == "edge" else 15 if case == "normal_hit" else 1
     )
     state = await fight.reload()
-    assert state.get_participant(player).hp_current == (96 if case in {"edge", "normal_hit"} else 100)
+    assert state.get_participant(player).hp_current == (90 if case in {"edge", "normal_hit"} else 100)
     if case == "edge":
         assert summary["automatic_hit"] is True and "roll" not in summary
         assert not any(event["type"] == E.DICE_ROLL for event in published_payloads(fight.sd.room))
@@ -222,7 +222,7 @@ async def test_geometry_strike(fight, case):
         assert summary["roll"] == (15 if case == "normal_hit" else 1)
 
 
-async def test_lethal_hit_collapses_owned_walls_and_settles_once(fight, monkeypatch):
+async def test_lethal_hit_collapses_owned_walls_and_settles_once(fight, rolls, monkeypatch):
     state = await fight.reload()
     record = state.architect_encounter
     owner = record["owner_id"]
@@ -256,15 +256,14 @@ async def test_lethal_hit_collapses_owned_walls_and_settles_once(fight, monkeypa
     await declare_attack(fight, player, owner, "Longsword")
     before = await fight.snapshot()
     fight.sd.room.local_participant.publish_data.reset_mock()
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(20)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-    ):
+    with rolls({20: [20, 20], 8: [4, 4]}):
         failed = await fight.command("resolve_phase", {}, error=True)
-        assert "Injected after lethal snapshot write" in failed
-        assert await fight.snapshot() == before
-        assert not published_payloads(fight.sd.room)
+    assert "Injected after lethal snapshot write" in failed
+    assert await fight.snapshot() == before
+    assert not published_payloads(fight.sd.room)
+    with rolls({20: [20, 20], 8: [4, 4]}):
         await fight.command("resolve_phase", {})
+    with rolls({}):
         before_settlement = await fight.snapshot()
         fight.sd.room.local_participant.publish_data.reset_mock()
         delete = db_mutations.delete_combat_state
@@ -330,38 +329,38 @@ async def reload_held(fight, state):
     fight.sd.concentration.spell_id = "divine_bless"
 
 
-async def test_construct_slam_resumes_base_and_collision_saves_once(fight):
+async def test_construct_slam_resumes_base_and_collision_saves_once(fight, rolls):
     owner, player = await setup_held_attack(fight, "Construct Slam")
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(19)) as d20s,
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as base_dice,
-        patch("dice.roll", return_value=_damage_die(4)) as collision_dice,
-    ):
+    with rolls({20: [19]}):
         attack_offer = (await fight.command("resolve_phase", {}))["fate_offer"]
-        assert (attack_offer["roll_kind"], attack_offer["roller_id"]) == ("attack", owner)
+    assert (attack_offer["roll_kind"], attack_offer["roller_id"]) == ("attack", owner)
+    with rolls({}):
         await reload_held(fight, await fight.reload())
+    with rolls({10: [1, 1], 6: [4]}):
         window = await fight.command("resolve_phase", {})
-        assert window["next"]["waiting_on"]["stage"] == "post_roll"
+    assert window["next"]["waiting_on"]["stage"] == "post_roll"
+    with rolls({20: [19]}):
         base_offer = (await fight.command("resolve_phase", {}))["fate_offer"]
-        assert (base_offer["roll_kind"], base_offer["roller_id"]) == ("save", player)
-        state = await fight.reload()
-        assert state.get_participant(player).hp_current == 92
-        assert state.spatial["positions"][player] == pos(5)
-        assert collision_dice.call_count == 0
+    assert (base_offer["roll_kind"], base_offer["roller_id"]) == ("save", player)
+    state = await fight.reload()
+    assert state.get_participant(player).hp_current == 90
+    assert state.spatial["positions"][player] == pos(5)
+    with rolls({}):
         await reload_held(fight, state)
+    with rolls({6: [2, 2], 20: [19]}):
         collision_offer = (await fight.command("resolve_phase", {}))["fate_offer"]
-        assert (collision_offer["roll_kind"], collision_offer["roller_id"]) == ("save", player)
-        state = await fight.reload()
-        pushed = state.spatial["positions"][player]
-        assert pushed == pytest.approx(pos(10))
-        assert state.get_participant(player).hp_current == 88
+    assert (collision_offer["roll_kind"], collision_offer["roller_id"]) == ("save", player)
+    state = await fight.reload()
+    pushed = state.spatial["positions"][player]
+    assert pushed == pytest.approx(pos(10))
+    assert state.get_participant(player).hp_current == 86
+    with rolls({}):
         await reload_held(fight, state)
         resolved = await fight.command("resolve_phase", {})
-        result = next(p for p in resolved["packets"] if p["actor_id"] == owner)
-        assert result["damage"] == 8 and result["bonus_damage"] == 4 and result["collision"]["damage"] == 4
-        assert base_dice.call_count == 2 and collision_dice.call_count == 1 and d20s.call_count == 3
-        state = await fight.reload()
-        assert state.get_participant(player).hp_current == 88 and state.spatial["positions"][player] == pushed
+    result = next(p for p in resolved["packets"] if p["actor_id"] == owner)
+    assert result["damage"] == 10 and result["bonus_damage"] == 4 and result["collision"]["damage"] == 4
+    state = await fight.reload()
+    assert state.get_participant(player).hp_current == 86 and state.spatial["positions"][player] == pushed
     await fight.command(
         "declare_phase",
         {
@@ -379,28 +378,25 @@ async def test_construct_slam_resumes_base_and_collision_saves_once(fight):
     )
 
 
-async def test_geometry_strike_resumes_automatic_damage_after_target_moves(fight):
+async def test_geometry_strike_resumes_automatic_damage_after_target_moves(fight, rolls):
     owner, player = await setup_held_attack(fight, "Geometry Strike")
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(19)) as d20s,
-        patch("dice.roll", return_value=_damage_die(4)) as damage,
-    ):
+    with rolls({8: [4], 20: [19]}):
         offer = (await fight.command("resolve_phase", {}))["fate_offer"]
-        assert (offer["roll_kind"], offer["roller_id"]) == ("save", player)
-        state = await fight.reload()
-        assert state.get_participant(player).hp_current == 96
-        combat_spatial.place(state, player, pos(0))
-        state = await fight.persist()
+    assert (offer["roll_kind"], offer["roller_id"]) == ("save", player)
+    state = await fight.reload()
+    assert state.get_participant(player).hp_current == 90
+    combat_spatial.place(state, player, pos(0))
+    state = await fight.persist()
+    with rolls({}):
         await reload_held(fight, state)
         resolved = await fight.command("resolve_phase", {})
-        result = next(p for p in resolved["packets"] if p["actor_id"] == owner)
-        assert result["automatic_hit"] and result["damage"] == 4
-        assert d20s.call_count == damage.call_count == 1
-        assert (await fight.reload()).get_participant(player).hp_current == 96
+    result = next(p for p in resolved["packets"] if p["actor_id"] == owner)
+    assert result["automatic_hit"] and result["damage"] == 10
+    assert (await fight.reload()).get_participant(player).hp_current == 90
 
 
 @pytest.mark.parametrize("starts_near", [True, False])
-async def test_geometry_strike_uses_position_after_pre_roll_window(fight, starts_near):
+async def test_geometry_strike_uses_position_after_pre_roll_window(fight, rolls, starts_near):
     state = await fight.reload()
     player_id = fight.players[0]
     owner_id = state.architect_encounter["owner_id"]
@@ -412,20 +408,17 @@ async def test_geometry_strike_uses_position_after_pre_roll_window(fight, starts
     combat_spatial.place(state, player_id, near if starts_near else far)
     await fight.persist()
     await declare_attack(fight, owner_id, player_id, "Geometry Strike")
-    await fight.command("resolve_phase", {})
-    paused = await fight.command("resolve_phase", {})
+    with rolls({}):
+        await fight.command("resolve_phase", {})
+        paused = await fight.command("resolve_phase", {})
     assert paused["next"]["waiting_on"]["stage"] == "pre_roll"
     state = await fight.reload()
     combat_spatial.place(state, player_id, far if starts_near else near)
     state = await fight.persist()
     await fresh_session(fight, state)
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(1)) as d20s,
-        patch("dice.roll", return_value=_damage_die(4)),
-    ):
+    with rolls({20: [1]} if starts_near else {8: [4]}):
         resolved = await fight.command("resolve_phase", {})
     result = next(p for p in resolved["packets"] if p["actor_id"] == owner_id)
-    assert d20s.call_count == int(starts_near)
     assert (result["hit"], result.get("automatic_hit")) == ((False, None) if starts_near else (True, True))
 
 
@@ -448,7 +441,7 @@ async def test_slam_landing_leaves_same_side_ally_a_clear_heal(reset_db_pool):
         combat_spatial.place(state, healer, pos(7, 1))
         combat_structures.add_wall(state, "collision", "Collision wall", pos(10, -5), pos(10, 5))
         await harness.persist()
-        summary, _, _ = await attack(harness, owner, patient, "Construct Slam")
+        summary = await attack(harness, owner, patient, "Construct Slam", faces={20: [15], 10: [1, 1], 6: [4, 2, 2]})
         assert summary["push"]["wall_id"] == "collision"
         await harness.command(
             "declare_phase",
@@ -466,6 +459,6 @@ async def test_slam_landing_leaves_same_side_ally_a_clear_heal(reset_db_pool):
         )
         await harness.drain()
         affected = (await harness.reload()).get_participant(patient)
-        assert affected is not None and affected.hp_current > 88
+        assert affected is not None and affected.hp_current > 86
     finally:
         await harness.close()

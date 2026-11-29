@@ -17,7 +17,7 @@ from acceptance.test_architect_fight import isolated_content_cache as isolated_c
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_architect_fight import pos
 from acceptance.test_architect_reaction import archers as archers
-from acceptance.test_architect_reaction import assert_cost, bow, cast, caster_pools, forced_rolls, set_favor, teach
+from acceptance.test_architect_reaction import assert_cost, bow, cast, caster_pools, set_favor, teach
 from acceptance.test_architect_reaction import declare as declare_archers
 from acceptance.test_choir_encounter import search
 from acceptance.test_spell_damage_riders import FROST, JUDGMENT, RIDERS, SPARK, resolve_step, rider_foe, settle_cast
@@ -72,7 +72,7 @@ async def test_later_rider_spares_an_already_fallen_recipient(spell_fight):
     assert not participant(saved, "foe").conditions
 
 
-async def test_area_rider_keeps_each_recipients_save_health_and_immunity(spell_fight, monkeypatch):
+async def test_area_rider_keeps_each_recipients_save_health_and_immunity(spell_fight, monkeypatch, rolls):
     ctx = spell_fight
     caster = ctx.userdata.player_id
     spell_id = "divine_flame_strike"
@@ -101,7 +101,7 @@ async def test_area_rider_keeps_each_recipients_save_health_and_immunity(spell_f
     participant(state, "saved").attributes["dexterity"] = 40
     await db_mutations.save_combat_state(state.combat_id, state.to_dict())
     await combat_turn.declare_phase(ctx, [cast_spell(caster, spell_id)])
-    with forced_rolls(2, 5), harmonic_save(20):
+    with rolls({20: [2] * 5, 6: [2, 3] * 10}), harmonic_save(20):
         response = await resolve_step(ctx)
     results = {r["target_id"]: r for r in receipt(response["packets"], caster)["damage_results"]}
     saved = await reload(ctx)
@@ -119,13 +119,13 @@ async def test_area_rider_keeps_each_recipients_save_health_and_immunity(spell_f
     assert participant(saved, "outside").hp_current == 100
 
 
-async def test_reactive_wall_takes_spark_damage_but_no_rider(archers):
+async def test_reactive_wall_takes_spark_damage_but_no_rider(archers, rolls):
     await teach(archers, SPARK)
     caster = archers.players[0]
     state = await archers.reload()
     owner = state.architect_encounter["owner_id"]
     await declare_archers(archers, cast(caster, SPARK, owner))
-    with forced_rolls(18):
+    with rolls({20: [18], 4: [4] * 4}):
         result = await archers.command("resolve_phase", {})
     packet = next(p for p in result["packets"] if p["actor_id"] == caster)
     wall_id = packet["reactive_architecture"]["wall_id"]
@@ -136,7 +136,7 @@ async def test_reactive_wall_takes_spark_damage_but_no_rider(archers):
     assert not participant(after, wall_id).conditions and not participant(after, owner).conditions
 
 
-async def test_judgment_rider_triggers_legendary_resistance_below_damage_threshold(archers):
+async def test_judgment_rider_triggers_legendary_resistance_below_damage_threshold(archers, rolls):
     await teach(archers, JUDGMENT)
     caster = archers.players[0]
     state = await archers.reload()
@@ -147,7 +147,7 @@ async def test_judgment_rider_triggers_legendary_resistance_below_damage_thresho
     state.architect_encounter["reaction_round"] = state.round_number
     await archers.persist()
     await declare_archers(archers, cast(caster, JUDGMENT, owner))
-    with forced_rolls(1, 8):
+    with rolls({20: [1], 8: [1] * 8}):
         result = await archers.command("resolve_phase", {})
     damage = receipt(result["packets"], caster)["damage_result"]
     saved = participant(await archers.reload(), owner)
@@ -157,7 +157,7 @@ async def test_judgment_rider_triggers_legendary_resistance_below_damage_thresho
 
 
 @pytest.mark.parametrize("spell_id,condition,face", [RIDERS[0], RIDERS[1]])
-async def test_fate_holds_the_rider_until_damage_is_committed(archers, spell_id, condition, face):
+async def test_fate_holds_the_rider_until_damage_is_committed(archers, spell_id, condition, face, rolls):
     spell = await teach(archers, spell_id)
     await set_favor(archers, "zhael", 40)
     caster = archers.players[0]
@@ -170,14 +170,16 @@ async def test_fate_holds_the_rider_until_damage_is_committed(archers, spell_id,
     await archers.persist()
     before = await caster_pools(caster)
     await declare_archers(archers, cast(caster, spell_id, owner))
-    with forced_rolls(face + (4 if spell_id == FROST else 0), 8):
+    with rolls({20: [face + (4 if spell_id == FROST else 0)]}):
         held = await archers.command("resolve_phase", {})
-        assert held["fate_offer"]["die"] == (19 if spell_id == FROST else 1)
-        saved = await archers.reload()
-        assert participant(saved, owner).hp_current == architect.hp_current
-        assert not participant(saved, owner).conditions
-        paid = await caster_pools(caster)
+    assert held["fate_offer"]["die"] == (19 if spell_id == FROST else 1)
+    saved = await archers.reload()
+    assert participant(saved, owner).hp_current == architect.hp_current
+    assert not participant(saved, owner).conditions
+    paid = await caster_pools(caster)
+    with rolls({}):
         await fresh_session(archers, saved)
+    with rolls({6: [2] * 8} if spell_id == FROST else {8: [1] * 8}):
         result = await archers.command("resolve_phase", {})
     damage = receipt(result["packets"], caster)["damage_result"]
     saved = participant(await archers.reload(), owner)
@@ -207,7 +209,7 @@ def harmonic_available(response):
     return reaction["available"]
 
 
-async def test_harmonic_shield_availability_and_redirect_follow_spark(started):
+async def test_harmonic_shield_availability_and_redirect_follow_spark(started, rolls):
     ctx, _ = await started("hollow_choir", player_class="mage")
     assert harmonic_available(await search(ctx))
     caster = ctx.userdata.player_id
@@ -224,7 +226,7 @@ async def test_harmonic_shield_availability_and_redirect_follow_spark(started):
     assert receipt(before, ally)["damage_result"]["target_id"] == ally
 
     await combat_turn.declare_phase(ctx, [cast_spell(caster, SPARK, "choir_zone"), bolt])
-    with forced_rolls(18), harmonic_save(1, passing_actor=caster):
+    with rolls({20: 18, 4: [4] * 3, 6: [4, 4]}), harmonic_save(1, passing_actor=caster):
         response = await _resolve_round(ctx)
     spark = receipt(response["packets"], caster)["damage_result"]
     assert spark["hit"] and spark["damage"] == 0 and spark["condition_inflicted"] == "reactions_suppressed"
@@ -233,7 +235,7 @@ async def test_harmonic_shield_availability_and_redirect_follow_spark(started):
     assert receipt(response["packets"], ally)["damage_result"]["target_id"] == "choir_zone"
 
     await combat_turn.declare_phase(ctx, [bolt])
-    with forced_rolls(18), harmonic_save(1):
+    with rolls({20: 18, 6: [4, 4]}), harmonic_save(1):
         after = await _resolve_round(ctx)
     assert harmonic_available(after)
     assert receipt(after["packets"], ally)["damage_result"]["target_id"] == ally
@@ -258,7 +260,7 @@ async def test_redirected_judgment_stays_on_the_caster_through_its_next_turn(spe
 
 
 @pytest.mark.parametrize("judgment_first", [False, True])
-async def test_judgment_and_power_word_stun_preserve_the_con_resave(spell_fight, judgment_first):
+async def test_judgment_and_power_word_stun_preserve_the_con_resave(spell_fight, judgment_first, rolls):
     ctx = spell_fight
     judgment = ctx.userdata.player_id
     await prepare_spell(ctx, JUDGMENT)
@@ -268,20 +270,20 @@ async def test_judgment_and_power_word_stun_preserve_the_con_resave(spell_fight,
     participant(state, mage).initiative = 10 if judgment_first else 20
     await rider_foe(ctx, hp=70)
     await combat_turn.declare_phase(ctx, [cast_spell(judgment, JUDGMENT), cast_spell(mage, STUN), defend("foe")])
-    with forced_rolls(1, 8):
+    with rolls({20: [1], 8: [1] * 8}):
         response = await resolve_step(ctx)
     damage = receipt(response["packets"], judgment)["damage_result"]
     expectation = "condition_inflicted" if judgment_first else "condition_already_held"
     assert damage[expectation] == "stunned"
     [instance] = participant(await reload(ctx), "foe").conditions
     assert (instance["source"], instance["duration"], instance["tick_save"]) == (STUN, None, "con")
-    with forced_rolls(1):
+    with rolls({20: [1]}):
         await _resolve_round(ctx)
     _, next_round = await play(ctx, defend(judgment), defend(mage))
     assert [condition["source"] for condition in participant(next_round, "foe").conditions] == [STUN]
 
 
-async def test_stunned_veilrender_cannot_absorb(spell_fight):
+async def test_stunned_veilrender_cannot_absorb(spell_fight, rolls):
     ctx = spell_fight
     caster = ctx.userdata.player_id
     await prepare_spell(ctx, JUDGMENT)
@@ -291,7 +293,7 @@ async def test_stunned_veilrender_cannot_absorb(spell_fight):
     await combat_turn.declare_phase(
         ctx, [cast_spell(caster, JUDGMENT), cast_spell(mage, "arcane_magic_missile"), defend("foe")]
     )
-    with forced_rolls(1, 4):
+    with rolls({20: 1, 8: [1] * 8, 4: 3}):
         response = await resolve_step(ctx)
     packets = response["packets"]
     stunned = receipt(packets, caster)["damage_result"]
@@ -301,7 +303,7 @@ async def test_stunned_veilrender_cannot_absorb(spell_fight):
     assert participant(await reload(ctx), "foe").hp_current < stunned["target_hp_current"]
 
 
-async def test_stunned_architect_cannot_raise_a_wall(archers):
+async def test_stunned_architect_cannot_raise_a_wall(archers, rolls):
     caster, archer, _ = archers.players
     await teach(archers, STUN)
     state = await archers.reload()
@@ -310,12 +312,12 @@ async def test_stunned_architect_cannot_raise_a_wall(archers):
     state.architect_encounter["reaction_round"] = state.round_number
     await archers.persist()
     await declare_archers(archers, cast(caster, STUN, owner))
-    with forced_rolls(1):
+    with rolls({20: [1]}):
         packets = await archers.drain()
     assert receipt(packets, caster)["condition_inflicted"] == "stunned"
     before = await archers.reload()
     await archers.command("declare_phase", {"declarations": [bow(archer, owner)]})
-    with forced_rolls():
+    with rolls({20: [20], 6: [4, 4]}):
         result = await archers.command("resolve_phase", {})
     strike = next(p for p in result["packets"] if p["actor_id"] == archer)
     assert strike["target"] == participant(before, owner).name and strike["damage"] > 0
@@ -324,7 +326,7 @@ async def test_stunned_architect_cannot_raise_a_wall(archers):
 
 
 @pytest.mark.parametrize("fight", [{"bandit": "hollow_mawling", "player": {"class": "rogue"}}], indirect=True)
-async def test_concealment_survives_spark_expiring_on_a_packetless_turn(fight):
+async def test_concealment_survives_spark_expiring_on_a_packetless_turn(fight, rolls):
     mover, caster = fight.players
     await fight.pool.execute(
         "UPDATE players SET data=jsonb_set(data,'{class}',to_jsonb('mage'::text)) WHERE player_id=$1", caster
@@ -336,13 +338,13 @@ async def test_concealment_survives_spark_expiring_on_a_packetless_turn(fight):
     combat_spatial.place(state, caster, pos(3))
     await fight.persist()
     await declare(fight, cast(caster, SPARK, "bandit"))
-    with forced_rolls(18):
+    with rolls({20: [18], 4: [4] * 2}):
         await fight.drain()
     assert participant(await fight.reload(), "bandit").conditions[0]["type"] == "reactions_suppressed"
     await veil(fight)
 
     await fight.command("declare_phase", {"declarations": [move(mover, 20)]})
-    with forced_rolls(18):
+    with rolls({}):
         packets = await resolve_allies(fight)
     assert not strikes(packets)
     state = await fight.reload()
@@ -355,13 +357,13 @@ async def test_concealment_survives_spark_expiring_on_a_packetless_turn(fight):
     combat_spatial.place(state, mover, pos(3))
     await fight.persist()
     await declare(fight, move(mover, 20), move(caster, 20))
-    with forced_rolls(18):
+    with rolls({20: [18], 8: [4]}):
         packets = await resolve_allies(fight)
     assert [strike["target_id"] for strike in strikes(packets)] == [caster]
     assert (await fight.reload()).spatial["positions"][mover] == pos(20)
 
 
-async def test_redirected_spark_suppresses_the_mages_reaction_until_next_turn(reset_db_pool):
+async def test_redirected_spark_suppresses_the_mages_reaction_until_next_turn(reset_db_pool, rolls):
     async with defense_fight("mage", ally_archetype="mage") as harness:
         mage = harness.players[0]
         enemy = harness.enemies[0]
@@ -383,33 +385,37 @@ async def test_redirected_spark_suppresses_the_mages_reaction_until_next_turn(re
                 ]
             },
         )
-        with forced_rolls():
+        with rolls({20: 20}):
             await harness.drain()
         choir = (await harness.reload()).choir_encounter
         assert choir is not None and choir["phase"] == "exposed"
         blade = enemy_attack(enemy, mage, "Short Sword")
         await harness.command("declare_phase", {"declarations": [blade]})
-        with forced_rolls(18):
+        with rolls({20: 18}):
             await spend(harness, SHIELD, stage="pre_roll")
+        with rolls({20: [18], 6: [4]}):
             await harness.drain()
 
         await harness.command("declare_phase", {"declarations": [cast(mage, SPARK, "choir"), blade]})
-        with forced_rolls(18), harmonic_save(1):
+        with rolls({20: 18, 4: [4] * 4}), harmonic_save(1):
             result = await harness.command("resolve_phase", {})
-            spark = receipt(result["packets"], mage)["damage_result"]
-            assert spark["target_id"] == mage and spark["condition_inflicted"] == "reactions_suppressed"
-            saved = await harness.reload()
-            assert participant(saved, mage).conditions[0]["originating_participant_id"] == mage
+        spark = receipt(result["packets"], mage)["damage_result"]
+        assert spark["target_id"] == mage and spark["condition_inflicted"] == "reactions_suppressed"
+        saved = await harness.reload()
+        assert participant(saved, mage).conditions[0]["originating_participant_id"] == mage
+        with rolls({}):
             refusal = await harness.command("activate", {"id": SHIELD}, error=True)
-            assert "cannot take reactions" in refusal
+        assert "cannot take reactions" in refusal
+        with rolls({20: 18, 6: [4]}):
             result = await harness.command("resolve_phase", {})
-            assert result["next"]["waiting_on"] is None
-            assert any(p["actor_id"] == enemy and p.get("damage", 0) > 0 for p in result["packets"])
-            if (await harness.reload()).round_number == saved.round_number:
+        assert result["next"]["waiting_on"] is None
+        assert any(p["actor_id"] == enemy and p.get("damage", 0) > 0 for p in result["packets"])
+        if (await harness.reload()).round_number == saved.round_number:
+            with rolls({}):
                 await harness.drain()
 
         await harness.command("declare_phase", {"declarations": [blade]})
-        with forced_rolls(18):
+        with rolls({20: 18}):
             await spend(harness, SHIELD, stage="pre_roll")
         assert not participant(await harness.reload(), mage).conditions
 

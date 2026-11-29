@@ -35,11 +35,11 @@ async def test_flee_retains_damaged_owner_and_wall(fight, history):
     player_id = fight.players[0]
     combat_spatial.place(state, player_id, pos(13, 9))
     await fight.persist()
-    wall, _, _ = await attack(fight, owner_id, wall_id, "Construct Slam", face=20)
+    wall = await attack(fight, owner_id, wall_id, "Construct Slam", faces={20: [20], 10: [1] * 4, 6: [4]})
     assert wall["hit"] and wall["damage"] > 0
     assert (await fight.reload()).encounter_facts["party_aggressors"] == {}
     for target in (owner_id, wall_id):
-        summary, _, _ = await attack(fight, player_id, target, "Longsword", face=20)
+        summary = await attack(fight, player_id, target, "Longsword", face=20)
         assert summary["damage"] > 0
     state = await fight.reload()
     south = record["structure_ids"][1]
@@ -54,7 +54,7 @@ async def test_flee_retains_damaged_owner_and_wall(fight, history):
     at = before.spatial["positions"][owner_id]
     combat_spatial.place(before, follower, {**at, "y": at["y"] + 2})
     await fight.persist()
-    strike, _, _ = await attack(fight, owner_id, follower, "Geometry Strike", face=1)
+    strike = await attack(fight, owner_id, follower, "Geometry Strike", face=1)
     assert strike["resolved"] and not strike["hit"]
     before = await fight.reload()
     assert before.encounter_facts["party_aggressors"] == {owner_id: [follower]}
@@ -110,7 +110,7 @@ async def test_flee_retains_damaged_owner_and_wall(fight, history):
     at = after.spatial["positions"][owner_id]
     combat_spatial.place(after, player_id, {**at, "y": at["y"] - 2})
     await fight.persist()
-    strike, _, _ = await attack(fight, owner_id, player_id, "Geometry Strike", face=1)
+    strike = await attack(fight, owner_id, player_id, "Geometry Strike", face=1)
     assert strike["resolved"] and not strike["hit"]
     history_after = (await fight.reload()).encounter_facts["party_aggressors"]
     assert history_after == ({owner_id: [follower, player_id]} if history == "known" else None)
