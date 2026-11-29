@@ -147,7 +147,7 @@ async def test_refusal_survives_reentry(
                 assert result["milestone_grants"] and all(
                     "Legendary Companion" not in grant["name"] for grant in result["milestone_grants"]
                 )
-                await exercise_artifact_choice(fresh, companion_id)
+                await exercise_artifact_choice(fresh, clock, companion_id)
             else:
                 guest_id = player_id + "-unmet"
                 try:
@@ -176,7 +176,7 @@ def assert_snapshot(run):
     assert quest["stages"][0]["objective"] and quest["hints"] == []
 
 
-async def exercise_artifact_choice(run, companion_id):
+async def exercise_artifact_choice(run, clock, companion_id):
     from acceptance._capstone_helpers import _d20
 
     for destination in ("greyvale_south_road", "millhaven"):
@@ -212,6 +212,9 @@ async def exercise_artifact_choice(run, companion_id):
     reason = await run.command("update_quest", {**args, "option_id": "show_companion"}, error=True)
     assert "declined their companion" in reason
     assert run.instructed("quest step: The Greyvale Anomaly: Decide what to do with the artifact.")
+    await until(lambda: run.session.current_speech is None and clock.waiting is not None)
+    for level in ("using this nudge", "Give this direct pointer", JOURNAL):
+        assert "companion" not in (await step(run, clock, clock.now() + 18, level)).lower()
     assert not await db_queries.get_player_flag(run.player_id, "companion_knows_artifact")
     assert await db_queries.get_npc_disposition(companion_id, run.player_id) == disposition
     assert (await run.command("update_quest", {**args, "option_id": "keep_artifact"}))["new_stage"] == 7
