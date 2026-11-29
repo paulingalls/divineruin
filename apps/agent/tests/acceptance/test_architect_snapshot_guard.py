@@ -1,9 +1,7 @@
 import json
-from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import defend
-from acceptance._capstone_helpers import _d20
 from acceptance.test_architect_fight import (
     fight as fight,
 )
@@ -197,16 +195,11 @@ async def test_active_pointer_blocks_fresh_entry(fight):
 
 
 @pytest.mark.parametrize("defect", ["missing", "damage", "other_actor", "stray_fate", "stray_roll", "other_target"])
-async def test_geometry_continuation_refuses_corruption(fight, defect):
-    from unittest.mock import patch
-
-    from acceptance.test_architect_fight import _d20, _damage_die, setup_held_attack
+async def test_geometry_continuation_refuses_corruption(fight, rolls, defect):
+    from acceptance.test_architect_fight import setup_held_attack
 
     await setup_held_attack(fight, "Geometry Strike")
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(19)),
-        patch("dice.roll", return_value=_damage_die(4)),
-    ):
+    with rolls({8: [4], 20: [19]}):
         assert (await fight.command("resolve_phase", {}))["fate_offer"]["roll_kind"] == "save"
     state = await fight.reload()
     data = state.to_dict()
@@ -264,7 +257,7 @@ async def test_old_unrelated_snapshot_does_not_require_architect_data(fight):
         ("missing_roll", "Invalid Architect Reshape floor checkpoint"),
     ],
 )
-async def test_malformed_reshape_receipts_refuse_reload(fight, defect, reason):
+async def test_malformed_reshape_receipts_refuse_reload(fight, rolls, defect, reason):
     state = await fight.reload()
     owner, player = state.architect_encounter["owner_id"], fight.players[0]
     combat_spatial.place(state, player, pos(5))
@@ -281,7 +274,7 @@ async def test_malformed_reshape_receipts_refuse_reload(fight, defect, reason):
     ceiling = {"kind": "lower_ceiling", "min": pos(4, -1), "max": pos(6, 1)}
     await declare(fight, defend(player), {**defend(owner), "reshape": [ceiling, floor]})
     await fight.command("resolve_phase", {})
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({20: [1]}):
         assert "fate_offer" in await fight.command("resolve_phase", {})
     state = await fight.reload()
     data = state.to_dict()

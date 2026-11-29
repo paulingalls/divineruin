@@ -2,7 +2,6 @@ from copy import deepcopy
 from unittest.mock import patch
 
 import pytest
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
@@ -27,7 +26,7 @@ def translation(state, *, wall=None, delta: float = 10):
     }
 
 
-async def test_spend_refuses_invalid_selections_and_insufficient_points(fight):
+async def test_spend_refuses_invalid_selections_and_insufficient_points(fight, rolls):
     state = await fight.reload()
     owner = state.architect_encounter["owner_id"]
     player = fight.players[0]
@@ -57,7 +56,7 @@ async def test_spend_refuses_invalid_selections_and_insufficient_points(fight):
     before = await fight.snapshot()
     publisher = fight.sd.room.local_participant.publish_data
     publisher.reset_mock()
-    with patch("check_resolution.dice_roll", side_effect=AssertionError("refusal rolled dice")):
+    with rolls({}):
         for actor, action, target, operations, reason in cases:
             refusal = await spend(fight, actor, action, target=target, operations=operations, error=True)
             assert reason in refusal
@@ -68,14 +67,14 @@ async def test_spend_refuses_invalid_selections_and_insufficient_points(fight):
         assert shifted["legendary_actions_remaining"] == remaining
     before = await fight.snapshot()
     publisher.reset_mock()
-    with patch("check_resolution.dice_roll", side_effect=AssertionError("unaffordable spend rolled dice")):
+    with rolls({}):
         refused = await spend(fight, owner, "Geometry Strike", target=player, error=True)
     assert "costs 2" in refused and "1 remaining" in refused
     assert await fight.snapshot() == before
     publisher.assert_not_called()
 
 
-async def test_reaction_reload_preserves_the_ordinary_queue(fight):
+async def test_reaction_reload_preserves_the_ordinary_queue(fight, rolls):
     state = await fight.reload()
     owner = state.architect_encounter["owner_id"]
     player = fight.players[0]
@@ -93,10 +92,7 @@ async def test_reaction_reload_preserves_the_ordinary_queue(fight):
         player,
     )
     before = await fight.reload()
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(16)) as d20,
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
-    ):
+    with rolls({}):
         held = await spend(fight, owner, "Geometry Strike", target=player)
         window = held["next"]["waiting_on"]
         assert window["stage"] == "pre_roll"
@@ -104,25 +100,23 @@ async def test_reaction_reload_preserves_the_ordinary_queue(fight):
         saved = await fight.reload()
         assert saved.held_actions[1:] == before.held_actions
         assert saved.get_participant(player).hp_current == 100
-        assert d20.call_count == damage.call_count == 0
         assert "held" in await spend(fight, owner, "Shift Wall", operations=[translation(saved)], error=True)
         await fresh_session(fight, saved)
         await fight.command("activate", {"id": window["reactions"][0]["id"], "target_id": player})
+    with rolls({20: [16], 8: [4]}):
         resolved = await fight.command("resolve_phase", {})
-    d20.assert_called_once()
-    damage.assert_called_once()
     [attack] = [packet for packet in resolved["packets"] if packet["actor_id"] == owner]
-    assert attack["damage"] == 4
+    assert attack["damage"] == 10
     after, [row] = await fight.snapshot()
     assert after["held_actions"] == before.held_actions
     assert after["pending_declarations"] == before.pending_declarations
     assert after["round_number"] == before.round_number
     assert after["legendary_continuation"] is None
-    assert row["hp"]["current"] == 96
+    assert row["hp"]["current"] == 90
 
 
 @pytest.mark.parametrize("resume", ["activate", "resolve_phase", "fresh"])
-async def test_fate_floor_save_resumes_the_same_section(fight, resume):
+async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
     state = await fight.reload()
     owner = state.architect_encounter["owner_id"]
     player = fight.players[0]
@@ -135,16 +129,14 @@ async def test_fate_floor_save_resumes_the_same_section(fight, resume):
         await fight.command("resolve_phase", {})
     ordinary = (await fight.reload()).held_actions
     floor = {"kind": "open_floor", "min": pos(4, -5), "max": pos(6, 5)}
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(1)) as d20,
-        patch("architect_reshape.dice.roll", return_value=_damage_die(8)) as damage,
-    ):
+    with rolls({20: [1]}):
         held = await spend(fight, owner, "Reshape", operations=[floor])
-        offer = held["fate_offer"]
-        state = await fight.reload()
-        [floor_id] = state.architect_encounter["floors"]
-        assert state.architect_encounter["pits"] == {}
-        assert held["legendary_actions_remaining"] == 1
+    offer = held["fate_offer"]
+    state = await fight.reload()
+    [floor_id] = state.architect_encounter["floors"]
+    assert state.architect_encounter["pits"] == {}
+    assert held["legendary_actions_remaining"] == 1
+    with rolls({}):
         assert "held Fate" in await spend(fight, owner, "Shift Wall", operations=[translation(state)], error=True)
         for verb, arguments in (
             ("declare_phase", {"declarations": [{"kind": "defend", "actor_id": owner, "reshape": []}]}),
@@ -153,14 +145,13 @@ async def test_fate_floor_save_resumes_the_same_section(fight, resume):
             assert "held Fate" in await fight.command(verb, arguments, error=True)
         if resume == "fresh":
             await fresh_session(fight, state)
+    with rolls({6: [4, 4]}):
         if resume == "activate":
             resumed = await fight.command(
                 "activate", {"id": "zhael_fates_thread", "offer_id": offer["offer_id"], "keep": "original"}
             )
         else:
             resumed = await fight.command("resolve_phase", {})
-    d20.assert_called_once()
-    damage.assert_called_once_with("2d6")
     [receipt] = resumed["packets"][0]["reshape"]
     assert receipt["section_id"] == floor_id
     [victim] = receipt["results"]
@@ -174,7 +165,7 @@ async def test_fate_floor_save_resumes_the_same_section(fight, resume):
     assert resumed["legendary_actions_remaining"] == 1 and row["hp"]["current"] == 92
 
 
-async def test_automatic_geometry_damage_is_not_reapplied_after_fate(fight):
+async def test_automatic_geometry_damage_is_not_reapplied_after_fate(fight, rolls):
     state = await fight.reload()
     owner = state.architect_encounter["owner_id"]
     player = fight.players[0]
@@ -184,27 +175,23 @@ async def test_automatic_geometry_damage_is_not_reapplied_after_fate(fight):
     await set_favor(fight, "zhael", 40)
     await update_player_concentration(player, "divine_bless")
     fight.sd.concentration.spell_id = "divine_bless"
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(19)) as saves,
-        patch("dice.roll", return_value=_damage_die(4)) as damage,
-    ):
+    with rolls({8: [4], 20: [19]}):
         held = await spend(fight, owner, "Geometry Strike", target=player)
-        assert held["fate_offer"]["roll_kind"] == "save"
-        saved = await fight.reload()
-        assert saved.get_participant(player).hp_current == 96
-        await fresh_session(fight, saved)
-        fight.sd.concentration.spell_id = "divine_bless"
+    assert held["fate_offer"]["roll_kind"] == "save"
+    saved = await fight.reload()
+    assert saved.get_participant(player).hp_current == 90
+    await fresh_session(fight, saved)
+    fight.sd.concentration.spell_id = "divine_bless"
+    with rolls({}):
         resumed = await fight.command("resolve_phase", {})
-    saves.assert_called_once()
-    damage.assert_called_once()
     [attack] = resumed["packets"]
-    assert attack["automatic_hit"] and attack["damage"] == 4
+    assert attack["automatic_hit"] and attack["damage"] == 10
     state, [row] = await fight.snapshot()
     assert state["legendary_continuation"] is None and state["round_number"] == 1
-    assert resumed["legendary_actions_remaining"] == 1 and row["hp"]["current"] == 96
+    assert resumed["legendary_actions_remaining"] == 1 and row["hp"]["current"] == 90
 
 
-async def test_legendary_execution_commit_failure_keeps_combat_and_hp(fight):
+async def test_legendary_execution_commit_failure_keeps_combat_and_hp(fight, rolls):
     state = await fight.reload()
     owner = state.architect_encounter["owner_id"]
     player = fight.players[0]
@@ -215,11 +202,10 @@ async def test_legendary_execution_commit_failure_keeps_combat_and_hp(fight):
     publisher = fight.sd.room.local_participant.publish_data
     publisher.reset_mock()
     with (
-        patch("dice.roll", return_value=_damage_die(4)) as damage,
+        rolls({8: [4]}),
         patch.object(db_mutations, "save_combat_state", side_effect=RuntimeError("failed to save legendary action")),
     ):
         await spend(fight, owner, "Geometry Strike", target=player, error=True)
-    damage.assert_called_once()
     assert await fight.snapshot() == before
     publisher.assert_not_called()
 
@@ -283,7 +269,7 @@ async def test_held_legendary_snapshot_must_bind_to_spend_and_packet(fight):
     await db_mutations.save_combat_state(state.combat_id, original)
 
 
-async def test_declaration_keeps_the_earlier_legendary_reaction_spend(fight):
+async def test_declaration_keeps_the_earlier_legendary_reaction_spend(fight, rolls):
     state = await fight.reload()
     owner = state.architect_encounter["owner_id"]
     player = fight.players[0]
@@ -296,14 +282,16 @@ async def test_declaration_keeps_the_earlier_legendary_reaction_spend(fight):
         """UPDATE players SET data=jsonb_set(data, '{class}', '"cleric"') WHERE player_id=$1""",
         player,
     )
-    held = await spend(fight, owner, "Geometry Strike", target=player)
+    with rolls({}):
+        held = await spend(fight, owner, "Geometry Strike", target=player)
     window = held["next"]["waiting_on"]
     assert window["stage"] == "pre_roll"
     await fresh_session(fight, await fight.reload())
     assert "legendary action" in await declare(fight, {"kind": "defend", "actor_id": owner, "reshape": []}, error=True)
     assert "resolve_phase" in await fight.command("end_combat", {"outcome": "fled"}, error=True)
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({}):
         await fight.command("activate", {"id": window["reactions"][0]["id"], "target_id": player})
+    with rolls({20: [1]}):
         resumed = await fight.command("resolve_phase", {})
     assert resumed["next"]["verbs"] == ["declare_phase"]
     before = await fight.reload()
@@ -345,7 +333,7 @@ async def test_existing_reaction_window_refuses_a_legendary_spend(fight):
 
 
 @pytest.mark.parametrize("held_action", ["attack", "floor"])
-async def test_fresh_ordinary_fate_checkpoint_refuses_insertion(fight, held_action):
+async def test_fresh_ordinary_fate_checkpoint_refuses_insertion(fight, rolls, held_action):
     state = await fight.reload()
     owner = state.architect_encounter["owner_id"]
     player = fight.players[0]
@@ -372,13 +360,14 @@ async def test_fresh_ordinary_fate_checkpoint_refuses_insertion(fight, held_acti
         action = {"kind": "defend", "actor_id": owner, "reshape": [floor]}
     await declare(fight, action)
     await fight.command("resolve_phase", {})
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({20: [1]}):
         response = await fight.command("resolve_phase", {})
     assert response["fate_offer"]["roll_kind"] == ("attack" if held_action == "attack" else "save")
     state = await fight.reload()
-    await fresh_session(fight, state)
-    before = await fight.snapshot()
-    assert "resolve_phase" in await spend(fight, owner, "Shift Wall", operations=[translation(state)], error=True)
+    with rolls({}):
+        await fresh_session(fight, state)
+        before = await fight.snapshot()
+        assert "resolve_phase" in await spend(fight, owner, "Shift Wall", operations=[translation(state)], error=True)
     assert await fight.snapshot() == before
 
 

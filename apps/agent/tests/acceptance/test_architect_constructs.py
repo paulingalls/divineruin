@@ -1,10 +1,7 @@
 from copy import deepcopy
-from types import SimpleNamespace
-from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import defend
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.test_architect_entomb import fight as fight
 from acceptance.test_architect_entomb import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_entomb import mock_combat_agent_factory as mock_combat_agent_factory
@@ -19,6 +16,7 @@ import combat_structures
 import db_mutations
 from combat_participant import CombatParticipant
 from db_mutations_resonance import read_player_resonance
+from dice import scripted_rolls
 
 
 def discover_summon(fight):
@@ -50,10 +48,11 @@ async def summon(fight, count, *, reload_pending=False):
         pending = await fight.reload()
         assert not pending.architect_encounter["construct_ids"]
         assert pending.get_participant(owner).action_ledger[action.casefold()]["remaining"] == 1
-        await fresh_session(fight, pending)
-    with patch("architect_constructs.roll", return_value=SimpleNamespace(total=count)) as roll:
+        with scripted_rolls({}):
+            await fresh_session(fight, pending)
+    faces = {2: [1, 1], 5: [1, 4], 8: [4, 4]}[count]
+    with scripted_rolls({4: faces}):
         packets = await fight.drain()
-    roll.assert_called_once_with("2d4")
     return owner, declaration, packets
 
 
@@ -112,33 +111,28 @@ async def test_no_walls_and_unresolved_declaration_survives_reconnect(fight):
     assert all(combat_spatial.distance(state.spatial["positions"][actor_id], pos(7, 8, 12)) <= 10 for actor_id in ids)
 
 
-async def test_ally_fate_hold_delays_summon_without_spending_or_aging_it(fight):
+async def test_ally_fate_hold_delays_summon_without_spending_or_aging_it(fight, rolls):
     declaration = summon_declaration(fight)
     owner, player = declaration["actor_id"], fight.players[0]
     await set_favor(fight, "zhael", 40)
     await fight.command("declare_phase", {"declarations": [declaration, strike(player, owner, "Longsword")]})
-    with (
-        patch("architect_constructs.roll", return_value=SimpleNamespace(total=2)) as summons,
-        patch("check_resolution.dice_roll", return_value=_d20(13)) as attacks,
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-    ):
+    with rolls({20: [13]}):
         offered = (await fight.command("resolve_phase", {}))["fate_offer"]
-        assert (offered["roller_id"], offered["roll_kind"]) == (player, "attack")
-        pending = await fight.reload()
-        assert pending.ally_continuation is not None and pending.round_number == 1
-        assert not pending.architect_encounter["construct_ids"]
-        summons.assert_not_called()
+    assert (offered["roller_id"], offered["roll_kind"]) == (player, "attack")
+    pending = await fight.reload()
+    assert pending.ally_continuation is not None and pending.round_number == 1
+    assert not pending.architect_encounter["construct_ids"]
+    with rolls({}):
         await fresh_session(fight, pending)
+    with rolls({4: [1, 1]}):
         await fight.drain()
-    summons.assert_called_once_with("2d4")
-    attacks.assert_called_once()
     state = await fight.reload()
     assert len(state.architect_encounter["construct_ids"]) == 2
     assert state.get_participant(owner).action_ledger["summon constructs"] == {"remaining": 0, "round": 1}
     assert state.round_number == 2
 
 
-async def test_grouped_slam_turns_use_catalog_modifier_and_damage(fight):
+async def test_grouped_slam_turns_use_catalog_modifier_and_damage(fight, rolls):
     state = await fight.reload()
     owner = state.get_participant(state.architect_encounter["owner_id"])
     player = state.get_participant(fight.players[0])
@@ -170,32 +164,37 @@ async def test_grouped_slam_turns_use_catalog_modifier_and_damage(fight):
             declarations.append(defend(owner.id))
             order.insert(0, owner.id)
         await fight.command("declare_phase", {"declarations": list(reversed(declarations))})
-        with (
-            patch("check_resolution.dice_roll", return_value=_d20(face)) as attacks,
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(9)) as damage,
-        ):
+        with rolls({20: [face, face], **({8: [4, 4]} if hit else {})}):
             packets = await fight.drain()
         assert [p["actor_id"] for p in packets] == order
         assert [p["hit"] for p in packets if p["actor_id"] in ids] == [hit, hit]
-        assert attacks.call_count == 2 and damage.call_count == (2 if hit else 0)
-        assert all(args.args[0] == "1d8+5" for args in damage.call_args_list)
+        for packet in packets:
+            if packet["actor_id"] in ids and hit:
+                assert packet["damage"] == 9
         assert (await fight.reload()).get_participant(player.id).hp_current == 82
 
 
-async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fight):
+async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fight, rolls):
     await summon(fight, 2)
     state = await fight.reload()
     target, survivor = state.architect_encounter["construct_ids"]
     player = fight.players[0]
     combat_spatial.place(state, player, pos(0))
+    weapon = next(action for action in state.get_participant(player).action_pool if action["name"] == "Longsword")
+    original_damage = weapon["damage"]
+    weapon["damage"] = "4d6"
     await fight.persist()
 
-    result, _, _ = await attack(fight, player, target, "Longsword", face=19, damage=19)
+    result, _, _ = await attack(fight, player, target, "Longsword", faces={20: [19], 6: [6, 6, 6, 1]})
     assert result["damage"] == 20
     state = await fight.reload()
     dropped = state.get_participant(target)
     assert dropped.hp_current == 0 and dropped.is_fallen
     assert not fight.last_result["death_saves_due"]
+    next(action for action in state.get_participant(player).action_pool if action["name"] == "Longsword")["damage"] = (
+        original_damage
+    )
+    await fight.persist()
     wound, _, _ = await attack(fight, player, survivor, "Longsword", face=19, damage=3)
     assert wound["damage"] == 4
     state = await fight.reload()
@@ -204,24 +203,19 @@ async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fi
     actor.has_reaction_ability = True
     await fight.persist()
     await fight.command("declare_phase", {"declarations": [strike(p, player, "Slam") for p in (target, survivor)]})
-    await fight.command("resolve_phase", {})
-    paused = await fight.command("resolve_phase", {})
+    with rolls({}):
+        await fight.command("resolve_phase", {})
+        paused = await fight.command("resolve_phase", {})
     assert paused["next"]["waiting_on"]["stage"] == "pre_roll"
     held = await fight.reload()
     assert held.held_actions[0]["actor_id"] == survivor
     assert held.get_participant(survivor).hp_current == 16
     before = held.to_dict()
-    await fresh_session(fight, held)
-    assert (await fight.reload()).to_dict() == before
-    with (
-        patch("architect_constructs.roll") as summon_roll,
-        patch("check_resolution.dice_roll", return_value=_d20(19)) as attacks,
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(9)) as damage,
-    ):
+    with rolls({}):
+        await fresh_session(fight, held)
+        assert (await fight.reload()).to_dict() == before
+    with rolls({20: [19], 8: [4]}):
         packets = await fight.drain()
-    summon_roll.assert_not_called()
-    attacks.assert_called_once()
-    damage.assert_called_once()
     assert [p["actor_id"] for p in packets if p.get("damage")] == [survivor]
     settled = await fight.reload()
     assert settled.get_participant(player).hp_current == actor.hp_current - 9
@@ -229,7 +223,7 @@ async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fi
     assert settled.round_number == held.round_number + 1
 
 
-async def test_flee_reentry_keeps_summons_and_the_last_acting_round(fight):
+async def test_flee_reentry_keeps_summons_and_the_last_acting_round(fight, rolls):
     player = fight.players[0]
     await fight.command("declare_phase", {"declarations": [defend(player)]})
     await fight.drain()
@@ -239,8 +233,16 @@ async def test_flee_reentry_keeps_summons_and_the_last_acting_round(fight):
     state = await fight.reload()
     ids = state.architect_encounter["construct_ids"]
     combat_spatial.place(state, player, pos(0))
+    weapon = next(action for action in state.get_participant(player).action_pool if action["name"] == "Longsword")
+    original_damage = weapon["damage"]
+    weapon["damage"] = "4d6"
     await fight.persist()
-    await attack(fight, player, ids[0], "Longsword", face=19, damage=19)
+    await attack(fight, player, ids[0], "Longsword", faces={20: [19], 6: [6, 6, 6, 1]})
+    state = await fight.reload()
+    next(action for action in state.get_participant(player).action_pool if action["name"] == "Longsword")["damage"] = (
+        original_damage
+    )
+    await fight.persist()
     await attack(fight, player, ids[1], "Longsword", face=19, damage=5)
     before = await fight.reload()
     assert before.round_number == 5
@@ -270,7 +272,7 @@ async def test_flee_reentry_keeps_summons_and_the_last_acting_round(fight):
         assert current.round_number == expected and current.get_participant(ids[1]).hp_current == 14
     combat_spatial.place(current, player, current.spatial["positions"][ids[1]])
     await fight.persist()
-    slam, _, _ = await attack(fight, ids[1], player, "Slam", face=19, damage=9)
+    slam, _, _ = await attack(fight, ids[1], player, "Slam", faces={20: [19], 8: [4]})
     assert slam["hit"] and slam["damage"] == 9
     expired = await fight.reload()
     assert expired.round_number == 13 and not expired.get_participant(owner).is_fallen
@@ -279,13 +281,12 @@ async def test_flee_reentry_keeps_summons_and_the_last_acting_round(fight):
         p = expired.get_participant(actor_id)
         assert p.hp_current == 0 and p.is_fallen and p.is_dead
     assert "unavailable" in await fight.command("declare_phase", {"declarations": [declaration]}, error=True)
-    with patch("check_resolution.dice_roll") as roll:
+    with rolls({}):
         await declare_attack(fight, ids[1], player, "Slam")
         assert not any(packet.get("damage") for packet in await fight.drain())
-    roll.assert_not_called()
 
 
-async def test_lethal_hit_collapses_healthy_summons_in_first_saved_snapshot(fight, monkeypatch):
+async def test_lethal_hit_collapses_healthy_summons_in_first_saved_snapshot(fight, rolls, monkeypatch):
     owner, _, _ = await summon(fight, 2)
     player = fight.players[0]
     state = await fight.reload()
@@ -304,10 +305,7 @@ async def test_lethal_hit_collapses_healthy_summons_in_first_saved_snapshot(figh
 
     monkeypatch.setattr(db_mutations, "save_combat_state", capture)
     await declare_attack(fight, player, owner, "Longsword")
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(20)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-    ):
+    with rolls({20: [20, 20], 8: [4, 4]}):
         await fight.drain()
     first = saved[0]
     assert not first["spatial"]["structures"]
