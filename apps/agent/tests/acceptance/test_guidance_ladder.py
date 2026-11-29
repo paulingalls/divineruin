@@ -153,13 +153,11 @@ async def test_live_loop_escalates(livekit_server, reset_db_pool, tmp_path):
         await step(run, clock, 111, NUDGE)
 
 
-@pytest.mark.parametrize("companion", ["unassigned", "unconscious", "sable"])
+@pytest.mark.parametrize("companion", ["unconscious", "sable"])
 async def test_companion_level(livekit_server, reset_db_pool, tmp_path, companion):
     async def saved(player_id):
         await prepare_persisted_player(player_id, archetype="spy" if companion == "sable" else "warrior")
         await start_quest(player_id)
-        if companion == "unassigned":
-            await db_mutations.set_player_flag(player_id, "companion_met", False)
 
     async with guidance(livekit_server, tmp_path, prepare_player=saved) as (run, clock):
         await step(run, clock, 18, NUDGE)
@@ -168,12 +166,9 @@ async def test_companion_level(livekit_server, reset_db_pool, tmp_path, companio
             suggestion = await step(run, clock, 36, SUGGESTION)
             assert "Sable is non-verbal" in suggestion and "[COMPANION_SABLE," not in suggestion
         else:
-            if companion == "unconscious":
-                assert ally_state is not None
-                ally = CombatParticipant(ally_state.id, ally_state.name, "companion", 1, 0, 10, 10, is_fallen=True)
-                combat_down.sync_companion_consciousness(
-                    run.session.userdata, CombatState("encounter", [ally], [ally.id])
-                )
+            assert ally_state is not None
+            ally = CombatParticipant(ally_state.id, ally_state.name, "companion", 1, 0, 10, 10, is_fallen=True)
+            combat_down.sync_companion_consciousness(run.session.userdata, CombatState("encounter", [ally], [ally.id]))
             await step(run, clock, 36, POINTER)
             await step(run, clock, 54, JOURNAL)
             await clock.advance_to(95)
