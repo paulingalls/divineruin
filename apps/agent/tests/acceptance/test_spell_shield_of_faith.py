@@ -13,7 +13,7 @@ from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import declare
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_spell_bless_lifecycle import leave
-from acceptance.test_spell_reaction_offers import FAITH, resources
+from acceptance.test_spell_reaction_offers import FAITH, pin_swords, resources
 from acceptance.test_still_anchors import strike
 from test_aelora_gift import _live_party
 
@@ -41,9 +41,7 @@ async def faith_fight(*, fate: bool = False, skirmisher: bool = False) -> AsyncI
         state = await fight.reload()
         participant(state, caster).ac = participant(state, guest).ac = 16
         require_spatial(state)["positions"][caster] = pos(25)
-        for enemy in fight.enemies:
-            sword = next(action for action in participant(state, enemy).action_pool if action["name"] == SWORD)
-            sword["to_hit"] = SWORD_TO_HIT
+        pin_swords(state, *fight.enemies, to_hit=SWORD_TO_HIT)
         await fight.persist()
         yield fight
 

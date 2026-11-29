@@ -10,7 +10,7 @@ from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_guardian_intercept import tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_spell_reaction_offers import BARK_SKIN, SHIELD, offered_id, resources
+from acceptance.test_spell_reaction_offers import BARK_SKIN, SHIELD, SWORD_TO_HIT, offered_id, pin_swords, resources
 
 import character_spells
 import combat_spatial
@@ -80,11 +80,14 @@ async def test_reaction_spells_refuse_each_others_windows(reset_db_pool, rolls):
     library = (SHIELD, BARK_SKIN)
     async with defense_fight("bard", library=tuple((0, spell) for spell in library)) as fight:
         caster = fight.players[0]
+        enemy = fight.enemies[0]
         state = await fight.reload()
         assert set(participant(state, caster).reaction_ids) & set(library) == {SHIELD, BARK_SKIN}
-        await declare_attacks(fight, caster, fight.enemies[0])
+        pin_swords(state, enemy, to_hit=SWORD_TO_HIT)
+        await fight.persist()
+        await declare_attacks(fight, caster, enemy)
         before = await resources(fight, caster)
-        with rolls({20: [12], 6: [6]}):
+        with rolls({20: [16 - SWORD_TO_HIT], 6: [6]}):
             await offered_id(fight, caster, "pre_roll", SHIELD)
             assert "fires on 'on_hit'" in await fight.command("activate", {"id": BARK_SKIN}, error=True)
             await offered_id(fight, caster, "post_roll", BARK_SKIN)

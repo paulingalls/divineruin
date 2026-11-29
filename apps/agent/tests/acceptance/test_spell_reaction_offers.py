@@ -21,10 +21,18 @@ from acceptance.test_still_anchors import strike
 
 import db_mutations_resonance
 import spells
+from combat_state import CombatState
 
 SHIELD = "arcane_shield_spell"
 BARK_SKIN = "primal_bark_skin"
 FAITH = "divine_shield_of_faith"
+SWORD_TO_HIT = 4
+
+
+def pin_swords(state: CombatState, *enemies: str, to_hit: int) -> None:
+    for enemy in enemies:
+        sword = next(action for action in participant(state, enemy).action_pool if action["name"] == SWORD)
+        sword.update(to_hit=to_hit, damage="1d6+2")
 
 
 async def resources(fight, actor):
@@ -47,13 +55,15 @@ async def test_library_shield_changes_threshold_hit_and_expires(reset_db_pool, u
         state = await fight.reload()
         target = participant(state, caster)
         target.ac = 16
+        pin_swords(state, *fight.enemies, to_hit=SWORD_TO_HIT)
         await fight.persist()
         await db_mutations_resonance.update_player_resonance(caster, 2, conn=fight.pool)
         await reload_session(fight)
         before = await resources(fight, caster)
         host_before = await resources(fight, host)
         await declare_attacks(fight, caster)
-        opening = {20: [12, 12]} if use_reaction else {20: [12, 12], 6: [6, 6]}
+        hit_face = 16 - SWORD_TO_HIT
+        opening = {20: [hit_face] * 2} if use_reaction else {20: [hit_face] * 2, 6: [6, 6]}
         with rolls(opening):
             if use_reaction:
                 window, offered = await offered_id(fight, caster, "pre_roll", SHIELD)
@@ -102,7 +112,7 @@ async def test_library_shield_changes_threshold_hit_and_expires(reset_db_pool, u
                     ]
                 },
             )
-            with rolls({20: [15, 12, 12], 6: [6], 8: [1]}):
+            with rolls({20: [15, 12, hit_face], 6: [6], 8: [1]}):
                 packets = await fight.drain()
             attack = action_packet(packets, enemy, SWORD)
             assert (attack["target_ac"], attack["hit"]) == (16, True)
@@ -116,15 +126,16 @@ async def test_library_bark_skin_rechecks_roll_and_expires(reset_db_pool, critic
         enemy, followup = fight.enemies
         state = await fight.reload()
         state.terrain = "forest"
-        if critical:
-            sword = next(action for action in participant(state, enemy).action_pool if action["name"] == SWORD)
-            sword["to_hit"] = -4
+        opening_to_hit = -4 if critical else SWORD_TO_HIT
+        pin_swords(state, enemy, to_hit=opening_to_hit)
+        pin_swords(state, followup, to_hit=SWORD_TO_HIT)
         await fight.persist()
         await db_mutations_resonance.update_player_resonance(caster, 2, conn=fight.pool)
         await reload_session(fight)
         before = await resources(fight, caster)
         await declare_attacks(fight, caster)
-        with rolls({20: [20 if critical else 12, 12, 12], 6: [6] * (3 if critical else 2)}):
+        followup_face = 16 - SWORD_TO_HIT
+        with rolls({20: [16 - opening_to_hit, followup_face, followup_face], 6: [6] * (3 if critical else 2)}):
             window, offered = await offered_id(fight, caster, "post_roll", BARK_SKIN)
             state = await fight.reload()
             head = state.held_actions[0]
@@ -173,9 +184,12 @@ async def test_library_bark_skin_rechecks_roll_and_expires(reset_db_pool, critic
 async def test_archetype_twin_is_the_only_offer(reset_db_pool, archetype, spell_id, twin, stage, cost, rolls):
     async with defense_fight(archetype, ally_archetype="warrior", library=((0, spell_id),)) as fight:
         caster, ally = fight.players
+        enemy = fight.enemies[0]
+        pin_swords(await fight.reload(), enemy, to_hit=SWORD_TO_HIT)
+        await fight.persist()
         before = await resources(fight, caster)
-        await declare_attacks(fight, ally if spell_id == FAITH else caster, fight.enemies[0])
-        with rolls({20: [12], 6: 6}):
+        await declare_attacks(fight, ally if spell_id == FAITH else caster, enemy)
+        with rolls({20: [16 - SWORD_TO_HIT], 6: 6}):
             window, offered = await offered_id(fight, caster, stage, twin)
             assert [r["id"] for r in window["reactions"] if r["actor_id"] == caster] == [twin]
             blocked = await tool_receipt(fight, caster, "activate", {"id": spell_id})
@@ -199,6 +213,7 @@ async def test_spent_catalog_shield_follows_combat_lifecycle(reset_db_pool, exit
         caster = fight.players[1]
         state = await fight.reload()
         participant(state, caster).ac = 16
+        pin_swords(state, *fight.enemies, to_hit=SWORD_TO_HIT)
         await fight.persist()
         enemy = fight.enemies[0]
         host = fight.players[0]
@@ -206,7 +221,7 @@ async def test_spent_catalog_shield_follows_combat_lifecycle(reset_db_pool, exit
         if exit_kind == "depart":
             declarations.append({"actor_id": fight.enemies[1], **strike(host, action=SWORD)})
         await fight.command("declare_phase", {"declarations": declarations})
-        with rolls({20: [12, 12] if exit_kind == "depart" else [12], 6: 6}):
+        with rolls({20: [16 - SWORD_TO_HIT] * len(declarations), 6: 6}):
             _, offered = await offered_id(fight, caster, "pre_roll", SHIELD)
             receipt = await tool_receipt(fight, caster, "activate", {"id": offered})
             assert not receipt.is_error, receipt.output
