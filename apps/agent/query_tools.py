@@ -33,6 +33,7 @@ import still_encounter
 import training_tools
 from combat_ability_gate import MARSHAL_RALLY, SHADOW_STEP, attack_recipe, combat_ability
 from db_errors import db_tool
+from npc_presence import HARD_REFUSAL_LEAD, project_refused_companion
 from patron_synergy import has_engine_synergy
 from session_data import SessionData
 from settlement_generation import generate_settlement_npcs, generate_settlement_roster
@@ -341,16 +342,33 @@ async def _query_npc_impl(
     logger.info("query_info[npc] called: npc_id=%s", npc_id)
     _validate_id(npc_id, "npc_id")
     session: SessionData = context.userdata
+    actor = session.acting_player_id
     npc = await content.get_npc(npc_id)
+    if npc is None and actor == session.primary_player_id:
+        player = await queries.get_player(actor)
+        if player is not None:
+            present = project_refused_companion([], player, session.location_id)
+            npc = next((row for row in present if row["id"] == npc_id), None)
     if npc is None:
         raise ToolError(f"NPC '{npc_id}' not found.")
 
-    disposition = await _resolve_disposition(npc_id, session.acting_player_id, npc, queries=queries)
-
+    disposition = await _resolve_disposition(npc_id, actor, npc, queries=queries)
     knowledge = filter_knowledge(npc.get("knowledge", {}), disposition)
     narration = _npc_for_narration(npc, disposition, knowledge)
-    if npc_id == lost_scout_scene.TORIN:
-        await lost_scout_scene.torin_facts(session, npc, narration, queries=queries)
+    facts = npc.get("reinvitation")
+    is_torin = npc_id == lost_scout_scene.TORIN
+    can_get_lead = actor == session.primary_player_id and HARD_REFUSAL_LEAD in npc.get("knowledge", {})
+    if is_torin or can_get_lead:
+        player = await queries.get_player(session.primary_player_id)
+        if is_torin:
+            await lost_scout_scene.torin_facts(session, npc, narration, player=player, queries=queries)
+        if can_get_lead and player is not None:
+            holder, *_ = project_refused_companion([npc], player, session.location_id)
+            facts = holder.get("reinvitation")
+    if facts is not None:
+        if "lead" in facts:
+            knowledge.append(facts["lead"])
+        narration["reinvitation_action"] = facts["action"]
     return json.dumps(narration)
 
 

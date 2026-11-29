@@ -10,7 +10,9 @@ from session_data import CompanionState, SessionData
 from system_prompts import build_system_prompt
 
 
-def _fake_hydrated_companion(_player_id: str, companion_id: str, name: str, *, player_level: int = 1) -> CompanionState:
+def _fake_hydrated_companion(
+    _player_id: str, companion_id: str, name: str, *, player_level: int = 1, conn=None
+) -> CompanionState:
     return CompanionState(id=companion_id, name=name, player_level=player_level, session_count=1)
 
 
@@ -71,7 +73,7 @@ class TestReturningPlayerCompanion:
 
         _session, hydrate, userdata = await _run_dm_session(player)
 
-        hydrate.assert_awaited_once_with("player_1", "companion_lira", "Lira", player_level=19)
+        hydrate.assert_awaited_once_with("player_1", "companion_lira", "Lira", player_level=19, conn=None)
         companion = userdata.companion
         assert companion is not None
         assert companion.id == "companion_lira"

@@ -522,14 +522,12 @@ item number, not this section.
   lowering the bar.
 
 **Story review drops each operand** (lessons #812, #776; human 2026-11-26). The
-reviewer builds the operand inventory from the range diff: every new raise,
-refusal return and guard condition in `git diff <base>..HEAD` over product
-sources (lesson #843). Operands include the predicates inside SQL strings the
+plugin's reviewer (1.17.1+) builds the operand inventory from the range diff.
+Locally, operands also include the predicates inside SQL strings the
 diff adds or changes (WHERE terms, ON CONFLICT keys, IS NOT DISTINCT FROM
 terms) as well as Python and TypeScript conditions (fence retro, #869; human
 2026-11-28). The plan review's and the handback's operand lists are inputs, not
-the inventory, and the review's fault-injection table lists each diff operand with
-its red or the reason it needs none. For
+the inventory. For
 each operand of a new product guard that Constraint 3 fault-injects in the story
 range, the story reviewer drops
 that operand alone on a scratch copy and runs the card's Acceptance tasks. A
@@ -629,11 +627,16 @@ authority separately requires exactly one running checkout-owned service to
 publish the selected loopback endpoint. A stopped owned volume is not proof of
 the process listening on its former port. Missing, mixed, foreign, unreadable,
 or legacy labels fail closed without adoption or deletion during checkout teardown.
-Back up and migrate or remove legacy data manually. Sweep inventories
-Compose resources and acceptance-labeled containers, skips clearly foreign
-owners, and deletes only consistently labeled stale checkouts from this clone.
-Missing, mixed or unreadable ownership anywhere aborts before deletion; an empty
-combined owned inventory or failed enumeration also refuses.
+Back up and migrate or remove legacy data manually. Sweep discovers Compose
+projects and acceptance-labeled containers through this clone's exact label.
+It reads every member of each discovered project to check for mixed ownership.
+It deletes only consistently labeled stale checkouts from this clone.
+If a resource's label read fails, sweep skips it only when a successful fresh
+enumeration of its resource kind, scoped to the project or clone, no longer
+lists it. Sweep also skips a
+Compose project whose resources all vanished. Missing, mixed or malformed
+required ownership and unreadable labels on a present resource abort before
+deletion. An empty combined owned inventory or failed enumeration also refuses.
 An unavailable registered worktree blocks sweep, including
 locked worktrees on unmounted volumes. Remove or prune only registrations known
 to be abandoned before sweeping their resources.

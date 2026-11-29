@@ -5,7 +5,6 @@ from unittest.mock import patch
 
 import pytest
 from _unbound_path_fixtures import world as world
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, defend, play, receipt, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
 from acceptance.test_spell_bless_lifecycle import context, ooc_player, swing
@@ -23,6 +22,7 @@ from check_payloads import SaveCheck
 from check_tools import check
 from combat_death_save import request_death_save
 from combat_end import end_combat
+from dice import scripted_rolls
 from party_state import PartyState
 
 WARD = "divine_divine_ward"
@@ -31,9 +31,9 @@ PROTECTION = "primal_protection_from_hollow"
 HEAL = "divine_heal_wounds"
 
 
-async def save_face(ctx, attribute, effect="resist"):
+async def save_face(ctx, attribute, effect="resist", *, faces=(5,)):
     payload = SaveCheck(kind="save", save_type=attribute, dc=13, effect_on_fail=effect)
-    with patch("check_resolution.dice_roll", side_effect=[_d20(5), _d20(17)]):
+    with scripted_rolls({20: faces}):
         return json.loads(await check(ctx, payload))["roll"]
 
 
@@ -76,11 +76,13 @@ async def test_beacon_three_recipients_have_scoped_saves_and_healing(spell_fight
     for pid in (*selected, control):
         save_ctx = context(pid)
         save_ctx.userdata.combat_state = state
-        assert await save_face(save_ctx, "wisdom") == (17 if pid in selected else 5)
+        assert await save_face(save_ctx, "wisdom", faces=(5, 17) if pid in selected else (5,)) == (
+            17 if pid in selected else 5
+        )
         assert await save_face(save_ctx, "dexterity") == 5
 
 
-async def test_beacon_maximizes_exploration_heal_and_ends_on_replacement(dev_db_pool):
+async def test_beacon_maximizes_exploration_heal_and_ends_on_replacement(dev_db_pool, rolls):
     caster = await ooc_player(BEACON, HEAL, "arcane_detect_magic")
     pool = await db.get_pool()
     await pool.execute(
@@ -96,13 +98,15 @@ async def test_beacon_maximizes_exploration_heal_and_ends_on_replacement(dev_db_
         await db_mutations.update_player_hp(pid, 1)
     packet = json.loads(await activate(cast_ctx, BEACON, target_ids=selected))
     assert packet["condition_targets"] == selected
-    with patch("dice.roll", return_value=_damage_die(1)):
+    with rolls({}):
         result = json.loads(await activate(context(caster), HEAL))
     entry = result["healing_results"][0]
     assert (entry["rolled"], entry["modifier"], entry["healed"]) == (8, 3, 11)
     assert (await saved_player(caster))["hp"]["current"] == 12
     for pid in (*selected, control):
-        assert await save_face(context(pid), "wisdom") == (17 if pid in selected else 5)
+        assert await save_face(context(pid), "wisdom", faces=(5, 17) if pid in selected else (5,)) == (
+            17 if pid in selected else 5
+        )
     await activate(cast_ctx, "arcane_detect_magic")
     for pid in selected:
         assert not (await saved_player(pid))["conditions"]
@@ -114,14 +118,14 @@ async def test_protection_applies_to_documented_hollow_checks(dev_db_pool):
     control = await ooc_player()
     ctx = context(caster)
     await activate(ctx, PROTECTION)
-    assert await save_face(context(caster), "constitution", "hollowed") == 17
+    assert await save_face(context(caster), "constitution", "hollowed", faces=(5, 17)) == 17
     assert await save_face(context(control), "constitution", "hollowed") == 5
     assert await save_face(context(caster), "constitution") == 5
     await activate(ctx, "arcane_detect_magic")
     assert await save_face(context(caster), "constitution", "hollowed") == 5
 
 
-async def test_beacon_at_death_saves_and_combat_healing(spell_fight):
+async def test_beacon_at_death_saves_and_combat_healing(spell_fight, rolls):
     ctx = spell_fight
     caster = ctx.userdata.player_id
     ally, control = [await add_player(ctx, "warrior") for _ in range(2)]
@@ -136,25 +140,28 @@ async def test_beacon_at_death_saves_and_combat_healing(spell_fight):
     await play(ctx, cast_spell(caster, BEACON, ally), attack(foe.id, "Short Sword", ally), face=17)
     await play(ctx, attack(foe.id, "Short Sword", control), face=17)
     for pid, expected, counters in ((ally, 17, (1, 0)), (control, 5, (0, 1))):
-        with patch("combat_resolution.dice_roll", side_effect=[_d20(5), _d20(17)]):
+        with rolls({20: [5, 17] if pid == ally else [5]}):
             result = json.loads(await request_death_save(ctx, pid))
         assert result["roll"] == expected
         fallen = participant(ctx.userdata.combat_state, pid)
         assert fallen.is_fallen
         assert (fallen.death_save_successes, fallen.death_save_failures) == counters
 
-    with patch("dice.roll", return_value=_damage_die(1)):
-        for pid, rolled in ((ally, 8), (control, 1)):
-            packets, state = await play(ctx, cast_spell(healer, HEAL, pid), defend(foe.id))
-            result = receipt(packets, healer)["healing_results"][0]
-            assert (result["rolled"], result["modifier"], result["healed"]) == (rolled, 3, rolled + 3)
-            revived = participant(state, pid)
-            assert revived.hp_current == (await saved_player(pid))["hp"]["current"] == rolled + 3
-            assert not revived.is_fallen
-            assert (revived.death_save_successes, revived.death_save_failures) == (0, 0)
+    for pid, rolled in ((ally, 8), (control, 1)):
+        packets, state = await play(
+            ctx,
+            cast_spell(healer, HEAL, pid),
+            defend(foe.id),
+            script={} if pid == ally else {8: [1]},
+        )
+        result = receipt(packets, healer)["healing_results"][0]
+        assert (result["rolled"], result["modifier"], result["healed"]) == (rolled, 3, rolled + 3)
+        revived = participant(state, pid)
+        assert revived.hp_current == (await saved_player(pid))["hp"]["current"] == rolled + 3
+        assert not revived.is_fallen
+        assert (revived.death_save_successes, revived.death_save_failures) == (0, 0)
 
-    with patch("dice.roll", return_value=_damage_die(2)):
-        packets, state = await play(ctx, cast_spell(healer, "divine_mass_heal", None), defend(foe.id))
+    packets, state = await play(ctx, cast_spell(healer, "divine_mass_heal", None), defend(foe.id), script={8: [1, 1]})
     outcomes = {entry["target_id"]: entry for entry in receipt(packets, healer)["healing_results"]}
     assert (outcomes[ally]["rolled"], outcomes[control]["rolled"]) == (16, 2)
     for pid in (ally, control):
@@ -186,10 +193,12 @@ async def test_protection_changes_mawling_attacks_and_hollow_saves_only(spell_fi
         (maw, "Claw", ally, 5, False),
         (bandit, "Short Sword", ally, 17, True),
     ):
-        packets, _ = await play(ctx, attack(source.id, name, target), faces=[17, 5])
+        packets, _ = await play(
+            ctx, attack(source.id, name, target), faces=[17, 5] if source == maw and target == ally else [17]
+        )
         landed = swing(packets, source.id)
         assert (landed["roll"], landed["hit"]) == (expected, hit)
-    packets, _ = await play(ctx, attack(bandit.id, "Dirty Fighting", ally), faces=[5, 17])
+    packets, _ = await play(ctx, attack(bandit.id, "Dirty Fighting", ally), faces=[5])
     dirt = next(
         packet for packet in packets if packet["actor_id"] == bandit.id and packet.get("action") == "Dirty Fighting"
     )
@@ -198,9 +207,8 @@ async def test_protection_changes_mawling_attacks_and_hollow_saves_only(spell_fi
     for pid, expected in ((ally, True), (control, False)):
         dissolve = attack(maw.id, "Dissolution Maw", pid)
         dissolve.held_item_id = "shortsword_basic"
-        faces = [17, 17, 5, 17] if pid == ally else [17, 5, 17]
-        with patch("combat_item_rider.dice_roll", return_value=_damage_die(3)):
-            packets, _ = await play(ctx, dissolve, faces=faces)
+        faces = [17, 17, 5, 17] if pid == ally else [17, 5]
+        packets, _ = await play(ctx, dissolve, script={20: faces, 4: [] if expected else [3], 6: 1, 8: 1})
         result = swing(packets, maw.id)["durability_rider"]
         assert (result["save_total"], result["save_success"]) == ((17, True) if expected else (5, False))
         slot = await db_queries.get_inventory_item(pid, "shortsword_basic")
@@ -265,7 +273,7 @@ async def test_ward_reduces_fire_before_wild_shape_pool(spell_fight, buffed):
     assert after.hp_current == (await saved_player(shifter))["hp"]["current"] == hp_before - int(not buffed)
 
 
-async def test_beacon_maximizes_verdant_healing_and_a_consumed_potion(dev_db_pool):
+async def test_beacon_maximizes_verdant_healing_and_a_consumed_potion(dev_db_pool, rolls):
     from _item_heal_fixtures import ItemHealWalk
     from acceptance.seeds import seed_known_spells
     from test_heal_synergies import prepare
@@ -279,7 +287,7 @@ async def test_beacon_maximizes_verdant_healing_and_a_consumed_potion(dev_db_poo
         await walk.command("activate", {"id": BEACON, "target_id": ally})
         with (
             patch("db_content_queries.get_location_terrain", return_value="forest"),
-            patch("dice.roll", return_value=_damage_die(1)),
+            rolls({}),
         ):
             cast = await walk.command("activate", {"id": "primal_healing_touch", "target_id": ally})
         heal = cast["healing_results"][0]
@@ -289,7 +297,7 @@ async def test_beacon_maximizes_verdant_healing_and_a_consumed_potion(dev_db_poo
 
         await walk.patch_row(ally, hp={"current": 3, "max": 20})
         await walk.put()
-        with patch("dice.roll", return_value=_damage_die(4)):
+        with rolls({}):
             used = await walk.consume(target=ally)
         result = used["healing_results"][0]
         assert (result["rolled"], result["healed"]) == (10, 10)
@@ -297,7 +305,7 @@ async def test_beacon_maximizes_verdant_healing_and_a_consumed_potion(dev_db_poo
         assert (await walk.read(ally))["hp"]["current"] == 13
 
 
-async def test_beacon_ends_before_song_of_rest_rolls(world):
+async def test_beacon_ends_before_song_of_rest_rolls(world, rolls):
     from _zhael_fate_fixtures import game_tools
     from acceptance.seeds import seed_known_spells
     from test_orenthel_song_of_rest import song_party
@@ -310,7 +318,7 @@ async def test_beacon_ends_before_song_of_rest_rolls(world):
         )
         call = game_tools(world.ctx.userdata, activate)
         await call("activate", id=BEACON, target_id=guest)
-        with patch("song_of_rest.roll", return_value=_damage_die(1)):
+        with rolls({8: [1, 1], 6: [1, 1]}):
             packet = await rest("rest", rest_type="short", use_song_of_rest=True)
         heals = {entry["player_id"]: entry for entry in packet["song_of_rest"]["healing"]}
         for pid, expected in ((host, (1, 1, 5)), (guest, (1, 1, 5))):
@@ -319,7 +327,7 @@ async def test_beacon_ends_before_song_of_rest_rolls(world):
             assert (await saved_player(pid))["hp"]["current"] == expected[2]
 
 
-async def test_beacon_maximizes_hearthfire_for_its_recipient(world):
+async def test_beacon_maximizes_hearthfire_for_its_recipient(world, rolls):
     from _aelora_hearthfire_fixtures import COMPANION, GIFT, hearth, point
     from _mortaen_threshold_fixtures import active, declare, drain
     from acceptance.seeds import seed_known_spells
@@ -338,7 +346,7 @@ async def test_beacon_maximizes_hearthfire_for_its_recipient(world):
         await drain(world, call)
         await call("activate", id=GIFT)
         await declare(world, call)
-        with patch("dice.roll", return_value=_damage_die(1)):
+        with rolls({6: 1}):
             _, result = await drain(world, call)
         assert isinstance(result, dict)
         heals = {entry["target_id"]: entry for entry in result["hearthfire"]["heals"]}

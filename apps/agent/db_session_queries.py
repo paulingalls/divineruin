@@ -18,6 +18,7 @@ import spell_knowledge
 import spells
 import temp_hp
 from companion_profiles import get_companion_profile
+from companion_refusal import get_companion_refusal
 from patron_passives import effective_hp
 
 logger = logging.getLogger("divineruin.db")
@@ -122,9 +123,6 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
         db_activity_queries.get_player_map_progress(player_id),
     )
 
-    # Enrich quests with scene beat hints for client display
-    quests = await _enrich_quests_with_scene_hints(quests)
-
     # The companion's identity: resolved ONCE and passed into the portrait builder so the
     # payload and the portrait can never name two different companions. Nothing shipped a
     # companion name to the client before this — constraint 6, this is the producer.
@@ -133,6 +131,17 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     if companion_id is not None:
         profile = get_companion_profile(companion_id)
         companion = {"id": profile.id, "name": profile.name, "voice_id": profile.voice_id}
+    from quest_world_effects import quests_for_player
+
+    quests = quests_for_player(player, quests)
+    if player is not None and get_companion_refusal(player) is not None:
+        quests = [{**quest, "hints": []} for quest in quests]
+    else:
+        quests = await _enrich_quests_with_scene_hints(quests)
+    quests = [
+        {key: value for key, value in quest.items() if key not in ("global_hints", "type", "updated_at")}
+        for quest in quests
+    ]
     portraits = db._build_portraits(companion_id)
 
     # Character-sheet spell list: core (archetype-fixed) + learned electives (story-007).

@@ -304,7 +304,7 @@ Quests are state machines. Each quest has stages with objectives, completion con
   "giver_context": "given during briefing at Thornwatch headquarters",
   "stages": [
     {
-      "id": 1,
+      "id": "stage_1",
       "objective": "Gather information about the patrol in Veldross",
       "completion_conditions": [
         "learned_patrol_heading OR learned_patrol_members >= 2"
@@ -315,7 +315,7 @@ Quests are state machines. Each quest has stages with objectives, completion con
       }
     },
     {
-      "id": 2,
+      "id": "stage_2",
       "objective": "Travel to the old watchtower near the Hollowmere border",
       "completion_conditions": ["arrived_at_old_watchtower"],
       "on_complete": {
@@ -324,22 +324,22 @@ Quests are state machines. Each quest has stages with objectives, completion con
       }
     },
     {
-      "id": 3,
+      "id": "stage_3",
       "objective": "Search the watchtower for signs of the patrol",
       "completion_conditions": ["found_patrol_journal OR found_patrol_survivor"],
       "branches": {
         "found_journal": {
-          "next_stage": "4a",
+          "next_stage": "stage_4a",
           "world_effects": ["patrol_confirmed_dead"]
         },
         "found_survivor": {
-          "next_stage": "4b",
+          "next_stage": "stage_4b",
           "world_effects": ["survivor_added_as_temp_npc"]
         }
       }
     },
     {
-      "id": "4a",
+      "id": "stage_4a",
       "objective": "Bring the patrol journal back to Captain Aldric",
       "completion_conditions": ["delivered_journal_to_aldric"],
       "on_complete": {
@@ -351,7 +351,7 @@ Quests are state machines. Each quest has stages with objectives, completion con
       }
     },
     {
-      "id": "4b",
+      "id": "stage_4b",
       "objective": "Escort the survivor back to Veldross",
       "completion_conditions": ["survivor_delivered_to_aldric"],
       "on_complete": {
@@ -378,8 +378,31 @@ Quests are state machines. Each quest has stages with objectives, completion con
     }
   },
   "global_hints": {
-    "stuck_stage_1": "Your companion might suggest checking the market or asking locals",
-    "stuck_stage_3": "The watchtower has a cellar — have you checked below?"
+    "stage_1": [
+      "The patrol would have passed plenty of people on its way out.",
+      "I'd ask around where the watch buys its supplies.",
+      "Ask the traders in Veldross's market what they remember about the patrol."
+    ],
+    "stage_2": [
+      "The trail leads toward the border.",
+      "I'd head for the last watch post on that road.",
+      "Follow the border road to the old Hollowmere watchtower."
+    ],
+    "stage_3": [
+      "A draft rises through the floorboards.",
+      "I'd look for stairs. There might be a room below us.",
+      "Search the watchtower cellar for the patrol journal or a survivor."
+    ],
+    "stage_4a": [
+      "The journal will tell someone what happened here.",
+      "I'd put that journal straight into the hands of whoever sent the patrol.",
+      "Bring the patrol journal back to Captain Aldric in Veldross."
+    ],
+    "stage_4b": [
+      "The survivor's breath is still ragged.",
+      "I'd stay close and get them somewhere safe.",
+      "Escort the survivor to Captain Aldric in Veldross."
+    ]
   }
 }
 ```
@@ -389,7 +412,7 @@ Quests are state machines. Each quest has stages with objectives, completion con
 - `branches`: Decision points where the player's approach determines which path the quest takes. Different branches lead to different stages, different rewards, and different world effects.
 - `world_effects`: The critical link to world simulation. Completing a quest stage changes things beyond the quest — NPCs appear, corruption levels shift, faction dispositions change. These effects feed into the cascade engine.
 - `failure_conditions`: How the quest can fail. Time-based failures use real-time deadlines. Event-based failures (survivor dies) trigger when specific state changes occur.
-- `global_hints`: Used by the guidance system. When the DM detects the player is stuck (no progress for N minutes), it can use these hints through the companion NPC or environmental cues.
+- `global_hints`: Required map with exactly one entry per authored stage id. Each entry has three non-empty spoken lines in order. Start with a nudge, follow with a companion suggestion, then give a direct pointer. Use at most two sentences per line.
 
 #### Events / Triggers
 

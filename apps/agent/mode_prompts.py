@@ -32,7 +32,8 @@ without ids or raw mechanics. Begin the final message by plainly saying the seco
 and about how much time remains, consistent with state="running_second_half"; then narrate the work. \
 A paraphrase that drops either fact leaves a player who cannot see the screen unsure where their cycle stands.
 
-For companion errands: when the player wants to send a companion off, call \
+For companion errands: explain any dispatch refusal aloud using the tool’s reason. \
+When the player wants to send a companion off, call \
 begin_activity with kind="companion_errand", the companion, the errand kind (scout, \
 social, acquire, or relationship), and where to send them. Later, when they ask how \
 it went, call resolve_activity(kind="companion_errand") with the errand id and narrate \

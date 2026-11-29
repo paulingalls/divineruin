@@ -7,6 +7,7 @@ from acceptance.seeds import seed_async_activity, seed_player, seed_training_act
 from sample_fixtures import make_context
 
 import db
+import db_mutations
 import db_training
 from activity_tools import _begin_activity_impl, _resolve_activity_impl
 from blacksmith_agent import BLACKSMITH_TOOLS
@@ -102,6 +103,8 @@ async def test_begin_activity_companion_errand_creates_an_async_activity_row(res
         # Dispatch gates on the ASSIGNED companion (the archetype's complement), so the
         # seeded class must be one Kael complements or begin_activity refuses the id below.
         await seed_player(pool, player_id=player_id, class_="mage")
+        # Errands need a companion the player has met (sprint escalating-guidance).
+        await db_mutations.set_player_flag(player_id, "companion_met", True)
 
         raw = await _begin_activity_impl(
             make_context(player_id),

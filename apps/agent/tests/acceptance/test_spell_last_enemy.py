@@ -4,12 +4,12 @@ import json
 from collections.abc import Awaitable, Callable
 from dataclasses import replace
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
 from _zhael_fate_fixtures import attack, defend, game_tools
-from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _dice_events, _enemy
+from acceptance._capstone_helpers import _build_state, _dice_events, _enemy
 from acceptance.merchant_harness import stock
 from acceptance.seeds import seed_player_with_pools, seed_warrior_owning_base
 from sample_fixtures import make_mock_room
@@ -108,7 +108,7 @@ def _foes(hp: int, roster: str) -> list[CombatParticipant]:
 
 
 async def _single_attack(
-    action: str, face: int, lethal: bool, opening: bool, held: bool, roster: str
+    action: str, face: int, lethal: bool, opening: bool, held: bool, roster: str, rolls
 ) -> tuple[tuple[bool, str], tuple[bool, str]]:
     hp = 1 if lethal else 100
     actor = f"last_enemy_{action}_{uuid4().hex}"
@@ -124,10 +124,8 @@ async def _single_attack(
             *(defend(p.id) for p in state.participants[1:] if not p.is_fallen and not p.is_structure),
         ],
     )
-    with (
-        patch("check_resolution.dice_roll", side_effect=[_d20(face)]),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-    ):
+    damage = {6: 4} if action == "spell" else {4: 4, 6: 4, 8: 4}
+    with rolls({20: [face], **damage}):
         result = await call("resolve_phase")
         if held:
             assert result["fate_offer"]["roller_id"] == actor
@@ -171,25 +169,22 @@ async def _single_attack(
     ids=["survivor", "lethal", "crit", "lethal-crit", "opener", "reloaded", "reloaded-opener", "mixed", "two-enemies"],
 )
 async def test_spell_and_weapon_share_dramatic_label(
-    reset_db_pool: str, face: int, lethal: bool, opening: bool, held: bool, roster: str, expected: str
+    reset_db_pool: str, face: int, lethal: bool, opening: bool, held: bool, roster: str, expected: str, rolls
 ) -> None:
-    weapon = await _single_attack("weapon", face, lethal, opening, held, roster)
-    spell = await _single_attack("spell", face, lethal, opening, held, roster)
+    weapon = await _single_attack("weapon", face, lethal, opening, held, roster, rolls)
+    spell = await _single_attack("spell", face, lethal, opening, held, roster, rolls)
     label = bool(expected), expected
     assert weapon == spell == (label, label)
 
 
 @pytest.mark.parametrize("held", [False, True], ids=["immediate", "reloaded"])
-async def test_cleave_counts_after_each_swing(reset_db_pool: str, held: bool) -> None:
+async def test_cleave_counts_after_each_swing(reset_db_pool: str, held: bool, rolls) -> None:
     actor = f"last_enemy_cleave_{uuid4().hex}"
     targets = ["first", "second"]
     state = _build_state(actor, actor, [_enemy("first", 1), _enemy("second", 100)], first_attack_resolved=True)
     call, room = await _start(state, held=held, cleave=True)
     await call("declare_phase", declarations=[_ability(actor, CLEAVE, *targets), *(defend(pid) for pid in targets)])
-    with (
-        patch("check_resolution.dice_roll", side_effect=[_d20(15), _d20(16)]),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-    ):
+    with rolls({20: [15, 16], 4: 4, 6: 4, 8: 4}):
         result = await call("resolve_phase")
         if held:
             first_offer = result["fate_offer"]

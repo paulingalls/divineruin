@@ -1,17 +1,17 @@
 """Condition-spell delivery and live declaration checks through saved phase packets."""
 
 import json
-from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import game_tools
-from acceptance._capstone_helpers import _d20, _enemy
+from acceptance._capstone_helpers import _enemy
 from acceptance._catalog_cutover_helpers import started as started
 from acceptance._spell_hostile_condition_helpers import (
     add_player,
     attack,
     cast_spell,
     defend,
+    expose_choir,
     instance,
     play,
     receipt,
@@ -24,7 +24,6 @@ from acceptance.test_architect_fight import mock_combat_agent_factory as mock_co
 from acceptance.test_architect_fight import pos
 from acceptance.test_architect_reaction import archers as archers
 from acceptance.test_architect_reaction import cast, declare, wall_raised
-from acceptance.test_choir_encounter import search
 from acceptance.test_spell_new_conditions import CROSSBOW, FIRE, SLOW, equip, move, slow
 from combat.test_spell_damage_lands import prepare_spell, saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
@@ -71,7 +70,7 @@ async def test_live_slow_refuses_predeclared_cunning_action(spell_fight, retreat
         assert spatial_record(state)["positions"][rogue] != origin
 
 
-async def test_slow_suppresses_only_its_targets_opportunity_attack(spell_fight):
+async def test_slow_suppresses_only_its_targets_opportunity_attack(spell_fight, rolls):
     ctx = spell_fight
     caster = ctx.userdata.player_id
     await set_foe(ctx, foe_id="control")
@@ -81,7 +80,7 @@ async def test_slow_suppresses_only_its_targets_opportunity_attack(spell_fight):
     spatial_record(state)["positions"]["control"]["x"] = 20
     hp = participant(state, caster).hp_current
     await combat_turn.declare_phase(ctx, [move(caster, 15)])
-    with patch("check_resolution.dice_roll", return_value=_d20(18)):
+    with rolls({}):
         resolved = json.loads(await combat_turn.resolve_phase(ctx))
     assert not any(p.get("opportunity_attack") for p in resolved["packets"])
     state = await reload(ctx)
@@ -89,11 +88,11 @@ async def test_slow_suppresses_only_its_targets_opportunity_attack(spell_fight):
     assert participant(state, caster).hp_current == hp
     assert spatial_record(state)["positions"][caster]["x"] == 15
     # Reload through wrap, then leave the unaffected Bandit's reach from the same distance.
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({20: 1}):
         while ctx.userdata.combat_state.beat != "declaration":
             await combat_turn.resolve_phase(ctx)
     await combat_turn.declare_phase(ctx, [move(caster, 30)])
-    with patch("check_resolution.dice_roll", return_value=_d20(18)):
+    with rolls({20: [18, 1], 6: [1]}):
         resolved = json.loads(await combat_turn.resolve_phase(ctx))
     (strike,) = [p for p in resolved["packets"] if p.get("opportunity_attack")]
     assert strike["actor_id"] == "control" and strike["damage"] > 0
@@ -126,7 +125,7 @@ async def test_partial_other_caster_hold_keeps_owner_and_continues(spell_fight):
 
 
 @pytest.mark.parametrize("spell", [FIRE, SLOW])
-async def test_condition_save_resumes_each_recipient_once(spell_fight, spell):
+async def test_condition_save_resumes_each_recipient_once(spell_fight, spell, rolls):
     ctx = spell_fight
     caster = ctx.userdata.player_id
     await prepare_spell(ctx, spell)
@@ -144,7 +143,7 @@ async def test_condition_save_resumes_each_recipient_once(spell_fight, spell):
     declaration = slow(caster, "foe", "second", "third") if spell == SLOW else cast_spell(caster, FIRE)
     await combat_turn.declare_phase(ctx, [declaration])
     call = game_tools(ctx.userdata, combat_turn.resolve_phase, activate)
-    with patch("check_resolution.dice_roll", side_effect=[_d20(n) for n in (1, 20, 1, 1, 1, 1)]):
+    with rolls({20: [1, 20, 1]}):
         result = await call("resolve_phase")
         for target in ("foe", "second", "third"):
             offer = result["fate_offer"]
@@ -193,7 +192,7 @@ async def test_cube_targets_ally_and_excludes_structure_and_immune_creature(spel
     assert not participant(state, "immune").conditions and not participant(state, "structure").conditions
 
 
-async def test_absorb_magic_only_consumes_its_slow_delivery(spell_fight):
+async def test_absorb_magic_only_consumes_its_slow_delivery(spell_fight, rolls):
     ctx = spell_fight
     caster = ctx.userdata.player_id
     render = await set_foe(ctx, "hollow_veilrender", hp=100)
@@ -202,7 +201,7 @@ async def test_absorb_magic_only_consumes_its_slow_delivery(spell_fight):
     spatial_record(ctx.userdata.combat_state)["positions"]["foe"]["x"] = 60
     before = await saved_player(caster)
     await combat_turn.declare_phase(ctx, [slow(caster, "foe", "other")])
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({20: [1, 1], 4: 1}):
         resolved = json.loads(await combat_turn.resolve_phase(ctx))
     cast_packet = receipt(resolved["packets"], caster)
     assert cast_packet["absorbed"] == [{"effect": "Absorb Magic", "target_id": "foe", "healed": 15, "hp_current": 85}]
@@ -215,7 +214,7 @@ async def test_absorb_magic_only_consumes_its_slow_delivery(spell_fight):
 
 async def test_choir_redirects_one_recipient_without_moving_cube(started):
     ctx, _ = await started("hollow_choir", player_class="druid")
-    await search(ctx)
+    await expose_choir(ctx)
     caster = ctx.userdata.player_id
     await character_spells.record_learned(caster, FIRE, "discovery")
     await set_foe(ctx, foe_id="in_cube")
@@ -272,7 +271,9 @@ async def test_condition_cast_skips_a_target_dropped_by_an_earlier_attack(spell_
     participant(state, fighter).initiative = 30
     spatial_record(state)["positions"].update(foe=pos(25), other=pos(50), **{fighter: pos(11)})
     action = cast_spell(caster, FIRE) if spell == FIRE else slow(caster, "foe", "other")
-    packets, saved = await play(ctx, attack(fighter, CROSSBOW["name"], "foe"), action, faces=[18, 1, 1, 1, 1, 1])
+    packets, saved = await play(
+        ctx, attack(fighter, CROSSBOW["name"], "foe"), action, faces=[18, 1, 1] if spell == SLOW else [18]
+    )
     assert next(p for p in packets if p["actor_id"] == fighter)["target_fallen"]
     resolved = receipt(packets, caster)
     if spell == FIRE:

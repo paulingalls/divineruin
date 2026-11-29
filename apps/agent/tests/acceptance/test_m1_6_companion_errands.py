@@ -34,6 +34,7 @@ from sample_fixtures import make_mock_room
 
 import db
 import db_activity_queries
+import db_mutations
 from dispatch_agent import create_dispatch_agent
 from session_data import CompanionState, SessionData
 
@@ -65,6 +66,7 @@ def _given_dispatch_scene(harness: SimpleNamespace) -> None:
         # complement and refuse a caller-named id that disagrees: a skirmisher's companion
         # is Lira, so "Send Kael..." would be refused before any row landed.
         await seed_player(pool, player_id="player_1", class_="mage", location_id="accord_guild_hall")
+        await db_mutations.set_player_flag("player_1", "companion_met", True)
         await clear_async_activities(pool, "player_1")
 
         session_data = SessionData(

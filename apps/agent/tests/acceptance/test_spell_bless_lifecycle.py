@@ -10,7 +10,7 @@ import pytest
 from _zhael_fate_fixtures import game_tools
 from _zhael_unravel_fixtures import GIFT
 from _zhael_unravel_fixtures import unravel as unravel
-from acceptance._capstone_helpers import _d20, _resolve_round
+from acceptance._capstone_helpers import _resolve_round
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, defend, play, reload, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
 from acceptance.seeds import seed_player_with_pools
@@ -30,6 +30,7 @@ import db_mutations_conditions
 from activate_tools import activate
 from check_payloads import SaveCheck
 from check_tools import check
+from dice import scripted_rolls
 from session_end import run_guest_departure
 
 BLESS = "divine_bless"
@@ -47,10 +48,7 @@ def context(pid):
 
 
 async def save_total(pid, *, ctx=None):
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(10)),
-        patch("condition_bonus.dice_roll", return_value=_d20(3)),
-    ):
+    with scripted_rolls({20: [10], 4: 3}):
         roll = SaveCheck(kind="save", save_type="wisdom", dc=12, effect_on_fail="resist")
         return json.loads(await check(ctx or context(pid), roll))["total"]
 
@@ -176,22 +174,21 @@ async def test_bless_applies_to_each_attack_hit_and_miss(spell_fight):
     foe.ac = 16
     await db_mutations.save_combat_state(ctx.userdata.combat_state.combat_id, ctx.userdata.combat_state.to_dict())
     await play(ctx, cast_spell(caster, BLESS, ally), defend(control), defend("foe"))
-    with patch("condition_bonus.dice_roll", return_value=_d20(3)):
-        for face, hits in ((17, True), (2, False)):
-            packets, state = await play(
-                ctx,
-                defend(caster),
-                attack(ally, "Training Blade", foe.id),
-                attack(control, "Training Blade", foe.id),
-                defend(foe.id),
-                face=face,
-            )
-            blessed, plain = swing(packets, ally), swing(packets, control)
-            assert blessed["roll"] == plain["roll"] == face
-            assert blessed["hit"] == hits
-            assert blessed["attack_total"] == plain["attack_total"] + 3
-            assert "blessed" not in blessed.get("consumed_conditions", ())
-        assert participant(state, ally).conditions[0]["sustaining_caster_ids"] == [caster]
+    for face, hits in ((17, True), (2, False)):
+        packets, state = await play(
+            ctx,
+            defend(caster),
+            attack(ally, "Training Blade", foe.id),
+            attack(control, "Training Blade", foe.id),
+            defend(foe.id),
+            script={20: [face, face], 4: [3], 8: [1, 1] if hits else []},
+        )
+        blessed, plain = swing(packets, ally), swing(packets, control)
+        assert blessed["roll"] == plain["roll"] == face
+        assert blessed["hit"] == hits
+        assert blessed["attack_total"] == plain["attack_total"] + 3
+        assert "blessed" not in blessed.get("consumed_conditions", ())
+    assert participant(state, ally).conditions[0]["sustaining_caster_ids"] == [caster]
     ally_ctx, control_ctx = context(ally), context(control)
     for bonus in (3, 3, 0):
         if bonus == 0:
@@ -210,7 +207,7 @@ async def test_bless_applies_to_each_attack_hit_and_miss(spell_fight):
         assert await save_total(ally, ctx=ally_ctx) == await save_total(control, ctx=control_ctx) + bonus
 
 
-async def test_held_bless_attack_keeps_the_original_die(spell_fight):
+async def test_held_bless_attack_keeps_the_original_die(spell_fight, rolls):
     ctx = spell_fight
     caster = ctx.userdata.player_id
     await set_foe(ctx)
@@ -224,17 +221,11 @@ async def test_held_bless_attack_keeps_the_original_die(spell_fight):
         '{"patron":"zhael","level":40,"max":100}',
     )
     await combat_turn.declare_phase(ctx, [attack(caster, "Training Blade", "foe"), defend("foe")])
-    with (
-        patch("condition_bonus.dice_roll", return_value=_d20(3)),
-        patch("check_resolution.dice_roll", return_value=_d20(20)),
-    ):
+    with rolls({20: [20], 4: [3]}):
         async with ctx.userdata.fate_lock:
             offered = json.loads(await combat_turn.resolve_phase(ctx))["fate_offer"]
     await reload(ctx)
-    with (
-        patch("condition_bonus.dice_roll", return_value=_d20(1)),
-        patch("check_resolution.dice_roll", return_value=_d20(2)),
-    ):
+    with rolls({8: [1, 1]}):
         async with ctx.userdata.fate_lock:
             kept = json.loads(await activate(ctx, "zhael_fates_thread", offer_id=offered["offer_id"], keep="original"))
         await _resolve_round(ctx)
@@ -242,8 +233,9 @@ async def test_held_bless_attack_keeps_the_original_die(spell_fight):
     state = await reload(ctx)
     assert participant(state, caster).conditions[0]["sustaining_caster_ids"] == [caster]
     assert (await saved_player(caster))["concentration"] == player["concentration"]
-    with patch("condition_bonus.dice_roll", return_value=_d20(3)):
-        ordinary, _ = await play(ctx, attack(caster, "Training Blade", "foe"), defend("foe"), face=17)
+    ordinary, _ = await play(
+        ctx, attack(caster, "Training Blade", "foe"), defend("foe"), script={20: [17], 4: [3], 8: [1]}
+    )
     assert swing(ordinary, caster)["attack_total"] == 17 + baseline + 3
 
 

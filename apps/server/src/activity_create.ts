@@ -339,7 +339,7 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       }
 
       // The blocked_companions gate is checked against the player's ASSIGNED companion.
-      const assigned = await resolveAssignedCompanion(playerId);
+      const assigned = await resolveAssignedCompanion(playerId, { requireMeeting: true });
       if (!assigned.ok) {
         return Response.json({ error: assigned.error }, { status: assigned.status });
       }

@@ -274,6 +274,8 @@ class TestWarmLayerSceneInjection:
         quest_with_graph = {
             "quest_id": "greyvale",
             "quest_name": "Greyvale",
+            "type": "main",
+            "updated_at": None,
             "current_stage": 0,
             "stages": [
                 {

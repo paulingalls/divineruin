@@ -17,12 +17,19 @@ import first_episode
 import still_dwell
 from alignment_heartbeat import TRANSIENT_IO_ERRORS, AlignmentHeartbeat
 from bg_event_handlers import handle_events
-from bg_speech import COMPANION_IDLE_SECS, PendingSpeech, SpeechPriority
+from bg_speech import GuidanceCue, PendingSpeech, SpeechPriority
 from bg_whisper_delivery import mark_whisper, named_whisper
 from companion_cue_events import publish_companion_cue
-from companion_prompts import build_companion_cue, is_companion_cue
+from companion_prompts import is_companion_cue
+from companion_refusal import get_companion_refusal
+from guidance_ladder import rank_objectives
+from guidance_session import GuidanceSession, wait_for_signal
 from hollowed_hallucinations import HallucinationSelections
+from npc_presence import project_refused_companion
+from quest_world_effects import quests_for_player
 from sanitize import sanitize_for_prompt
+from scene_beat_hints import companion_idle, scene_beat_hint
+from session_limits import LimitClock
 from speaker_context import build_speaker_context
 from speech_delivery import deliver_speech
 from still_dwell import TIMER_FALLBACK_SECS
@@ -43,6 +50,7 @@ class BackgroundProcess:
         self,
         session: AgentSession,
         session_data: SessionData,
+        clock: LimitClock | None = None,
     ) -> None:
         # No agent here on purpose: the process outlives every mode handoff, so it resolves
         # the CURRENT agent at injection time (_apply_warm). One built for the exploration
@@ -60,11 +68,11 @@ class BackgroundProcess:
         self._last_static_key: tuple[str, str, str | None] | None = None
         self._cached_static: str = ""
         self._last_target: BaseGameAgent | None = None
-        self._paused: bool = False
         self._dwell_generations: dict[str, int | None] = {}
         self._warm_lock = asyncio.Lock()
         self._alignment = AlignmentHeartbeat(session_data)
         self._hallucinations = HallucinationSelections()
+        self._guidance = GuidanceSession(session, session_data, clock or LimitClock())
 
     def start(self) -> None:
         self._task = asyncio.create_task(self._run())
@@ -72,25 +80,42 @@ class BackgroundProcess:
         # The session is the owner, so the session's end is the only thing that stops the loop —
         # an agent's on_exit is a handoff, not a session end (debt 2009d9ef).
         self._session.on("close", self._on_session_close)
+        self._session.on("agent_state_changed", self._guidance.agent_state_changed)
 
     def _on_session_close(self, _ev: object) -> None:
         """Sync half of ``stop`` — LiveKit emits ``close`` from a sync handler chain."""
         self._stop = True
+        self._guidance.close()
+        self._session.off("agent_state_changed", self._guidance.agent_state_changed)
         if self._task is not None:
             self._task.cancel()
 
+    @property
+    def paused(self) -> bool:
+        return self._guidance.paused
+
     def pause(self) -> None:
-        self._paused = True
+        self._guidance.pause()
+        self._drop_queued_guidance()
         self._dwell_generations.clear()
 
     def resume(self) -> None:
-        self._paused = False
+        self._guidance.resume()
+
+    def player_activity(self) -> None:
+        self._guidance.reset()
+        self._drop_queued_guidance()
+
+    def _drop_queued_guidance(self) -> None:
+        self._speech_queue = [speech for speech in self._speech_queue if speech.guidance is None]
 
     async def primary_changed(self) -> None:
+        self._guidance.reset(clear_objectives=True)
         self._speech_queue = [
             speech
             for speech in self._speech_queue
-            if speech.recipient_id is None or speech.recipient_id in self._sd.present_member_ids
+            if speech.guidance is None
+            and (speech.recipient_id is None or speech.recipient_id in self._sd.present_member_ids)
         ]
         self._quest_cache.clear()
         self._scene_cache.clear()
@@ -116,32 +141,45 @@ class BackgroundProcess:
                 pass
 
     async def _run(self) -> None:
-        if not self._paused:
+        if not self.paused:
             await self._advance_still(checkpoint_only=True)
         await self._rebuild_warm_layer()
         logger.info("Background process started")
 
+        clock = self._guidance.clock
+        maintenance = clock.now() + TIMER_FALLBACK_SECS
         while not self._stop:
-            event = await self._sd.event_bus.get(timeout=TIMER_FALLBACK_SECS)
+            event, maintenance_due = await self._guidance.wait(maintenance)
+            events = ([] if event is None else [event]) + self._sd.event_bus.drain()
+            maintain = bool(events) or maintenance_due
 
-            events = []
-            if event is not None:
-                events.append(event)
-            events.extend(self._sd.event_bus.drain())
+            if maintain:
+                drained = False
+                if not self.paused:
+                    drained = await self._advance_still(
+                        checkpoint_only=any(e.event_type == E.COMBAT_ENDED for e in events)
+                    )
+                await self._process_events(events, timed_out=maintenance_due, dwell_changed=drained)
+                if not self.paused:
+                    await self._alignment.maybe_tick()
 
-            drained = False
-            if not self._paused:
-                drained = await self._advance_still(checkpoint_only=any(e.event_type == E.COMBAT_ENDED for e in events))
-            await self._process_events(events, timed_out=event is None, dwell_changed=drained)
+            if not self.paused:
+                if self._guidance.has_objectives:
+                    self._queue_guidance()
+                elif maintain:
+                    self._check_companion_idle()
+                    self._check_scene_beat_hints()
+                await self._deliver_speech()
 
-            if self._paused:
-                continue
+            if maintain:
+                maintenance = clock.now() + TIMER_FALLBACK_SECS
 
-            await self._alignment.maybe_tick()
-            self._check_companion_idle()
-            self._check_scene_beat_hints()
-
-            await self._deliver_speech()
+    def _queue_guidance(self) -> None:
+        if self._speech_queue:
+            return
+        if request := self._guidance.request():
+            cue, instructions = request
+            self._queue_speech(SpeechPriority.ROUTINE, instructions, silence_generated=True, guidance=cue)
 
     async def _advance_still(self, *, checkpoint_only: bool = False) -> bool:
         owner = self._sd.multiplayer_owner
@@ -166,6 +204,8 @@ class BackgroundProcess:
 
     async def _process_events(self, events: list, timed_out: bool, *, dwell_changed: bool = False) -> None:
         needs_rebuild = self._handle_events(events)
+        if any(event.event_type == E.COMBAT_ENDED for event in events):
+            self._guidance.restart_wait()
         if needs_rebuild or timed_out or dwell_changed:
             await self._rebuild_warm_layer()
 
@@ -173,110 +213,33 @@ class BackgroundProcess:
         return handle_events(events, self._sd, self._speech_queue)
 
     def _check_companion_idle(self) -> None:
-        if self._idle_suppressed or not self._sd.companion_can_act:
-            return
-        companion = self._sd.companion
-        if companion is None:
-            return
-        if self._sd.in_combat:
-            return
-        if companion.last_speech_time <= 0:
-            return
-
-        silence = time.time() - companion.last_speech_time
-        if silence >= COMPANION_IDLE_SECS:
-            companion.last_speech_time = time.time()
-            self._queue_speech(
-                SpeechPriority.ROUTINE,
-                build_companion_cue(
-                    companion,
-                    "makes an idle observation about the surroundings or something on their mind.",
-                    companion.emotional_state,
-                ),
-                silence_generated=True,
-            )
+        if not self._idle_suppressed and (cue := companion_idle(self._sd)):
+            self._queue_speech(SpeechPriority.ROUTINE, cue, silence_generated=True)
 
     def _check_scene_beat_hints(self) -> None:
-        """Deliver companion hints from the active scene's beats on player silence."""
-        if self._idle_suppressed or self._sd.in_combat:
-            return
-        if self._sd.last_player_speech_time <= 0:
-            return
-
-        from scene_tools import get_active_scene_for_context
-
-        scene = first_episode.hint_scene(self._scene_cache, self._episode, self._sd.location_id)
-        if scene is None:
-            scene = get_active_scene_for_context(self._scene_cache, self._quest_cache, None)
-        if scene is None:
-            return
-
-        beats = scene.get("beats", [])
-        if not beats:
-            return
-
-        # Reset hint state if scene changed
-        state = self._scene_hint_state
-        if state.get("scene_id") != scene["id"]:
-            self._scene_hint_state = {
-                "scene_id": scene["id"],
-                "beat_index": 0,
-                "hint_index": 0,
-                "last_hint_time": 0.0,
-            }
-            state = self._scene_hint_state
-
-        beat_idx = state["beat_index"]
-        if beat_idx >= len(beats):
-            return  # all beats exhausted
-
-        beat = beats[beat_idx]
-        hints = beat.get("companion_hints", [])
-        hint_idx = state["hint_index"]
-
-        if hint_idx >= len(hints):
-            # Advance to next beat
-            state["beat_index"] += 1
-            state["hint_index"] = 0
-            state["last_hint_time"] = 0.0
-            return
-
-        delay = beat.get("hint_delay_seconds", 45)
-
-        # Silence baseline: max of player speech, agent speech, and last hint delivery
-        baseline = max(self._sd.last_player_speech_time, self._sd.last_agent_speech_end)
-        if state["last_hint_time"] > 0:
-            baseline = max(baseline, state["last_hint_time"])
-
-        silence = time.time() - baseline
-        if silence < delay:
-            return
-
-        # Deliver hint
-        hint_text = hints[hint_idx]
-        state["hint_index"] = hint_idx + 1
-        state["last_hint_time"] = time.time()
-
-        if self._sd.companion_can_act and self._sd.companion:
-            self._sd.companion.last_speech_time = time.time()
-            self._queue_speech(
-                SpeechPriority.IMPORTANT,
-                build_companion_cue(
-                    self._sd.companion,
-                    f"offers this guidance: {hint_text}",
-                    self._sd.companion.emotional_state,
-                ),
-                silence_generated=True,
+        if not self._idle_suppressed and (
+            cue := scene_beat_hint(
+                self._sd, self._scene_cache, self._quest_cache, self._episode, self._scene_hint_state
             )
+        ):
+            self._queue_speech(SpeechPriority.IMPORTANT, cue, silence_generated=True)
 
     @property
     def _idle_suppressed(self) -> bool:
         return self._sd.limits is not None and self._sd.limits.suppressed
 
     def discard_idle_speech(self) -> None:
+        self._guidance.revoke()
         self._speech_queue = [s for s in self._speech_queue if not s.silence_generated]
 
-    def _queue_speech(self, priority: SpeechPriority, instructions: str, *, silence_generated=False) -> None:
+    def _queue_speech(
+        self,
+        priority: SpeechPriority,
+        instructions: str,
+        *,
+        silence_generated: bool = False,
+        guidance: GuidanceCue | None = None,
+    ) -> None:
         if silence_generated and self._idle_suppressed:
             return
         self._speech_queue.append(
@@ -284,6 +247,8 @@ class BackgroundProcess:
                 priority=priority,
                 instructions=instructions,
                 silence_generated=silence_generated,
+                guidance=guidance,
+                recipient_id=self._sd.primary_player_id if guidance is not None else None,
             )
         )
 
@@ -328,20 +293,23 @@ class BackgroundProcess:
 
     async def _deliver_one(self, top: PendingSpeech, instructions: str) -> None:
         revoked = None
+        cue = top.guidance
         suppression = None
         if top.silence_generated and self._sd.limits is not None:
             suppression = self._sd.limits.suppression
             if suppression.is_set():
                 return
             revoked = suppression.wait
+        if cue is not None and not self._guidance.can_deliver(cue):
+            return
         companion = self._sd.companion
         if companion and is_companion_cue(top.instructions, companion):
             await publish_companion_cue(self._sd, companion)
 
-        if top.recipient_id is not None and top.recipient_id not in self._sd.present_member_ids:
-            return
         # Fire stinger SFX before god whisper speech
         if top.stinger_sound is not None:
+            if top.recipient_id is not None and top.recipient_id not in self._sd.present_member_ids:
+                return
             from game_events import publish_game_event
 
             await publish_game_event(
@@ -352,6 +320,10 @@ class BackgroundProcess:
             )
             await asyncio.sleep(2.0)
 
+        if cue is not None:
+            if not self._guidance.can_deliver(cue):
+                return
+            revoked = partial(wait_for_signal, cue.revoked, suppression)
         if suppression is not None and suppression.is_set():
             return
         if top.recipient_id is not None and top.recipient_id not in self._sd.present_member_ids:
@@ -362,7 +334,10 @@ class BackgroundProcess:
             logger,
             f"Proactive speech (priority={top.priority.name})",
             revoked=revoked,
+            require_playout=cue is not None,
         )
+        if cue is not None:
+            self._guidance.finish(cue, delivered)
         if not delivered:
             return
 
@@ -371,15 +346,21 @@ class BackgroundProcess:
         if self._sd.companion and is_companion_cue(top.instructions, self._sd.companion):
             self._sd.companion.last_speech_time = time.time()
 
+    async def refresh_companion_context(self) -> None:
+        self.player_activity()
+        if not await self._rebuild_warm_layer():
+            raise RuntimeError("Could not refresh the companion context")
+
     async def _rebuild_warm_layer(self) -> bool:
         async with self._warm_lock:
             return await self._build_warm_layer()
 
     async def _build_warm_layer(self) -> bool:
+        primary = self._sd.primary_player_id
         craft_members = self._sd.present_member_ids
         try:
             quests, location, npcs_raw, training, episode, (decisions, resolved) = await asyncio.gather(
-                db_queries.get_active_player_quests(self._sd.primary_player_id),
+                db_queries.get_active_player_quests(primary),
                 db_content_queries.get_location(self._sd.location_id),
                 db_queries.get_npcs_at_location(self._sd.location_id),
                 db_training.get_player_active_training_activities(self._sd.primary_player_id),
@@ -391,9 +372,6 @@ class BackgroundProcess:
                     ),
                 ),
             )
-            self._quest_cache = quests
-            self._episode = episode
-
             # Build scene cache from quest scene_graphs
             scene_ids: list[str] = [first_episode.SCENE] if episode == "rider" else []
             for q in quests:
@@ -401,15 +379,13 @@ class BackgroundProcess:
                     sid = entry.get("scene_id")
                     if sid and sid not in scene_ids:
                         scene_ids.append(sid)
-            if scene_ids:
-                self._scene_cache = await db_content_queries.get_scenes_batch(scene_ids)
-            else:
-                self._scene_cache = {}
+            scene_cache = await db_content_queries.get_scenes_batch(scene_ids) if scene_ids else {}
         except TRANSIENT_IO_ERRORS:
             logger.error("Warm layer data fetch failed", exc_info=True)
             return False
 
         players = await self._refresh_speakers(quests, training)
+        primary_player = players.get(primary)
 
         try:
             # Update hot context caches on SessionData (read by voice loop, zero I/O)
@@ -420,28 +396,45 @@ class BackgroundProcess:
 
             present = self._sd.present_member_ids
             hallucinations = await self._hallucinations.for_present_players(players, present, self._sd.location_id)
+            # Hot NPC names above are shared. Project personal encounters only into the owner-labelled warm facts.
+            if primary_player is not None and not self._sd.in_combat:
+                npcs_raw = project_refused_companion(npcs_raw, primary_player, self._sd.location_id)
             base = await build_warm_layer(
                 self._sd.location_id,
                 self._sd.primary_player_id,
                 self._sd.world_time,
                 companion=self._sd.companion,
-                quests=self._quest_cache or None,
+                quests=quests,
                 corruption_level=self._sd.corruption_level,
                 location=location,
                 npcs_raw=npcs_raw,
-                scene_cache=self._scene_cache or None,
+                scene_cache=scene_cache or None,
                 training=training or None,
                 first_episode_phase=episode,
                 party_member_ids=present,
                 quest_decisions=decisions,
                 hallucinations=hallucinations,
                 resolved_activities_by_player=dict(zip(craft_members, resolved, strict=True)),
+                players=players,
             )
         except TRANSIENT_IO_ERRORS:
             logger.error("Warm layer build failed", exc_info=True)
             return False
 
+        if primary != self._sd.primary_player_id:
+            return False
         await self._apply_warm(base)
+        if primary != self._sd.primary_player_id:
+            return False
+        self._quest_cache = quests
+        self._scene_cache = scene_cache
+        self._episode = episode
+        guidance_quests = quests_for_player(primary_player, quests)
+        companion_refused = primary_player is not None and get_companion_refusal(primary_player) is not None
+        if self._guidance.set_objectives(
+            rank_objectives(guidance_quests, self._sd.location_id), companion_refused=companion_refused
+        ):
+            self._drop_queued_guidance()
         return True
 
     async def _refresh_speakers(self, host_quests: list[dict], host_training: list[dict]) -> dict[str, dict]:

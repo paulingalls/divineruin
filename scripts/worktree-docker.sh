@@ -1,10 +1,49 @@
 #!/usr/bin/env bash
 
+wt_list_resources() {
+  local kind="$1"; shift
+  case "$kind" in
+    container) docker ps -a "$@" ;;
+    volume) docker volume ls "$@" ;;
+    network) docker network ls "$@" ;;
+    *) return 1 ;;
+  esac
+}
+
+wt_resource_ids_for_kind() {
+  local kind="$1"; shift
+  wt_list_resources "$kind" -q "$@"
+}
+
+wt_clone_compose_projects() {
+  local kind labels listing=""
+  for kind in container volume network; do
+    labels="$(wt_list_resources "$kind" --filter "label=com.divineruin.clone=$WT_CLONE_ID" \
+      --format '{{json (.Label "com.docker.compose.project")}}')" \
+      || { wt_die "Compose project discovery failed for Docker $kind resources."; return 1; }
+    [ -z "$labels" ] || listing+="$labels"$'\n'
+  done
+  printf '%s' "$listing" | python3 -c '
+import json,re,sys
+projects={json.loads(line) for line in sys.stdin}
+projects.discard("")
+if any(not isinstance(name,str) or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", name) for name in projects):
+    sys.exit("Docker Compose project discovery returned an invalid project name.")
+print("\n".join(sorted(projects)))
+'
+}
+
 wt_resource_ids() {
-  local project="$1"
-  docker ps -aq --filter "label=com.docker.compose.project=$project" || return 1
-  docker volume ls -q --filter "label=com.docker.compose.project=$project" || return 1
-  docker network ls -q --filter "label=com.docker.compose.project=$project" || return 1
+  local project="$1" format="${2:-ids}" kind ids
+  for kind in container volume network; do
+    ids="$(wt_resource_ids_for_kind "$kind" --filter "label=com.docker.compose.project=$project")" || return 1
+    [ -n "$ids" ] || continue
+    if [ "$format" = typed ]; then
+      printf '%s\n' "$ids" | sed "s/^/$kind /" || return 1
+    else
+      printf '%s\n' "$ids"
+    fi
+  done
 }
 
 wt_read_labels() {

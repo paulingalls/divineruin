@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import enum
 from dataclasses import dataclass, field
 from time import time
@@ -13,6 +14,12 @@ class SpeechPriority(enum.IntEnum):
     ROUTINE = 0
     IMPORTANT = 1
     CRITICAL = 2
+
+
+@dataclass(eq=False)
+class GuidanceCue:
+    level: int
+    revoked: asyncio.Event = field(default_factory=asyncio.Event)
 
 
 @dataclass(order=True)
@@ -29,3 +36,4 @@ class PendingSpeech:
     # the player during a fight opts in (the Vaelti advance warning).
     combat_safe: bool = field(default=False, compare=False)
     silence_generated: bool = field(default=False, compare=False)
+    guidance: GuidanceCue | None = field(default=None, compare=False)

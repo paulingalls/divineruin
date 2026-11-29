@@ -38,6 +38,8 @@ SAMPLE_NPC_RAW = {
 SAMPLE_QUEST = {
     "quest_id": "greyvale_anomaly",
     "quest_name": "The Greyvale Anomaly",
+    "type": "main",
+    "updated_at": None,
     "current_stage": 1,
     "stages": [
         {

@@ -112,7 +112,7 @@ class TestWarmLayerRebuild:
                         "p1",
                         "evening",
                         companion=mock_sd.companion,
-                        quests=None,
+                        quests=[],
                         corruption_level=mock_sd.corruption_level,
                         location=mock_location,
                         npcs_raw=mock_npcs,
@@ -123,6 +123,7 @@ class TestWarmLayerRebuild:
                         quest_decisions={},
                         hallucinations=[],
                         resolved_activities_by_player={},
+                        players={},
                     )
                     mock_agent.update_instructions.assert_awaited_once_with("full prompt")
                     assert bp._last_warm_layer == "warm layer content"

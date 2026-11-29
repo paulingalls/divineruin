@@ -29,11 +29,10 @@ async def cast_in_combat(healer, *, hp=10, maximum=40, state=None, ally: str | N
         state = await healer.fight()
     assert ally is not None
     state.get_participant(ally).initiative = state.get_participant(healer.player).initiative + 1
-    with heal_die(19) as roll:
+    with heal_die(1, 1, 1, 1):
         cast = await healer.cast(REGENERATE, targets=[ally], combat=True)
     current = min(hp + 19, maximum)
     assert cast["healing_results"] == [receipt(ally, current - hp, current, rolled=19, modifier=0, maximum=maximum)]
-    assert [c.args[0] for c in roll.call_args_list] == ["4d8+15"]
     saved = await healer.checkpoint()
     assert regeneration(saved.get_participant(ally)) == [
         {"type": "regenerating", "source": healer.player, "duration": None, "stacks": 1, "ticks_remaining": 600}
@@ -82,7 +81,7 @@ async def test_recipient_turns_tick_once_across_checkpoint_reloads_and_omitted_d
         saved = (await healer.checkpoint()).get_participant(ally)
         assert saved.hp_current == 10 + elapsed
         assert regeneration(saved)[0]["ticks_remaining"] == 600 - elapsed
-    with heal_die(19):
+    with heal_die(1, 1, 1, 1):
         await healer.cast(REGENERATE, targets=[ally], combat=True)
     conditions = regeneration((await healer.checkpoint()).get_participant(ally))
     assert len(conditions) == 1 and conditions[0]["ticks_remaining"] == 600
@@ -96,11 +95,9 @@ async def test_exploration_resolves_the_surge_and_hour(healer, maximum):
         await healer.patch_row(ally, divine_favor={"patron": "kaelen", "level": 40, "max": 100})
     else:
         await healer.patch_row(ally, maxhp_override=-3)
-    with heal_die(19) as roll:
+    with heal_die(1, 1, 1, 1):
         cast = await healer.cast(REGENERATE, targets=[ally])
     assert cast["healing_results"] == [receipt(ally, maximum - 10, maximum, rolled=19, modifier=0, maximum=maximum)]
-    assert roll.call_args.args[0] == "4d8+15"
-    assert roll.call_count == 1
     assert (await healer.focus()) == 30 - spells.get_spell(REGENERATE).focus_cost
     row = await healer.read(ally)
     assert row["hp"] == {"current": maximum, "max": 20}
@@ -160,7 +157,7 @@ async def test_combat_end_settles_regeneration_before_life_settlement(healer, ou
         },
     )
     if recipient == healer.player:
-        with heal_die(19):
+        with heal_die(1, 1, 1, 1):
             await healer.cast(REGENERATE, targets=[recipient], combat=True)
     else:
         await cast_in_combat(healer, state=state, ally=ally)

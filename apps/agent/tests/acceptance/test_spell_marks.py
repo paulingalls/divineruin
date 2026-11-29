@@ -1,10 +1,8 @@
 """One-shot attack advantage and invisibility through registered phase tools."""
 
 import json
-from unittest.mock import patch
 
 import pytest
-from acceptance._capstone_helpers import _d20
 from acceptance._spell_hostile_condition_helpers import (
     add_player,
     attack,
@@ -18,7 +16,7 @@ from acceptance._spell_hostile_condition_helpers import (
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
 from acceptance.test_spell_bless_lifecycle import context
 from acceptance.test_spell_new_conditions import CROSSBOW, FIRE, equip
-from combat.test_spell_damage_lands import minimum_roll, saved_player
+from combat.test_spell_damage_lands import saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from livekit.agents import ToolError
 from voice_condition_fixtures import participant, spatial_record
@@ -30,6 +28,7 @@ import db_mutations
 from activate_tools import activate
 from check_payloads import SkillCheck
 from check_tools import check
+from dice import scripted_rolls
 
 GUIDING = "divine_guiding_light"
 INVISIBILITY = "arcane_invisibility"
@@ -88,10 +87,10 @@ async def test_mark_changes_only_the_first_attack_after_reload(spell_fight, spel
     def swing_at(actor, foe):
         return cast_spell(actor, BOLT, foe) if spell else attack(actor, DAGGER["name"], foe)
 
-    packets, _ = await play(ctx, swing_at(ally, "control"), faces=[3, 17])
+    packets, _ = await play(ctx, swing_at(ally, "control"), faces=[3])
     assert_attack(packets, ally, 3, spell)
     await mark(ctx, caster)
-    packets, state = await play(ctx, swing_at(ally, "foe"), swing_at(second, "foe"), faces=[3, 17, 3, 17])
+    packets, state = await play(ctx, swing_at(ally, "foe"), swing_at(second, "foe"), faces=[3, 17, 3])
     assert_attack(packets, ally, 17, spell)
     assert_attack(packets, second, 3, spell)
     assert not has(state, "foe", MARK)
@@ -106,7 +105,7 @@ async def test_missed_attack_spends_the_mark(spell_fight):
     rolled = swing(packets, ally)
     assert (rolled["roll"], rolled["hit"], rolled["damage"]) == (7, False, 0)
     assert not has(state, "foe", MARK)
-    packets, _ = await play(ctx, strike, faces=[3, 17])
+    packets, _ = await play(ctx, strike, faces=[3])
     assert swing(packets, ally)["roll"] == 3
 
 
@@ -121,7 +120,7 @@ async def test_invisible_ally_can_be_attacked_until_they_strike(spell_fight, act
         await activate(ctx, INVISIBILITY, target_id=ally)
     strike = attack(foe.id, action, ally)
     before = await saved_player(ally)
-    packets, _ = await play(ctx, strike, faces=[17, 3])
+    packets, _ = await play(ctx, strike, faces=[17])
     assert swing(packets, foe.id)["roll"] == 17
     packets, state = await play(ctx, cast_spell(caster, INVISIBILITY, ally), strike, faces=[17, 3])
     incoming = next(p for p in packets if p["actor_id"] == foe.id)
@@ -131,7 +130,7 @@ async def test_invisible_ally_can_be_attacked_until_they_strike(spell_fight, act
     packets, state = await play(ctx, attack(ally, DAGGER["name"], foe.id), defend(foe.id), face=1)
     assert swing(packets, ally)["condition_removed"] == INVISIBLE
     assert not has(state, ally, INVISIBLE)
-    packets, _ = await play(ctx, strike, faces=[17, 3])
+    packets, _ = await play(ctx, strike, faces=[17])
     assert swing(packets, foe.id)["roll"] == 17
 
 
@@ -199,7 +198,7 @@ async def test_faerie_fire_reveals_only_failed_save_recipients(spell_fight):
     assert swing(packets, "foe")["roll"] == 17
 
 
-async def skill_face(ctx, skill):
+async def skill_face(ctx, skill, *, faces=(3,)):
     payload = SkillCheck(
         kind="skill",
         synergy_context="none",
@@ -208,7 +207,7 @@ async def skill_face(ctx, skill):
         context_description="Slip behind the barricade",
         hearing_only=False,
     )
-    with patch("check_resolution.dice_roll", side_effect=[_d20(3), _d20(17)]):
+    with scripted_rolls({20: faces}):
         return json.loads(await check(ctx, payload))["roll"]
 
 
@@ -222,10 +221,10 @@ async def test_invisibility_changes_stealth_and_only_hostile_casts_break_it(spel
     await activate(check_ctx, "divine_sacred_word")
     assert await skill_face(check_ctx, "stealth") == 3
     _, check_ctx.userdata.combat_state = await play(ctx, cast_spell(caster, INVISIBILITY, ally))
-    assert await skill_face(check_ctx, "stealth") == 17
+    assert await skill_face(check_ctx, "stealth", faces=(3, 17)) == 17
     assert await skill_face(check_ctx, "acrobatics") == 3
     await activate(check_ctx, "divine_mend")
-    assert await skill_face(check_ctx, "stealth") == 17
+    assert await skill_face(check_ctx, "stealth", faces=(3, 17)) == 17
     before = await saved_player(ally)
     with pytest.raises(ToolError, match="declare_phase"):
         await activate(check_ctx, "divine_sacred_word")
@@ -258,7 +257,7 @@ async def test_unused_mark_expires_at_its_casters_next_turn_end(spell_fight, tur
     assert has(state, "foe", MARK)
     followup = attack(ally, DAGGER["name"], "foe")
     if turn == "marked":
-        packets, state = await play(ctx, attack(caster, CROSSBOW["name"], "foe"), followup, faces=[3, 17, 3, 17])
+        packets, state = await play(ctx, attack(caster, CROSSBOW["name"], "foe"), followup, faces=[3, 17, 3])
         assert swing(packets, caster)["roll"] == 17
     elif turn == "different":
         packets, state = await play(
@@ -266,11 +265,11 @@ async def test_unused_mark_expires_at_its_casters_next_turn_end(spell_fight, tur
             attack(caster, CROSSBOW["name"], "control"),
             followup,
             cast_spell(other_ally, BOLT, "spare"),
-            faces=[3, 3, 5, 17, 1],
+            faces=[3, 3, 5, 17],
         )
         assert receipt(packets, other_ally)["damage_result"]["attack_total"] == 23
     else:
-        packets, state = await play(ctx, followup, faces=[3, 17])
+        packets, state = await play(ctx, followup, faces=[3])
     assert swing(packets, ally)["roll"] == 3
     assert not has(state, "foe", MARK)
 
@@ -286,8 +285,9 @@ async def test_area_cast_leaves_mark_and_breaks_its_invisible_caster(spell_fight
         spatial_record(state)["positions"][foe]["x"] = 30
     await db_mutations.save_combat_state(state.combat_id, state.to_dict())
     await play(ctx, cast_spell(mage, INVISIBILITY, ally))
-    with patch("dice.roll", side_effect=minimum_roll):
-        packets, state = await play(ctx, cast_spell(caster, GUIDING), cast_spell(ally, "arcane_fireball"), face=1)
+    packets, state = await play(
+        ctx, cast_spell(caster, GUIDING), cast_spell(ally, "arcane_fireball"), script={20: [1, 1], 6: 1}
+    )
     assert receipt(packets, ally)["condition_removed"] == INVISIBLE
     results = {result["target_id"]: result for result in receipt(packets, ally)["damage_results"]}
     marked, control = results["foe"], results["control"]

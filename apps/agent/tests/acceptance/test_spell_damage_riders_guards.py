@@ -10,7 +10,16 @@ from acceptance._catalog_cutover_helpers import started as started
 from acceptance._enemy_opportunity_helpers import attack as enemy_attack
 from acceptance._enemy_opportunity_helpers import declare, move, resolve_allies, strikes
 from acceptance._enemy_opportunity_helpers import fight as fight
-from acceptance._spell_hostile_condition_helpers import STUN, add_player, cast_spell, defend, play, receipt, reload
+from acceptance._spell_hostile_condition_helpers import (
+    STUN,
+    add_player,
+    cast_spell,
+    defend,
+    expose_choir,
+    play,
+    receipt,
+    reload,
+)
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
 from acceptance.defensive_reactions_harness import SHIELD, defense_fight, spend
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
@@ -19,12 +28,11 @@ from acceptance.test_architect_fight import pos
 from acceptance.test_architect_reaction import archers as archers
 from acceptance.test_architect_reaction import assert_cost, bow, cast, caster_pools, set_favor, teach
 from acceptance.test_architect_reaction import declare as declare_archers
-from acceptance.test_choir_encounter import search
 from acceptance.test_spell_damage_riders import FROST, JUDGMENT, RIDERS, SPARK, resolve_step, rider_foe, settle_cast
 from acceptance.test_still_anchors import fresh_session
 from acceptance.test_vanish_guards import veil
 from combat.test_area_spell_recipients import add_enemies
-from combat.test_spell_damage_lands import minimum_roll, prepare_spell
+from combat.test_spell_damage_lands import prepare_spell
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from livekit.agents import ToolError
 from voice_condition_fixtures import participant
@@ -211,7 +219,7 @@ def harmonic_available(response):
 
 async def test_harmonic_shield_availability_and_redirect_follow_spark(started, rolls):
     ctx, _ = await started("hollow_choir", player_class="mage")
-    assert harmonic_available(await search(ctx))
+    assert harmonic_available(await expose_choir(ctx))
     caster = ctx.userdata.player_id
     ally = await add_player(ctx, "mage", (BOLT,))
     state = ctx.userdata.combat_state
@@ -246,8 +254,7 @@ async def test_redirected_judgment_stays_on_the_caster_through_its_next_turn(spe
     await prepare_spell(ctx, JUDGMENT)
     caster = ctx.userdata.player_id
     await rider_foe(ctx, "hollow_choir")
-    with patch("dice.roll", side_effect=minimum_roll):
-        packets, saved = await play(ctx, cast_spell(caster, JUDGMENT), defend("foe"), face=1)
+    packets, saved = await play(ctx, cast_spell(caster, JUDGMENT), defend("foe"), script={20: 1, 8: 1})
     damage = receipt(packets, caster)["damage_result"]
     assert damage["target_id"] == caster and damage["condition_inflicted"] == "stunned"
     assert not participant(saved, "foe").conditions

@@ -18,7 +18,7 @@ import { validateItinerary } from "../apps/server/src/traveling_merchant.ts";
 import { merchantGoldAllocation } from "../apps/server/src/sale_pricing.ts";
 import { boundInventoryPools, parseInventoryPools } from "../apps/server/src/inventory_pools.ts";
 
-import { asRecord, parseString } from "../apps/server/src/parse-helpers.ts";
+import { asRecord, parseString, parseStringArray } from "../apps/server/src/parse-helpers.ts";
 
 const snapshot = JSON.parse(await Bun.stdin.text()) as Record<
   string,
@@ -59,21 +59,33 @@ for (const [table, parse] of parsers) {
 
 const pools = parseInventoryPools(rows("inventory_pools"), rows("items"));
 const locations = new Map(rows("locations").map(({ id, data }) => [id, data]));
-const questStages = new Map(
-  rows("quests").map(({ id, data }) => {
-    const field = `quests[${id}].stages`;
-    const stages = asRecord(data, `quests[${id}]`).stages;
-    if (!Array.isArray(stages)) throw new Error(`${field} must be a list`);
-    return [
-      id,
-      new Set(
-        stages.map((stage, index) =>
-          parseString(asRecord(stage, `${field}[${index}]`).id, `${field}[${index}].id`),
-        ),
-      ),
-    ];
-  }),
-);
+const questStages = new Map<string, Set<string>>();
+for (const { id, data } of rows("quests")) {
+  const quest = asRecord(data, `quests[${id}]`);
+  const stageField = `quests[${id}].stages`;
+  if (!Array.isArray(quest.stages)) throw new Error(`${stageField} must be a list`);
+  const stages = new Set(
+    quest.stages.map((stage, index) => {
+      const entry = `${stageField}[${index}]`;
+      return parseString(asRecord(stage, entry).id, `${entry}.id`);
+    }),
+  );
+  questStages.set(id, stages);
+  const field = `quests[${id}].global_hints`;
+  const hints = asRecord(quest.global_hints, field);
+  for (const [stageId, value] of Object.entries(hints)) {
+    if (!stages.has(stageId)) throw new Error(`${field} references unknown stage '${stageId}'`);
+    const entry = `${field}.${stageId}`;
+    const lines = parseStringArray(value, entry);
+    if (lines.length !== 3) throw new Error(`${entry} must contain exactly three hints`);
+    for (const [index, line] of lines.entries()) {
+      if (!line.trim()) throw new Error(`${entry}[${index}] must not be blank`);
+    }
+  }
+  for (const stageId of stages) {
+    if (!Object.hasOwn(hints, stageId)) throw new Error(`${field} is missing stage '${stageId}'`);
+  }
+}
 for (const { id, data } of rows("npcs")) {
   validateItinerary(id, asRecord(data, `npcs[${id}]`), locations, itemIds, pools, questStages);
 }

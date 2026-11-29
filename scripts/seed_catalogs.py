@@ -56,7 +56,7 @@ async def validate_runtime_catalogs(conn) -> None:
 
 
 def _validate_python(snapshot: dict) -> None:
-    from catalog_parse import parse_dict, parse_str
+    from catalog_parse import parse_dict, parse_str, parse_str_list
     from economy_pricing import parse_economy_pricing
     from inventory_pools import bound_inventory_pools, parse_inventory_pools
     from role_archetypes import validate_role_pool_binding
@@ -74,7 +74,27 @@ def _validate_python(snapshot: dict) -> None:
         )
     locations = {row["id"]: row["data"] for row in snapshot["locations"]}
     item_ids = {row["id"] for row in snapshot["items"]}
-    quest_stages = {row["id"]: {stage["id"] for stage in row["data"]["stages"]} for row in snapshot["quests"]}
+    quest_stages = {}
+    for quest in snapshot["quests"]:
+        quest_id = quest["id"]
+        data = quest["data"]
+        stages = {stage["id"] for stage in data["stages"]}
+        quest_stages[quest_id] = stages
+        field = f"quests[{quest_id}].global_hints"
+        hints = parse_dict(data.get("global_hints"), field)
+        for stage_id, value in hints.items():
+            if stage_id not in stages:
+                raise ValueError(f"{field} references unknown stage '{stage_id}'")
+            entry = f"{field}.{stage_id}"
+            lines = parse_str_list(value, entry)
+            if len(lines) != 3:
+                raise ValueError(f"{entry} must contain exactly three hints")
+            for index, line in enumerate(lines):
+                if not line.strip():
+                    raise ValueError(f"{entry}[{index}] must not be blank")
+        for stage_id in stages:
+            if stage_id not in hints:
+                raise ValueError(f"{field} is missing stage '{stage_id}'")
     for npc in snapshot["npcs"]:
         if itinerary := parse_itinerary(npc["id"], npc["data"]):
             ctx = f"npcs[{npc['id']}].itinerary schedule location {itinerary.location_id!r}"
