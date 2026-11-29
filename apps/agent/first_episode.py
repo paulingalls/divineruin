@@ -7,6 +7,7 @@ import db_content_queries
 import db_mutations
 import db_queries
 import event_types as E
+from asset_utils import compute_item_image_url
 from bg_speech import SpeechPriority
 from combat_events import EventSink
 from inventory_refresh import inventory_payload
@@ -84,6 +85,7 @@ async def settle(session: SessionData, cs: CombatState, *, conn, sink: EventSink
         build_item_acquired_payload(
             item,
             item_id=FRAGMENT,
+            image_url=compute_item_image_url(item),
             quantity=1,
             source="first_episode",
             player_id=pid,

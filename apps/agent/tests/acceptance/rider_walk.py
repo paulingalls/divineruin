@@ -29,6 +29,28 @@ async def silence(run, hint):
     await until(lambda: requested(run, hint))
 
 
+async def item_packets(run, offsets, item_id):
+    acquired_offset, inventory_offset = offsets
+    await until(
+        lambda: (
+            any(p["item_id"] == item_id for p in run.packets(E.ITEM_ACQUIRED)[acquired_offset:])
+            and any(
+                any(item["id"] == item_id for item in p["inventory"])
+                for p in run.packets(E.INVENTORY_UPDATED)[inventory_offset:]
+            )
+        )
+    )
+    acquired = next(p for p in run.packets(E.ITEM_ACQUIRED)[acquired_offset:] if p["item_id"] == item_id)
+    snapshot = next(
+        p
+        for p in run.packets(E.INVENTORY_UPDATED)[inventory_offset:]
+        if any(item["id"] == item_id for item in p["inventory"])
+    )
+    assert acquired["player_id"] == snapshot["player_id"] == run.player_id
+    assert isinstance(snapshot["inventory"], list)
+    return acquired, next(item for item in snapshot["inventory"] if item["id"] == item_id)
+
+
 async def finish_first_episode(run):
     sd = run.session.userdata
     scene = await db_content_queries.get_scene("scene_rider_arrival")
@@ -47,6 +69,14 @@ async def finish_first_episode(run):
         saved = await db_queries.get_player(run.player_id)
         assert saved is not None and saved["location_id"] == destination
     await silence(run, scene["beats"][0]["companion_hints"][1])
+    assert run.session.current_agent.__class__.__name__ == "ExplorationAgent"
+    offsets = len(run.packets(E.ITEM_ACQUIRED)), len(run.packets(E.INVENTORY_UPDATED))
+    receipt = await run.turn("transact", item_id="shortsword_basic", delta=1, action="exchange", source="looted")
+    assert not receipt.is_error, receipt.output
+    acquired, shortsword = await item_packets(run, offsets, "shortsword_basic")
+    assert acquired["name"] == "Shortsword"
+    assert acquired["image_url"] == shortsword["image_url"] == "/api/assets/images/item_shortsword"
+
     receipt = await run.turn("enter_mode", mode="combat", encounter_id="fragment_shadeling")
     assert not receipt.is_error, receipt.output
     await until(lambda: run.session.current_agent.__class__.__name__ == "CombatAgent")
@@ -58,6 +88,7 @@ async def finish_first_episode(run):
     enemies[0].hp_current = 0
     enemies[0].is_fallen = True
     snapshot_count = len(run.packets(E.SESSION_INIT))
+    offsets = len(run.packets(E.ITEM_ACQUIRED)), len(run.packets(E.INVENTORY_UPDATED))
     receipt = await run.turn("end_combat", outcome="victory")
     assert not receipt.is_error, receipt.output
     aftermath = scene["aftermath"]
@@ -79,12 +110,10 @@ async def finish_first_episode(run):
     inventory = await db_queries.get_player_inventory(run.player_id)
     fragments = [r for r in inventory if r["id"] == "greyvale_veil_fragment"]
     assert len(fragments) == 1 and fragments[0]["slot_info"]["quantity"] == 1
-    await until(
-        lambda: (
-            run.packets(E.QUEST_UPDATED)
-            and any(p["item_id"] == "greyvale_veil_fragment" for p in run.packets(E.ITEM_ACQUIRED))
-        )
-    )
+    await until(lambda: run.packets(E.QUEST_UPDATED))
+    acquired, fragment = await item_packets(run, offsets, "greyvale_veil_fragment")
+    assert "image_url" not in acquired
+    assert "image_url" not in fragment
     assert sum(text == instructions for _, text in run.speeches) == 1
     await until(lambda: sd.background._episode == "complete")
     assert sd.background._task is not None and not sd.background._task.done()

@@ -1,7 +1,8 @@
 import weaponFixture from "../../../packages/shared/fixtures/weapon_proficiency.json";
 import { test, expect, describe, afterAll } from "bun:test";
 import { parseItemRow, getItem, listItems, setItems } from "./items.ts";
-import type { Item } from "@divineruin/shared";
+import { TRACKED_IMAGE_DIR } from "./image-dir.ts";
+import type { Item, ItemArtTemplate } from "@divineruin/shared";
 
 const ITEMS_PATH = new URL("../../../content/items.json", import.meta.url);
 
@@ -14,13 +15,26 @@ async function loadItemsJson(): Promise<Record<string, unknown>[]> {
 }
 
 describe("content/items.json — parseItemRow conformance", () => {
-  test("every entry parses via the production parseItemRow loader", async () => {
+  test("every entry parses and retains its authored art and tracked image", async () => {
     const items = await loadItemsJson();
     expect(items.length).toBeGreaterThanOrEqual(MIN_ITEM_COUNT);
+    let assigned = 0;
+    const unassigned: string[] = [];
     for (const item of items) {
       const id = typeof item.id === "string" ? item.id : "<no-id>";
-      expect(() => parseItemRow(id, item)).not.toThrow();
+      const parsed = parseItemRow(id, item);
+      const art = item.art_template as ItemArtTemplate | undefined;
+      expect(parsed.art_template, id).toEqual(art);
+      if (!art) continue;
+      if (art.asset_id) {
+        expect(await Bun.file(`${TRACKED_IMAGE_DIR}/${art.asset_id}.png`).exists(), id).toBe(true);
+        assigned++;
+      } else {
+        unassigned.push(id);
+      }
     }
+    expect(assigned).toBe(21);
+    expect(unassigned).toEqual(["greyvale_veil_fragment"]);
   });
 
   test("every authored healing item preserves its amount", async () => {

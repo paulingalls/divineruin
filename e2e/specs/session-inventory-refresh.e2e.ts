@@ -130,8 +130,8 @@ test("auth boundary uses only JWT identity and agrees with Python full inventory
   const s = await inventory(testUser.token, "?player_id=someone-else");
   expect(s.player_id).toBe(testUser.playerId);
   expect(s.inventory).toHaveLength(5);
-  expect(s.inventory.find((i) => i.id === "hollow_bone_fragment")?.image_url).toMatch(
-    /^\/api\/assets\/images\/img_[a-f0-9]{16}$/,
+  expect(s.inventory.find((i) => i.id === "hollow_bone_fragment")?.image_url).toBe(
+    "/api/assets/images/item_hollow_bone_fragment",
   );
   expect(sorted(s.inventory)).toEqual(sorted(pythonInventory(testUser.playerId)));
   expect(s.inventory.find((i) => i.id === "crystal_flask")?.type).toBe("equipment");

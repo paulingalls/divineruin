@@ -1,24 +1,10 @@
+import type { ItemArtTemplate } from "@divineruin/shared";
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 
-function pythonString(value: string): string {
-  return JSON.stringify(value).replace(
-    /[\u007f-\uffff]/g,
-    (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  );
-}
-
 function itemImage(item: Record<string, unknown>): string | undefined {
-  const art = item.art_template as
-    { template_id?: string; vars?: Record<string, string> } | undefined;
-  if (!art?.template_id) return;
-  // Python json.dumps uses ASCII escapes and spaces in its content-addressed payload.
-  const entries = Object.entries(art.vars ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  const payload =
-    art.template_id +
-    `[${entries.map(([k, v]) => `[${pythonString(k)}, ${pythonString(v)}]`).join(", ")}]`;
-  const hash = new Bun.CryptoHasher("sha256").update(payload).digest("hex").slice(0, 16);
-  return `/api/assets/images/img_${hash}`;
+  const assetId = (item.art_template as ItemArtTemplate | undefined)?.asset_id;
+  if (assetId) return `/api/assets/images/${assetId}`;
 }
 
 export async function inventorySnapshot(playerId: string, tx = sql) {
