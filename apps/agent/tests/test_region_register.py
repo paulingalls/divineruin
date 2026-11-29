@@ -81,6 +81,8 @@ class TestWarmLayerRegionRegister:
         quest = {
             "quest_id": "q",
             "quest_name": "Q",
+            "type": "main",
+            "updated_at": None,
             "current_stage": 0,
             "stages": [
                 {
