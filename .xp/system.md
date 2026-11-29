@@ -434,6 +434,9 @@ item number, not this section.
   rounds to pins outside a card's directories. The acceptance clause is
   sprint-053's: a combat declaration or band card whose only lane is
   `test:all` ships untested against the harness.
+  Rewritten 2026-11-28 (human) from "mirrored in Python and TypeScript" to
+  one owner per rule: 29 same-named modules had been written twice, and
+  `action_contracts` changed on both sides in 14 of 14 commits.
 - **9 — replacing a literal means an inventory.** Sprint-046 story-008 excluded
   four `companion_kael` sites without grepping; the reviewer found sixteen more
   on the session path.

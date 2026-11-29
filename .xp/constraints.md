@@ -36,9 +36,11 @@ Constraint case law.
 7. **Name the producer.** A capability the DM invokes by id is not shipped
    until something surfaces that id — a tool response, a prompt, or an event
    payload.
-8. **A cross-language AC names both sides.** Content and contracts are mirrored
-   in Python and TypeScript; a guard on one side certifies nothing about the
-   other.
+8. **One owner per rule across languages.** A rule, price, schema or kind list
+   lives in one language; the other side reads its result from the database or
+   validates against the one schema file. Never write a second copy. A
+   cross-language AC names the owner and the reader, and tests the reader on
+   the owner's real output.
 9. **Replacing a literal means an inventory, not a path.** A card that replaces
    a hardcoded id — a companion, a tier tuple, a name — lists every site of that
    literal repo-wide (code, prompts, content, tests) or says which it leaves and
