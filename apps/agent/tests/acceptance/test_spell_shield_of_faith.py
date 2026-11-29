@@ -22,6 +22,7 @@ from combat_spatial import require_spatial
 from combat_structures import THORNWALL, add_wall
 
 BARK, LOOK = "warden_bark_skin", "lookout"
+SWORD_TO_HIT = 6
 pytestmark = pytest.mark.usefixtures("reset_db_pool")
 
 
@@ -42,7 +43,7 @@ async def faith_fight(*, fate: bool = False, skirmisher: bool = False) -> AsyncI
         require_spatial(state)["positions"][caster] = pos(25)
         for enemy in fight.enemies:
             sword = next(action for action in participant(state, enemy).action_pool if action["name"] == SWORD)
-            sword["to_hit"] = 6
+            sword["to_hit"] = SWORD_TO_HIT
         await fight.persist()
         yield fight
 
@@ -124,28 +125,28 @@ async def keep_fate(fight: MawlingHarness, packets: list[dict], offer: dict, rol
 
 
 @pytest.mark.parametrize(
-    "totals,bark,fate,cancelled",
+    "opening_total,lookout_total,bark,fate,cancelled",
     [
-        pytest.param((17,), False, False, False, id="threshold-ward-expires"),
-        pytest.param((None, 25), False, False, False, id="natural-20"),
-        pytest.param((17,), True, False, False, id="bark-after-faith-miss"),
-        pytest.param((19,), True, True, False, id="bark-and-faith-held"),
-        pytest.param((17,), False, False, True, id="cancelled-caster-turn"),
+        pytest.param(17, 17, False, False, False, id="threshold-ward-expires"),
+        pytest.param(None, 25, False, False, False, id="natural-20"),
+        pytest.param(17, 17, True, False, False, id="bark-after-faith-miss"),
+        pytest.param(19, 19, True, True, False, id="bark-and-faith-held"),
+        pytest.param(17, 17, False, False, True, id="cancelled-caster-turn"),
     ],
 )
 async def test_faith_changes_the_hit_and_expires(
-    totals: tuple[int | None, ...], bark: bool, fate: bool, cancelled: bool, rolls
+    opening_total: int | None, lookout_total: int, bark: bool, fate: bool, cancelled: bool, rolls
 ) -> None:
     async with faith_fight(fate=fate) as fight:
         ally, caster, guest = fight.players
-        opening_total = totals[0]
         natural = opening_total is None
         target = participant(await fight.reload(), ally)
         target.ac, target.hp_current = (24, target.hp_current) if natural else (16, 3)
         await fight.persist()
         await defense.declare_attacks(fight, ally)
-        first_faces = [20, 19] if opening_total is None else [opening_total - 6] * 2
-        with rolls({20: first_faces, 6: [5, 5] if natural else [5]}):
+        opening_face = 20 if opening_total is None else opening_total - SWORD_TO_HIT
+        lookout_face = lookout_total - SWORD_TO_HIT
+        with rolls({20: [opening_face, lookout_face], 6: [5, 5] if natural else [5]}):
             packets = await cast(fight, ally, BARK) if bark else await cast(fight, caster)
             if bark:
                 await cast(fight, caster, already_open=True)
@@ -160,7 +161,8 @@ async def test_faith_changes_the_hit_and_expires(
             assert (hit["roll"], hit["critical"]) == (20, True)
         else:
             assert hit["attack_total"] == opening_total
-        assert_attack(packets, LOOK, ac, False)
+        lookout_attack = assert_attack(packets, LOOK, ac, False)
+        assert lookout_attack["attack_total"] == lookout_total
         saved = await assert_faith(fight, packets, caster, ally)
         if not natural:
             assert saved.hp_current == 3
@@ -173,7 +175,7 @@ async def test_faith_changes_the_hit_and_expires(
             await depart(fight, guest)
         else:
             await defense.declare_attacks(fight, ally, LOOK)
-        with rolls({20: [first_faces[1]], 6: [5]}):
+        with rolls({20: [lookout_face], 6: [5]}):
             packets = []
             if fate:
                 await resolve(fight, packets)
@@ -190,7 +192,8 @@ async def test_faith_changes_the_hit_and_expires(
 @pytest.mark.parametrize("excluded", ["too-far", "self", "wall"])
 async def test_faith_refuses_excluded_targets(excluded: str, rolls) -> None:
     async with faith_fight() as fight:
-        with rolls({20: [14 if excluded == "wall" else 11], 6: [5]}):
+        attack_total = 20 if excluded == "wall" else 17
+        with rolls({20: [attack_total - SWORD_TO_HIT], 6: [5]}):
             ally, caster, _ = fight.players
             state = await fight.reload()
             if excluded == "too-far":
@@ -213,7 +216,7 @@ async def test_faith_refuses_excluded_targets(excluded: str, rolls) -> None:
 async def test_casters_cannot_double_ward(same_window: bool, rolls) -> None:
     async with faith_fight() as fight:
         attacks = 1 if same_window else 2
-        with rolls({20: [13] * attacks, 6: [5] * attacks}):
+        with rolls({20: [19 - SWORD_TO_HIT] * attacks, 6: [5] * attacks}):
             ally, caster, guest = fight.players
             first, second = (guest, caster) if same_window else (caster, guest)
             enemies = [BANDIT] if same_window else fight.enemies
@@ -234,7 +237,7 @@ async def test_casters_cannot_double_ward(same_window: bool, rolls) -> None:
 
 async def test_other_recipient(rolls) -> None:
     async with faith_fight() as fight:
-        with rolls({20: [13, 13], 6: [5, 5]}):
+        with rolls({20: [19 - SWORD_TO_HIT] * 2, 6: [5, 5]}):
             ally, caster, guest = fight.players
             require_spatial(await fight.reload())["positions"][LOOK] = pos(25, 5)
             await fight.persist()
@@ -254,7 +257,9 @@ async def test_other_recipient(rolls) -> None:
 @pytest.mark.parametrize("fate", [True, False], ids=["held-followup", "caster-leaves-at-the-riposte-window"])
 async def test_departure_preserves_the_original_attack(fate: bool, rolls) -> None:
     async with faith_fight(fate=fate, skirmisher=not fate) as fight:
-        with rolls({20: [12, 5, 11], 6: [5]} if fate else {20: [11, 11], 6: [5, 5]}):
+        followup_face = 17 - SWORD_TO_HIT
+        faces = [18 - SWORD_TO_HIT, 5, followup_face] if fate else [followup_face] * 2
+        with rolls({20: faces, 6: [5] if fate else [5, 5]}):
             ally, caster, _ = fight.players
             await defense.declare_attacks(fight, ally)
             packets = await cast(fight, caster)
