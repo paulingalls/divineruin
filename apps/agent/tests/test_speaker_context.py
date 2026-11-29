@@ -63,7 +63,8 @@ async def test_hot_context_tracks_authenticated_speaker_on_each_turn():
     async def get_player(pid):
         return players[pid]
 
-    async def get_quests(pid):
+    async def get_quests(pid, *, guidance=False):
+        assert guidance == (pid == "host")
         return quests[pid]
 
     async def get_activities(pid, status):
