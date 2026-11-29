@@ -282,8 +282,17 @@ wt_live_checkout_ids() {
 }
 
 wt_sweep_owner() {
-  local labels
-  labels="$(wt_read_labels "$1")" || { wt_die "ownership labels for $1 are unreadable."; return 1; }
+  local id="$1" mode="${2:-strict}" kind="${3:-}" labels present
+  if ! labels="$(wt_read_labels "$id")"; then
+    if [ -n "$kind" ] && present="$(wt_resource_ids_for_kind "$kind")"; then
+      case $'\n'"$present"$'\n' in
+        *$'\n'"$id"$'\n'*) ;;
+        *) return 2 ;;
+      esac
+    fi
+    wt_die "ownership labels for $id are unreadable."
+    return 1
+  fi
   printf '%s' "$labels" | python3 -c '
 import json,sys
 try:
@@ -300,13 +309,13 @@ try:
 except (ValueError,TypeError,KeyError) as error:
     print("ownership labels are invalid: " + str(error), file=sys.stderr)
     sys.exit(1)
-' "${2:-strict}"
+' "$mode"
 }
 
 wt_sweep_candidates() {
   wt_identity || { wt_die "cannot identify this Git clone."; return 1; }
-  local listing projects containers live project ids id owner first clone checkout
-  local candidates="" project_containers="" owned=0 overlap
+  local listing projects containers live project resources kind id owner status first clone checkout
+  local candidates="" project_containers="" current_containers owned=0 overlap
   listing="$(docker compose ls --all --format json)" || { wt_die "Docker Compose project enumeration failed."; return 1; }
   projects="$(printf '%s' "$listing" | python3 -c '
 import json,sys
@@ -315,33 +324,39 @@ if not isinstance(rows,list) or any(not isinstance(x,dict) or not isinstance(x.g
     sys.exit(1)
 print("\n".join(x["Name"] for x in rows))
 ')" || { wt_die "Docker Compose project enumeration was invalid."; return 1; }
-  containers="$(docker ps -aq --filter 'label=divineruin.acceptance=1')" || { wt_die "acceptance container enumeration failed."; return 1; }
+  containers="$(wt_resource_ids_for_kind container --filter 'label=divineruin.acceptance=1')" || { wt_die "acceptance container enumeration failed."; return 1; }
   live="$(wt_live_checkout_ids)" || return 1
   while IFS= read -r project; do
     [ -n "$project" ] || continue
-    ids="$(wt_resource_ids "$project")" || { wt_die "project resource enumeration failed."; return 1; }
-    [ -n "$ids" ] || { wt_die "project $project has no ownership resources."; return 1; }
+    resources="$(wt_resource_ids "$project" typed)" || { wt_die "project resource enumeration failed."; return 1; }
     first=""
-    while IFS= read -r id; do
+    current_containers=""
+    while IFS=' ' read -r kind id; do
       [ -n "$id" ] || continue
-      owner="$(wt_sweep_owner "$id" classify)" || return 1
+      status=0
+      owner="$(wt_sweep_owner "$id" classify "$kind")" || status=$?
+      [ "$status" -eq 2 ] && continue
+      [ "$status" -eq 0 ] || return 1
       if [ -n "$first" ] && [ "$first" != "$owner" ]; then wt_die "project $project has mixed ownership."; return 1; fi
       first="$owner"
-    done <<< "$ids"
-    # Tolerate only projects with neither ownership key on any resource: foreign
-    # projects and pre-label divineruin stacks, left untouched for manual removal.
-    # Partial, mixed or malformed ownership still refuses.
-    [ "$first" = unlabelled ] && continue
+      if [ "$kind" = container ]; then current_containers+="$id"$'\n'; fi
+    done <<< "$resources"
+    # Compose discovers projects through their containers, which can disappear
+    # before the resource listing. Pre-label stacks stay for manual removal.
+    if [ -z "$first" ] || [ "$first" = unlabelled ]; then continue; fi
     IFS=$'\t' read -r clone checkout <<< "$first"
     [ "$clone" = "$WT_CLONE_ID" ] || continue
     owned=$((owned + 1))
     printf '%s\n' "$live" | grep -qxF "$checkout" && continue
     candidates+="compose"$'\t'"$project"$'\t'"$checkout"$'\t0\n'
-    project_containers+="$ids"$'\n'
+    project_containers+="$current_containers"
   done <<< "$projects"
   while IFS= read -r id; do
     [ -n "$id" ] || continue
-    owner="$(wt_sweep_owner "$id")" || return 1
+    status=0
+    owner="$(wt_sweep_owner "$id" strict container)" || status=$?
+    [ "$status" -eq 2 ] && continue
+    [ "$status" -eq 0 ] || return 1
     IFS=$'\t' read -r clone checkout <<< "$owner"
     [ "$clone" = "$WT_CLONE_ID" ] || continue
     owned=$((owned + 1))
