@@ -1,0 +1,207 @@
+# Phase 17 — Live World: Content Releases and Operations
+
+**Status: PROPOSED (2026-11-29).** Nothing here is adopted until the human picks milestones. Not yet registered in `README.md` or `.xp/milestones.md`.
+
+**Goal (human 2026-11-29):** "figure out how to run and manage the game world, before more of the content and the game engine get coupled … run this for months, with new content appearing as players gradually open up new areas of the world … tools to help manage game play and game balancing, as well as tools to create and test new content."
+
+**What this phase is.** Phases 1–10 and 14 build the engine. Phase 11 makes the world tick. Phase 12 gives it a story spine. Phase 15 fills it with authored data. None of them says how content reaches a running game, how an operator sees and steers a live world, or how an author hears and tests content before players do. This phase is that missing layer. It adds no gameplay.
+
+**Source audit:** 2026-11-29 at `f34a7edb` (v0.101.2). Counts below were measured then.
+
+---
+
+## Audit: where we are
+
+### Built and solid
+
+- **Engine.** Combat, magic, patrons, crafting, NPCs and bestiary are deep. Phases 2, 4, 5, 6, 8 and 10 are complete.
+- **Voice loop.** Deepgram → GPT-6 Luna → Inworld, ventriloquism, party multiplayer (host plus invited guests in one room).
+- **Generic story core.** The quest state machine, scene graph, rewards and encounter selection by region, terrain and level carry no content ids. One `ExplorationAgent` serves every region. World content has about 130 literal sites in engine code, most in the starting-area cluster and display tables.
+- **Proof harness.** 311 acceptance files drive real tools against real Postgres, Valkey and LiveKit with a scripted model. Seeded balance fights cover 6 of 21 encounter templates.
+- **Deploy path.** Three container images, `scripts/deploy-up.sh`, production config validation, allowlist sign-in, a 60-minute session cap and rate limits.
+- **Content on hand.** 28 locations (22 of them in Sunward Coast and Greyvale), 19 NPCs, 4 quests, 13 scenes, 37 creatures, 21 encounter templates, 11 soundscapes and 8 music tracks. That is the Greyvale arc: First Share sessions 1–3.
+
+### Planned and already homed
+
+| Need | Home | State |
+|---|---|---|
+| World clock, tick worker, drift, cascades, god heartbeat | Phase 11 | 0/46 |
+| Event scope and `world_id`, zone bands, campaign director, delves, god agendas, Season 1 content, beat rehearsal | Phase 12 | 0/34 |
+| Authored coverage: events, quests, NPCs, regions, undead, Sessions 4–5 | Phase 15 | 0/11 |
+| First deployed build and friend playtest | Phase 13 | 32/36 |
+| Combat core free of content imports | "Engine stands apart from content" | distance 134 |
+| One owner per rule across Python and TypeScript | Phase 16 | distance 60 |
+
+### Found by the audit and homed nowhere
+
+1. **Content ships as code.** `content/*.json` is baked into three images. Twelve readers load it from disk. The server loads 12 catalogs and the agent 18 once per process. There is no content version, hash or release record. Adding one NPC means an image build and a restart that cuts live sessions.
+2. **The app binary holds the world's sound.** Every soundscape, music track and location image is a Metro `require()`. A new region's ambience needs a store release. Two ambience ids in content (`forge_hammering`, `training_hall_practice`) have no asset and play silence today. No script records how the 11 loops were made.
+3. **Voices are code and secrets.** Each distinct NPC voice needs a `voices.py` entry and an `INWORLD_VOICE_*` env var. The seeded `voice_registry` table is never read.
+4. **Scripted moments are Python.** `content/events.json` is seeded and never read. There is no trigger evaluator. The opening hour and the lost-scout scene are about 816 lines of code. `scene_tools.py:109-116` calls four boss and scene modules on every `enter_location`.
+5. **Unlocking is nearly absent.** Exit `requires` accepts a flag or an item and 1 of 54 exits uses it. Location conditions other than `time_night` are dead data. In-session time of day is the constant `"evening"`.
+6. **There is no world to run.** No `world_id`, season record or global story stage. State is per-player except merchant shelves, gathering nodes (which never respawn) and location wards. The event bus is in-process, so nothing crosses sessions.
+7. **Live content cannot be changed safely.** Seeding is upsert-only and never deletes. Quest progress is a stage index, so editing a live quest shifts players in progress. A production reseed overwrites `npc_state` and `god_agent_state`.
+8. **Validation has holes.** Schemas live in Python parsers, TypeScript parsers and about 35 test files. `location.region`, ambience ids, `voice_id`, scene ids and NPC schedules are unchecked. Tests pin the corpus (`LOCATION_COUNT = 28`), so each addition breaks them.
+9. **An operator is blind.** Token counts and latency are log lines. No cost figure exists anywhere. Transcripts are files inside a container, lost on redeploy and named without a player id. Deaths carry no encounter. Combat rows are deleted. Of "what happened in X's session", "what did it cost", "which fights kill players" and "where do players stall", only the first is partly answerable.
+10. **An operator has no hands.** The only tool is `bun run allow`. No admin role, kill switch, ban, token revocation (JWTs last 30 days), broadcast, state edit, spend cap or daily cap. No staging stack, no backup script, no restore drill.
+11. **Balance and content tools are test-shaped.** No command takes an encounter id and reports win rates. No generic quest walker, economy or levelling simulator, simulated player or DM-quality score. No way to *hear* a location before it ships.
+12. **Mechanics are written per entity.** About 8,900 of 82,800 agent lines sit in modules named for a boss, god, ability or scene. All 87 spell ids and 145 ability ids appear in engine code.
+
+---
+
+## Stance: two kinds of content
+
+Item 12 cannot be removed, and should not be. A boss that silences the DM's voice is new engine behavior. So the line is drawn deliberately:
+
+- **World content** is data only: regions, locations, NPCs, voices, quests, scenes, events, lore, soundscapes, music, encounters built from existing creature kits, merchants, gathering nodes, delve templates, campaign beats, god agendas. It ships as a **content release** to a running game. No engine change, no image build, no app release. This is 95% of what a season adds.
+- **Mechanics kits** are code: a new boss behavior, spell effect, patron gift or archetype ability. They ship as an **engine release** behind a registry the core never imports, which is the existing "Engine stands apart from content" milestone. A kit lands dark; a later content release places it in the world.
+
+The test of the line is M17.4: a whole new region goes live with a zero-line code diff.
+
+---
+
+## Decisions for the human
+
+1. **The stance above.** World content is data-only; mechanics kits are engine releases.
+2. **Season 1's world model.** Phase 12 D-F says one world per player in Phase 1. "Players gradually open up new areas" reads as one shared world per cohort. Recommendation: one shared world for the friends cohort. `world_id` is a parameter either way, but shared state then needs the tick (node respawn) before the season opens.
+3. **Object storage.** `docs/ideas/object-storage-migration.md` is undecided and keeps audio bundled. Recommendation: adopt it and extend it to soundscapes and music, with latency-critical SFX staying bundled. This is billed spend (DO Spaces).
+4. **Operator surface.** Recommendation: a CLI over one operator module first, with every action audited. A web console only when a second operator exists.
+5. **Phase 12 M12.7 overlap.** Recommendation: M12.7 keeps beat rehearsal, the content calendar and volume math. Its telemetry and live-tuning criteria move to M17.5 and M17.6.
+6. **Season 1's size.** How many real weeks, which level bands and which regions open. This sets the Phase 15 authoring budget and is the human's call.
+
+---
+
+## Milestones
+
+Each Measure is a proposal for `.xp/milestones.md`.
+
+### Milestone 17.1 — Content contract
+
+**Goal:** One declared shape per content kind and one command that proves a content tree is whole.
+
+- [ ] Every content kind has one schema under `content/schema/` that Python and TypeScript both validate against (shared with Phase 16 M16.2).
+- [ ] `content check` validates every cross-reference: location → region, exit → location with a return exit, NPC → location, schedule and voice, quest → giver, scene and item, encounter → creature, ambience and sound ids → audio manifest. It names every broken reference in one run.
+- [ ] `content check` runs at commit in under ten seconds and at release build.
+- [ ] No non-test code reads `content/*.json` from disk at runtime. Today 12 readers do.
+- [ ] No test pins the corpus by count or id list. Tests that need content use fixture packs.
+- [ ] Closed lists that name world content (`REGION_IDS` in two languages, `REGION_GATHERING_DC`, `LOCATION_CORRUPTION`, `CULTURE_START_LOCATIONS`, `EFFECT_NPC_MAP`, mobile `map-layout.ts`) are content rows.
+
+**Measure:** direct disk readers plus unvalidated reference kinds plus closed world lists in code. Reads about 12 + 5 + 6 today.
+
+### Milestone 17.2 — Content releases
+
+**Goal:** Content reaches a running world as a versioned, reviewable, reversible release.
+
+- [ ] A release is a built artifact with a version and a content hash, recorded in a `content_releases` table with who applied it and when.
+- [ ] `content plan <release>` prints a diff against the target world: entities added, changed and retired, and which live player state each change touches. It writes nothing.
+- [ ] Applying a release needs no image build and no process restart. Server, agent and worker pick it up at a session boundary; live sessions finish on the release they started with.
+- [ ] Retiring an entity is explicit. Players holding or standing in a retired entity are handled by a stated rule, never silently.
+- [ ] Quest progress is keyed by stage id. Editing a live quest cannot shift a player in progress.
+- [ ] Applying a release never overwrites world state (`npc_state`, `god_agent_state`, merchant shelves, node quantities).
+- [ ] Every session record carries the content version and code version it ran on.
+- [ ] The previous release can be re-applied as a rollback, exercised against a world with live player state.
+
+**Measure:** unchecked boxes in this milestone.
+
+### Milestone 17.3 — Sound and voice are content
+
+**Goal:** A new place sounds like itself without an app release. For this game, this is the content pipeline.
+
+- [ ] An audio manifest in content maps every soundscape, music, texture and SFX id to a file and hash. `content check` fails on an id with no asset. The two silent ids are fixed.
+- [ ] The app fetches soundscapes, music and location art from object storage, caches them on device and prefetches a region's set on approach. A place never goes silent while a file downloads: a bundled bed plays until the real one arrives.
+- [ ] Latency-critical sounds (dice, UI, core combat hits) stay bundled.
+- [ ] An NPC's voice is a content row. Adding a voiced NPC touches no code and no env var.
+- [ ] Every location has day and night ambience that resolves, and the session's time of day comes from the world clock (M11.1), so night is audible.
+- [ ] Soundscape and music generation is a script with the prompt stored beside the asset id, so any loop can be regenerated or matched.
+- [ ] The Hollow's rule-breaking audio stays expressible: a manifest entry can carry the mixing violations `audio_design.md` specifies.
+
+**Measure:** content sound ids with no asset, plus code sites edited to add one soundscape. Reads 2 + 3 today.
+
+### Milestone 17.4 — A region lands as data
+
+**Goal:** Prove the stance. A fixture region goes live on a running stack with a zero-line code diff.
+
+- [ ] A fixture pack (5 locations, 6 voiced NPCs, 2 quests, 3 encounters from existing creature kits, a soundscape set, a gathering node, one scripted scene) applies to a running stack and is playable through the acceptance harness.
+- [ ] A generic trigger evaluator runs `events` content. The opening hour and the lost-scout scene are scene and event data; their Python modules are deleted.
+- [ ] `enter_location` calls no module named for a boss or scene. Kits register for the locations they own.
+- [ ] Gating grammar covers what a season needs: exits and locations can require a world flag, a campaign beat, a level band, a quest stage or a reputation tier. Quest `prerequisite` and `giver` are honored.
+- [ ] A locked region is audible, not a menu: the DM has authored telegraph lines for "not yet" and for "now open".
+- [ ] World-effect grammar can unlock a location, offer a quest, move an NPC and set a world flag.
+
+**Measure:** code files changed to land the fixture region. Target 0.
+
+### Milestone 17.5 — Play ledger
+
+**Goal:** Everything an operator or a balancer needs to know is a row.
+
+- [ ] A `sessions` table records start, end, end reason, duration, party, world, content version, code version and cost.
+- [ ] A gameplay event log records tool calls, quest stage changes, location moves, combat outcomes by encounter id with rounds and HP remaining, deaths with encounter and location, XP, and every currency faucet and sink.
+- [ ] Cost is recorded per session across gameplay LLM, background LLM, STT, TTS, LiveKit minutes and image generation, in dollars from one rate table.
+- [ ] Per-turn latency is stored. The share of turns over the 1500 ms budget is one query.
+- [ ] Transcripts are durable, keyed by session and player, with a stated retention period and a delete-on-request path.
+- [ ] Committed queries answer: what happened in this session, what did this player cost this week, which encounters kill at which level, where do players stall, how fast do players level, where is gold made and spent.
+- [ ] Silence and confusion are recorded (idle check-ins, guidance escalations, "repeat that"), since in a voice game that is where content fails.
+
+**Measure:** operator questions from a fixed list of ten with no committed query. Reads 9 today.
+
+### Milestone 17.6 — Operator's hands
+
+**Goal:** One person can run a live world from a terminal, and every action leaves a trail.
+
+- [ ] An operator role exists. Every operator action is written to an audit log with actor, target and reason.
+- [ ] Player tools: look up, read a session back (transcript and events interleaved), grant or remove an item, move, set or reset a quest stage, heal, and unstick a combat.
+- [ ] Access tools: suspend a player, revoke live tokens at once, end a live session with a spoken closing line.
+- [ ] World tools: set a world flag, fire or hold a campaign beat, inject a world event, broadcast an announcement that reaches live sessions through the DM's voice and offline players through catch-up.
+- [ ] Kill switches without deploy: sign-ins off, new sessions off, background LLM off, god heartbeats off.
+- [ ] Spend guards: a per-player daily and weekly cap on session minutes and a world-wide daily dollar stop. A capped player hears why from the DM.
+- [ ] Tuning values (drift rates, gate thresholds, respawn cadences, XP rates, governor caps) change without deploy and each change is audited.
+- [ ] Season lifecycle: open a world, assign a cohort, close a season, and state what carries over.
+- [ ] Runbooks exist for incident, content release, rollback, stuck tick and cost spike.
+
+**Measure:** unchecked boxes in this milestone.
+
+### Milestone 17.7 — Safe ground
+
+**Goal:** Changes are rehearsed against a copy of the real world, and the real world can be restored.
+
+- [ ] A staging stack runs from the same compose file. One command refreshes it from a production snapshot with accounts scrubbed.
+- [ ] Every migration and content release is applied to staging first. Production apply refuses a release with no staging stamp.
+- [ ] Backups cover Postgres, media and transcripts. A restore drill has been run and timed.
+- [ ] A deploy drains the agent: live sessions finish or are handed a spoken "the world pauses" line. None is cut mid-sentence.
+- [ ] Agent, worker and world-loop worker expose health. An alert fires on tick lag, error rate, latency over budget and the spend stop.
+- [ ] Images are built and pushed by CI. Deploy and rollback are each one command.
+
+**Measure:** unchecked boxes in this milestone.
+
+### Milestone 17.8 — Content workbench
+
+**Goal:** An author can hear, walk and balance new content before any player meets it, without a paid call by default.
+
+- [ ] **Audition.** One command plays a location as a player would meet it: day and night ambience, the DM's description, each NPC's voice on a sample line, the exit telegraphs. Rendered speech is cached; a fresh render is a paid call that asks first.
+- [ ] **Fight report.** `content fight <encounter>` runs every archetype across the encounter's level band over a chosen number of seeds with generic policies, and prints win rate, rounds, HP left and downed count. All 21 templates run. Today 6 do, each with a hand-written test.
+- [ ] `content check` fails an encounter whose fight report falls outside its band's target window, unless the content states an exception.
+- [ ] **Quest walker.** A generic walker reads any quest and proves every stage is reachable and completable from data, replacing per-quest walk harnesses.
+- [ ] **Pace simulator.** A model of a player's season (sessions per week, spine against repeatables) reports level over time, gold against the inflation targets, and hours of content per band against the Phase 12 volume math.
+- [ ] **Draft generator.** Tier 2 entities are drafted from a region palette and the lore into a release candidate that must pass `content check` and a human read. Nothing generated ships unread.
+- [ ] **DM rehearsal** (paid, per-run approval). A simulated player plays a quest in text mode and the transcript is scored against the playtest rubric: ear-first prose, sentence length, plot fidelity, no invented mechanics.
+- [ ] One authoring guide walks a new region from blank to released using only these tools.
+
+**Measure:** encounter templates with no fight report plus quests with no generic walk. Reads 15 + 4 today.
+
+---
+
+## Sequence
+
+The order follows one rule: build the pipe before pouring content through it, and build eyes before inviting players.
+
+| Stage | Outcome | Work | Why now |
+|---|---|---|---|
+| **0 — Finish First Share** | Friends play sessions 1–3 on a deployed build | Phase 13's last 4 boxes; Phase 16 M16.1 | Real play is the cheapest feedback. Do not wait for this phase. |
+| **A — Content is a release** | A fixture region lands as data on a running stack | M17.1, M17.2, M17.3, M17.4; the combat registry from "Engine stands apart"; M11.1 clock | Every content entity authored before this adds to the coupling the human wants stopped. |
+| **B — The world runs and is seen** | A staging world ticks for a week unattended and every session is a row | M11.2–M11.5 with M12.1 (`world_id`, event scope); M17.5; M17.7 | A tick nobody can observe cannot be tuned. Shared state needs respawn before a shared season. |
+| **C — The world is steered** | An operator fires a beat, opens a region and balances a fight from a terminal | M12.2 bands; M12.3 director; M17.6; M17.8; M12.4 delves | The director and the operator tools are two halves of one job. |
+| **D — Season 1** | A cohort plays for months as regions open | M12.5 agendas; M11.6 gods; M12.6 and Phase 15 authoring through the workbench; M12.7 rehearsal; a two-week soak on staging | Authoring is last because by then it is cheap, testable and reversible. |
+
+**Deliberately later:** Phase 14.4 (raids, guilds, matchmaking), Phase 14.5 (PvP, monetization), the rest of Phase 9 beyond what the pace simulator shows Season 1 needs, and the remaining unwired spells above Season 1's level band.
+
+**Cost flags (Golden Rule 5):** object storage is new fixed spend. Prefetching audio uses player bandwidth. The god heartbeat keeps its Phase 11 governor. DM rehearsal and fresh audition renders are paid and ask per run. The play ledger adds rows per turn, not tokens.
