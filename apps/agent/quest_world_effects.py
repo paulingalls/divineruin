@@ -24,15 +24,50 @@ _EFFECT_DISPOSITION_RE = re.compile(r"^(\w+)_disposition\s*([+-]\d+)$")
 _EFFECT_REPUTATION_RE = re.compile(r"^(\w+)_reputation\s+(\w+)$")
 
 
-def decision_option(condition: dict, option_id: str | None) -> dict | None:
+COMPANION_SHARE = "show_companion"
+
+
+def decision_options(condition: dict, *, companion_refused: bool) -> dict:
+    options = condition["options"]
+    if companion_refused:
+        return {key: option for key, option in options.items() if key != COMPANION_SHARE}
+    return options
+
+
+def project_quest_without_companion(quest: dict) -> dict:
+    stages = []
+    projected = quest
+    for stage in quest["stages"]:
+        condition = stage.get("completion_conditions", {})
+        if COMPANION_SHARE in condition.get("options", {}):
+            stage = {
+                **stage,
+                "objective": "Decide what to do with the artifact.",
+                "completion_conditions": {**condition, "options": decision_options(condition, companion_refused=True)},
+            }
+            if "global_hints" in projected:
+                projected = {
+                    **projected,
+                    "global_hints": {
+                        **projected["global_hints"],
+                        stage["id"]: ["The tablet warms your hand.", "", stage["objective"]],
+                    },
+                }
+        stages.append(stage)
+    return {**projected, "stages": stages}
+
+
+def decision_option(condition: dict, option_id: str | None, *, companion_refused: bool = False) -> dict | None:
     if condition.get("type") != "decision_made":
         if option_id is not None:
             raise ToolError("This stage is not a decision; omit option_id.")
         return None
-    options = condition["options"]
-    if option_id not in options:
+    if option_id not in condition["options"]:
+        options = decision_options(condition, companion_refused=companion_refused)
         raise ToolError(f"Choose option_id for {condition['decision']}. Valid options: {', '.join(options)}.")
-    return options[option_id]
+    if companion_refused and option_id == COMPANION_SHARE:
+        raise ToolError("The player declined their companion and cannot show them the artifact.")
+    return condition["options"][option_id]
 
 
 async def _apply_world_effects(

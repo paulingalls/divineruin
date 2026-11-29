@@ -69,7 +69,7 @@ def quest_objective(quest: dict) -> str:
     return ""
 
 
-def quest_finish_line(quest: dict) -> str:
+def quest_finish_line(quest: dict, *, companion_refused: bool = False) -> str:
     index = quest.get("current_stage", 0)
     stage = quest["stages"][index]
     condition = stage["completion_conditions"]
@@ -91,10 +91,12 @@ def quest_finish_line(quest: dict) -> str:
     if kind == "npc_interaction":
         return f"once the player speaks with {condition['npc']} about {condition['topic']}, {advance}"
     if kind == "decision_made":
+        from quest_world_effects import decision_options
+
         options = "; ".join(
             f'{key}: {option["description"]} — call update_quest(quest_id="{quest["quest_id"]}", '
             f'new_stage_id={index + 1}, option_id="{key}")'
-            for key, option in condition["options"].items()
+            for key, option in decision_options(condition, companion_refused=companion_refused).items()
         )
         return f"ask the player aloud to decide {condition['decision']}; {options}"
     raise ValueError(f"Quest {quest['quest_id']} stage {index}: unknown completion condition {kind!r}")
@@ -142,8 +144,7 @@ REGION_REGISTER: dict[str, str] = {
         "Travel pacing: compress routine travel to one sentence per location. Save "
         "full narration for encounters, discoveries, and destination arrivals.\n"
         "\n"
-        "The companion is especially active during travel — pointing things out, "
-        "sharing stories, warning about danger. Let the companion fill the silences of the road."
+        "If a companion is present, let them point out danger and share stories along the road."
     ),
     REGION_DUNGEON: (
         "You are narrating dungeon exploration. Terse, tense, sensory-heavy narration. "
@@ -162,8 +163,7 @@ REGION_REGISTER: dict[str, str] = {
         "the save type, DC, and what happens on failure. Narrate the danger, never "
         "the numbers.\n"
         "\n"
-        "The companion speaks in whispers here. Nervous, alert. Shorter sentences than "
-        "usual. Old instincts from the caravan keep him checking corners."
+        "A present companion who can speak keeps to short, alert whispers."
     ),
     REGION_CITY: (
         "When the player asks about learning, training, improving a skill, or finding a "
@@ -236,6 +236,7 @@ async def build_warm_layer(
     quest_decisions: dict[str, dict[str, str]] | None = None,
     hallucinations: list[PlayerHallucination] | None = None,
     resolved_activities_by_player: dict[str, list[dict]] | None = None,
+    refused_player_ids: frozenset[str] = frozenset(),
 ) -> str:
     import asyncio
 
@@ -248,7 +249,7 @@ async def build_warm_layer(
     for quest_id, decisions in (quest_decisions or {}).items():
         for decision, option in decisions.items():
             fact = f"REMEMBERED DECISION — {quest_id}.{decision} = {option}"
-            if quest_id == "greyvale_anomaly" and decision == "artifact_choice":
+            if companion is not None and quest_id == "greyvale_anomaly" and decision == "artifact_choice":
                 if option == "keep_artifact":
                     fact += (
                         ". The companion does not know about the artifact; do not disclose it through companion speech."
@@ -337,10 +338,19 @@ async def build_warm_layer(
                 s = _npc_summary(npc, disposition)
                 address_lines.append(f"{s['name']} ({s['role']}) — {s['disposition']}")
 
-        advance_lines = [
-            f"{objective.summary} — {quest_finish_line(objective.quest)}"
-            for objective in rank_objectives(quests or [], location_id)
-        ]
+        advance_lines = []
+        deciding_players = party_member_ids or (player_id,)
+        for objective in rank_objectives(quests or [], location_id):
+            unfiltered = quest_finish_line(objective.quest)
+            projected = quest_finish_line(objective.quest, companion_refused=True) if refused_player_ids else unfiltered
+            if projected == unfiltered:
+                advance_lines.append(f"{objective.summary} — {unfiltered}")
+            else:
+                for pid in deciding_players:
+                    if pid in refused_player_ids:
+                        advance_lines.append(f"For player {pid} — {projected}")
+                    else:
+                        advance_lines.append(f"For player {pid} — {objective.summary} — {unfiltered}")
 
         check_targets = [str(f) for f in narr.get("key_features", [])]
         # Locked exits surface as check targets, but NOT their raw `requires` — that string

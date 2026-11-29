@@ -111,10 +111,12 @@ class TestAssignedCompanionHydration:
                 return_value=lira,
             ) as hydrate,
         ):
-            result = await companion_relationship_queries.hydrate_assigned_companion_state("player_1", "warrior", 12)
+            result = await companion_relationship_queries.hydrate_assigned_companion_state(
+                "player_1", {"class": "warrior", "level": 12}
+            )
 
-        insert.assert_awaited_once_with("player_1", "companion_lira")
-        hydrate.assert_awaited_once_with("player_1", "companion_lira", "Lira", player_level=12)
+        insert.assert_awaited_once_with("player_1", "companion_lira", conn=None)
+        hydrate.assert_awaited_once_with("player_1", "companion_lira", "Lira", player_level=12, conn=None)
         assert result is lira
 
     @pytest.mark.asyncio
@@ -131,7 +133,9 @@ class TestAssignedCompanionHydration:
             ) as hydrate,
             pytest.raises(ValueError, match="necromancer"),
         ):
-            await companion_relationship_queries.hydrate_assigned_companion_state("player_1", "necromancer", 12)
+            await companion_relationship_queries.hydrate_assigned_companion_state(
+                "player_1", {"class": "necromancer", "level": 12}
+            )
 
         insert.assert_not_awaited()
         hydrate.assert_not_awaited()

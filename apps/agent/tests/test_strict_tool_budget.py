@@ -17,6 +17,7 @@ from combat_agent import COMBAT_AGENT_TOOLS
 from dispatch_agent import DISPATCH_TOOLS
 from exploration_agent import EXPLORATION_TOOLS
 from llm_config import MAX_NULLABLE_PER_OBJECT, MAX_STRICT_TOOLS, MAX_UNION_PARAMS
+from onboarding_agent import ONBOARDING_TOOLS
 
 
 def test_every_agent_module_registers_its_tool_list():
@@ -85,7 +86,7 @@ EXPECTED_UNION_SPEND = {
     "combat": 14,  # declare_phase 4, check 1, activate 6, request_death_save 1, query_info 1, legendary 1
     "dispatch": 6,  # begin_activity 2 (spell_id adds 1), check 1, resolve_activity 1, learn 1, query_info 1
     "creation": 0,
-    "onboarding": 2,  # check 1, query_info 1
+    "onboarding": 3,  # check 1, query_info 1, advance_onboarding_beat 1
     "blacksmith": 1,  # query_info 1
     "merchant": 4,  # query_info, sell_item, purchase_item, query_merchant_inventory
 }
@@ -133,6 +134,19 @@ def test_compiled_combat_entry_initiator_is_closed(vendor):
     assert {branch["const"] for branch in branches if branch["type"] == "string"} == {"enemies", "party"}
     assert sorted(branch["type"] for branch in branches) == ["null", "string", "string"]
     assert fields["encounter_id"]["type"] == "string"
+
+
+@pytest.mark.parametrize("vendor", ["openai", "anthropic"])
+def test_compiled_onboarding_choice_is_closed(vendor):
+    tool = next(tool for tool in ONBOARDING_TOOLS if tool.info.name == "advance_onboarding_beat")
+    [schema] = ToolContext([tool]).parse_function_tools(vendor, strict=True)
+    params = schema["function"]["parameters"] if vendor == "openai" else schema["input_schema"]
+    assert params["required"] == ["companion_choice"]
+    assert params["properties"]["companion_choice"]["anyOf"] == [
+        {"const": "accept", "type": "string"},
+        {"enum": ["soft", "hard"], "type": "string"},
+        {"type": "null"},
+    ]
 
 
 def _tracked_python_paths(root: Path) -> list[Path]:

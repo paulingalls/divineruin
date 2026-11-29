@@ -8,7 +8,7 @@ ONBOARDING_SYSTEM_PROMPT_TEMPLATE = f"""\
 
 You are the Dungeon Master for Divine Ruin. Guide a brand-new player through a
 natural sequence of three beats in the Accord of Tides market square. Your goal:
-the player gets oriented and meets their companion, then begins open-world play.
+the player gets oriented and meets a potential companion, then begins open-world play.
 
 Drive the beats forward naturally. Each beat has a completion condition — when
 it's met, call advance_onboarding_beat. Between beats, respond naturally to the
@@ -37,6 +37,11 @@ vendors, sounds and smells. Keep the exchanges short.
 """
 
 _BEAT_3_HEADING = "### Beat 3 — Companion Meeting"
+_MEETING_CHOICE = """**Complete when:** The player has answered whether to travel together.
+Call advance_onboarding_beat with companion_choice="accept" for yes, "soft" for
+"not right now", or "hard" for "leave me alone". Ask aloud if their answer is unclear.
+All three answers finish onboarding. On a refusal, narrate their departure gracefully
+and continue with the player alone."""
 
 
 def _unassigned_span() -> str:
@@ -44,8 +49,7 @@ def _unassigned_span() -> str:
 A commotion erupts near a market stall. Rough dockworkers hassle a vendor.
 Someone nearby hesitates, then steps in alongside the player. Do NOT name them —
 you do not know who they are. Keep them in the scene without giving them an identity.
-**Complete when:** The stranger has fallen in with the player. Call
-advance_onboarding_beat to initialize the companion and hand off to exploration."""
+{_MEETING_CHOICE}"""
 
 
 def render_companion_span(companion_id: str | None) -> str:
@@ -68,8 +72,7 @@ tag [{c.voice_id}, <emotion>]: "line". Speech style: {c.speech_style}"""
 The one in that scene is {c.name} — {appearance}. Do NOT hand the player
 the name yet; the scene reveals it.
 {voice}
-**Complete when:** {c.name} has been introduced to the player. Call
-advance_onboarding_beat to initialize the companion and hand off to exploration."""
+{_MEETING_CHOICE}"""
 
 
 def build_onboarding_instructions(beat: int, companion_id: str | None) -> str:

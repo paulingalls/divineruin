@@ -55,6 +55,13 @@ def _build_reconnect_instruction(sd: SessionData) -> str:
     return " ".join(parts)
 
 
+async def _publish_player_snapshot(room: rtc.Room, userdata: SessionData, identity: str) -> None:
+    payload = await db_session_queries.get_session_init_payload(identity, world_time=userdata.world_time)
+    await game_events.publish_game_event(
+        room, E.SESSION_INIT, payload, userdata.event_bus, destination_identities=[identity]
+    )
+
+
 class ReconnectionLifecycle:
     def __init__(
         self,
@@ -154,6 +161,16 @@ class ReconnectionLifecycle:
         fire = getattr(self.agent, "_fire_and_forget", None)
         if fire:
             fire(reconnect_reply)
+        # A session that entered through onboarding still uses solo room input after the handoff.
+        if (
+            self.userdata.background is not None
+            and self.userdata.multiplayer_owner is None
+            and self.userdata.companion is None
+        ):
+            try:
+                await _publish_player_snapshot(self.room, self.userdata, identity)
+            except Exception:
+                logger.exception("Failed to publish session_init on reconnect for %s", identity)
 
     async def _grace_timeout(self, identity: str) -> None:
         await self.sleep(RECONNECT_GRACE_S)
@@ -363,10 +380,7 @@ class PartyLifecycle:
             )
 
     async def _publish_member_snapshot(self, identity: str) -> None:
-        payload = await db_session_queries.get_session_init_payload(identity, world_time=self.userdata.world_time)
-        await game_events.publish_game_event(
-            self.room, E.SESSION_INIT, payload, self.userdata.event_bus, destination_identities=[identity]
-        )
+        await _publish_player_snapshot(self.room, self.userdata, identity)
 
     async def _hydrate_member(self, identity: str, generation: int) -> None:
         row = await self.queries.get_player(identity)

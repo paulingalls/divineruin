@@ -263,10 +263,10 @@ async def test_calling_and_name_finalize(
             sounds = len(run.packets(E.PLAY_SOUND))
             if beat == 3 and calling == "warrior":
                 with patch(
-                    "companion_relationship_queries.select_companion_for_archetype",
+                    "companion_refusal.select_companion_for_archetype",
                     side_effect=ValueError("selection failed"),
                 ):
-                    failed = await run.turn("advance_onboarding_beat")
+                    failed = await run.turn("advance_onboarding_beat", companion_choice="accept")
                 assert failed.is_error
                 assert run.session.current_agent.__class__.__name__ == "OnboardingAgent"
                 assert run.session.userdata.onboarding_beat == 3
@@ -277,7 +277,7 @@ async def test_calling_and_name_finalize(
                 assert run.session.userdata.companion is None
                 assert len(run.packets(E.PLAY_SOUND)) == sounds
             snapshot_count = len(run.packets(E.SESSION_INIT))
-            receipt = await run.turn("advance_onboarding_beat")
+            receipt = await run.turn("advance_onboarding_beat", **({"companion_choice": "accept"} if beat == 3 else {}))
             assert not receipt.is_error, receipt.output
             result = json.loads(receipt.output)
             saved = await db_queries.get_player(run.player_id)
@@ -294,6 +294,7 @@ async def test_calling_and_name_finalize(
                 assert run.session.userdata.onboarding_beat is None
                 assert saved["flags"]["onboarding_beat"] == "complete"
                 assert saved["flags"]["companion_met"] is True
+                assert "companion_refusal" not in saved["flags"]
                 bound = run.session.userdata.companion
                 assert bound is not None
                 assert bound.id == companion

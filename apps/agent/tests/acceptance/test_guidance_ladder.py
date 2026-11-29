@@ -62,7 +62,9 @@ async def guidance(server, tmp_path, *, prepare_player=prepare, solo=False):
         initial_agent = "OnboardingAgent" if solo else "ExplorationAgent"
         async with episode(server, tmp_path, prepare=prepare_player, initial_agent=initial_agent) as run:
             if solo:
-                assert (await run.command("advance_onboarding_beat", {}))["onboarding_complete"]
+                assert (await run.command("advance_onboarding_beat", {"companion_choice": "accept"}))[
+                    "onboarding_complete"
+                ]
             await until(lambda: run.session.current_speech is None and clock.waiting is not None)
             yield run, clock
 

@@ -23,7 +23,8 @@ import favor_rules
 import milestone_tools
 import milestones
 import rules_engine
-from companion_profiles import get_companion_profile, select_companion_for_archetype
+from companion_profiles import get_companion_profile
+from companion_refusal import assigned_companion_id
 from leveling import build_level_up_payload_for_archetype, get_level_up_rewards
 
 logger = logging.getLogger("divineruin.tools")
@@ -137,8 +138,8 @@ async def _award_xp_core(
         # Iterate every level crossed so a multi-level jump still resolves each intervening
         # milestone: auto-grants apply in-transaction, the L5 fork surfaces as a pending choice.
         for lvl in range(current_level + 1, result.new_level + 1):
-            if lvl == 20:
-                companion = get_companion_profile(select_companion_for_archetype(player["class"]))
+            if lvl == 20 and (companion_id := assigned_companion_id(player)) is not None:
+                companion = get_companion_profile(companion_id)
                 legendary = next((gain for gain in companion.progression if gain.level == 20), None)
                 if legendary is None:
                     raise ValueError(f"Companion {companion.id!r} has no L20 progression gain")

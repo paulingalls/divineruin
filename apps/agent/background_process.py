@@ -21,9 +21,11 @@ from bg_speech import GuidanceCue, PendingSpeech, SpeechPriority
 from bg_whisper_delivery import mark_whisper, named_whisper
 from companion_cue_events import publish_companion_cue
 from companion_prompts import is_companion_cue
+from companion_refusal import get_companion_refusal
 from guidance_ladder import rank_objectives
 from guidance_session import GuidanceSession, wait_for_signal
 from hollowed_hallucinations import HallucinationSelections
+from quest_world_effects import project_quest_without_companion
 from sanitize import sanitize_for_prompt
 from scene_beat_hints import companion_idle, scene_beat_hint
 from session_limits import LimitClock
@@ -377,6 +379,9 @@ class BackgroundProcess:
             return False
 
         players = await self._refresh_speakers(quests, training)
+        refused_player_ids = frozenset(
+            pid for pid, player in players.items() if get_companion_refusal(player) is not None
+        )
 
         try:
             # Update hot context caches on SessionData (read by voice loop, zero I/O)
@@ -403,6 +408,7 @@ class BackgroundProcess:
                 quest_decisions=decisions,
                 hallucinations=hallucinations,
                 resolved_activities_by_player=dict(zip(craft_members, resolved, strict=True)),
+                refused_player_ids=refused_player_ids,
             )
         except TRANSIENT_IO_ERRORS:
             logger.error("Warm layer build failed", exc_info=True)
@@ -416,7 +422,10 @@ class BackgroundProcess:
         self._quest_cache = quests
         self._scene_cache = scene_cache
         self._episode = episode
-        self._guidance.objectives = rank_objectives(quests, self._sd.location_id)
+        guidance_quests = (
+            [project_quest_without_companion(quest) for quest in quests] if primary in refused_player_ids else quests
+        )
+        self._guidance.objectives = rank_objectives(guidance_quests, self._sd.location_id)
         if self._guidance.ladder.observe(self._guidance.objectives, self._guidance.clock.now()):
             self._drop_queued_guidance()
             self._guidance.wake.set()
