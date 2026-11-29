@@ -92,7 +92,8 @@ async def test_scripted_rolls_follow_child_tasks() -> None:
 def test_scripted_rolls_report_exhaustion() -> None:
     with pytest.raises(RuntimeError, match=r"d8.*d8=\[\]"):
         with scripted_rolls({8: [3]}):
-            roll("2d8")
+            with pytest.raises(RuntimeError):
+                roll("2d8")
     with scripted_rolls({8: [4]}):
         assert roll("d8").rolls == [4]
 
