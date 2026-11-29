@@ -52,7 +52,9 @@ def _activity(companion_count=0):
 
 def _queries(player_class="mage"):
     mod = MagicMock()
-    mod.get_player = AsyncMock(return_value={"player_id": "player_1", "class": player_class})
+    mod.get_player = AsyncMock(
+        return_value={"player_id": "player_1", "class": player_class, "flags": {"companion_met": True}}
+    )
     return mod
 
 

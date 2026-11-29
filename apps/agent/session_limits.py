@@ -58,6 +58,8 @@ class SessionLimits:
     def player_speech(self) -> None:
         if self.closed or self.sd.session_end_task is not None:
             return
+        if self.sd.background is not None:
+            self.sd.background.player_activity()
         self.last_player = self.clock.now()
         self.suppressed = False
         if self.suppression.is_set():

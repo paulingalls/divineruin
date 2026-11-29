@@ -1,7 +1,9 @@
 import { sql } from "./db.ts";
+import { parseJsonb } from "./parse-jsonb.ts";
 
 export type AssignedCompanion =
-  { ok: true; companionId: string } | { ok: false; status: 400 | 500; error: string };
+  | { ok: true; companionId: string }
+  | { ok: false; status: 400 | 500; error: string; refused?: true };
 
 /**
  * The companion assigned to a player — the complement of their archetype, the same rule the
@@ -11,11 +13,24 @@ export type AssignedCompanion =
  * One resolution, two callers (errand dispatch and the catch-up feed). Callers decide what a
  * failure costs them: dispatch returns the status verbatim, the feed drops a cosmetic line.
  */
-export async function resolveAssignedCompanion(playerId: string): Promise<AssignedCompanion> {
-  const playerRows = await sql<{ class: string | null }[]>`
-    SELECT data->>'class' AS class FROM players WHERE player_id = ${playerId}
+export async function resolveAssignedCompanion(
+  playerId: string,
+  { requireMeeting = false }: { requireMeeting?: boolean } = {},
+): Promise<AssignedCompanion> {
+  const [player] = await sql<{ class: string | null; flags: unknown }[]>`
+    SELECT data->>'class' AS class, data->'flags' AS flags
+    FROM players WHERE player_id = ${playerId}
   `;
-  const archetype = playerRows[0]?.class;
+  const flags = parseJsonb<Record<string, unknown> | null>(player?.flags);
+  if (flags && Object.hasOwn(flags, "companion_refusal")) {
+    return {
+      ok: false,
+      status: 400,
+      error: "The player declined their companion and cannot send them on an errand",
+      refused: true,
+    };
+  }
+  const archetype = player?.class;
   if (!archetype) {
     return { ok: false, status: 400, error: "Player has no class; cannot dispatch an errand" };
   }
@@ -29,6 +44,9 @@ export async function resolveAssignedCompanion(playerId: string): Promise<Assign
       status: 500,
       error: `Archetype ${archetype} matches ${complementRows.length} companions`,
     };
+  }
+  if (requireMeeting && flags?.companion_met !== true) {
+    return { ok: false, status: 400, error: "The player has not met their companion yet" };
   }
   return { ok: true, companionId: complementRows[0]!.id };
 }

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from companion_profiles import get_companion_profile, progression_gains_up_to
+from companion_profiles import Companion, get_companion_profile, progression_gains_up_to
 
 if TYPE_CHECKING:
     from session_data import CompanionState
@@ -17,7 +17,13 @@ def _non_verbal_note(name: str) -> str:
     return f"{name} is non-verbal."
 
 
-def build_companion_prompt(companion_id: str, player_level: int) -> str:
+def companion_voice_direction(profile: Companion) -> str:
+    if profile.non_verbal:
+        return f"{_non_verbal_note(profile.name)} Narrate their sounds and movement in the DM voice."
+    return f"Voice dialogue as [{profile.voice_id}, emotion]. {profile.voice_notes or ''}".strip()
+
+
+def build_companion_prompt(companion_id: str, player_level: int, *, player_initiated: bool = False) -> str:
     profile = get_companion_profile(companion_id)
     personality = "\n".join(f"- {trait}" for trait in profile.personality)
     mannerisms = "\n".join(f"- {mannerism}" for mannerism in profile.mannerisms)
@@ -48,9 +54,10 @@ Speech rules:
 - Comment on the environment, react to events, and fill silence naturally.
 - In combat, use urgent, clipped callouts of one sentence."""
 
+    initiation = "\nThe player initiated this relationship." if player_initiated else ""
     return f"""\
 
-## Companion — {profile.name}
+## Companion — {profile.name}{initiation}
 
 {profile.name} is the player's traveling companion. {profile.name} is NOT you, but a separate character
 with their own voice and personality.

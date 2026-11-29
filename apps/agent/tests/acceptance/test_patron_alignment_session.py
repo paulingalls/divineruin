@@ -112,9 +112,10 @@ class LoopClock:
         self.tick_value = self.origin + elapsed
         self.marker = GameEvent(E.DICE_ROLL, {})
         self.completed = asyncio.get_running_loop().create_future()
-        if self.held is not None:
+        # The guidance wait cancels its pending bus read when its own timer wins, cancelling a held read.
+        if self.held is not None and not self.held.done():
             self.held.set_result(None)
-            self.held = None
+        self.held = None
         self.sd.event_bus.publish(self.marker)
         await asyncio.wait_for(asyncio.shield(self.completed), 25)
 

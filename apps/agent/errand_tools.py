@@ -33,7 +33,7 @@ import db_mutations
 import db_queries
 import errand_risk
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
-from companion_profiles import select_companion_for_archetype
+from companion_refusal import assigned_companion_id
 from errand_resolution import companion_errand_data, resolve_errand_outcome
 from session_data import SessionData
 from tool_support import _validate_id
@@ -83,16 +83,16 @@ async def _dispatch_companion_errand_impl(
     # checked against that companion too — otherwise a caller naming Kael walks a Sable player
     # past a rule that exists only to stop Sable, and the resolver renders an empty errand frame.
     player = await queries_mod.get_player(player_id)
-    archetype_id = player.get("class") if player else None
-    if not archetype_id:
+    if player is None or not player.get("class"):
         raise ToolError("Cannot dispatch an errand: the player has no class.")
     try:
-        assigned_id = select_companion_for_archetype(archetype_id)
+        assigned_id = assigned_companion_id(player)
     except ValueError as e:
-        # A class in no companion's `complements` (or an unloaded catalog) is a content bug.
-        # Loud either way, but ToolError is the shape the LLM can narrate (ADR 0002) — a raw
-        # ValueError escapes @db_tool, which only catches DatabaseError/Timeout/Connection.
         raise ToolError(f"Cannot dispatch an errand: {e}") from e
+    if assigned_id is None:
+        raise ToolError("The player declined their companion and cannot send them on an errand.")
+    if player.get("flags", {}).get("companion_met") is not True:
+        raise ToolError("The player has not met their companion yet.")
     if companion_id != assigned_id:
         raise ToolError(f"{companion_id} is not this player's companion; the assigned companion is {assigned_id}.")
     logger.info(

@@ -235,7 +235,9 @@ async def test_creation_handoffs_keep_original_cap(livekit_server, reset_db_pool
         for beat in (1, 2, 3):
             if beat == 3:
                 harness.stack.callback(register_data_packet_collector(job.player, topic="game_events", queue=queue))
-            result = await job.episode.turn("advance_onboarding_beat")
+            result = await job.episode.turn(
+                "advance_onboarding_beat", **({"companion_choice": "accept"} if beat == 3 else {})
+            )
             assert not result.is_error, result.output
         await wait_for_game_event(queue, E.SESSION_INIT, timeout=25)
         assert job.episode.session.current_agent.__class__.__name__ == "ExplorationAgent"

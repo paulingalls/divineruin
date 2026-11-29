@@ -130,6 +130,7 @@ def runtime_inputs(inventory, runtime):
         for path in paths:
             # Fixtures call seed(), but only main() launches the Bun validators.
             callers = {
+                ACCEPTANCE + "test_quest_hints_seed.py",
                 ACCEPTANCE + "test_seed_atomic.py",
                 ACCEPTANCE + "test_seed_content_cache.py",
                 ACCEPTANCE + "test_traveling_merchant_seed.py",
@@ -141,6 +142,14 @@ def runtime_inputs(inventory, runtime):
         "apps/server/src/activity_crafting_patron.ts",
     ):
         readers[path].add(ACCEPTANCE + "test_common_bond_crafting.py")
+    for path in (
+        "apps/server/src/activity_create.ts",
+        "apps/server/src/assigned_companion.ts",
+        "apps/server/src/catchup.ts",
+        "apps/server/src/companion_chatter.ts",
+    ):
+        readers[path].add(ACCEPTANCE + "test_companion_refusal.py")
+        readers[path].add(ACCEPTANCE + "test_companion_reinvitation.py")
     media = {
         str(p)
         for root in ("apps/mobile/assets", "apps/audio", "assets")

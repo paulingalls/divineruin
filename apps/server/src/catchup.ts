@@ -212,12 +212,7 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
       (i) => i.type === "pending_decision" || i.type === "resolved" || i.type === "god_whisper",
     );
     if (!hasActionable) {
-      if (!companion.ok) {
-        // The idle line is cosmetic; the rest of the feed is not. Dropping it beats 500-ing
-        // the whole HUD, and beats defaulting to a companion this player was never assigned.
-        logError("[catchup] companion resolution failed:", companion.error);
-        logDiag("catchup.companion", () => ({ playerId, error: companion.error }));
-      } else {
+      if (companion.ok) {
         items.push({
           id: `idle_${Date.now()}`,
           type: "companion_idle",
@@ -231,6 +226,9 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
           activityType: null,
           progress: null,
         });
+      } else if (!companion.refused) {
+        logError("[catchup] companion resolution failed:", companion.error);
+        logDiag("catchup.companion", () => ({ playerId, error: companion.error }));
       }
     }
 

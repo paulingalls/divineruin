@@ -16,6 +16,7 @@
     "mannerisms": ["drums fingers on desk when thinking", "sighs before delivering bad news"],
     "backstory_summary": "Twenty years running the Accord guild. Has seen every type of adventurer and threat. The Greyvale reports are the first thing in years that genuinely scares him — not the Hollow itself, but how far south they've appeared.",
     "knowledge": {
+      "companion_hard_refusal": ["There was someone asking about you at the guild hall."],
       "free": [
         "general guild operations and available contracts",
         "the Greyvale reports — Hollow creatures sighted far south of the Ashmark"

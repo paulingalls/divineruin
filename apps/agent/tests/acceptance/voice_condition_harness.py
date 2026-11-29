@@ -43,16 +43,20 @@ class CommandSpeechStream(stt.RecognizeStream):
             self._event_ch.send_nowait(stt.SpeechEvent(type=stt.SpeechEventType.START_OF_SPEECH))
             self._event_ch.send_nowait(
                 stt.SpeechEvent(
-                    type=stt.SpeechEventType.FINAL_TRANSCRIPT,
+                    type=stt.SpeechEventType.INTERIM_TRANSCRIPT
+                    if engine.interim
+                    else stt.SpeechEventType.FINAL_TRANSCRIPT,
                     request_id=uuid.uuid4().hex,
                     alternatives=[stt.SpeechData(language=LanguageCode("en"), text=engine.transcript)],
                 )
             )
-            self._event_ch.send_nowait(stt.SpeechEvent(type=stt.SpeechEventType.END_OF_SPEECH))
+            if not engine.interim:
+                self._event_ch.send_nowait(stt.SpeechEvent(type=stt.SpeechEventType.END_OF_SPEECH))
 
 
 class CommandSTT(LocalSTT):
     epoch = 0
+    interim = False
     transcript = "continue second"
 
     def stream(self, *, language="en", conn_options=DEFAULT_API_CONNECT_OPTIONS):

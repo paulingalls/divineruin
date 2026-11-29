@@ -5,6 +5,7 @@ All async, accept optional conn parameter.
 
 import json
 import logging
+from datetime import UTC
 
 import asyncpg
 
@@ -14,7 +15,7 @@ from db_inventory_snapshot import get_inventory_snapshot as get_inventory_snapsh
 from db_inventory_snapshot import get_player_inventory as get_player_inventory
 from inventory_allocation import consumable_stacks as consumable_stacks
 from inventory_allocation import first_consumable_stack as first_consumable_stack
-from npc_presence import npcs_at_location
+from npc_presence import npcs_at_location, project_refused_companion
 from workspace import WorkspaceType
 
 logger = logging.getLogger("divineruin.db")
@@ -202,9 +203,16 @@ async def get_players_for_update(
 
 
 async def get_npcs_at_location(
-    location_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    location_id: str, *, player_id: str | None = None, conn: asyncpg.Connection | asyncpg.Pool | None = None
 ) -> list[dict]:
-    return await npcs_at_location(location_id, conn or await db.get_pool())
+    connection = conn or await db.get_pool()
+    present = await npcs_at_location(location_id, connection)
+    if player_id is None:
+        return present
+    player = await get_player(player_id, conn=connection)
+    if player is None:
+        raise RuntimeError(f"Scoped NPC presence requested for missing player {player_id!r}")
+    return project_refused_companion(present, player, location_id)
 
 
 async def get_targets_at_location(
@@ -368,7 +376,7 @@ async def get_active_player_quests(
     _conn = conn or await db.get_pool()
     rows = await _conn.fetch(
         """
-        SELECT pq.quest_id, pq.data AS pq_data, q.data AS q_data
+        SELECT pq.quest_id, pq.data AS pq_data, q.data AS q_data, pq.updated_at
         FROM player_quests pq
         JOIN quests q ON q.id = pq.quest_id
         WHERE pq.player_id = $1
@@ -382,6 +390,7 @@ async def get_active_player_quests(
         quest = json.loads(row["q_data"])
         current_stage = pq.get("current_stage", 0)
         stages = quest.get("stages", [])
+        updated_at = row["updated_at"]
         results.append(
             {
                 "quest_id": row["quest_id"],
@@ -389,6 +398,9 @@ async def get_active_player_quests(
                 "current_stage": current_stage,
                 "stages": stages,
                 "scene_graph": quest.get("scene_graph", []),
+                "global_hints": quest.get("global_hints", {}),
+                "type": quest.get("type"),
+                "updated_at": updated_at.astimezone(UTC).isoformat() if updated_at is not None else None,
             }
         )
     return results

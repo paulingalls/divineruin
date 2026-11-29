@@ -522,14 +522,12 @@ item number, not this section.
   lowering the bar.
 
 **Story review drops each operand** (lessons #812, #776; human 2026-11-26). The
-reviewer builds the operand inventory from the range diff: every new raise,
-refusal return and guard condition in `git diff <base>..HEAD` over product
-sources (lesson #843). Operands include the predicates inside SQL strings the
+plugin's reviewer (1.17.1+) builds the operand inventory from the range diff.
+Locally, operands also include the predicates inside SQL strings the
 diff adds or changes (WHERE terms, ON CONFLICT keys, IS NOT DISTINCT FROM
 terms) as well as Python and TypeScript conditions (fence retro, #869; human
 2026-11-28). The plan review's and the handback's operand lists are inputs, not
-the inventory, and the review's fault-injection table lists each diff operand with
-its red or the reason it needs none. For
+the inventory. For
 each operand of a new product guard that Constraint 3 fault-injects in the story
 range, the story reviewer drops
 that operand alone on a scratch copy and runs the card's Acceptance tasks. A

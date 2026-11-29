@@ -23,6 +23,7 @@ def player_by_id(player_id, **_):
         "player_id": player_id,
         "class": "mage" if player_id == "player_2" else "warrior",
         "level": 5,
+        "flags": {"companion_met": True},
         "gold": 20 if player_id == "player_2" else 1,
         "skill_tiers": {"crafting": "master" if player_id == "player_2" else "untrained"},
     }

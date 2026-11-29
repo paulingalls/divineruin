@@ -60,8 +60,8 @@ async def test_created_patron_plays(
         saved = await walk.player(run)
         assert saved["deity"] == saved["divine_favor"]["patron"] == choice
         assert saved["divine_favor"]["level"] == 0
-        for _ in range(3):
-            await run.command("advance_onboarding_beat", {})
+        for arguments in ({}, {}, {"companion_choice": "accept"}):
+            await run.command("advance_onboarding_beat", arguments)
         await until(lambda: run.session.current_agent.__class__.__name__ == "ExplorationAgent")
         saved = await walk.player(run)
         assert saved["flags"]["onboarding_beat"] == "complete"

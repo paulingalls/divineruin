@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
+from guidance_ladder import QuestObjective, rank_objectives
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
 from session_data import CombatState
@@ -141,8 +142,7 @@ REGION_REGISTER: dict[str, str] = {
         "Travel pacing: compress routine travel to one sentence per location. Save "
         "full narration for encounters, discoveries, and destination arrivals.\n"
         "\n"
-        "The companion is especially active during travel — pointing things out, "
-        "sharing stories, warning about danger. Let the companion fill the silences of the road."
+        "If a companion is present, let them point out danger and share stories along the road."
     ),
     REGION_DUNGEON: (
         "You are narrating dungeon exploration. Terse, tense, sensory-heavy narration. "
@@ -161,8 +161,7 @@ REGION_REGISTER: dict[str, str] = {
         "the save type, DC, and what happens on failure. Narrate the danger, never "
         "the numbers.\n"
         "\n"
-        "The companion speaks in whispers here. Nervous, alert. Shorter sentences than "
-        "usual. Old instincts from the caravan keep him checking corners."
+        "A present companion who can speak keeps to short, alert whispers."
     ),
     REGION_CITY: (
         "When the player asks about learning, training, improving a skill, or finding a "
@@ -235,12 +234,15 @@ async def build_warm_layer(
     quest_decisions: dict[str, dict[str, str]] | None = None,
     hallucinations: list[PlayerHallucination] | None = None,
     resolved_activities_by_player: dict[str, list[dict]] | None = None,
+    players: dict[str, dict] | None = None,
 ) -> str:
     import asyncio
 
     import db_content_queries
     import db_queries
     from errand_risk import numeric_to_danger
+    from npc_presence import reinvitation_facts
+    from quest_world_effects import COMPANION_SHARE, quests_for_player
     from tool_support import _location_for_narration, _npc_summary, _resolve_ambient_sounds, apply_time_conditions
 
     sections: list[str] = []
@@ -252,23 +254,24 @@ async def build_warm_layer(
                     fact += (
                         ". The companion does not know about the artifact; do not disclose it through companion speech."
                     )
-                elif option == "show_companion":
+                elif option == COMPANION_SHARE:
                     fact += ". The companion knows about the artifact."
             sections.append(fact)
 
-    # Use pre-fetched data when available, otherwise query
     if location is None or npcs_raw is None:
-        if quests is not None:
-            location, npcs_raw = await asyncio.gather(
-                db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id),
-            )
-        else:
+        if quests is None:
             location, npcs_raw, quests = await asyncio.gather(
                 db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id),
+                db_queries.get_npcs_at_location(location_id, player_id=player_id),
                 db_queries.get_active_player_quests(player_id),
             )
+        else:
+            location, npcs_raw = await asyncio.gather(
+                db_content_queries.get_location(location_id),
+                db_queries.get_npcs_at_location(location_id, player_id=player_id),
+            )
+    elif quests is None:
+        quests = await db_queries.get_active_player_quests(player_id)
 
     # The Stage (§7): narration + register + affordances-grouped-by-verb + scene band.
     if location:
@@ -326,6 +329,14 @@ async def build_warm_layer(
             else:
                 go_exits.append(f"{direction} → {exit_entry.get('destination', 'unknown')}")
 
+        if facts := reinvitation_facts(npcs_raw or [], player_id):
+            action = facts["action"]
+            lead = f" {facts['lead']}" if "lead" in facts else ""
+            sections.append(
+                f"For player {player_id} only — {facts['name']} ({facts['npc_id']}).{lead} "
+                f'On their spoken request, select(choice_id="{action["choice_id"]}", option="{action["option"]}").'
+            )
+
         address_lines: list[str] = []
         if npcs_raw and region == REGION_CITY:
             npc_ids = [npc["id"] for npc in npcs_raw]
@@ -335,11 +346,19 @@ async def build_warm_layer(
                 s = _npc_summary(npc, disposition)
                 address_lines.append(f"{s['name']} ({s['role']}) — {s['disposition']}")
 
-        advance_lines = [
-            f"{q['quest_name']}: {quest_objective(q)} — {quest_finish_line(q)}"
-            for q in (quests or [])
-            if quest_objective(q)
-        ]
+        advance_lines = []
+        deciding_players = party_member_ids or (player_id,)
+        for objective in rank_objectives(quests or [], location_id):
+            quest = objective.quest
+            stage_index = quest.get("current_stage", 0)
+            by_player = {pid: quests_for_player((players or {}).get(pid), [quest])[0] for pid in deciding_players}
+            if all(projected["stages"][stage_index] is objective.stage for projected in by_player.values()):
+                advance_lines.append(f"{objective.summary} — {quest_finish_line(quest)}")
+            else:
+                for pid, projected in by_player.items():
+                    stage = projected["stages"][stage_index]
+                    summary = QuestObjective(projected, stage).summary
+                    advance_lines.append(f"For player {pid} — {summary} — {quest_finish_line(projected)}")
 
         check_targets = [str(f) for f in narr.get("key_features", [])]
         # Locked exits surface as check targets, but NOT their raw `requires` — that string
@@ -358,6 +377,7 @@ async def build_warm_layer(
             affordances.append("  address: " + "; ".join(address_lines))
         if advance_lines:
             affordances.append("  advance_quest: " + "; ".join(advance_lines))
+            affordances.append("  If asked what we were doing, speak these journal objectives in order.")
         if check_targets:
             affordances.append("  check: " + "; ".join(check_targets))
         if len(affordances) > 1:

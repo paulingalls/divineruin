@@ -19,11 +19,11 @@ const { setupErrandTemplatesFixture } = await import("./test-fixtures/errand-tem
 // via the companions catalog (`data->'complements'`): warrior -> Lira, beastcaller -> Sable.
 const playerWarrior = {
   match: "FROM players",
-  result: [{ location_id: "millhaven", class: "warrior" }],
+  result: [{ location_id: "millhaven", class: "warrior", flags: { companion_met: true } }],
 };
 const playerBeastcaller = {
   match: "FROM players",
-  result: [{ location_id: "millhaven", class: "beastcaller" }],
+  result: [{ location_id: "millhaven", class: "beastcaller", flags: { companion_met: true } }],
 };
 const companionLira = { match: "FROM companions", result: [{ id: "companion_lira" }] };
 const companionSable = { match: "FROM companions", result: [{ id: "companion_sable" }] };
