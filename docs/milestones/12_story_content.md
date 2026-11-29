@@ -25,7 +25,7 @@
 
 ## Blocking design decisions (resolve before or at M12.1 sprint-start)
 
-**D-F — Event scope field.** The `events` schema gains `scope: per_player | per_world` (+ `world_id` dimension on occurrence tracking). `max_occurrences` and `cooldown` evaluate within scope. Phase 11 M11.4/M11.5 consume this — the one schema change that can't wait. In Phase 1, `world_id` is per-player-world; Phase 2 collapses to shared worlds by parameter, not redesign (same pattern as the clock and campaign-gate decisions).
+**D-F — Event scope field.** The `events` schema gains `scope: per_player | per_world` (+ `world_id` dimension on occurrence tracking). `max_occurrences` and `cooldown` evaluate within scope. Phase 11 M11.4/M11.5 consume this — the one schema change that can't wait. Season 1 runs one shared world for the cohort (human 2026-11-29); `world_id` stays a parameter, so a per-player world remains possible without redesign.
 
 **D-G — Static zone banding via protection gradient.** The world does not level-scale. Regions carry fixed level bands, and the *fiction* for the gradient is protection, not monsters: safety is actively held (wards, patrols, garrisons) and danger scales with distance from protection. This reuses Phase 11 machinery literally — ward strength and god influence are the suppression terms in the corruption formula; the fiction and the simulation are the same system. Non-Hollow danger sources (bandit reaches, contested faction territory, deep mines, ancient ruins) keep 20 levels from being a monotonic corruption slog. Numbered game-design decision.
 
@@ -63,7 +63,7 @@
 
 **Deliverables:**
 - `events` schema: `scope` field; occurrence tracking keyed `(event_id, world_id)` for per_world and `(event_id, player_id)` for per_player; `cooldown`/`max_occurrences` evaluate within scope
-- `world_id` concept introduced: Phase 1, one world per player; Phase 2, shared — all queries written world-scoped now
+- `world_id` concept introduced: Season 1 is one shared world for the cohort — all queries written world-scoped now
 - Content-class tag on quests/events/encounter templates (`repeatable | spine | beat | texture`) so telemetry, reward tables, and the director can filter by class
 - Migration for existing MVP events (Greyvale arc events → spine/per_player; ambient → texture)
 
@@ -196,9 +196,9 @@
 
 **Acceptance criteria:**
 - [ ] A beat cannot arm in production without a rehearsal stamp; rehearsal diff report human-readable
-- [ ] Telemetry dashboards (or minimum: structured queries) answer: where is the population, what content class holds them, are gates pacing correctly
-- [ ] All listed tuning values changeable without deploy
 - [ ] Volume-math doc reviewed and its per-band targets adopted by M12.6
+
+Telemetry and tuning without deploy moved to [M17.5 and M17.6](17_live_world.md) (human 2026-11-29). Season 1 runs one shared world for the cohort, replacing D-F's one world per player in Phase 1.
 
 ---
 

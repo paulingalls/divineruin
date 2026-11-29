@@ -1,6 +1,6 @@
 # Phase 17 — Live World: Content Releases and Operations
 
-**Status: PROPOSED (2026-11-29).** Nothing here is adopted until the human picks milestones. Not yet registered in `README.md` or `.xp/milestones.md`.
+**Status: ADOPTED (human 2026-11-29).** Measured as "Live world" in `.xp/milestones.md`, which also holds the order of work. Not yet in the `README.md` phase tables.
 
 **Goal (human 2026-11-29):** "figure out how to run and manage the game world, before more of the content and the game engine get coupled … run this for months, with new content appearing as players gradually open up new areas of the world … tools to help manage game play and game balancing, as well as tools to create and test new content."
 
@@ -60,15 +60,15 @@ The test of the line is M17.4: a whole new region goes live with a zero-line cod
 
 ---
 
-## Decisions for the human
+## Decisions (human 2026-11-29)
 
-1. **The stance above.** World content is data-only; mechanics kits are engine releases.
-2. **Season 1's world model.** Phase 12 D-F says one world per player in Phase 1. "Players gradually open up new areas" reads as one shared world per cohort. Recommendation: one shared world for the friends cohort. `world_id` is a parameter either way, but shared state then needs the tick (node respawn) before the season opens.
-3. **Object storage.** `docs/ideas/object-storage-migration.md` is undecided and keeps audio bundled. Recommendation: adopt it and extend it to soundscapes and music, with latency-critical SFX staying bundled. This is billed spend (DO Spaces).
-4. **Operator surface.** Recommendation: a CLI over one operator module first, with every action audited. A web console only when a second operator exists.
-5. **Phase 12 M12.7 overlap.** Recommendation: M12.7 keeps beat rehearsal, the content calendar and volume math. Its telemetry and live-tuning criteria move to M17.5 and M17.6.
-6. **Season 1's size.** How many real weeks, which level bands and which regions open. This sets the Phase 15 authoring budget and is the human's call.
-7. **Where content lives (human 2026-11-29: "each into their own directory in the repo, or even have the content in its own repo … then I can make other games on the same engine").** Recommendation: one repo, one self-contained game pack directory, no second repo yet. The boundary that matters is the release artifact (M17.2), not the repository. While schemas still change weekly, a split repo turns every schema change into two coordinated merges and breaks Proof's single-tree keying. Once the engine consumes only a built release, moving the pack to its own repo is a file move. Nothing else is built for a second game now.
+1. **Two kinds of content.** World content is data only. New mechanics stay code and ship as engine releases behind a registry.
+2. **One shared world for Season 1.** The whole cohort lives in one world. This replaces Phase 12 D-F's "one world per player in Phase 1". The world tick must run before the season opens, so shared things such as gathering nodes refill.
+3. **Object storage, with core sounds bundled.** Soundscapes, music and location art move to DigitalOcean Spaces and are cached on the device. Dice, UI and core combat hits stay in the app. Creating the billed bucket still needs the human's go at that time.
+4. **Command line first.** Operator tools are audited commands. A web console waits for a second operator.
+5. **M12.7 keeps rehearsal, calendar and volume math.** Its telemetry and tuning-without-deploy criteria moved to M17.5 and M17.6.
+6. **Season 1 is 8 weeks, levels 1–5.** It starts in the two existing regions. One new region opens mid-season as the first world beat. Which region is chosen when zone bands are set (M12.2).
+7. **One game folder, same repo.** Everything that makes this game Divine Ruin lives under `games/divineruin/`, read through one configured path. A separate repo is a later file move. Nothing else is built for a second game now.
 
 ---
 

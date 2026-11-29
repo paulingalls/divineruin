@@ -6,6 +6,44 @@ Each Measure is one shell line run from the repository root. It prints the
 remaining distance in one line: a cheap read over records or files, never a test
 run.
 
+**Order of work (human 2026-11-29).**
+
+Plan and reasons: `docs/milestones/17_live_world.md`. A stage's outcome is what
+says it is done. Work inside a stage can run in parallel.
+
+Any time, never blocked by the stages: First share (do now; real play is the
+cheapest feedback), One owner per rule M16.1, Engine stands apart from content,
+Testable design, SessionData split by actor, Narrated-only mechanics, Archetype
+synergies, Core residuals.
+
+- **Stage A. Content is a release.** Outcome: a fixture region goes live on a
+  running stack with no code change. Live world M17.1 (with One owner M16.2),
+  M17.2, M17.3, M17.4; World loop M11.1 (clock); the Phase 12 D-F event scope
+  shape; the registration seam from Engine stands apart.
+- **Stage B. The world runs and is seen.** Outcome: a staging world ticks for a
+  week unattended and every session is a row. World loop M11.2–M11.5 with Story
+  machinery M12.1; Live world M17.5 and M17.7. M17.7 needs First share deployed.
+- **Stage C. The world is steered.** Outcome: an operator fires a beat, opens a
+  region and balances a fight from a terminal. Story machinery M12.2, M12.3,
+  M12.4; Live world M17.6 and M17.8; the Economy prices the pace simulator needs.
+- **Stage D. Season 1.** Outcome: one shared world, 8 weeks, levels 1–5, a new
+  region opening mid-season. Story machinery M12.5–M12.7; World loop M11.6;
+  Content coverage, authored through the workbench.
+
+Hold until Stage A is done: Content coverage authoring, new soundscapes, music
+and NPC voices, and Tier 2 location generation (Gameplay systems). If playtesters
+finish session 3 first, author Sessions 4–5 the old way and accept the rework.
+
+Later, after Season 1 opens: Multiplayer and social, Platform, Selling and
+Economy beyond what Stage C needs, Audio and HUD music stems, and spells above
+level 5.
+
+## Live world
+
+Goal: "figure out how to run and manage the game world, before more of the content and the game engine get coupled … run this for months, with new content appearing as players gradually open up new areas of the world … tools to help manage game play and game balancing, as well as tools to create and test new content" (human 2026-11-29). Content reaches a running world as a versioned release, an operator can see and steer the world, and an author can hear and test content before players do: every box in `docs/milestones/17_live_world.md`.
+Measure: python3 -c 'import re; print("distance=%d" % len(re.findall(r"^- \[ \] ",open("docs/milestones/17_live_world.md").read(),re.M)))'
+Candidates: M17.1 content contract first (one schema per kind, `content check`, the `games/divineruin/` pack folder), then M17.2 releases, M17.3 sound and voice from object storage, M17.4 a fixture region as data. Decisions and the per-milestone Measures are in the phase doc. Creating the billed Spaces bucket needs the human's go.
+
 ## Archetype synergies and the Unbound Path (Phase 8 M8.3)
 Goal: Layer 4 archetype synergy bonuses work, and the Unbound Path is a mechanically complete alternative to a patron: `docs/milestones/08_patrons.md` Milestone 8.3 ACs.
 Measure: python3 -c 'import re,json; s=open("docs/milestones/08_patrons.md").read(); b=re.search(r"^### Milestone 8.3 .*?(?=^### |\Z)",s,re.M|re.S).group(0); p=sum(c["status"]=="pending" for g in json.load(open("content/gods.json")) for r in (g["layer_4_synergy_matrix"] or {}).values() for c in r["clauses"]); print("distance=%d" % (len(re.findall(r"^- \[ \] ",b,re.M))+p))'
