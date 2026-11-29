@@ -34,25 +34,43 @@ def decision_options(condition: dict, *, companion_refused: bool) -> dict:
     return options
 
 
+# Solo text for a stage whose authored copy assumes a companion. It lives here, not in
+# content/quests.json, by the story's no-content-edit ruling; the option set pins the authored
+# stage it was written against.
+SOLO_STAGE_TEXT = {
+    ("greyvale_anomaly", "stage_artifact_choice"): {
+        "options": frozenset({"keep_artifact", COMPANION_SHARE}),
+        "objective": "Decide what to do with the artifact.",
+        "hints": ["The tablet warms your hand.", "", "Decide what to do with the artifact."],
+    },
+}
+
+
 def project_quest_without_companion(quest: dict) -> dict:
+    quest_id = quest["quest_id"] if "quest_id" in quest else quest["id"]
     stages = []
     projected = quest
     for stage in quest["stages"]:
         condition = stage.get("completion_conditions", {})
-        if COMPANION_SHARE in condition.get("options", {}):
-            stage = {
-                **stage,
-                "objective": "Decide what to do with the artifact.",
-                "completion_conditions": {**condition, "options": decision_options(condition, companion_refused=True)},
-            }
-            if "global_hints" in projected:
-                projected = {
-                    **projected,
-                    "global_hints": {
-                        **projected["global_hints"],
-                        stage["id"]: ["The tablet warms your hand.", "", stage["objective"]],
-                    },
-                }
+        options = condition.get("options", {})
+        solo = SOLO_STAGE_TEXT.get((quest_id, stage["id"]))
+        if solo is None:
+            if COMPANION_SHARE in options:
+                raise RuntimeError(f"{quest_id}.{stage['id']} offers {COMPANION_SHARE} but has no SOLO_STAGE_TEXT")
+            stages.append(stage)
+            continue
+        if set(options) != solo["options"]:
+            raise RuntimeError(
+                f"SOLO_STAGE_TEXT for {quest_id}.{stage['id']} assumes options {sorted(solo['options'])}; "
+                f"content now authors {sorted(options)}"
+            )
+        stage = {
+            **stage,
+            "objective": solo["objective"],
+            "completion_conditions": {**condition, "options": decision_options(condition, companion_refused=True)},
+        }
+        if "global_hints" in projected:
+            projected = {**projected, "global_hints": {**projected["global_hints"], stage["id"]: list(solo["hints"])}}
         stages.append(stage)
     return {**projected, "stages": stages}
 
