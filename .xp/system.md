@@ -174,12 +174,17 @@ without certifying paid speech-recognition accuracy.
   starts with an underscore followed by a lowercase letter. Check
   `alias.name` so dotted modules, parenthesized imports, local imports and
   renaming with `as` all receive the same check. Keep boundary checks for
-  loading, ownership, rollback and publication order. Before deleting a
-  test, map its behavior to a kept check and execute the same fault. Record
-  the red from the product's receipt, state, packet or event. Keep separate
-  policy coverage when composition leaves a gap. Inventory producers,
-  consumers, imports, partials and expanded keywords across families. Use the
-  existing harness, mock owned IO at the boundary and feed real inputs to
+  loading, ownership, rollback and publication order. Before deleting a test,
+  map its behavior to a kept check and show that check
+  red under the deleted test's fault. When the deleted row drove the shell,
+  inject that fault at the shell's side of the core boundary: replace
+  each argument the shell supplies to the core, and each plan field it applies,
+  in turn with a type-valid neutral value. The kept red must come from a
+  registered row, not a core row. Record the red from the product's receipt,
+  state, packet or event. Keep separate policy coverage when composition leaves
+  a gap. Inventory producers, consumers, imports, partials and expanded keywords
+  across families. Use the existing harness, mock owned IO at the boundary and
+  feed real inputs to
   pure functions. Remove uncalled seams and keep verification scaffolding out
   of regular runs (Constraints 1, 3, 10). Count added test and fixture lines
   against added production lines and stop for review above 2×. Track setup
@@ -188,6 +193,10 @@ without certifying paid speech-recognition accuracy.
   Each recorded reading names the commit it was taken on. A Measure card's
   Acceptance checks the live tree's reading against thresholds (below the
   baseline, or at or under a target), never against a recorded string.
+  A delta or budget gate in Acceptance compares against a
+  pinned full commit hash, never a branch name, `HEAD~n` or
+  `git merge-base HEAD <branch>`. Those move with HEAD, so a gate can end up
+  comparing HEAD with itself.
 
   The pre-pilot tree `c8d480c2` read
   `spell tests=9526 code=1949 ratio=4.89 coupling=231` and
