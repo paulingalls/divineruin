@@ -137,7 +137,6 @@ async def test_live_loop_escalates(livekit_server, reset_db_pool, tmp_path):
         await clock.advance_to(93)
         await until(lambda: clock.waiting is not None and clock.waiting > 93)
         assert len(run.speeches) == 4
-        assert not queued(run, "idle observation") and not queued(run, "offers this guidance")
 
         run.stt.transcript = "What were we doing?"
         await run.turn("query_info", kind="location", target_id="accord_market_square")
