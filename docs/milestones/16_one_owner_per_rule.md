@@ -1,0 +1,92 @@
+# Phase 16 — One Owner per Rule Across Languages
+
+**Source:** Constraint 8 (rewritten by the human on 2026-11-28): a rule, price, schema or kind list lives in one language. The other side reads its result from the database, or validates against the one schema file. This inventory comes from a read-only sweep of develop at 5a15cd1b on 2026-11-28. It matched files by name, shared literals, content parsers, wire payloads and git co-change.
+
+A box is checked when the pair has one owner. The reader side is then deleted, reads a database row or view the owner writes, or validates against a shared schema file under `content/schema/`. The checking card names the kept owner and the reader's test on the owner's real output (Constraint 8). The owner given here is a recommendation. A card may choose the other side, and records why.
+
+Co-change is counted as TS commits / Python commits / commits touching both. Prefixes: **S** `apps/server/src/`, **H** `packages/shared/src/entities/`, **M** `apps/mobile/src/`, **A** `apps/agent/`.
+
+### Milestone 16.1 — Game rules computed twice (18)
+
+Fix these first. When one of them drifts, a player gets a different result through REST than through voice, and nothing fails loudly.
+
+**Acceptance criteria:**
+- [ ] Image asset id: S/image-gen.ts `computeAssetId` (plus the copy in S/inventory_snapshot.ts) ↔ A/asset_utils.py. **This pair has drifted** (bug #879): JSON.stringify and json.dumps produce different hash payloads. Owner: store `asset_id` on the item row. 9/3/1.
+- [ ] Sale quote: S/sale_pricing.ts `quoteSale`, `merchantGoldAllocation` ↔ A/sale_pricing.py. REST crafted sales run the TS copy live. Owner: Py. 6/9/6.
+- [ ] Whole-silver rounding: S/pricing.ts `wholeSilver` ↔ A/workspace.py `whole_silver`. Owner: Py.
+- [ ] Repair quote vs charge: S/repair.ts `repairQuote`, `resolveDisposition` ↔ A/repair_item.py, A/workspace.py `compute_rental_price`, A/disposition.py. Owner: Py, which charges. 8/35/2.
+- [ ] Aethos day: S/aethos_clock.ts ↔ A/aethos_clock.py. TS has no production caller. Owner: Py; delete TS. 1/2/1.
+- [ ] Errand gate: S/errand_risk.ts and the errand branch of S/activity_create.ts ↔ A/errand_risk.py, A/errand_tools.py. Covers blocked danger combos, the danger mapping, valid destinations, blocked companions and duration. Owner: one gate. 9/2/0.
+- [ ] Slot model: S/slot_validation.ts ↔ A/crafting_tools.py `_resolve_crafting_slot`, A/errand_tools.py `_COMPANION_SLOT_CAP`. Covers 3 slots and the Portable-Lab borrow. 4/44/1.
+- [ ] Slot count and lock SQL: S/activity_create.ts `countActiveBySlot`, `lockPlayerSlotRows` ↔ A/db_activity_queries.py. Owner: one Postgres view or function. 15/9/0.
+- [ ] Craft duration: S/recipes.ts `craftingDurationSeconds` ↔ A/crafting_tools.py (14400 s per cycle, 900 s floor, max = 2 × min). Owner: duration stored on the recipe row. 5/33/0.
+- [ ] Inventory allocation: S/inventory_allocation.ts ↔ A/inventory_allocation.py. Covers stolen excluded, tainted first. Owner: Py or SQL. 2/3/2.
+- [ ] Workspace tier: S/workspace.ts `accessibleWorkspaceTier` ↔ A/db_queries.py `get_accessible_workspaces`. Owner: Py or a DB view. 3/48/0.
+- [ ] Assigned companion: S/assigned_companion.ts ↔ A/companion_profiles.py `select_companion_for_archetype`. Owner: stored on the player row. 2/25/0.
+- [ ] Training cycle start: S/training_state_machine.ts `startTrainingCycle` ↔ A/training_rules.py `start_training_cycle`. Owner: Py, the worker. 7/6/2.
+- [ ] Spell-tier unlock: H/archetype_tiers.ts ↔ A/leveling.py. Owner: Py. 2/10/1.
+- [ ] Patron favor tier: S/activity_crafting_patron.ts ↔ A/patron_favor.py `tier_index`. Covers the 40% and 75% thresholds. Owner: Py. 2/4/0.
+- [ ] Effective max HP: S/character.ts ↔ A/patron_passives.py `effective_max_hp`. Covers Kaelen's endurance; TS skips Py's favor-row check. Owner: Py. 14/6/2.
+- [ ] Creature tiers: H/creature_tiers.ts ↔ A/creature_tiers.py. TS is test-only. Owner: Py; delete TS. 1/1/1.
+- [ ] Inventory snapshot: S/inventory_snapshot.ts ↔ A/db_inventory_snapshot.py, which run the same join and projection. Owner: a shared SQL view. 5/4/4.
+
+### Milestone 16.2 — Content loaders and validators (27)
+
+The engine/content seam. Both sides strictly parse the same `content/*.json`. One schema file per catalog replaces both copies' shape checks. Each side keeps only the typed reads it uses.
+
+**Acceptance criteria:**
+- [ ] Abilities: S/abilities.ts, H/ability.ts ↔ A/abilities.py. 9/13/4.
+- [ ] Archetypes: S/archetypes.ts, H/archetype.ts ↔ A/archetypes.py. 5/10/3.
+- [ ] Milestones: S/milestones.ts, H/milestone.ts ↔ A/milestones.py. 2/8/0.
+- [ ] Mentor variants: S/mentor_variants.ts, H/mentor_variant.ts ↔ A/mentor_variants.py. 2/4/2.
+- [ ] Role archetypes: S/role_archetypes.ts, H/role_archetype.ts ↔ A/role_archetypes.py. 7/9/4.
+- [ ] Spells: S/spells.ts, H/spell.ts ↔ A/spells.py. 15/28/11.
+- [ ] Recipes and quality bands: S/recipes.ts, H/recipe.ts ↔ A/recipes.py, A/quality_outcomes.py. 6/5/1.
+- [ ] Inventory pools: S/inventory_pools.ts, H/inventory_pool.ts ↔ A/inventory_pools.py. TS is seed-only. 2/2/1.
+- [ ] Traveling merchant itinerary: S/traveling_merchant.ts ↔ A/traveling_merchant.py. TS is seed-only. 4/4/3.
+- [ ] Economy pricing row: S/pricing.ts ↔ A/economy_pricing.py, A/pricing_queries.py. 10/12/9.
+- [ ] Training activity types: S/training_state_machine.ts ↔ A/training_rules.py. 7/6/2.
+- [ ] Creature stat blocks: H/creature_validation.ts, H/creature.ts ↔ A/creature_schema.py. The TS validator is test-only. 29/18/17.
+- [ ] Creature turn traits: H/creature_turn_traits.ts ↔ A/creature_turn_traits.py. 1/1/1.
+- [ ] Damage types and affinity: H/creature_damage_affinity.ts ↔ A/combat_damage_affinity.py. Python holds a second copy in combat_spell_profile. 2/12/2.
+- [ ] Legendary block: H/legendary_contracts.ts ↔ A/creature_schema.py `legendary_problems`, A/combat_legendary.py. 1/20/1.
+- [ ] Action extensions: H/action_contracts.ts ↔ A/action_contracts.py. 14/14/14.
+- [ ] Still actions: H/action_contracts_still.ts ↔ A/action_contracts_still.py. 2/1/1.
+- [ ] Encounter references: H/encounter-references.ts ↔ A/encounter_references.py. 2/7/2.
+- [ ] Encounter actions, roles and resistance tags: H/encounter.ts ↔ A/encounter_actions.py, A/combat_init_validation.py, A/encounter_roles.py. 52/12/9.
+- [ ] Weapon proficiency: packages/shared/src/weapon-proficiency.ts ↔ A/weapon_proficiency.py. 1/2/1.
+- [ ] Gods and synergy clauses: H/god.ts, H/god-synergy-context-rows.ts ↔ A/_gods_content.py. 10/11/8.
+- [ ] Companions: H/companion.ts ↔ A/companion_profiles.py, A/companion_relationship.py. 7/11/6.
+- [ ] Locations and the exit grammar: S/locations.ts ↔ A/db_content_queries.py `_validate_location`, A/movement_tools.py. 6/21/0.
+- [ ] Items: S/items.ts, H/item.ts ↔ A/item_effects.py, A/class_groups.py. 19/9/9.
+- [ ] Sound catalogs: M/audio/sound-registry.ts ↔ A/combat_sound_content.py, A/action_sound_content.py. 15/4/2.
+- [ ] Seeding: scripts/seed_catalogs.ts ↔ scripts/seed_catalogs.py, which each run their side's full parser set. 10/12/9.
+- [ ] Activity templates: S/activity_templates.ts (training programs, errand templates) ↔ A/db_content_queries.py raw reads. 11/15/1.
+
+### Milestone 16.3 — Shared enums and kind lists (7)
+
+**Acceptance criteria:**
+- [ ] Condition names: A/condition_catalog.py ↔ H/encounter.ts `CONDITION_NAMES`, M/components/hud/condition-display.ts. The 45 names live in 3 places. 55/36/20.
+- [ ] Terrain table: H/terrain.ts ↔ A/terrain.py. 1/2/1.
+- [ ] Region ids: H/region.ts ↔ A/world_regions.py. 1/1/1.
+- [ ] Settlement sizes and traits: H/location.ts, S/economy-settlement.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
+- [ ] Disposition ladder: H/role_archetype.ts, S/dispositions.ts, S/pricing.ts ↔ A/role_archetypes.py, A/sale_pricing.py.
+- [ ] Resonance states and Hollow Echo bands: M/stores/hud-store.ts, M/audio/game-event-parsing.ts ↔ A/resonance.py, A/hollow_echo.py. The labels differ in case. 20/9/0.
+- [ ] Music states: M/audio/music-registry.ts ↔ A/creation_tools.py `VALID_MUSIC_STATES`.
+
+### Milestone 16.4 — Wire payload contracts (9)
+
+Python produces these unless noted. The consumer validates against the producer's schema file; `packages/shared/fixtures/event_wire.json` is the starting point.
+
+**Acceptance criteria:**
+- [ ] Game event types and payloads: M/audio/event-types.ts, game-event-handler.ts ↔ A/event_types.py. 26/30/17.
+- [ ] Inventory refresh: M/audio/inventory-refresh.ts ↔ A/inventory_refresh.py. 3/2/2.
+- [ ] Session summary: M/session/session-summary.ts ↔ A/session_summary.py. 1/9/0.
+- [ ] HP changed: packages/shared/src/hud-hp.ts, M/audio/game-event-hp.ts ↔ A/hp_changed_payload.py. 1/1/0.
+- [ ] Patron snapshot: M/audio/patron-abilities.ts ↔ A/patron_ability_wire.py. 2/2/2.
+- [ ] Player hints, taps and leave requests (mobile produces these): M/hooks/use-creation-hints.ts, M/audio/specialization-hint.ts, M/session/leave-request.ts ↔ A/card_tap_handler.py, A/leave_request_handler.py. 7/14/4.
+- [ ] Session init: M/audio/game-event-session-init.ts, M/utils/spell-display.ts ↔ A/db_session_queries.py, A/session_hydration.py. 8/25/4.
+- [ ] Valkey room and outcome keys (TS sets the room): S/session-rooms.ts ↔ A/session_outcome.py. 1/5/0.
+- [ ] Async activity data shape: S/activity_create.ts, S/catchup_items.ts ↔ A/crafting_tools.py, A/errand_tools.py, A/training_tools.py, A/async_worker.py. 15/58/8.
+
+**Out of scope:** infra pairs with no game knowledge (db, error_line, media_dir, push) and test-harness probes.
