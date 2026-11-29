@@ -151,7 +151,7 @@ async def test_live_loop_escalates(livekit_server, reset_db_pool, tmp_path):
         await step(run, clock, 111, NUDGE)
 
 
-@pytest.mark.parametrize("companion", ["unassigned", "absent", "unconscious", "sable"])
+@pytest.mark.parametrize("companion", ["unassigned", "unconscious", "sable"])
 async def test_companion_level(livekit_server, reset_db_pool, tmp_path, companion):
     async def saved(player_id):
         await prepare_persisted_player(player_id, archetype="spy" if companion == "sable" else "warrior")
@@ -166,23 +166,48 @@ async def test_companion_level(livekit_server, reset_db_pool, tmp_path, companio
             suggestion = await step(run, clock, 36, SUGGESTION)
             assert "Sable is non-verbal" in suggestion and "[COMPANION_SABLE," not in suggestion
         else:
-            if companion == "absent":
-                assert ally_state is not None
-                ally_state.is_present = False
-            elif companion == "unconscious":
+            if companion == "unconscious":
                 assert ally_state is not None
                 ally = CombatParticipant(ally_state.id, ally_state.name, "companion", 1, 0, 10, 10, is_fallen=True)
                 combat_down.sync_companion_consciousness(
                     run.session.userdata, CombatState("encounter", [ally], [ally.id])
                 )
             await step(run, clock, 36, POINTER)
-            if companion == "absent":
-                assert ally_state is not None
-                ally_state.is_present = True
             await step(run, clock, 54, JOURNAL)
             await clock.advance_to(95)
             await until(lambda: clock.waiting is not None and clock.waiting > 95)
             assert len(run.speeches) == 3 and not queued(run, SUGGESTION)
+
+
+async def test_interrupted_cue_repeats_its_level_after_the_floor_clears(livekit_server, reset_db_pool, tmp_path):
+    async with guidance(livekit_server, tmp_path) as (run, clock):
+        await clock.advance_to(18)
+        await until(lambda: queued(run, NUDGE) and run.session.current_speech is not None)
+        run.session.interrupt()
+        await until(lambda: run.session.current_speech is None and clock.waiting is not None)
+        await step(run, clock, clock.now() + 18, NUDGE)
+        await step(run, clock, clock.now() + 18, SUGGESTION)
+
+
+async def test_absent_primary_holds_the_ladder_without_stalling_the_loop(
+    livekit_server, reset_db_pool, tmp_path, monkeypatch
+):
+    for key, value in [("URL", "ws_url"), ("API_KEY", "api_key"), ("API_SECRET", "api_secret")]:
+        monkeypatch.setenv(f"LIVEKIT_{key}", livekit_server[value])
+    guest = uuid.uuid4().hex
+    await prepare(guest)
+    try:
+        async with guidance(livekit_server, tmp_path) as (run, clock):
+            await run.connect_member(guest)
+            sd = run.session.userdata
+            await run.player.disconnect()
+            await until(lambda: sd.primary_player_id not in sd.present_member_ids)
+            await clock.advance_to(40)
+            await asyncio.wait_for(asyncio.sleep(0.1), 5)
+            await until(lambda: clock.waiting is not None and clock.waiting > 40)
+            assert not queued(run, NUDGE)
+    finally:
+        await _delete_saved_player(guest)
 
 
 async def test_reply_restarts_step(livekit_server, reset_db_pool, tmp_path):

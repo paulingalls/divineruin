@@ -92,11 +92,12 @@ class GuidanceLadder:
         cue = self.pending = GuidanceCue(self.level + 1)
         return cue, objective
 
-    def finish(self, cue: GuidanceCue, played: bool) -> None:
+    def finish(self, cue: GuidanceCue, played: bool, now: float) -> None:
         if self.pending is not cue:
             return
         self.pending = None
         if played:
             self.level = cue.level
         else:
-            self.deadline = None
+            # The floor already cleared while the cue was failing, so waiting for another clear would end the ladder.
+            self.restart_wait(now)

@@ -275,9 +275,6 @@ class BackgroundProcess:
                 winners[key] = speech
         ordered = sorted(winners.values(), key=lambda s: (s.priority, s.created), reverse=True)
         self._speech_queue = held + ordered
-        pending = self._guidance.ladder.pending
-        if pending is not None and not any(speech.guidance is pending for speech in ordered):
-            self._guidance.ladder.revoke()
         for top in ordered:
             if not any(s is top for s in self._speech_queue):
                 continue
@@ -323,10 +320,6 @@ class BackgroundProcess:
         if cue is not None:
             if not self._guidance.can_deliver(cue):
                 return
-            # A quest update arriving during HUD publication must rebuild the stage before it speaks.
-            if self._sd.event_bus.qsize:
-                self._speech_queue.append(top)
-                return
             revoked = partial(wait_for_signal, cue.revoked, suppression)
         if suppression is not None and suppression.is_set():
             return
@@ -341,7 +334,7 @@ class BackgroundProcess:
             require_playout=cue is not None,
         )
         if cue is not None:
-            self._guidance.ladder.finish(cue, delivered)
+            self._guidance.ladder.finish(cue, delivered, self._guidance.clock.now())
         if not delivered:
             return
 
