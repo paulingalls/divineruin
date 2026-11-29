@@ -40,6 +40,7 @@ class GuidanceSession:
         self.ladder = GuidanceLadder(clock.now())
         self.objectives: list[QuestObjective] = []
         self.paused = False
+        self.companion_refused = False
 
     def restart_wait(self) -> None:
         self.ladder.restart_wait(self.clock.now())
@@ -98,11 +99,15 @@ class GuidanceSession:
             speech.remove_done_callback(self._reply_finished)
         self.ladder.revoke()
 
+    @property
+    def companion_can_guide(self) -> bool:
+        return self.sd.companion_can_act and not self.companion_refused
+
     def request(self) -> tuple[GuidanceCue, str] | None:
         deadline = self._deadline()
         if deadline is None or self.clock.now() < deadline:
             return None
-        cue, focus = self.ladder.begin(self.sd.companion_can_act, self.objectives)
+        cue, focus = self.ladder.begin(self.companion_can_guide, self.objectives)
         return cue, _guidance_instructions(cue.level, focus, self.objectives, self.sd)
 
     def can_deliver(self, cue: GuidanceCue) -> bool:
@@ -113,7 +118,7 @@ class GuidanceSession:
             deadline is None
             or self.clock.now() < deadline
             or not self._floor_available()
-            or (cue.level == 2 and not self.sd.companion_can_act)
+            or (cue.level == 2 and not self.companion_can_guide)
         ):
             self.ladder.revoke()
             return False

@@ -431,6 +431,7 @@ class BackgroundProcess:
         self._quest_cache = quests
         self._scene_cache = scene_cache
         self._episode = episode
+        self._guidance.companion_refused = primary in refused_player_ids
         guidance_quests = (
             [project_quest_without_companion(quest) for quest in quests] if primary in refused_player_ids else quests
         )

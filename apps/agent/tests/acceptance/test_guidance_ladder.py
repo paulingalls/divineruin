@@ -251,7 +251,7 @@ async def test_stage_advance_restarts_ladder_after_its_reply(livekit_server, res
         assert not queued(run, SUGGESTION)
 
 
-@pytest.mark.parametrize("reset", ["player", "solo", "limits", "stage", "handoff", "pause"])
+@pytest.mark.parametrize("reset", ["player", "solo", "limits", "stage", "handoff", "refused_handoff", "pause"])
 async def test_selected_companion_cue_is_revoked(livekit_server, reset_db_pool, tmp_path, reset, monkeypatch):
     async def onboarding(player_id):
         await prepare_persisted_player(player_id, beat=3)
@@ -269,12 +269,24 @@ async def test_selected_companion_cue_is_revoked(livekit_server, reset_db_pool, 
             ) as (run, clock),
         ):
             successor = None
-            if reset == "handoff":
+            if reset in {"handoff", "refused_handoff"}:
                 for key, value in [("URL", "ws_url"), ("API_KEY", "api_key"), ("API_SECRET", "api_secret")]:
                     monkeypatch.setenv(f"LIVEKIT_{key}", livekit_server[value])
                 successor = uuid.uuid4().hex
-                await prepare(successor)
                 cleanup.push_async_callback(_delete_saved_player, successor)
+                if reset == "refused_handoff":
+                    async with episode(
+                        livekit_server,
+                        tmp_path,
+                        player_id=successor,
+                        prepare=onboarding,
+                        initial_agent="OnboardingAgent",
+                        preserve=True,
+                    ) as guest_run:
+                        result = await guest_run.command("advance_onboarding_beat", {"companion_choice": "soft"})
+                        assert result["companion_refusal"]["kind"] == "soft"
+                else:
+                    await prepare(successor)
                 await run.connect_member(successor)
             await step(run, clock, 18, NUDGE)
             entered, release = asyncio.Event(), asyncio.Event()
@@ -334,6 +346,9 @@ async def test_selected_companion_cue_is_revoked(livekit_server, reset_db_pool, 
                 await run.turn("query_info", kind="location", target_id="accord_market_square")
             await until(lambda: run.session.current_speech is None)
             await step(run, clock, clock.now() + 18, NEXT_NUDGE if reset == "stage" else NUDGE)
+            if reset == "refused_handoff":
+                await step(run, clock, clock.now() + 18, POINTER)
+                assert not run.instructed(SUGGESTION)
 
 
 @pytest.mark.parametrize("active", [False, True])
