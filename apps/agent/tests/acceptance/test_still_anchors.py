@@ -1,5 +1,6 @@
 import json
 from collections import Counter
+from contextlib import nullcontext
 from typing import Any
 from unittest.mock import patch
 
@@ -129,21 +130,21 @@ def spell(action, *targets) -> dict[str, Any]:
     return dict(kind="ability", action=action, targets=list(targets), argument_type="")
 
 
-async def search_round(harness, action, face=20):
+async def search_round(harness, action, face=20, *, rolls=None):
     await declare(harness, kind="interact", action=action["action"])
-    with patch("check_resolution.dice_roll", return_value=_d20(face)):
+    with rolls({20: [face]}) if rolls else patch("check_resolution.dice_roll", return_value=_d20(face)):
         packets = await harness.drain()
     return next(packet for packet in packets if packet.get("action") == action["action"])
 
 
-async def hit(harness, target, *, action=None, already_declared=False):
+async def hit(harness, target, *, action=None, already_declared=False, rolls=None):
     state = harness.sd.combat_state
     before = state.get_participant(target).hp_current
     if not already_declared:
         await declare(harness, **(action or strike(target)))
     with (
-        patch("check_resolution.dice_roll", return_value=_d20(20)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
+        rolls({20: [20], 8: [4, 4]}) if rolls else patch("check_resolution.dice_roll", return_value=_d20(20)),
+        nullcontext() if rolls else patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
     ):
         packets = await harness.drain()
     if harness.sd.combat_state is not None:
@@ -158,11 +159,11 @@ async def hit(harness, target, *, action=None, already_declared=False):
         return damage
 
 
-async def destroy(harness, target):
+async def destroy(harness, target, *, rolls=None):
     for _ in range(24):
         if harness.sd.combat_state is None or harness.sd.combat_state.get_participant(target).is_fallen:
             return
-        await hit(harness, target)
+        await hit(harness, target, rolls=rolls)
     raise AssertionError(f"{target} survived 24 real weapon hits")
 
 

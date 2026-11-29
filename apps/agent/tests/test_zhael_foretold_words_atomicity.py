@@ -9,7 +9,6 @@ from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from _zhael_fate_skills_fixtures import FATE, INSPIRED
 from _zhael_fate_skills_fixtures import party as party
-from acceptance._capstone_helpers import _d20
 from sample_fixtures import published_payloads
 from test_zhael_foretold_words import ATTEMPT, CLAUSE, FORETELL, NPC, follower, ledger
 
@@ -31,7 +30,7 @@ async def test_settlement_rolls_back_every_write_and_retries(world, party, held)
         await clear(conn, *args)
         await conn.execute("SELECT 1 / 0")
 
-    with patch("check_resolution.dice_roll", side_effect=[_d20(16), _d20(16)]):
+    with world.rolls({20: [16, 16], 4: [1] if held else [1, 1]}):
         tool, arguments = "check", {"roll": ATTEMPT}
         if held:
             offer = (await call(0, tool, **arguments))["fate_offer"]

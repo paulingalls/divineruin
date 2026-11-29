@@ -71,8 +71,8 @@ async def marshal(dev_db_pool):
         await harness.close()
 
 
-async def enter(harness: MawlingHarness) -> None:
-    with patch("combat_resolution.dice_roll", return_value=SimpleNamespace(total=12)):
+async def enter(harness: MawlingHarness, *, rolls=None) -> None:
+    with rolls({20: 12}) if rolls else patch("combat_resolution.dice_roll", return_value=SimpleNamespace(total=12)):
         result = await harness.command("enter_mode", {"mode": "combat", "encounter_id": harness.encounter_id})
     harness.enemies = [p["id"] for p in result["participants"] if p["type"] == "enemy"]
     state = await harness.reload()

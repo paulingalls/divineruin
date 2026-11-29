@@ -7,7 +7,6 @@ from _unbound_path_fixtures import world as world
 from _zhael_fate_skills_fixtures import DESTINATION, FATE, INSPIRED, ORIGIN, SKILL, quantity, quest_stage
 from _zhael_fate_skills_fixtures import party as party
 from _zhael_fate_skills_fixtures import travel_quest as travel_quest
-from acceptance._capstone_helpers import _d20
 from acceptance.seeds import seed_known_spells
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
@@ -30,7 +29,7 @@ async def test_travel_settlement_rolls_back_then_retires_before_publication(worl
         await advance(*args, conn=conn, **kwargs)
         await conn.execute("SELECT 1 / 0")
 
-    with patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(20)]) as d20:
+    with world.rolls({20: [1, 20], 4: [1]}):
         hold = (await call(1, "travel", destination_id=DESTINATION, mode="scenic"))["fate_offer"]
         assert (await row(world, 0))["concentration"]["elapsed_seconds"] == 0
         choice = {"id": FATE, "offer_id": hold["offer_id"]}
@@ -62,7 +61,7 @@ async def test_travel_settlement_rolls_back_then_retires_before_publication(worl
         assert session.fate_offer is None
         with pytest.raises(ToolError, match="current Fate"):
             await call(0, "activate", **choice, keep="reroll")
-    assert d20.call_count == 2
+
     assert session.concentration.elapsed_seconds == (await row(world, 0))["concentration"]["elapsed_seconds"] == 14400
     for index, player_id in enumerate(world.ids):
         player = await row(world, index)
@@ -80,7 +79,7 @@ async def test_departure_while_settlement_waits_for_roller(world, party, monkeyp
     call, _ = party
     session = world.ctx.userdata
     guest = world.ids[1]
-    with patch("check_resolution.dice_roll", return_value=_d20(20)):
+    with world.rolls({20: [20], 4: [1]}):
         offered = await call(1, "check", roll=SKILL)
     assert offered["fate_offer"]["roller_id"] == guest
     before = await row(world)

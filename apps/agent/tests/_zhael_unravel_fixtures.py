@@ -2,14 +2,13 @@ import json
 from collections.abc import AsyncIterator, Mapping
 from contextlib import asynccontextmanager
 from copy import deepcopy
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from _zhael_fate_fixtures import defend, game_tools
 from combat._round_checkpoint_helpers import Fight
 from livekit.agents.llm import ToolError
-from sample_fixtures import FixedRng, make_context, make_mock_room
+from sample_fixtures import make_context, make_mock_room
 from test_aelora_gift import _live_party
 
 import dice
@@ -35,7 +34,7 @@ async def unravel_fight(pool) -> AsyncIterator[Fight]:
         patch("combat_agent.create_combat_agent", CombatAgent),
         patch("db._cache_get", AsyncMock(return_value=None)),
         patch("db._cache_set", AsyncMock()),
-        patch.object(dice, "random", SimpleNamespace(SystemRandom=lambda: FixedRng(1))),
+        dice.scripted_rolls({4: 1, 6: 1, 8: 1, 10: 1, 12: 1, 20: 1}),
     ):
         try:
             await fight.prepare(LOCATION, mage=True)

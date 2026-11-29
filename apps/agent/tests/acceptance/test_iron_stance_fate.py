@@ -1,10 +1,8 @@
 """A Lucky flip on a stanced warrior's death save keeps the flipped face and draws no fresh die."""
 
 import json
-from unittest.mock import patch
 
 import pytest
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_iron_stance import attack, declare, place_foe, stance
 from acceptance.test_iron_stance import walk as walk
@@ -18,7 +16,7 @@ from zhael_fate import FATE
 
 
 @pytest.mark.parametrize("walk", [("fragment_shadeling", "greyvale_wilderness_north")], indirect=True)
-async def test_lucky_flip_keeps_flipped_death_save(walk: MawlingHarness) -> None:
+async def test_lucky_flip_keeps_flipped_death_save(walk: MawlingHarness, rolls) -> None:
     actor, ally = walk.players
     favor = {"patron": "zhael", "level": 40, "max": 100}
     await walk.pool.execute(
@@ -29,22 +27,18 @@ async def test_lucky_flip_keeps_flipped_death_save(walk: MawlingHarness) -> None
     await enter(walk)
     foe = await place_foe(walk, "hollow_shadeling")
     state = await walk.reload()
-    participant(state, actor).hp_current = 4
+    participant(state, actor).hp_current = 2
     await walk.persist()
     await declare(walk, stance(actor), defend(ally), attack(foe, actor, "Corrosive Touch"))
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(19)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(9)),
-    ):
+    with rolls({20: [19], 4: [4]}):
         await walk.drain()
     assert participant(await walk.reload(), actor).is_fallen
 
-    with patch("combat_resolution.dice_roll", side_effect=map(_d20, [1, 1, 7])) as rolls:
+    with rolls({20: [1, 1]}):
         offer = (await walk.command("request_death_save", {"player_id": actor}))["fate_offer"]
-        assert offer["die"] == 1 and rolls.call_count == 2
+        assert offer["die"] == 1
         assert [ability["id"] for ability in offer["abilities"]] == [LUCKY]
         saved = await walk.command("activate", {"id": LUCKY, "offer_id": offer["offer_id"]})
-    assert rolls.call_count == 2
     assert saved["roll"] == 20 and saved["revived"]
     after = participant(await walk.reload(), actor)
     assert (after.hp_current, after.is_fallen) == (1, False)

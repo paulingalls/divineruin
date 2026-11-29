@@ -1,7 +1,7 @@
 """Encounter damage clauses at the registered combat and checkpoint boundaries."""
 
 from collections.abc import AsyncIterator, Iterator
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import AbstractContextManager, asynccontextmanager, contextmanager
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -66,10 +66,12 @@ class Fight:
         ]
         await self.call("declare_phase", declarations=[*strikes, *others])
 
-    async def round(self, *strikes: dict, faces: tuple[int, ...] = (15,)) -> list[dict]:
+    async def round(
+        self, *strikes: dict, faces: tuple[int, ...] = (15,), roll_scope: AbstractContextManager[None] | None = None
+    ) -> list[dict]:
         await self.declare(*strikes)
         packets = []
-        with dice(*faces):
+        with roll_scope if roll_scope is not None else dice(*faces):
             for _ in range(5):
                 result = await self.call("resolve_phase")
                 packets.extend(result.get("packets", []))

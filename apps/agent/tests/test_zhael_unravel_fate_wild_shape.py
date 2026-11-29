@@ -1,9 +1,6 @@
-from unittest.mock import patch
-
-from _zhael_fate_fixtures import attack
+from _zhael_fate_fixtures import attack, defend
 from _zhael_unravel_fixtures import activate, assert_restored, declare_solo, durable, favor, patch_player
 from _zhael_unravel_fixtures import fight as fight
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.test_valdris_party_yield import ability_action
 from combat._round_checkpoint_helpers import Fight
 from sample_fixtures import published_payloads
@@ -44,7 +41,7 @@ async def test_rewind_restores_wild_shape_and_its_resources(fight: Fight) -> Non
     assert "wildShape" not in next(p for p in update["combatants"] if p["id"] == pid)
 
 
-async def test_rewind_restores_beast_and_player_pools(fight: Fight) -> None:
+async def test_rewind_restores_beast_and_player_pools(fight: Fight, rolls) -> None:
     restorer, pid = fight.ids
     await favor(fight, pid, "thyra")
     await patch_player(fight, pid, **{"class": "druid", "level": 5, "hp": {"current": 30, "max": 30}})
@@ -54,11 +51,12 @@ async def test_rewind_restores_beast_and_player_pools(fight: Fight) -> None:
     shaped = await fight.row()
     checkpoint = shaped["round_checkpoints"][-1]
     assert checkpoint["round_number"] == 2
-    await declare_solo(fight, attack("bandit_1", pid, "Light Crossbow"))
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(17)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(28)),
-    ):
+    archers = ("bandit_1", "bandit_2", "bandit_3")
+    await fight.declare(
+        *(attack(archer, pid, "Light Crossbow") for archer in archers),
+        *(defend(actor.id) for actor in fight.session.combat_state.participants if actor.id not in archers),
+    )
+    with rolls({20: [17] * 3, 8: [8, 8, 8]}):
         await fight.finish_round(3)
     landed = await durable(fight)
     player = landed["players"][pid]["data"]

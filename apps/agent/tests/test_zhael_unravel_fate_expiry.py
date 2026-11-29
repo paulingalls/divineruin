@@ -6,12 +6,11 @@ import pytest
 from _zhael_fate_fixtures import game_tools
 from _zhael_unravel_fixtures import activate, advance_round, declare_solo, durable, keep_original
 from _zhael_unravel_fixtures import fight as fight
-from acceptance._capstone_helpers import _d20
 from acceptance.test_valdris_party_yield import ability_action
 from combat._round_checkpoint_helpers import Fight
 
 
-async def test_expiry_round_rewind_restores_clock_and_owned_conditions(fight: Fight) -> None:
+async def test_expiry_round_rewind_restores_clock_and_owned_conditions(fight: Fight, rolls) -> None:
     import character_spells
     from caster_state import ConcentrationState
     from check_tools import check
@@ -33,7 +32,7 @@ async def test_expiry_round_rewind_restores_clock_and_owned_conditions(fight: Fi
     target.conditions = apply_condition(target.conditions, "frightened", source="mawling_1", duration=3)
     await fight.declare()
     await fight.call("resolve_phase")
-    with patch("check_resolution.dice_roll", return_value=_d20(19)):
+    with rolls({20: [19], 4: [1]}):
         held = (await fight.call("resolve_phase"))["fate_offer"]
     paused = await fight.reload()
     assert paused["round_number"] == 11 and paused["wrap_continuation"] is not None
@@ -48,10 +47,7 @@ async def test_expiry_round_rewind_restores_clock_and_owned_conditions(fight: Fi
     assert fight.session.member_state(caster).concentration == ConcentrationState.from_record(original)
     assert (await durable(fight))["players"][caster]["data"]["concentration"] == original
     assert has_condition(fight.session.combat_state.get_participant(recipient).conditions, "blessed")
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(10)),
-        patch("condition_bonus.dice_roll", return_value=_d20(3)),
-    ):
+    with rolls({20: [10], 4: [3]}):
         rolled = await fight.invoke(
             game_tools(fight.session, check),
             "check",
