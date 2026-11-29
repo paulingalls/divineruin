@@ -83,7 +83,7 @@ async def test_wrap_receipt_membership_for_neither_and_rally_with_justice(world,
         )
         await f.declare()
         await f.call("resolve_phase")
-        result = await wrap(f, 10)
+        result = await wrap(f, world.rolls, {20: [10]})
         if justice:
             assert (
                 result["rally_saves"]

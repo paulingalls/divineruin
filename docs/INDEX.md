@@ -902,6 +902,10 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
+## decisions/0009-roll-source.md (146 lines)
+
+---
+
 # Milestones and audits
 
 ## milestones/00_doc_updates.md (112 lines)

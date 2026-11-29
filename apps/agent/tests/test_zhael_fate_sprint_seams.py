@@ -1,11 +1,9 @@
 """Zhael's held d20 composes with the sprint's melee approach, Sneak Attack and attack spells."""
 
-from unittest.mock import patch
-
 import pytest
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, defend, fate_combat_tools, keep_original, seat_follower
-from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
+from acceptance._capstone_helpers import _build_state, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 
 import db_mutations
@@ -26,14 +24,12 @@ async def test_held_spell_attack_outside_the_choir_waits_for_the_choice(world):
                 defend("foe"),
             ],
         )
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(20)]),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
-        ):
+        with world.rolls({20: [4, 4, 1, 20]}):
             offer = (await call("resolve_phase"))["fate_offer"]
             assert offer["roll_kind"] == "attack" and offer["die"] == 1
-            assert required_player(session.combat_state, "foe").hp_current == 30 and not damage.called
+            assert required_player(session.combat_state, "foe").hp_current == 30
             await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"])
+        with world.rolls({6: [1, 1, 2] * 2}):
             settled = await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="reroll")
         landed = settled["packets"][0]["cast"]["damage_result"]
         assert landed["hit"] and landed["critical"] and landed["roll"] == 20
@@ -59,10 +55,7 @@ async def test_held_extra_attack_swings_land_sneak_attack_once(world):
     call = fate_combat_tools(session, state)
     try:
         await call("declare_phase", declarations=[attack(pid, "foe"), defend("foe"), defend("ally")])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(20), _d20(14)]),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(3)),
-        ):
+        with world.rolls({20: [20, 14], 8: [1, 1, 3], 6: [1, 2, 2, 2]}):
             first = (await call("resolve_phase"))["fate_offer"]
             held = await db_mutations.load_combat_state(state.combat_id)
             assert required_player(held, pid).sneak_attack_round != state.round_number
@@ -78,17 +71,14 @@ async def test_held_extra_attack_swings_land_sneak_attack_once(world):
 
 
 @pytest.mark.parametrize("first_face", [2, 15], ids=["miss", "hit_without_advantage"])
-def test_sneak_attack_is_spent_only_when_its_dice_land(first_face):
+def test_sneak_attack_is_spent_only_when_its_dice_land(first_face, rolls):
     """F5: a swing that adds no Sneak dice (a miss, or a hit with no advantage or adjacent ally)
     leaves the round's allowance for a later swing that earns it."""
     state = _build_state("rogue", "rogue", [_enemy("foe", 50)])
     rogue, foe = required_player(state, "rogue"), required_player(state, "foe")
     rogue.archetype_id, rogue.level = "rogue", 1
     plain = rogue.action_pool[0]
-    with (
-        patch("check_resolution.dice_roll", side_effect=[_d20(first_face), _d20(15), _d20(15)]),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(3)),
-    ):
+    with rolls({20: [first_face, 15, 15], 8: [3, 3] if first_face == 15 else [3], 6: [3]}):
         first, _ = roll_attack(
             rogue, plain, foe, valdris_ac_bonus=0, combat_state=state, weapon_profile=plain, player={"class": "rogue"}
         )
@@ -117,10 +107,7 @@ async def _held_bolt(world, setup, during_hold=lambda state: None):
     bolt = {**defend(pid), "kind": "ability", "action": "arcane_bolt", "targets": ["foe"]}
     try:
         await call("declare_phase", declarations=[bolt, *(defend(p.id) for p in state.participants[1:])])
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(15)]),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-        ):
+        with world.rolls({20: [4, 4, 15], 6: [1, 1, 2]}):
             offer = (await call("resolve_phase"))["fate_offer"]
             during_hold(session.combat_state)
             settled = await keep_original(call, offer)

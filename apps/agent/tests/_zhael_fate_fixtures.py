@@ -1,10 +1,9 @@
 import json
 from contextlib import asynccontextmanager
 from typing import Any
-from unittest.mock import patch
 
 from _patron_engine_fixtures import configure
-from acceptance._capstone_helpers import _build_state, _d20, _enemy
+from acceptance._capstone_helpers import _build_state, _enemy
 from livekit.agents.llm import FunctionCall, FunctionTool, RawFunctionTool
 from livekit.agents.llm.utils import prepare_function_arguments
 from livekit.agents.voice import AgentSession, RunContext, SpeechHandle
@@ -54,10 +53,6 @@ async def open_offer(call, tool, *, kind, roller, **arguments):
 
 async def keep_original(call, offer):
     return await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
-
-
-def roll_faces(*faces: int, target: str = "check_resolution.dice_roll"):
-    return patch(target, side_effect=[_d20(face) for face in faces])
 
 
 async def stealth_uses(world, player_id):

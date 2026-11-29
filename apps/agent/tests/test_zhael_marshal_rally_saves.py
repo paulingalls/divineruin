@@ -1,17 +1,13 @@
 """Rally consumption at registered save boundaries."""
 
-from unittest.mock import patch
-
 import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
 from _zhael_marshal_rally_fixtures import CLAUSE, bonus, pending, save_action
-from acceptance._capstone_helpers import _damage_die
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
-from test_encounter_facts_damage import GOBLIN, dice, fight, goblin_strike
-from test_encounter_facts_heal import save as death_roll
+from test_encounter_facts_damage import GOBLIN, fight, goblin_strike
 from test_zhael_fate_sprint_saves import _settle
 from voice_condition_fixtures import participant
 
@@ -34,7 +30,7 @@ async def test_manual_save_and_expiry(world) -> None:
         pending(f.session.combat_state, f.hero, f.ally)
         await persist(f)
         call = game_tools(f.session, check, end_combat)
-        with dice(10):
+        with world.rolls({20: [10]}):
             receipt = await call("check", roll=MANUAL)
         assert (receipt["total"], receipt["outcome"], receipt["rally_bonuses"]) == (
             11,
@@ -46,7 +42,7 @@ async def test_manual_save_and_expiry(world) -> None:
         await persist(f)
         await call("end_combat", outcome="fled")
         assert await db_mutations.load_combat_state(f.combat_id) is None
-        with dice(10):
+        with world.rolls({20: [10]}):
             receipt = await call("check", roll=MANUAL)
         assert (receipt["total"], receipt.get("rally_bonuses")) == (10, None)
 
@@ -54,10 +50,11 @@ async def test_manual_save_and_expiry(world) -> None:
 async def test_death_save_composes_rally_and_hold_the_crossing(world) -> None:
     async with fight(world, "mortaen", archetype="marshal") as f:
         pending(f.session.combat_state, f.ally, "zhael-marshal")
-        await f.round(goblin_strike(GOBLIN, f.ally))
+        await f.round(goblin_strike(GOBLIN, f.ally), roll_scope=world.rolls({20: [15], 6: [5]}))
         assert participant(f.session.combat_state, f.ally).hp_current == 0
         call = game_tools(f.session, request_death_save)
-        rolled = await death_roll(call, f.ally, 8)
+        with world.rolls({20: [8]}):
+            rolled = await call("request_death_save", player_id=f.ally)
         assert (rolled["success"], rolled["bonus"], rolled["synergy_clause_id"]) == (
             True,
             2,
@@ -65,7 +62,8 @@ async def test_death_save_composes_rally_and_hold_the_crossing(world) -> None:
         )
         assert rolled["rally_bonuses"] == [bonus("zhael-marshal", f.ally)]
         assert (await f.reload()).encounter_facts["rally_pending"] == {}
-        rolled = await death_roll(call, f.ally, 8)
+        with world.rolls({20: [8]}):
+            rolled = await call("request_death_save", player_id=f.ally)
         assert (rolled["success"], rolled["bonus"], rolled.get("rally_bonuses")) == (False, 1, None)
 
 
@@ -76,7 +74,7 @@ async def test_held_save_keeps_rally_once(world, reload) -> None:
         pending(f.session.combat_state, f.ally, f.hero)
         await persist(f)
         await f.declare(save_action(f, f.ally))
-        with dice(10, 13), patch("combat_enemy_action.dice_roll", return_value=_damage_die(4)):
+        with world.rolls({20: [10] if reload else [10, 13], 4: [4]}):
             result = await f.call("resolve_phase")
             if "fate_offer" not in result:
                 result = await f.call("resolve_phase")
@@ -102,7 +100,7 @@ async def test_wrap_clearing_save_spends_rally(world) -> None:
         await persist(f)
         await f.declare()
         await f.call("resolve_phase")
-        with dice(9):
+        with world.rolls({20: [9]}):
             result = await f.call("resolve_phase")
         [receipt] = result["rally_saves"]
         assert receipt == {
@@ -185,7 +183,13 @@ async def test_enemy_save_owners_spend_rally(world, mode) -> None:
             await seed_stack(world.pool, f.ally, item, 1, False, equipped=True, current_hits=10)
         await persist(f)
         try:
-            packets = await f.round(action, faces=faces)
+            damage = {
+                "combined": {6: [5]},
+                "critical": {10: [1, 1], 6: [5]},
+                "concentration": {6: [5]},
+                "corrosion": {6: [1, 2]},
+            }
+            packets = await f.round(action, roll_scope=world.rolls({20: faces, **damage.get(mode, {})}))
             packet = next(p for p in packets if p.get("actor_id") == GOBLIN)
             receipt = packet if receipt_name is None else packet[receipt_name]
             assert (receipt[field], receipt["rally_bonuses"]) == (expected, [bonus(f.hero, f.ally)])
@@ -265,13 +269,15 @@ async def test_catalog_save_owners_spend_rally(world, mode) -> None:
                     "reshape": [],
                 },
             )
-            faces = (15, 19) if mode == "shield" else (20, 20)
+            faces = (15, 4, 19) if mode == "shield" else (4, 20, 20)
         await persist(f)
-        with (
-            patch("dice.roll", return_value=_damage_die(4)),
-            patch("combat_enemy_action.dice_roll", return_value=_damage_die(4)),
-        ):
-            packets = await f.round(*strikes, faces=faces)
+        damage = {
+            "choir_area": {8: [1, 1, 2] * 2},
+            "melody": {6: [3]},
+            "shield": {6: [1, 1, 1, 2]},
+            "area_spell": {6: [1] * 10},
+        }
+        packets = await f.round(*strikes, roll_scope=world.rolls({20: faces, **damage.get(mode, {})}))
         if mode == "aura":
             receipt = next(
                 e
@@ -322,13 +328,11 @@ async def still(dev_db_pool):
 
 
 @pytest.mark.parametrize("action", ["Serenity's Touch", "Final Stillness"])
-async def test_still_save_owners_spend_rally(still, action) -> None:
+async def test_still_save_owners_spend_rally(still, action, rolls) -> None:
     from acceptance.test_still_actions import reveal_and_wake
     from acceptance.test_still_anchors import declare, destroy, search_round, spell, strike
 
-    from check_resolution import D20Roll
-
-    state = await reveal_and_wake(still)
+    state = await reveal_and_wake(still, rolls=rolls)
     assert state.still_encounter is not None
     owner = state.still_encounter["owner_id"]
     target = still.players[0]
@@ -336,13 +340,13 @@ async def test_still_save_owners_spend_rally(still, action) -> None:
     if action == "Final Stillness":
         for anchor in state.still_encounter["anchor_ids"][:4]:
             if anchor not in state.still_encounter["revealed_ids"]:
-                await search_round(still, {"action": "still_search_arcana"})
-            await destroy(still, anchor)
+                await search_round(still, {"action": "still_search_arcana"}, rolls=rolls)
+            await destroy(still, anchor, rolls=rolls)
         state = await still.reload()
     assert state.spatial is not None
     state.spatial["positions"][target] = {**state.spatial["positions"][owner], "x": 120}
     roller = participant(state, target)
-    roller.attributes["wisdom"] = 10
+    roller.attributes["wisdom"] = 10 if action == "Serenity's Touch" else 14
     roller.saving_throw_proficiencies = []
     pending(state, target, source)
     await still.persist()
@@ -350,10 +354,8 @@ async def test_still_save_owners_spend_rally(still, action) -> None:
     payload = strike(target, action=action) if action == "Serenity's Touch" else spell(action)
     await declare(still, actor_id=owner, **payload)
     expected = 20 if action == "Serenity's Touch" else 22
-    with (
-        patch("dice.roll", return_value=_damage_die(5)),
-        patch.object(D20Roll, "roll", lambda self, _rng=None: self.evaluate(expected - 1)),
-    ):
+    damage = {6: [2, 3]} if action == "Serenity's Touch" else {4: [4]}
+    with rolls({20: [19], **damage}):
         packets = await still.drain()
     packet = next(p for p in packets if p.get("action") == action)
     receipt = packet if action == "Serenity's Touch" else packet["targets"][0]
@@ -379,7 +381,7 @@ async def test_manual_fate_save_consumes_rally_and_inspired_together(world) -> N
         pending(state, f.hero, f.ally)
         await persist(f)
         call = game_tools(f.session, check, activate)
-        with dice(8, 9), patch("condition_bonus.dice_roll", return_value=_damage_die(1)):
+        with world.rolls({20: [8, 9], 4: [1]}):
             held = await call("check", roll=MANUAL)
             offer = held.get("fate_offer", held)
             assert (offer["die"], offer["total"]) == (8, 10)
@@ -404,7 +406,7 @@ async def test_completed_damage_save_cannot_rally_its_concentration_save(world) 
         await update_player_concentration(f.ally, "divine_bless")
         pending(f.session.combat_state, f.ally, f.hero)
         await f.declare(save_action(f, f.ally))
-        with dice(10, 9), patch("combat_enemy_action.dice_roll", return_value=_damage_die(4)):
+        with world.rolls({20: [10, 9], 4: [4]}):
             await f.call("resolve_phase")
             damage_save = (await f.call("resolve_phase"))["fate_offer"]
             concentration = (await _keep(f.call, damage_save))["fate_offer"]

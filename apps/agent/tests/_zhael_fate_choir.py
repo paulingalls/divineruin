@@ -1,9 +1,7 @@
-from unittest.mock import patch
-
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _zhael_fate_fixtures import attack, defend, fate_combat_tools, game_tools, keep_original, seat_follower
-from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
+from acceptance._capstone_helpers import _build_state, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from sample_fixtures import published_payloads
 
@@ -49,7 +47,7 @@ async def aura_and_search(world):
                 defend(choir.id),
             ],
         )
-        with patch("check_resolution.dice_roll", side_effect=[_d20(9), _d20(20)]) as dice:
+        with world.rolls({20: [9, 20]}):
             aura = (await call("resolve_phase"))["fate_offer"]
             assert aura["roll_kind"] == "save" and aura["die"] == 9
             assert not [e for e in published_payloads(session.room) if e.get("roll_type") == "choir_aura"]
@@ -66,7 +64,7 @@ async def aura_and_search(world):
             )
             assert session.combat_state.choir_encounter["phase"] == "search"
             result = await keep_original(call, search)
-            assert dice.call_count == 2
+
         assert result["choir"]["phase"] == "exposed"
         stored = await db_mutations.load_combat_state(state.combat_id)
         assert stored is not None and stored.choir_encounter is not None
@@ -88,18 +86,16 @@ async def shield_and_bolt(world):
                 defend(choir.id),
             ],
         )
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(20), _d20(19)]) as dice,
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
-        ):
+        with world.rolls({20: [19, 20, 4, 4, 19]}):
             aura = (await call("resolve_phase"))["fate_offer"]
             shield = (await keep_original(call, aura))["fate_offer"]
             assert shield["roll_kind"] == "save" and shield["die"] == 20
             strike = (await keep_original(call, shield))["fate_offer"]
-            assert strike["roll_kind"] == "attack" and strike["die"] == 19 and not damage.called
+            assert strike["roll_kind"] == "attack" and strike["die"] == 19
             assert required_player(session.combat_state, choir.id).hp_current == 200
+        with world.rolls({6: [1, 1, 2] * 2}):
             result = await keep_original(call, strike)
-            assert dice.call_count == 3
+
         assert result["packets"][0]["cast"]["damage_result"]["hit"]
         assert required_player(await db_mutations.load_combat_state(state.combat_id), choir.id).hp_current < 200
     finally:
@@ -131,14 +127,14 @@ async def hostile_condition_ability(world):
                 defend(foe.id),
             ],
         )
-        with patch("check_resolution.dice_roll", return_value=_d20(8)) as dice:
+        with world.rolls({20: [8]}):
             offer = (await call("resolve_phase"))["fate_offer"]
             assert (offer["roller_id"], offer["total"]) == (foe.id, 8)
             assert not has_condition(required_player(session.combat_state, foe.id).conditions, "prone")
             charged = (await row(world, 0))["stamina"]["current"]
             assert charged < 20
             result = await keep_original(call, offer)
-            assert dice.call_count == 1
+
         assert result["packets"][0]["condition_inflicted"] == "prone"
         assert "rally_bonuses" not in result["packets"][0]
         saved = await db_mutations.load_combat_state(state.combat_id)
@@ -179,8 +175,8 @@ async def melody(world, save_succeeds, countercharm):
         place_actors(state)
     call = game_tools(session, declare_phase, resolve_phase, activate)
     # The bard makes their own aura save; Countercharm's advantage rolls a second Melody die.
-    aura_dice = [_d20(19)] * (2 if countercharm else 1)
-    melody_dice = [_d20(20 if save_succeeds else 8)] + ([_d20(8)] if countercharm else [])
+    aura_dice = [19] * (2 if countercharm else 1)
+    melody_dice = [20 if save_succeeds else 8] + ([8] if countercharm else [])
     try:
         await call(
             "declare_phase",
@@ -190,11 +186,7 @@ async def melody(world, save_succeeds, countercharm):
                 *([defend(bard)] if countercharm else []),
             ],
         )
-        with (
-            patch("check_resolution.dice_roll", side_effect=[*aura_dice, *melody_dice]) as dice,
-            patch("dice.roll", return_value=_damage_die(3)) as duration,
-            patch("combat_recharge.roll", return_value=_damage_die(3)),
-        ):
+        with world.rolls({20: aura_dice + melody_dice}):
             aura = (await call("resolve_phase"))["fate_offer"]
             with acting(pid):
                 await keep_original(call, aura)
@@ -209,14 +201,14 @@ async def melody(world, save_succeeds, countercharm):
                 ]
             offer = held["fate_offer"]
             assert offer["roller_id"] == pid and offer["roll_kind"] == "save"
-            assert duration.call_count == 0 and dice.call_count == len(aura_dice) + len(melody_dice)
+
             assert required_player(session.combat_state, choir.id).action_ledger["stolen melody"]["remaining"] == 0
-            with acting(pid):
-                result = await keep_original(call, offer)
+        with world.rolls({4: [] if save_succeeds else [3], 6: [3]}), acting(pid):
+            result = await keep_original(call, offer)
         reactions = [packet for packet in result["packets"] if packet.get("declaration_type") == "reaction"]
         assert [packet["mechanical_effect"] for packet in reactions] == (["save_advantage"] if countercharm else [])
         assert result["packets"][-1]["save_success"] is save_succeeds
-        assert duration.call_count == (0 if save_succeeds else 1)
+
         target = required_player(session.combat_state, pid)
         assert has_condition(target.conditions, "charmed") is not save_succeeds
         with acting(pid), pytest.raises(ToolError, match="current Fate"):
@@ -241,7 +233,7 @@ async def hostile_aura_reload(world):
     call = game_tools(session, declare_phase, resolve_phase, activate)
     try:
         await call("declare_phase", declarations=[defend(pid), defend(choir.id), defend(guard.id)])
-        with patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(17)]) as dice:
+        with world.rolls({20: [19, 17]}):
             ally = (await call("resolve_phase"))["fate_offer"]
             await keep_original(call, ally)
             hostile = (await call("resolve_phase"))["fate_offer"]
@@ -251,7 +243,7 @@ async def hostile_aura_reload(world):
             fresh = make_context(player_id=pid).userdata
             fresh.combat_state = await db_mutations.load_combat_state(state.combat_id)
             done = await game_tools(fresh, resolve_phase)("resolve_phase")
-            assert dice.call_count == 2
+
         assert done["round"] == 2 and "fate_offer" not in done
         stored = await db_mutations.load_combat_state(state.combat_id)
         assert stored is not None and stored.choir_encounter is not None
@@ -305,10 +297,7 @@ async def area_across_reload(world):
         )
         await call("resolve_phase")
         before = hp(session.combat_state)
-        with (
-            patch("check_resolution.dice_roll", side_effect=[_d20(7), _d20(19), _d20(15), _d20(8), _d20(20)]) as dice,
-            patch("combat_enemy_action.dice_roll", return_value=_damage_die(8)) as damage,
-        ):
+        with world.rolls({20: [7, 19, 15, 8, 20], 8: [2] * 12}):
             first = (await call("resolve_phase"))["fate_offer"]
             assert first["roller_id"] == host and hp(session.combat_state) == before
             nested = (await call("check", roll={"kind": "dice", "notation": "1d4"}))["fate_offer"]
@@ -328,7 +317,7 @@ async def area_across_reload(world):
             assert third["roller_id"] == companion.id
             await restored("activate", id="zhael_fates_thread", offer_id=third["offer_id"])
             result = await restored("activate", id="zhael_fates_thread", offer_id=third["offer_id"], keep="reroll")
-            assert dice.call_count == 5 and damage.call_count == 3
+
         assert [target["target_id"] for target in result["packets"][0]["targets"]] == area_ids
         assert hp(fresh.combat_state) == [initial - loss for initial, loss in zip(before, [8, 8, 4, 0], strict=True)]
         source = required_player(fresh.combat_state, choir.id)

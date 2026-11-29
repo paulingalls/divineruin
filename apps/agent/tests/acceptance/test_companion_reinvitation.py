@@ -11,7 +11,6 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from acceptance._capstone_helpers import _d20
 from acceptance._livekit_client import create_microphone_track, unpublish_audio
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.first_episode_harness import _delete_saved_player, episode, prepare_persisted_player, until
@@ -26,6 +25,7 @@ import db_mutations_companion
 import db_queries
 import event_types as E
 from companion_profiles import get_companion_profile
+from dice import scripted_rolls
 
 pytestmark = pytest.mark.asyncio
 
@@ -362,48 +362,49 @@ async def test_reinvitation_journey(
             ) as guest:
                 receipt = await guest.command("advance_onboarding_beat", {"companion_choice": "soft"})
                 assert receipt["companion_refusal"]["companion_id"] == companion_id
-        async with (
-            httpx.AsyncClient(base_url=server["base_url"]) as client,
-            episode(livekit_server, tmp_path, player_id=run.player_id, initial_agent="ExplorationAgent") as fresh,
-        ):
-            invite = None
-            if choice == "soft":
-                hall = await move(fresh, HALL)
-                assert hall.get("companion_reinvitation") is None
-                await refused(fresh, selection(companion_id, "seek"), "only seek a hard-refused", companion_id)
-                await move(fresh, MARKET)
-                await move(fresh, ROAD)
-                location = "millhaven"
-            else:
-                await seek_at_hall(fresh, companion_id)
-                location = HALL
-                scene = await fresh.command("enter_location", {"location_id": location})
-                assert companion_id in {npc["id"] for npc in scene["npcs"]}
-                invite = scene["companion_reinvitation"]["action"]
-            async with guest_isolation(fresh, companion_id, location, guest_refused=choice == "soft") as (
-                guest_events,
-                arrival,
+        # The agent's turn tasks inherit a roll scope only if it is open when the episode starts (ADR 0009).
+        with scripted_rolls({20: 20}):
+            async with (
+                httpx.AsyncClient(base_url=server["base_url"]) as client,
+                episode(livekit_server, tmp_path, player_id=run.player_id, initial_agent="ExplorationAgent") as fresh,
             ):
+                invite = None
                 if choice == "soft":
-                    assert arrival is not None
-                    invite = arrival["companion_reinvitation"]["action"]
-                    assert invite == selection(companion_id, "invite")
-                    assert companion_id in {npc["id"] for npc in arrival["npcs"]}
-                    await assert_presence(fresh, companion_id, SOFT_LOCATIONS)
+                    hall = await move(fresh, HALL)
+                    assert hall.get("companion_reinvitation") is None
+                    await refused(fresh, selection(companion_id, "seek"), "only seek a hard-refused", companion_id)
+                    await move(fresh, MARKET)
                     await move(fresh, ROAD)
-                    await refused(fresh, invite, "not present", companion_id)
-                    await move(fresh, "millhaven")
-                    await refused(fresh, selection("companion_sable", "invite"), "saved companion", companion_id)
-                    for stage in (2, 3):
-                        await fresh.command("update_quest", {"quest_id": QUEST, "new_stage_id": stage})
-                    await move(fresh, "greyvale_wilderness_north")
-                    for location in ("greyvale_ruins_exterior", "greyvale_ruins_entrance"):
-                        scene = await move(fresh, location)
-                        assert scene["companion_reinvitation"]["action"] == invite
-                        assert companion_id in {npc["id"] for npc in scene["npcs"]}
-                        await fresh.command("enter_location", {"location_id": location})
-                        assert invite["choice_id"] in latest_prompt(fresh)
-                    with patch("check_resolution.dice_roll", return_value=_d20(20)):
+                    location = "millhaven"
+                else:
+                    await seek_at_hall(fresh, companion_id)
+                    location = HALL
+                    scene = await fresh.command("enter_location", {"location_id": location})
+                    assert companion_id in {npc["id"] for npc in scene["npcs"]}
+                    invite = scene["companion_reinvitation"]["action"]
+                async with guest_isolation(fresh, companion_id, location, guest_refused=choice == "soft") as (
+                    guest_events,
+                    arrival,
+                ):
+                    if choice == "soft":
+                        assert arrival is not None
+                        invite = arrival["companion_reinvitation"]["action"]
+                        assert invite == selection(companion_id, "invite")
+                        assert companion_id in {npc["id"] for npc in arrival["npcs"]}
+                        await assert_presence(fresh, companion_id, SOFT_LOCATIONS)
+                        await move(fresh, ROAD)
+                        await refused(fresh, invite, "not present", companion_id)
+                        await move(fresh, "millhaven")
+                        await refused(fresh, selection("companion_sable", "invite"), "saved companion", companion_id)
+                        for stage in (2, 3):
+                            await fresh.command("update_quest", {"quest_id": QUEST, "new_stage_id": stage})
+                        await move(fresh, "greyvale_wilderness_north")
+                        for location in ("greyvale_ruins_exterior", "greyvale_ruins_entrance"):
+                            scene = await move(fresh, location)
+                            assert scene["companion_reinvitation"]["action"] == invite
+                            assert companion_id in {npc["id"] for npc in scene["npcs"]}
+                            await fresh.command("enter_location", {"location_id": location})
+                            assert invite["choice_id"] in latest_prompt(fresh)
                         for skill, target, found in (
                             ("investigation", "fallen shelf", "ruins_journal_fragment"),
                             ("arcana", "archway", "veythar_seal_mark"),
@@ -416,13 +417,15 @@ async def test_reinvitation_journey(
                                 "synergy_context": "none",
                             }
                             assert (await fresh.command("check", {"roll": roll}))["element_id"] == found
-                    await fresh.command("update_quest", {"quest_id": QUEST, "new_stage_id": 5})
-                    inner = await move(fresh, "greyvale_ruins_inner")
-                    assert inner.get("companion_reinvitation") is None and companion_id not in {
-                        npc["id"] for npc in inner["npcs"]
-                    }
-                    assert (await move(fresh, "greyvale_ruins_entrance"))["companion_reinvitation"]["action"] == invite
-                assert invite is not None
-                await joined(fresh, clock, client, headers, choice, companion_id, invite, guest_events)
-            if choice == "hard":
-                await end_session(fresh)
+                        await fresh.command("update_quest", {"quest_id": QUEST, "new_stage_id": 5})
+                        inner = await move(fresh, "greyvale_ruins_inner")
+                        assert inner.get("companion_reinvitation") is None and companion_id not in {
+                            npc["id"] for npc in inner["npcs"]
+                        }
+                        assert (await move(fresh, "greyvale_ruins_entrance"))["companion_reinvitation"][
+                            "action"
+                        ] == invite
+                    assert invite is not None
+                    await joined(fresh, clock, client, headers, choice, companion_id, invite, guest_events)
+                if choice == "hard":
+                    await end_session(fresh)

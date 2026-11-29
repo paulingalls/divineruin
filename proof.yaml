@@ -5,6 +5,21 @@
     "**"
   ],
   "super-only": ["scripts/proof-coverage-map.json"],
+  "tasks": {
+    "dice-patch-ratchet": {
+      "run": "python3 scripts/dice_patch_ratchet.py",
+      "sets": ["commit", "land", "super"],
+      "inputs": [
+        "apps/agent/tests/**/*.py",
+        "scripts/dice_patch_ratchet.py",
+        "scripts/dice-patch-ceiling.txt"
+      ],
+      "keyed": [
+        "apps/agent/tests/**/*.py",
+        "scripts/dice_patch_ratchet.py"
+      ]
+    }
+  },
   "coverage": [
     "{scripts,packages/shared,packages/design-tokens,apps/server,apps/mobile,apps/web}/**/*.test.{ts,tsx}",
     "apps/agent/tests/**/test_*.py",

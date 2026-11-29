@@ -15,6 +15,7 @@ import db_activity_queries
 import db_mutations
 import db_queries
 import event_types as E
+from dice import scripted_rolls
 from rules_engine import XP_FOR_LEVEL
 
 pytestmark = pytest.mark.asyncio
@@ -122,7 +123,8 @@ async def test_refusal_survives_reentry(
                 await _delete_saved_player(control)
 
     clock = ManualClock()
-    with patch("background_process.LimitClock", return_value=clock):
+    # The agent's turn tasks inherit a roll scope only if it is open when the episode starts (ADR 0009).
+    with patch("background_process.LimitClock", return_value=clock), scripted_rolls({20: 20}):
         async with episode(livekit_server, tmp_path, player_id=player_id, initial_agent="ExplorationAgent") as fresh:
             assert fresh.session.userdata.companion is None
             assert_snapshot(fresh)
@@ -177,8 +179,6 @@ def assert_snapshot(run):
 
 
 async def exercise_artifact_choice(run, clock, companion_id):
-    from acceptance._capstone_helpers import _d20
-
     for destination in ("greyvale_south_road", "millhaven"):
         assert (await run.command("move_player", {"destination_id": destination}))["moved"]
     assert run.instructed("Region: Wilderness")
@@ -187,19 +187,18 @@ async def exercise_artifact_choice(run, clock, companion_id):
     for destination in ("greyvale_wilderness_north", "greyvale_ruins_exterior", "greyvale_ruins_entrance"):
         assert (await run.command("move_player", {"destination_id": destination}))["moved"]
     await until(lambda: "Region: Dungeon" in run.session.current_agent.instructions)
-    with patch("check_resolution.dice_roll", return_value=_d20(20)):
-        for skill, target, found in (
-            ("investigation", "fallen shelf", "ruins_journal_fragment"),
-            ("arcana", "archway", "veythar_seal_mark"),
-        ):
-            args = {
-                "kind": "discover",
-                "skill": skill,
-                "target": target,
-                "hearing_only": False,
-                "synergy_context": "none",
-            }
-            assert (await run.command("check", {"roll": args}))["element_id"] == found
+    for skill, target, found in (
+        ("investigation", "fallen shelf", "ruins_journal_fragment"),
+        ("arcana", "archway", "veythar_seal_mark"),
+    ):
+        args = {
+            "kind": "discover",
+            "skill": skill,
+            "target": target,
+            "hearing_only": False,
+            "synergy_context": "none",
+        }
+        assert (await run.command("check", {"roll": args}))["element_id"] == found
     assert run.instructed("Region: Dungeon") and not run.instructed("SESSION COMPANION —")
     await run.command("update_quest", {"quest_id": QUEST, "new_stage_id": 5})
     arrival = await run.command("move_player", {"destination_id": "greyvale_ruins_inner"})

@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from _zhael_fate_fixtures import attack, defend
-from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
+from acceptance._capstone_helpers import _build_state, _enemy, _player
 from acceptance.choir_capstone_harness import ChoirEncounterDiagnostic
 from acceptance.choir_capstone_voice import CHOIR_COMMAND_SPEECH, BurstSTT, TurnModel
 from acceptance.multiplayer_voice._harness import MultiplayerVoiceHarness
@@ -79,7 +79,7 @@ class FateDiagnostic(ChoirEncounterDiagnostic):
             await self.session.start(room=room, agent=CombatAgent(), room_options=gameplay_room_options(self.sd))
 
 
-async def test_fate_attack_offer_and_choice_reach_guest_microphone(livekit_server, reset_db_pool):
+async def test_fate_attack_offer_and_choice_reach_guest_microphone(livekit_server, reset_db_pool, rolls):
     harness = MultiplayerVoiceHarness(livekit_server)
     host, guest = harness.player_one_identity, harness.player_two_identity
     encounter = FateDiagnostic(host, guest)
@@ -102,8 +102,7 @@ async def test_fate_attack_offer_and_choice_reach_guest_microphone(livekit_serve
     try:
         with (
             patch("session_summary._call_llm_summary", new_callable=AsyncMock, return_value=None),
-            patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(20)]) as d20,
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
+            rolls({20: [1, 20], 8: [4, 4]}),
             patch.object(encounter.tts, "synthesize", wraps=encounter.tts.synthesize) as synthesize,
         ):
             await harness.start(prepare, stt=BurstSTT())
@@ -125,7 +124,6 @@ async def test_fate_attack_offer_and_choice_reach_guest_microphone(livekit_serve
             await pool.execute(set_gifts, guest, json.dumps({args["id"]: {"uses_spent": 1}}))
             players = [await db_queries.get_player(pid) for pid in (host, guest)]
             combat = (await encounter.reload()).to_dict()
-            dice = (d20.call_count, damage.call_count)
             held = encounter.sd.fate_offer
             assert held is not None
             encounter.sd.event_bus.drain()
@@ -138,7 +136,6 @@ async def test_fate_attack_offer_and_choice_reach_guest_microphone(livekit_serve
                 assert (await encounter.reload()).to_dict() == combat
                 assert encounter.sd.fate_offer is held
                 assert held.accepted_by is held.rerolled is held.accepted_flip is None
-                assert (d20.call_count, damage.call_count) == dice
                 assert [event for event in encounter.sd.event_bus.drain() if event.event_type != TRANSCRIPT_ENTRY] == []
             await pool.execute(set_gifts, guest, json.dumps(previous.get("patron_gifts", {})))
             shown = json.loads((await command(guest, "activate", **args)).output)

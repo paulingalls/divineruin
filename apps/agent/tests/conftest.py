@@ -2,6 +2,8 @@
 
 import asyncio
 import os
+from collections.abc import Callable, Mapping, Sequence
+from contextlib import AbstractContextManager
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import pytest
@@ -27,6 +29,13 @@ from spells_config_fixture import setup_spells_config_fixture
 from training_config_fixture import setup_training_config_fixture
 
 import db
+from dice import scripted_rolls
+
+
+@pytest.fixture
+def rolls() -> Callable[[Mapping[int, int | Sequence[int]]], AbstractContextManager[None]]:
+    return scripted_rolls
+
 
 # Tracks whether THIS process started docker compose, so sessionfinish only
 # stops what sessionstart started, plus the DSN sessionstart resolved — the

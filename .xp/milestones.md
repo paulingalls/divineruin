@@ -102,6 +102,30 @@ including 76 calls in 18 Zhael-family files. The next largest targets are
 a string literal ending in `.dice_roll` or `dice.roll`. Dynamic targets such
 as the one passed by `roll_faces` are outside that count.
 
+Migrate the remaining families by patch count to the `rolls` fixture. Use
+[ADR 0009's direct-random inventory](../docs/decisions/0009-roll-source.md#direct-random-cutover-candidates)
+to migrate those producers and retire explicit `rng=` parameters as their
+callers move. The reading at `0b2d19c9faeb4cb76df1c49c26cc49b73da8fc71` was
+53 production functions declaring an `rng` parameter across tracked
+`apps/agent/**/*.py` outside `/tests/`, counting positional-only, positional
+and keyword-only parameters.
+
+Ratchet baseline `dice_patches=1342` at `72e4eb390081d057428ea7aced7b61a11f8170d0`.
+Latest reading `dice_patches=1202` at `0b2d19c9faeb4cb76df1c49c26cc49b73da8fc71`,
+including the four Zhael direct-random literals. The 1,203 reading above uses
+a narrower predicate.
+
+The ratchet parses Python files under `apps/agent/tests`, including helpers.
+It counts calls whose terminal callable name is `patch` and whose first
+positional argument is a string literal matching
+`(^|\.)(dice(_roll)?|roll|random|randint|roll_\w+|_roll_\w+)$`, containing
+`.random.`, or starting with `dice.`. Computed targets, callables renamed
+away from `patch`, `patch.object`, `monkeypatch.setattr` and dynamically
+constructed or helper-supplied target strings are outside the scan.
+The commit check requires the count to match `scripts/dice-patch-ceiling.txt`.
+When the count falls, lower the ceiling in the same commit.
+Sprint-tip Acceptance also checks that the count is below the baseline.
+
 Candidates for separate rollouts, with original prefix estimates:
 
 - Patron (10,929/2,830). Hydrated facts and durable gift and choice effects.

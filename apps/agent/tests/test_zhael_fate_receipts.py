@@ -7,7 +7,6 @@ from _zhael_fate_fixtures import (
     fate_party,
     game_tools,
     open_offer,
-    roll_faces,
     seat_follower,
     stealth_uses,
 )
@@ -22,7 +21,7 @@ from check_tools import check
 async def test_fate_keeps_the_death_save_reroll(world):
     pid = world.ids[0]
     async with fallen_fate_roller(world) as (state, faller, call):
-        with roll_faces(1, 20, target="combat_resolution.dice_roll"):
+        with world.rolls({20: [1, 20]}):
             _, offer = await open_offer(call, "request_death_save", kind="death_save", roller=pid)
             assert offer["die"] == 1 and "dead" not in offer
             assert not dice_events(world)
@@ -55,7 +54,7 @@ async def test_fate_keeps_the_guest_stealth_reroll(world):
     await configure(world, "aelora", "mage", index=1, location_id=session.location_id, flags={"concealed": False})
     call = game_tools(session, check, activate)
     async with fate_party(world) as lifecycle:
-        with roll_faces(1, 20):
+        with world.rolls({20: [1, 20]}):
             with session._bind_authenticated_actor(guest, 1, lifecycle.require_authorized):
                 _, offer = await open_offer(call, "check", kind="skill", roller=guest, roll=STEALTH)
             assert offer["die"] == 1 and offer["eligible_followers"] == [host]

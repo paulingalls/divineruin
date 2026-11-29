@@ -1,5 +1,4 @@
 from copy import deepcopy
-from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -10,7 +9,6 @@ from _zhael_fate_fixtures import defend
 from _zhael_fate_skills_fixtures import FATE, INSPIRED, ORIGIN, argument, declarations, event_types, keep
 from _zhael_fate_skills_fixtures import argument_scene as argument_scene
 from _zhael_fate_skills_fixtures import party as party
-from acceptance._capstone_helpers import _d20
 from sample_fixtures import published_payloads
 from voice_condition_fixtures import participant
 
@@ -28,7 +26,7 @@ async def test_group_deescalation_holds_one_argument(world, party, argument_scen
         return [event for event in published_payloads(session.room) if event.get("roll_type") == "de_escalate"]
 
     await call(0, "declare_phase", declarations=declarations(argument_scene, defend(host), argument(guest)))
-    with patch("check_resolution.dice_roll", side_effect=[_d20(20)] if reloaded else [_d20(1), _d20(20)]) as roll:
+    with world.rolls({20: [20] if reloaded else [1, 20] if settlement == "choice" else [1], 4: [1]}):
         offer = (await call(0, "resolve_phase"))["fate_offer"]
         assert offer["roller_id"] == guest and offer["die"] == (20 if reloaded else 1)
         assert (await row(world))["focus"]["current"] == 0
@@ -44,7 +42,7 @@ async def test_group_deescalation_holds_one_argument(world, party, argument_scen
             cancelled = (await call(0, "query_info", kind="inventory"))["settled_fate"]
             assert cancelled["outcome"] == "cancelled" and "no longer active" in cancelled["reason"]
             assert session.combat_state is replacement and replacement.deescalation_scene.round_counter == 0
-            assert session.fate_offer is None and roll.call_count == 1
+            assert session.fate_offer is None
             assert (await row(world))["focus"]["current"] == 0
             assert not argument_packets()
             return
@@ -53,7 +51,7 @@ async def test_group_deescalation_holds_one_argument(world, party, argument_scen
             response = (await call(0, "query_info", kind="inventory"))["settled_fate"]
             cancelled = next(packet for packet in response["packets"] if packet["actor_id"] == guest)
             assert cancelled["outcome"] == "cancelled" and "no longer present" in cancelled["reason"]
-            assert session.fate_offer is None and roll.call_count == 1
+            assert session.fate_offer is None
             assert (await row(world))["focus"]["current"] == 0
             assert participant(session.combat_state, guest).conditions == INSPIRED
             assert session.combat_state is not None
@@ -67,7 +65,6 @@ async def test_group_deescalation_holds_one_argument(world, party, argument_scen
             kept = await call(0, "resolve_phase")
         else:
             kept = await keep(call, offer)
-    assert roll.call_count == (1 if reloaded else 2)
     assert "fate_offer" not in kept
     assert (await row(world))["focus"]["current"] == 0
     assert participant(session.combat_state, guest).conditions == []
@@ -114,7 +111,7 @@ async def test_two_diplomats_share_a_scene_round_and_terminal_choice_hands_off(w
         hp={"current": 30, "max": 30},
     )
     await call(0, "declare_phase", declarations=declarations(argument_scene, argument(guest), argument(host)))
-    with patch("check_resolution.dice_roll", side_effect=[_d20(20)] * 3) as roll:
+    with world.rolls({20: [20] * 3, 4: [1]}):
         first = (await call(0, "resolve_phase"))["fate_offer"]
         second = (await call(0, "activate", id=FATE, offer_id=first["offer_id"], keep="original"))["fate_offer"]
         assert {first["roller_id"], second["roller_id"]} == {host, guest}
@@ -132,7 +129,6 @@ async def test_two_diplomats_share_a_scene_round_and_terminal_choice_hands_off(w
         terminal = (await call(0, "resolve_phase"))["fate_offer"]
         assert terminal["roller_id"] == guest
         agent, handoff = await call(0, "query_info", kind="npc")
-    assert roll.call_count == 3
     assert agent is not None and handoff["outcome"] == "deescalated"
     assert session.combat_state is None and session.fate_offer is None
     assert await db_mutations.load_combat_state(argument_scene.combat_id) is None
@@ -168,7 +164,7 @@ async def test_terminal_parley_preserves_a_dismissal_from_the_same_commit(world,
     state.deescalation_scene.cumulative_shift["pragmatist"] = 3
     dismiss = {"kind": "interact", "actor_id": host, "action": "dismiss_wild_shape"}
     await call(0, "declare_phase", declarations=declarations(state, argument(guest, "evidence"), dismiss))
-    with patch("check_resolution.dice_roll", return_value=_d20(20)):
+    with world.rolls({20: [20], 4: [1]}):
         offer = (await call(0, "resolve_phase"))["fate_offer"]
         assert offer["roller_id"] == guest
         _, receipt = await call(0, "query_info", kind="npc")

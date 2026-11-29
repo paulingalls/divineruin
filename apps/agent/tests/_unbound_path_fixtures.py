@@ -18,7 +18,7 @@ from combat_state import CombatState
 
 
 @pytest.fixture
-async def world(dev_db_pool):
+async def world(dev_db_pool, rolls):
     ids = ["unbound_" + uuid4().hex for _ in range(2)]
     for pid in ids:
         await dev_db_pool.execute(
@@ -45,7 +45,7 @@ async def world(dev_db_pool):
     ctx = make_context(player_id=ids[0], party_member_ids=[ids[1]], room=make_mock_room())
     for member in ctx.userdata.party.members:
         member.resonance.current = 9
-    w = SimpleNamespace(ids=ids, pool=dev_db_pool, db=SimpleNamespace(transaction=transaction), ctx=ctx)
+    w = SimpleNamespace(ids=ids, pool=dev_db_pool, db=SimpleNamespace(transaction=transaction), ctx=ctx, rolls=rolls)
     try:
         yield w
     finally:
