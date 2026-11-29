@@ -1,8 +1,9 @@
+import asyncio
 import random
 
 import pytest
 
-from dice import DiceResult, roll
+from dice import DiceResult, roll, scripted_rolls
 
 
 class TestDiceParser:
@@ -76,3 +77,36 @@ class TestDiceParser:
         rng = random.Random(42)
         result = roll("  d20  ", rng=rng)
         assert result.notation == "d20"
+
+
+@pytest.mark.asyncio
+async def test_scripted_rolls_follow_child_tasks() -> None:
+    async def roll_in_child() -> DiceResult:
+        return roll(" 2D6+1 ")
+
+    with scripted_rolls({6: [2, 5]}):
+        result = await asyncio.create_task(roll_in_child())
+    assert result == DiceResult("2d6+1", [2, 5], [], 8)
+
+
+def test_scripted_rolls_report_exhaustion() -> None:
+    with pytest.raises(RuntimeError, match=r"d8.*d8=\[\]"):
+        with scripted_rolls({8: [3]}):
+            roll("2d8")
+    with scripted_rolls({8: [4]}):
+        assert roll("d8").rolls == [4]
+
+
+def test_scripted_rolls_report_leftovers() -> None:
+    with pytest.raises(RuntimeError, match=r"d6=\[2\].*d8=\[3, 6\]"):
+        with scripted_rolls({6: [1, 2], 8: [3, 6]}):
+            roll("d6")
+    with scripted_rolls({6: [4]}):
+        assert roll("d6").rolls == [4]
+
+
+def test_explicit_rng_takes_precedence_over_scripted_rolls() -> None:
+    with scripted_rolls({6: [2]}):
+        result = roll("2d6", rng=random.Random(42))
+        assert (result.rolls, result.total) == ([6, 1], 7)
+        assert roll("d6").rolls == [2]
