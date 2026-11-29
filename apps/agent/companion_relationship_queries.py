@@ -95,7 +95,10 @@ async def hydrate_assigned_companion_state(
     *,
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> CompanionState | None:
-    """Hydrate a fresh session from the player's assignment and relationship."""
+    """Resolve the assignment by archetype complement so legacy Kael rows stay unread.
+
+    Selection raises when zero or several companions match the archetype.
+    """
     companion_id = assigned_companion_id(player)
     if companion_id is None:
         return None
