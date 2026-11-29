@@ -1,6 +1,6 @@
 # Phase 17 — Live World: Content Releases and Operations
 
-**Status: ADOPTED (human 2026-11-29).** Measured as "Live world" in `.xp/milestones.md`, which also holds the order of work. Not yet in the `README.md` phase tables.
+**Status: ADOPTED (human 2026-11-29).** Measured as "Live world" in `.xp/milestones.md`, which also holds the order of work.
 
 **Goal (human 2026-11-29):** "figure out how to run and manage the game world, before more of the content and the game engine get coupled … run this for months, with new content appearing as players gradually open up new areas of the world … tools to help manage game play and game balancing, as well as tools to create and test new content."
 
