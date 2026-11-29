@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from collections.abc import KeysView
 from copy import deepcopy
 from typing import TYPE_CHECKING
 
@@ -19,6 +18,7 @@ import event_types as E
 import hp_changed_payload
 import patron_ability_tools
 import reaction_spend
+import zhael_unravel_core as core
 from caster_state import ConcentrationState
 from combat_departure import forget_participant
 from combat_down import sync_companion_consciousness
@@ -32,39 +32,25 @@ from oath_breach import breach_marker
 from oaths import OathBook, TimedOath
 from patron_ability_events import publish_patron_abilities
 from resonance_events import publish_resonance_changed
+from zhael_unravel_core import GIFT as GIFT
 
 if TYPE_CHECKING:
     from session_data import SessionData
 
-GIFT = "zhael_unravel_fate"
-_RESONANCE_COST = 8
-_NO_FIGHT = "Unravel Fate requires an active fight."
-_UNTOUCHED = "Use Unravel Fate at an untouched declaration beat."
-
 
 def _require_opening(state: CombatState) -> None:
-    if combat_outcome(state) is not None:
-        raise ToolError(_NO_FIGHT)
-    if state.beat != "declaration":
-        raise ToolError(_UNTOUCHED)
-    if state.open_window is not None:
-        raise ToolError("Close the reaction window before using Unravel Fate.")
-    if (
-        state.held_actions
-        or state.ally_continuation is not None
-        or state.wrap_continuation is not None
-        or state.legendary_continuation is not None
-        or state.inner_fire_continuation is not None
-    ):
-        raise ToolError("Finish held work before using Unravel Fate.")
-
-
-def _previous_opening(state: CombatState) -> dict:
-    _require_opening(state)
-    history = state.round_checkpoints
-    if [entry["round_number"] for entry in history] != [state.round_number - 1, state.round_number]:
-        raise ToolError("Unravel Fate has no restorable checkpoint for the previous round.")
-    return history[0]
+    reason = core.opening_refusal(
+        outcome=combat_outcome(state),
+        beat=state.beat,
+        open_window=state.open_window,
+        held_actions=state.held_actions,
+        ally_continuation=state.ally_continuation,
+        wrap_continuation=state.wrap_continuation,
+        legendary_continuation=state.legendary_continuation,
+        inner_fire_continuation=state.inner_fire_continuation,
+    )
+    if reason is not None:
+        raise ToolError(reason)
 
 
 def _restore_combat(previous: dict, live: CombatState) -> CombatState:
@@ -75,89 +61,28 @@ def _restore_combat(previous: dict, live: CombatState) -> CombatState:
     return restored
 
 
-def _require_pocket_rewind(restored: CombatState, committed: CombatState) -> None:
-    before, after = (
-        {p.id: p.carried_items for p in state.participants if p.type == "enemy" and p.carried_items}
-        for state in (committed, restored)
-    )
-    if before != after:
-        raise ToolError(
-            "Unravel Fate cannot rewind this round. The enemy pockets changed and some fighters' inventory would stay as it is."
-        )
-
-
-def _rewindable(player: dict) -> dict:
-    """The restore-set image a rewind would overwrite; Unravel Fate spends never restore."""
-    data = dict(player["data"])
-    if gifts := {key: value for key, value in data.pop("patron_gifts", {}).items() if key != GIFT}:
-        data["patron_gifts"] = gifts
-    return {"data": data, "inventory": player["inventory"]}
-
-
-def _opening_image(state: CombatState) -> dict:
-    image = checkpoints.combat_image(state)
-    # A declaration refused before validation reopens keeping the unspent reaction grants it made.
-    image["reactions_available"] = {
-        pid: entry for pid, entry in image["reactions_available"].items() if entry != reaction_spend.unspent()
-    }
-    return image
-
-
-async def _require_untouched(conn: asyncpg.Connection, committed: CombatState, party: KeysView[str]) -> None:
-    """Refuse when anything settled since the current round's opening was captured."""
-    current_opening = committed.round_checkpoints[-1]
-    saved = current_opening["players"]
-    roster = (party & saved.keys()) - set(committed.departed_player_ids)
-    untouched = _restore_combat(current_opening["combat"], committed)
-    if _opening_image(untouched) != _opening_image(committed):
-        raise ToolError(_UNTOUCHED)
-    now = await checkpoints.read_party(conn, sorted(roster))
-    if any(_rewindable(now[pid]) != _rewindable(saved[pid]) for pid in roster):
-        raise ToolError(_UNTOUCHED)
-
-
-async def _restore_player(conn: asyncpg.Connection, pid: str, current: dict, saved: dict) -> dict:
-    fields = {key: saved[key] for key in checkpoints.RESTORE_KEYS & saved.keys()}
-    spent = patron_ability_tools.spent_state(current, GIFT)
-    if "patron_gifts" in fields or GIFT in current.get("patron_gifts", {}):
-        gifts = dict(fields.get("patron_gifts", {}))
-        gifts.pop(GIFT, None)
-        if GIFT in current.get("patron_gifts", {}):
-            gifts[GIFT] = spent
-        fields["patron_gifts"] = gifts
-    flags = current.get("flags") or {}
-    if "flags" in current or "flags" in saved:
-        fields["flags"] = {
-            **{key: value for key, value in flags.items() if key not in checkpoints.RESTORE_FLAGS},
-            **saved.get("flags", {}),
-        }
+async def _apply_player(conn: asyncpg.Connection, pid: str, plan: core.PlayerRestore) -> None:
     await conn.execute(
         "UPDATE players SET data = (data - $2::text[]) || $3::jsonb WHERE player_id = $1",
         pid,
-        sorted(checkpoints.RESTORE_KEYS - fields.keys()),
-        json.dumps(fields),
+        plan.removed,
+        json.dumps(plan.fields),
     )
-    return {**{key: value for key, value in current.items() if key not in checkpoints.RESTORE_KEYS}, **fields}
-
-
-async def _restore_inventory(conn: asyncpg.Connection, pid: str, current: list[dict], saved: list[dict]) -> bool:
-    before = {(slot["item_id"], slot["tainted"], slot["stolen_from"]): slot["data"] for slot in current}
-    after = {(slot["item_id"], slot["tainted"], slot["stolen_from"]): slot["data"] for slot in saved}
-    removed = before.keys() - after.keys()
-    changed = [(pid, *key, json.dumps(data)) for key, data in after.items() if before.get(key) != data]
-    if removed:
+    if plan.inventory_removed:
         await conn.executemany(
             "DELETE FROM player_inventory WHERE player_id = $1 AND item_id = $2 AND tainted = $3 "
             "AND stolen_from IS NOT DISTINCT FROM $4",
-            [(pid, *key) for key in sorted(removed, key=lambda key: (key[0], key[1], key[2] is not None, key[2]))],
+            [(pid, *key) for key in plan.inventory_removed],
         )
-    if changed:
+    if plan.inventory_changed:
         await conn.executemany(
             """INSERT INTO player_inventory (player_id, item_id, tainted, stolen_from, data) VALUES ($1,$2,$3,$4,$5::jsonb)
             ON CONFLICT (player_id, item_id, tainted, stolen_from) DO UPDATE SET data = EXCLUDED.data""",
-            changed,
+            [
+                (pid, slot["item_id"], slot["tainted"], slot["stolen_from"], json.dumps(slot["data"]))
+                for slot in plan.inventory_changed
+            ],
         )
-    return bool(removed or changed)
 
 
 async def _publish(
@@ -194,7 +119,7 @@ async def activate(session: SessionData) -> str:
     async with session.combat_state_lock:
         live = session.combat_state
         if live is None:
-            raise ToolError(_NO_FIGHT)
+            raise ToolError(core.NO_FIGHT)
         _require_opening(live)
         try:
             actor = session.actor_player_id
@@ -211,12 +136,13 @@ async def activate(session: SessionData) -> str:
             ability = await patron_ability_tools._locked_ability(conn, actor, GIFT)
             committed = await db_mutations.load_combat_state(live.combat_id, conn=conn, for_update=True)
             if committed is None:
-                raise ToolError(_NO_FIGHT)
+                raise ToolError(core.NO_FIGHT)
             if committed.combat_id != live.combat_id or committed.round_number != live.round_number:
                 raise ToolError("The fight opening changed. Reload it before using Unravel Fate.")
-            previous = _previous_opening(committed)
-            if members.keys() - previous["players"].keys():
-                raise ToolError("Unravel Fate cannot rewind this round. Someone joined the fight after it began.")
+            _require_opening(committed)
+            previous = core.previous_opening(committed.round_number, committed.round_checkpoints, members.keys())
+            if isinstance(previous, str):
+                raise ToolError(previous)
             for pid, player in current.items():
                 marker = breach_marker(player)
                 if (
@@ -231,30 +157,51 @@ async def activate(session: SessionData) -> str:
                             raise ToolError("Unravel Fate cannot rewind across a sworn Promised Hour.")
                         if oath.transition_round is not None and oath.transition_round >= previous["round_number"]:
                             raise ToolError("Unravel Fate cannot rewind across a settled Promised Hour.")
-            await _require_untouched(conn, committed, members.keys())
             saved = previous["players"]
-            roster = (members.keys() & saved.keys()) - set(committed.departed_player_ids)
-            restored = _restore_combat(previous["combat"], committed)
-            if saved.keys() - roster:
-                _require_pocket_rewind(restored, committed)
-            inventory_before = await checkpoints.read_inventory(conn, sorted(roster))
+            current_opening = committed.round_checkpoints[-1]
+            departed = set(committed.departed_player_ids)
+            roster = (members.keys() & saved.keys()) - departed
+            opening_roster = (members.keys() & current_opening["players"].keys()) - departed
+            previous_image = checkpoints.combat_image(_restore_combat(previous["combat"], committed))
+            reason = core.restore_refusal(
+                committed=checkpoints.combat_image(committed),
+                opening=checkpoints.combat_image(_restore_combat(current_opening["combat"], committed)),
+                saved_party=current_opening["players"],
+                current_party=await checkpoints.read_party(conn, sorted(opening_roster)),
+                unspent=reaction_spend.unspent(),
+                previous=previous_image,
+                excluded_players=saved.keys() - roster,
+            )
+            if reason is not None:
+                raise ToolError(reason)
+            inventory = await checkpoints.read_inventory(conn, sorted(roster))
+            plan = core.plan_restore(
+                actor=actor,
+                roster=roster,
+                combat=previous_image,
+                saved=saved,
+                current=current,
+                inventory=inventory,
+                spends={pid: patron_ability_tools.spent_state(current[pid], GIFT) for pid in sorted(roster)},
+                restore_keys=checkpoints.RESTORE_KEYS,
+                restore_flags=checkpoints.RESTORE_FLAGS,
+            )
+            restored = load_snapshot(plan.combat)
             restored_players = {}
             inventory_ids = set()
             patron_ids = {actor}
-            for pid in sorted(roster):
-                player = await _restore_player(conn, pid, current[pid], saved[pid]["data"])
-                restored_players[pid] = player
-                if player.get("patron_gifts") != current[pid].get("patron_gifts"):
+            for pid, player in plan.players.items():
+                await _apply_player(conn, pid, player)
+                restored_players[pid] = player.data
+                if player.data.get("patron_gifts") != current[pid].get("patron_gifts"):
                     patron_ids.add(pid)
-                if await _restore_inventory(conn, pid, inventory_before[pid], saved[pid]["inventory"]):
+                if player.inventory_removed or player.inventory_changed:
                     inventory_ids.add(pid)
             await patron_ability_tools._write_spend(conn, session, actor, GIFT)
-            actor_data = restored_players.get(actor, current[actor])
-            resonance_cost = (actor_data.get("resonance") or {}).get("current", 0) + _RESONANCE_COST
-            await db_mutations_resonance.update_player_resonance(actor, resonance_cost, conn=conn)
+            await db_mutations_resonance.update_player_resonance(actor, plan.resonance_total, conn=conn)
             flags = {
-                pid: saved[pid]["session_flags"]
-                if pid in roster
+                pid: plan.players[pid].session_flags
+                if pid in plan.players
                 else {key: getattr(member, key) for key in checkpoints.SESSION_FLAGS}
                 for pid, member in members.items()
             }

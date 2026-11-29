@@ -1,12 +1,11 @@
 """Unravel Fate refuses to cross a durable timed oath's history."""
 
 import pytest
-from _zhael_fate_fixtures import attack, defend
-from _zhael_unravel_fixtures import activate, cached, durable, opening, patch_player
+from _zhael_fate_fixtures import attack
+from _zhael_unravel_fixtures import activate, assert_refused, declare_solo, opening, patch_player
 from _zhael_unravel_fixtures import unravel as unravel
 from acceptance.test_departed_member_leaves_fight_guards import leave_unravel_guest
 from acceptance.test_paladin_oath_swear import stored, timed
-from livekit.agents.llm import ToolError
 from test_encounter_facts_damage import dice
 from voice_condition_fixtures import participant
 from weapon_fixtures import LONGSWORD
@@ -23,11 +22,10 @@ async def swear(fight, deadline: int, *, actor=None, objective="defeat_target") 
 
 
 async def end_round(fight, next_round: int, action=None) -> dict:
-    state = fight.session.combat_state
     if action is None:
         await fight.declare()
     else:
-        await fight.declare(action, *(defend(p.id) for p in state.participants if p.id != action["actor_id"]))
+        await declare_solo(fight, action)
     change = {}
     for _ in range(10):
         with dice(*([19] if action is not None else [])):
@@ -40,26 +38,14 @@ async def end_round(fight, next_round: int, action=None) -> dict:
     raise AssertionError("Round did not wrap")
 
 
-async def assert_unchanged_refusal(fight, reason: str) -> None:
-    before, memory = await durable(fight), cached(fight)
-    refusal = None
-    try:
-        await activate(fight)
-    except ToolError as error:
-        refusal = str(error)
-    assert await durable(fight) == before
-    assert cached(fight) == memory
-    assert refusal is not None and reason in refusal
-
-
 async def test_registration_touches_current_and_previous_openings(unravel) -> None:
     await patch_player(unravel, unravel.ids[0], **{"class": "paladin"})
     await opening(unravel, 1)
     oath = await swear(unravel, 8)
     await unravel.reload()
-    await assert_unchanged_refusal(unravel, "sworn Promised Hour")
+    await assert_refused(unravel, "sworn Promised Hour")
     await end_round(unravel, 3)
-    await assert_unchanged_refusal(unravel, "sworn Promised Hour")
+    await assert_refused(unravel, "sworn Promised Hour")
     await end_round(unravel, 4)
     assert (await activate(unravel))["round"] == 3
     book = await stored(unravel.ids[0])
@@ -109,7 +95,7 @@ async def test_transition_blocks_exactly_the_round_it_settled(unravel, event, co
         assert owner in state.round_checkpoints[-1]["players"]
         await leave_unravel_guest(unravel, owner)
     book = await stored(owner)
-    await assert_unchanged_refusal(unravel, "settled Promised Hour")
+    await assert_refused(unravel, "settled Promised Hour")
     if control == "other_encounter":
         await unravel.call("end_combat", outcome="fled")
         await opening(unravel, 1)

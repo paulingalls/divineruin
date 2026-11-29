@@ -94,3 +94,12 @@ async def test_patron_query_reads_legacy_fate_state(world, spent, remaining):
     assert_uses(gift, remaining)
     assert gift["available"] and not gift["spent"]
     assert (await row(world, 0))["patron_gifts"] == stored
+
+
+async def test_patron_query_rejects_malformed_fate_state(world):
+    stored = {FATE: {"uses_spent": True}}
+    await configure(world, "zhael", "oracle", patron_gifts=stored)
+    call = game_tools(world.ctx.userdata, query_info)
+    with pytest.raises(ValueError, match=f"Malformed patron ability state: {FATE}"):
+        await call("query_info", kind="patron")
+    assert (await row(world, 0))["patron_gifts"] == stored

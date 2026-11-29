@@ -60,7 +60,7 @@ class ChoirEncounterDiagnostic(ChoirVoiceDiagnostic):
                 room_options=gameplay_room_options(self.sd),
             )
 
-    async def command(self, name, arguments, play):
+    async def command(self, name, arguments, play, *, speaker: str | None = None):
         count = len(self.model.commands) + 1
         self.model.commands.append((name, arguments))
         capture = self.model.capture
@@ -72,7 +72,7 @@ class ChoirEncounterDiagnostic(ChoirVoiceDiagnostic):
         receipt = list(self.model.receipts.values())[-1]
         assert receipt.name == name and receipt.output.strip(), "missing public tool receipt"
         assert len(self.transcripts) == count, "command requires a separate authenticated turn"
-        assert self.transcripts[-1].participant_identity == self.player_id
+        assert self.transcripts[-1].participant_identity == (speaker if speaker is not None else self.player_id)
         assert self.transcripts[-1].generation > 0 and self.transcripts[-1].speech_events
         return receipt
 

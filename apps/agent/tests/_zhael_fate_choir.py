@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
-from _zhael_fate_fixtures import attack, defend, game_tools
+from _zhael_fate_fixtures import attack, defend, fate_combat_tools, game_tools, keep_original, seat_follower
 from acceptance._capstone_helpers import _build_state, _d20, _damage_die, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from sample_fixtures import published_payloads
@@ -34,12 +34,8 @@ async def _choir_state(world, *, exposed=False):
     return session, state, choir
 
 
-async def _keep(call, offer):
-    return await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
-
-
 async def aura_and_search(world):
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     pid = world.ids[0]
     session, state, choir = await _choir_state(world)
     session.concentration.spell_id = "divine_bless"
@@ -58,7 +54,7 @@ async def aura_and_search(world):
             assert aura["roll_kind"] == "save" and aura["die"] == 9
             assert not [e for e in published_payloads(session.room) if e.get("roll_type") == "choir_aura"]
             assert session.concentration.spell_id == "divine_bless"
-            search = (await _keep(call, aura))["fate_offer"]
+            search = (await keep_original(call, aura))["fate_offer"]
             assert search["roll_kind"] == "skill" and search["die"] == 20
             assert session.concentration.spell_id is None
             [packet] = [e for e in published_payloads(session.room) if e.get("roll_type") == "choir_aura"]
@@ -69,7 +65,7 @@ async def aura_and_search(world):
                 False,
             )
             assert session.combat_state.choir_encounter["phase"] == "search"
-            result = await _keep(call, search)
+            result = await keep_original(call, search)
             assert dice.call_count == 2
         assert result["choir"]["phase"] == "exposed"
         stored = await db_mutations.load_combat_state(state.combat_id)
@@ -80,7 +76,7 @@ async def aura_and_search(world):
 
 
 async def shield_and_bolt(world):
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     pid = world.ids[0]
     session, state, choir = await _choir_state(world, exposed=True)
     call = game_tools(session, declare_phase, resolve_phase, activate)
@@ -97,12 +93,12 @@ async def shield_and_bolt(world):
             patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
         ):
             aura = (await call("resolve_phase"))["fate_offer"]
-            shield = (await _keep(call, aura))["fate_offer"]
+            shield = (await keep_original(call, aura))["fate_offer"]
             assert shield["roll_kind"] == "save" and shield["die"] == 20
-            strike = (await _keep(call, shield))["fate_offer"]
+            strike = (await keep_original(call, shield))["fate_offer"]
             assert strike["roll_kind"] == "attack" and strike["die"] == 19 and not damage.called
             assert required_player(session.combat_state, choir.id).hp_current == 200
-            result = await _keep(call, strike)
+            result = await keep_original(call, strike)
             assert dice.call_count == 3
         assert result["packets"][0]["cast"]["damage_result"]["hit"]
         assert required_player(await db_mutations.load_combat_state(state.combat_id), choir.id).hp_current < 200
@@ -114,7 +110,7 @@ async def hostile_condition_ability(world):
     from conditions import has_condition
 
     pid = world.ids[0]
-    await configure(world, "zhael", "warrior", level=8, stamina={"current": 20, "max": 20})
+    await seat_follower(world, archetype="warrior", level=8, stamina={"current": 20, "max": 20})
     ability_id = "warrior_unstoppable_charge"
     await set_elective_equipped(pid, ability_id, True)
     foe = _enemy(world.ids[1], 30)
@@ -126,8 +122,7 @@ async def hostile_condition_ability(world):
 
     pending(state, foe.id, "zhael-marshal")
     session = world.ctx.userdata
-    session.combat_state = state
-    call = game_tools(session, declare_phase, resolve_phase, activate)
+    call = fate_combat_tools(session, state)
     try:
         await call(
             "declare_phase",
@@ -142,7 +137,7 @@ async def hostile_condition_ability(world):
             assert not has_condition(required_player(session.combat_state, foe.id).conditions, "prone")
             charged = (await row(world, 0))["stamina"]["current"]
             assert charged < 20
-            result = await _keep(call, offer)
+            result = await keep_original(call, offer)
             assert dice.call_count == 1
         assert result["packets"][0]["condition_inflicted"] == "prone"
         assert "rally_bonuses" not in result["packets"][0]
@@ -163,7 +158,7 @@ async def melody(world, save_succeeds, countercharm):
 
     from conditions import has_condition
 
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     await configure(world, "none", "bard", index=1)
     pid, bard = world.ids
     session, state, choir = await _choir_state(world)
@@ -202,7 +197,7 @@ async def melody(world, save_succeeds, countercharm):
         ):
             aura = (await call("resolve_phase"))["fate_offer"]
             with acting(pid):
-                await _keep(call, aura)
+                await keep_original(call, aura)
             held = await call("resolve_phase")
             if countercharm:
                 assert held["next"]["waiting_on"]["stage"] == "pre_roll"
@@ -217,7 +212,7 @@ async def melody(world, save_succeeds, countercharm):
             assert duration.call_count == 0 and dice.call_count == len(aura_dice) + len(melody_dice)
             assert required_player(session.combat_state, choir.id).action_ledger["stolen melody"]["remaining"] == 0
             with acting(pid):
-                result = await _keep(call, offer)
+                result = await keep_original(call, offer)
         reactions = [packet for packet in result["packets"] if packet.get("declaration_type") == "reaction"]
         assert [packet["mechanical_effect"] for packet in reactions] == (["save_advantage"] if countercharm else [])
         assert result["packets"][-1]["save_success"] is save_succeeds
@@ -225,7 +220,7 @@ async def melody(world, save_succeeds, countercharm):
         target = required_player(session.combat_state, pid)
         assert has_condition(target.conditions, "charmed") is not save_succeeds
         with acting(pid), pytest.raises(ToolError, match="current Fate"):
-            await _keep(call, offer)
+            await keep_original(call, offer)
     finally:
         if lifecycle:
             await lifecycle.aclose()
@@ -236,7 +231,7 @@ async def hostile_aura_reload(world):
     from sample_fixtures import make_context
     from voice_condition_fixtures import place_actors
 
-    await configure(world, "zhael", "mage")
+    await seat_follower(world)
     pid = world.ids[0]
     session, state, choir = await _choir_state(world)
     guard = _enemy("guard", 30)
@@ -248,7 +243,7 @@ async def hostile_aura_reload(world):
         await call("declare_phase", declarations=[defend(pid), defend(choir.id), defend(guard.id)])
         with patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(17)]) as dice:
             ally = (await call("resolve_phase"))["fate_offer"]
-            await _keep(call, ally)
+            await keep_original(call, ally)
             hostile = (await call("resolve_phase"))["fate_offer"]
             assert hostile["roller_id"] == guard.id and hostile["die"] == 17
             assert session.combat_state is not None and session.combat_state.choir_encounter is not None
@@ -273,7 +268,7 @@ async def area_across_reload(world):
     from conditions import has_condition
 
     host, guest = world.ids
-    await configure(world, "zhael", "mage", hp={"current": 100, "max": 100})
+    await seat_follower(world, hp={"current": 100, "max": 100})
     await configure(world, "aelora", "mage", index=1, hp={"current": 100, "max": 100})
     catalog = await load_creature_enemy("hollow_choir", encounter_id="choir", enemy_id="choir", role="named")
     choir = _enemy("choir", 200)
