@@ -119,9 +119,11 @@ class TestQueryNpc:
     async def test_missing_npc(self):
         mock_content = MagicMock()
         mock_content.get_npc = AsyncMock(return_value=None)
+        mock_queries = MagicMock()
+        mock_queries.get_player = AsyncMock(return_value={"flags": {}})
         ctx = _make_context()
         with pytest.raises(ToolError, match="not found"):
-            await _query_npc_impl(ctx, npc_id="nobody", content=mock_content)
+            await _query_npc_impl(ctx, npc_id="nobody", queries=mock_queries, content=mock_content)
 
 
 class TestQueryLore:

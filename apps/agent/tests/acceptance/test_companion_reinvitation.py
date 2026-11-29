@@ -18,6 +18,7 @@ from acceptance.session_limits_harness import ManualClock
 from acceptance.test_guidance_ladder import QUEST, start_quest, step
 from acceptance.test_leave_summary import join_end, send
 
+import db
 import db_activity_queries
 import db_content_queries
 import db_mutations
@@ -163,6 +164,21 @@ async def seek_at_hall(run, companion_id):
     torin = await run.command("query_info", {"kind": "npc", "target_id": "guildmaster_torin"})
     assert LEAD in torin["knowledge"] and LEAD in latest_prompt(run)
     assert torin["reinvitation_action"] == seek
+    holder = "alternate_lead_" + uuid4().hex
+    pool = await db.get_pool()
+    await pool.execute(
+        "INSERT INTO npcs (id, data) SELECT $1, data || jsonb_build_object('id', $1::text) FROM npcs WHERE id = $2",
+        holder,
+        "guildmaster_torin",
+    )
+    try:
+        alternate = await run.command("query_info", {"kind": "npc", "target_id": holder})
+        assert alternate["reinvitation_action"] == seek and LEAD in alternate["knowledge"]
+        scoped = await db_queries.get_npcs_at_location(HALL, player_id=run.player_id)
+        (alternate_scene,) = [npc for npc in scoped if npc["id"] == holder]
+        assert alternate_scene["reinvitation"] == {"lead": LEAD, "action": seek}
+    finally:
+        await pool.execute("DELETE FROM npcs WHERE id = $1", holder)
     invite = selection(companion_id, "invite")
     await refused(run, invite, "not present", companion_id)
     before_seek = await snapshot(run, companion_id)

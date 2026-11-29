@@ -9,6 +9,8 @@ from companion_profiles import get_companion_profile
 from companion_prompts import companion_voice_direction
 from companion_refusal import can_seek_companion, get_companion_refusal, refused_companion_present, reinvitation_action
 
+HARD_REFUSAL_LEAD = "companion_hard_refusal"
+
 
 async def npcs_at_location(location_id: str, conn: asyncpg.Connection | asyncpg.Pool) -> list[dict]:
     rows = await conn.fetch(
@@ -65,11 +67,11 @@ def project_refused_companion(npcs: list[dict], player: dict, location_id: str) 
             {
                 **npc,
                 "reinvitation": {
-                    "lead": npc["knowledge"]["companion_hard_refusal"][0],
+                    "lead": npc["knowledge"][HARD_REFUSAL_LEAD][0],
                     "action": reinvitation_action(companion_id, "seek"),
                 },
             }
-            if npc["id"] == "guildmaster_torin"
+            if HARD_REFUSAL_LEAD in npc.get("knowledge", {})
             else npc
             for npc in npcs
         ]

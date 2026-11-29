@@ -33,7 +33,7 @@ import still_encounter
 import training_tools
 from combat_ability_gate import MARSHAL_RALLY, SHADOW_STEP, attack_recipe, combat_ability
 from db_errors import db_tool
-from npc_presence import project_refused_companion
+from npc_presence import HARD_REFUSAL_LEAD, project_refused_companion
 from patron_synergy import has_engine_synergy
 from session_data import SessionData
 from settlement_generation import generate_settlement_npcs, generate_settlement_roster
@@ -344,9 +344,11 @@ async def _query_npc_impl(
     session: SessionData = context.userdata
     actor = session.acting_player_id
     npc = await content.get_npc(npc_id)
-    if npc is None and npc_id.startswith("companion_") and actor == session.primary_player_id:
-        present = await queries.get_npcs_at_location(session.location_id, player_id=actor)
-        npc = next((row for row in present if row["id"] == npc_id), None)
+    if npc is None and actor == session.primary_player_id:
+        player = await queries.get_player(actor)
+        if player is not None:
+            present = project_refused_companion([], player, session.location_id)
+            npc = next((row for row in present if row["id"] == npc_id), None)
     if npc is None:
         raise ToolError(f"NPC '{npc_id}' not found.")
 
@@ -354,12 +356,15 @@ async def _query_npc_impl(
     knowledge = filter_knowledge(npc.get("knowledge", {}), disposition)
     narration = _npc_for_narration(npc, disposition, knowledge)
     facts = npc.get("reinvitation")
-    if npc_id == lost_scout_scene.TORIN:
+    is_torin = npc_id == lost_scout_scene.TORIN
+    can_get_lead = actor == session.primary_player_id and HARD_REFUSAL_LEAD in npc.get("knowledge", {})
+    if is_torin or can_get_lead:
         player = await queries.get_player(session.primary_player_id)
-        await lost_scout_scene.torin_facts(session, npc, narration, player=player, queries=queries)
-        if actor == session.primary_player_id and player is not None:
-            torin, *_ = project_refused_companion([{"id": npc_id, **npc}], player, session.location_id)
-            facts = torin.get("reinvitation")
+        if is_torin:
+            await lost_scout_scene.torin_facts(session, npc, narration, player=player, queries=queries)
+        if can_get_lead and player is not None:
+            holder, *_ = project_refused_companion([npc], player, session.location_id)
+            facts = holder.get("reinvitation")
     if facts is not None:
         if "lead" in facts:
             knowledge.append(facts["lead"])
