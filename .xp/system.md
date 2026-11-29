@@ -544,6 +544,22 @@ scratch copy and reruns the case. If it stays green, the clause is uncovered,
 and that is a finding (spell-core-pilot; traveling-merchant test-vacuity F1, the
 offline-owner row). Restore the sources afterwards and leave `git status` clean.
 
+When a card's guard certifies a claim stated in words ("cannot grow", "loads no
+infrastructure", "imports nothing private"), the plan names at least one
+sequence of ordinary edits that violates the claim, such as deleting an existing
+violation and then adding a new one, or spelling the same violation differently.
+Plan review runs the sequence on a scratch copy of the pre-change tree through
+the guard's committed tier and records the result, whether it passes and exposes
+the gap or fails under an existing guard. The executor records the red against
+the new guard in the handback. Story review reruns the sequence. Restore the
+sources after each run. Operand dropping covers conditions present in the diff
+and misses a comparison that was never written. In lesson #876, the
+spell-core-pilot import walk and the zhael-core regex were narrower than their
+rules, and the roll-source dice-patch ratchet let a new patch through after a
+deletion kept the count within the ceiling. The architect-rolls card already
+used this practice by naming a premature or extra draw that the old patch
+absorbed.
+
 **Handback contract** — what a story owes before it is handed back. Sprint 54
 lost review rounds to both halves of this, five times.
 
