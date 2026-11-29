@@ -113,9 +113,6 @@ async def guest_isolation(run, companion_id, location, *, guest_refused):
                 npcs = await db_queries.get_npcs_at_location(place, player_id=guest_id)
                 assert (companion_id in {npc["id"] for npc in npcs}) is (guest_refused and place in SOFT_LOCATIONS)
             yield events, arrival
-            guest_after = await db_queries.get_player(guest_id)
-            assert guest_before is not None and guest_after is not None
-            assert guest_after["flags"] == guest_before["flags"]
         finally:
             await unpublish_audio(guest, source, publication)
             await guest.disconnect()
@@ -133,7 +130,7 @@ async def assert_presence(run, companion_id, expected):
     assert present == expected
 
 
-async def joined(run, clock, client, headers, choice, companion_id, invite):
+async def joined(run, clock, client, headers, choice, companion_id, invite, guest_events):
     profile = get_companion_profile(companion_id)
     npc = await run.command("query_info", {"kind": "npc", "target_id": companion_id})
     assert npc["name"] == profile.name and npc["reinvitation_action"] == invite
@@ -141,12 +138,17 @@ async def joined(run, clock, client, headers, choice, companion_id, invite):
     assert profile.non_verbal or profile.voice_id in npc["voice_notes"]
     before = await snapshot(run, companion_id)
     assert before[3] is None and run.packets(E.SESSION_INIT)[-1]["companion"] is None
+    guest_id = run.player_id + "-visitor"
+    guest_before = await db_queries.get_player(guest_id)
+    guest_packets = len(guest_events)
     result = await run.command("select", invite)
     assert result["player_id"] == run.player_id and result["companion_id"] == companion_id
     assert result["joined"] and result["refusal_cleared"] and profile.name in result["narration"]
     assert result["player_initiated"] is (choice == "hard")
     await until(lambda: len(run.packets(E.SESSION_INIT)) > before[4])
     after = await snapshot(run, companion_id)
+    assert await db_queries.get_player(guest_id) == guest_before
+    assert not any(e["type"] == E.SESSION_INIT for e, _ in guest_events[guest_packets:])
     expected_flags = dict(before[0]["flags"])
     del expected_flags["companion_refusal"]
     if choice == "hard":
@@ -338,7 +340,6 @@ async def test_reinvitation_journey(livekit_server, reset_db_pool, tmp_path, ser
                 guest_events,
                 arrival,
             ):
-                packets = len(guest_events)
                 if choice == "soft":
                     assert arrival is not None
                     invite = arrival["companion_reinvitation"]["action"]
@@ -378,5 +379,4 @@ async def test_reinvitation_journey(livekit_server, reset_db_pool, tmp_path, ser
                     }
                     assert (await move(fresh, "greyvale_ruins_entrance"))["companion_reinvitation"]["action"] == invite
                 assert invite is not None
-                await joined(fresh, clock, client, headers, choice, companion_id, invite)
-                assert not any(e["type"] == E.SESSION_INIT for e, _ in guest_events[packets:])
+                await joined(fresh, clock, client, headers, choice, companion_id, invite, guest_events)
