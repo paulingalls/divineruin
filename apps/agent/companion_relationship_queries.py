@@ -11,7 +11,7 @@ import asyncpg
 
 import db_mutations_companion
 from companion_profiles import get_companion_profile
-from companion_refusal import assigned_companion_id
+from companion_refusal import PLAYER_INITIATED_FLAG, assigned_companion_id
 from companion_relationship import (
     effective_tier_rank,
     tier_name,
@@ -101,7 +101,11 @@ async def hydrate_assigned_companion_state(
         return None
     profile = get_companion_profile(companion_id)
     await db_mutations_companion.insert_companion_relationship_if_absent(player_id, companion_id, conn=conn)
-    return await hydrate_companion_state(player_id, companion_id, profile.name, player_level=player["level"], conn=conn)
+    companion = await hydrate_companion_state(
+        player_id, companion_id, profile.name, player_level=player["level"], conn=conn
+    )
+    companion.player_initiated = player.get("flags", {}).get(PLAYER_INITIATED_FLAG) == companion_id
+    return companion
 
 
 async def cached_effective_rank(

@@ -14,6 +14,7 @@ import db_queries
 import lost_scout_scene
 import still_scene
 from db_errors import db_tool
+from npc_presence import project_refused_companion, reinvitation_facts
 from session_data import SessionData
 from tool_support import (
     _location_for_narration,
@@ -91,6 +92,8 @@ async def _build_scene_context(
         queries.get_player(speaker_id),
     )
 
+    if player and speaker_id == session.primary_player_id and player.get("location_id") == location_id:
+        npcs_raw = project_refused_companion(npcs_raw, player, location_id)
     npc_ids = [npc["id"] for npc in npcs_raw]
     dispositions = await queries.get_npc_dispositions(npc_ids, speaker_id) if npc_ids else {}
     npcs = []
@@ -110,6 +113,7 @@ async def _build_scene_context(
         "still": await still_scene.facts(session, queries=queries, location_id=location_id, location=location),
         "location": _location_for_narration(location),
         "npcs": npcs,
+        "companion_reinvitation": reinvitation_facts(npcs_raw, speaker_id),
         "targets": targets,
         "player": player_info,
     }

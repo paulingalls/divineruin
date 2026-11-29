@@ -126,8 +126,8 @@ async def depart(session, member_ids, *, queries, mutations, conn):
         await write(primary_id, record, mutations=mutations, conn=conn)
 
 
-async def torin_facts(session, npc, narration, *, queries):
-    record = read(await queries.get_player(session.primary_player_id))
+async def torin_facts(session, npc: dict, narration: dict, *, player: dict | None, queries) -> None:
+    record = read(player)
     if reported := record["reported"]:
         narration["knowledge"].append(lost_scout_report_lines(TORIN, npc)[reported])
     if record["outcome"] and any(

@@ -275,7 +275,9 @@ def build_system_prompt(
     # warm-layer Stage register (warm_prompts.REGION_REGISTER), keyed off the location.
     parts = SYSTEM_PROMPT + PLAYER_AWARENESS_PROMPT + NAVIGATION_PROMPT + STORY_MOMENT_PROMPT + SESSION_ENDING_PROMPT
     if companion is not None and companion.is_present:
-        parts += build_companion_prompt(companion.id, companion.player_level)
+        parts += build_companion_prompt(
+            companion.id, companion.player_level, player_initiated=companion.player_initiated
+        )
     elif companion is None:
         parts += (
             "\n\nThere is no companion in the party. Omit companion speech and actions "

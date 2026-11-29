@@ -56,6 +56,7 @@ class CompanionState:
     affinity: int = 0
     session_memories: list[str] = field(default_factory=list)
     last_speech_time: float = 0.0
+    player_initiated: bool = False
 
 
 @dataclass
