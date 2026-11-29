@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.103.0
+
+The spell family's tests now script dice through the shared `rolls` fixture instead of patching each module that rolls. Every row kept its assertions. Call-count and notation checks became finite queues and receipt evidence, so a premature or extra draw fails the row. Eight of nine `D20Roll` overrides are gone; the Harmonic Shield override is kept on purpose. The commit ratchet's dice-patch ceiling drops from 1,098 to 1,023.
+
+Release steps: none.
+
 ## 0.102.0
 
 When a player goes quiet, the game steps in gently, using the quest they're on. After about 18 seconds the DM redescribes the scene with a hint in it. Then the companion suggests something. Then the DM offers clear options. Last, the DM offers to read the quest journal, nearest and main-quest objectives first. Each step fires once per silence, and any word from the player starts over. Without a companion, the companion step is skipped and the DM steps in sooner. Every stage of all four quests now carries three spoken hints, from a nudge to a direct pointer.
