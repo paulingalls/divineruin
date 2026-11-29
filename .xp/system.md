@@ -186,9 +186,9 @@ without certifying paid speech-recognition accuracy.
   across families. Use the existing harness, mock owned IO at the boundary and
   feed real inputs to
   pure functions. Remove uncalled seams and keep verification scaffolding out
-  of regular runs (Constraints 1, 3, 10). Count added test and fixture lines
-  against added production lines and stop for review above 2×. Track setup
-  and proof runtime as well as line counts (Constraints 2, 13).
+  of regular runs (Constraints 1, 3, 10). For each added test, name the defect
+  it alone catches; stop for review when one cannot be named. Track setup and
+  proof runtime (Constraints 2, 13).
 
   Each recorded reading names the commit it was taken on. A Measure card's
   Acceptance checks the live tree's reading against thresholds (below the
@@ -577,12 +577,13 @@ lost review rounds to both halves of this, five times.
   child liveness about every 45 seconds. Inspect a stopped job's actual cause
   before choosing amend, direct review or resume; a stale marker alone is not
   evidence that the current job stopped.
-- TESTS BUILD ON THE HARNESS, AND 2X IS A STOP (human 2026-11-28, sprint
-  reaction-spells). New tests use the existing harness helpers; a new driver or
+- TESTS BUILD ON THE HARNESS, AND EACH EARNS ITS PLACE (human 2026-11-28,
+  sprint reaction-spells; 2x line stop replaced by Constraint 2 per human
+  2026-11-28). New tests use the existing harness helpers; a new driver or
   helper needs two cases that use it. A loud operand's red goes in the
   handback, never a committed row, whatever a lead ruling says. An executor
-  whose added test lines pass 2x the added code lines (Constraint 2's basis)
-  stops and reports before handback; it never compresses tests to fit.
+  that cannot name the defect an added test alone catches stops and reports
+  before handback; it never compresses tests to fit.
   Spell-shield-of-faith reached 3.51x through a 215-line bespoke driver, and
   departed-member-leaves-fight packed rows into a string DSL; each cost a
   cleanup card.
