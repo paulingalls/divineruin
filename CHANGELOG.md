@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.103.2
+
+Worktree sweeps skip Docker resources that disappear during enumeration and continue cleaning up stale checkouts. Present resources with unreadable ownership still halt the sweep before deletion.
+
+Release steps: none.
+
 ## 0.103.1
 
 Story and free-patch lands now clean up Docker resources left by removed checkouts in the same clone.
