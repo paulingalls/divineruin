@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.103.1
+
+Story and free-patch lands now clean up Docker resources left by removed checkouts in the same clone.
+
+Release steps: none.
+
 ## 0.103.0
 
 The spell family's tests now script dice through the shared `rolls` fixture instead of patching each module that rolls. Every row kept its assertions. Call-count and notation checks became finite queues and receipt evidence, so a premature or extra draw fails the row. Eight of nine `D20Roll` overrides are gone; the Harmonic Shield override is kept on purpose. The commit ratchet's dice-patch ceiling drops from 1,098 to 1,023.
