@@ -9,6 +9,7 @@ from bg_speech import GuidanceCue
 from sanitize import sanitize_for_prompt
 
 GUIDANCE_DELAY = 18.0
+COMPANION_LEVEL = 2
 JOURNAL_LEVEL = 4
 
 
@@ -84,8 +85,8 @@ class GuidanceLadder:
         self.restart_wait(now)
 
     def begin(self, companion_can_act: bool, objectives: list[QuestObjective]) -> tuple[GuidanceCue, QuestObjective]:
-        if self.level == 1 and not companion_can_act:
-            self.level = 2
+        if self.level + 1 == COMPANION_LEVEL and not companion_can_act:
+            self.level = COMPANION_LEVEL
         if self.focus is None:
             self.focus = objectives[0].quest_id
         objective = next(o for o in objectives if o.quest_id == self.focus)

@@ -90,32 +90,32 @@ class BackgroundProcess:
         if self._task is not None:
             self._task.cancel()
 
+    @property
+    def paused(self) -> bool:
+        return self._guidance.paused
+
     def pause(self) -> None:
-        self._guidance.paused = True
-        self._guidance.ladder.revoke()
+        self._guidance.pause()
         self._drop_queued_guidance()
-        self._guidance.wake.set()
         self._dwell_generations.clear()
 
     def resume(self) -> None:
-        self._guidance.paused = False
-        self._guidance.restart_wait()
+        self._guidance.resume()
 
     def player_activity(self) -> None:
-        self._guidance.ladder.reset(self._guidance.clock.now())
+        self._guidance.reset()
         self._drop_queued_guidance()
-        self._guidance.wake.set()
 
     def _drop_queued_guidance(self) -> None:
         self._speech_queue = [speech for speech in self._speech_queue if speech.guidance is None]
 
     async def primary_changed(self) -> None:
-        self.player_activity()
-        self._guidance.objectives = []
+        self._guidance.reset(clear_objectives=True)
         self._speech_queue = [
             speech
             for speech in self._speech_queue
-            if speech.recipient_id is None or speech.recipient_id in self._sd.present_member_ids
+            if speech.guidance is None
+            and (speech.recipient_id is None or speech.recipient_id in self._sd.present_member_ids)
         ]
         self._quest_cache.clear()
         self._scene_cache.clear()
@@ -141,7 +141,7 @@ class BackgroundProcess:
                 pass
 
     async def _run(self) -> None:
-        if not self._guidance.paused:
+        if not self.paused:
             await self._advance_still(checkpoint_only=True)
         await self._rebuild_warm_layer()
         logger.info("Background process started")
@@ -155,16 +155,16 @@ class BackgroundProcess:
 
             if maintain:
                 drained = False
-                if not self._guidance.paused:
+                if not self.paused:
                     drained = await self._advance_still(
                         checkpoint_only=any(e.event_type == E.COMBAT_ENDED for e in events)
                     )
                 await self._process_events(events, timed_out=maintenance_due, dwell_changed=drained)
-                if not self._guidance.paused:
+                if not self.paused:
                     await self._alignment.maybe_tick()
 
-            if not self._guidance.paused:
-                if self._guidance.objectives:
+            if not self.paused:
+                if self._guidance.has_objectives:
                     self._queue_guidance()
                 elif maintain:
                     self._check_companion_idle()
@@ -229,7 +229,7 @@ class BackgroundProcess:
         return self._sd.limits is not None and self._sd.limits.suppressed
 
     def discard_idle_speech(self) -> None:
-        self._guidance.ladder.revoke()
+        self._guidance.revoke()
         self._speech_queue = [s for s in self._speech_queue if not s.silence_generated]
 
     def _queue_speech(
@@ -337,7 +337,7 @@ class BackgroundProcess:
             require_playout=cue is not None,
         )
         if cue is not None:
-            self._guidance.ladder.finish(cue, delivered, self._guidance.clock.now())
+            self._guidance.finish(cue, delivered)
         if not delivered:
             return
 
@@ -429,14 +429,12 @@ class BackgroundProcess:
         self._quest_cache = quests
         self._scene_cache = scene_cache
         self._episode = episode
-        self._guidance.companion_refused = (
-            primary_player is not None and get_companion_refusal(primary_player) is not None
-        )
         guidance_quests = quests_for_player(primary_player, quests)
-        self._guidance.objectives = rank_objectives(guidance_quests, self._sd.location_id)
-        if self._guidance.ladder.observe(self._guidance.objectives, self._guidance.clock.now()):
+        companion_refused = primary_player is not None and get_companion_refusal(primary_player) is not None
+        if self._guidance.set_objectives(
+            rank_objectives(guidance_quests, self._sd.location_id), companion_refused=companion_refused
+        ):
             self._drop_queued_guidance()
-            self._guidance.wake.set()
         return True
 
     async def _refresh_speakers(self, host_quests: list[dict], host_training: list[dict]) -> dict[str, dict]:

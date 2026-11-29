@@ -6,7 +6,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from companion_prompts import build_companion_cue
-from guidance_ladder import JOURNAL_LEVEL, GuidanceLadder, QuestObjective
+from guidance_ladder import COMPANION_LEVEL, JOURNAL_LEVEL, GuidanceLadder, QuestObjective
 
 if TYPE_CHECKING:
     from livekit.agents import AgentSession, AgentStateChangedEvent
@@ -36,26 +36,63 @@ class GuidanceSession:
         self.session = session
         self.sd = sd
         self.clock = clock
-        self.wake = asyncio.Event()
-        self.ladder = GuidanceLadder(clock.now())
-        self.objectives: list[QuestObjective] = []
-        self.paused = False
-        self.companion_refused = False
+        self._wake = asyncio.Event()
+        self._ladder = GuidanceLadder(clock.now())
+        self._objectives: list[QuestObjective] = []
+        self._paused = False
+        self._companion_refused = False
+
+    @property
+    def paused(self) -> bool:
+        return self._paused
+
+    @property
+    def has_objectives(self) -> bool:
+        return bool(self._objectives)
+
+    def pause(self) -> None:
+        self._paused = True
+        self.revoke()
+
+    def resume(self) -> None:
+        self._paused = False
+        self.restart_wait()
+
+    def reset(self, *, clear_objectives: bool = False) -> None:
+        if clear_objectives:
+            self._objectives = []
+        self._ladder.reset(self.clock.now())
+        self._wake.set()
+
+    def set_objectives(self, objectives: list[QuestObjective], *, companion_refused: bool = False) -> bool:
+        self._objectives = objectives
+        self._companion_refused = companion_refused
+        if self._ladder.observe(objectives, self.clock.now()):
+            self._wake.set()
+            return True
+        return False
+
+    def revoke(self) -> None:
+        self._ladder.revoke()
+        self._wake.set()
+
+    def finish(self, cue: GuidanceCue, played: bool) -> None:
+        self._ladder.finish(cue, played, self.clock.now())
 
     def restart_wait(self) -> None:
-        self.ladder.restart_wait(self.clock.now())
-        self.wake.set()
+        self._ladder.restart_wait(self.clock.now())
+        self._wake.set()
 
     def agent_state_changed(self, event: AgentStateChangedEvent) -> None:
         if event.old_state in ("thinking", "speaking") and event.new_state not in ("thinking", "speaking"):
             self.restart_wait()
 
     def _deadline(self) -> float | None:
-        if self.ladder.level == JOURNAL_LEVEL or self.ladder.pending is not None:
+        if self._ladder.level == JOURNAL_LEVEL or self._ladder.pending is not None:
             return None
-        if not self.objectives or not self._floor_available():
+        if not self._objectives or not self._floor_available():
             return None
-        return self.ladder.deadline
+        return self._ladder.deadline
 
     def _reply_finished(self, _speech: SpeechHandle) -> None:
         self.restart_wait()
@@ -67,7 +104,7 @@ class GuidanceSession:
             speech.add_done_callback(self._reply_finished)
             return False
         return (
-            not self.paused
+            not self._paused
             and not self.sd.in_combat
             and (self.sd.limits is None or not self.sd.limits.suppressed)
             and self.sd.primary_player_id in self.sd.present_member_ids
@@ -75,13 +112,13 @@ class GuidanceSession:
         )
 
     async def wait(self, maintenance: float) -> tuple[GameEvent | None, bool]:
-        self.wake.clear()
+        self._wake.clear()
         deadline = self._deadline()
         target = min(deadline, maintenance) if deadline is not None else maintenance
         if target <= self.clock.now():
             return None, self.clock.now() >= maintenance
         event = asyncio.create_task(self.sd.event_bus.get(timeout=None))
-        timer = asyncio.create_task(self.clock.wait(target, self.wake))
+        timer = asyncio.create_task(self.clock.wait(target, self._wake))
         try:
             done, _ = await asyncio.wait((event, timer), return_when=asyncio.FIRST_COMPLETED)
         finally:
@@ -97,30 +134,30 @@ class GuidanceSession:
     def close(self) -> None:
         if (speech := self.session.current_speech) is not None:
             speech.remove_done_callback(self._reply_finished)
-        self.ladder.revoke()
+        self._ladder.revoke()
 
     @property
-    def companion_can_guide(self) -> bool:
-        return self.sd.companion_can_act and not self.companion_refused
+    def _companion_can_guide(self) -> bool:
+        return self.sd.companion_can_act and not self._companion_refused
 
     def request(self) -> tuple[GuidanceCue, str] | None:
         deadline = self._deadline()
         if deadline is None or self.clock.now() < deadline:
             return None
-        cue, focus = self.ladder.begin(self.companion_can_guide, self.objectives)
-        return cue, _guidance_instructions(cue.level, focus, self.objectives, self.sd)
+        cue, focus = self._ladder.begin(self._companion_can_guide, self._objectives)
+        return cue, _guidance_instructions(cue.level, focus, self._objectives, self.sd)
 
     def can_deliver(self, cue: GuidanceCue) -> bool:
-        if self.ladder.pending is not cue:
+        if self._ladder.pending is not cue:
             return False
-        deadline = self.ladder.deadline
+        deadline = self._ladder.deadline
         if (
             deadline is None
             or self.clock.now() < deadline
             or not self._floor_available()
-            or (cue.level == 2 and not self.companion_can_guide)
+            or (cue.level == COMPANION_LEVEL and not self._companion_can_guide)
         ):
-            self.ladder.revoke()
+            self._ladder.revoke()
             return False
         return True
 
@@ -128,7 +165,7 @@ class GuidanceSession:
 def _guidance_instructions(level: int, focus: QuestObjective, objectives: list[QuestObjective], sd: SessionData) -> str:
     if level == 1:
         return f"Briefly redescribe the surroundings as ambient narration using this nudge: {focus.hint(level)}"
-    if level == 2:
+    if level == COMPANION_LEVEL:
         companion = sd.companion
         assert companion is not None
         return build_companion_cue(companion, f"offers this suggestion: {focus.hint(level)}", companion.emotional_state)
