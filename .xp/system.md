@@ -630,8 +630,11 @@ or legacy labels fail closed without adoption or deletion during checkout teardo
 Back up and migrate or remove legacy data manually. Sweep inventories
 Compose resources and acceptance-labeled containers, skips clearly foreign
 owners, and deletes only consistently labeled stale checkouts from this clone.
-Missing, mixed or unreadable ownership anywhere aborts before deletion; an empty
-combined owned inventory or failed enumeration also refuses.
+If a resource's label read fails, sweep skips it only when a successful fresh
+enumeration of its resource kind no longer lists it. Sweep also skips a
+Compose project whose resources all vanished. Missing, mixed or malformed
+required ownership and unreadable labels on a present resource abort before
+deletion. An empty combined owned inventory or failed enumeration also refuses.
 An unavailable registered worktree blocks sweep, including
 locked worktrees on unmounted volumes. Remove or prune only registrations known
 to be abandoned before sweeping their resources.

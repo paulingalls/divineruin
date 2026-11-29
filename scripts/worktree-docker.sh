@@ -1,10 +1,26 @@
 #!/usr/bin/env bash
 
+wt_resource_ids_for_kind() {
+  local kind="$1"; shift
+  case "$kind" in
+    container) docker ps -aq "$@" ;;
+    volume) docker volume ls -q "$@" ;;
+    network) docker network ls -q "$@" ;;
+    *) return 1 ;;
+  esac
+}
+
 wt_resource_ids() {
-  local project="$1"
-  docker ps -aq --filter "label=com.docker.compose.project=$project" || return 1
-  docker volume ls -q --filter "label=com.docker.compose.project=$project" || return 1
-  docker network ls -q --filter "label=com.docker.compose.project=$project" || return 1
+  local project="$1" format="${2:-ids}" kind ids
+  for kind in container volume network; do
+    ids="$(wt_resource_ids_for_kind "$kind" --filter "label=com.docker.compose.project=$project")" || return 1
+    [ -n "$ids" ] || continue
+    if [ "$format" = typed ]; then
+      printf '%s\n' "$ids" | sed "s/^/$kind /" || return 1
+    else
+      printf '%s\n' "$ids"
+    fi
+  done
 }
 
 wt_read_labels() {
