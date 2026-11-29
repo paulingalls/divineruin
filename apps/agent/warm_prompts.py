@@ -249,7 +249,7 @@ async def build_warm_layer(
     for quest_id, decisions in (quest_decisions or {}).items():
         for decision, option in decisions.items():
             fact = f"REMEMBERED DECISION — {quest_id}.{decision} = {option}"
-            if companion is not None and quest_id == "greyvale_anomaly" and decision == "artifact_choice":
+            if quest_id == "greyvale_anomaly" and decision == "artifact_choice":
                 if option == "keep_artifact":
                     fact += (
                         ". The companion does not know about the artifact; do not disclose it through companion speech."
