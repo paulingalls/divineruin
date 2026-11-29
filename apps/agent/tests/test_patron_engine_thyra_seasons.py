@@ -188,7 +188,7 @@ async def test_spring_regenerate_surge_tick_and_settle(dev_db_pool):
         await walk.patch_row(ally, divine_favor=THYRA)
         state = await walk.fight()
         participant(state, ally).initiative = participant(state, walk.player).initiative + 1
-        with patch.object(world_season, "current_season", new=AsyncMock(return_value="spring")), heal_die(19):
+        with patch.object(world_season, "current_season", new=AsyncMock(return_value="spring")), heal_die(1, 1, 1, 1):
             cast = await walk.cast(REGENERATE, targets=[ally], combat=True)
             assert cast["healing_results"][0]["healed"] == 20
             await declare_defend(walk, walk.player, ally)

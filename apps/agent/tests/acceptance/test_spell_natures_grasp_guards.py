@@ -1,9 +1,6 @@
 """Movement settlement and continuation checks through registered tools."""
 
-from unittest.mock import patch
-
 import pytest
-from acceptance._capstone_helpers import _damage_die
 from acceptance.defensive_reactions_harness import (
     declare_attacks,
     defense_fight,
@@ -11,7 +8,7 @@ from acceptance.defensive_reactions_harness import (
     reload_session,
     spend,
 )
-from acceptance.disruption_reactions_harness import attack_damage, dice, open_stage
+from acceptance.disruption_reactions_harness import open_stage
 from acceptance.test_architect_fight import pos
 from acceptance.test_architect_terrain import set_favor
 from acceptance.test_bark_skin import keep_original
@@ -29,7 +26,7 @@ from db_mutations_resonance import update_player_resonance
 
 
 @pytest.mark.parametrize("cast_grasp", [False, True], ids=["decline", "resist"])
-async def test_grasp_and_strike_answer_distinct_windows(reset_db_pool, cast_grasp):
+async def test_grasp_and_strike_answer_distinct_windows(reset_db_pool, cast_grasp, rolls):
     async with defense_fight("druid", ally_archetype="warrior", library=((0, GRASP),)) as fight:
         target, warrior = fight.players
         mover = fight.enemies[0]
@@ -38,7 +35,7 @@ async def test_grasp_and_strike_answer_distinct_windows(reset_db_pool, cast_gras
         await fight.persist()
         before_hp = participant(state, mover).hp_current
         await declare_attacks(fight, target, mover)
-        with dice(18, 18, 18, 18), attack_damage(4, 4):
+        with rolls({20: [18] * (3 if cast_grasp else 2), 6: 4, 8: 4, 10: 4}):
             start = await open_stage(fight, "movement")
             assert {r["id"] for r in start["reactions"]} == {GRASP}
             if cast_grasp:
@@ -62,7 +59,7 @@ async def test_grasp_and_strike_answer_distinct_windows(reset_db_pool, cast_gras
 
 
 @pytest.mark.parametrize("outcome", ["keep", "departure"])
-async def test_fate_save_continuation(reset_db_pool, outcome):
+async def test_fate_save_continuation(reset_db_pool, outcome, rolls):
     async with defense_fight("druid", ally_archetype="druid", library=((1, GRASP),)) as fight:
         host, caster = fight.players
         mover = fight.enemies[0]
@@ -73,7 +70,7 @@ async def test_fate_save_continuation(reset_db_pool, outcome):
         await reload_session(fight)
         focus, _ = await resources(fight, caster)
         await declare_attacks(fight, host, mover)
-        with dice(4):
+        with rolls({20: [4]}):
             await spend(fight, GRASP, stage="movement", actor=caster, cost=2)
             pending = await fight.command("resolve_phase", {})
         assert pending["fate_offer"]["roll_kind"] == "save"
@@ -85,7 +82,7 @@ async def test_fate_save_continuation(reset_db_pool, outcome):
             await depart_guest(fight, caster)
         else:
             await reload_session(fight)
-        with dice(18, 18, 18, 18):
+        with rolls({} if outcome == "keep" else {20: [18], 6: 4}):
             result = await fight.command("resolve_phase", {})
             if outcome == "keep":
                 assert result["fate_offer"]["roll_kind"] == "save"
@@ -112,7 +109,7 @@ async def test_fate_save_continuation(reset_db_pool, outcome):
 
 
 @pytest.mark.parametrize("mover", ["bandit", "hollow_architect"], ids=["bonus-die", "legendary-resistance"])
-async def test_shared_save_survives_grasp(reset_db_pool, mover):
+async def test_shared_save_survives_grasp(reset_db_pool, mover, rolls):
     async with defense_fight("druid", mover, ally_archetype="druid", library=((0, GRASP),)) as fight:
         caster, target = fight.players
         state = await fight.reload()
@@ -130,12 +127,12 @@ async def test_shared_save_survives_grasp(reset_db_pool, mover):
         await fight.persist()
         action = "Short Sword" if bandit else "Construct Slam"
         await fight.command("declare_phase", {"declarations": [{"actor_id": mover, **strike(target, action=action)}]})
-        with dice(15 if bandit else 2, 3, 3), patch("condition_bonus.dice_roll", return_value=_damage_die(2)):
+        with rolls({20: [3, 15, 3], 4: 2} if bandit else {20: [2, 3]}):
             await spend(fight, GRASP, stage="movement", cost=2)
             packet = reaction_packet(await fight.drain(), GRASP)
         save = packet["save"]
         assert save["dc"] == 8 + 3 + 4 + (2 if bandit else 0)
-        assert save["success"] and "condition_inflicted" not in packet
+        assert save["success"] and "condition_inflicted" not in packet, save
         await reload_session(fight)
         state = await fight.reload()
         assert require_spatial(state)["positions"][mover] == pos(10 if bandit else 20)

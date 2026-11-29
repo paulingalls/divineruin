@@ -1,11 +1,10 @@
 """Saved Fate rolls and reaction attack receipts for spell marks."""
 
 import json
-from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import game_tools
-from acceptance._capstone_helpers import _d20, _damage_die, _resolve_round
+from acceptance._capstone_helpers import _resolve_round
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, play, receipt, reload, set_foe
 from acceptance.test_martial_core_kit import warriors as warriors
 from acceptance.test_opportunity_strike import MOVER, STRIKE, activate_as
@@ -43,7 +42,7 @@ from session_data import SessionData
 
 
 @pytest.mark.parametrize("spell", [False, True])
-async def test_marked_attack_resumes_once_after_fate(spell_fight, spell):
+async def test_marked_attack_resumes_once_after_fate(spell_fight, spell, rolls):
     ctx = spell_fight
     caster, ally = await mark_fight(ctx)
     mage = await add_player(ctx, "mage", (INVISIBILITY,))
@@ -58,21 +57,21 @@ async def test_marked_attack_resumes_once_after_fate(spell_fight, spell):
     declaration = cast_spell(ally, BOLT) if spell else attack(ally, DAGGER["name"], "foe")
     await combat_turn.declare_phase(ctx, [declaration])
     call = game_tools(ctx.userdata, combat_turn.resolve_phase, activate)
-    with patch("check_resolution.dice_roll", side_effect=[_d20(3), _d20(17)]) as rolls:
+    with rolls({20: [3, 17]}):
         first = await call("resolve_phase")
-        offer = first["fate_offer"]
-        assert (offer["roll_kind"], offer["roller_id"]) == ("attack", ally)
-        state = await reload(ctx)
-        assert not has(state, "foe", MARK) and has(state, ally, INVISIBLE)
-        assert participant(state, "foe").hp_current == 100
-        party = ctx.userdata.party
-        ctx.userdata = SessionData(
-            player_id=ally, room=ctx.userdata.room, combat_state=state, location_id=ctx.userdata.location_id
-        )
-        ctx.userdata.party = party
-        call = game_tools(ctx.userdata, combat_turn.resolve_phase, activate)
-        with patch("check_resolution_attack.dice_roll", return_value=_damage_die(2)) as damage:
-            resolved = await call("resolve_phase")
+    offer = first["fate_offer"]
+    assert (offer["roll_kind"], offer["roller_id"]) == ("attack", ally)
+    state = await reload(ctx)
+    assert not has(state, "foe", MARK) and has(state, ally, INVISIBLE)
+    assert participant(state, "foe").hp_current == 100
+    party = ctx.userdata.party
+    ctx.userdata = SessionData(
+        player_id=ally, room=ctx.userdata.room, combat_state=state, location_id=ctx.userdata.location_id
+    )
+    ctx.userdata.party = party
+    call = game_tools(ctx.userdata, combat_turn.resolve_phase, activate)
+    with rolls({6: [1, 1]} if spell else {8: [2]}):
+        resolved = await call("resolve_phase")
     if spell:
         cast = next(p["cast"] for p in resolved["packets"] if p["actor_id"] == ally)
         assert cast["condition_removed"] == INVISIBLE
@@ -82,19 +81,17 @@ async def test_marked_attack_resumes_once_after_fate(spell_fight, spell):
         result = swing(resolved["packets"], ally)
         assert result["roll"] == 17 and result["condition_removed"] == INVISIBLE
     assert result["hit"]
-    assert rolls.call_count == 2
-    damage.assert_called_once()
     state = await reload(ctx)
     assert participant(state, "foe").hp_current == 100 - result["damage"]
     assert not has(state, ally, INVISIBLE)
     assert (await saved_player(ally))["focus"] == before["focus"]
     await _resolve_round(ctx)
-    packets, _ = await play(ctx, attack(ally, DAGGER["name"], "foe"), faces=[3, 17])
+    packets, _ = await play(ctx, attack(ally, DAGGER["name"], "foe"), faces=[3])
     assert swing(packets, ally)["roll"] == 3
 
 
 @pytest.mark.parametrize("fight", ["party"], indirect=True)
-async def test_first_reaction_strike_spends_mark_for_all_later_strikes(fight):
+async def test_first_reaction_strike_spends_mark_for_all_later_strikes(fight, rolls):
     warrior, caster, other = fight.players
     first, second = sorted((warrior, other))
     await fight.pool.execute(
@@ -115,10 +112,7 @@ async def test_first_reaction_strike_spends_mark_for_all_later_strikes(fight):
         "declare_phase",
         {"declarations": [cast_spell(caster, GUIDING, MOVER).model_dump(), attack(MOVER, action, caster).model_dump()]},
     )
-    with (
-        patch("check_resolution.dice_roll", side_effect=[_d20(n) for n in (3, 17, 3, 17)]),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-    ):
+    with rolls({20: [3, 17, 3, 17], 4: 4, 6: 4, 8: 4}):
         await fight.command("resolve_phase", {})
         departure = await fight.command("resolve_phase", {})
         window = departure["next"]["waiting_on"]
@@ -150,7 +144,7 @@ async def test_an_attack_that_cannot_reach_leaves_the_mark(spell_fight):
 
 
 @pytest.mark.parametrize("warriors", ["companion_kael"], indirect=True)
-async def test_an_invisible_companion_reappears_when_it_attacks(warriors):
+async def test_an_invisible_companion_reappears_when_it_attacks(warriors, rolls):
     caster = warriors.players[0]
     companion = warriors.sd.companion.id
     await warriors.pool.execute(
@@ -172,7 +166,7 @@ async def test_an_invisible_companion_reappears_when_it_attacks(warriors):
     await warriors.command(
         "declare_phase", {"declarations": [attack(companion, actor.action_pool[0]["name"], foe).model_dump()]}
     )
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
+    with rolls({20: 1}):
         packets = await warriors.drain()
     assert swing(packets, companion)["condition_removed"] == INVISIBLE
     assert not has(await warriors.reload(), companion, INVISIBLE)
@@ -188,17 +182,17 @@ async def test_exploration_stealth_and_hostile_cast_use_saved_invisibility(spell
     assert await skill_face(ally_ctx, "stealth") == 3
     cast = json.loads(await activate(explore, INVISIBILITY, target_id=ally))
     assert cast["condition_applied"] == INVISIBLE
-    assert await skill_face(ally_ctx, "stealth") == 17
+    assert await skill_face(ally_ctx, "stealth", faces=(3, 17)) == 17
     assert await skill_face(ally_ctx, "acrobatics") == 3
     await activate(ally_ctx, "arcane_prestidigitation")
-    assert await skill_face(ally_ctx, "stealth") == 17
+    assert await skill_face(ally_ctx, "stealth", faces=(3, 17)) == 17
     cast = json.loads(await activate(ally_ctx, BOLT))
     assert cast["condition_removed"] == INVISIBLE
     assert (await saved_player(ally))["conditions"] == []
     assert await skill_face(ally_ctx, "stealth") == 3
 
 
-async def test_exploration_invisibility_carries_into_a_real_encounter(walk):
+async def test_exploration_invisibility_carries_into_a_real_encounter(walk, rolls):
     caster, ally = walk.players
     await walk.pool.execute("UPDATE players SET data=jsonb_set(data,'{focus,current}','10') WHERE player_id=$1", caster)
     await character_spells.record_learned(caster, INVISIBILITY, "discovery", conn=walk.pool)
@@ -209,7 +203,7 @@ async def test_exploration_invisibility_carries_into_a_real_encounter(walk):
     assert has(state, ally, INVISIBLE)
     action = participant(state, foe).action_pool[0]["name"]
     await walk.command("declare_phase", {"declarations": [attack(foe, action, ally).model_dump()]})
-    with patch("check_resolution.dice_roll", side_effect=[_d20(17), _d20(3)]):
+    with rolls({20: [17, 3]}):
         packets = await walk.drain()
     assert swing(packets, foe)["roll"] == 3
 

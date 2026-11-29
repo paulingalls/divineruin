@@ -1,10 +1,9 @@
 """Registered combat declarations backed by the seeded spell and creature catalogs."""
 
-from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from acceptance._capstone_helpers import _d20, _resolve_round
+from acceptance._capstone_helpers import _resolve_round
 from acceptance.seeds import seed_player_with_pools
 from combat.test_spell_damage_lands import load_combat, saved_player
 from voice_condition_fixtures import participant, place_actors
@@ -15,7 +14,8 @@ import db_mutations
 from caster_state import ConcentrationState
 from creature_catalog import query_creature_by_id
 from creature_combat import translate_creature
-from declaration_payloads import AbilityDecl, AttackDecl, DefendDecl
+from declaration_payloads import AbilityDecl, AttackDecl, DefendDecl, InteractDecl
+from dice import scripted_rolls
 from party_state import PartyState
 from session_data import CombatParticipant
 
@@ -90,18 +90,27 @@ async def reload(ctx):
     return state
 
 
-async def play(ctx, *declarations, face=1, faces=None):
+async def play(ctx, *declarations, face=1, faces=None, script=None):
     await combat_turn.declare_phase(ctx, list(declarations))
-    with (
-        patch(
-            "check_resolution.dice_roll",
-            return_value=_d20(face),
-            side_effect=None if faces is None else [_d20(value) for value in faces],
-        ),
-        patch("check_resolution_attack.dice_roll", side_effect=lambda notation, **_: _d20(int(notation.split("d")[0]))),
-    ):
+    if script is None:
+        script = {20: face if faces is None else faces, 1: 1, 4: 1, 6: 1, 8: 1, 10: 1, 12: 1}
+    with scripted_rolls(script):
         result = await _resolve_round(ctx)
     return result["packets"], await reload(ctx)
+
+
+async def expose_choir(ctx):
+    state = ctx.userdata.combat_state
+    caster = ctx.userdata.player_id
+    await combat_turn.declare_phase(
+        ctx,
+        [
+            InteractDecl(kind="interact", actor_id=caster, action="choir_search_arcana"),
+            *(defend(p.id) for p in state.participants if p.id != caster and not p.is_fallen),
+        ],
+    )
+    with scripted_rolls({20: [20, 20]}):
+        return await _resolve_round(ctx)
 
 
 def receipt(packets, actor_id):

@@ -2,11 +2,10 @@
 
 from dataclasses import replace
 from types import SimpleNamespace
-from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from acceptance._capstone_helpers import _build_state, _d20, _enemy, _resolve_round
+from acceptance._capstone_helpers import _build_state, _enemy, _resolve_round
 from acceptance.seeds import seed_player_with_pools
 from sample_fixtures import make_context, make_mock_room
 from voice_condition_fixtures import participant, place_actors
@@ -74,20 +73,16 @@ async def declare_spell(ctx, spell_id="arcane_bolt", choice="", targets=None):
 
 
 @pytest.mark.parametrize("face,expected", [(15, 11), (1, 0)])
-async def test_ordinary_bolt_hit_and_miss_persist_actual_damage(spell_fight, face, expected):
+async def test_ordinary_bolt_hit_and_miss_persist_actual_damage(spell_fight, face, expected, rolls):
     ctx = spell_fight
     await declare_spell(ctx)
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(face)),
-        patch("check_resolution_attack.dice_roll", return_value=SimpleNamespace(total=7)) as dice,
-    ):
+    with rolls({20: [face], 6: [3, 4] if expected else []}):
         result = await _resolve_round(ctx)
     packet = next(p for p in result["packets"] if p["actor_id"] == ctx.userdata.player_id)
     damage = packet["cast"]["damage_result"]
     assert (damage["hit"], damage["damage"], damage["damage_type"]) == (face != 1, expected, "force")
     assert damage["attack_total"] == face + 6
-    if expected:
-        assert dice.call_args.args[0] == "2d6"
+    assert packet["cast"]["damage_dice"] == "2d6"
     saved = await load_combat(ctx.userdata.combat_state.combat_id)
     assert participant(saved, "foe").hp_current == 100 - expected
     assert saved.to_dict() == ctx.userdata.combat_state.to_dict()
@@ -139,7 +134,7 @@ async def prepare_spell(ctx, spell_id):
 
 
 @pytest.mark.parametrize("spell_id,base,damage_type", DAMAGE_CASES)
-async def test_catalog_damage_lands_once_on_declared_recipient(spell_fight, spell_id, base, damage_type):
+async def test_catalog_damage_lands_once_on_declared_recipient(spell_fight, spell_id, base, damage_type, rolls):
 
     ctx = spell_fight
     spell = await prepare_spell(ctx, spell_id)
@@ -158,13 +153,8 @@ async def test_catalog_damage_lands_once_on_declared_recipient(spell_fight, spel
     state.spatial["positions"]["foe"]["x"] = 10 if spell_id == "divine_sacred_word" else 40
     before = await saved_player(ctx.userdata.player_id)
     await declare_spell(ctx, spell_id, "cold")
-    with (
-        patch(
-            "check_resolution.dice_roll", return_value=_d20(15 if spell.combat_damage["resolution"] == "attack" else 1)
-        ),
-        patch("check_resolution_attack.dice_roll", side_effect=minimum_roll),
-        patch("dice.roll", side_effect=minimum_roll),
-    ):
+    face = 15 if spell.combat_damage["resolution"] == "attack" else 1
+    with rolls({20: face, 4: 1, 6: 1, 8: 1, 10: 1, 12: 1}):
         result = await _resolve_round(ctx)
     cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == ctx.userdata.player_id)
     expected = base + cast["resonance_modifiers"]["damage_dice"]
@@ -180,14 +170,11 @@ async def test_catalog_damage_lands_once_on_declared_recipient(spell_fight, spel
 
 
 @pytest.mark.parametrize("spell_id,expected", [("arcane_fireball", 3), ("divine_sacred_flame", 0)])
-async def test_successful_save_uses_authored_half_rule(spell_fight, spell_id, expected):
+async def test_successful_save_uses_authored_half_rule(spell_fight, spell_id, expected, rolls):
     ctx = spell_fight
     await prepare_spell(ctx, spell_id)
     await declare_spell(ctx, spell_id)
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(20)),
-        patch("dice.roll", return_value=SimpleNamespace(total=7)),
-    ):
+    with rolls({20: [20, 20] if expected else [20], 6: [1, 2, 4] * 2 if expected else [3, 4]}):
         result = await _resolve_round(ctx)
     cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == ctx.userdata.player_id)
     damage = cast["damage_result"]
@@ -239,7 +226,7 @@ async def test_sacred_word_living_recipient_is_unharmed(spell_fight):
 
 
 @pytest.mark.parametrize("level,notation", [(1, "1d4"), (5, "2d4"), (11, "3d4"), (17, "4d4")])
-async def test_cantrip_scaling_retains_its_authored_die(spell_fight, level, notation):
+async def test_cantrip_scaling_retains_its_authored_die(spell_fight, level, notation, rolls):
     ctx = spell_fight
     import db
 
@@ -250,24 +237,22 @@ async def test_cantrip_scaling_retains_its_authored_die(spell_fight, level, nota
         level,
     )
     await declare_spell(ctx, "arcane_spark")
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(15)),
-        patch("check_resolution_attack.dice_roll", side_effect=minimum_roll) as rolled,
-    ):
+    with rolls({20: [15], 4: [1] * int(notation[0])}):
         result = await _resolve_round(ctx)
     cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == ctx.userdata.player_id)
     assert cast["damage_dice"] == notation
-    assert rolled.call_args.args[0] == notation
+    assert cast["damage_result"]["damage"] == int(notation[0])
+    assert participant(ctx.userdata.combat_state, "foe").hp_current == 100 - int(notation[0])
 
 
 @pytest.mark.parametrize("spell_id,face", [("arcane_bolt", 15), ("divine_sacred_flame", 1)])
-async def test_ward_reduces_cantrip_to_zero_dice_without_an_attribute_bonus(spell_fight, spell_id, face):
+async def test_ward_reduces_cantrip_to_zero_dice_without_an_attribute_bonus(spell_fight, spell_id, face, rolls):
     ctx = spell_fight
     ctx.userdata.combat_state.veil_ward = {"source": "test", "rounds_remaining": None}
     participant(ctx.userdata.combat_state, ctx.userdata.player_id).level = 1
     await prepare_spell(ctx, spell_id)
     await declare_spell(ctx, spell_id)
-    with patch("check_resolution.dice_roll", return_value=_d20(face)):
+    with rolls({20: [face]}):
         result = await _resolve_round(ctx)
     cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == ctx.userdata.player_id)
     damage = cast["damage_result"]
@@ -275,7 +260,7 @@ async def test_ward_reduces_cantrip_to_zero_dice_without_an_attribute_bonus(spel
     assert damage["damage"] == 0
 
 
-async def test_divine_judgment_rolls_its_authored_hollow_dice(spell_fight):
+async def test_divine_judgment_rolls_its_authored_hollow_dice(spell_fight, rolls):
     from _hollow_resonance_fixtures import hollow
 
     ctx = spell_fight
@@ -284,7 +269,7 @@ async def test_divine_judgment_rolls_its_authored_hollow_dice(spell_fight):
     target.hp_current = target.hp_max = 100
     ctx.userdata.combat_state.participants[1] = target
     await declare_spell(ctx, "divine_divine_judgment")
-    with patch("check_resolution.dice_roll", return_value=_d20(1)), patch("dice.roll", side_effect=minimum_roll):
+    with rolls({20: [1], 8: 1}):
         result = await _resolve_round(ctx)
     cast = next(p["cast"] for p in result["packets"] if p["actor_id"] == ctx.userdata.player_id)
     assert cast["damage_result"]["damage"] == 8 + cast["resonance_modifiers"]["damage_dice"]

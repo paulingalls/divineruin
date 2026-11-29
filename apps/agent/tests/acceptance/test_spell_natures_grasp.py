@@ -1,7 +1,5 @@
 """Nature's Grasp through the registered combat and activation tools."""
 
-from unittest.mock import patch
-
 import pytest
 from acceptance.defensive_reactions_harness import (
     action_packet,
@@ -11,7 +9,6 @@ from acceptance.defensive_reactions_harness import (
     reload_session,
     spend,
 )
-from acceptance.disruption_reactions_harness import dice
 from acceptance.test_architect_fight import pos
 from acceptance.test_departed_member_leaves_fight import depart_guest
 from acceptance.test_guardian_intercept import SWORD
@@ -21,7 +18,6 @@ from acceptance.test_spell_reaction_offers import resources
 from acceptance.test_still_anchors import strike
 from creature_combat_helpers import participant as catalog_participant
 
-from check_resolution import D20Roll
 from combat_spatial import require_spatial
 from creature_catalog import query_creature_by_id
 from creature_combat import translate_creature
@@ -39,7 +35,7 @@ GRASP = "primal_natures_grasp"
         pytest.param(dict(terrain="forest", origin=35, target=25, endpoint=30, face=17), id="edge"),
     ],
 )
-async def test_held_approach(reset_db_pool, route):
+async def test_held_approach(reset_db_pool, route, rolls):
     origin, endpoint, face = route["origin"], route["endpoint"], route.get("face", 4)
     offered, stopped = "face" in route, route.get("stopped", False)
     async with defense_fight("druid", ally_archetype="druid", library=((0, GRASP),)) as fight:
@@ -57,7 +53,8 @@ async def test_held_approach(reset_db_pool, route):
         await fight.persist()
         focus, resonance = await resources(fight, caster)
         await fight.command("declare_phase", {"declarations": declarations})
-        with patch.object(D20Roll, "roll", lambda self, _rng=None: self.evaluate(face)):
+        attacks = (2 if route.get("lookout") else 1) if offered and not stopped else 0
+        with rolls({20: [face] * (1 + attacks), 6: [1] * attacks}):
             await fight.command("resolve_phase", {})
             first = await fight.command("resolve_phase", {})
             packets = first["packets"]
@@ -102,7 +99,7 @@ async def test_held_approach(reset_db_pool, route):
 
 
 @pytest.mark.parametrize("target_departs", [False, True], ids=["sibling-and-next-turn", "target-departs"])
-async def test_restraint_ends_with_the_movers_turn(reset_db_pool, target_departs):
+async def test_restraint_ends_with_the_movers_turn(reset_db_pool, target_departs, rolls):
     async with defense_fight(
         "druid",
         "hollow_mawling",
@@ -138,7 +135,7 @@ async def test_restraint_ends_with_the_movers_turn(reset_db_pool, target_departs
                 ]
             },
         )
-        with dice(4):
+        with rolls({20: [4]}):
             await spend(fight, GRASP, stage="movement", cost=2)
             pending = await fight.command("resolve_phase", {})
         assert pending["next"]["waiting_on"]["stage"] == "pre_roll"
@@ -154,7 +151,7 @@ async def test_restraint_ends_with_the_movers_turn(reset_db_pool, target_departs
             assert any(p.get("actor_id") == mover and p.get("outcome") == "target_left" for p in next_enemy["packets"])
         else:
             before = (await player_row(bard))["hp"]["current"]
-            with dice(18, 3):
+            with rolls({20: [18, 3]}):
                 next_enemy = await fight.command("resolve_phase", {})
             blow = action_packet(next_enemy["packets"], mover, "Dissolution Maw")
             assert (blow["roll"], blow["hit"], blow["damage"]) == (3, False, 0)
@@ -165,12 +162,12 @@ async def test_restraint_ends_with_the_movers_turn(reset_db_pool, target_departs
         assert all(c["source"] != GRASP for c in participant(state, mover).conditions)
         if target_departs:
             return
-        with dice(3, 3, 3):
+        with rolls({20: [3]}):
             await fight.drain()
         require_spatial(state := await fight.reload())["positions"][caster] = pos(30)
         await fight.persist()
         await fight.command("declare_phase", {"declarations": [composite]})
-        with dice(18, 3, 18, 3):
+        with rolls({20: [18, 3], 8: [1]}):
             packets = await fight.drain()
         blow = action_packet(packets, mover, "Claw")
         assert (blow["roll"], blow["hit"]) == (18, True)

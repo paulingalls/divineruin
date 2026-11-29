@@ -1,6 +1,5 @@
 """Real spell casts land HP through the registered exploration and combat commands."""
 
-from types import SimpleNamespace
 from unittest.mock import patch
 
 import asyncpg
@@ -13,10 +12,11 @@ from test_wire_contract import FIXTURE
 import db_mutations
 import db_queries
 import spells
+from dice import scripted_rolls
 
 
-def heal_die(total):
-    return patch("dice.roll", return_value=SimpleNamespace(total=total))
+def heal_die(*faces):
+    return scripted_rolls({8: list(faces)})
 
 
 def receipt(target_id, healed, current, *, rolled=5, modifier=3, maximum=20):
@@ -31,7 +31,7 @@ def receipt(target_id, healed, current, *, rolled=5, modifier=3, maximum=20):
 
 
 @pytest.mark.parametrize("spell,combat", [(WOUNDS, True), (WOUNDS, False), (TOUCH, False), (REGENERATE, True)])
-async def test_immediate_healing_persists_and_names_the_actual_restoration(healer, spell, combat):
+async def test_immediate_healing_persists_and_names_the_actual_restoration(healer, spell, combat, rolls):
     regenerate = spell == REGENERATE
     rolled, modifier, maximum = (35, 0, 50) if regenerate else (5, 3, 20)
     await healer.prepare(spell)
@@ -40,7 +40,8 @@ async def test_immediate_healing_persists_and_names_the_actual_restoration(heale
         state = await healer.fight()
         state.get_participant(ally).initiative += 1
         await healer.declare(spell, [ally])
-    with heal_die(rolled) as roll:
+    faces = [5, 5, 5, 5] if regenerate else [5]
+    with rolls({8: faces}):
         if combat:
             first = await healer.command("resolve_phase", {})
             packet = next(p["cast"] for p in first["packets"] if p["actor_id"] == healer.player)
@@ -55,7 +56,6 @@ async def test_immediate_healing_persists_and_names_the_actual_restoration(heale
         receipt(ally, healed, 3 + healed, rolled=rolled, modifier=modifier, maximum=maximum)
     ]
     assert (await healer.focus()) == 30 - spells.get_spell(spell).focus_cost
-    assert [call.args[0] for call in roll.call_args_list] == ["4d8+15" if regenerate else "1d8"]
     if combat:
         assert (await healer.checkpoint()).get_participant(ally).hp_current == 3 + healed
 
@@ -116,14 +116,13 @@ async def test_combat_mass_heal_reaches_allies_once_and_leaves_the_dead_and_enem
     fallen.is_fallen = True
     fallen.death_save_failures = 3
     await healer.save()
-    with heal_die(8) as roll:
+    with heal_die(4, 4):
         packet = await healer.cast(MASS, combat=True)
     results = packet["healing_results"]
     assert {entry["target_id"]: entry for entry in results} == {
         pid: receipt(pid, 11, 14, rolled=8) for pid in (healer.player, ally, "companion")
     }
     assert len(results) == 3
-    roll.assert_called_once_with("2d8")
     assert (await healer.focus()) == 30 - spells.get_spell(MASS).focus_cost
     saved = await healer.checkpoint()
     assert [saved.get_participant(pid).hp_current for pid in (healer.player, ally, "companion", dead, "foe")] == [
@@ -152,13 +151,12 @@ async def test_exploration_mass_heal_uses_one_ordered_lock_and_the_persisted_loc
         await write_hp(pid, hp, conn=conn)
 
     with (
-        heal_die(8) as roll,
+        heal_die(4, 4),
         patch.object(db_queries, "get_players_for_update", wraps=lock_rows) as locked,
         patch.object(db_mutations, "update_player_hp", side_effect=verify_lock),
     ):
         packet = await healer.cast(MASS)
     assert [call.args[0] for call in locked.call_args_list] == [sorted([healer.player, *present, remote])]
-    roll.assert_called_once_with("2d8")
     results = packet["healing_results"]
     assert len(results) == 3
     assert {r["target_id"]: r for r in results} == {
@@ -225,11 +223,10 @@ async def test_exploration_refuses_invalid_selection_without_spending(healer, sc
 async def test_prayer_heals_six_distinct_selected_allies_or_defaults_to_self(healer, self_cast):
     await healer.prepare(PRAYER)
     selected = [await healer.add_player() for _ in range(6)]
-    with heal_die(8) as roll:
+    with heal_die(4, 4):
         packet = await healer.cast(PRAYER, targets=None if self_cast else [*selected, selected[0]])
     recipients = [healer.player] if self_cast else selected
     assert packet["healing_results"] == [receipt(pid, 11, 14, rolled=8) for pid in recipients]
-    roll.assert_called_once_with("2d8")
     for pid in [healer.player, *selected]:
         assert (await healer.read(pid))["hp"]["current"] == (14 if pid in recipients else 3)
 
