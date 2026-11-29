@@ -21,23 +21,32 @@ if [ -n "${DATABASE_URL:-}" ]; then
 fi
 
 _te_root="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." && pwd)"
+if ! _te_clone="$(cd "$_te_root" && source scripts/worktree-common.sh && wt_identity && printf '%s' "$WT_CLONE_ID")" \
+  || [ -z "$_te_clone" ]; then
+  echo "  test-env: cannot identify this Git clone." >&2
+  return 1 2>/dev/null || exit 1
+fi
 # Per-run id keyed on the sourcing shell's PID — unique across overlapping
 # sprint-hook processes, stable for the lifetime of one run.
 _te_id="divineruin-test-$$"
 
 echo "  test-env: provisioning per-run postgres + redis (${_te_id})..."
 
-# Define teardown BEFORE the docker runs, by deterministic container NAME (the
-# cid vars don't exist yet). Under `set -e`, if the SECOND `docker run` (redis)
-# fails right after the FIRST (pg) starts, the script aborts before any cid is
-# captured — but the caller's trap still fires _te_teardown, which removes both
-# containers by their `${_te_id}-{pg,redis}` names. `docker rm -f` on a
-# never-created name is a harmless no-op. The cid vars are preferred once set
-# (an explicit handle), with the name as the always-defined fallback.
+_te_remove_container() {
+  local name="$1" id="${2:-}"
+  if [ -z "$id" ]; then
+    id="$(docker ps -aq --no-trunc --filter "name=^/${name}$" \
+      --filter "label=com.divineruin.clone=$_te_clone")" || return 1
+  fi
+  [ -z "$id" ] || docker rm -f "$id" >/dev/null
+}
+
+# Register before provisioning so the caller can clean up a partial start.
+_te_pg_cid=
+_te_redis_cid=
 _te_teardown() {
-  docker rm -f "${_te_pg_cid:-${_te_id}-pg}" >/dev/null 2>&1
-  docker rm -f "${_te_redis_cid:-${_te_id}-redis}" >/dev/null 2>&1
-  return 0
+  _te_remove_container "${_te_id}-pg" "$_te_pg_cid" 2>/dev/null || true
+  _te_remove_container "${_te_id}-redis" "$_te_redis_cid" 2>/dev/null || true
 }
 
 # Reap orphaned per-run containers from earlier killed runs before provisioning
@@ -45,17 +54,17 @@ _te_teardown() {
 # leftovers don't accumulate across sessions. Idempotent; no-op when none exist.
 bash "${_te_root}/scripts/sweep-test-containers.sh" || true
 
-# A prior run that was SIGKILL'd before its trap fired leaves same-named
-# containers behind (the id is PID-keyed and PIDs recycle). Clear any leftovers
-# so the `docker run --name` below can't collide and abort under `set -e`.
-docker rm -f "${_te_id}-pg" "${_te_id}-redis" >/dev/null 2>&1 || true
+# A recycled PID can collide with a previous run before its orphan is reaped.
+_te_remove_container "${_te_id}-pg" || { return 1 2>/dev/null || exit 1; }
+_te_remove_container "${_te_id}-redis" || { return 1 2>/dev/null || exit 1; }
 
 # `-p 127.0.0.1:0:<port>` lets the kernel assign a free host port atomically
 # (no pick-then-bind race). Image/creds match docker-compose.yml for parity.
-_te_pg_cid="$(docker run -d --name "${_te_id}-pg" -p 127.0.0.1:0:5432 \
+_te_pg_cid="$(docker run -d --name "${_te_id}-pg" --label "com.divineruin.clone=$_te_clone" -p 127.0.0.1:0:5432 \
   -e POSTGRES_USER=divineruin -e POSTGRES_PASSWORD=divineruin_dev \
   -e POSTGRES_DB=divineruin postgres:16-alpine)"
-_te_redis_cid="$(docker run -d --name "${_te_id}-redis" -p 127.0.0.1:0:6379 valkey/valkey:8-alpine)"
+_te_redis_cid="$(docker run -d --name "${_te_id}-redis" --label "com.divineruin.clone=$_te_clone" \
+  -p 127.0.0.1:0:6379 valkey/valkey:8-alpine)"
 
 # Read the kernel-assigned ephemeral host ports (e.g. "127.0.0.1:49xxx").
 _te_pg_port="$(docker port "${_te_pg_cid}" 5432/tcp | head -1)"; _te_pg_port="${_te_pg_port##*:}"
@@ -92,7 +101,5 @@ echo "  test-env: applying migrations + content seed..."
 ( cd "$_te_root" && bun run scripts/migrate.ts )
 ( cd "$_te_root" && uv sync --project scripts --frozen && bun run seed )
 
-# Keep _te_id/_te_pg_cid/_te_redis_cid/_te_teardown in the caller's shell — the
-# caller's EXIT trap needs them. Only the migrate/seed path needed _te_root.
 unset _te_root
 echo "  test-env: ready (DB :${_te_pg_port}, Redis :${_te_redis_port})."

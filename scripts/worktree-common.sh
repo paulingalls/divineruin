@@ -282,9 +282,9 @@ wt_live_checkout_ids() {
 }
 
 wt_sweep_owner() {
-  local id="$1" mode="${2:-strict}" kind="${3:-}" labels present
+  local id="$1" mode="${2:-strict}" kind="${3:-}" scope="${4:-}" labels present
   if ! labels="$(wt_read_labels "$id")"; then
-    if [ -n "$kind" ] && present="$(wt_resource_ids_for_kind "$kind")"; then
+    if [ -n "$kind" ] && present="$(wt_resource_ids_for_kind "$kind" --filter "$scope")"; then
       case $'\n'"$present"$'\n' in
         *$'\n'"$id"$'\n'*) ;;
         *) return 2 ;;
@@ -314,17 +314,13 @@ except (ValueError,TypeError,KeyError) as error:
 
 wt_sweep_candidates() {
   wt_identity || { wt_die "cannot identify this Git clone."; return 1; }
-  local listing projects containers live project resources kind id owner status first clone checkout
+  [ -n "$WT_CLONE_ID" ] || { wt_die "cannot identify this Git clone."; return 1; }
+  local projects containers live project resources kind id owner status first clone checkout
   local candidates="" project_containers="" current_containers owned=0 overlap
-  listing="$(docker compose ls --all --format json)" || { wt_die "Docker Compose project enumeration failed."; return 1; }
-  projects="$(printf '%s' "$listing" | python3 -c '
-import json,sys
-rows=json.load(sys.stdin)
-if not isinstance(rows,list) or any(not isinstance(x,dict) or not isinstance(x.get("Name"),str) or not x["Name"] or any(c.isspace() for c in x["Name"]) for x in rows):
-    sys.exit(1)
-print("\n".join(x["Name"] for x in rows))
-')" || { wt_die "Docker Compose project enumeration was invalid."; return 1; }
-  containers="$(wt_resource_ids_for_kind container --filter 'label=divineruin.acceptance=1')" || { wt_die "acceptance container enumeration failed."; return 1; }
+  local clone_filter="label=com.divineruin.clone=$WT_CLONE_ID"
+  projects="$(wt_clone_compose_projects)" || return 1
+  containers="$(wt_resource_ids_for_kind container --filter "$clone_filter" --filter 'label=divineruin.acceptance=1')" \
+    || { wt_die "acceptance container enumeration failed."; return 1; }
   live="$(wt_live_checkout_ids)" || return 1
   while IFS= read -r project; do
     [ -n "$project" ] || continue
@@ -334,15 +330,14 @@ print("\n".join(x["Name"] for x in rows))
     while IFS=' ' read -r kind id; do
       [ -n "$id" ] || continue
       status=0
-      owner="$(wt_sweep_owner "$id" classify "$kind")" || status=$?
+      owner="$(wt_sweep_owner "$id" classify "$kind" "label=com.docker.compose.project=$project")" || status=$?
       [ "$status" -eq 2 ] && continue
       [ "$status" -eq 0 ] || return 1
       if [ -n "$first" ] && [ "$first" != "$owner" ]; then wt_die "project $project has mixed ownership."; return 1; fi
       first="$owner"
       if [ "$kind" = container ]; then current_containers+="$id"$'\n'; fi
     done <<< "$resources"
-    # Compose discovers projects through their containers, which can disappear
-    # before the resource listing. Pre-label stacks stay for manual removal.
+    # The resource that led to discovery may have vanished.
     if [ -z "$first" ] || [ "$first" = unlabelled ]; then continue; fi
     IFS=$'\t' read -r clone checkout <<< "$first"
     [ "$clone" = "$WT_CLONE_ID" ] || continue
@@ -354,7 +349,7 @@ print("\n".join(x["Name"] for x in rows))
   while IFS= read -r id; do
     [ -n "$id" ] || continue
     status=0
-    owner="$(wt_sweep_owner "$id" strict container)" || status=$?
+    owner="$(wt_sweep_owner "$id" strict container "$clone_filter")" || status=$?
     [ "$status" -eq 2 ] && continue
     [ "$status" -eq 0 ] || return 1
     IFS=$'\t' read -r clone checkout <<< "$owner"

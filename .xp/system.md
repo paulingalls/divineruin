@@ -627,11 +627,13 @@ authority separately requires exactly one running checkout-owned service to
 publish the selected loopback endpoint. A stopped owned volume is not proof of
 the process listening on its former port. Missing, mixed, foreign, unreadable,
 or legacy labels fail closed without adoption or deletion during checkout teardown.
-Back up and migrate or remove legacy data manually. Sweep inventories
-Compose resources and acceptance-labeled containers, skips clearly foreign
-owners, and deletes only consistently labeled stale checkouts from this clone.
+Back up and migrate or remove legacy data manually. Sweep discovers Compose
+projects and acceptance-labeled containers through this clone's exact label.
+It reads every member of each discovered project to check for mixed ownership.
+It deletes only consistently labeled stale checkouts from this clone.
 If a resource's label read fails, sweep skips it only when a successful fresh
-enumeration of its resource kind no longer lists it. Sweep also skips a
+enumeration of its resource kind, scoped to the project or clone, no longer
+lists it. Sweep also skips a
 Compose project whose resources all vanished. Missing, mixed or malformed
 required ownership and unreadable labels on a present resource abort before
 deletion. An empty combined owned inventory or failed enumeration also refuses.
