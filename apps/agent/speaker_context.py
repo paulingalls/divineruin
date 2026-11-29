@@ -6,9 +6,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import temp_hp
-from companion_refusal import get_companion_refusal
 from patron_passives import effective_hp
-from quest_world_effects import project_quest_without_companion
+from quest_world_effects import quests_for_player
 from sanitize import sanitize_for_prompt
 from warm_prompts import quest_objective
 
@@ -41,8 +40,7 @@ def build_speaker_context(
 ) -> SpeakerSummary:
     name = sanitize_for_prompt(player["name"], max_len=100)
     hp = effective_hp(player)
-    if get_companion_refusal(player) is not None:
-        quests = [project_quest_without_companion(quest) for quest in quests]
+    quests = quests_for_player(player, quests)
     quest = next(
         (
             f"{q['quest_name']}: {quest_objective(q)}"

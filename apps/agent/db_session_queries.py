@@ -131,10 +131,11 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     if companion_id is not None:
         profile = get_companion_profile(companion_id)
         companion = {"id": profile.id, "name": profile.name, "voice_id": profile.voice_id}
-    if player is not None and get_companion_refusal(player) is not None:
-        from quest_world_effects import project_quest_without_companion
+    from quest_world_effects import quests_for_player
 
-        quests = [{**project_quest_without_companion(quest), "hints": []} for quest in quests]
+    quests = quests_for_player(player, quests)
+    if player is not None and get_companion_refusal(player) is not None:
+        quests = [{**quest, "hints": []} for quest in quests]
     else:
         quests = await _enrich_quests_with_scene_hints(quests)
     quests = [

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
-from guidance_ladder import rank_objectives
+from guidance_ladder import QuestObjective, rank_objectives
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
 from session_data import CombatState
@@ -69,7 +69,7 @@ def quest_objective(quest: dict) -> str:
     return ""
 
 
-def quest_finish_line(quest: dict, *, companion_refused: bool = False) -> str:
+def quest_finish_line(quest: dict) -> str:
     index = quest.get("current_stage", 0)
     stage = quest["stages"][index]
     condition = stage["completion_conditions"]
@@ -91,12 +91,10 @@ def quest_finish_line(quest: dict, *, companion_refused: bool = False) -> str:
     if kind == "npc_interaction":
         return f"once the player speaks with {condition['npc']} about {condition['topic']}, {advance}"
     if kind == "decision_made":
-        from quest_world_effects import decision_options
-
         options = "; ".join(
             f'{key}: {option["description"]} — call update_quest(quest_id="{quest["quest_id"]}", '
             f'new_stage_id={index + 1}, option_id="{key}")'
-            for key, option in decision_options(condition, companion_refused=companion_refused).items()
+            for key, option in condition["options"].items()
         )
         return f"ask the player aloud to decide {condition['decision']}; {options}"
     raise ValueError(f"Quest {quest['quest_id']} stage {index}: unknown completion condition {kind!r}")
@@ -236,7 +234,7 @@ async def build_warm_layer(
     quest_decisions: dict[str, dict[str, str]] | None = None,
     hallucinations: list[PlayerHallucination] | None = None,
     resolved_activities_by_player: dict[str, list[dict]] | None = None,
-    refused_player_ids: frozenset[str] = frozenset(),
+    players: dict[str, dict] | None = None,
 ) -> str:
     import asyncio
 
@@ -244,6 +242,7 @@ async def build_warm_layer(
     import db_queries
     from errand_risk import numeric_to_danger
     from npc_presence import reinvitation_facts
+    from quest_world_effects import quests_for_player
     from tool_support import _location_for_narration, _npc_summary, _resolve_ambient_sounds, apply_time_conditions
 
     sections: list[str] = []
@@ -350,16 +349,16 @@ async def build_warm_layer(
         advance_lines = []
         deciding_players = party_member_ids or (player_id,)
         for objective in rank_objectives(quests or [], location_id):
-            unfiltered = quest_finish_line(objective.quest)
-            projected = quest_finish_line(objective.quest, companion_refused=True) if refused_player_ids else unfiltered
-            if projected == unfiltered:
-                advance_lines.append(f"{objective.summary} — {unfiltered}")
+            quest = objective.quest
+            stage_index = quest.get("current_stage", 0)
+            by_player = {pid: quests_for_player((players or {}).get(pid), [quest])[0] for pid in deciding_players}
+            if all(projected["stages"][stage_index] is objective.stage for projected in by_player.values()):
+                advance_lines.append(f"{objective.summary} — {quest_finish_line(quest)}")
             else:
-                for pid in deciding_players:
-                    if pid in refused_player_ids:
-                        advance_lines.append(f"For player {pid} — {projected}")
-                    else:
-                        advance_lines.append(f"For player {pid} — {objective.summary} — {unfiltered}")
+                for pid, projected in by_player.items():
+                    stage = projected["stages"][stage_index]
+                    summary = QuestObjective(projected, stage).summary
+                    advance_lines.append(f"For player {pid} — {summary} — {quest_finish_line(projected)}")
 
         check_targets = [str(f) for f in narr.get("key_features", [])]
         # Locked exits surface as check targets, but NOT their raw `requires` — that string

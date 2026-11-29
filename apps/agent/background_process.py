@@ -26,7 +26,7 @@ from guidance_ladder import rank_objectives
 from guidance_session import GuidanceSession, wait_for_signal
 from hollowed_hallucinations import HallucinationSelections
 from npc_presence import project_refused_companion
-from quest_world_effects import project_quest_without_companion
+from quest_world_effects import quests_for_player
 from sanitize import sanitize_for_prompt
 from scene_beat_hints import companion_idle, scene_beat_hint
 from session_limits import LimitClock
@@ -385,9 +385,7 @@ class BackgroundProcess:
             return False
 
         players = await self._refresh_speakers(quests, training)
-        refused_player_ids = frozenset(
-            pid for pid, player in players.items() if get_companion_refusal(player) is not None
-        )
+        primary_player = players.get(primary)
 
         try:
             # Update hot context caches on SessionData (read by voice loop, zero I/O)
@@ -399,8 +397,8 @@ class BackgroundProcess:
             present = self._sd.present_member_ids
             hallucinations = await self._hallucinations.for_present_players(players, present, self._sd.location_id)
             # Hot NPC names above are shared. Project personal encounters only into the owner-labelled warm facts.
-            if (player := players.get(primary)) is not None and not self._sd.in_combat:
-                npcs_raw = project_refused_companion(npcs_raw, player, self._sd.location_id)
+            if primary_player is not None and not self._sd.in_combat:
+                npcs_raw = project_refused_companion(npcs_raw, primary_player, self._sd.location_id)
             base = await build_warm_layer(
                 self._sd.location_id,
                 self._sd.primary_player_id,
@@ -417,7 +415,7 @@ class BackgroundProcess:
                 quest_decisions=decisions,
                 hallucinations=hallucinations,
                 resolved_activities_by_player=dict(zip(craft_members, resolved, strict=True)),
-                refused_player_ids=refused_player_ids,
+                players=players,
             )
         except TRANSIENT_IO_ERRORS:
             logger.error("Warm layer build failed", exc_info=True)
@@ -431,10 +429,10 @@ class BackgroundProcess:
         self._quest_cache = quests
         self._scene_cache = scene_cache
         self._episode = episode
-        self._guidance.companion_refused = primary in refused_player_ids
-        guidance_quests = (
-            [project_quest_without_companion(quest) for quest in quests] if primary in refused_player_ids else quests
+        self._guidance.companion_refused = (
+            primary_player is not None and get_companion_refusal(primary_player) is not None
         )
+        guidance_quests = quests_for_player(primary_player, quests)
         self._guidance.objectives = rank_objectives(guidance_quests, self._sd.location_id)
         if self._guidance.ladder.observe(self._guidance.objectives, self._guidance.clock.now()):
             self._drop_queued_guidance()

@@ -17,7 +17,7 @@ import milestones
 import progression_tools
 from combat_events import EventSink
 from companion_refusal import get_companion_refusal
-from quest_world_effects import COMPANION_SHARE, _apply_world_effects, decision_option, project_quest_without_companion
+from quest_world_effects import COMPANION_SHARE, _apply_world_effects, decision_option, quests_for_player
 from session_data import SessionData
 from skill_fate import SkillScope
 from tool_support import _validate_id
@@ -111,10 +111,10 @@ async def _advance_one(
     condition = stages[current_stage].get("completion_conditions", {}) if current_stage >= 0 else {}
     new_stage = stages[new_stage_id] if not is_completion else {}
     new_condition = new_stage.get("completion_conditions", {})
-    companion_refused = False
+    player = None
     if any(COMPANION_SHARE in entry.get("options", {}) for entry in (condition, new_condition)):
         player = await queries.get_player(actor_id, conn=conn)
-        companion_refused = player is not None and get_companion_refusal(player) is not None
+    companion_refused = player is not None and get_companion_refusal(player) is not None
     selection = decision_option(condition, option_id, companion_refused=companion_refused)
 
     if new_condition.get("type") == "item_discovered":
@@ -227,8 +227,8 @@ async def _advance_one(
                 actor_id=actor_id,
             )
 
-    if not is_completion and companion_refused:
-        new_stage = project_quest_without_companion(quest)["stages"][new_stage_id]
+    if not is_completion and player is not None:
+        new_stage = quests_for_player(player, [quest])[0]["stages"][new_stage_id]
     quest_data: dict = {
         "current_stage": new_stage_id,
         "quest_name": quest.get("name", quest_id),

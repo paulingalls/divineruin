@@ -11,6 +11,7 @@ import db_mutations
 import db_mutations_reputation
 import db_queries
 import event_types as E
+from companion_refusal import get_companion_refusal
 from disposition import build_disposition_changed_payload, resolve_disposition, resolve_disposition_target
 from reputation import reputation_shift
 from role_archetypes import shift_disposition
@@ -71,7 +72,13 @@ def project_quest_without_companion(quest: dict) -> dict:
         }
         projected = {**projected, "global_hints": {**projected["global_hints"], stage["id"]: list(solo["hints"])}}
         stages.append(stage)
-    return {**projected, "stages": stages}
+    return {**projected, "stages": stages} if projected is not quest else quest
+
+
+def quests_for_player(player: dict | None, quests: list[dict]) -> list[dict]:
+    if player is not None and get_companion_refusal(player) is not None:
+        return [project_quest_without_companion(quest) for quest in quests]
+    return quests
 
 
 def decision_option(condition: dict, option_id: str | None, *, companion_refused: bool = False) -> dict | None:

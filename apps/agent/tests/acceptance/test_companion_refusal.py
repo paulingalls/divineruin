@@ -206,6 +206,7 @@ async def exercise_artifact_choice(run, clock, companion_id):
     assert reveal["new_stage"] == 6 and "companion" not in reveal["objective"].lower()
     await until(lambda: 'option_id="keep_artifact"' in run.session.current_agent.instructions)
     assert 'option_id="show_companion"' not in run.session.current_agent.instructions
+    assert "The Greyvale Anomaly: Decide what to do with the artifact." in run.session.current_agent.instructions
     disposition = await db_queries.get_npc_disposition(companion_id, run.player_id)
     args = {"quest_id": QUEST, "new_stage_id": 7}
     reason = await run.command("update_quest", {**args, "option_id": "show_companion"}, error=True)
