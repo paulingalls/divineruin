@@ -5,6 +5,7 @@ All async, accept optional conn parameter.
 
 import json
 import logging
+from datetime import UTC
 
 import asyncpg
 
@@ -363,12 +364,12 @@ async def get_player_quest(
 
 
 async def get_active_player_quests(
-    player_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    player_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None, guidance: bool = False
 ) -> list[dict]:
     _conn = conn or await db.get_pool()
     rows = await _conn.fetch(
         """
-        SELECT pq.quest_id, pq.data AS pq_data, q.data AS q_data
+        SELECT pq.quest_id, pq.data AS pq_data, q.data AS q_data, pq.updated_at
         FROM player_quests pq
         JOIN quests q ON q.id = pq.quest_id
         WHERE pq.player_id = $1
@@ -382,15 +383,21 @@ async def get_active_player_quests(
         quest = json.loads(row["q_data"])
         current_stage = pq.get("current_stage", 0)
         stages = quest.get("stages", [])
-        results.append(
-            {
-                "quest_id": row["quest_id"],
-                "quest_name": quest.get("name", row["quest_id"]),
-                "current_stage": current_stage,
-                "stages": stages,
-                "scene_graph": quest.get("scene_graph", []),
-            }
-        )
+        result = {
+            "quest_id": row["quest_id"],
+            "quest_name": quest.get("name", row["quest_id"]),
+            "current_stage": current_stage,
+            "stages": stages,
+            "scene_graph": quest.get("scene_graph", []),
+        }
+        if guidance:
+            updated_at = row["updated_at"]
+            result.update(
+                global_hints=quest.get("global_hints", {}),
+                type=quest.get("type"),
+                updated_at=updated_at.astimezone(UTC).isoformat() if updated_at is not None else None,
+            )
+        results.append(result)
     return results
 
 

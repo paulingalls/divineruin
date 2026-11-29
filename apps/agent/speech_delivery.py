@@ -31,6 +31,7 @@ async def deliver_speech(
     failure_level: int = logging.WARNING,
     revoked: Callable[[], Awaitable[object]] | None = None,
     tool_choice: str | None = None,
+    require_playout: bool = False,
 ) -> bool:
     """Speak ``instructions`` through ``session``; False when the player heard nothing.
 
@@ -42,7 +43,9 @@ async def deliver_speech(
     kwargs: dict[str, object] = {"instructions": instructions}
     if tool_choice is not None:
         kwargs["tool_choice"] = tool_choice
-    return await _deliver(session, logger, description, failure_level, revoked=revoked, **kwargs)
+    return await _deliver(
+        session, logger, description, failure_level, revoked=revoked, require_playout=require_playout, **kwargs
+    )
 
 
 async def deliver_player_turn(
@@ -121,6 +124,7 @@ async def _deliver(
     description: str,
     failure_level: int,
     revoked: Callable[[], Awaitable[object]] | None = None,
+    require_playout: bool = False,
     **reply_kwargs: object,
 ) -> bool:
     revocation_task = asyncio.ensure_future(revoked()) if revoked is not None else None
@@ -153,7 +157,7 @@ async def _deliver(
         if (failure := handle.exception()) is not None:
             logger.log(failure_level, "%s failed: %s", description, failure)
             return False
-        return True
+        return not require_playout or not handle.interrupted
     finally:
         # Cancellation can arrive during handoff retry or after LiveKit accepted a handle.
         if handle is None and request.done() and not request.cancelled() and request.exception() is None:

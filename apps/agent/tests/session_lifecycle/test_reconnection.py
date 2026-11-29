@@ -307,9 +307,9 @@ class TestBackgroundProcessPauseResume:
         from background_process import BackgroundProcess
 
         bp = BackgroundProcess(session=MagicMock(), session_data=MagicMock())
-        assert bp._paused is False
+        assert bp._guidance.paused is False
         bp.pause()
-        assert bp._paused is True
+        assert bp._guidance.paused is True
 
     def test_resume_clears_flag(self):
         from background_process import BackgroundProcess
@@ -317,7 +317,7 @@ class TestBackgroundProcessPauseResume:
         bp = BackgroundProcess(session=MagicMock(), session_data=MagicMock())
         bp.pause()
         bp.resume()
-        assert bp._paused is False
+        assert bp._guidance.paused is False
 
 
 class TestDisconnectFlags:

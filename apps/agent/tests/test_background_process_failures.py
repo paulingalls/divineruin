@@ -379,7 +379,7 @@ async def test_tolerated_fetch_failure_logs_and_next_rebuild_succeeds(caplog, fa
     async def update(_instructions):
         (initial_applied if agent.update_instructions.await_count == 1 else rebuilt).set()
 
-    async def get_event(timeout: float = 30.0):
+    async def get_event(timeout: float | None = 30.0):
         nonlocal bus_get_calls
         bus_get_calls += 1
         if bus_get_calls == 2:

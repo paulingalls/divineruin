@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
+from guidance_ladder import rank_objectives
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
 from session_data import CombatState
@@ -256,19 +257,20 @@ async def build_warm_layer(
                     fact += ". The companion knows about the artifact."
             sections.append(fact)
 
-    # Use pre-fetched data when available, otherwise query
     if location is None or npcs_raw is None:
-        if quests is not None:
+        if quests is None:
+            location, npcs_raw, quests = await asyncio.gather(
+                db_content_queries.get_location(location_id),
+                db_queries.get_npcs_at_location(location_id),
+                db_queries.get_active_player_quests(player_id, guidance=True),
+            )
+        else:
             location, npcs_raw = await asyncio.gather(
                 db_content_queries.get_location(location_id),
                 db_queries.get_npcs_at_location(location_id),
             )
-        else:
-            location, npcs_raw, quests = await asyncio.gather(
-                db_content_queries.get_location(location_id),
-                db_queries.get_npcs_at_location(location_id),
-                db_queries.get_active_player_quests(player_id),
-            )
+    elif quests is None:
+        quests = await db_queries.get_active_player_quests(player_id, guidance=True)
 
     # The Stage (§7): narration + register + affordances-grouped-by-verb + scene band.
     if location:
@@ -336,9 +338,8 @@ async def build_warm_layer(
                 address_lines.append(f"{s['name']} ({s['role']}) — {s['disposition']}")
 
         advance_lines = [
-            f"{q['quest_name']}: {quest_objective(q)} — {quest_finish_line(q)}"
-            for q in (quests or [])
-            if quest_objective(q)
+            f"{objective.summary} — {quest_finish_line(objective.quest)}"
+            for objective in rank_objectives(quests or [], location_id)
         ]
 
         check_targets = [str(f) for f in narr.get("key_features", [])]
@@ -358,6 +359,7 @@ async def build_warm_layer(
             affordances.append("  address: " + "; ".join(address_lines))
         if advance_lines:
             affordances.append("  advance_quest: " + "; ".join(advance_lines))
+            affordances.append("  If asked what we were doing, speak these journal objectives in order.")
         if check_targets:
             affordances.append("  check: " + "; ".join(check_targets))
         if len(affordances) > 1:

@@ -1,0 +1,102 @@
+"""Quest journal ordering and the state of one silence ladder."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+
+from bg_speech import GuidanceCue
+from sanitize import sanitize_for_prompt
+
+GUIDANCE_DELAY = 18.0
+JOURNAL_LEVEL = 4
+
+
+@dataclass(frozen=True)
+class QuestObjective:
+    quest: dict
+    stage: dict
+
+    @property
+    def quest_id(self) -> str:
+        return self.quest["quest_id"]
+
+    @property
+    def summary(self) -> str:
+        return f"{sanitize_for_prompt(self.quest['quest_name'])}: {sanitize_for_prompt(self.stage['objective'])}"
+
+    def hint(self, level: int) -> str:
+        return sanitize_for_prompt(self.quest["global_hints"][self.stage["id"]][level - 1])
+
+
+def _recent_first(value: str | None) -> timedelta:
+    if value is None:
+        return timedelta.max
+    return datetime.max.replace(tzinfo=UTC) - datetime.fromisoformat(value)
+
+
+def rank_objectives(quests: list[dict], location_id: str) -> list[QuestObjective]:
+    objectives = []
+    for quest in quests:
+        stages = quest.get("stages", [])
+        index = quest.get("current_stage", 0)
+        if 0 <= index < len(stages) and stages[index].get("objective"):
+            objectives.append(QuestObjective(quest, stages[index]))
+    return sorted(
+        objectives,
+        key=lambda objective: (
+            objective.stage.get("target_location_id") != location_id,
+            objective.quest.get("type") != "main",
+            _recent_first(objective.quest.get("updated_at")),
+            objective.quest_id,
+        ),
+    )
+
+
+class GuidanceLadder:
+    def __init__(self, now: float) -> None:
+        self.stages: frozenset[tuple[str, int]] | None = None
+        self.focus: str | None = None
+        self.level = 0
+        self.deadline: float | None = now + GUIDANCE_DELAY
+        self.pending: GuidanceCue | None = None
+
+    def observe(self, objectives: list[QuestObjective], now: float) -> bool:
+        stages = frozenset((o.quest_id, o.quest.get("current_stage", 0)) for o in objectives)
+        changed = self.stages is not None and stages != self.stages
+        self.stages = stages
+        if changed:
+            self.reset(now)
+        return changed
+
+    def restart_wait(self, now: float) -> None:
+        self.deadline = now + GUIDANCE_DELAY
+
+    def revoke(self) -> None:
+        if self.pending is not None:
+            self.pending.revoked.set()
+            self.pending = None
+
+    def reset(self, now: float) -> None:
+        self.revoke()
+        self.focus = None
+        self.level = 0
+        self.restart_wait(now)
+
+    def begin(self, companion_can_act: bool, objectives: list[QuestObjective]) -> tuple[GuidanceCue, QuestObjective]:
+        if self.level == 1 and not companion_can_act:
+            self.level = 2
+        if self.focus is None:
+            self.focus = objectives[0].quest_id
+        objective = next(o for o in objectives if o.quest_id == self.focus)
+        cue = self.pending = GuidanceCue(self.level + 1)
+        return cue, objective
+
+    def finish(self, cue: GuidanceCue, played: bool) -> None:
+        if self.pending is not cue:
+            return
+        self.pending = None
+        if played:
+            self.level = cue.level
+        else:
+            self.deadline = None

@@ -30,7 +30,7 @@ class EventBus:
             logger.warning("Event bus overflow — dropped oldest event")
         self._queue.put_nowait(event)
 
-    async def get(self, timeout: float = 30.0) -> GameEvent | None:
+    async def get(self, timeout: float | None = 30.0) -> GameEvent | None:
         try:
             return await asyncio.wait_for(self._queue.get(), timeout=timeout)
         except TimeoutError:

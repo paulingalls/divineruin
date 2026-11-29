@@ -62,7 +62,7 @@ class TestWarmLayerRebuild:
             patch("background_process.build_warm_layer", new_callable=AsyncMock, return_value="p2 warm") as build,
         ):
             await bp.primary_changed()
-        quests.assert_awaited_once_with("p2")
+        quests.assert_awaited_once_with("p2", guidance=True)
         training.assert_awaited_once_with("p2")
         assert build.await_args is not None and build.await_args.args[:2] == ("tavern", "p2")
         assert bp._quest_cache == []
@@ -112,7 +112,7 @@ class TestWarmLayerRebuild:
                         "p1",
                         "evening",
                         companion=mock_sd.companion,
-                        quests=None,
+                        quests=[],
                         corruption_level=mock_sd.corruption_level,
                         location=mock_location,
                         npcs_raw=mock_npcs,
