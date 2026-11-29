@@ -54,7 +54,7 @@ def offer_refusal(live_offer_id: str | None, offer_id: str | None) -> str | None
 
 
 def admit_choice(
-    offer: OfferFacts, actor: str, present_members: Collection[str], ability_id: str, keep: str | None
+    offer: OfferFacts, actor: str, present_members: Collection[str], ability_id: str, keep: Keep | None
 ) -> Choice | str:
     if offer.accepted_by is not None and (
         offer.has_flip or ability_id == LUCKY or actor != offer.accepted_by or keep is None
@@ -68,8 +68,6 @@ def admit_choice(
         return Choice("lucky")
     if keep is None:
         return Choice("reroll")
-    if keep not in ("original", "reroll"):
-        return "Keep must be original or reroll."
     if keep == "reroll" and not offer.has_reroll:
         return "Fate's Thread has not rolled a second die."
     return Choice("keep", keep)

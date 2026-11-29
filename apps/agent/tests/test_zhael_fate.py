@@ -87,7 +87,7 @@ async def test_ally_save_declines_without_spending_and_uses_current_patron(world
             assert "effect_applied" not in packet and not published_payloads(session.room)
             args = dict(id="zhael_fates_thread", offer_id=offer["offer_id"])
             with session._bind_authenticated_actor(host, 1, lifecycle.require_authorized):
-                with pytest.raises(ToolError, match="keep"):
+                with pytest.raises(ToolError, match=r"(?s)Error parsing arguments.*keep"):
                     await call("activate", **args, keep="random")
             for patron in ("none", "syrath"):
                 # Deliberately leave the session's patron cache on Zhael.
