@@ -2,7 +2,7 @@
 
 ## Overview
 
-These milestones define the deep game mechanics implementation, building on the existing voice pipeline, client app, and basic game systems already in the codebase. The phase files link to their design sources. Phase 14 records remaining execution and certification gaps, and Phase 15 records the authored-content gaps.
+These milestones define the deep game mechanics implementation, building on the existing voice pipeline, client app, and basic game systems already in the codebase. The phase files link to their design sources. Phase 14 records remaining execution and certification gaps, and Phase 15 records the authored-content gaps. Phase 16 ends rules written in two languages. Phase 17 covers how content reaches a running world and how that world is operated.
 
 ## Phase Completion Status
 
@@ -22,10 +22,12 @@ These milestones define the deep game mechanics implementation, building on the 
 | 9 · Economy | [09_economy.md](09_economy.md) | 🟡 Partial | 18/83 ACs | Pricing, reputation, inventory substrate, merchant pools, buyback limits, consignment and crafted sales. Phase 7 integration remains. See [REMAINING.md](REMAINING.md). |
 | 10 · Terrain | [10_terrain.md](10_terrain.md) | ✅ Complete (sprint-1001) | 17/17 ACs | Required terrain, primal/Korath/Druid gates and persisted combat caching shipped. **†Veil Ward** |
 | 11 · World Loop | [11_world_loop.md](11_world_loop.md) | ⬜ Not started | 0/46 ACs | Clock/scheduler/cascade criteria remain open; bounded consumer and worker evidence in [REMAINING.md](REMAINING.md). **†Veil Ward** |
-| 12 · Story Content | [12_story_content.md](12_story_content.md) | ⬜ Not started | 0/34 ACs | Planned. |
+| 12 · Story Content | [12_story_content.md](12_story_content.md) | ⬜ Not started | 0/32 ACs | Planned. |
 | 13 · First Share | [13_first_share.md](13_first_share.md) | 🟡 Partial | 32/36 ACs | Session 1: 9/9. The walk from creation to a queued whisper exercises caster pools, persisted rider, silence hints and fragment settlement through the session lifecycle; no repeat after consumption and worker restart at favor zero. Session 2 has seven checked criteria; finding the journal grants it and completes the search. Artifact choices persist once with their effects. Fresh recap takeover and failure paths are exercised. Leave delivers the recap before disconnect or returns home after 15 seconds. |
 | 14 · Engine Completeness | [14_engine_completeness.md](14_engine_completeness.md) | 🟡 Partial | 34/118 ACs | Base mechanics, gameplay systems, audio and HUD, multiplayer and social, and platform. |
 | 15 · Content Coverage | [15_content_coverage.md](15_content_coverage.md) | ⬜ Open | 1/11 ACs | Authored world and story data, from quest hints and encounters to Sessions 4–5. |
+| 16 · One Owner per Rule | [16_one_owner_per_rule.md](16_one_owner_per_rule.md) | 🟡 Partial | 1/61 ACs | Rules, content loaders, enum lists and wire contracts written in both Python and TypeScript. |
+| 17 · Live World | [17_live_world.md](17_live_world.md) | ⬜ Open | 0/58 ACs | Content releases, sound and voice as content, the play ledger, operator commands, staging and the content workbench. Adopted 2026-11-29. |
 
 > **† Veil Ward.** M24 shipped the location/encounter-scoped, party-wide, duration-bound, multi-source ward model in sprint-040 (`057_veil_ward_scope.sql`), including the Phase 3 source durations and Phase 5 Artificer Veil Anchor recipe. Phase 10 M10.2 ships the Druid terrain gate and ancient-forest discount; Phase 11 owns ambient and Sacred-site world wards.
 
@@ -86,6 +88,27 @@ Phase 15 supplies data to those systems and to Phase 14 gameplay, including
 quest guidance and culture placement. Material sell values depend on Phase 9
 pricing, where M9.6 also owns merchant inventory pools.
 
+Phase 17 sits between the engine and the content. M17.1–M17.4 depend only on
+existing code, the M11.1 clock and the Phase 12 event-scope shape; M17.1 shares
+its schema step with M16.2. M17.5–M17.8 interleave with Phases 11 and 12.
+Phase 15 authoring and M12.6 wait for M17.1, M17.2 and M17.4, so new content
+arrives as a release.
+
+## Order of Work
+
+Decided by the human on 2026-11-29. Reasons are in
+[17_live_world.md](17_live_world.md#sequence); the goal Measures are in
+[`.xp/milestones.md`](../../.xp/milestones.md).
+
+| Stage | Done when | Work |
+|---|---|---|
+| Any time | — | Phase 13 First Share (now), M16.1, the combat registry, M14.1, Phase 8 residuals |
+| A · Content is a release | A fixture region goes live on a running stack with no code change | M17.1 with M16.2, M17.2, M17.3, M17.4, M11.1 |
+| B · The world runs and is seen | A staging world ticks for a week unattended and every session is a row | M11.2–M11.5 with M12.1, M17.5, M17.7 |
+| C · The world is steered | An operator fires a beat, opens a region and balances a fight from a terminal | M12.2–M12.4, M17.6, M17.8, the Phase 9 prices the pace simulator needs |
+| D · Season 1 | One shared world runs 8 weeks at levels 1–5 with a region opening mid-season | M12.5–M12.7, M11.6, Phase 15 |
+| Later | — | M14.4, M14.5, the rest of Phase 9, M14.3 music stems, spells above level 5 |
+
 ## Parallelism Guide
 
 After Phase 1 completes. (Arrows within a group mean serial chain;
@@ -130,8 +153,10 @@ with its upstream dependencies.
 | 13 | [13_first_share.md](13_first_share.md) | `../mvp_spec.md` | 1 |
 | 14 | [14_engine_completeness.md](14_engine_completeness.md) | Game design, mechanics, audio and architecture references in the phase doc | 5 |
 | 15 | [15_content_coverage.md](15_content_coverage.md) | World data, MVP, lore and content references in the phase doc | 1 |
+| 16 | [16_one_owner_per_rule.md](16_one_owner_per_rule.md) | Constraint 8 and the 2026-11-28 duplication sweep in the phase doc | 4 |
+| 17 | [17_live_world.md](17_live_world.md) | The 2026-11-29 audit in the phase doc; `../world_data_simulation.md`, `../audio_design.md`, `../ops/production-deployment-architecture.md`, `../ideas/object-storage-migration.md` | 8 |
 
-**Total: 75 milestones in the phase files listed above**
+**Total: 87 milestones in the phase files listed above**
 
 ## Audit Completion
 
