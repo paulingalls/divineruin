@@ -16,7 +16,7 @@ from acceptance.test_spell_bless_lifecycle import BLESS, context, ooc_player, sa
 from acceptance.test_spell_lasting_buffs import BEACON, PROTECTION, save_face
 from combat.test_spell_damage_lands import saved_player
 from livekit.agents.llm import ToolError
-from sample_fixtures import FixedRng, make_context, make_mock_room
+from sample_fixtures import make_context, make_mock_room
 from test_orenthel_song_of_rest import song_party
 
 import db
@@ -121,12 +121,13 @@ async def test_rest_settles_a_caster_who_moved_away(world) -> None:
         assert not [condition for condition in conditions if "sustaining_caster_ids" in condition]
 
 
-async def test_consecutive_travel_segments_accumulate_cast_time(dev_db_pool) -> None:
+async def test_consecutive_travel_segments_accumulate_cast_time(dev_db_pool, rolls) -> None:
     caster = await ooc_player(INVISIBILITY)
     ctx = context(caster)
     await activate(ctx, INVISIBILITY)
     for destination, expected in (("greyvale_south_road", INVISIBILITY), ("greyvale_ruins_exterior", None)):
-        await _travel_impl(ctx, destination, "compressed", hours=1, rng=FixedRng(20))
+        with rolls({20: 20}):
+            await _travel_impl(ctx, destination, "compressed", hours=1)
         assert (await saved_player(caster))["concentration"]["spell_id"] == expected
 
 
@@ -171,13 +172,13 @@ async def test_carried_bless_ends_with_combat(unravel, natural_end) -> None:
     assert await save_total(caster, ctx=fresh) == baseline
     survived = await reload_guest(caster, other, fight.session.location_id)
     assert (survived.spell_id, survived.elapsed_seconds, survived.combat_id) == (PROTECTION, 18, None)
-    assert await save_face(context(other), "constitution", "hollowed") == 17
+    assert await save_face(context(other), "constitution", "hollowed", faces=(5, 17)) == 17
 
 
 @pytest.mark.parametrize(
     ("destination", "arrived"), [("greyvale_south_road", True), ("greyvale_wilderness_north", False)]
 )
-async def test_first_committed_travel_segment_releases_bless(dev_db_pool, destination, arrived) -> None:
+async def test_first_committed_travel_segment_releases_bless(dev_db_pool, destination, arrived, rolls) -> None:
     caster = await ooc_player(BLESS)
     ctx = context(caster)
     plain = await save_total(caster)
@@ -186,7 +187,8 @@ async def test_first_committed_travel_segment_releases_bless(dev_db_pool, destin
         await _travel_impl(ctx, destination, "compressed", hours=0)
     assert await save_total(caster, ctx=ctx) == plain + 3
 
-    receipt = json.loads(await _travel_impl(ctx, destination, "compressed", hours=1, rng=FixedRng(1)))
+    with rolls({20: 1}):
+        receipt = json.loads(await _travel_impl(ctx, destination, "compressed", hours=1))
     assert receipt["arrived"] is arrived
     assert receipt["concentration_expired"] == [{"caster_id": caster, "spell_id": BLESS}]
     fresh = context(caster)

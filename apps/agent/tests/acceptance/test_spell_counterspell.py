@@ -1,5 +1,3 @@
-from unittest.mock import patch
-
 import pytest
 from acceptance import defensive_reactions_harness as defense
 from acceptance.disruption_reactions_harness import BARD
@@ -10,7 +8,6 @@ from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_
 from acceptance.test_still_anchors import strike
 
 import conditions
-from check_resolution import D20Roll
 from combat_spatial import require_spatial
 from db_mutations_resonance import read_player_resonance
 from reaction_catalog import COUNTERSPELL, COUNTERSPELL_TWIN
@@ -37,7 +34,7 @@ CULTIST = "cultist_1"
         pytest.param(dict(face=10, winning_index=1), id="last_counterspeller_wins"),
     ],
 )
-async def test_counterspell(reset_db_pool, case: dict) -> None:
+async def test_counterspell(reset_db_pool, case: dict, rolls) -> None:
     action = case.get("action", HOLD)
     caster = CULTIST if action == DAGGER else LEADER
     library, fate = case.get("library", False), case.get("fate", False)
@@ -81,12 +78,15 @@ async def test_counterspell(reset_db_pool, case: dict) -> None:
         await fight.command("declare_phase", {"declarations": declarations})
         offered = case.get("offered", True)
         dc = 10 if shadow else 13
-        faces = {10: 4, 12 + leader.dc_mod: 4} if action == HOLD else {}
-        if offered:
-            faces[dc] = case["face"]
+        faces = [case["face"]] * len(reactors) if offered else []
+        negated = any(wins for _, wins in reactors.values())
+        if action == HOLD and not negated:
+            faces.extend([4, 4])
+        if shadow or action == DAGGER:
+            faces.append(18)
         spell = get_spell(COUNTERSPELL)
         focus = {actor: (await defense.player_row(actor))["focus"]["current"] for actor in reactors}
-        with patch.object(D20Roll, "roll", lambda roll, rng=None: roll.evaluate(faces.get(roll.dc, 18))):
+        with rolls({20: faces, 4: 4, 6: 4, 8: 4}):
             packets = (await fight.command("resolve_phase", {}))["packets"]
             opening = await fight.command("resolve_phase", {})
             window = opening["next"]["waiting_on"]
@@ -116,7 +116,6 @@ async def test_counterspell(reset_db_pool, case: dict) -> None:
                 assert (offer["roller_id"], offer["roll_kind"]) == (target, "save")
                 packets += paused["packets"]
                 await defense.reload_session(fight)
-                faces[dc] = 18
                 resumed = await fight.command("resolve_phase", {})
                 packets += resumed["packets"]
                 while offer := resumed.get("fate_offer"):

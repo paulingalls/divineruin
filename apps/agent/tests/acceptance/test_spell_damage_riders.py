@@ -16,7 +16,7 @@ from acceptance.test_architect_fight import pos
 from acceptance.test_architect_reaction import archers as archers
 from acceptance.test_architect_reaction import bow, cast, teach
 from acceptance.test_architect_reaction import declare as declare_archers
-from combat.test_spell_damage_lands import minimum_roll, prepare_spell, saved_player
+from combat.test_spell_damage_lands import prepare_spell, saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from creature_combat_helpers import participant as catalog_participant
 from voice_condition_fixtures import participant, place_actors, spatial_record
@@ -129,10 +129,12 @@ async def test_judgment_stun_covers_one_enemy_turn(spell_fight, save_face):
     caster = ctx.userdata.player_id
     await rider_foe(ctx)
     claw = attack("foe", "Claw", caster)
-    with patch("dice.roll", side_effect=minimum_roll):
-        packets, after = await play(
-            ctx, cast_spell(caster, JUDGMENT), claw, faces=[save_face, 16] if save_face == 20 else None
-        )
+    packets, after = await play(
+        ctx,
+        cast_spell(caster, JUDGMENT),
+        claw,
+        script={20: [20, 16] if save_face == 20 else [1], 8: 1, 6: 1, 4: 1},
+    )
     damage = receipt(packets, caster)["damage_result"]
     succeeded = save_face == 20
     assert damage["save"]["success"] is succeeded

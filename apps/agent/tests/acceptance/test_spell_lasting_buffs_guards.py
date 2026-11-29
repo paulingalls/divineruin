@@ -1,10 +1,8 @@
 """Resource-preserving refusals at the spell declaration and activation boundaries."""
 
 import json
-from unittest.mock import patch
 
 import pytest
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, play, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
 from acceptance.test_spell_bless_lifecycle import context, ooc_player, swing
@@ -78,7 +76,7 @@ async def test_beacon_refuses_four_without_spending(spell_fight, combat):
     assert ctx.userdata.concentration.spell_id == "divine_bless"
 
 
-async def test_protection_covers_still_arrival_and_dwell(paradise, clock):
+async def test_protection_covers_still_arrival_and_dwell(paradise, clock, rolls):
     from acceptance.seeds import seed_known_spells
     from acceptance.test_still_absorption import HOUR, advance, background, charm
     from acceptance.test_still_paradise_trap import command, exploration
@@ -87,28 +85,27 @@ async def test_protection_covers_still_arrival_and_dwell(paradise, clock):
     caster, guest = walk.players
     await seed_known_spells(walk.pool, caster, (PROTECTION,))
     await activate(context(caster), PROTECTION)
-    with patch("check_resolution.dice_roll", side_effect=[_d20(5), _d20(19), _d20(5)]):
+    with rolls({20: [5, 19, 5]}):
         arrival = await command(walk, "move_player", zone)
     assert not await charm(caster, zone)
     assert await charm(guest, zone)
     assert "Iona does not want to leave" in json.dumps(arrival["still"])
 
     await exploration(walk)
-    async with background(walk) as tick:
-        with patch("check_resolution.dice_roll", return_value=_d20(5)):
+    with rolls({20: [5, 5, 19]}):
+        async with background(walk) as tick:
             await advance(clock, tick, HOUR)
-        assert await charm(guest, zone)
+            assert await charm(guest, zone)
 
-        cast_ctx = context(caster)
-        cast_ctx.userdata = walk.sd
-        await activate(cast_ctx, PROTECTION, target_id=guest)
-        with patch("check_resolution.dice_roll", side_effect=[_d20(5), _d20(19)]):
+            cast_ctx = context(caster)
+            cast_ctx.userdata = walk.sd
+            await activate(cast_ctx, PROTECTION, target_id=guest)
             await advance(clock, tick, HOUR)
-        assert not await charm(guest, zone)
+            assert not await charm(guest, zone)
 
 
 @pytest.mark.parametrize("spell", [WARD, PROTECTION])
-async def test_held_hollow_attack_keeps_original_mode_and_damage(spell_fight, spell):
+async def test_held_hollow_attack_keeps_original_mode_and_damage(spell_fight, spell, rolls):
     from acceptance._spell_hostile_condition_helpers import reload
 
     ctx = spell_fight
@@ -128,10 +125,7 @@ async def test_held_hollow_attack_keeps_original_mode_and_damage(spell_fight, sp
         '{"patron":"zhael","level":40,"max":100}',
     )
     await combat_turn.declare_phase(ctx, [cast_spell(caster, spell, ally), attack(foe.id, "Claw", ally)])
-    with (
-        patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(5)]),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(12)),
-    ):
+    with rolls({20: [19] if spell == WARD else [19, 5]}):
         offer = None
         for _ in range(4):
             async with ctx.userdata.fate_lock:
@@ -141,7 +135,7 @@ async def test_held_hollow_attack_keeps_original_mode_and_damage(spell_fight, sp
     assert offer is not None
     state = await reload(ctx)
     assert participant(state, ally).hp_current == (await saved_player(ally))["hp"]["current"] == 28
-    with patch("check_resolution.dice_roll", return_value=_d20(20)):
+    with rolls({1: [1] * 12} if spell == WARD else {}):
         async with ctx.userdata.fate_lock:
             resumed = json.loads(await activate(ctx, "zhael_fates_thread", offer_id=offer["offer_id"], keep="original"))
     result = swing(resumed["packets"], foe.id)
@@ -161,7 +155,7 @@ async def test_damage_break_removes_buff_without_touching_another_caster(spell_f
     await play(ctx, cast_spell(caster, spell, ally), cast_spell(ally, "divine_bless", caster))
     buffed = context(ally)
     buffed.userdata.combat_state = ctx.userdata.combat_state
-    assert await save_face(buffed, attribute, effect) == 17
+    assert await save_face(buffed, attribute, effect, faces=(5, 17)) == 17
     packets, state = await play(ctx, attack(foe.id, "Short Sword", caster), faces=[17, 1])
     assert swing(packets, foe.id)["concentration_broken"] == spell
     buffed.userdata.combat_state = state

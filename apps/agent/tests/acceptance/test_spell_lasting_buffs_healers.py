@@ -1,9 +1,6 @@
 """Beacon of Hope on healing producers outside the spell heal path."""
 
-from unittest.mock import patch
-
 import pytest
-from acceptance._capstone_helpers import _damage_die
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import SECOND_WIND, declare, enter
 from acceptance.test_martial_core_kit import warriors as warriors
@@ -16,7 +13,7 @@ from conditions import apply_condition
 
 
 @pytest.mark.parametrize(("beacon", "rolled"), [(True, 10), (False, 1)])
-async def test_beacon_maximizes_second_wind(warriors: MawlingHarness, beacon: bool, rolled: int) -> None:
+async def test_beacon_maximizes_second_wind(warriors: MawlingHarness, beacon: bool, rolled: int, rolls) -> None:
     actor, caster = warriors.players
     await db_mutations.update_player_hp(actor, 40)
     await enter(warriors)
@@ -26,7 +23,7 @@ async def test_beacon_maximizes_second_wind(warriors: MawlingHarness, beacon: bo
         warrior.conditions = apply_condition(warrior.conditions, BEACON_OF_HOPE, sustaining_caster_id=caster)
         await warriors.persist()
     await declare(warriors, SECOND_WIND, [])
-    with patch("dice.roll", return_value=_damage_die(1)):
+    with rolls({} if beacon else {10: [1]}):
         packets = await warriors.drain()
     receipt = next(packet for packet in packets if packet["actor_id"] == actor)
     assert (receipt["rolled"], receipt["healed"]) == (rolled, rolled + 6)
