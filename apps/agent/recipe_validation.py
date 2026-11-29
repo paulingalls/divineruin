@@ -180,6 +180,10 @@ def _candidate_ids(req: dict, catalog: dict[str, dict]) -> list[str]:
     return candidates
 
 
+def has_eligible_material(required: list[dict], holdings: dict[str, int], catalog: dict[str, dict]) -> bool:
+    return any(holdings.get(mid, 0) > 0 for req in required for mid in _candidate_ids(req, catalog))
+
+
 def allocate_materials(required: list[dict], available: dict[str, int], catalog: dict[str, dict]) -> MaterialAllocation:
     """Pick a concrete DISJOINT allocation of `available` units satisfying every
     requirement, for the craft-consume path. Unlike check_material_requirements

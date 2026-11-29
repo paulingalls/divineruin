@@ -70,14 +70,18 @@ async def _apply_player(conn: asyncpg.Connection, pid: str, plan: core.PlayerRes
     )
     if plan.inventory_removed:
         await conn.executemany(
-            "DELETE FROM player_inventory WHERE player_id = $1 AND item_id = $2 AND tainted = $3",
+            "DELETE FROM player_inventory WHERE player_id = $1 AND item_id = $2 AND tainted = $3 "
+            "AND stolen_from IS NOT DISTINCT FROM $4",
             [(pid, *key) for key in plan.inventory_removed],
         )
     if plan.inventory_changed:
         await conn.executemany(
-            """INSERT INTO player_inventory (player_id, item_id, tainted, data) VALUES ($1,$2,$3,$4::jsonb)
-            ON CONFLICT (player_id, item_id, tainted) DO UPDATE SET data = EXCLUDED.data""",
-            [(pid, slot["item_id"], slot["tainted"], json.dumps(slot["data"])) for slot in plan.inventory_changed],
+            """INSERT INTO player_inventory (player_id, item_id, tainted, stolen_from, data) VALUES ($1,$2,$3,$4,$5::jsonb)
+            ON CONFLICT (player_id, item_id, tainted, stolen_from) DO UPDATE SET data = EXCLUDED.data""",
+            [
+                (pid, slot["item_id"], slot["tainted"], slot["stolen_from"], json.dumps(slot["data"]))
+                for slot in plan.inventory_changed
+            ],
         )
 
 

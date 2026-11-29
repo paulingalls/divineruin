@@ -10,13 +10,16 @@ _UNTOUCHED = "Use Unravel Fate at an untouched declaration beat."
 _RESONANCE_COST = 8
 
 
+InventoryKey = tuple[str, bool, str | None]
+
+
 @dataclass(frozen=True)
 class PlayerRestore:
     fields: dict
     removed: list[str]
     data: dict
     session_flags: dict[str, bool]
-    inventory_removed: list[tuple[str, bool]]
+    inventory_removed: list[InventoryKey]
     inventory_changed: list[dict]
 
 
@@ -123,10 +126,11 @@ def _restore_fields(current: dict, saved: dict, spent: dict, keys: Set[str], fla
     return fields
 
 
-def _inventory_diff(current: list[dict], saved: list[dict]) -> tuple[list[tuple[str, bool]], list[dict]]:
-    before = {(slot["item_id"], slot["tainted"]): slot for slot in current}
-    after = {(slot["item_id"], slot["tainted"]): slot for slot in saved}
-    return sorted(before.keys() - after.keys()), [slot for key, slot in after.items() if before.get(key) != slot]
+def _inventory_diff(current: list[dict], saved: list[dict]) -> tuple[list[InventoryKey], list[dict]]:
+    before = {(slot["item_id"], slot["tainted"], slot["stolen_from"]): slot for slot in current}
+    after = {(slot["item_id"], slot["tainted"], slot["stolen_from"]): slot for slot in saved}
+    removed = sorted(before.keys() - after.keys(), key=lambda key: (key[0], key[1], key[2] is not None, key[2] or ""))
+    return removed, [slot for key, slot in after.items() if before.get(key) != slot]
 
 
 def plan_restore(

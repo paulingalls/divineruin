@@ -91,6 +91,24 @@ export function createInventoryProxy(origin: string) {
         };
         await sql`INSERT INTO player_inventory(player_id,item_id,data) VALUES(${auth.player_id},'oak_wood',${{ quantity: 2, equipped: false }})`;
         await sql`INSERT INTO player_inventory(player_id,item_id,tainted,data) VALUES(${auth.player_id},'oak_wood',true,${{ quantity: 1, equipped: false }})`;
+        const seedMarks = `import asyncio, sys
+import db
+from db_mutations import add_inventory_item
+
+async def main():
+    try:
+        for mark, quantity in [("thornwatch", 7), ("", 5)]:
+            await add_inventory_item(sys.argv[1], "oak_wood", quantity, tainted=False, stolen_from=mark)
+    finally:
+        await db.close_all()
+
+asyncio.run(main())`;
+        await command(
+          scope,
+          ["uv", "run", "--frozen", "--project", ".", "python", "-c", seedMarks, auth.player_id],
+          env({ DATABASE_URL: databaseUrl }),
+          `${root}/apps/agent`,
+        );
         let quantity = 2;
         let gets = 0;
         let hold = false;
@@ -105,7 +123,7 @@ export function createInventoryProxy(origin: string) {
         }
         async function advance() {
           quantity++;
-          await sql`UPDATE player_inventory SET data=${{ quantity, equipped: false }} WHERE player_id=${auth.player_id} AND item_id='oak_wood' AND tainted=false`;
+          await sql`UPDATE player_inventory SET data=${{ quantity, equipped: false }} WHERE player_id=${auth.player_id} AND item_id='oak_wood' AND tainted=false AND stolen_from IS NULL`;
         }
         intercept = async (req) => {
           const path = new URL(req.url).pathname;

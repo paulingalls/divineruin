@@ -81,6 +81,7 @@ async def test_all_authored_pairs_and_guest_selection(dev_db_pool):
             for archetype, expected in matrix.items():
                 await guest.patch(**{"class": archetype, "divine_favor": {"patron": patron, "level": 40, "max": 100}})
                 assert get_archetype_synergy(archetype, patron) == expected
+                assert all(clause["status"] == "active" for clause in expected["clauses"]), (patron, archetype)
                 result = await w.command("query_info", {"kind": "patron"}, actor=guest.player)
                 assert result["synergy"] == expected, (patron, archetype)
                 visited.add((patron, archetype))

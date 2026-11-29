@@ -11,6 +11,7 @@ from acceptance._server import mint_server_jwt, start_server
 from acceptance.seeds import seed_player
 
 import db
+from db_mutations import add_inventory_item
 
 FIELD_RECIPE = "wooden_club"  # workspace_required=field (always accessible), needs oak_wood
 FIELD_RECIPE_MATERIAL = "oak_wood"
@@ -42,7 +43,7 @@ async def _seed_full_crafting_slot(pool, player_id: str) -> None:
 async def _stock(pool, player_id: str, item_id: str, qty: int) -> None:
     await pool.execute(
         "INSERT INTO player_inventory (player_id, item_id, data) VALUES ($1, $2, $3::jsonb) "
-        "ON CONFLICT (player_id, item_id, tainted) DO UPDATE SET data = $3::jsonb",
+        "ON CONFLICT (player_id, item_id, tainted, stolen_from) DO UPDATE SET data = $3::jsonb",
         player_id,
         item_id,
         json.dumps({"quantity": qty}),
@@ -65,7 +66,7 @@ async def test_artificer_with_lab_borrows_training_slot_and_blocks_follow_on(
     pool = await db.get_pool()
     await seed_player(pool, player_id=player_id, class_="artificer")
     await pool.execute("DELETE FROM async_activities WHERE player_id = $1", player_id)
-    await _stock(pool, player_id, PORTABLE_LAB_ITEM, 1)  # owns a Portable Lab
+    await add_inventory_item(player_id, PORTABLE_LAB_ITEM, 1, tainted=False, stolen_from="thornwatch", conn=pool)
     await _stock(pool, player_id, FIELD_RECIPE_MATERIAL, 5)  # materials for the craft
     await _seed_full_crafting_slot(pool, player_id)  # crafting slot already full
 

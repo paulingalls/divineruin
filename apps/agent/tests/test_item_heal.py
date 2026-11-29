@@ -131,3 +131,10 @@ async def test_full_hp_consumes_from_the_authenticated_holders_stack(walk):
     assert (await walk.read(holder))["hp"]["current"] == 20
     assert await db_queries.get_inventory_item(holder, POTION) is None
     assert await walk.quantity() == 2
+    for mark in ("thornwatch", ""):
+        await db_mutations.add_inventory_item(holder, POTION, 1, tainted=False, stolen_from=mark)
+    for mark in ("", "thornwatch"):
+        with heal_roll(7):
+            result = await walk.consume(actor=holder)
+        assert result["stolen_from"] == mark and result["remaining_quantity"] == 0
+    assert not (await db_queries.get_inventory_snapshot(holder))["inventory"]

@@ -59,7 +59,8 @@
           "jeweler_goods": 0.75,
           "general_supplies": 1,
           "temple_supplies": 1,
-          "black_market": 1
+          "black_market": 1,
+          "dockside_fence_buyback": 1
         },
         "tier_3_allowed": true,
         "tier_3_chance_bonus": 0

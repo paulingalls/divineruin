@@ -50,6 +50,7 @@ async def test_bound_patron_reports_standing_and_authored_actions():
                 "favor_actions": actions,
                 "layer_1_gift": gift,
                 "gift": "must not leak",
+                "layer_2_resonance": load_gods()[0]["layer_2_resonance"],
                 "layer_3_tier_abilities": load_gods()[0]["layer_3_tier_abilities"],
             }
         ]
@@ -71,6 +72,7 @@ async def test_bound_patron_reports_standing_and_authored_actions():
         "favor_needed_to_next_tier": 1,
         "favor_actions": actions,
         "layer_1_gift": gift,
+        "layer_2_resonance": load_gods()[0]["layer_2_resonance"],
     }
     queries.get_player.assert_awaited_once_with("sentinel_player")
 
@@ -180,6 +182,7 @@ async def test_exalted_has_explicitly_no_next_tier():
                 "title": "the Boundary",
                 "favor_actions": {"positive": [], "negative": []},
                 "layer_1_gift": {"id": "sentinel_gift"},
+                "layer_2_resonance": load_gods()[0]["layer_2_resonance"],
                 "layer_3_tier_abilities": load_gods()[0]["layer_3_tier_abilities"],
             }
         ]

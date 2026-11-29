@@ -100,7 +100,8 @@ async def query_info(
       the current player's owned ability ids, castable spells, reaction windows,
       and active learned variant ids (no target_id needed).
     - kind="patron": the current player's patron standing, progress, authored favor action ids,
-      Layer 1 gift, and abilities with ids and availability for activate (no target_id needed). Only an active gift is granted.
+      Layer 1 gift, Layer 2 Resonance modifier, and Layer 3 abilities with ids and availability for activate.
+      No target_id needed. Only an active gift is granted.
       Use the facts and narration_cue in deaths_awareness or horizon_sense when present.
       Signs of recent violent death and the direction north remain narrated.
       synergy is this archetype's Layer 4 enhancement from the current patron (null when Unbound); only its active clauses apply; a pending clause is promised, not yet a power.
@@ -388,6 +389,7 @@ async def _query_inventory_impl(
     session: SessionData = context.userdata
     from combat_item_rider import eligible_items, party_player
     from combat_quick_fingers import inventory_selector
+    from inventory_selection import stack_selector, stolen_provenance
     from item_effects import CONSUME_PREFIX, heal_profile
     from weapon_proficiency import validate_weapon_profile
 
@@ -407,6 +409,8 @@ async def _query_inventory_impl(
 
     results = []
     for item in items:
+        mark = item.get("stolen_from")
+        tainted = item.get("tainted", False)
         profile = heal_profile(item["id"], item)
         weapon = validate_weapon_profile(item["id"], item)
         results.append(
@@ -414,7 +418,10 @@ async def _query_inventory_impl(
                 "name": item.get("name"),
                 "type": item.get("type"),
                 "id": item.get("id"),
-                "quick_fingers_item": inventory_selector(item["id"], tainted=item.get("tainted", False)),
+                "transact_item_id": stack_selector(item["id"], tainted, mark),
+                "stolen_from": mark,
+                "quick_fingers_item": inventory_selector(item["id"], tainted=tainted, stolen_from=mark),
+                **({"provenance": stolen_provenance(mark)} if mark is not None else {}),
                 "item_target_id": f"item:{player_id}:{item['id']}",
                 **(
                     {"consume_id": f"{CONSUME_PREFIX}{item['id']}"}

@@ -91,8 +91,8 @@ async def durable(fight: Fight, *, conn=None) -> dict:
         fight.ids,
     )
     slots = await conn.fetch(
-        "SELECT player_id, item_id, tainted, data FROM player_inventory "
-        "WHERE player_id=ANY($1::text[]) ORDER BY player_id, item_id, tainted",
+        "SELECT player_id, item_id, tainted, stolen_from, data FROM player_inventory "
+        "WHERE player_id=ANY($1::text[]) ORDER BY player_id, item_id, tainted, stolen_from NULLS FIRST",
         fight.ids,
     )
     combat = await conn.fetchval("SELECT data FROM combat_instances WHERE combat_id=$1", fight.combats[-1])

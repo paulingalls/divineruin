@@ -145,7 +145,9 @@ async def test_activate_routes_an_anchor_item_id_and_writes_a_location_ward(rese
     location_id = "cap_m25_activate_anchor_hall"
     try:
         await seed_player_with_pools(pool, player_id=player_id, focus_current=10)
-        await db_mutations.add_inventory_item(player_id, "veil_ward_anchor_small", 1, tainted=False, conn=pool)
+        await db_mutations.add_inventory_item(
+            player_id, "veil_ward_anchor_small", 1, tainted=False, stolen_from="thornwatch", conn=pool
+        )
 
         room = make_mock_room()
         ctx = make_context(player_id, location_id=location_id, room=room)
@@ -162,7 +164,9 @@ async def test_activate_routes_an_anchor_item_id_and_writes_a_location_ward(rese
         ward_events = [p for p in published_payloads(room) if p["type"] == E.VEIL_WARD_CHANGED]
         assert len(ward_events) == 1
 
-        slot = await db_queries.get_inventory_item(player_id, "veil_ward_anchor_small", conn=pool)
+        slot = await db_queries.get_inventory_item(
+            player_id, "veil_ward_anchor_small", stolen_from="thornwatch", conn=pool
+        )
         assert slot is None or slot["quantity"] == 0
     finally:
         await pool.execute("DELETE FROM veil_wards WHERE scope_id = $1", location_id)

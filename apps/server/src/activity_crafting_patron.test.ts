@@ -78,6 +78,8 @@ test.each([
       result: ["iron_ingot", "leather_strip", "herb_bundle"].map((item_id) => ({
         item_id,
         quantity: 1,
+        tainted: false,
+        stolen_from: null,
       })),
     },
   ]);

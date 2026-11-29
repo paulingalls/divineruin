@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 from acceptance._livekit_client import (
@@ -123,6 +124,11 @@ class Episode:
         receipt = list(self.model.receipts.values())[-1]
         assert receipt.name == name and receipt.output.strip()
         return receipt
+
+    async def command(self, name: str, arguments: dict, *, error: bool = False) -> Any:
+        receipt = await self.turn(name, **arguments)
+        assert receipt.is_error is error, receipt.output
+        return receipt.output if error else json.loads(receipt.output)
 
     def instructed(self, text):
         return any(
@@ -333,12 +339,16 @@ async def episode(
                     await cleanup.defer_async(cancel_and_await, task)
                     cleanup.defer(off)
                 if hasattr(run, "session"):
+                    userdata = run.session.userdata
+                    already_ending = userdata.session_end_task is not None
                     try:
                         try:
                             await run.session.aclose()
+                            if not already_ending and (recap := userdata.session_end_task) is not None:
+                                await recap
                         finally:
-                            if task := run.session.userdata.multiplayer_close_task:
+                            if task := userdata.multiplayer_close_task:
                                 await task
                     finally:
-                        if owner := run.session.userdata.reconnection_owner:
+                        if owner := userdata.reconnection_owner:
                             await owner.aclose()

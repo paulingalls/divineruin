@@ -169,7 +169,12 @@ async def test_rewind_with_a_stolen_item_requires_restoring_its_owner(fight: Fig
     assert receipt["success"] and receipt["stolen"]["item_id"] == item_id
 
     await fight.reload()
-    stolen = {"item_id": item_id, "tainted": drop["tainted"], "data": {"equipped": False, "quantity": 1}}
+    stolen = {
+        "item_id": item_id,
+        "tainted": drop["tainted"],
+        "stolen_from": "",
+        "data": {"equipped": False, "quantity": 1},
+    }
     original_inventory = start["players"][rogue]["inventory"]
     stolen_inventory = sorted([*original_inventory, stolen], key=lambda slot: slot["item_id"])
     if departed:
