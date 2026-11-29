@@ -207,8 +207,12 @@ async def get_npcs_at_location(
 ) -> list[dict]:
     connection = conn or await db.get_pool()
     present = await npcs_at_location(location_id, connection)
-    player = await get_player(player_id, conn=connection) if player_id is not None else None
-    return project_refused_companion(present, player, location_id) if player is not None else present
+    if player_id is None:
+        return present
+    player = await get_player(player_id, conn=connection)
+    if player is None:
+        raise RuntimeError(f"Scoped NPC presence requested for missing player {player_id!r}")
+    return project_refused_companion(present, player, location_id)
 
 
 async def get_targets_at_location(
