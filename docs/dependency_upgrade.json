@@ -8,7 +8,7 @@
   },
   "registry_snapshot_date": "2026-11-26",
   "python_version": "3.14.7",
-  "uv_version": "0.13.9",
+  "uv_version": "0.13.12",
   "projects": [
     "apps/agent",
     "scripts"
