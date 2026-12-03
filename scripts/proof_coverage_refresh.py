@@ -1,4 +1,4 @@
-"""Collect or prune the coverage map from the repository root."""
+"""Manage the acceptance coverage map from the repository root."""
 
 import argparse
 import ast
@@ -111,12 +111,13 @@ def blank_map():
     CoverageMap(old.generated_at, set(), {}, {}).write(MAP)
 
 
-def write_reduced_map(directory, tasks, sources, started):
+def write_reduced_map(directory, tasks, sources):
+    started = time.monotonic()
     candidate = directory / MAP.name
     coverage = reduce(directory, tasks, sources)
     coverage.write(candidate)
     print(
-        f"Collected {len(tasks)} acceptance tasks in {time.monotonic() - started:.2f}s. Candidate map: {candidate}",
+        f"Reduced {len(tasks)} acceptance tasks in {time.monotonic() - started:.2f}s. Candidate map: {candidate}",
         flush=True,
     )
     coverage.write(MAP)
@@ -124,15 +125,12 @@ def write_reduced_map(directory, tasks, sources, started):
     return coverage
 
 
-def collect(directory, tasks, sources, super_run):
-    started = time.monotonic()
+def refresh(directory, tasks, sources):
     original = MAP.read_bytes()
-    command = ["bunx", "proof", "run", "--fresh"]
-    command += ["--set", "super"] if super_run else ["--tasks", *sorted(tasks)]
     try:
         blank_map()
         subprocess.run(
-            command,
+            ["bunx", "proof", "run", "--fresh", "--tasks", *sorted(tasks)],
             env={
                 **os.environ,
                 OUTPUT_ENV: str(directory),
@@ -143,11 +141,10 @@ def collect(directory, tasks, sources, super_run):
             },
             check=True,
         )
-        coverage = write_reduced_map(directory, tasks, sources, started)
+        coverage = write_reduced_map(directory, tasks, sources)
     finally:
         MAP.write_bytes(original)
-    if not super_run:
-        coverage.write(MAP)
+    coverage.write(MAP)
 
 
 def interrupted(signum, _frame):
@@ -156,7 +153,7 @@ def interrupted(signum, _frame):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["refresh", "prune", "due", "collect-super"])
+    parser.add_argument("action", choices=["refresh", "prune", "due", "blank", "reduce-super"])
     parser.add_argument("--directory", type=Path)
     parser.add_argument("--map", type=Path, default=MAP)
     args = parser.parse_args()
@@ -164,19 +161,26 @@ def main():
         age = datetime.now(UTC) - load_map(args.map).generated_at
         print("due" if age >= timedelta(days=7) else "current")
         return
+    if args.action == "reduce-super" and (args.directory is None or not args.directory.is_dir()):
+        parser.error("reduce-super requires --directory pointing to an existing coverage directory")
     signal.signal(signal.SIGTERM, interrupted)
     lock_path = subprocess.check_output(["git", "rev-parse", "--git-path", "proof-coverage.lock"], text=True).strip()
     with Path(lock_path).open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        if args.action == "blank":
+            blank_map()
+            return
         tasks, sources = current_inventory()
         if args.action == "prune":
             current = load_map()
             current.prune(tasks, sources).write(MAP)
+        elif args.action == "reduce-super":
+            write_reduced_map(args.directory.resolve(), tasks, sources)
         else:
             directory = args.directory.resolve() if args.directory else Path(tempfile.mkdtemp(prefix="proof-coverage-"))
             if args.directory:
                 directory.mkdir()
-            collect(directory, tasks, sources, args.action == "collect-super")
+            refresh(directory, tasks, sources)
 
 
 if __name__ == "__main__":

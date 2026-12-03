@@ -11,7 +11,6 @@ TESTED=unresolved
 MAP=scripts/proof-coverage-map.json
 REFRESH_BRANCH=automation/agent-coverage-map
 COVERAGE_STARTED=0
-PUBLISHING_MAP=0
 PENDING_MAP=
 # prepare runs in a subshell; this file tells finish that the clone validated and a stack may exist.
 STACK_MARK="$ART/.stack-$$"
@@ -22,7 +21,7 @@ echo "Super log: $LOG"
 finish() {
   local status=$?
   trap - EXIT
-  if [ "$PUBLISHING_MAP" -eq 1 ]; then
+  if [ "$COVERAGE_STARTED" -eq 1 ]; then
     if ! git -C "$TARGET" restore --source=HEAD --staged --worktree -- "$MAP" >>"$LOG" 2>&1; then
       echo "ERROR: coverage map restoration failed; log: $LOG" | tee -a "$LOG" >&2
       status=1
@@ -157,7 +156,6 @@ set -e
 [ "${statuses[1]}" -eq 0 ] || exit "${statuses[1]}"
 TESTED="$(git -C "$TARGET" rev-parse HEAD)"
 cd "$TARGET"
-command=(bunx proof run --fresh --set super)
 pending_url=
 old_oid=
 map_age=current
@@ -189,19 +187,21 @@ if [ "$map_age" = due ]; then
     fi
   fi
   if [ -z "$pending_url" ] || [ "$pending_age" = due ]; then
-    COVERAGE_STARTED=1
     coverage_dir="${LOG%.log}-coverage"
-    command=(uv run --frozen --project apps/agent python scripts/proof_coverage_refresh.py
-      collect-super --directory "$coverage_dir")
+    mkdir "$coverage_dir"
+    COVERAGE_STARTED=1
+    python3 scripts/proof_coverage_refresh.py blank >>"$LOG" 2>&1
+    export PROOF_AGENT_COVERAGE_DIR="$coverage_dir"
   fi
 fi
 set +e
-"${command[@]}" 2>&1 | tee -a "$LOG"
+bunx proof run --fresh --set super 2>&1 | tee -a "$LOG"
 statuses=("${PIPESTATUS[@]}")
 set -e
 [ "${statuses[0]}" -eq 0 ] || exit "${statuses[0]}"
 [ "${statuses[1]}" -eq 0 ] || exit "${statuses[1]}"
 if [ "$COVERAGE_STARTED" -eq 1 ]; then
-  PUBLISHING_MAP=1
+  uv run --frozen --project apps/agent python scripts/proof_coverage_refresh.py \
+    reduce-super --directory "$coverage_dir" >>"$LOG" 2>&1
   publish_map "$coverage_dir/$(basename "$MAP")" "$pending_url" "$old_oid" >>"$LOG" 2>&1
 fi
