@@ -106,15 +106,31 @@ def generate():
         )
 
 
+def blank_map():
+    old = load_map()
+    CoverageMap(old.generated_at, set(), {}, {}).write(MAP)
+
+
+def write_reduced_map(directory, tasks, sources, started):
+    candidate = directory / MAP.name
+    coverage = reduce(directory, tasks, sources)
+    coverage.write(candidate)
+    print(
+        f"Collected {len(tasks)} acceptance tasks in {time.monotonic() - started:.2f}s. Candidate map: {candidate}",
+        flush=True,
+    )
+    coverage.write(MAP)
+    generate()
+    return coverage
+
+
 def collect(directory, tasks, sources, super_run):
     started = time.monotonic()
     original = MAP.read_bytes()
-    candidate = directory / MAP.name
     command = ["bunx", "proof", "run", "--fresh"]
     command += ["--set", "super"] if super_run else ["--tasks", *sorted(tasks)]
     try:
-        old = load_map()
-        CoverageMap(old.generated_at, set(), {}, {}).write(MAP)
+        blank_map()
         subprocess.run(
             command,
             env={
@@ -127,14 +143,7 @@ def collect(directory, tasks, sources, super_run):
             },
             check=True,
         )
-        coverage = reduce(directory, tasks, sources)
-        coverage.write(candidate)
-        print(
-            f"Collected {len(tasks)} acceptance tasks in {time.monotonic() - started:.2f}s. Candidate map: {candidate}",
-            flush=True,
-        )
-        coverage.write(MAP)
-        generate()
+        coverage = write_reduced_map(directory, tasks, sources, started)
     finally:
         MAP.write_bytes(original)
     if not super_run:
