@@ -118,6 +118,15 @@ async function ensureSimulator(udid: string): Promise<void> {
   }
 }
 
+async function shutdownSimulator(udid: string, run: typeof capture): Promise<void> {
+  const devices = parseSimulatorDevices(
+    await run(["xcrun", "simctl", "list", "devices", "--json"]),
+  );
+  if (requiredSimulatorAction(devices, udid) === "ready") {
+    await run(["xcrun", "simctl", "shutdown", udid]);
+  }
+}
+
 export function shouldCopyPath(path: string): boolean {
   return !(
     path === ".env" ||
@@ -296,6 +305,7 @@ export function createNativeBuildDeps(repoRoot: string): NativeBuildDeps {
     requireNonemptyFile,
     resolveOwnedSimulator: (requested) => resolveOwnedSimulator(ownedDeps, requested),
     ensureSimulator,
+    shutdownSimulator: (udid) => shutdownSimulator(udid, capture),
     probeBackend: async (url) => {
       await fetch(url, { signal: AbortSignal.timeout(5_000) });
     },
@@ -326,18 +336,23 @@ export function createProofNativeBuildDeps(
 ): NativeBuildDeps {
   const captureOwned = async (argv: string[], cwd = root) => {
     const child = scope.spawn(argv, { cwd, capture: true });
-    const [stdout, stderr, exit] = await scope.wait(
-      Promise.all([
-        new Response(child.stdout).text(),
-        new Response(child.stderr).text(),
-        child.exited,
-      ]),
-    );
-    if (exit !== 0) throw new Error(`${argv.join(" ")} failed: ${stderr.trim()}`);
-    return stdout;
+    try {
+      const [stdout, stderr, exit] = await scope.wait(
+        Promise.all([
+          new Response(child.stdout).text(),
+          new Response(child.stderr).text(),
+          child.exited,
+        ]),
+      );
+      if (exit !== 0) throw new Error(`${argv.join(" ")} failed: ${stderr.trim()}`);
+      return stdout;
+    } finally {
+      await scope.stop(child);
+    }
   };
   const owned = createRealOwnedSimulatorDeps(root, cloneId, captureOwned);
   return {
+    // Simulator cleanup uses the uncancelled capture even when this scope is aborted.
     ...createNativeBuildDeps(root),
     loadRootEnvironment: () => Promise.resolve({}),
     resolveOwnedSimulator: async (requested) => {
