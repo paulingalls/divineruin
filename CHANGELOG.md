@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.103.6
+
+Native verification shuts down its owned iOS simulator after completion, including when backend preflight fails or a scheduled run is canceled.
+
+Release steps: none.
+
 ## 0.103.5
 
 Coverage refresh nights launch the scheduled super suite from Bash, preserving
