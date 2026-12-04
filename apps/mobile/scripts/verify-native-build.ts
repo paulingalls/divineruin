@@ -13,6 +13,7 @@ export interface NativeBuildDeps {
   requireNonemptyFile: (path: string) => Promise<void>;
   resolveOwnedSimulator: (requestedUdid?: string) => Promise<string>;
   ensureSimulator: (udid: string) => Promise<void>;
+  shutdownSimulator: (udid: string) => Promise<void>;
   probeBackend: (url: string) => Promise<void>;
   createWorkspace: (repoRoot: string) => Promise<string>;
   runCommand: (
@@ -85,13 +86,13 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
 
   await deps.requireNonemptyFile(join(sourceMobile, ".maestro/launch.yaml"));
   await deps.requireNonemptyFile(join(sourceMobile, ".maestro/auth-form.yaml"));
-  await deps.ensureSimulator(udid);
-  await deps.probeBackend(apiUrl);
 
   let workspace: string | undefined;
   let metro: unknown;
   let failure: Error | undefined;
   try {
+    await deps.ensureSimulator(udid);
+    await deps.probeBackend(apiUrl);
     workspace = await deps.createWorkspace(repoRoot);
     const mobileRoot = join(workspace, "apps/mobile");
     await runChecked(
@@ -183,12 +184,13 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
     failure = error instanceof Error ? error : new Error(String(error));
   }
 
-  // Settle both reaps: a Metro that refuses to die must not strand the temporary
-  // workspace, and neither may replace a verification failure that already happened.
+  // Each reap gets a chance to finish even if another fails, and cleanup errors
+  // must preserve any earlier verification failure.
   const unreaped = (
     await Promise.allSettled([
       metro ? deps.stopMetro(metro) : Promise.resolve(),
       workspace ? deps.removeWorkspace(workspace) : Promise.resolve(),
+      deps.shutdownSimulator(udid),
     ])
   ).filter((outcome) => outcome.status === "rejected");
   if (unreaped.length > 0) {
