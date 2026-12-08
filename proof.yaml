@@ -239,6 +239,7 @@
     "e2e": 1
   },
   "unkeyed": [
+    "{content/audio_manifest.json,apps/mobile/assets/sounds/**}",
     "packages/shared/**/*.{ts,tsx,json}"
   ]
 }
