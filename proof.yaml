@@ -178,18 +178,11 @@
       "apps/mobile/assets/sounds/**",
       "assets/images/**",
       "assets/audio/**",
-      {
-        "imports-of": "apps/mobile/scripts/emit-audio-registry-keys.ts"
-      },
-      {
-        "imports-of": "apps/mobile/src/__tests__/sound-registry.test.ts"
-      },
-      {
-        "imports-of": "apps/mobile/src/__tests__/use-game-events.parse.test.ts"
-      },
-      {
-        "imports-of": "apps/mobile/test-preload.ts"
-      },
+      "apps/mobile/scripts/emit-audio-registry-keys.ts",
+      "apps/mobile/test-preload.ts",
+      "apps/mobile/*.json",
+      "apps/mobile/src/**/*.{ts,tsx,css,json}",
+      "packages/design-tokens/**/*.{ts,tsx,json}",
       {
         "imports-of": "apps/server/src/index.ts"
       },
