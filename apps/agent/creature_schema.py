@@ -2,7 +2,7 @@
 
 import json
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 
 from action_contracts import (
@@ -27,7 +27,7 @@ ATTRIBUTES = ("STR", "DEX", "CON", "INT", "WIS", "CHA")
 LOOT_CATALOG = Path(__file__).resolve().parents[2] / "content/loot_tables.json"
 
 
-def validate_creature_stat_block(creature: object) -> list[str]:
+def validate_creature_stat_block(creature: object, *, loot_ids: Collection[str] | None = None) -> list[str]:
     problems: list[str] = []
     if not isinstance(creature, dict):
         return ["creature: expected object"]
@@ -314,7 +314,7 @@ def validate_creature_stat_block(creature: object) -> list[str]:
                     problems.append(f"audio.special.{key}: expected string")
     loot_id = field(creature, "loot_table_id", "", "string")
     if isinstance(loot_id, str):
-        ids = {row["id"] for row in json.loads(LOOT_CATALOG.read_text())}
+        ids = loot_ids if loot_ids is not None else {row["id"] for row in json.loads(LOOT_CATALOG.read_text())}
         if not ids:
             raise ValueError("loot catalog is empty")
         if loot_id not in ids:
