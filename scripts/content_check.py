@@ -301,8 +301,11 @@ class ReferenceCheck:
         creatures = self.indexes["creatures"]
         npcs = self.indexes["npcs"]
         for entity, row in self.entities(name).items():
-            for field, message in encounter_reference_errors(row, creatures, npc_ids=npcs):
+            reference_errors = encounter_reference_errors(row, creatures, npc_ids=npcs)
+            for field, message in reference_errors:
                 self.error(name, entity, field, message)
+            if any(field == "definition" for field, _ in reference_errors):
+                continue
             try:
                 validate_scene(row)
             except ValueError as error:
