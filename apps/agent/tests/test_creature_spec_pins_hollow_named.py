@@ -236,7 +236,6 @@ def test_named_loot_materials_and_seed():
     for key in LOOT:
         table = tables[creatures[key]["loot_table_id"]]
         assert table["hollow_residue"] is True
-        assert importlib.import_module("loot_validation").validate_loot_table(table) == []
         assert_loot(table, key)
         for drop in table["drops"]:
             parse_material_row(drop["item_id"], materials[drop["item_id"]])

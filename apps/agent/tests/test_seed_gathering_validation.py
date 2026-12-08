@@ -10,20 +10,21 @@ if str(_SCRIPTS_DIR) not in sys.path:
 
 import seed_content  # type: ignore[import-not-found]  # noqa: E402
 
+CONTENT = _SCRIPTS_DIR.parent / "content"
+
+
+def catalog_rows(name: str) -> list[dict]:
+    rows = json.loads((CONTENT / f"{name}.json").read_text())
+    return [{"id": row["id"], "data": json.dumps(row)} for row in rows]
+
 
 class _FakeConn:
-    """Dispatches fetch() by the table named in 'FROM <table>'; unconfigured tables return []."""
-
     def __init__(self, tables: dict[str, list[dict]]):
         self._tables = tables
 
     async def fetch(self, sql: str, *args):
-        for name, rows in self._tables.items():
-            if f"FROM {name}" in sql:
-                return [{"data": "{}", **row} for row in rows]
-        name = sql.split("FROM ")[1]
-        path = Path(__file__).resolve().parents[3] / "content" / f"{name}.json"
-        return [{"id": row["id"], "data": json.dumps(row)} for row in json.loads(path.read_text())]
+        table = sql.split("FROM ")[1]
+        return self._tables[table] if table in self._tables else catalog_rows(table)
 
 
 def _loc(loc_id: str, *, resource_table=None) -> dict:
@@ -41,23 +42,8 @@ def _node(node_id: str, *, location_id: str, resource_type: str) -> dict:
 
 
 def _base_tables(nodes: list[dict], *, resource_table=None) -> dict[str, list[dict]]:
-    content = Path(__file__).resolve().parents[3] / "content"
-    encounter = json.loads((content / "encounter_templates.json").read_text())[0]
-    creature_ids = {enemy["creature_id"] for enemy in encounter["enemies"]}
-    creatures = [row for row in json.loads((content / "creatures.json").read_text()) if row["id"] in creature_ids]
-    loot_ids = {row["loot_table_id"] for row in creatures}
-    loot = [row for row in json.loads((content / "loot_tables.json").read_text()) if row["id"] in loot_ids]
-    drop_ids = {drop["item_id"] for row in loot for drop in row["drops"]}
-    items = json.loads((content / "items.json").read_text())
-    materials = json.loads((content / "materials_catalog.json").read_text())
     return {
-        "encounter_templates": [{"id": encounter["id"], "data": json.dumps(encounter)}],
-        "creatures": [{"id": row["id"], "data": json.dumps(row)} for row in creatures],
-        "loot_tables": [{"id": row["id"], "data": json.dumps(row)} for row in loot],
-        "items": [{"id": row["id"]} for row in items if row["id"] in drop_ids],
-        "locations": [_loc("greyvale_north", resource_table=resource_table)],
-        "materials_catalog": [{"id": "medicinal_herb"}, {"id": "iron_ore"}]
-        + [{"id": row["id"]} for row in materials if row["id"] in drop_ids],
+        "locations": [*catalog_rows("locations"), _loc("greyvale_north", resource_table=resource_table)],
         "gathering_nodes": nodes,
     }
 
@@ -65,7 +51,7 @@ def _base_tables(nodes: list[dict], *, resource_table=None) -> dict[str, list[di
 async def test_clean_gathering_refs_produce_no_errors():
     conn = _FakeConn(_base_tables([_node("n1", location_id="greyvale_north", resource_type="medicinal_herb")]))
     errors = await seed_content.validate(conn)
-    assert not any(error.startswith("gathering_nodes.json:") for error in errors)
+    assert errors == []
 
 
 async def test_unknown_resource_type_is_flagged():
