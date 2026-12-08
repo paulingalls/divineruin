@@ -64,7 +64,10 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
                     payload = json.loads(matches[0]["data"])
                     payload["signature_ability"] = damaged_signature
                     await conn.execute("UPDATE creatures SET data = $2::jsonb WHERE id = $1", key, json.dumps(payload))
-                    assert f"{key}: signature_ability.narration_cue: invalid" in await seed_content.validate(conn)
+                    assert (
+                        f"creatures.json: {key}: signature_ability.narration_cue: invalid"
+                        in await seed_content.validate(conn)
+                    )
                 await conn.execute("UPDATE creatures SET data = $2::jsonb WHERE id = $1", key, matches[0]["data"])
             for row in rows:
                 data = json.loads(row["data"])
@@ -83,7 +86,10 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
             )
             derived = await conn.fetchrow("SELECT tier, level FROM creatures WHERE id = $1", rows[0]["id"])
             assert (derived["tier"], derived["level"]) == (3, 11)
-            assert f"{rows[0]['id']}: attacks[0].damage: expected string" in await seed_content.validate(conn)
+            assert (
+                f"creatures.json: {rows[0]['id']}: attacks[0].damage: expected string"
+                in await seed_content.validate(conn)
+            )
         finally:
             await conn.close()
 

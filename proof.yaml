@@ -35,7 +35,19 @@
       "bunfig.toml",
       "tsconfig.json"
     ],
+    "content-check": [
+      "content/**",
+      "apps/mobile/assets/sounds/**",
+      "scripts/pyproject.toml",
+      "scripts/uv.lock",
+      ".python-version",
+      "scripts/.python-version"
+    ],
     "seeded-data": [
+      "scripts/content_check.py",
+      "scripts/content_audio.py",
+      "apps/agent/voices.py",
+      "apps/mobile/assets/sounds/**",
       "content/*.json",
       "scripts/migrations/**",
       "scripts/pyproject.toml",
@@ -93,6 +105,10 @@
       "scripts/seed_content.py"
     ],
     "stack-shared": [
+      "scripts/content_check.py",
+      "scripts/content_audio.py",
+      "apps/agent/voices.py",
+      "apps/mobile/assets/sounds/**",
       "apps/agent/tests/acceptance/_livekit.py",
       "apps/agent/tests/acceptance/_postgres_fixtures.py",
       "apps/agent/tests/_db_lifecycle.py",

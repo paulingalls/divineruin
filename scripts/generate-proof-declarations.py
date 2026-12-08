@@ -7,6 +7,7 @@ import shlex
 import subprocess
 from pathlib import Path
 
+from proof_content_sql import content_check_task
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
     E2E_PYTHON,
@@ -476,6 +477,7 @@ def main():
         json.loads(source_text("proof.yaml"))["inputs"],
         graph,
     )
+    tasks["content-check"] = content_check_task(graph["scripts/content_check.py"])
     tasks["doc-index"] = {
         "run": "python3 scripts/doc_index.py",
         "sets": ["commit", "land", "super"],

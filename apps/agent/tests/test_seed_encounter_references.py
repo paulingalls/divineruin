@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import shutil
 from unittest.mock import AsyncMock
 
 import pytest
@@ -15,8 +16,8 @@ spec.loader.exec_module(seed_content)
 @pytest.mark.asyncio
 @pytest.mark.parametrize("case", CASES["invalid"], ids=lambda case: case["name"])
 async def test_seed_shared_reference_cases(case, tmp_path, monkeypatch):
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     (tmp_path / "encounter_templates.json").write_text(json.dumps([case["encounter"]]))
-    (tmp_path / "creatures.json").write_text((ROOT / "content/creatures.json").read_text())
     monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
     conn = AsyncMock()
     with pytest.raises(seed_content.InvalidContent, match=case["field"]):
@@ -96,9 +97,9 @@ def movement_area_catalog(request: pytest.FixtureRequest) -> tuple[bool, StoredC
 
 async def test_movement_areas_seed(movement_area_catalog, tmp_path, monkeypatch):
     valid, stored = movement_area_catalog
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     (tmp_path / "encounter_templates.json").write_text(json.dumps(stored.encounters))
     (tmp_path / "creatures.json").write_text(json.dumps(stored.creatures))
-    (tmp_path / "npcs.json").write_bytes((ROOT / "content/npcs.json").read_bytes())
     monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
     conn = AsyncMock()
     if valid:
@@ -127,7 +128,7 @@ async def test_seed_catalog_loot_and_tier_guards(field, value):
     row = next(row for row in conn.creatures if row["id"] == conn.encounters[0]["enemies"][0]["creature_id"])
     row[field] = value
     errors = await seed_content.validate(conn)
-    assert any("Encounter" in error and field in error for error in errors), errors
+    assert any(f"creatures.json: {row['id']}: {field}:" in error for error in errors), errors
 
 
 @pytest.mark.asyncio
@@ -164,8 +165,7 @@ async def test_testimony_at_seed_boundary(case, tmp_path, monkeypatch):
     }
     stored = StoredConnection()
     stored.encounters.append(row)
-    for name in ("creatures", "npcs"):
-        (tmp_path / f"{name}.json").write_bytes((ROOT / "content" / f"{name}.json").read_bytes())
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     (tmp_path / "encounter_templates.json").write_text(json.dumps(stored.encounters))
     monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
     conn = AsyncMock()

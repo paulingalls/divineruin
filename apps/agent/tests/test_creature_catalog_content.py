@@ -415,7 +415,7 @@ def test_spec_loot_and_owners():
     for key, expected in LOOT.items():
         table = tables[rows[key]["loot_table_id"]]
         assert table["id"] == ("loot_bandit_captain_catalog" if key == "bandit_captain" else f"loot_{key}")
-        assert seed_content.validate_loot_table(table) == []
+        assert importlib.import_module("loot_validation").validate_loot_table(table) == []
         assert drop_rows(table) == expected, key
         assert all(int(drop["item_id"] in items) + int(drop["item_id"] in materials) == 1 for drop in table["drops"])
 

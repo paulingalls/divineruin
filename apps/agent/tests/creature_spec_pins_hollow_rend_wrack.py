@@ -235,7 +235,7 @@ def test_spec_loot_and_seed():
         assert creatures[key]["loot_table_id"] == table_id
         table = tables[table_id]
         assert table["hollow_residue"] is True
-        assert seed_content.validate_loot_table(table) == []
+        assert importlib.import_module("loot_validation").validate_loot_table(table) == []
         actual = tuple(
             (d["item_id"], d["quantity"], d["chance"], tuple((r["skill"], r["tier"]) for r in d["requires"]))
             for d in table["drops"]

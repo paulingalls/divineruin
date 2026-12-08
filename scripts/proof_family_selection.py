@@ -84,6 +84,8 @@ CONTENT_LOADERS = {
     f"content/{name}.json": {f"apps/agent/{module}.py" for module in modules}
     for name, modules in CONTENT_LOADERS.items()
 }
+CONTENT_LOADERS["content/audio_manifest.json"] = {"scripts/content_check.py"}
+
 SERVER_CATALOGS = {
     f"content/{name}.json"
     for name in (

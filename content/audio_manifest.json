@@ -1,0 +1,358 @@
+[
+  {
+    "id": "arrow_loose",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/arrow_loose.mp3"
+  },
+  {
+    "id": "bird_call_01",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/bird_call_01.mp3"
+  },
+  {
+    "id": "bird_call_02",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/bird_call_02.mp3"
+  },
+  {
+    "id": "bird_call_03",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/bird_call_03.mp3"
+  },
+  {
+    "id": "branch_crack",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/branch_crack.mp3"
+  },
+  {
+    "id": "cart_wheel",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/cart_wheel.mp3"
+  },
+  {
+    "id": "combat_boss",
+    "kind": "music",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/music/combat_boss.mp3"
+  },
+  {
+    "id": "combat_standard",
+    "kind": "music",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/music/combat_standard.mp3"
+  },
+  {
+    "id": "critical_hit_sting",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/critical_hit_sting.mp3"
+  },
+  {
+    "id": "dice_roll",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/dice_roll.mp3"
+  },
+  {
+    "id": "discovery_chime",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/discovery_chime.mp3"
+  },
+  {
+    "id": "dog_bark_distant",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/dog_bark_distant.mp3"
+  },
+  {
+    "id": "door_creak",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/door_creak.mp3"
+  },
+  {
+    "id": "dungeon_ancient_hum",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/dungeon_ancient_hum.mp3"
+  },
+  {
+    "id": "dungeon_resonance_deep",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/dungeon_resonance_deep.mp3"
+  },
+  {
+    "id": "exploration",
+    "kind": "music",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/music/exploration.mp3"
+  },
+  {
+    "id": "fail_sting",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/fail_sting.mp3"
+  },
+  {
+    "id": "fire_crackle",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/fire_crackle.mp3"
+  },
+  {
+    "id": "footstep_stone",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/footstep_stone.mp3"
+  },
+  { "id": "forge_hammering", "kind": "soundscape", "status": "owed" },
+  {
+    "id": "god_whisper_stinger",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/god_whisper_stinger.mp3"
+  },
+  {
+    "id": "guild_hall_bustle",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/guild_hall_bustle.mp3"
+  },
+  {
+    "id": "harbor_activity",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/harbor_activity.mp3"
+  },
+  {
+    "id": "harbor_quiet",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/harbor_quiet.mp3"
+  },
+  {
+    "id": "heartbeat_low_hp",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/heartbeat_low_hp.mp3"
+  },
+  {
+    "id": "hit_taken",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/hit_taken.mp3"
+  },
+  {
+    "id": "hollow_dissolution",
+    "kind": "music",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/music/hollow_dissolution.mp3"
+  },
+  {
+    "id": "hollow_wrongness",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/hollow_wrongness.mp3"
+  },
+  {
+    "id": "insect_buzz",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/insect_buzz.mp3"
+  },
+  {
+    "id": "item_pickup",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/item_pickup.mp3"
+  },
+  {
+    "id": "level_up_sting",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/level_up_sting.mp3"
+  },
+  {
+    "id": "market_bustle",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/market_bustle.mp3"
+  },
+  {
+    "id": "menu_close",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/menu_close.mp3"
+  },
+  {
+    "id": "menu_open",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/menu_open.mp3"
+  },
+  {
+    "id": "notification",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/notification.mp3"
+  },
+  {
+    "id": "potion_use",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/potion_use.mp3"
+  },
+  {
+    "id": "quest_sting",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/quest_sting.mp3"
+  },
+  {
+    "id": "rural_town_uneasy",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/rural_town_uneasy.mp3"
+  },
+  {
+    "id": "shield_block",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/shield_block.mp3"
+  },
+  {
+    "id": "sorrow",
+    "kind": "music",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/music/sorrow.mp3"
+  },
+  {
+    "id": "spell_arcane_force",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_arcane_force.mp3"
+  },
+  {
+    "id": "spell_cast",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_cast.mp3"
+  },
+  {
+    "id": "spell_fire",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_fire.mp3"
+  },
+  {
+    "id": "spell_generic",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_generic.mp3"
+  },
+  {
+    "id": "spell_heal",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_heal.mp3"
+  },
+  {
+    "id": "spell_ice",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_ice.mp3"
+  },
+  {
+    "id": "spell_nature",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_nature.mp3"
+  },
+  {
+    "id": "spell_radiant",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_radiant.mp3"
+  },
+  {
+    "id": "success_sting",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/success_sting.mp3"
+  },
+  {
+    "id": "sword_clash",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/sword_clash.mp3"
+  },
+  {
+    "id": "tavern",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/tavern.mp3"
+  },
+  {
+    "id": "tavern_busy",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/tavern_busy.mp3"
+  },
+  {
+    "id": "temple_row_chanting",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/temple_row_chanting.mp3"
+  },
+  {
+    "id": "tension",
+    "kind": "music",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/music/tension.mp3"
+  },
+  {
+    "id": "title",
+    "kind": "music",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/music/title.mp3"
+  },
+  { "id": "training_hall_practice", "kind": "soundscape", "status": "owed" },
+  {
+    "id": "water_drip",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/water_drip.mp3"
+  },
+  {
+    "id": "weapon_miss",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/weapon_miss.mp3"
+  },
+  {
+    "id": "wind_gust",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/wind_gust.mp3"
+  },
+  {
+    "id": "wind_ruins",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/wind_ruins.mp3"
+  },
+  {
+    "id": "wonder",
+    "kind": "music",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/music/wonder.mp3"
+  }
+]

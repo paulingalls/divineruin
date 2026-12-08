@@ -16,7 +16,7 @@ from encounter_loot import (
 from rules_engine import SKILLS, SkillTier
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
-validate_loot_table = importlib.import_module("seed_content").validate_loot_table
+validate_loot_table = importlib.import_module("loot_validation").validate_loot_table
 
 
 class FakeRng(random.Random):

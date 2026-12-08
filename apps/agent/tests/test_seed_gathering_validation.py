@@ -20,12 +20,14 @@ class _FakeConn:
     async def fetch(self, sql: str, *args):
         for name, rows in self._tables.items():
             if f"FROM {name}" in sql:
-                return rows
-        return []
+                return [{"data": "{}", **row} for row in rows]
+        name = sql.split("FROM ")[1]
+        path = Path(__file__).resolve().parents[3] / "content" / f"{name}.json"
+        return [{"id": row["id"], "data": json.dumps(row)} for row in json.loads(path.read_text())]
 
 
 def _loc(loc_id: str, *, resource_table=None) -> dict:
-    data: dict = {"id": loc_id, "exits": {}, "region_type": "wilderness", "terrain": "forest"}
+    data: dict = {"id": loc_id, "exits": {}, "region": "greyvale", "region_type": "wilderness", "terrain": "forest"}
     if resource_table is not None:
         data["resource_table"] = resource_table
     return {"id": loc_id, "data": json.dumps(data)}
@@ -63,7 +65,7 @@ def _base_tables(nodes: list[dict], *, resource_table=None) -> dict[str, list[di
 async def test_clean_gathering_refs_produce_no_errors():
     conn = _FakeConn(_base_tables([_node("n1", location_id="greyvale_north", resource_type="medicinal_herb")]))
     errors = await seed_content.validate(conn)
-    assert errors == []
+    assert not any(error.startswith("gathering_nodes.json:") for error in errors)
 
 
 async def test_unknown_resource_type_is_flagged():

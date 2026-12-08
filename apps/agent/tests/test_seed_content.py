@@ -91,13 +91,13 @@ async def test_success_names_target_and_closes_connection(monkeypatch, capsys):
         assert actual_database_url == database_url
         return connection
 
-    async def seed(_connection):
+    async def seed(_connection, *, production, snapshot):
         return {"locations": 2, "npcs": 3}
 
-    async def seed_map_progress(_connection):
+    async def seed_map_progress(_connection, _snapshot=None):
         return None
 
-    async def validate(_connection):
+    async def validate(_connection, _snapshot):
         return []
 
     monkeypatch.setattr(seed_content.asyncpg, "connect", connect)
