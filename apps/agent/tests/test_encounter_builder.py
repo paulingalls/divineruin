@@ -206,6 +206,7 @@ def test_mixed_levels_use_owner_damage_and_floor_mean_budget():
 
 
 def test_all_candidate_cells_over_fifty_seeds():
+    supported = set()
     for tier in (1, 2, 3):
         pairs = sorted(
             {
@@ -228,6 +229,7 @@ def test_all_candidate_cells_over_fifty_seeds():
                         assert str(error).startswith(("No fit:", "No candidates:"))
                         assert all(value in str(error) for value in (f"tier={tier}", difficulty, region, terrain))
                     else:
+                        supported.add((tier, difficulty))
                         check(refs, GENERATED_POOL, tier, members, environment, difficulty)
                         if level in (1, 2, 3, 4, 5, 8, 9, 14, 15, 20):
                             for seed in range(1, 50):
@@ -235,3 +237,4 @@ def test_all_candidate_cells_over_fifty_seeds():
                                     GENERATED_POOL, tier, members, environment, difficulty, Random(seed)
                                 )
                                 check(refs, GENERATED_POOL, tier, members, environment, difficulty)
+    assert supported == {(tier, difficulty) for tier in (1, 2, 3) for difficulty in WINDOWS}
