@@ -6,11 +6,17 @@ COPY apps/agent/pyproject.toml apps/agent/uv.lock ./
 RUN uv sync --frozen --no-dev --no-cache
 
 FROM python:3.14.7-slim-bookworm AS ffmpeg
-RUN apt-get update && apt-get install -y --no-install-recommends curl xz-utils ca-certificates \
+ARG TARGETARCH
+RUN case "$TARGETARCH" in \
+        amd64) artifact=linux64; sha256=a64f3171e6ad1f7d358d28890a907ee478c331d1177ec696a93418f79ac3f1f3 ;; \
+        arm64) artifact=linuxarm64; sha256=2ea30086a637e3f0ad0f49a1b38db34121422b85e93cc82df2e01d9ee5200809 ;; \
+        *) echo "Unsupported ffmpeg architecture: $TARGETARCH" >&2; exit 1 ;; \
+    esac \
+    && apt-get update && apt-get install -y --no-install-recommends curl xz-utils ca-certificates \
     && curl --fail --location --retry 3 \
-    https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n8.1.3-27-g8dca1586f4-linux64-lgpl-8.1.tar.xz \
+    "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n8.1.3-27-g8dca1586f4-${artifact}-lgpl-8.1.tar.xz" \
     --output /tmp/ffmpeg.tar.xz \
-    && echo "a64f3171e6ad1f7d358d28890a907ee478c331d1177ec696a93418f79ac3f1f3  /tmp/ffmpeg.tar.xz" | sha256sum -c \
+    && echo "$sha256  /tmp/ffmpeg.tar.xz" | sha256sum -c \
     && mkdir /opt/ffmpeg && tar -xJf /tmp/ffmpeg.tar.xz -C /opt/ffmpeg --strip-components=1
 
 FROM python:3.14.7-slim-bookworm
