@@ -176,22 +176,15 @@ def legendary_problems(legendary: object, binds: Callable[[str, object], bool]) 
 
 def _legendary_binding(creature: dict, identifier: str, kind: object) -> bool:
     if kind == "attack":
-        attacks = creature.get("attacks")
         return (
-            isinstance(attacks, list)
-            and sum(
-                isinstance(attack, dict)
-                and attack.get("name") == identifier
-                and isinstance(attack.get("damage"), str)
-                and attack["damage"] not in ("", "0", "0d0")
-                for attack in attacks
+            sum(
+                attack["name"] == identifier and attack["damage"] not in ("", "0", "0d0")
+                for attack in creature["attacks"]
             )
             == 1
         )
-    actives = creature.get("actives")
     return (
         (kind, identifier) in (("shift_wall", "Shift Wall"), ("reshape", "Reshape"))
-        and creature.get("id") == "hollow_architect"
-        and isinstance(actives, list)
-        and sum(isinstance(active, dict) and active.get("name") == identifier for active in actives) == 1
+        and creature["id"] == "hollow_architect"
+        and sum(active["name"] == identifier for active in creature["actives"]) == 1
     )
