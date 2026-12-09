@@ -294,7 +294,7 @@ async def test_entry_refuses_unknown_vessel(world: SimpleNamespace) -> None:
     before = await world.pool.fetchval("SELECT count(*) FROM combat_instances")
     try:
         enter = game_tools(f.session, enter_mode)
-        with pytest.raises(ToolError, match="vessel must be"):
+        with pytest.raises(ToolError, match=r"/vessel: 'sailing' is not one of"):
             await enter("enter_mode", mode="combat", encounter_id=template_id)
         assert f.session.combat_state is None
         assert await world.pool.fetchval("SELECT count(*) FROM combat_instances") == before
