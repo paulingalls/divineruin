@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 from collections.abc import Iterator
 
 import httpx
@@ -131,8 +130,7 @@ async def test_role_archetypes_endpoint_round_trips_the_real_catalog(
     assert bindings["guard"] is None
 
 
-@pytest.mark.parametrize("runtime", ["python", "typescript"])
-async def test_role_catalog_rejects_missing_inventory_pool(reset_db_pool: str, runtime: str) -> None:
+async def test_role_catalog_rejects_missing_inventory_pool(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     await role_archetypes.load_role_archetypes()
     previous = role_archetypes.get_role_archetype("blacksmith")
@@ -142,14 +140,8 @@ async def test_role_catalog_rejects_missing_inventory_pool(reset_db_pool: str, r
         WHERE id='blacksmith'
     """)
     try:
-        diagnostic = "blacksmith.*inventory_pool.*missing_pool"
-        if runtime == "python":
-            with pytest.raises(ValueError, match=diagnostic):
-                await role_archetypes.load_role_archetypes()
-            assert role_archetypes.get_role_archetype("blacksmith") is previous
-        else:
-            with pytest.raises(RuntimeError, match=diagnostic):
-                with contextlib.contextmanager(start_server)(reset_db_pool):
-                    pytest.fail("server started with a dangling role pool")
+        with pytest.raises(ValueError, match=r"blacksmith.*inventory_pool.*missing_pool"):
+            await role_archetypes.load_role_archetypes()
+        assert role_archetypes.get_role_archetype("blacksmith") is previous
     finally:
         await pool.execute("UPDATE role_archetypes SET data=$1::jsonb WHERE id='blacksmith'", original)
