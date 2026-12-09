@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.103.7
+
+The agent and worker images build for the Docker host, including Apple Silicon.
+
+Release steps: none.
+
 ## 0.103.6
 
 Native verification shuts down its owned iOS simulator after completion, including when backend preflight fails or a scheduled run is canceled.
