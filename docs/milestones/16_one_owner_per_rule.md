@@ -68,7 +68,7 @@ The engine/content seam. Both sides strictly parse the same `content/*.json`. On
 **Acceptance criteria:**
 - [ ] Condition names: A/condition_catalog.py ↔ H/encounter.ts `CONDITION_NAMES`, M/components/hud/condition-display.ts. The 45 names live in 3 places. 55/36/20.
 - [ ] Terrain table: H/terrain.ts ↔ A/terrain.py. 1/2/1.
-- [ ] Region ids: H/region.ts ↔ A/world_regions.py. 1/1/1.
+- [x] Region ids: content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
 - [ ] Settlement sizes and traits: H/location.ts, S/economy-settlement.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
 - [ ] Disposition ladder: H/role_archetype.ts, S/dispositions.ts, S/pricing.ts ↔ A/role_archetypes.py, A/sale_pricing.py.
 - [ ] Resonance states and Hollow Echo bands: M/stores/hud-store.ts, M/audio/game-event-parsing.ts ↔ A/resonance.py, A/hollow_echo.py. The labels differ in case. 20/9/0.
