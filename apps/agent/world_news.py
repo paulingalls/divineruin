@@ -9,6 +9,7 @@ import db
 from llm_config import AUDIO_DIR, MODEL, audio_url_for, extract_llm_text
 from llm_config import client as _client
 from tts_prerender import synthesize_to_file
+from voices import DEFAULT_VOICE, get_voice_config
 
 logger = logging.getLogger("divineruin.world_news")
 
@@ -92,8 +93,9 @@ async def generate_world_news(player_id: str) -> dict | None:
     news_id = f"news_{uuid.uuid4().hex[:12]}"
     audio_filename = f"{news_id}.mp3"
     audio_path = os.path.join(AUDIO_DIR, audio_filename)
+    voice = get_voice_config(DEFAULT_VOICE)
     try:
-        await synthesize_to_file(narration_text, "narrator_default", audio_path)
+        await synthesize_to_file(narration_text, voice.voice, audio_path, speaking_rate=voice.speaking_rate)
         audio_url = audio_url_for(audio_filename)
     except Exception:
         logger.warning("Failed to synthesize world news audio")

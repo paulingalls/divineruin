@@ -1,6 +1,8 @@
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
+
+from voices import DEFAULT_VOICE, get_voice_config
 
 
 def _mock_anthropic_response(text: str) -> MagicMock:
@@ -55,7 +57,7 @@ class TestGenerateWorldNews:
         with (
             patch("world_news.db.get_pool", AsyncMock(return_value=mock_pool)),
             _patch_client(mock_response) as mock_create,
-            patch("world_news.synthesize_to_file", AsyncMock()),
+            patch("world_news.synthesize_to_file", AsyncMock()) as synthesize,
         ):
             from world_news import generate_world_news
 
@@ -66,6 +68,10 @@ class TestGenerateWorldNews:
         assert "summary" in result
         assert result["id"].startswith("news_")
         mock_create.assert_awaited_once()
+        narrator = get_voice_config(DEFAULT_VOICE)
+        synthesize.assert_awaited_once_with(
+            result["narration_text"], narrator.voice, ANY, speaking_rate=narrator.speaking_rate
+        )
 
     @pytest.mark.asyncio
     async def test_handles_tts_failure_gracefully(self):
