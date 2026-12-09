@@ -215,10 +215,11 @@ def test_catalog_damage_traits_and_shared_hollow_floor():
     assert rows
     for row in rows:
         assert validate_creature_stat_block(row) == [], row["id"]
-        if row["id"] in CATALOG_TRAITS:
-            assert row["damage_affinities"] == dict(
-                zip(("resistant", "immune", "vulnerable"), (v.split() for v in CATALOG_TRAITS[row["id"]]), strict=True)
-            )
+    by_id = {row["id"]: row for row in rows}
+    for creature_id, traits in CATALOG_TRAITS.items():
+        assert by_id[creature_id]["damage_affinities"] == dict(
+            zip(("resistant", "immune", "vulnerable"), (value.split() for value in traits), strict=True)
+        ), creature_id
     hollows = [r for r in rows if r["category"] == "hollow"]
     assert hollows
     for row in hollows:
