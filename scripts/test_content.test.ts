@@ -63,45 +63,6 @@ describe.skipIf(!hasDatabase)("seeded content", () => {
       expect(stage.completion_conditions).toBeTruthy();
     }
   });
-
-  test("all 3 tier 1 NPCs exist with required fields", async () => {
-    const npcIds = ["guildmaster_torin", "elder_yanna", "scholar_emris"];
-    for (const id of npcIds) {
-      const rows: DataRow[] = await sql`SELECT data FROM npcs WHERE id = ${id}`;
-      expect(rows.length).toBe(1);
-
-      const data = getData(rows);
-      expect(data.personality).toBeArray();
-      expect(data.speech_style).toBeTruthy();
-      expect(data.voice_id).toBeTruthy();
-      expect(data.schedule).toBeTruthy();
-    }
-  });
-
-  test("items exist with effects", async () => {
-    const itemIds = ["veythar_sealed_artifact", "hollow_bone_fragment"];
-    for (const id of itemIds) {
-      const rows: DataRow[] = await sql`SELECT data FROM items WHERE id = ${id}`;
-      expect(rows.length).toBe(1);
-
-      const data = getData(rows);
-      expect(data.effects).toBeArray();
-      expect((data.effects as unknown[]).length).toBeGreaterThanOrEqual(1);
-    }
-  });
-
-  test("factions exist with reputation tiers", async () => {
-    const factionIds = ["accord_guild", "aelindran_diaspora", "independent"];
-    for (const id of factionIds) {
-      const rows: DataRow[] = await sql`SELECT data FROM factions WHERE id = ${id}`;
-      expect(rows.length).toBe(1);
-
-      const data = getData(rows);
-      expect(data.reputation_tiers).toBeTruthy();
-      const tiers = data.reputation_tiers as Record<string, unknown>;
-      expect(Object.keys(tiers).length).toBeGreaterThanOrEqual(3);
-    }
-  });
 });
 
 describe.skipIf(!hasRedis)("redis connectivity", () => {

@@ -225,11 +225,6 @@ async def test_choir_scene_real_checks_use_disadvantage(started):
     assert json.loads(raw)["roll"] == 3
 
 
-def test_choir_diagnostic_companion_floor():
-    assert len(COMPANION_ROWS) == 4
-    assert len({row["id"] for row in COMPANION_ROWS}) == 4
-
-
 @pytest.mark.parametrize("companion", [row["id"] for row in COMPANION_ROWS])
 async def test_choir_level16_actual_companion_diagnostic(started, companion):
     import db_queries

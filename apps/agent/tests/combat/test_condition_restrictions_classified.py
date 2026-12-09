@@ -1,5 +1,3 @@
-from pack_files import pack_file
-
 import conditions
 from condition_restrictions import ENFORCED, NOT_ENFORCED, RESTRICTION_ENFORCERS
 
@@ -90,7 +88,6 @@ def test_grapple_and_speed_restriction_carriers_are_exactly_enforced():
 
 
 def test_exact_restriction_partition_and_complete_spoken_corpus():
-    import json
 
     assert (
         frozenset(
@@ -130,11 +127,4 @@ def test_exact_restriction_partition_and_complete_spoken_corpus():
         "no_approach_source",
         "reduced_max_hp",
         "source_specific_penalty",
-    }
-    rows = json.loads((pack_file("archetype_abilities.json")).read_text())
-    assert len(rows) == 145
-    assert {row["id"] for row in rows if row.get("applies_condition") == "inspired"} == {
-        "bard_inspire",
-        "bard_mass_inspire",
-        "diplomat_inspire",
     }

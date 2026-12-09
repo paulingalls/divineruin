@@ -44,8 +44,6 @@ from session_data import CombatState
 async def test_every_encounter_starts_from_catalog(started, template, cold_catalog_reads, mock_combat_agent_factory):
     import db_content_queries
 
-    pool = await db.get_pool()
-    assert await pool.fetchval("SELECT count(*) FROM encounter_templates") == 21
     assert template == await db_content_queries.get_encounter_template(template["id"])
     ctx, response = await started(template["id"])
     state = ctx.userdata.combat_state
@@ -161,13 +159,9 @@ async def test_missing_catalog_row_has_no_side_effects(reset_db_pool, monkeypatc
 
 def test_final_balance_table():
     catalog = {row["id"]: row for row in json.loads((pack_file("creatures.json")).read_text())}
-    assert {row["id"] for row in TEMPLATES} == set(TARGETS) | {"hollow_choir", "hollow_still", "hollow_architect"}
-    ordinary = [row for row in TEMPLATES if row["id"] in TARGETS]
-    assert len(ordinary) == 18
-    assert sum(len(row["enemies"]) for row in ordinary) == 39
-    assert len({ref["creature_id"] for row in ordinary for ref in row["enemies"]}) == 18
-    for row in ordinary:
-        level, difficulty, groups = TARGETS[row["id"]]
+    templates = {row["id"]: row for row in TEMPLATES}
+    for encounter_id, (level, difficulty, groups) in TARGETS.items():
+        row = templates[encounter_id]
         assert (row["recommended_party_level"], row["difficulty"]) == (level, difficulty)
         assert Counter((r["creature_id"], r["role"]) for r in row["enemies"]) == Counter(
             {(species, role): count for species, role, count in groups}

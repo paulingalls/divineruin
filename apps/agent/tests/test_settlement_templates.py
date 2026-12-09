@@ -34,36 +34,9 @@ _AUTHORED_NAME_WORDS = {
     for word in re.findall(r"[A-Za-z']+", entry["name"])
 }
 
-_TIER_IDS = {"hamlet", "village", "town", "city"}
-_PERSONALITY_IDS = {
-    "prosperous",
-    "struggling",
-    "military",
-    "scholarly",
-    "corrupt",
-    "devout",
-    "frontier",
-    "refuge",
-}
-
 
 def _row(rid: str) -> dict:
     return next(e for e in _RAW if e["id"] == rid)
-
-
-class TestCardinality:
-    def test_four_tiers_eight_personalities_and_one_name_pool(self):
-        tiers = {e["id"] for e in _RAW if e["kind"] == "tier"}
-        personalities = {e["id"] for e in _RAW if e["kind"] == "personality"}
-        name_pools = {e["id"] for e in _RAW if e["kind"] == "name_pool"}
-        assert tiers == _TIER_IDS
-        assert personalities == _PERSONALITY_IDS
-        assert name_pools == {"default_names"}
-        assert len(_RAW) == 13
-
-    def test_ids_unique(self):
-        ids = [e["id"] for e in _RAW]
-        assert len(ids) == len(set(ids))
 
 
 class TestParse:

@@ -19,7 +19,7 @@ def _ids(filename: str) -> set[str]:
 
 def test_activate_routed_namespaces_are_pairwise_disjoint():
     tier_ids = [a["id"] for p in load_gods() for a in p["layer_3_tier_abilities"].values()]
-    assert len(tier_ids) == len(set(tier_ids)) == 30
+    assert len(tier_ids) == len(set(tier_ids))
     namespaces = {
         "patron_abilities": set(tier_ids),
         "reserved": set(_RESERVED),

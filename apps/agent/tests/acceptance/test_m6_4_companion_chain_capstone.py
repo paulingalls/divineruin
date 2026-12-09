@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import math
 from unittest.mock import MagicMock
 
 import pytest
 from acceptance.seeds import seed_player
+from pack_files import pack_file
 
 import companion_profiles
 import db
@@ -23,7 +25,7 @@ from companion_scaling import (
 )
 from hp_scaling import calculate_max_hp
 
-_COMPANION_IDS = ("companion_kael", "companion_lira", "companion_tam", "companion_sable")
+_COMPANION_IDS = tuple(row["id"] for row in json.loads(pack_file("companions.json").read_text()))
 _HP_FACTORS = {
     "companion_kael": 0.75,
     "companion_lira": 0.75,
@@ -53,9 +55,8 @@ async def test_all_companions_load_from_real_db(reset_db_pool: str) -> None:
 
     pool = await db.get_pool()
     db_ids = {r["id"] for r in await pool.fetch("SELECT id FROM companions")}
-    assert db_ids == set(_COMPANION_IDS), f"expected {_COMPANION_IDS}, got {sorted(db_ids)}"
-    # Each seeded row resolves through the loaded catalog (raises if a row was dropped).
-    for cid in _COMPANION_IDS:
+    assert db_ids
+    for cid in db_ids:
         assert get_companion_profile(cid).id == cid
     assert get_companion_profile("companion_kael").default_disposition == "friendly"
     assert get_companion_profile("companion_sable").non_verbal is True

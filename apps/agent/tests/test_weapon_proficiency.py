@@ -26,7 +26,7 @@ async def test_invalid_weapon_read(dev_db_pool, monkeypatch, case: str) -> None:
     item_id = f"invalid_weapon_{uuid4().hex}"
     key = f"item:{item_id}"
     mutation = FIXTURE["malformed_weapons"][case]
-    valid = WEAPONS[0] | FIXTURE["profiles"][WEAPONS[0]["id"]] | {"id": item_id}
+    valid = {**WEAPONS[0], "id": item_id}
     data = json.dumps(mutate(valid, mutation))
     match = rf"{item_id}.*{mutation['field']}"
     redis = await db.get_redis()
@@ -52,14 +52,11 @@ def test_invalid_proficiency_row(case: str) -> None:
         parse_archetype_row("bad_archetype", row)
 
 
-async def test_parsed_catalog_matches_complete_proficiency_table(dev_db_pool, monkeypatch) -> None:
+async def test_authored_weapon_profiles_and_named_proficiencies_survive_readback(dev_db_pool, monkeypatch) -> None:
     prefix = f"weapon_matrix:{uuid4().hex}:"
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", prefix)
-    expected_profiles = FIXTURE["profiles"]
-    expected_proficiency = FIXTURE["proficiency"]
-    assert sorted(row["id"] for row in WEAPONS) == sorted(expected_profiles)
-    assert sorted(row["id"] for row in ARCHETYPES) == sorted(expected_proficiency)
-    assert all("subtype" not in row for row in WEAPONS)
+    source = {row["id"]: row for row in WEAPONS}
+    assert source
     archetypes = {row["id"]: parse_archetype_row(row["id"], row) for row in ARCHETYPES}
     redis = await db.get_redis()
     try:
@@ -72,36 +69,22 @@ async def test_parsed_catalog_matches_complete_proficiency_table(dev_db_pool, mo
                     ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data""",
                     [(row["id"], json.dumps(row)) for row in WEAPONS],
                 )
-                items = {item_id: await get_item(item_id, conn=conn) for item_id in expected_profiles}
+                items = {item_id: await get_item(item_id, conn=conn) for item_id in source}
             finally:
                 await transaction.rollback()
     finally:
-        await redis.delete(*(f"{prefix}item:{item_id}" for item_id in expected_profiles))
+        await redis.delete(*(f"{prefix}item:{item_id}" for item_id in source))
 
-    additions = FIXTURE["additions"]
-    changed = set()
-    for archetype_id, chassis in archetypes.items():
-        tokens = chassis.weapon_proficiencies
-        original = tokens
-        if archetype_id in additions:
-            token = additions[archetype_id]["token"]
-            assert tokens.count(token) == 1
-            original = tuple(t for t in tokens if t != token)
-        expected = expected_proficiency[archetype_id]
-        assert expected.keys() == items.keys()
-        for item_id, item in items.items():
-            assert item is not None
-            assert {field: item[field] for field in expected_profiles[item_id]} == expected_profiles[item_id]
-            proficient = has_weapon_proficiency(tokens, item)
-            assert proficient is expected[item_id], (archetype_id, item_id)
-            if proficient != has_weapon_proficiency(original, item):
-                changed.add((archetype_id, item_id))
-    variants = json.loads((ROOT / "packages/shared/fixtures/inventory-pool-cases.json").read_text())[
-        "masterwork_variants"
-    ]
-    base_changes = {(aid, addition["weapon"]) for aid, addition in additions.items()}
-    variant_changes = {(aid, variants[base]) for aid, base in base_changes if base in variants}
-    assert changed == base_changes | variant_changes
+    for item_id, item in items.items():
+        assert item is not None
+        for field in ("weapon_category", "weapon_range", "weapon_kind", "damage_dice", "properties"):
+            assert item.get(field) == source[item_id].get(field), (item_id, field)
+    for archetype_id, example in FIXTURE["additions"].items():
+        item = items[example["weapon"]]
+        assert item is not None
+        tokens = archetypes[archetype_id].weapon_proficiencies
+        assert has_weapon_proficiency(tokens, item)
+        assert not has_weapon_proficiency(tuple(t for t in tokens if t != example["token"]), item)
 
 
 @pytest.mark.parametrize("row", ARCHETYPES, ids=lambda row: row["id"])

@@ -48,17 +48,7 @@ def _reachable_role_maxima() -> dict[str, int]:
 
 # Every SettlementSize (keldaran_hold has no tier row — generate normalizes it to city)
 # crossed with every personality. The E2E sweep asserts no unknown role/disposition escapes.
-_ALL_TIERS = ["hamlet", "village", "town", "city", "keldaran_hold"]
-_ALL_PERSONALITIES = [
-    "prosperous",
-    "struggling",
-    "military",
-    "scholarly",
-    "corrupt",
-    "devout",
-    "frontier",
-    "refuge",
-]
+_ALL_TIERS = [*_TIER_IDS, "keldaran_hold"]
 
 
 @pytest.fixture(autouse=True)
@@ -273,7 +263,7 @@ class TestCorruptAcceptance:
 
 class TestEndToEnd:
     @pytest.mark.parametrize("tier", _ALL_TIERS)
-    @pytest.mark.parametrize("personality", _ALL_PERSONALITIES)
+    @pytest.mark.parametrize("personality", _PERSONALITY_IDS)
     def test_every_tier_personality_yields_valid_roles_and_dispositions(self, tier, personality):
         counts = generate_settlement_npcs(tier, personality, rng=random.Random(123))
         ranges = _effective_ranges(tier, personality)

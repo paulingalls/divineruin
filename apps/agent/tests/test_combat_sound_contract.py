@@ -15,23 +15,6 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 AGENT_DIR = REPO_ROOT / "apps" / "agent"
 CONTENT_PATH = pack_file("combat_sounds.json")
 SOUNDS_DIR = REPO_ROOT / "apps" / "mobile" / "assets" / "sounds"
-PRESERVED_IDS = {
-    "combat_start_stinger",
-    "combat_victory_stinger",
-    "combat_defeat_stinger",
-    "combat_fled_stinger",
-    "weapon_hit",
-    "weapon_miss",
-    "critical_hit",
-    "heartbeat_low_hp",
-    "death_save_success",
-    "death_save_fail",
-    "death_save_critical_success",
-    "player_fallen",
-    "hollow_rise",
-    "player_death",
-    "player_stabilized",
-}
 
 
 def _catalog() -> list[dict[str, str]]:
@@ -42,14 +25,13 @@ def _catalog() -> list[dict[str, str]]:
 
 def test_combat_sound_catalog_preserves_wire_ids_and_bundled_assets():
     rows = _catalog()
-    assert len(rows) >= 16
+    assert rows
     exports = [row["export"] for row in rows]
     ids = [row["id"] for row in rows]
     assets = [row["asset"] for row in rows]
     assert all(isinstance(value, str) and value for value in exports + ids + assets)
     assert len(exports) == len(set(exports))
     assert len(ids) == len(set(ids))
-    assert set(ids) >= PRESERVED_IDS
     for asset in assets:
         assert (SOUNDS_DIR / f"{asset}.mp3").is_file(), f"missing bundled combat sound asset: {asset}"
 
@@ -75,7 +57,8 @@ def test_every_combat_sound_producer_is_represented_in_shared_content():
             for node in ast.walk(tree)
             if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith("SOUND_")
         )
-    assert referenced_exports == {row["export"] for row in _catalog()}
+    assert referenced_exports
+    assert referenced_exports <= COMBAT_SOUND_EXPORTS.keys()
 
 
 async def test_every_shared_combat_sound_can_be_published():

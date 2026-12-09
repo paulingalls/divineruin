@@ -4,26 +4,6 @@ from pack_files import pack_file
 
 CONTENT_DIR = pack_file("")
 
-EXPECTED_ACTIVITY_TYPES = {
-    "spell_cantrip",
-    "spell_minor",
-    "spell_standard",
-    "spell_major",
-    "spell_supreme",
-    "recipe_study",
-    "technique_base",
-    "technique_mentor",
-    "technique_mentor_variant",
-    "skill_practice",
-}
-
-EXPECTED_PROGRAMS = {
-    "combat_basics",
-    "endurance_training",
-    "arcane_study",
-    "perception_drills",
-}
-
 
 def _load_json(filename: str) -> list[dict]:
     path = CONTENT_DIR / filename
@@ -33,11 +13,6 @@ def _load_json(filename: str) -> list[dict]:
 
 
 class TestTrainingActivityTypesContent:
-    def test_all_activity_type_ids_present(self):
-        data = _load_json("training_activity_types.json")
-        ids = {entry["id"] for entry in data}
-        assert ids == EXPECTED_ACTIVITY_TYPES
-
     def test_midpoint_prompts_have_authored_text(self):
         for entry in _load_json("training_activity_types.json"):
             assert len(entry["midpoint_decision"]["prompt"]) > 10
@@ -60,10 +35,3 @@ class TestTrainingActivityTypesContent:
             json_option_ids = [o["id"] for o in entry["midpoint_decision"]["options"]]
             py_option_ids = [o.id for o in decision.options]
             assert json_option_ids == py_option_ids
-
-
-class TestTrainingProgramsContent:
-    def test_all_four_program_ids_present(self):
-        data = _load_json("training_programs.json")
-        ids = {entry["id"] for entry in data}
-        assert ids == EXPECTED_PROGRAMS

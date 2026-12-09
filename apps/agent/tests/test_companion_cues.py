@@ -5,6 +5,7 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from pack_files import pack_file
 from speech_handles import completed_handle
 
 import event_types as E
@@ -16,12 +17,7 @@ from companion_prompts import build_companion_cue
 from event_bus import GameEvent
 from session_data import CompanionState, SessionData
 
-COMPANION_IDS = (
-    "companion_kael",
-    "companion_lira",
-    "companion_tam",
-    "companion_sable",
-)
+COMPANION_IDS = tuple(row["id"] for row in json.loads(pack_file("companions.json").read_text()))
 
 EVENT_CUES = (
     ("arrival", E.LOCATION_CHANGED, {"new_location": "accord_market_square"}, True),

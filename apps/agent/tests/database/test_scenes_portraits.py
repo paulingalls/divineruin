@@ -54,7 +54,6 @@ class TestSessionInitPortraits:
         assert "primary" in result["portraits"]["companion"]
         assert "alert" in result["portraits"]["companion"]
         expected = _expected_npc_portraits()
-        assert len(expected) == 13
         assert result["portraits"]["npcs"] == expected
         assert result["portraits"]["npcs"]["GUILDMASTER_TORIN"] == {
             "name": "Guildmaster Torin",

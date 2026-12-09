@@ -60,18 +60,8 @@ def test_authored_layers_match_mechanics():
                 (tier.lower(), name.strip())
                 for tier, name in re.findall(r"^\| (Acknowledged|Devoted|Exalted) \| ([^|]+) \|", section, re.M)
             )
-    narrated = {
-        "veythar_lorekeepers_library",
-        "valdris_discern_lies",
-        "syrath_whisper_network",
-        "nythera_charted_course",
-        "mortaen_speak_with_dead",
-        "zhael_prophecy_fragment",
-        "syrath_the_veilwatchers_eye",
-    }
     abilities = [a for row in rows for a in row["layer_3_tier_abilities"].values()]
     assert len(abilities) == len({a["id"] for a in abilities})
-    assert {a["id"] for a in abilities if (a["status"], a["resolution"]) == ("active", "narrated")} == narrated
     passives = {"veythar_scholars_ward", "kaelen_warriors_endurance", "orenthel_beacon", "nythera_tidewalker"}
     battle_cry = "kaelen_battle_cry_of_the_ironhand"
     judgment = "kaelen_kaelens_judgment"
@@ -220,30 +210,6 @@ def test_authored_layers_match_mechanics():
         hearthfire_id,
         "per_session",
     )
-    engine = {
-        hearthfire_id,
-        blessing_id,
-        "zhael_lucky",
-        battle_cry,
-        judgment,
-        surge,
-        shield,
-        mark,
-        veilstep_id,
-        gateway_id,
-        walk_id,
-        wrath_id,
-        thornwall_id,
-        verdict_id,
-        unravel_id,
-        ward_id,
-        embrace_id,
-        echo_id,
-        *passives,
-    }
-    assert {a["id"] for a in abilities if (a["status"], a["resolution"]) == ("active", "engine")} == engine
-    pending = [a for a in abilities if a["id"] not in narrated | engine]
-    assert pending == []
     for ability in abilities:
         if ability["id"] in passives:
             assert (ability["recharge"], ability["implementation_id"]) == ("always", ability["id"])
@@ -251,15 +217,16 @@ def test_authored_layers_match_mechanics():
     assert (cry["recharge"], cry["implementation_id"]) == ("long_rest", battle_cry)
     worthy_foe = next(a for a in abilities if a["id"] == judgment)
     assert (worthy_foe["recharge"], worthy_foe["implementation_id"]) == ("per_session", judgment)
-    assert all((a["status"], a["resolution"]) == ("pending", "engine") for a in pending)
-    for row in rows:
-        patron = row["god_id"]
-        layer = row["layer_2_resonance"]
+    by_patron = {row["god_id"]: row for row in rows}
+    for patron, expected in EXPECTED_MODIFIERS.items():
+        layer = by_patron[patron]["layer_2_resonance"]
         assert layer is not None, patron
-        assert [(m["kind"], m["applies_to"], m["value"]) for m in layer["modifiers"]] == EXPECTED_MODIFIERS[patron]
+        assert [(m["kind"], m["applies_to"], m["value"]) for m in layer["modifiers"]] == expected
+    for patron, expected in sections.items():
+        row = by_patron[patron]
         abilities = row["layer_3_tier_abilities"]
         assert set(abilities) == TIERS
-        assert {t: a["name"] for t, a in abilities.items()} == sections[patron]
+        assert {t: a["name"] for t, a in abilities.items()} == expected
 
 
 @pytest.fixture

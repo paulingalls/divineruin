@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from archetypes_config_fixture import load_archetype_rows
 from pack_files import pack_file
 
 from abilities import (
@@ -19,26 +20,7 @@ from abilities import (
 
 CONTENT_PATH = pack_file("archetype_abilities.json")
 
-ARCHETYPE_IDS = {
-    "warrior",
-    "guardian",
-    "skirmisher",
-    "mage",
-    "artificer",
-    "seeker",
-    "druid",
-    "beastcaller",
-    "warden",
-    "cleric",
-    "paladin",
-    "oracle",
-    "rogue",
-    "spy",
-    "whisper",
-    "bard",
-    "diplomat",
-    "marshal",
-}
+ARCHETYPE_IDS = {row["id"] for row in load_archetype_rows()}
 
 _SMITE_ROW = {
     "id": "paladin_divine_smite",
@@ -132,7 +114,7 @@ def test_get_archetype_abilities_filters_by_archetype():
     assert "elective" not in {a.ability_type for a in mage}
 
 
-def test_get_archetype_abilities_resolves_all_18():
+def test_get_archetype_abilities_resolves_authored_archetypes():
     _seed_from_content()
     for aid in ARCHETYPE_IDS:
         abilities = get_archetype_abilities(aid)

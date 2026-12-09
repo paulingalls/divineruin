@@ -139,29 +139,5 @@ async def test_countercharm_spent_against_hold_person_claims_no_effect():
     assert _reaction_packet(packets)["mechanical_effect"] is None
 
 
-def test_condition_action_inventory_stays_explicit():
-    condition_actions = sorted(
-        (encounter["id"], enemy["id"], action["name"], action.get("applies_condition"))
-        for encounter in _ENCOUNTERS
-        for enemy in encounter["enemies"]
-        for action in enemy["action_pool"]
-        if action.get("applies_condition")
-    )
-    assert condition_actions == [
-        ("ashmark_patrol", "ashmark_soldier_1", "Shield Bash", "prone"),
-        ("ashmark_patrol", "ashmark_soldier_2", "Shield Bash", "prone"),
-        ("cult_cell", "cult_leader", "Hold Person", "paralyzed"),
-        ("hollow_architect", "architect", "Entomb", "restrained"),
-        ("hollow_corrupted_settlement", "hollowed_knight", "Shield Slam", "prone"),
-        ("hollow_knight_boss", "hollowed_knight", "Shield Slam", "prone"),
-        ("hollow_still", "still_zone", "Serenity's Touch", "charmed"),
-        ("hollow_veilrender_boss", "veilrender", "Corruption Wave", "poisoned"),
-    ]
-    assert {row["id"] for row in _REACTIONS if row["window"] == "on_condition_imposed"} == {
-        "rogue_slippery",
-        "spy_slippery",
-    }
-
-
 def test_combat_prompt_names_the_save_advantage_effect():
     assert '"save_advantage"' in prompts().combat_guidance

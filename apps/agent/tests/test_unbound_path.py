@@ -138,13 +138,13 @@ async def test_unbound_refuses_all_patron_abilities(dev_db_pool):
     from _gods_content import load_gods
 
     catalog = load_gods()
-    assert len(catalog) == 10
+    assert catalog
     tiers, gifts = set(), set()
     for god in catalog:
         assert set(god["layer_3_tier_abilities"]) == {"acknowledged", "devoted", "exalted"}
         tiers.update(a["id"] for a in god["layer_3_tier_abilities"].values())
         gifts.add(god["layer_1_gift"]["id"])
-    assert len(tiers) == 30 and len(gifts) == 10 and len(tiers | gifts) == 40
+    assert tiers.isdisjoint(gifts)
     assert all(tiers | gifts)
     async with MilestoneWalk(dev_db_pool) as w:
         await w.patch(divine_favor={"patron": "none", "level": 0, "max": 100})

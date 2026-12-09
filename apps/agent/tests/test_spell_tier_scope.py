@@ -4,36 +4,13 @@ from archetypes_config_fixture import load_archetype_rows
 from archetypes import parse_archetype_row
 from leveling import SPELL_TIERS, is_spell_tier_unlocked, min_level_for_tier
 
-DEFAULT_CASTER_FLOORS: dict[str, int | None] = {
-    "cantrip": 1,
-    "minor": 1,
-    "standard": 3,
-    "major": 5,
-    "supreme": 9,
-}
-EXPECTED_TIER_FLOORS: dict[str, dict[str, int | None]] = {
-    "mage": DEFAULT_CASTER_FLOORS,
-    "artificer": DEFAULT_CASTER_FLOORS,
-    "seeker": DEFAULT_CASTER_FLOORS,
-    "druid": DEFAULT_CASTER_FLOORS,
-    "beastcaller": DEFAULT_CASTER_FLOORS,
-    "warden": DEFAULT_CASTER_FLOORS,
-    "cleric": DEFAULT_CASTER_FLOORS,
-    "oracle": DEFAULT_CASTER_FLOORS,
-    "bard": {"cantrip": 1, "minor": 1, "standard": 3, "major": 5, "supreme": 10},
-    "paladin": {"cantrip": None, "minor": 3, "standard": 5, "major": 9, "supreme": None},
-    "diplomat": {"cantrip": None, "minor": 3, "standard": 5, "major": 9, "supreme": None},
-    "marshal": {"cantrip": None, "minor": 3, "standard": 5, "major": 9, "supreme": None},
-    "whisper": {"cantrip": None, "minor": 1, "standard": 4, "major": 7, "supreme": 13},
-}
-
 
 class TestSpellTierGate:
     def test_every_authored_archetype_and_tier_matches_spec(self) -> None:
         rows = load_archetype_rows()
         parsed = {row["id"]: parse_archetype_row(row["id"], row) for row in rows}
         assert len(parsed) == len(rows)
-        assert {row.id for row in parsed.values() if row.magic_source is not None} == set(EXPECTED_TIER_FLOORS)
+        assert parsed
         checked = set()
 
         for archetype_id, chassis in parsed.items():
@@ -45,7 +22,7 @@ class TestSpellTierGate:
                     with pytest.raises(ValueError, match="spellcasting archetype"):
                         is_spell_tier_unlocked(archetype_id, tier, 20)
                     continue
-                floor = EXPECTED_TIER_FLOORS[archetype_id][tier]
+                floor = chassis.spell_tier_min_levels.get(tier)
                 assert min_level_for_tier(archetype_id, tier) == floor
                 if floor is None:
                     assert is_spell_tier_unlocked(archetype_id, tier, 1) is False

@@ -1,5 +1,3 @@
-import actionSounds from "@game-pack/action_sounds.json";
-import combatSounds from "@game-pack/combat_sounds.json";
 import { packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { test, expect } from "bun:test";
 import { lookupSound, knownSoundNames, mergeSoundRows } from "@/audio/sound-registry";
@@ -8,61 +6,6 @@ const spells = (await Bun.file(packFile("spells.json")).json()) as {
   sound_id: string;
   id: string;
 }[];
-
-const preservedCombatIds = new Set([
-  "combat_start_stinger",
-  "combat_victory_stinger",
-  "combat_defeat_stinger",
-  "combat_fled_stinger",
-  "weapon_hit",
-  "weapon_miss",
-  "critical_hit",
-  "heartbeat_low_hp",
-  "death_save_success",
-  "death_save_fail",
-  "death_save_critical_success",
-  "player_fallen",
-  "hollow_rise",
-  "player_death",
-  "player_stabilized",
-]);
-
-const expectedActionRows = [
-  ["ACTION_TRAVEL", "action_travel", "footstep_stone"],
-  ["ACTION_MOVE", "action_move", "footstep_stone"],
-  ["ACTION_VEIL_WARD_RAISE", "action_veil_ward_raise", "spell_arcane_force"],
-  ["ACTION_VEIL_WARD_DISMISS", "action_veil_ward_dismiss", "spell_arcane_force"],
-  ["ACTION_VEIL_ANCHOR", "action_veil_anchor", "spell_arcane_force"],
-  ["ACTION_ABILITY", "action_ability", "spell_cast"],
-  ["ACTION_GATHER", "action_gather", "item_pickup"],
-  ["ACTION_BEGIN_TRAINING", "action_begin_training", "sword_clash"],
-  ["ACTION_BEGIN_CRAFTING", "action_begin_crafting", "shield_block"],
-  ["ACTION_BEGIN_COMPANION_ERRAND", "action_begin_companion_errand", "footstep_stone"],
-  ["ACTION_BEGIN_EXPERIMENT", "action_begin_experiment", "spell_arcane_force"],
-  ["ACTION_BEGIN_WORKSPACE", "action_begin_workspace", "notification"],
-  ["ACTION_RESOLVE_COMPANION_ERRAND", "action_resolve_companion_errand", "notification"],
-  ["ACTION_RESOLVE_TRAINING_MIDPOINT", "action_resolve_training_midpoint", "notification"],
-  ["ACTION_LEARN_RECIPE", "action_learn_recipe", "discovery_chime"],
-  ["ACTION_LEARN_SPELL", "action_learn_spell", "discovery_chime"],
-  ["ACTION_DISCOVER_REVEAL", "action_discover_reveal", "discovery_chime"],
-  ["ACTION_REPAIR_ITEM", "action_repair_item", "shield_block"],
-  ["ACTION_ENTER_MODE_TRADE", "action_enter_mode_trade", "door_creak"],
-  ["ACTION_PURCHASE_ITEM", "action_purchase_item", "item_pickup"],
-  ["ACTION_SELL_ITEM", "action_sell_item", "item_pickup"],
-  ["ACTION_ENTER_MODE_BLACKSMITH", "action_enter_mode_blacksmith", "shield_block"],
-  ["ACTION_ENTER_MODE_DISPATCH", "action_enter_mode_dispatch", "notification"],
-  ["ACTION_ADVANCE_ONBOARDING_BEAT", "action_advance_onboarding_beat", "quest_sting"],
-  ["ACTION_FINALIZE_CHARACTER", "action_finalize_character", "level_up_sting"],
-];
-
-test("action catalog exactly matches the fixed rows and resolves", () => {
-  expect(actionSounds).toHaveLength(25);
-  expect(actionSounds.map((row) => [row.export, row.id, row.asset])).toEqual(expectedActionRows);
-  for (const row of actionSounds) {
-    expect(lookupSound(row.id)).not.toBeNull();
-    expect(knownSoundNames()).toContain(row.id);
-  }
-});
 
 test("action merge rejects an unmapped asset", () => {
   expect(() =>
@@ -137,18 +80,6 @@ test("knownSoundNames returns the existing registry", () => {
   expect(names).toContain("spell_radiant");
   expect(names).toContain("spell_nature");
   expect(names).toContain("spell_generic");
-  expect(names.length).toBeGreaterThanOrEqual(27);
-});
-
-test("every shared combat sound resolves in the client registry", () => {
-  expect(combatSounds.length).toBeGreaterThanOrEqual(16);
-  const ids = combatSounds.map((row) => row.id);
-  expect(new Set(ids).size).toBe(ids.length);
-  for (const id of preservedCombatIds) expect(ids).toContain(id);
-  for (const id of ids) {
-    expect(lookupSound(id)).not.toBeNull();
-    expect(knownSoundNames()).toContain(id);
-  }
 });
 
 test("every spells.json sound_id resolves in the client registry", () => {

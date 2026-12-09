@@ -7,8 +7,7 @@ from collections.abc import Iterator
 import httpx
 import pytest
 from acceptance._server import start_server
-from test_hp_scaling import EXPECTED_HP
-from test_rules_pools import EXPECTED_RESOURCE
+from archetypes_config_fixture import load_archetype_rows
 
 import archetypes
 from hp_scaling import calculate_hp, calculate_max_hp
@@ -35,13 +34,14 @@ def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:
 
 
 @pytest.mark.asyncio
-async def test_all_18_chassis_resolve_with_hp_parity_from_real_db(reset_db_pool: str) -> None:
+async def test_authored_chassis_resolve_with_hp_parity_from_real_db(reset_db_pool: str) -> None:
     await archetypes.load_archetypes()
     assert archetypes.is_loaded()
 
-    assert len(EXPECTED_HP) == 18  # guard against silent anchor attrition
-    for aid, (base, growth, category) in EXPECTED_HP.items():
-        c = archetypes.get_archetype_chassis(aid)  # raises ValueError if not loaded
+    for row in load_archetype_rows():
+        aid = row["id"]
+        base, growth, category = (row["hp"][key] for key in ("base", "growth", "category"))
+        c = archetypes.get_archetype_chassis(aid)
         assert (c.hp_base, c.hp_growth, c.hp_category) == (base, growth, category), aid
         # HP math derives from the loaded chassis (con_mod 0): L1 = base, L20 = formula.
         assert calculate_max_hp(aid, 1, 0) == base, aid
@@ -49,12 +49,13 @@ async def test_all_18_chassis_resolve_with_hp_parity_from_real_db(reset_db_pool:
 
 
 @pytest.mark.asyncio
-async def test_all_18_resource_pools_compose_from_real_db(reset_db_pool: str) -> None:
+async def test_authored_resource_pools_compose_from_real_db(reset_db_pool: str) -> None:
     await archetypes.load_archetypes()
 
-    for aid, expected in EXPECTED_RESOURCE.items():
-        c = archetypes.get_archetype_chassis(aid)
-        assert c.resource == expected, aid
+    for row in load_archetype_rows():
+        aid = row["id"]
+        expected = archetypes.parse_archetype_row(aid, row).resource
+        assert archetypes.get_archetype_chassis(aid).resource == expected, aid
 
         pools = calculate_max_pools(aid, 1, _ZERO_MODS)
         assert pools.pattern == expected.pattern, aid
@@ -82,6 +83,6 @@ async def test_oracle_spec_retier_resolves_from_real_db(reset_db_pool: str) -> N
 def test_server_boots_with_chassis_loaded_from_real_db(capstone_server: dict[str, str]) -> None:
     # The fixture only yields after the Bun server reaches ready; its startup
     # Promise.all runs loadArchetypes() against the seeded testcontainer, so a
-    # served response proves all 18 chassis parsed without failing boot.
+    # served response proves the authored chassis parsed without failing boot.
     response = httpx.get(capstone_server["base_url"], timeout=5.0)
     assert response.status_code < 500

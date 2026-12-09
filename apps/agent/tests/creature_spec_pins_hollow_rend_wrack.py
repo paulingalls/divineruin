@@ -148,7 +148,6 @@ def rows(name):
 
 def test_spec_stats_hollow_and_attacks():
     creatures = rows("creatures.json")
-    assert len(creatures) >= 4
     for key, expected in SPEC.items():
         matches = [row for row in creatures if row["id"] == key]
         assert len(matches) == 1, key

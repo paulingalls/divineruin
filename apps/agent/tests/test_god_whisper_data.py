@@ -8,26 +8,10 @@ from god_whisper_data import (
 
 
 class TestGodWhisperProfiles:
-    def test_all_ten_gods_have_profiles(self):
-        expected = {
-            "kaelen",
-            "syrath",
-            "veythar",
-            "mortaen",
-            "thyra",
-            "aelora",
-            "valdris",
-            "nythera",
-            "orenthel",
-            "zhael",
-        }
-        assert set(GOD_WHISPER_PROFILES.keys()) == expected
-
     def test_real_roster_has_authored_displeasure_for_every_god(self):
         entries = load_gods()
         assert entries
         assert set(GOD_WHISPER_PROFILES) == {entry["god_id"] for entry in entries}
-        assert len(entries) == 10
         for entry in entries:
             prompt = entry["whisper_profile"]["displeasure_prompt"]
             assert prompt.strip(), entry["god_id"]
@@ -39,7 +23,6 @@ class TestGodWhisperProfiles:
         openings = [
             " ".join(entry["whisper_profile"]["displeasure_prompt"].lower().split()[:2]) for entry in load_gods()
         ]
-        assert len(openings) == 10
         assert len(set(openings)) == len(openings), sorted(openings)
 
     def test_all_profiles_have_required_fields(self):

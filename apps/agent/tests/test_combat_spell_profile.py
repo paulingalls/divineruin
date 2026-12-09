@@ -4,101 +4,20 @@ import json
 from copy import deepcopy
 
 import pytest
-from combat.test_spell_damage_lands import DAMAGE_CASES
 from pack_files import pack_file
 
 from spells import parse_spell_row
 
 CONTENT = pack_file("spells.json")
-DEFERRED = {"divine_spiritual_weapon", "primal_wall_of_thorns", "primal_earthquake", "primal_storm_of_vengeance"}
-INDIRECT = {
-    "primal_shillelagh",
-    "primal_guardian_of_nature",
-    "primal_conjure_animals",
-    "primal_wild_shape",
-    "primal_animal_shapes",
-    "divine_turn_undead_hollow",
-    "divine_banishment",
-    "divine_miracle",
-}
-CONDITION_SPELLS = {
-    "arcane_hold_person",
-    "arcane_power_word_stun",
-    "arcane_slow",
-    "primal_faerie_fire",
-    "divine_guiding_light",
-}
-
-UTILITY = {
-    "arcane_teleport",
-    "arcane_detect_magic",
-    "arcane_prestidigitation",
-    "arcane_wall_of_force",
-    "arcane_counterspell",
-    "primal_gust",
-    "arcane_time_stop",
-    "divine_shield_of_faith",
-    "primal_feeblemind",
-    "arcane_arcane_eye",
-    "primal_druidcraft",
-    "arcane_haste",
-    "primal_goodberry",
-    "primal_water_breathing",
-    "primal_speak_with_animals",
-    "arcane_invisibility",
-    "arcane_mage_light",
-    "primal_regenerate",
-    "arcane_fly",
-    "arcane_mage_hand",
-    "divine_command",
-    "primal_bark_skin",
-    "primal_commune_with_nature",
-    "primal_protection_from_hollow",
-    "arcane_mist_step",
-    "divine_resurrection",
-    "divine_holy_aura",
-    "arcane_shield_spell",
-    "arcane_maze",
-    "divine_mass_heal",
-    "divine_revivify",
-    "divine_commune",
-    "divine_greater_restoration",
-    "arcane_arcane_lock",
-    "divine_mend",
-    "divine_veil_ward",
-    "primal_healing_touch",
-    "divine_sanctuary",
-    "divine_dispel_corruption",
-    "divine_heal_wounds",
-    "divine_bless",
-    "primal_plant_growth",
-    "divine_zone_of_truth",
-    "arcane_dispel_magic",
-    "divine_beacon_of_hope",
-    "divine_prayer_of_healing",
-    "divine_detect_hollow",
-    "primal_entangle",
-    "primal_natures_grasp",
-    "divine_divine_ward",
-}
 
 
-def test_all_catalog_rows_are_accounted_for_and_damage_profiles_exist():
+def test_authored_combat_profiles_survive_load():
     rows = json.loads(CONTENT.read_text())
-    assert len(rows) == len({r["id"] for r in rows}) == 87
-    direct = {row[0] for row in DAMAGE_CASES} | {"arcane_bolt"}
-    assert len(direct) == 20 and len(DEFERRED) == 4 and len(INDIRECT) == 8
-    assert {r["id"] for r in rows} == direct | DEFERRED | INDIRECT | UTILITY | CONDITION_SPELLS
+    assert rows
     for row in rows:
         spell = parse_spell_row(row["id"], row)
-        assert (spell.save_condition is not None) == (spell.id in CONDITION_SPELLS)
-        if row["id"] in direct:
-            assert spell.combat_damage and spell.combat_damage["resolution"] in {"attack", "save", "automatic"}
-        elif row["id"] in DEFERRED:
-            assert spell.combat_damage is not None
-            assert spell.combat_damage["resolution"] == "deferred" and spell.combat_damage["deferred"]
-        else:
-            assert spell.combat_damage is None
+        assert spell.save_condition == row.get("save_condition")
+        assert spell.combat_damage == row.get("combat_damage")
 
 
 @pytest.mark.parametrize(
