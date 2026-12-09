@@ -233,9 +233,6 @@
       {
         "imports-of": "apps/server/src/player-session-boundary.test.ts"
       },
-      {
-        "imports-of": "apps/server/src/pricing.test.ts"
-      },
       { "imports-of": "apps/server/src/inventory_pools.test.ts" },
       {
         "imports-of": "apps/server/src/push.test.ts"
