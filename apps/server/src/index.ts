@@ -7,7 +7,6 @@ import { handleHealth } from "./health.ts";
 import { handleLivekitToken } from "./livekit.ts";
 import { handleCreateInvite, handleRedeemInvite } from "./invite.ts";
 import { handleGetCharacter } from "./character.ts";
-import { handleRepairQuote } from "./repair.ts";
 import { handleRequestCode, handleVerifyCode, handleGetMe, requireAuth } from "./auth.ts";
 import { handleJoinWaitlist } from "./waitlist.ts";
 import { handlePreflight, withCors } from "./middleware.ts";
@@ -47,7 +46,6 @@ import { isDev } from "./env.ts";
 const enableDebug = isDev && Bun.env.ENABLE_DEBUG_CONSOLE === "true";
 
 const CHARACTER_RE = /^\/api\/character\/([a-zA-Z0-9_-]+)$/;
-const REPAIR_RE = /^\/api\/repair\/([a-zA-Z0-9_-]+)$/;
 const ACTIVITY_ID_RE = /^\/api\/activities\/([a-zA-Z0-9_]+)$/;
 const ACTIVITY_DECIDE_RE = /^\/api\/activities\/([a-zA-Z0-9_]+)\/decide$/;
 const AUDIO_FILE_RE = /^\/api\/audio\/([a-zA-Z0-9_.-]+)$/;
@@ -121,17 +119,6 @@ export async function handleRequest(req: Request, ip: string): Promise<Response>
       const auth = await requireAuth(req);
       if (auth instanceof Response) return withCors(auth);
       return withCors(await handleGetCharacter(req, auth.playerId));
-    }
-  }
-
-  // --- Repair quote (NPC blacksmith) ---
-
-  if (path.startsWith("/api/repair/") && req.method === "GET") {
-    const repairMatch = path.match(REPAIR_RE);
-    if (repairMatch) {
-      const auth = await requireAuth(req);
-      if (auth instanceof Response) return withCors(auth);
-      return withCors(await handleRepairQuote(req, auth.playerId, repairMatch[1]!));
     }
   }
 

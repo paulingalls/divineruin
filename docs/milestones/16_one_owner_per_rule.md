@@ -12,9 +12,9 @@ Fix these first. When one of them drifts, a player gets a different result throu
 
 **Acceptance criteria:**
 - [x] Image asset id (free-item-image-ids, #879). The item catalog owns the slug. Catalog checks verify tracked PNGs, and the HTTP inventory, Python snapshot and room packets use the catalog slug.
-- [ ] Sale quote: S/sale_pricing.ts `quoteSale` ↔ A/sale_pricing.py. REST crafted sales run the TS copy live. Owner: Py. 6/9/6.
-- [ ] Whole-silver rounding: S/pricing.ts `wholeSilver` ↔ A/workspace.py `whole_silver`. Owner: Py.
-- [ ] Repair quote vs charge: S/repair.ts `repairQuote`, `resolveDisposition` ↔ A/repair_item.py, A/workspace.py `compute_rental_price`, A/disposition.py. Owner: Py, which charges. 8/35/2.
+- [x] Sale quote: A/sale_pricing.py owns pricing. Craft resolution stores the quote and both collection paths pay it.
+- [x] Whole-silver rounding: A/workspace.py `whole_silver` is the sole implementation.
+- [x] Repair pricing is owned by Python. A/repair_item.py charges the price from A/durability.py and A/workspace.py using standing from A/disposition.py. The server quote reader and its route were deleted.
 - [x] Aethos day: A/aethos_clock.py owns the calculation. story-no-disk-readers-server removed the unused TypeScript copy and its tests.
 - [ ] Errand gate: S/errand_risk.ts and the errand branch of S/activity_create.ts ↔ A/errand_risk.py, A/errand_tools.py. Covers blocked danger combos, the danger mapping, valid destinations, blocked companions and duration. Owner: one gate. 9/2/0.
 - [ ] Slot model: S/slot_validation.ts ↔ A/crafting_tools.py `_resolve_crafting_slot`, A/errand_tools.py `_COMPANION_SLOT_CAP`. Covers 3 slots and the Portable-Lab borrow. 4/44/1.
@@ -27,7 +27,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [ ] Spell-tier unlock: H/archetype_tiers.ts ↔ A/leveling.py. Owner: Py. 2/10/1.
 - [ ] Patron favor tier: S/activity_crafting_patron.ts ↔ A/patron_favor.py `tier_index`. Covers the 40% and 75% thresholds. Owner: Py. 2/4/0.
 - [ ] Effective max HP: S/character.ts ↔ A/patron_passives.py `effective_max_hp`. Covers Kaelen's endurance; TS skips Py's favor-row check. Owner: Py. 14/6/2.
-- [ ] Creature tiers: H/creature_tiers.ts ↔ A/creature_tiers.py. TS is test-only. Owner: Py; delete TS. 1/1/1.
+- [x] Creature tiers. `apps/agent/creature_tiers.py` owns the player-level bands. The shared TypeScript copy and its duplicate tests were removed.
 - [ ] Inventory snapshot: S/inventory_snapshot.ts ↔ A/db_inventory_snapshot.py, which run the same join and projection. Owner: a shared SQL view. 5/4/4.
 
 ### Milestone 16.2 — Content loaders and validators (27)
@@ -54,7 +54,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [ ] Still actions: H/action_contracts_still.ts ↔ A/action_contracts_still.py. 2/1/1.
 - [x] Encounter references. `schema/encounter_template.schema.json` owns reference shape. Python combat entry and the seed checker enforce referenced identities and Named solitude.
 - [ ] Encounter actions, roles and resistance tags: H/encounter.ts ↔ A/encounter_actions.py, A/combat_init_validation.py, A/encounter_roles.py. 52/12/9.
-- [ ] Weapon proficiency: packages/shared/src/weapon-proficiency.ts ↔ A/weapon_proficiency.py. 1/2/1.
+- [x] Weapon proficiency. `apps/agent/weapon_proficiency.py` owns token membership. TypeScript projects the row shape. The archetype and item catalog tests cover their respective readers.
 - [x] Gods and synergy clauses. The checker, agent loader and server startup validate against `schema/gods.schema.json`. Python owns archetype and engine references and patron ability identities. `god-synergy-context-rows.ts` supplies authored fidelity pins.
 - [x] Companions. `schema/companions.schema.json` owns row admission.
 - [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
@@ -70,7 +70,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [ ] Terrain table: H/terrain.ts ↔ A/terrain.py. 1/2/1.
 - [x] Region ids: games/divineruin/content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
 - [ ] Settlement sizes and traits: H/location.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
-- [ ] Disposition ladder: H/role_archetype.ts, S/dispositions.ts, S/pricing.ts ↔ A/role_archetypes.py, A/sale_pricing.py.
+- [ ] Disposition ladder: H/role_archetype.ts remains alongside A/role_archetypes.py and A/sale_pricing.py. S/dispositions.ts was deleted with the repair quote route.
 - [ ] Resonance states and Hollow Echo bands: M/stores/hud-store.ts, M/audio/game-event-parsing.ts ↔ A/resonance.py, A/hollow_echo.py. The labels differ in case. 20/9/0.
 - [ ] Music states: M/audio/music-registry.ts ↔ A/creation_tools.py `VALID_MUSIC_STATES`.
 

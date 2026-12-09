@@ -1,4 +1,4 @@
-"""Compare stored agent charges to the Bun quote against the same database; the language boundary prevents shared code."""
+"""Durability accrual, blacksmith repair and retired route behavior against seeded content."""
 
 from __future__ import annotations
 
@@ -13,13 +13,12 @@ from sample_fixtures import make_context, make_mock_room
 
 import combat_resolution
 import db
+import db_content_queries
 import db_mutations
 import durability
 from combat_durability import _accrue_durability
-from pricing_queries import get_economy_pricing
 from recipe_validation import validate_magic_item_craft_tier
 from repair_item import _repair_item_impl
-from workspace import compute_rental_price
 
 # grimjaw_blacksmith's daytime post (npcs.json schedule); default_disposition
 # is `neutral`, which clears the repair tool's "refuse below Neutral" gate.
@@ -118,23 +117,39 @@ async def test_hollow_zone_doubles_durability_loss_via_session_state(reset_db_po
     assert await _inventory_hits(pool, player_id, item_id) == full - 1
 
 
-async def test_blacksmith_repair_restores_durability_and_debits_gold(reset_db_pool: str) -> None:
-    player_id = "player_repair_msg"
+@pytest.mark.parametrize(
+    "item_id, standing, crafting_tier, expected_price_sp, expected_gold",
+    [
+        pytest.param("shortsword_basic", "neutral", "trained", 2, 99.8, id="common-neutral"),
+        pytest.param("hollow_edge_blade", "neutral", "expert", 50, 95, id="rare-neutral"),
+        pytest.param("shortsword_basic", "trusted", "trained", 1, 99.9, id="common-trusted"),
+    ],
+)
+async def test_blacksmith_repair_restores_durability_and_debits_gold(
+    reset_db_pool: str,
+    item_id: str,
+    standing: str,
+    crafting_tier: str,
+    expected_price_sp: int,
+    expected_gold: float,
+) -> None:
+    player_id = f"player_repair_{item_id}_{standing}"
     pool = await db.get_pool()
     await seed_player(pool, player_id=player_id, location_id=FORGE)
-    await _set_gold_and_crafting(pool, player_id, gold=100, tier="trained")  # standard repair needs 'trained'
-    item_id, _type, full = TIER_ITEMS["standard"]  # shortsword_basic, common rarity
+    await _set_gold_and_crafting(pool, player_id, gold=100, tier=crafting_tier)
+    if standing == "trusted":
+        await db_mutations.set_npc_disposition(SMITH, player_id, standing, "trusted repair")
+    item = await db_content_queries.get_item(item_id)
+    assert item is not None
+    full = durability.max_hits(item["durability_tier"])
     await _seed_inventory_item(pool, player_id, item_id, current_hits=2)
 
     ctx = make_context(player_id=player_id, location_id=FORGE, room=make_mock_room())
     result = json.loads(await _repair_item_impl(ctx, item_id, SMITH))
 
     assert result["restored_to"] == full
-    assert result["price_sp"] > 0
+    assert result["price_sp"] == expected_price_sp
     assert await _inventory_hits(pool, player_id, item_id) == full
-    # Exact debit: gold drops by price_sp / silver_per_gold (not merely "some" debit).
-    pricing = await get_economy_pricing()
-    expected_gold = 100 - result["price_sp"] / pricing["silver_per_gold"]
     row = await pool.fetchrow("SELECT data FROM players WHERE player_id = $1", player_id)
     assert json.loads(row["data"])["gold"] == pytest.approx(expected_gold)
 
@@ -158,37 +173,19 @@ async def test_seeded_magic_items_satisfy_craft_tier_gate(reset_db_pool: str) ->
 # --- http_websocket surface (Bun REST) ---
 
 
-async def test_rest_repair_quote_matches_agent_price_and_scales_with_rarity(
+async def test_retired_repair_route_matches_unknown_route(
     durability_server: dict[str, str], reset_db_pool: str
 ) -> None:
     player_id = "player_repair_http"
     pool = await db.get_pool()
     await seed_player(pool, player_id=player_id, location_id=FORGE)
-    await db_mutations.set_npc_disposition(SMITH, player_id, "trusted", "trusted repair rounds 1.2sp to 1sp")
     headers = {"Authorization": f"Bearer {mint_server_jwt(player_id=player_id)}"}
     base = durability_server["base_url"]
 
-    def _quote(item_id: str) -> dict:
-        resp = httpx.get(f"{base}/api/repair/{item_id}?npc={SMITH}", headers=headers, timeout=10.0)
-        assert resp.status_code == 200, resp.text
-        return resp.json()
+    retired = httpx.get(f"{base}/api/repair/sword_basic", headers=headers, timeout=10.0)
+    unknown = httpx.get(f"{base}/api/owner_repair_route_unknown", headers=headers, timeout=10.0)
 
-    common = _quote("shortsword_basic")  # common
-    rare = _quote("hollow_edge_blade")  # rare
-    assert common["available"] and rare["available"], (common, rare)
-    assert rare["priceSp"] > common["priceSp"]  # rarity tier is load-bearing
-
-    pricing = await get_economy_pricing()
-    expected_common_sp = compute_rental_price(
-        pricing["repair_cost_sp"]["common"], "trusted", multipliers=pricing["disposition_multipliers"]
-    ).price_sp
-    assert common["priceSp"] == expected_common_sp == 1
-
-    # Parity: the Python agent path prices the same common item identically (one SSOT, two surfaces).
-    await _set_gold_and_crafting(pool, player_id, gold=100, tier="trained")
-    await _seed_inventory_item(pool, player_id, "shortsword_basic", current_hits=2)
-    ctx = make_context(player_id=player_id, location_id=FORGE, room=make_mock_room())
-    agent_result = json.loads(await _repair_item_impl(ctx, "shortsword_basic", SMITH))
-    assert agent_result["price_sp"] == common["priceSp"] == 1
-    player = await pool.fetchrow("SELECT data FROM players WHERE player_id = $1", player_id)
-    assert json.loads(player["data"])["gold"] == pytest.approx(100 - 0.1)
+    assert unknown.status_code == 404, unknown.text
+    assert unknown.json() == {"error": "Not found"}
+    assert retired.status_code == unknown.status_code, retired.text
+    assert retired.json() == unknown.json()

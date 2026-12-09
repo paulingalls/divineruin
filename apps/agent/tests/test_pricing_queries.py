@@ -1,4 +1,4 @@
-"""The REST quote and Python charge must agree despite the language boundary."""
+"""Economy pricing loading and authored price rules."""
 
 import json
 from unittest.mock import AsyncMock, patch
@@ -54,7 +54,7 @@ class TestGetEconomyPricing:
             with pytest.raises(RuntimeError):
                 await pricing_queries.get_economy_pricing()
 
-    def test_python_charge_matches_ts_quote_values(self):
+    def test_authored_repair_prices_and_currency_conversion(self):
         eco = _economy_row()
         costs = eco["repair_cost_sp"]
         mults = eco["disposition_multipliers"]
@@ -63,11 +63,8 @@ class TestGetEconomyPricing:
             base = durability.calculate_repair_cost(rarity, cost_table=costs)
             return ws.compute_rental_price(base, disposition, multipliers=mults).price_sp
 
-        assert charge_sp("common", "neutral") == 2
-        assert charge_sp("rare", "neutral") == 50
         assert charge_sp("legendary", "neutral") == 200
         assert charge_sp("uncommon", "friendly") == 8
-        assert charge_sp("common", "trusted") == 1
         assert eco["silver_per_gold"] == 10
 
 

@@ -306,22 +306,6 @@ export interface Encounter {
   scene_placement: ScenePlacement;
 }
 
-export function validateEncounterEnemyTier(
-  encounterId: string,
-  enemy: { id?: unknown; tier?: unknown },
-): void {
-  if (
-    typeof enemy.tier !== "number" ||
-    !Number.isInteger(enemy.tier) ||
-    enemy.tier < 1 ||
-    enemy.tier > 4
-  ) {
-    throw new Error(
-      `encounter '${encounterId}' enemy '${String(enemy.id)}' has invalid tier ${String(enemy.tier)}`,
-    );
-  }
-}
-
 export interface SpatialPoint {
   x: number;
   y: number;
