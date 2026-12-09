@@ -284,6 +284,25 @@ def check_field(message: str, patron: str, field: str) -> None:
     assert f"{patron}: {pointer}:" in message or f"{patron}.{field}:" in message
 
 
+def valid_cases():
+    cases = list(CORPUS["valid"])
+    for kind, spec in CORPUS["vocabulary"].items():
+        for predicate in spec["predicates"]:
+            profile = copy.deepcopy(cases[0]["profile"])
+            profile["layer_2_resonance"]["modifiers"] = [dict(kind=kind, applies_to=predicate, value=spec["sample"])]
+            cases.append(dict(id=f"{kind}/{predicate}", profile=profile))
+    return cases
+
+
+@pytest.mark.parametrize("case", valid_cases(), ids=lambda case: case["id"])
+def test_valid_profiles_reach_loader(case, read_catalog):
+    profile = case["profile"]
+    rows = copy.deepcopy(CATALOG)
+    original = next(row for row in rows if row["god_id"] == profile["god_id"])
+    original.update({field: copy.deepcopy(value) for field, value in profile.items() if field.startswith("layer_")})
+    assert read_catalog(rows) == rows
+
+
 @pytest.mark.parametrize("case", CORPUS["invalid"], ids=lambda c: c["id"])
 def test_invalid_profiles_reach_loader(case, read_catalog):
     with pytest.raises(ValueError) as error:
@@ -291,9 +310,7 @@ def test_invalid_profiles_reach_loader(case, read_catalog):
     check_field(str(error.value), case["patron"], case["field"])
 
 
-@pytest.mark.parametrize(
-    "case", [case for case in CORPUS["context_clause_cases"] if "field" in case], ids=lambda c: c["id"]
-)
+@pytest.mark.parametrize("case", CORPUS["context_clause_cases"], ids=lambda c: c["id"])
 def test_context_profiles_reach_loader(case, read_catalog):
     profile = copy.deepcopy(CORPUS["valid"][0]["profile"])
     clause = profile["layer_4_synergy_matrix"]["cleric"]["clauses"][0]
@@ -301,6 +318,9 @@ def test_context_profiles_reach_loader(case, read_catalog):
     for field in case.get("remove", []):
         del clause[field]
     rows = with_profile(profile)
+    if "field" not in case:
+        assert read_catalog(rows) == rows
+        return
     with pytest.raises(ValueError) as error:
         read_catalog(rows)
     check_field(str(error.value), "veythar", f"layer_4_synergy_matrix.cleric.clauses[0].{case['field']}")
