@@ -82,6 +82,7 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
     ):
         invalid = {**rumor, key: bad_id}
         itineraries.append(("itinerary", {**route, "rumors": [invalid]}, diagnostic))
+    itineraries.append(("itinerary", {**route, "rumors": [rumor, rumor]}, f"repeats item {rumor['item_id']!r}"))
     for field, value, expected in [
         *itineraries,
         *(
