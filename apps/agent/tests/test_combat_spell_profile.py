@@ -123,6 +123,9 @@ def test_all_catalog_rows_are_accounted_for_and_damage_profiles_exist():
         {"components": [{"dice": "1d6", "damage_type": "choice"}]},
         {"resolution": "save", "save": "wisdom", "half": "yes"},
         {"resolution": "deferred", "deferred": " "},
+        {"rider": {"condition": "typo", "expires": "target_turn_end"}},
+        {"rider": {"condition": "reactions_suppressed", "expires": "target_turn_end"}},
+        {"rider": {"condition": "stunned", "expires": "caster_turn_start"}},
     ],
 )
 def test_malformed_profile_fails_at_real_spell_parser(change):
@@ -152,3 +155,10 @@ def test_damage_resolution_requires_its_inputs(spell_id: str, field: str) -> Non
     del row["combat_damage"][field]
     with pytest.raises(ValueError, match=rf"{spell_id}: /combat_damage/{field}:"):
         parse_spell_row(spell_id, row)
+
+
+def test_wild_shape_forms_cannot_repeat_a_creature() -> None:
+    row = next(row for row in json.loads(CONTENT.read_text()) if row["id"] == "primal_wild_shape")
+    row["wild_shape"]["forms"].append(dict(row["wild_shape"]["forms"][0]))
+    with pytest.raises(ValueError, match="repeated creature id"):
+        parse_spell_row(row["id"], row)
