@@ -56,6 +56,18 @@ CONFIG = [
 ]
 
 
+def agent_environment(run):
+    # Linked environments belong to the checkout, not the sandbox. Only uv may
+    # decide whether their installed distributions satisfy this tree's lock.
+    return (
+        "export PYTHONDONTWRITEBYTECODE=1; "
+        "if ! uv sync --check --frozen --project apps/agent; then "
+        "if [ -L apps/agent/.venv ]; then unlink apps/agent/.venv || exit; fi; "
+        "uv sync --frozen --project apps/agent || exit; fi; "
+        f"export UV_NO_SYNC=1; {run}"
+    )
+
+
 @cache
 def calls(path):
     nodes = list(ast.walk(source_ast(path)))
