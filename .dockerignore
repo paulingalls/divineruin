@@ -40,9 +40,10 @@
 !scripts/
 !scripts/pyproject.toml
 !scripts/uv.lock
+!scripts/*.py
 !scripts/migrate.ts
-!scripts/seed_content.py
-!scripts/loot_validation.py
+!scripts/seed_catalogs.ts
+!scripts/seed_cache.ts
 !scripts/migrations/
 !scripts/migrations/*.sql
 **/node_modules
