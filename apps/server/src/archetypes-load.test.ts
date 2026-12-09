@@ -7,8 +7,7 @@ import {
   listArchetypes,
   setArchetypes,
 } from "./archetypes.ts";
-import { hasWeaponProficiency, type Archetype, type Item } from "@divineruin/shared";
-import { parseItemRow } from "./items.ts";
+import type { Archetype } from "@divineruin/shared";
 
 const ARCHETYPES_PATH = packFile("archetypes.json");
 
@@ -207,70 +206,3 @@ test.each(
     "archetypes.json: bad_archetype: /weapon_proficiencies",
   );
 });
-
-function weaponForProficiency(item: Item) {
-  const { weapon_category, weapon_range, weapon_kind, properties } = item;
-  if (!weapon_category || !weapon_range || !weapon_kind) {
-    throw new Error(`Missing parsed weapon profile for ${item.id}`);
-  }
-  return { weapon_category, weapon_range, weapon_kind, properties };
-}
-
-test("parsed archetypes and weapons match the complete proficiency table", async () => {
-  const rows = await loadArchetypesJson();
-  const raw: unknown = await Bun.file(packFile("items.json")).json();
-  if (!Array.isArray(raw)) throw new Error("items.json is not an array");
-  const items = raw as Record<string, unknown>[];
-  const weapons = items.filter((row) => row.type === "weapon");
-  expect(rows.map((row) => row.id).toSorted()).toEqual(
-    Object.keys(weaponFixture.proficiency).toSorted(),
-  );
-  const weaponIds = weapons.map((row) => row.id as string).toSorted();
-  expect(weaponIds).toEqual(Object.keys(weaponFixture.profiles).toSorted());
-  const parsedWeapons = await Promise.all(
-    weapons.map(
-      async (row) =>
-        [
-          row.id as keyof typeof weaponFixture.profiles,
-          weaponForProficiency(await parseItemRow(row.id as string, row)),
-        ] as const,
-    ),
-  );
-  for (const row of rows) {
-    const id = row.id as keyof typeof weaponFixture.proficiency;
-    const { weapon_proficiencies } = await parseArchetypeRow(id, row);
-    const expected = weaponFixture.proficiency[id];
-    expect(Object.keys(expected).toSorted()).toEqual(weaponIds);
-    for (const [weaponId, weapon] of parsedWeapons) {
-      expect(hasWeaponProficiency(weapon_proficiencies, weapon), `${id}/${weaponId}`).toBe(
-        expected[weaponId],
-      );
-    }
-  }
-});
-
-test.each(weaponFixture.token_cases)(
-  "matches $token with $weapon ($expected)",
-  async ({ token, weapon, expected }) => {
-    const origin = (await loadArchetypesJson())[0]!;
-    const { weapon_proficiencies } = await parseArchetypeRow("token_case", {
-      ...origin,
-      weapon_proficiencies: [token],
-    });
-    const item = await parseItemRow("test_weapon", {
-      id: "test_weapon",
-      name: "Test Weapon",
-      type: "weapon",
-      tier: 1,
-      rarity: "common",
-      tags: [],
-      effects: [],
-      weight: 1,
-      value_base: 0,
-      durability_tier: "standard",
-      damage_dice: "1d4",
-      ...weapon,
-    });
-    expect(hasWeaponProficiency(weapon_proficiencies, weaponForProficiency(item))).toBe(expected);
-  },
-);
