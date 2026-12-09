@@ -7,6 +7,7 @@ from functools import cache
 from pathlib import Path
 
 from game_pack import pack_input
+from pack_prompt_census import PROMPT_MODULES
 from proof_source_cache import source_ast, source_text
 
 SOUND_ASSET_KEYS = f"{{{pack_input('audio_manifest.json')},apps/mobile/assets/sounds/**}}"
@@ -140,4 +141,21 @@ def content_check_task(checker, *, pack=None):
             *(["apps/mobile/assets/sounds/**"] if pack else [pack_input("*.json"), SOUND_ASSET_KEYS]),
             *sources,
         ],
+    }
+
+
+def content_validation_tasks(checker):
+    return {
+        "content-check": content_check_task(checker),
+        "content-check-fixture": content_check_task(checker, pack="games/fixture"),
+        "pack-prompt-census": {
+            "run": "python3 scripts/pack_prompt_census.py --expect 0",
+            "sets": ["commit", "land", "super"],
+            "inputs": [
+                "scripts/pack_prompt_census.py",
+                "scripts/game_pack.py",
+                *(f"apps/agent/{module}.py" for module in PROMPT_MODULES),
+                pack_input("*.json"),
+            ],
+        },
     }

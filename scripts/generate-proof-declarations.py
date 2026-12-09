@@ -8,8 +8,7 @@ import subprocess
 from pathlib import Path
 
 from game_pack import pack_input
-from pack_prompt_census import PROMPT_MODULES
-from proof_content_sql import content_check_task
+from proof_content_sql import content_validation_tasks
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
     E2E_PYTHON,
@@ -478,19 +477,7 @@ def main():
         json.loads(source_text("proof.yaml"))["inputs"],
         graph,
     )
-    checker = graph["scripts/content_check.py"]
-    tasks["content-check"] = content_check_task(checker)
-    tasks["content-check-fixture"] = content_check_task(checker, pack="games/fixture")
-    tasks["pack-prompt-census"] = {
-        "run": "python3 scripts/pack_prompt_census.py --expect 0",
-        "sets": ["commit", "land", "super"],
-        "inputs": [
-            "scripts/pack_prompt_census.py",
-            "scripts/game_pack.py",
-            *(f"apps/agent/{module}.py" for module in PROMPT_MODULES),
-            pack_input("*.json"),
-        ],
-    }
+    tasks.update(content_validation_tasks(graph["scripts/content_check.py"]))
     tasks["doc-index"] = {
         "run": "python3 scripts/doc_index.py",
         "sets": ["commit", "land", "super"],
