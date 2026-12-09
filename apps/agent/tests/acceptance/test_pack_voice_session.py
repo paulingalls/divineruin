@@ -89,10 +89,13 @@ async def test_seeded_speaker_is_advertised_and_heard(
         async for frame in tts_node(agent, observed(), settings):
             yield frame
 
-    monkeypatch.setattr(prompt_world, "_bundle", None)
     try:
         await seed_content.main()
-        with patch.dict(VOICES, clear=True), patch.object(ExplorationAgent, "tts_node", observe_tts_input):
+        with (
+            prompt_world.cleared_prompt_world(),
+            patch.dict(VOICES, clear=True),
+            patch.object(ExplorationAgent, "tts_node", observe_tts_input),
+        ):
             assert not VOICES
             async with episode(
                 livekit_server,

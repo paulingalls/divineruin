@@ -1,5 +1,7 @@
 """Materialize pack-owned prompt strings once the startup catalogs are admitted."""
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from world_schema import validate_world_row
@@ -81,6 +83,18 @@ def install_prompt_world(row: dict[str, str]) -> None:
         onboarding=render_onboarding(row["short_title"]),
         city_training=row["city_training_guidance"],
     )
+
+
+@contextmanager
+def cleared_prompt_world() -> Iterator[None]:
+    """Exercise cold startup and restore the previous prompt catalog on exit."""
+    global _bundle
+    previous = _bundle
+    _bundle = None
+    try:
+        yield
+    finally:
+        _bundle = previous
 
 
 async def load_prompt_world() -> None:

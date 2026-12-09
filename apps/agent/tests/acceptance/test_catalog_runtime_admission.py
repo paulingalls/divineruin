@@ -112,11 +112,14 @@ async def test_agent_preflight_names_invalid_seeded_row(
     diagnostic: str | None,
 ) -> None:
     monkeypatch.delenv("AGENT_ENV", raising=False)
-    monkeypatch.setattr(prompt_world, "_bundle", None)
     catalog = "gods" if table == "god_agent_state" else table
     command = "worker" if table == "training_activity_types" else "agent"
     async with corrupt_row(reset_db_pool, table, row_id, pointer, patch):
-        with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+        with (
+            prompt_world.cleared_prompt_world(),
+            caplog.at_level(logging.INFO, logger="divineruin.preflight"),
+            pytest.raises(SystemExit) as refusal,
+        ):
             await production_preflight(command)
         assert refusal.value.code == 1
         assert f"Content preflight failed: {catalog}.json: {row_id}: {diagnostic or pointer}:" in caplog.text

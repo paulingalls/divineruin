@@ -37,11 +37,11 @@ async def cold_catalogs(fresh_migrated_db: str, monkeypatch: pytest.MonkeyPatch)
     from god_whisper_data import GOD_WHISPER_PROFILES
 
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setattr(prompt_world, "_bundle", None)
     monkeypatch.setattr(_gods_content, "_gods", [])
     roles = voices.ROLE_VOICE_KEYS.copy()
     await reset_db_globals()
     with (
+        prompt_world.cleared_prompt_world(),
         patch.dict(voices.VOICES, clear=True),
         patch.dict(GOD_WHISPER_PROFILES),
         patch.dict(DEITIES),
