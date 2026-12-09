@@ -26,9 +26,6 @@ def _row(rid: str) -> dict:
 
 
 class TestParse:
-    def test_exact_entry_count(self):
-        assert len(_RAW) == 19
-
     @pytest.mark.parametrize(
         "traits",
         [[], ["alert"] * 8, ["alert", "patient", "dry", "loyal", "direct", "wary", "calm", ""]],

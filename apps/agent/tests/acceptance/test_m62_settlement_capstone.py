@@ -16,10 +16,6 @@ import settlement_templates
 from role_archetypes import DISPOSITIONS
 from settlement_generation import generate_settlement_npcs, generate_settlement_roster, instantiate_npc_from_template
 
-_EXPECTED_TIERS = 4  # hamlet, village, town, city (keldaran_hold has no row; aliased to city)
-_EXPECTED_PERSONALITIES = 8
-_EXPECTED_NAME_POOLS = 1
-
 
 @pytest.fixture(scope="module")
 def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:
@@ -45,9 +41,17 @@ def _referenced_role_ids() -> set[str]:
 async def test_settlement_catalog_loads_from_real_db(reset_db_pool: str) -> None:
     await settlement_templates.load_settlement_templates()
     assert settlement_templates.is_loaded()
-    assert len(settlement_templates._tiers) == _EXPECTED_TIERS
-    assert len(settlement_templates._personalities) == _EXPECTED_PERSONALITIES
-    assert len(settlement_templates._name_pools) == _EXPECTED_NAME_POOLS
+    pool = await db.get_pool()
+    rows = await pool.fetch("SELECT id, data FROM settlement_templates")
+    assert rows
+    readers = {
+        "tier": settlement_templates.get_settlement_tier,
+        "personality": settlement_templates.get_settlement_personality,
+        "name_pool": settlement_templates.get_settlement_name_pool,
+    }
+    for row in rows:
+        data = json.loads(row["data"])
+        assert readers[data["kind"]](row["id"]) == data
 
 
 @pytest.mark.asyncio

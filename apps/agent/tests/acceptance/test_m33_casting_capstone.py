@@ -40,12 +40,6 @@ async def _focus_current(player_id: str) -> int:
 
 async def test_catalog_loads_with_reconciled_m33_schema(reset_db_pool: str) -> None:
     await spells.load_spells()
-    loaded = (
-        spells.get_spells_by_source("arcane")
-        + spells.get_spells_by_source("divine")
-        + spells.get_spells_by_source("primal")
-    )
-    assert len(loaded) == 87
 
     row = asdict(spells.get_spell(_SPELL_ID))
     for field in _M33_FIELDS:

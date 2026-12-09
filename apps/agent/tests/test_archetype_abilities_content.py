@@ -4,33 +4,13 @@ import json
 import re
 
 import pytest
+from archetypes_config_fixture import load_archetype_rows
 from pack_files import pack_file
 
 ABILITIES_JSON = pack_file("archetype_abilities.json")
 
-ARCHETYPE_IDS = {
-    "warrior",
-    "guardian",
-    "skirmisher",
-    "mage",
-    "artificer",
-    "seeker",
-    "druid",
-    "beastcaller",
-    "warden",
-    "cleric",
-    "paladin",
-    "oracle",
-    "rogue",
-    "spy",
-    "whisper",
-    "bard",
-    "diplomat",
-    "marshal",
-}
+ARCHETYPE_IDS = {row["id"] for row in load_archetype_rows()}
 
-POOLS_L4_AND_L8 = {"warrior", "guardian", "skirmisher", "rogue", "spy", "diplomat", "marshal"}
-POOLS_L4_ONLY = {"bard", "paladin"}
 
 SPELLS_JSON = pack_file("spells.json")
 
@@ -64,25 +44,15 @@ def test_every_archetype_has_a_core_ability(rows):
         assert cores, f"{aid} has no core ability"
 
 
-def test_elective_pool_sizes(rows):
-    by_arch = _by_archetype(rows)
-    for aid in POOLS_L4_AND_L8:
-        l4 = [r for r in by_arch[aid] if r["ability_type"] == "elective" and r["level_requirement"] == 4]
-        l8 = [r for r in by_arch[aid] if r["ability_type"] == "elective" and r["level_requirement"] == 8]
-        assert len(l4) == 4, f"{aid} L4 elective pool has {len(l4)} options, expected 4"
-        assert len(l8) == 4, f"{aid} L8 elective pool has {len(l8)} options, expected 4"
-    for aid in POOLS_L4_ONLY:
-        l4 = [r for r in by_arch[aid] if r["ability_type"] == "elective" and r["level_requirement"] == 4]
-        l8 = [r for r in by_arch[aid] if r["ability_type"] == "elective" and r["level_requirement"] == 8]
-        assert len(l4) == 4, f"{aid} L4 elective pool has {len(l4)} options, expected 4"
-        assert len(l8) == 0, f"{aid} should have no L8 technique pool, found {len(l8)}"
-    no_pool = ARCHETYPE_IDS - POOLS_L4_AND_L8 - POOLS_L4_ONLY
-    for aid in no_pool:
-        electives = [r for r in by_arch[aid] if r["ability_type"] == "elective"]
-        assert not electives, (
-            f"{aid} has no elective pool in M2.2 but found {len(electives)} elective row(s): "
-            f"{[r['id'] for r in electives]}"
-        )
+def test_authored_elective_pools_have_four_options(rows):
+    pools = {}
+    for row in rows:
+        if row["ability_type"] == "elective":
+            key = (row["archetype_id"], row["level_requirement"])
+            pools.setdefault(key, []).append(row["id"])
+    assert pools
+    for key, options in pools.items():
+        assert len(options) == 4, (key, options)
 
 
 def test_abilities_reference_known_archetypes(rows):

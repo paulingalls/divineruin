@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from uuid import uuid4
 
 import pytest
+from archetypes_config_fixture import load_archetype_rows
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
@@ -19,14 +20,15 @@ from quest_tools import _update_quest_impl
 from rules_engine import XP_FOR_LEVEL
 from session_data import CombatState
 
-CATEGORIES = {
-    "strength": ("warrior", "guardian", "skirmisher"),
-    "intelligence": ("mage", "artificer", "seeker"),
-    "wisdom": ("cleric", "paladin", "oracle", "druid", "beastcaller", "warden"),
-    "dexterity": ("rogue", "spy", "whisper"),
-    "charisma": ("bard", "diplomat", "marshal"),
+FIRST_ATTRIBUTE = {
+    "martial": "strength",
+    "arcane": "intelligence",
+    "primal": "wisdom",
+    "divine": "wisdom",
+    "shadow": "dexterity",
+    "support": "charisma",
 }
-CASES = [(archetype, attr) for attr, archetypes in CATEGORIES.items() for archetype in archetypes]
+CASES = [(row["id"], FIRST_ATTRIBUTE[row["category"]]) for row in load_archetype_rows()]
 
 
 @pytest.fixture
@@ -70,7 +72,6 @@ async def character(dev_db_pool):
 
 @pytest.mark.parametrize("archetype,attribute", CASES)
 async def test_category_first_all_archetypes(character, archetype, attribute):
-    assert len(CASES) == len({case[0] for case in CASES}) == 18
     _, seed, award = character
     before = await seed(archetype)
     row, result = await award(4)

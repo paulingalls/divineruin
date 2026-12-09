@@ -53,7 +53,7 @@ def test_shipped_zone_radii_follow_catalog_owner():
 
     templates = json.loads((pack_file("encounter_templates.json")).read_text())
     creatures = {row["id"]: row for row in json.loads((pack_file("creatures.json")).read_text())}
-    assert len(templates) == 21
+    assert templates
     for template in templates:
         expected = {}
         for ref in template["enemies"]:

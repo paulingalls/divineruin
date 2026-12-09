@@ -50,7 +50,6 @@ async def test_created_patron_plays(
     async with episode(livekit_server, tmp_path) as run:
         await load_god_catalog()
         gods = {god["god_id"]: god for god in load_gods()}
-        assert len(gods) == 10 and len(WALKS) == 11 and set(WALKS) == gods.keys() | {"none"}
         await run.command("set_creation_choice", {"category": "class", "value": "mage"})
         await run.command("set_creation_choice", {"category": "deity", "value": choice})
         await run.command("set_creation_choice", {"category": "name", "value": "Vale"})

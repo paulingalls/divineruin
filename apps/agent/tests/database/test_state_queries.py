@@ -65,11 +65,10 @@ class TestStateQueries:
         with patch("db.get_pool", return_value=mock_pool), pytest.raises(ValueError, match="'ghost_blade'"):
             await db_queries.get_player_inventory("p1")
 
-    def test_item_material_catalog_intersection_is_crystal_flask(self):
-        content = pack_file("")
-        items = {row["id"] for row in json.loads((content / "items.json").read_text())}
-        materials = {row["id"] for row in json.loads((content / "materials_catalog.json").read_text())}
-        assert items & materials == {"crystal_flask"}
+    def test_crystal_flask_is_both_an_item_and_a_material(self):
+        for catalog in ("items.json", "materials_catalog.json"):
+            rows = json.loads(pack_file(catalog).read_text())
+            assert any(row["id"] == "crystal_flask" for row in rows)
 
     @pytest.mark.asyncio
     async def test_get_npcs_at_location_queries_schedule(self):

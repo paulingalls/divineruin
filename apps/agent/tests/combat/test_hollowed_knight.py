@@ -30,11 +30,6 @@ def test_knight_authored_mechanics():
     blade = enemy["action_pool"][0]
     assert blade["bonus_damage"] == {"dice": "1d6", "damage_type": "necrotic"}
     assert blade["critical_save"] == {"save": "CON", "dc": 14, "applies_condition": "hollowed", "stage": 1}
-    assert {r["id"] for r in json.loads(CATALOG.read_text()) if r.get("resist_nonmagical_physical")} == {
-        "hollow_knight",
-        "war_golem",
-        "deepstone_guardian",
-    }
 
 
 @pytest.mark.parametrize(

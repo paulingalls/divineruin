@@ -22,6 +22,7 @@ from acceptance._livekit_client import (
     play_audio_frames,
     register_data_packet_collector,
     unpublish_audio,
+    wait_for_peer,
 )
 from acceptance.multiplayer_voice._harness import PLAYER_TWO_SPEECH
 from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
@@ -340,6 +341,11 @@ async def episode(
         patch("session_summary._call_llm_summary", new_callable=AsyncMock, return_value=None),
     ):
         try:
+            # The first session_init can be sent during dm_session startup.
+            await asyncio.gather(
+                wait_for_peer(room, identity=run.player_id),
+                wait_for_peer(player, identity="episode-agent"),
+            )
             with fake_job_context(room=room, job_metadata=json.dumps({"player_id": run.player_id})) as ctx:
                 await agent.dm_session(ctx)
                 if prepare is None and player_id is None:

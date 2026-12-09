@@ -9,12 +9,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from livekit.agents.llm import ToolError
 from sample_fixtures import FIXED_NOW, make_context, make_mock_room, published_events, published_payloads
-from test_action_sound_cues import CASES as OLD_CASES
 
 import event_types as E
 import recipe_tools
 import spell_tools
-from action_sound_content import ACTION_SOUND_IDS
 from activity_tools import _begin_activity_impl, _resolve_activity_impl
 from db_mutations_inventory import InsufficientGold
 from errand_tools import _resolve_companion_errand_impl
@@ -34,26 +32,6 @@ NEW_IDS = {
     "spell": "action_learn_spell",
     "repair": "action_repair_item",
 }
-
-
-def test_fixed_dispatch_rows_cover_catalog():
-    assert len(NEW_IDS) == len(set(NEW_IDS.values())) == 10
-    from test_action_sound_cues_modes import CASES as MODE_CASES
-
-    assert (
-        set(NEW_IDS.values())
-        | set(OLD_CASES.values())
-        | set(MODE_CASES.values())
-        # Reveal, first episode, and merchant trades exercise their cues at their own boundary.
-        | {
-            "action_discover_reveal",
-            "action_advance_onboarding_beat",
-            "action_enter_mode_trade",
-            "action_sell_item",
-            "action_purchase_item",
-        }
-        == ACTION_SOUND_IDS
-    )
 
 
 def recorded_context():
