@@ -9,7 +9,6 @@ future enforcement caller can match it against a player's class.
 ENFORCEMENT IS DEFERRED (decision, ties to debt d30d41fdb474): there is no
 equip/use caller checking attunement against player.class in M5.4, so building the
 check now would be speculative. This module provides only the resolution primitive.
-
 """
 
 from __future__ import annotations

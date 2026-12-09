@@ -45,7 +45,7 @@ def is_attribute_depleted(attributes: dict) -> bool:
 
 
 def _primary_attribute(player: dict) -> str:
-    """The character's class primary attribute , or the highest score as a
+    """The character's class primary attribute, or the highest score as a
     defensible fallback when the class is missing/unknown — resurrection must not crash on it."""
     class_id = player.get("class", "")
     cls = get_archetype_chassis(class_id) if is_known(class_id) else None
