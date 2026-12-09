@@ -96,7 +96,8 @@ async def test_seed_catalog_loot_and_tier_guards(field, value):
     row = next(row for row in conn.creatures if row["id"] == conn.encounters[0]["enemies"][0]["creature_id"])
     row[field] = value
     errors = await seed_content.validate(conn)
-    assert any(f"creatures.json: {row['id']}: {field}:" in error for error in errors), errors
+    diagnostic = "loot_table_id" if field == "loot_table_id" else f"/{field}"
+    assert any(error.startswith(f"creatures.json: {row['id']}: {diagnostic}:") for error in errors), errors
 
 
 @pytest.mark.asyncio
