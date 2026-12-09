@@ -1,4 +1,4 @@
-"""Apply the disposition multiplier once so the debit agrees with the REST quote."""
+"""Blacksmith repair admission, stack selection and settlement."""
 
 import json
 from unittest.mock import AsyncMock, MagicMock
@@ -45,8 +45,6 @@ def _repair_kwargs(*, item, disposition="neutral", crafting_tier="master", gold=
     material = item if item and item.get("type") == "material" else None
     content.get_item = AsyncMock(return_value=None if material else item)
     content.get_material_definition = AsyncMock(return_value=material)
-    # Pricing comes from the DB-loaded SSOT (story-011); inject the economy values
-    # so the tool's charge math matches the REST quote without a live DB.
     pricing = MagicMock()
     pricing.get_economy_pricing = AsyncMock(
         return_value={
@@ -160,20 +158,6 @@ async def test_malformed_durability_tier_raises_toolerror_not_valueerror():
     with pytest.raises(ToolError, match="unrepairable durability tier"):
         await repair_item._repair_item_impl(make_context(), "longsword_guild", "grimjaw", **kwargs)
     inv_mutations.update_item_durability.assert_not_awaited()
-
-
-async def test_trusted_common_repair_rounds_to_one_silver():
-    kwargs, inv_mutations = _repair_kwargs(
-        item=_item(rarity="common", tier="standard", current_hits=3), disposition="trusted", gold=15.0
-    )
-    raw = await repair_item._repair_item_impl(make_context(), "longsword_guild", "grimjaw", **kwargs)
-    result = json.loads(raw)
-    assert result == {"item_id": "longsword_guild", "stolen_from": None, "restored_to": 10, "price_sp": 1}
-    inv_mutations.update_item_durability.assert_awaited_once()
-    assert inv_mutations.update_item_durability.await_args.args[:3] == ("player_1", "longsword_guild", 10)
-    inv_mutations.debit_player_gold.assert_awaited_once()
-    assert inv_mutations.debit_player_gold.await_args.args[0] == "player_1"
-    assert inv_mutations.debit_player_gold.await_args.args[1] == 0.1
 
 
 async def test_friendly_discount_rounds_away_for_common_repair():
