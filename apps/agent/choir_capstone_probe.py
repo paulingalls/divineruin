@@ -25,6 +25,7 @@ from native_transport.choir_turns import ChoirProbeTurns
 from native_transport.lifecycle import run_cancellable
 from native_transport_probe import SESSION_INIT_FIXTURE, ProbeState, run_probe
 from npcs import load_npcs
+from world_regions import load_regions
 
 
 async def receive_commands(
@@ -336,6 +337,7 @@ def main():
         try:
             await load_archetypes()
             await load_npcs()
+            await load_regions()
             await run_probe(args.run_id, args.fault, args.control, transport_path, receiver)
         finally:
             await db.close_all()

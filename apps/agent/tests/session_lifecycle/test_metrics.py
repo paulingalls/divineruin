@@ -61,6 +61,7 @@ SAMPLE_LOCATION = {
 }
 
 SAMPLE_DESTINATION = {
+    "corruption_level": 0,
     "region_type": "city",
     "id": "accord_market_square",
     "name": "Market Square",

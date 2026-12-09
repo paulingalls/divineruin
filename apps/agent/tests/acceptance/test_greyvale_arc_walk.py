@@ -312,7 +312,7 @@ def test_arrival_uses_seeded_corruption_and_map_positions(harness, tool):
         import db
         from participant_lifecycle import _publish_player_snapshot
 
-        arc = await ArcWalk().start(harness, tool, stage=None)
+        arc = await ArcWalk().start(harness, tool)
         original = await arc.pool.fetchval("SELECT data FROM locations WHERE id = $1", TOWN)
         town = json.loads(original)
         position = {**town["map_position"], "x": 711, "y": 622}
@@ -329,15 +329,22 @@ def test_arrival_uses_seeded_corruption_and_map_positions(harness, tool):
             assert arc.sd.room is not None
             await _publish_player_snapshot(arc.sd.room, arc.sd, arc.player)
             initial = next(packet for packet in arc.events if packet["type"] == E.SESSION_INIT)
+            arrival_position = {**position, "x": 713}
+            await arc.pool.execute(
+                "UPDATE locations SET data = jsonb_set(data, '{map_position}', $2::jsonb) WHERE id = $1",
+                TOWN,
+                json.dumps(arrival_position),
+            )
+            await redis.delete(*cache_keys)
             result = await arc.arrive()
             assert arc.sd.corruption_level == 2
             if tool == "move_player":
                 assert result["location"]["corruption_level"] == 2
             [arrived] = [packet for packet in arc.events if packet["type"] == E.LOCATION_CHANGED]
-            for packet in (initial, arrived):
+            for packet, expected in ((initial, position), (arrived, arrival_position)):
                 assert next(row for row in packet["map_locations"] if row["location_id"] == TOWN) == {
                     "location_id": TOWN,
-                    **position,
+                    **expected,
                 }
                 packet_size = len(json.dumps(packet).encode())
                 base_size = len(json.dumps({k: v for k, v in packet.items() if k != "map_locations"}).encode())
@@ -349,7 +356,9 @@ def test_arrival_uses_seeded_corruption_and_map_positions(harness, tool):
                 for packet in arc.events
                 if packet["type"] == E.HOLLOW_CORRUPTION_CHANGED
             ] == [(TOWN, 0, 2), (ROAD, 2, 0)]
-            await assert_mobile_map_consumes_packets(initial, arrived)
+            quest_update = next(packet for packet in arc.events if packet["type"] == E.QUEST_UPDATED)
+            assert arc.events.index(arrived) < arc.events.index(quest_update)
+            await assert_mobile_map_consumes_packets(initial, arrived, quest_update)
         finally:
             await arc.pool.execute("UPDATE locations SET data = $2::jsonb WHERE id = $1", TOWN, original)
             await redis.delete(*cache_keys)
@@ -398,7 +407,7 @@ def test_road_quest_resolves_reassigned_npc_alias(harness):
     harness.run_sync(check())
 
 
-async def assert_mobile_map_consumes_packets(initial: dict, arrived: dict) -> None:
+async def assert_mobile_map_consumes_packets(initial: dict, arrived: dict, quest_update: dict) -> None:
     process = await asyncio.create_subprocess_exec(
         "bun",
         "test",
@@ -406,7 +415,7 @@ async def assert_mobile_map_consumes_packets(initial: dict, arrived: dict) -> No
         "--test-name-pattern",
         "seeded map packets",
         cwd=MOBILE,
-        env={**os.environ, "DATA_CHANNEL_MAP_PACKETS": json.dumps([initial, arrived])},
+        env={**os.environ, "DATA_CHANNEL_MAP_PACKETS": json.dumps([initial, arrived, quest_update])},
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.STDOUT,
     )

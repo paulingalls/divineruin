@@ -406,7 +406,11 @@ const seededMapPackets = process.env.DATA_CHANNEL_MAP_PACKETS;
 
 if (seededMapPackets !== undefined)
   test("seeded map packets place visible nodes", () => {
-    const [initial, arrived] = JSON.parse(seededMapPackets) as [object, object];
+    const [initial, arrived, questUpdate] = JSON.parse(seededMapPackets) as [
+      object,
+      object,
+      object,
+    ];
     const town = "millhaven";
     const road = "greyvale_south_road";
     const distant = "greyvale_ruins_inner";
@@ -421,8 +425,14 @@ if (seededMapPackets !== undefined)
     const after = panelStore.getState();
     expect(after.mapProgress.find((node) => node.locationId === town)?.visited).toBe(true);
     expect(after.mapProgress.find((node) => node.locationId === road)?.visited).toBe(true);
-    expect(after.mapLocations.get(town)).toMatchObject({ x: 711, y: 622 });
+    expect(after.mapLocations.get(town)).toMatchObject({ x: 713, y: 622 });
     expect(after.mapLocations.get(road)).not.toEqual(after.mapLocations.get(town));
+    handleGameEventMessage({ payload: encode(questUpdate), from: { isAgent: true } } as Packet);
+    const state = panelStore.getState();
+    const quest = state.quests.find((row) => row.questId === "greyvale_anomaly");
+    expect(quest?.currentStage).toBe(1);
+    expect(quest?.stages[1]?.targetLocationId).toBe(town);
+    expect(state.mapLocations.get(town)?.x).toBe(713);
   });
 
 test("revisiting refreshes positions and a new snapshot clears the previous map", () => {
