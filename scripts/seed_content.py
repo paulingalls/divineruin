@@ -41,6 +41,7 @@ TABLE_MAP = {
     "loot_tables.json": "loot_tables",
     "events.json": "events",
     "gods.json": "god_agent_state",
+    "engine_implementations.json": "engine_implementations",
     "voice_registry.json": "voice_registry",
     "inventory_pools.json": "inventory_pools",
     "level_progression.json": "level_progression",
@@ -64,6 +65,8 @@ TABLE_MAP = {
     "gathering_nodes.json": "gathering_nodes",
     "creatures.json": "creatures",
 }
+
+OBJECT_CATALOGS = frozenset({"engine_implementations.json"})
 
 PK_COLUMN = {
     "players": "player_id",
@@ -120,6 +123,26 @@ class InvalidContent(Exception):
     pass
 
 
+def catalog_rows(snapshot: Snapshot, filename: str, table: str) -> list[tuple[str, dict]]:
+    entities = snapshot.get(filename)
+    if filename in OBJECT_CATALOGS:
+        if not isinstance(entities, dict) or not entities:
+            raise InvalidContent(f"{filename}: expected a nonempty object catalog")
+        return [(Path(filename).stem, entities)]
+    if filename not in snapshot:
+        return []
+    if not isinstance(entities, list):
+        raise InvalidContent(f"{filename}: expected an array of entities")
+    pk = PK_COLUMN.get(table, "id")
+    rows = []
+    for i, row in enumerate(entities):
+        value = row.get(pk) if isinstance(row, dict) else None
+        if not isinstance(value, str) or not value.strip():
+            raise InvalidContent(f"{filename} row {i} has no {pk!r}")
+        rows.append((value, row))
+    return rows
+
+
 def checked_snapshot(*, production: bool) -> Snapshot:
     snapshot, errors, notices = check_tree(CONTENT_DIR)
     fixtures = snapshot.get("players.json")
@@ -133,17 +156,10 @@ def checked_snapshot(*, production: bool) -> Snapshot:
     ):
         errors.insert(0, "players.json: expected nonempty fixture corpus with valid player ids")
     for filename, table in TABLE_MAP.items():
-        if filename not in snapshot:
-            continue
-        entities = snapshot[filename]
-        if not isinstance(entities, list):
-            errors.append(f"{filename}: expected an array of entities")
-            continue
-        pk = PK_COLUMN.get(table, "id")
-        for i, row in enumerate(entities):
-            value = row.get(pk) if isinstance(row, dict) else None
-            if not isinstance(value, str) or not value.strip():
-                errors.append(f"{filename} row {i} has no {pk!r}")
+        try:
+            catalog_rows(snapshot, filename, table)
+        except InvalidContent as error:
+            errors.append(str(error))
     for notice in notices:
         print(notice)
     if errors:
@@ -174,17 +190,16 @@ async def seed(
     for filename, table in TABLE_MAP.items():
         if (production and table == "players") or (catalog_only and table in MUTABLE_SEED_TABLES):
             continue
+        rows = catalog_rows(snapshot, filename, table)
         if filename not in snapshot:
             print(f"  skip: {filename} (not found)")
             continue
 
-        pk_field = PK_COLUMN.get(table, "id")
         query = upsert_query(table, production or catalog_only)
-        entities = snapshot[filename]
-        for entity in entities:
-            await conn.execute(query, entity[pk_field], json.dumps(entity))
-        counts[table] = len(entities)
-        print(f"  {table}: {len(entities)} entities")
+        for entity_id, entity in rows:
+            await conn.execute(query, entity_id, json.dumps(entity))
+        counts[table] = len(rows)
+        print(f"  {table}: {len(rows)} entities")
 
     await conn.execute(
         "DELETE FROM inventory_pools WHERE id IN ('market_general', 'grimjaw_weapons', 'millhaven_supplies')"
@@ -285,7 +300,7 @@ async def main() -> None:
                 sys.exit(1)
             from seed_catalogs import validate_runtime_catalogs
 
-            await validate_runtime_catalogs(conn)
+            await validate_runtime_catalogs(conn, PK_COLUMN)
         if production:
             from seed_catalogs import invalidate_content_cache
 

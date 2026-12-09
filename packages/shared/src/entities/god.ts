@@ -1,6 +1,3 @@
-import archetypes from "../../../../content/archetypes.json";
-import implementations from "../../../../content/engine_implementations.json";
-
 export type GodSynergyType = "natural" | "divine" | "unexpected";
 interface GodSynergyClauseFields {
   effect: string;
@@ -130,21 +127,37 @@ function modifier(value: unknown, path: string): void {
   if (!valid) fail(`${path}.value`, `expected ${spec.rule}`);
 }
 
-const ARCHETYPE_IDS = archetypes.map((row) => text(row.id, "archetypes.id"));
-if (!ARCHETYPE_IDS.length || new Set(ARCHETYPE_IDS).size !== ARCHETYPE_IDS.length)
-  fail("archetypes", "expected nonempty unique roster");
-if (!Object.keys(implementations).length)
-  fail("engine_implementations", "expected nonempty registry");
-for (const [id, target] of Object.entries(implementations)) {
-  text(id, "engine_implementations.id");
-  text(target, `engine_implementations.${id}`);
+export interface GodCatalogFacts {
+  archetypeIds: readonly string[];
+  implementations: Record<string, unknown>;
 }
-function readiness(row: Record<string, unknown>, path: string): void {
+
+function validateCatalogFacts({ archetypeIds, implementations }: GodCatalogFacts): void {
+  if (!archetypeIds.length || new Set(archetypeIds).size !== archetypeIds.length)
+    fail("archetypes", "expected nonempty unique roster");
+  for (const id of archetypeIds) text(id, "archetypes.id");
+  if (!Object.keys(implementations).length)
+    fail("engine_implementations", "expected nonempty registry");
+  for (const [id, target] of Object.entries(implementations)) {
+    text(id, "engine_implementations.id");
+    text(target, `engine_implementations.${id}`);
+  }
+}
+
+function readiness(
+  row: Record<string, unknown>,
+  path: string,
+  implementations: GodCatalogFacts["implementations"],
+): void {
   if (!["active", "pending"].includes(text(row.status, `${path}.status`)))
     fail(`${path}.status`, "unknown status");
-  engineResolution(row, path);
+  engineResolution(row, path, implementations);
 }
-function engineResolution(row: Record<string, unknown>, path: string): void {
+function engineResolution(
+  row: Record<string, unknown>,
+  path: string,
+  implementations: GodCatalogFacts["implementations"],
+): void {
   if (
     Object.hasOwn(row, "resolution") &&
     !["narrated", "engine"].includes(text(row.resolution, `${path}.resolution`))
@@ -160,7 +173,11 @@ function engineResolution(row: Record<string, unknown>, path: string): void {
   )
     fail(`${path}.implementation_id`, "active engine effect requires a registered implementation");
 }
-function layer1(value: unknown, path: string): void {
+function layer1(
+  value: unknown,
+  path: string,
+  implementations: GodCatalogFacts["implementations"],
+): void {
   const gift = object(value, path);
   for (const field of ["id", "name", "effect", "trigger", "recharge", "status"]) {
     if (!Object.hasOwn(gift, field)) fail(`${path}.${field}`, "required field");
@@ -169,7 +186,7 @@ function layer1(value: unknown, path: string): void {
   if (gift.status !== "active") fail(`${path}.status`, "unknown status");
   if (!["always", "per_encounter", "short_rest", "long_rest"].includes(gift.recharge as string))
     fail(`${path}.recharge`, "unknown recharge");
-  engineResolution(gift, path);
+  engineResolution(gift, path, implementations);
 }
 function contextClause(clause: Record<string, unknown>, path: string): void {
   const tag = text(clause.synergy_context, `${path}.synergy_context`);
@@ -179,11 +196,15 @@ function contextClause(clause: Record<string, unknown>, path: string): void {
   if (typeof clause.bonus !== "number" || !Number.isInteger(clause.bonus) || clause.bonus <= 0)
     fail(`${path}.bonus`, "expected positive integer");
 }
-function matrix(value: unknown, path: string): void {
+function matrix(
+  value: unknown,
+  path: string,
+  { archetypeIds, implementations }: GodCatalogFacts,
+): void {
   const rows = object(value, path);
   if (
-    Object.keys(rows).length !== ARCHETYPE_IDS.length ||
-    ARCHETYPE_IDS.some((id) => !Object.hasOwn(rows, id))
+    Object.keys(rows).length !== archetypeIds.length ||
+    archetypeIds.some((id) => !Object.hasOwn(rows, id))
   )
     fail(path, "expected exact archetype roster");
   for (const [archetype, entry] of Object.entries(rows)) {
@@ -207,16 +228,16 @@ function matrix(value: unknown, path: string): void {
       ]);
       if (context) contextClause(clause, clausePath);
       text(clause.effect, `${clausePath}.effect`);
-      readiness(clause, clausePath);
+      readiness(clause, clausePath, implementations);
     });
   }
 }
 
-export function validateGod(profile: unknown): God {
+function validateProfile(profile: unknown, facts: GodCatalogFacts): God {
   const identityPath = "god.god_id";
   const row = object(profile, identityPath);
   const patron = text(row.god_id, identityPath);
-  layer1(row.layer_1_gift, `${patron}.layer_1_gift`);
+  layer1(row.layer_1_gift, `${patron}.layer_1_gift`, facts.implementations);
   let path = `${patron}.layer_2_resonance`;
   const resonance = object(row.layer_2_resonance, path, ["name", "effect", "modifiers"]);
   for (const field of ["name", "effect"]) text(resonance[field], `${path}.${field}`);
@@ -253,16 +274,22 @@ export function validateGod(profile: unknown): God {
       )
     )
       fail(`${abilityPath}.recharge`, "unknown recharge");
-    readiness(ability, abilityPath);
+    readiness(ability, abilityPath, facts.implementations);
   }
   if (!Object.hasOwn(row, "layer_4_synergy_matrix"))
     fail(`${patron}.layer_4_synergy_matrix`, "required field");
-  matrix(row.layer_4_synergy_matrix, `${patron}.layer_4_synergy_matrix`);
+  matrix(row.layer_4_synergy_matrix, `${patron}.layer_4_synergy_matrix`, facts);
   return row as God;
 }
 
-export function validateGods(profiles: unknown): God[] {
+export function validateGod(profile: unknown, facts: GodCatalogFacts): God {
+  validateCatalogFacts(facts);
+  return validateProfile(profile, facts);
+}
+
+export function validateGods(profiles: unknown, facts: GodCatalogFacts): God[] {
   if (!Array.isArray(profiles) || !profiles.length) fail("gods", "expected nonempty array");
+  validateCatalogFacts(facts);
   const patrons = new Set<string>();
   const abilityIds = new Set<string>();
   for (const [index, profile] of profiles.entries()) {
@@ -271,7 +298,7 @@ export function validateGods(profiles: unknown): God[] {
     const patron = text(row.god_id, identityPath);
     if (patrons.has(patron)) fail(`${patron}.god_id`, "duplicate patron");
     patrons.add(patron);
-    const god = validateGod(profile);
+    const god = validateProfile(profile, facts);
     for (const [tier, ability] of Object.entries(god.layer_3_tier_abilities)) {
       if (abilityIds.has(ability.id))
         fail(`${patron}.layer_3_tier_abilities.${tier}.id`, "duplicate ability id");

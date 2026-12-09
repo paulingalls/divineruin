@@ -1,11 +1,13 @@
+import lootRows from "../../../../content/loot_tables.json";
 import regionRows from "../../../../content/regions.json";
 import { test, expect } from "bun:test";
 import creatures from "../../../../content/creatures.json";
 import { validateCreatureStatBlock } from "./creature";
 
+const lootIds = new Set(lootRows.map(({ id }) => id));
 const regionIds = new Set(regionRows.map(({ id }) => id));
 const validateCreatureStatBlockForPack = (value: unknown) =>
-  validateCreatureStatBlock(value, regionIds);
+  validateCreatureStatBlock(value, regionIds, lootIds);
 
 const row = creatures.find((r) => r.id === "hollow_veilrender")!;
 test("Veilrender catalog has literal standard-role mechanics", () => {

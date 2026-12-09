@@ -15,7 +15,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [ ] Sale quote: S/sale_pricing.ts `quoteSale`, `merchantGoldAllocation` ↔ A/sale_pricing.py. REST crafted sales run the TS copy live. Owner: Py. 6/9/6.
 - [ ] Whole-silver rounding: S/pricing.ts `wholeSilver` ↔ A/workspace.py `whole_silver`. Owner: Py.
 - [ ] Repair quote vs charge: S/repair.ts `repairQuote`, `resolveDisposition` ↔ A/repair_item.py, A/workspace.py `compute_rental_price`, A/disposition.py. Owner: Py, which charges. 8/35/2.
-- [ ] Aethos day: S/aethos_clock.ts ↔ A/aethos_clock.py. TS has no production caller. Owner: Py; delete TS. 1/2/1.
+- [x] Aethos day: A/aethos_clock.py owns the calculation. story-no-disk-readers-server removed the unused TypeScript copy and its tests.
 - [ ] Errand gate: S/errand_risk.ts and the errand branch of S/activity_create.ts ↔ A/errand_risk.py, A/errand_tools.py. Covers blocked danger combos, the danger mapping, valid destinations, blocked companions and duration. Owner: one gate. 9/2/0.
 - [ ] Slot model: S/slot_validation.ts ↔ A/crafting_tools.py `_resolve_crafting_slot`, A/errand_tools.py `_COMPANION_SLOT_CAP`. Covers 3 slots and the Portable-Lab borrow. 4/44/1.
 - [ ] Slot count and lock SQL: S/activity_create.ts `countActiveBySlot`, `lockPlayerSlotRows` ↔ A/db_activity_queries.py. Owner: one Postgres view or function. 15/9/0.

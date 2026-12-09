@@ -1,3 +1,4 @@
+import { parseGodCatalog } from "../apps/server/src/gods.ts";
 import { parseLocationRow } from "../apps/server/src/locations.ts";
 import { numericToDangerLevel } from "../apps/server/src/errand_risk.ts";
 import { parseSpellCatalog, setSpells } from "../apps/server/src/spells.ts";
@@ -29,6 +30,11 @@ function rows(table: string) {
   if (!result?.length) throw new Error(`${table} produced no rows`);
   return result;
 }
+parseGodCatalog(
+  rows("god_agent_state"),
+  rows("archetypes").map(({ id }) => id),
+  rows("engine_implementations"),
+);
 setSpells(
   parseSpellCatalog(
     rows("spells"),
