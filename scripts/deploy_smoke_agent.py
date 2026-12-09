@@ -6,6 +6,8 @@ import re
 import tarfile
 import time
 
+from aethos_clock import parse_world_clock
+
 
 def configure(override, project):
     override["networks"]["isolated"] = {"internal": True}
@@ -147,7 +149,7 @@ def content_receipts(h, corpus, *, revised=False):
                 if clause.get("kind") == "context_check"
             }
         ),
-        "first_dawn": "2026-01-03T10:00:00+00:00" if revised else "2026-01-01T11:00:00+00:00",
+        "first_dawn": parse_world_clock(read("world_clock")).first_dawn.isoformat(),
         "action_sound": sound("action_sounds", "ACTION_TRAVEL"),
         "combat_sound": sound("combat_sounds", "SOUND_COMBAT_START"),
         "autonomy": {"level": 47 if revised else 42, "max": 100, "tier": read("unbound")["tiers"][1]},
