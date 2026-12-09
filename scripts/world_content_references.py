@@ -91,17 +91,10 @@ def itinerary_errors(
 
 
 def voice_reference_errors(indexes: dict[str, dict[str, dict] | None]) -> list[str]:
-    voices = indexes["voice_registry"]
-    if voices is None:
+    if indexes["voice_registry"] is None:
         return []
     try:
-        admit_voices(
-            voices,
-            indexes["npcs"] or {},
-            indexes["companions"] or {},
-            indexes["role_archetypes"] or {},
-            indexes["gods"] or {},
-        )
+        admit_voices({kind: rows or {} for kind, rows in indexes.items()})
     except ContentSchemaError as error:
         return [str(error)]
     return []

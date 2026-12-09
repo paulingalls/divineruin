@@ -51,15 +51,14 @@ def load_runtime_catalog_fixtures() -> None:
     def index(name: str, key: str = "id") -> dict[str, dict]:
         return {row[key]: row for row in read(name)}
 
-    install_voices(
-        *admit_voices(
-            index("voice_registry", "character_id"),
-            index("npcs"),
-            index("companions"),
-            index("role_archetypes"),
-            index("gods", "god_id"),
-        )
-    )
+    indexes = {
+        "voice_registry": index("voice_registry", "character_id"),
+        "npcs": index("npcs"),
+        "companions": index("companions"),
+        "role_archetypes": index("role_archetypes"),
+        "gods": index("gods", "god_id"),
+    }
+    install_voices(*admit_voices(indexes))
     install_gods(
         read("gods"),
         frozenset(row["id"] for row in read("archetypes")),

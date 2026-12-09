@@ -108,13 +108,8 @@ def _validate_python(snapshot: dict) -> None:
     validate_pricing_pool_ids(pricing, pools)
     reference_errors: list[str] = []
     indexes = {kind: {row["id"]: row["data"] for row in rows} for kind, rows in snapshot.items()}
-    admit_voices(
-        indexes["voice_registry"],
-        indexes["npcs"],
-        indexes["companions"],
-        indexes["role_archetypes"],
-        indexes["god_agent_state"],
-    )
+    indexes["gods"] = indexes["god_agent_state"]
+    admit_voices(indexes)
     economy_references(
         indexes,
         lambda kind, identity, field, message: reference_errors.append(f"{kind}.json: {identity}: {field}: {message}"),

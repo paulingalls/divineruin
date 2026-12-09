@@ -1,4 +1,5 @@
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 
 from world_schema import ContentSchemaError, validate_world_row
@@ -28,16 +29,10 @@ VOICES: dict[str, VoiceRow] = {}
 ROLE_VOICE_KEYS: set[str] = set()
 
 
-def admit_voices(
-    rows: dict[str, dict],
-    npcs: dict[str, dict],
-    companions: dict[str, dict],
-    roles: dict[str, dict],
-    gods: dict[str, dict],
-) -> tuple[dict[str, VoiceRow], set[str]]:
+def admit_voices(indexes: Mapping[str, dict[str, dict]]) -> tuple[dict[str, VoiceRow], set[str]]:
     admitted: dict[str, VoiceRow] = {}
     providers: dict[str, str] = {}
-    for identity, row in sorted(rows.items()):
+    for identity, row in sorted(indexes[CATALOG_TABLE].items()):
         validate_world_row(CATALOG_TABLE, CATALOG_FILE, identity, row)
         character = row["character_id"]
         if not re.fullmatch(CHARACTER_PATTERN, character):
@@ -60,20 +55,20 @@ def admit_voices(
             raise ContentSchemaError(f"{filename}: {identity}: {field}: voice row {key!r} is non-verbal")
 
     require_voice(CATALOG_FILE, DEFAULT_VOICE, "/character_id", DEFAULT_VOICE)
-    for filename, entities in (("npcs.json", npcs), ("role_archetypes.json", roles)):
-        for identity, row in entities.items():
-            require_voice(filename, identity, "/voice_id", row["voice_id"])
-    for identity, row in companions.items():
+    for kind in ("npcs", "role_archetypes"):
+        for identity, row in indexes[kind].items():
+            require_voice(f"{kind}.json", identity, "/voice_id", row["voice_id"])
+    for identity, row in indexes["companions"].items():
         require_voice(
             "companions.json", identity, "/voice_id", row["voice_id"], spoken=not row.get("non_verbal", False)
         )
-    for identity, row in gods.items():
+    for identity, row in indexes["gods"].items():
         require_voice(
             "gods.json", identity, "/whisper_profile/voice_character", row["whisper_profile"]["voice_character"]
         )
 
     ordered = dict(sorted(admitted.items(), key=lambda item: (item[1].prompt_order, item[0])))
-    return ordered, {row["voice_id"] for row in roles.values()}
+    return ordered, {row["voice_id"] for row in indexes["role_archetypes"].values()}
 
 
 def install_voices(rows: dict[str, VoiceRow], role_keys: set[str]) -> None:
@@ -90,12 +85,14 @@ def is_loaded() -> bool:
 async def load_voices() -> None:
     from db import fetch_catalog
 
-    rows = await fetch_catalog("SELECT character_id AS id, data FROM voice_registry")
-    npcs = await fetch_catalog("SELECT id, data FROM npcs")
-    companions = await fetch_catalog("SELECT id, data FROM companions")
-    roles = await fetch_catalog("SELECT id, data FROM role_archetypes")
-    gods = await fetch_catalog("SELECT god_id AS id, data FROM god_agent_state")
-    install_voices(*admit_voices(rows, npcs, companions, roles, gods))
+    indexes = {
+        CATALOG_TABLE: await fetch_catalog("SELECT character_id AS id, data FROM voice_registry"),
+        "npcs": await fetch_catalog("SELECT id, data FROM npcs"),
+        "companions": await fetch_catalog("SELECT id, data FROM companions"),
+        "role_archetypes": await fetch_catalog("SELECT id, data FROM role_archetypes"),
+        "gods": await fetch_catalog("SELECT god_id AS id, data FROM god_agent_state"),
+    }
+    install_voices(*admit_voices(indexes))
 
 
 # Pinned explicitly on BOTH speech paths (base_agent's LiveKit plugin and tts_prerender's
