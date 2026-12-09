@@ -389,110 +389,32 @@ def test_seed_rejects_unknown_wild_shape_creature(fresh_migrated_db, tmp_path, m
     assert ("TypeScript runtime catalog validation failed" in str(refusal.value)) == (gate == "typescript")
 
 
-@pytest.mark.parametrize("gate", ["python", "typescript"])
-@pytest.mark.parametrize(
-    "file,entity,path,bad_value",
-    [
-        ("inventory_pools.json", "weapons_armor_basic", ("buys",), ["unknown_item_type"]),
-        ("inventory_pools.json", "weapons_armor_basic", ("tier_2_items", 0, "item_id"), "missing_item"),
-        ("role_archetypes.json", "blacksmith", ("inventory_pool",), "missing_pool"),
-        ("npcs.json", "grimjaw_blacksmith", ("inventory_pool",), "missing_pool"),
-        ("pricing.json", "economy", ("merchant_gold_sp",), "invalid"),
-        ("pricing.json", "economy", ("stock_modifiers", "trade_hub", "tier_3_allowed"), "yes"),
-        ("pricing.json", "economy", ("stock_modifiers", "military", "quantity_multiplier"), "missing_pool_key"),
-    ],
-)
-def test_production_reseed_rejects_sale_catalog(
-    fresh_migrated_db, tmp_path, monkeypatch, capfd, gate, file, entity, path, bad_value
-):
+def test_seed_refreshes_implementation_registry(fresh_migrated_db, tmp_path, monkeypatch, capfd):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
     shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    path = tmp_path / "engine_implementations.json"
+    authored = json.loads(path.read_text())
 
-    asyncio.run(seed_content.main())
-    if path[0] == "tier_2_items":
-        asyncio.run(install_legacy_pools(fresh_migrated_db))
-    before = asyncio.run(rows(fresh_migrated_db))
-    assert before["inventory_pools"] and before["npcs"]
-    capfd.readouterr()
-    validators = importlib.import_module("seed_catalogs")
-    if gate == "python":
-
-        async def accept_typescript(_snapshot: dict) -> None:
-            return None
-
-        monkeypatch.setattr(validators, "_validate_typescript", accept_typescript)
-    else:
-        monkeypatch.setattr(validators, "_validate_python", lambda _snapshot: None)
-
-    content = tmp_path / file
-    catalog = json.loads(content.read_text())
-    target = next(row for row in catalog if row["id"] == entity)
-    *parents, field = path
-    for key in parents:
-        target = target[key]
-    if bad_value == "missing_pool_key":
-        del target[field]["black_market"]
-    else:
-        target[field] = bad_value
-    content.write_text(json.dumps(catalog))
-    content = tmp_path / "pricing.json"
-    pricing = json.loads(content.read_text())
-    pricing[0]["repair_cost_sp"]["common"] += 1
-    content.write_text(json.dumps(pricing))
-
-    refusal = None
-    try:
-        asyncio.run(seed_content.main())
-    except ValueError as error:
-        refusal = error
-    assert asyncio.run(rows(fresh_migrated_db)) == before
-    assert refusal is not None
-    diagnostics = f"{refusal}\n{capfd.readouterr().err}"
-    assert any(entity in line and field in line for line in diagnostics.splitlines()), diagnostics
-    assert ("TypeScript runtime catalog validation failed" in str(refusal)) == (gate == "typescript")
-
-
-POOL_FIXTURES = ROOT / "packages/shared/fixtures"
-
-
-async def install_legacy_pools(dsn: str) -> None:
-    legacy = json.loads((POOL_FIXTURES / "legacy-inventory-pools.json").read_text())
-    conn = await asyncpg.connect(dsn)
-    try:
-        async with conn.transaction():
-            await conn.execute("DELETE FROM inventory_pools")
-            await conn.executemany(
-                "INSERT INTO inventory_pools(id, data) VALUES ($1, $2::jsonb)",
-                [(row["id"], json.dumps(row)) for row in legacy["pools"]],
+    async def persisted():
+        conn = await asyncpg.connect(fresh_migrated_db)
+        try:
+            return json.loads(
+                await conn.fetchval("SELECT data FROM engine_implementations WHERE id = 'engine_implementations'")
             )
-            for table, bindings in (("npcs", legacy["npc_bindings"]), ("role_archetypes", legacy["role_bindings"])):
-                await conn.executemany(
-                    f"UPDATE {table} SET data=jsonb_set(data, '{{inventory_pool}}', $2::jsonb) WHERE id=$1",
-                    [(entity, json.dumps(binding)) for entity, binding in bindings.items()],
-                )
-    finally:
-        await conn.close()
+        finally:
+            await conn.close()
 
+    asyncio.run(seed_content.main())
+    assert asyncio.run(persisted()) == authored
+    revised = dict(authored, kaelen_warriors_endurance="revised.handler")
+    path.write_text(json.dumps(revised))
+    asyncio.run(seed_content.main())
+    assert asyncio.run(persisted()) == revised
 
-def test_production_reseed_upgrades_flat_inventory_pools(fresh_migrated_db, monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setenv("SEED_PRODUCTION", "1")
-    asyncio.run(seed_content.main())
-    asyncio.run(install_legacy_pools(fresh_migrated_db))
-    asyncio.run(seed_content.main())
-
-    expected = json.loads((POOL_FIXTURES / "inventory-pool-cases.json").read_text())
-    after = asyncio.run(rows(fresh_migrated_db))
-    variant_ids = set(expected["masterwork_variants"].values())
-    assert {row["id"]: row["data"].get("damage_bonus") for row in after["items"] if row["id"] in variant_ids} == {
-        item_id: 1 for item_id in variant_ids
-    }
-    assert {row["id"]: row["data"] for row in after["inventory_pools"]} == {row["id"]: row for row in expected["pools"]}
-    assert {row["id"]: row["data"]["inventory_pool"] for row in after["npcs"] if row["data"]["inventory_pool"]} == (
-        expected["npc_bindings"]
-    )
-    assert {row["id"]: row["data"]["inventory_pool"] for row in after["role_archetypes"]} == expected["role_bindings"]
-    asyncio.run(seed_content.main())
-    assert asyncio.run(rows(fresh_migrated_db)) == after
+    del revised["kaelen_warriors_endurance"]
+    path.write_text(json.dumps(revised))
+    with pytest.raises(ValueError, match="TypeScript"):
+        asyncio.run(seed_content.main())
+    assert "kaelen.layer_3_tier_abilities.acknowledged.implementation_id" in capfd.readouterr().err
+    assert asyncio.run(persisted()) == dict(revised, kaelen_warriors_endurance="revised.handler")

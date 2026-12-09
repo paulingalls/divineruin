@@ -174,9 +174,13 @@ function decimalLiteralsAsNaN(
 export function parseCreatureJson(raw: string): unknown {
   return JSON.parse(raw, decimalLiteralsAsNaN);
 }
-export function validateCreatureJson(raw: string, regionIds: ReadonlySet<string>): string[] {
+export function validateCreatureJson(
+  raw: string,
+  regionIds: ReadonlySet<string>,
+  lootIds: ReadonlySet<string>,
+): string[] {
   const parsed = parseCreatureJson(raw);
   return Array.isArray(parsed)
-    ? parsed.flatMap((row) => validateCreatureStatBlock(row, regionIds))
-    : validateCreatureStatBlock(parsed, regionIds);
+    ? parsed.flatMap((row) => validateCreatureStatBlock(row, regionIds, lootIds))
+    : validateCreatureStatBlock(parsed, regionIds, lootIds);
 }

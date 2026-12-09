@@ -1,12 +1,15 @@
+import lootRows from "../../../../content/loot_tables.json";
 import regionRows from "../../../../content/regions.json";
 import { expect, test } from "bun:test";
 import { parseCreatureJson, validateCreatureJson, validateCreatureStatBlock } from "./creature";
 import { CONDITION_NAMES, RESISTANCE_TAG_VALUES, ENCOUNTER_ACTION_KIND_VALUES } from "./encounter";
 
+const lootIds = new Set(lootRows.map(({ id }) => id));
 const regionIds = new Set(regionRows.map(({ id }) => id));
 const validateCreatureStatBlockForPack = (value: unknown) =>
-  validateCreatureStatBlock(value, regionIds);
-const validateCreatureJsonForPack = (value: string) => validateCreatureJson(value, regionIds);
+  validateCreatureStatBlock(value, regionIds, lootIds);
+const validateCreatureJsonForPack = (value: string) =>
+  validateCreatureJson(value, regionIds, lootIds);
 
 type Case = {
   name: string;
@@ -24,9 +27,6 @@ const corpus = parseCreatureJson(
   resistance_tags: string[];
   action_kinds: string[];
 };
-const catalog = (await Bun.file(
-  new URL("../../../../content/loot_tables.json", import.meta.url),
-).json()) as { id: string }[];
 
 test("combat vocabularies match the Python corpus", () => {
   expect(corpus.action_kinds).toEqual([...ENCOUNTER_ACTION_KIND_VALUES]);
@@ -41,7 +41,7 @@ test("combat vocabularies match the Python corpus", () => {
 });
 
 function checkCorpus(valid: Case[]): void {
-  const ids = new Set(catalog.map((row) => row.id));
+  const ids = lootIds;
   for (const row of valid) {
     expect(ids.has(row.block.loot_table_id as string)).toBe(true);
     expect(validateCreatureStatBlockForPack(row.block)).toEqual([]);

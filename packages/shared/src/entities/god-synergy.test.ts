@@ -3,7 +3,10 @@ import corpus from "../../fixtures/god_profiles.json";
 import roster from "../../../../content/archetypes.json";
 import catalog from "../../../../content/gods.json";
 import { CONTEXT_ROWS } from "./god-synergy-context-rows";
-import { type GodSynergyClause, validateGods } from "./index";
+import { type GodSynergyClause, validateGods as validateProfiles } from "./index";
+import { godTestFacts } from "../../fixtures/god-test-facts";
+
+const validateGods = (rows: unknown) => validateProfiles(rows, godTestFacts);
 
 test("ten complete matrices cover the exact eighteen-archetype roster", () => {
   const gods = validateGods(catalog);

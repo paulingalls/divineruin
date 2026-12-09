@@ -101,5 +101,6 @@ export type {
   GodSynergyType,
   GodSynergyRow,
   GodSynergyClause,
+  GodCatalogFacts,
 } from "./god";
 export { validateGod, validateGods } from "./god";

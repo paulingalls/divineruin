@@ -34,6 +34,8 @@ SERVER_TABLES = (
     "recipes",
     "items",
     "archetypes",
+    "god_agent_state",
+    "engine_implementations",
     "archetype_abilities",
     "mentor_variants",
     "role_archetypes",
@@ -43,11 +45,11 @@ SERVER_TABLES = (
 )
 
 
-async def validate_runtime_catalogs(conn) -> None:
+async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
     tables = set(SERVER_TABLES) | {row[0] for row in PYTHON_CATALOGS} | {"regions", "cultures"}
     snapshot = {}
     for table in sorted(tables):
-        rows = await conn.fetch(f"SELECT id, data FROM {table}")
+        rows = await conn.fetch(f"SELECT {pk_columns.get(table, 'id')} AS id, data FROM {table}")
         if not rows:
             raise ValueError(f"{table} produced no rows")
         snapshot[table] = [{"id": row["id"], "data": json.loads(row["data"])} for row in rows]

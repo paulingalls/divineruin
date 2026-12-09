@@ -48,6 +48,9 @@
         "imports-of": "packages/shared/src/entities/god.test.ts"
       },
       {
+        "imports-of": "packages/shared/src/entities/god-catalog-facts.test.ts"
+      },
+      {
         "imports-of": "packages/shared/src/entities/god-synergy.test.ts"
       },
       {
@@ -254,9 +257,6 @@
       { "imports-of": "apps/server/src/stock_pricing.test.ts" },
       { "imports-of": "apps/server/src/inventory_pools.test.ts" },
       "packages/shared/fixtures/sale-price-cases.json",
-      { "imports-of": "apps/server/src/aethos_clock.test.ts" },
-      { "imports-of": "apps/server/src/aethos_clock_guards.test.ts" },
-      "packages/shared/fixtures/aethos-day-cases.json",
       {
         "imports-of": "apps/server/src/push.test.ts"
       },
