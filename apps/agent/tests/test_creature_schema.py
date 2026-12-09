@@ -7,6 +7,7 @@ from creature_combat_helpers import validate_creature_stat_block
 from pack_files import pack_file
 
 from conditions import CONDITION_CATALOG
+from creature_schema import validate_creature_stat_block as validate_with_facts
 from encounter_actions import ACTION_KINDS
 from social_resolution import RESISTANCE_TAGS
 
@@ -33,6 +34,12 @@ def test_shared_creature_corpus():
         if "field" in case:
             assert all(case["field"] in reason for reason in case["expected"]), case["name"]
         assert validate_creature_stat_block(case["block"]) == case["expected"], case["name"]
+
+
+def test_creature_references_admit_an_alternate_pack():
+    block = next(row for row in catalog() if row["id"] == "bandit")
+    block.update(home_region="frontier", regions=["frontier"], loot_table_id="loot_frontier")
+    assert validate_with_facts(block, loot_ids={"loot_frontier"}, regions_allowed={"frontier"}) == []
 
 
 def test_hollow_exemplar_fixtures_match_catalog() -> None:

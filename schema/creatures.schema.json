@@ -7,8 +7,7 @@
       "pattern": "\\S"
     },
     "name": {
-      "type": "string",
-      "pattern": "\\S"
+      "type": "string"
     },
     "category": {
       "enum": ["hollow", "beast", "humanoid", "construct", "undead", "elemental"]
