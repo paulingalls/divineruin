@@ -2,9 +2,10 @@
 
 import json
 from random import choice
-from typing import TypedDict
+from typing import TypedDict, cast
 
 from condition_restrictions import hallucinations
+from world_schema import validate_world_row
 
 
 class HallucinationEntry(TypedDict):
@@ -18,12 +19,8 @@ class PlayerHallucination(TypedDict):
 
 
 def parse_hollowed_hallucination_row(entry_id: str, raw: object) -> HallucinationEntry:
-    if not isinstance(entry_id, str) or not entry_id.strip():
-        raise ValueError("hollowed_hallucinations requires a nonblank id")
-    description = raw.get("description") if isinstance(raw, dict) else None
-    if not isinstance(description, str) or not description.strip():
-        raise ValueError(f"hollowed_hallucinations[{entry_id}].description must be nonblank")
-    return {"id": entry_id, "description": description}
+    validate_world_row("hollowed_hallucinations", "hollowed_hallucinations.json", entry_id, raw)
+    return {"id": entry_id, "description": cast(dict, raw)["description"]}
 
 
 async def get_hollowed_hallucinations() -> list[HallucinationEntry]:

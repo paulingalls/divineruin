@@ -26,6 +26,12 @@ WORLD_SCHEMAS = {
     "companions.json": ("companions.schema.json", "id"),
     "level_progression.json": ("level_progression.schema.json", "id"),
     "players.json": ("players.schema.json", "player_id"),
+    "spells.json": ("spells.schema.json", "id"),
+    "gods.json": ("gods.schema.json", "god_id"),
+    "engine_implementations.json": ("engine_implementations.schema.json", None),
+    "unbound.json": ("unbound.schema.json", None),
+    "racial_resonance_bonuses.json": ("racial_resonance_bonuses.schema.json", "id"),
+    "hollowed_hallucinations.json": ("hollowed_hallucinations.schema.json", "id"),
     "audio_manifest.json": ("audio_manifest.schema.json", "id"),
 }
 
@@ -39,6 +45,11 @@ def world_indexes(snapshot: dict[str, Any], errors: list[str]) -> dict[str, dict
         if filename not in snapshot:
             errors.append(f"{filename}: missing bound pack file")
             indexes[catalog] = None
+            continue
+        if identity is None:
+            problems = schema_row_errors(validator, rows)
+            errors.extend(f"{filename}: {catalog}: {problem}" for problem in problems)
+            indexes[catalog] = None if problems else {catalog: rows}
             continue
         if not isinstance(rows, list) or not rows:
             errors.append(f"{filename}: <file>: /: expected nonempty world corpus")

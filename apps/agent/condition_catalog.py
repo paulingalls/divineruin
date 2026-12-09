@@ -258,4 +258,6 @@ CONDITION_CATALOG: dict[str, ConditionSpec] = {
 
 def iron_resolve_spec(gods: list[dict]) -> ConditionSpec:
     kaelen = next(row for row in gods if row["god_id"] == "kaelen")
-    return ConditionSpec(clearance="end_of_next_turn", check_modifier=kaelen["layer_1_gift"]["mechanics"]["amount"])
+    return ConditionSpec(
+        clearance="end_of_next_turn", check_modifier=int(kaelen["layer_1_gift"]["mechanics"]["amount"])
+    )

@@ -394,29 +394,21 @@ def test_seed_refuses_unknown_archetype_weapon_token(fresh_migrated_db, tmp_path
     assert not any(asyncio.run(row_counts(fresh_migrated_db)).values())
 
 
-@pytest.mark.parametrize("gate", ["python", "typescript"])
-def test_seed_rejects_unknown_wild_shape_creature(fresh_migrated_db, tmp_path, monkeypatch, capfd, gate):
+def test_seed_rejects_unknown_wild_shape_creature(fresh_migrated_db, tmp_path, monkeypatch, capfd):
     pack = scratch_pack(tmp_path, monkeypatch)
-    seed_catalogs = importlib.import_module("seed_catalogs")
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     path = pack / "spells.json"
     catalog = json.loads(path.read_text())
     spell = next(row for row in catalog if row["id"] == "primal_wild_shape")
     spell["wild_shape"]["forms"][0]["creature_id"] = "missing_beast"
     path.write_text(json.dumps(catalog))
-    if gate == "python":
 
-        async def accept_typescript(_snapshot: dict) -> None:
-            return None
-
-        monkeypatch.setattr(seed_catalogs, "_validate_typescript", accept_typescript)
-
-    with pytest.raises(ValueError) as refusal:
+    with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
-    captured = capfd.readouterr()
-    diagnostics = f"{refusal.value}\n{captured.err}"
-    assert any("primal_wild_shape" in line and "missing_beast" in line for line in diagnostics.splitlines())
-    assert ("TypeScript runtime catalog validation failed" in str(refusal.value)) == (gate == "typescript")
+    assert refusal.value.code == 1
+    output = capfd.readouterr().out
+    assert "Validation FAILED: spells.json" in output
+    assert any("primal_wild_shape" in line and "missing_beast" in line for line in output.splitlines())
 
 
 def test_seed_refreshes_implementation_registry(fresh_migrated_db, tmp_path, monkeypatch, capfd):

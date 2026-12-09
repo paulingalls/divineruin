@@ -26,7 +26,6 @@ SERVER_TABLES = (
     "locations",
     "npcs",
     "spells",
-    "creatures",
     "training_activity_types",
     "training_programs",
     "errand_templates",
@@ -34,7 +33,6 @@ SERVER_TABLES = (
     "items",
     "archetypes",
     "god_agent_state",
-    "engine_implementations",
     "archetype_abilities",
     "mentor_variants",
     "role_archetypes",
@@ -53,6 +51,8 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
             "cultures",
             "world_clock",
             "unbound",
+            "engine_implementations",
+            "creatures",
             "action_sounds",
             "combat_sounds",
             "loot_tables",
@@ -95,10 +95,12 @@ def _validate_python(snapshot: dict) -> None:
     clock = parse_world_clock(singleton("world_clock"))
     parse_unbound(singleton("unbound"))
     registry = parse_engine_implementations(singleton("engine_implementations"))
+    god_rows = snapshot["god_agent_state"]
     admit_gods(
-        [row["data"] for row in snapshot["god_agent_state"]],
+        [row["data"] for row in god_rows],
         frozenset(row["id"] for row in snapshot["archetypes"]),
         registry,
+        row_ids=[row["id"] for row in god_rows],
     )
     parse_sound_catalogs(
         [row["data"] for row in snapshot["combat_sounds"]],

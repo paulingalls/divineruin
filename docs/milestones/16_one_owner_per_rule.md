@@ -40,7 +40,7 @@ The engine/content seam. Both sides strictly parse the same `games/divineruin/co
 - [x] Milestones. `schema/archetype_milestones.schema.json` owns row admission.
 - [x] Mentor variants. `schema/mentor_variants.schema.json` owns row admission.
 - [x] Role archetypes. `schema/role_archetypes.schema.json` owns row admission.
-- [ ] Spells: S/spells.ts, H/spell.ts ↔ A/spells.py. 15/28/11.
+- [x] Spells. The checker, agent loader and server startup validate against `schema/spells.schema.json`. Python owns the condition, creature and scaling-order checks.
 - [ ] Recipes and quality bands: S/recipes.ts, H/recipe.ts ↔ A/recipes.py, A/quality_outcomes.py. 6/5/1.
 - [ ] Inventory pools: S/inventory_pools.ts, H/inventory_pool.ts ↔ A/inventory_pools.py. TS is seed-only. 2/2/1.
 - [x] Traveling merchant itinerary. `schema/npc.schema.json` owns itinerary shape. The Python catalog and seed checker enforce calendar, stock and quest references.
@@ -48,14 +48,14 @@ The engine/content seam. Both sides strictly parse the same `games/divineruin/co
 - [ ] Training activity types: S/training_state_machine.ts ↔ A/training_rules.py. 7/6/2.
 - [ ] Creature stat blocks: H/creature_validation.ts, H/creature.ts ↔ A/creature_schema.py. The TS validator is test-only. 29/18/17.
 - [ ] Creature turn traits: H/creature_turn_traits.ts ↔ A/creature_turn_traits.py. 1/1/1.
-- [ ] Damage types and affinity: H/creature_damage_affinity.ts ↔ A/combat_damage_affinity.py. Python holds a second copy in combat_spell_profile. 2/12/2.
+- [ ] Damage types and affinity: H/creature_damage_affinity.ts ↔ A/combat_damage_affinity.py. Python reads the damage type vocabulary from `schema/spell_damage.schema.json`. 2/12/2.
 - [ ] Legendary block: H/legendary_contracts.ts ↔ A/creature_schema.py `legendary_problems`, A/combat_legendary.py. 1/20/1.
 - [ ] Action extensions: H/action_contracts.ts ↔ A/action_contracts.py. 14/14/14.
 - [ ] Still actions: H/action_contracts_still.ts ↔ A/action_contracts_still.py. 2/1/1.
 - [x] Encounter references. `schema/encounter_template.schema.json` owns reference shape. Python combat entry and the seed checker enforce referenced identities and Named solitude.
 - [ ] Encounter actions, roles and resistance tags: H/encounter.ts ↔ A/encounter_actions.py, A/combat_init_validation.py, A/encounter_roles.py. 52/12/9.
 - [ ] Weapon proficiency: packages/shared/src/weapon-proficiency.ts ↔ A/weapon_proficiency.py. 1/2/1.
-- [ ] Gods and synergy clauses: H/god.ts, H/god-synergy-context-rows.ts ↔ A/_gods_content.py. 10/11/8.
+- [x] Gods and synergy clauses. The checker, agent loader and server startup validate against `schema/gods.schema.json`. Python owns archetype and engine references and patron ability identities. `god-synergy-context-rows.ts` supplies authored fidelity pins.
 - [x] Companions. `schema/companions.schema.json` owns row admission.
 - [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
 - [ ] Items: S/items.ts, H/item.ts ↔ A/item_effects.py, A/class_groups.py. 19/9/9.

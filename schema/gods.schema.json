@@ -1,0 +1,433 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "god_id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string"
+    },
+    "short_name": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "domain": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "card_description": {
+      "type": "string"
+    },
+    "synergy_classes": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "string"
+      }
+    },
+    "whisper_profile": {
+      "type": "object",
+      "properties": {
+        "voice_character": {
+          "type": "string"
+        },
+        "voice_emotion": {
+          "type": "string"
+        },
+        "speaking_style": {
+          "type": "string"
+        },
+        "stinger_sound": {
+          "type": "string"
+        },
+        "personality_prompt": {
+          "type": "string"
+        },
+        "displeasure_prompt": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "voice_character",
+        "voice_emotion",
+        "speaking_style",
+        "stinger_sound",
+        "personality_prompt",
+        "displeasure_prompt"
+      ]
+    },
+    "layer_1_gift": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "effect": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "trigger": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "recharge": {
+          "enum": ["always", "per_encounter", "short_rest", "long_rest"]
+        },
+        "status": {
+          "const": "active"
+        },
+        "resolution": {
+          "enum": ["narrated", "engine"]
+        },
+        "implementation_id": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": ["id", "name", "effect", "trigger", "recharge", "status"]
+    },
+    "layer_2_resonance": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "effect": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "modifiers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/modifier"
+          }
+        }
+      },
+      "required": ["name", "effect", "modifiers"],
+      "additionalProperties": false
+    },
+    "layer_3_tier_abilities": {
+      "type": "object",
+      "properties": {
+        "acknowledged": {
+          "$ref": "#/$defs/ability"
+        },
+        "devoted": {
+          "$ref": "#/$defs/ability"
+        },
+        "exalted": {
+          "$ref": "#/$defs/ability"
+        }
+      },
+      "required": ["acknowledged", "devoted", "exalted"],
+      "additionalProperties": false
+    },
+    "layer_4_synergy_matrix": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/synergy"
+      }
+    }
+  },
+  "required": [
+    "god_id",
+    "name",
+    "short_name",
+    "title",
+    "domain",
+    "description",
+    "card_description",
+    "synergy_classes",
+    "whisper_profile",
+    "layer_1_gift",
+    "layer_2_resonance",
+    "layer_3_tier_abilities",
+    "layer_4_synergy_matrix"
+  ],
+  "if": {
+    "required": ["god_id"],
+    "properties": {
+      "god_id": {
+        "const": "kaelen"
+      }
+    }
+  },
+  "then": {
+    "required": ["layer_1_gift"],
+    "properties": {
+      "layer_1_gift": {
+        "required": ["mechanics"],
+        "properties": {
+          "mechanics": {
+            "type": "object",
+            "properties": {
+              "amount": {
+                "type": "integer"
+              }
+            },
+            "required": ["amount"]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "modifier": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "flickering_damage_dice"
+            },
+            "applies_to": {
+              "enum": ["arcane_flickering"]
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": ["kind", "applies_to", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "generation_delta"
+            },
+            "applies_to": {
+              "enum": ["combat_aid", "natural_ground", "hidden_or_stealthed", "unvisited_location"]
+            },
+            "value": {
+              "type": "integer",
+              "maximum": -1
+            }
+          },
+          "required": ["kind", "applies_to", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "ward_penalty_immunity"
+            },
+            "applies_to": {
+              "enum": ["inside_active_veil_ward"]
+            },
+            "value": {
+              "const": true
+            }
+          },
+          "required": ["kind", "applies_to", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "primal_multiplier_steps"
+            },
+            "applies_to": {
+              "enum": ["primal_on_natural_ground"]
+            },
+            "value": {
+              "type": "integer",
+              "maximum": -1
+            }
+          },
+          "required": ["kind", "applies_to", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "generation_override"
+            },
+            "applies_to": {
+              "enum": ["healing", "target_at_zero_hp"]
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": ["kind", "applies_to", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "generation_multiplier"
+            },
+            "applies_to": {
+              "enum": ["wrongdoer_target"]
+            },
+            "value": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            }
+          },
+          "required": ["kind", "applies_to", "value"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "const": "echo_roll_choice"
+            },
+            "applies_to": {
+              "enum": ["overreach"]
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 2
+            }
+          },
+          "required": ["kind", "applies_to", "value"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ability": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "effect": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "recharge": {
+          "enum": ["always", "short_rest", "long_rest", "per_session"]
+        },
+        "status": {
+          "enum": ["active", "pending"]
+        },
+        "resolution": {
+          "enum": ["narrated", "engine"]
+        },
+        "implementation_id": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": ["id", "name", "effect", "recharge", "status", "resolution"],
+      "additionalProperties": false
+    },
+    "synergy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "type": {
+          "enum": ["natural", "divine", "unexpected"]
+        },
+        "clauses": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/clause"
+          }
+        }
+      },
+      "required": ["name", "type", "clauses"],
+      "additionalProperties": false
+    },
+    "clause": {
+      "type": "object",
+      "properties": {
+        "effect": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "status": {
+          "enum": ["active", "pending"]
+        },
+        "resolution": {
+          "enum": ["narrated", "engine"]
+        },
+        "implementation_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "kind": {
+          "const": "context_check"
+        },
+        "synergy_context": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:_[a-z0-9]+)*(?![\\s\\S])",
+          "not": {
+            "const": "none"
+          }
+        },
+        "skill": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          ]
+        },
+        "bonus": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["effect", "status", "resolution"],
+      "additionalProperties": false,
+      "if": {
+        "required": ["kind"]
+      },
+      "then": {
+        "required": ["synergy_context", "skill", "bonus"]
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": ["synergy_context"]
+            },
+            {
+              "required": ["skill"]
+            },
+            {
+              "required": ["bonus"]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from pack_files import pack_file
 
-from _gods_content import archetype_ids, engine_implementations, load_gods, parse_gods
+from _gods_content import admit_gods, archetype_ids, engine_implementations, load_gods
 
 ROOT = Path(__file__).resolve().parents[3]
 CORPUS = json.loads((ROOT / "packages/shared/fixtures/god_profiles.json").read_text())
@@ -266,41 +266,34 @@ def test_authored_layers_match_mechanics():
 
 @pytest.fixture
 def read_catalog():
-    return lambda rows: parse_gods(rows, archetype_ids(), engine_implementations())
+    return lambda rows: admit_gods(rows, archetype_ids(), engine_implementations())[0]
 
 
-def with_profile(profile):
+def with_profile(profile, layer="layer_4_synergy_matrix"):
     rows = copy.deepcopy(CATALOG)
-    rows[0] = copy.deepcopy(profile)
+    original = next(row for row in rows if row["god_id"] == profile["god_id"])
+    if layer in profile:
+        original[layer] = copy.deepcopy(profile[layer])
+    else:
+        del original[layer]
     return rows
 
 
-def valid_cases():
-    cases = list(CORPUS["valid"])
-    generated = []
-    for kind, spec in CORPUS["vocabulary"].items():
-        for predicate in spec["predicates"]:
-            profile = copy.deepcopy(cases[0]["profile"])
-            profile["layer_2_resonance"]["modifiers"] = [dict(kind=kind, applies_to=predicate, value=spec["sample"])]
-            generated.append(dict(id=f"{kind}/{predicate}", profile=profile))
-    assert cases and generated and CORPUS["invalid"]
-    return cases + generated
-
-
-@pytest.mark.parametrize("case", valid_cases(), ids=lambda c: c["id"])
-def test_valid_profiles_reach_loader(case, read_catalog):
-    rows = with_profile(case["profile"])
-    assert read_catalog(rows) == rows
+def check_field(message: str, patron: str, field: str) -> None:
+    pointer = "/" + re.sub(r"\[(\d+)\]", r"/\1", field).replace(".", "/")
+    assert f"{patron}: {pointer}:" in message or f"{patron}.{field}:" in message
 
 
 @pytest.mark.parametrize("case", CORPUS["invalid"], ids=lambda c: c["id"])
 def test_invalid_profiles_reach_loader(case, read_catalog):
     with pytest.raises(ValueError) as error:
-        read_catalog(with_profile(case["profile"]))
-    assert f"{case['patron']}.{case['field']}:" in str(error.value)
+        read_catalog(with_profile(case["profile"], case["field"].split(".")[0]))
+    check_field(str(error.value), case["patron"], case["field"])
 
 
-@pytest.mark.parametrize("case", CORPUS["context_clause_cases"], ids=lambda c: c["id"])
+@pytest.mark.parametrize(
+    "case", [case for case in CORPUS["context_clause_cases"] if "field" in case], ids=lambda c: c["id"]
+)
 def test_context_profiles_reach_loader(case, read_catalog):
     profile = copy.deepcopy(CORPUS["valid"][0]["profile"])
     clause = profile["layer_4_synergy_matrix"]["cleric"]["clauses"][0]
@@ -308,12 +301,9 @@ def test_context_profiles_reach_loader(case, read_catalog):
     for field in case.get("remove", []):
         del clause[field]
     rows = with_profile(profile)
-    if "field" in case:
-        with pytest.raises(ValueError) as error:
-            read_catalog(rows)
-        assert f"veythar.layer_4_synergy_matrix.cleric.clauses[0].{case['field']}:" in str(error.value)
-    else:
-        assert read_catalog(rows) == rows
+    with pytest.raises(ValueError) as error:
+        read_catalog(rows)
+    check_field(str(error.value), "veythar", f"layer_4_synergy_matrix.cleric.clauses[0].{case['field']}")
 
 
 @pytest.mark.parametrize("shape", [None, {}, [], [None]])
@@ -328,32 +318,30 @@ def test_invalid_catalog_shape(shape, read_catalog):
 def test_invalid_catalog_identity(defect, read_catalog):
     rows = copy.deepcopy(CATALOG)
     if defect == "duplicate_patron":
-        rows.append(copy.deepcopy(rows[0]))
+        duplicate = copy.deepcopy(rows[0])
+        for tier, ability in duplicate["layer_3_tier_abilities"].items():
+            ability["id"] = f"veythar_duplicate_{tier}"
+        rows.append(duplicate)
         field = "veythar.god_id"
     elif defect == "duplicate_ability":
         tiers = rows[0]["layer_3_tier_abilities"]
         tiers["devoted"]["id"] = tiers["acknowledged"]["id"]
         field = "veythar.layer_3_tier_abilities.devoted.id"
     elif defect == "cross_catalog_ability":
-        rows[0] = copy.deepcopy(CORPUS["valid"][0]["profile"])
-        rows[1] = copy.deepcopy(rows[0])
-        rows[1]["god_id"] = "veythar_fixture"
-        field = "veythar_fixture.layer_3_tier_abilities.acknowledged.id"
+        rows[0]["layer_3_tier_abilities"]["acknowledged"]["id"] = "veythar_fixture_shared"
+        duplicate = copy.deepcopy(rows[0])
+        duplicate["god_id"] = "veythar_fixture"
+        for tier in ("devoted", "exalted"):
+            duplicate["layer_3_tier_abilities"][tier]["id"] = f"veythar_fixture_{tier}"
+        rows.append(duplicate)
+        field = "veythar_fixture.layer_3_tier_abilities.acknowledged.id: duplicate ability id"
     else:
         rows[0]["god_id"] = {"missing_id": None, "blank_id": " ", "numeric_id": 2}[defect]
         if defect == "missing_id":
             del rows[0]["god_id"]
-        field = "gods[0].god_id"
+        field = "/god_id"
     with pytest.raises(ValueError, match=re.escape(field)):
         read_catalog(rows)
-
-
-@pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
-def test_nonfinite_runtime_values(value, read_catalog):
-    profile = copy.deepcopy(CORPUS["valid"][0]["profile"])
-    profile["layer_2_resonance"]["modifiers"][0]["value"] = value
-    with pytest.raises(ValueError, match=r"veythar.layer_2_resonance.modifiers\[0\].value"):
-        read_catalog(with_profile(profile))
 
 
 @pytest.mark.parametrize("case", CORPUS["layer_1_cases"], ids=lambda c: c["id"])
@@ -363,9 +351,33 @@ def test_layer_1_profile_reaches_loader(case, read_catalog):
     gift.update(case.get("set", {}))
     if "delete" in case:
         del gift[case["delete"]]
-    rows = with_profile(profile)
+    rows = with_profile(profile, "layer_1_gift")
     if "field" in case:
-        with pytest.raises(ValueError, match=re.escape("veythar.layer_1_gift." + case["field"] + ":")):
+        with pytest.raises(ValueError) as error:
             read_catalog(rows)
+        check_field(str(error.value), "veythar", "layer_1_gift." + case["field"])
     else:
         assert read_catalog(rows) == rows
+
+
+def test_god_matrices_follow_supplied_archetypes() -> None:
+    rows = copy.deepcopy(CATALOG)
+    for row in rows:
+        matrix = row["layer_4_synergy_matrix"]
+        matrix["champion"] = matrix.pop("warrior")
+    roster = archetype_ids()
+    registry = engine_implementations()
+    assert admit_gods(rows, (roster - {"warrior"}) | {"champion"}, registry)[0] == rows
+    with pytest.raises(ValueError, match=r"exact archetype roster.*warrior.*champion"):
+        admit_gods(rows, roster, registry)
+
+
+def test_active_gift_follows_supplied_implementation_registry() -> None:
+    rows = copy.deepcopy(CATALOG)
+    mortaen = next(row for row in rows if row["god_id"] == "mortaen")
+    mortaen["layer_1_gift"]["implementation_id"] = "alternate_gift"
+    roster = archetype_ids()
+    registry = engine_implementations()
+    assert admit_gods(rows, roster, {**registry, "alternate_gift": "alternate:handler"})[0] == rows
+    with pytest.raises(ValueError, match=r"mortaen.layer_1_gift.implementation_id"):
+        admit_gods(rows, roster, registry)

@@ -1,12 +1,9 @@
-import pytest
-
 from _gods_content import load_gods
 from god_whisper_data import (
     FAVOR_WHISPER_COOLDOWN,
     FAVOR_WHISPER_THRESHOLD,
     GOD_WHISPER_PROFILES,
     get_god_profile,
-    parse_profiles,
 )
 
 
@@ -44,16 +41,6 @@ class TestGodWhisperProfiles:
         ]
         assert len(openings) == 10
         assert len(set(openings)) == len(openings), sorted(openings)
-
-    @pytest.mark.parametrize("value", [None, "  "])
-    def test_missing_or_blank_displeasure_raises_at_load(self, value):
-        entry = {**load_gods()[0], "whisper_profile": {**load_gods()[0]["whisper_profile"]}}
-        if value is None:
-            del entry["whisper_profile"]["displeasure_prompt"]
-        else:
-            entry["whisper_profile"]["displeasure_prompt"] = value
-        with pytest.raises((KeyError, ValueError)):
-            parse_profiles([entry])
 
     def test_all_profiles_have_required_fields(self):
         for deity_id, profile in GOD_WHISPER_PROFILES.items():

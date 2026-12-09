@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "enum": ["human", "korath", "thessyn", "vaelti", "draethar", "elari"]
+    },
+    "name": {
+      "type": "string"
+    },
+    "modifiers": {
+      "type": "object"
+    }
+  },
+  "required": ["id", "name", "modifiers"],
+  "allOf": [
+    {
+      "if": {
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "const": "human"
+          }
+        }
+      },
+      "then": {
+        "required": ["modifiers"],
+        "properties": {
+          "modifiers": {
+            "type": "object",
+            "properties": {
+              "decay_bonus": {
+                "type": "integer"
+              }
+            },
+            "required": ["decay_bonus"],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "const": "korath"
+          }
+        }
+      },
+      "then": {
+        "required": ["modifiers"],
+        "properties": {
+          "modifiers": {
+            "type": "object",
+            "properties": {
+              "primal_reduction": {
+                "type": "integer"
+              }
+            },
+            "required": ["primal_reduction"],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "const": "thessyn"
+          }
+        }
+      },
+      "then": {
+        "required": ["modifiers"],
+        "properties": {
+          "modifiers": {
+            "type": "object",
+            "properties": {
+              "flickering_threshold_bonus": {
+                "type": "integer"
+              }
+            },
+            "required": ["flickering_threshold_bonus"],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "const": "vaelti"
+          }
+        }
+      },
+      "then": {
+        "required": ["modifiers"],
+        "properties": {
+          "modifiers": {
+            "type": "object",
+            "properties": {
+              "echo_save_advantage": {
+                "type": "boolean"
+              }
+            },
+            "required": ["echo_save_advantage"],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "const": "draethar"
+          }
+        }
+      },
+      "then": {
+        "required": ["modifiers"],
+        "properties": {
+          "modifiers": {
+            "type": "object",
+            "properties": {
+              "inner_fire_resonance_reduction": {
+                "type": "integer"
+              },
+              "inner_fire_self_damage": {
+                "type": "string"
+              }
+            },
+            "required": ["inner_fire_resonance_reduction", "inner_fire_self_damage"],
+            "additionalProperties": false
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "const": "elari"
+          }
+        }
+      },
+      "then": {
+        "required": ["modifiers"],
+        "properties": {
+          "modifiers": {
+            "type": "object",
+            "properties": {
+              "veil_sense": {
+                "type": "boolean"
+              },
+              "resonance_arcana_bonus": {
+                "type": "integer"
+              }
+            },
+            "required": ["veil_sense", "resonance_arcana_bonus"],
+            "additionalProperties": false
+          }
+        }
+      }
+    }
+  ]
+}

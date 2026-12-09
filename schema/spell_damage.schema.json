@@ -1,0 +1,391 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/damage",
+  "$defs": {
+    "dice": {
+      "type": "string",
+      "pattern": "^([1-9][0-9]*)d([1-9][0-9]*)(?:\\+([0-9]+))?(?![\\s\\S])"
+    },
+    "damage_type": {
+      "enum": [
+        "acid",
+        "bludgeoning",
+        "cold",
+        "fire",
+        "force",
+        "lightning",
+        "necrotic",
+        "piercing",
+        "poison",
+        "psychic",
+        "radiant",
+        "slashing",
+        "thunder"
+      ]
+    },
+    "cube": {
+      "type": "object",
+      "properties": {
+        "shape": {
+          "const": "cube"
+        },
+        "side_ft": {
+          "$ref": "#/$defs/dimension"
+        }
+      },
+      "required": ["shape", "side_ft"],
+      "additionalProperties": false
+    },
+    "recipients": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/cube"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "shape": {
+              "const": "radius"
+            },
+            "radius_ft": {
+              "$ref": "#/$defs/dimension"
+            },
+            "placements": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": ["shape", "radius_ft", "placements"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "shape": {
+              "const": "caster_radius"
+            },
+            "radius_ft": {
+              "$ref": "#/$defs/dimension"
+            }
+          },
+          "required": ["shape", "radius_ft"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "shape": {
+              "const": "line"
+            },
+            "length_ft": {
+              "$ref": "#/$defs/dimension"
+            },
+            "width_ft": {
+              "$ref": "#/$defs/dimension"
+            }
+          },
+          "required": ["shape", "length_ft", "width_ft"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "shape": {
+              "const": "cylinder"
+            },
+            "radius_ft": {
+              "$ref": "#/$defs/dimension"
+            },
+            "height_ft": {
+              "$ref": "#/$defs/dimension"
+            },
+            "placements": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": ["shape", "radius_ft", "height_ft", "placements"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "shape": {
+              "const": "chain"
+            },
+            "cap": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "range_ft": {
+              "$ref": "#/$defs/dimension"
+            },
+            "secondary_dice": {
+              "$ref": "#/$defs/dice"
+            }
+          },
+          "required": ["shape", "cap", "range_ft", "secondary_dice"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "shape": {
+              "const": "projectiles"
+            }
+          },
+          "required": ["shape"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "damage": {
+      "type": "object",
+      "properties": {
+        "resolution": {
+          "enum": ["attack", "save", "automatic", "deferred"]
+        },
+        "deferred": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "components": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "dice": {
+                "$ref": "#/$defs/dice"
+              },
+              "damage_type": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/damage_type"
+                  },
+                  {
+                    "const": "choice"
+                  }
+                ]
+              }
+            },
+            "required": ["dice", "damage_type"],
+            "additionalProperties": false
+          }
+        },
+        "attribute": {
+          "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attribute_name"
+        },
+        "damage_attribute": {
+          "type": "boolean"
+        },
+        "ranged": {
+          "type": "boolean"
+        },
+        "save": {
+          "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attribute_name"
+        },
+        "half": {
+          "type": "boolean"
+        },
+        "recipients": {
+          "$ref": "#/$defs/recipients"
+        },
+        "scaling": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "integer",
+                "minimum": 1
+              }
+            ],
+            "minItems": 2,
+            "items": false
+          }
+        },
+        "projectile_scaling": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 1
+              },
+              {
+                "type": "integer",
+                "minimum": 1
+              }
+            ],
+            "minItems": 2,
+            "items": false
+          }
+        },
+        "projectiles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hollow_dice": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "other_recipients": {
+          "type": "boolean"
+        },
+        "optional_target": {
+          "type": "boolean"
+        },
+        "choices": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/damage_type"
+              },
+              "uniqueItems": true
+            }
+          ]
+        },
+        "restriction": {
+          "const": "undead_hollow"
+        },
+        "rider": {
+          "type": "object",
+          "properties": {
+            "condition": {
+              "type": "string"
+            },
+            "expires": {
+              "enum": ["target_turn_end", "caster_turn_start"]
+            }
+          },
+          "required": ["condition", "expires"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["resolution"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": ["resolution"],
+            "properties": {
+              "resolution": {
+                "const": "deferred"
+              }
+            }
+          },
+          "then": {
+            "required": ["deferred"],
+            "maxProperties": 2
+          },
+          "else": {
+            "required": ["components"]
+          }
+        },
+        {
+          "if": {
+            "required": ["resolution"],
+            "properties": {
+              "resolution": {
+                "enum": ["attack", "save"]
+              }
+            }
+          },
+          "then": {
+            "required": ["attribute"]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["rider"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["resolution"],
+            "properties": {
+              "resolution": {
+                "const": "attack"
+              }
+            }
+          },
+          "then": {
+            "required": ["ranged"]
+          }
+        },
+        {
+          "if": {
+            "required": ["resolution"],
+            "properties": {
+              "resolution": {
+                "const": "save"
+              }
+            }
+          },
+          "then": {
+            "required": ["save", "half"]
+          }
+        },
+        {
+          "if": {
+            "required": ["components"],
+            "properties": {
+              "components": {
+                "contains": {
+                  "required": ["damage_type"],
+                  "properties": {
+                    "damage_type": {
+                      "const": "choice"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "then": {
+            "required": ["choices"],
+            "properties": {
+              "choices": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "$ref": "#/$defs/damage_type"
+                },
+                "uniqueItems": true
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "choices": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "dimension": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1.7976931348623157e308
+    }
+  }
+}
