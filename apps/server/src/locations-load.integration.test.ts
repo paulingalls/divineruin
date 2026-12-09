@@ -208,6 +208,9 @@ describe.skipIf(!hasDb)("server catalog startup", () => {
         ["mentor_variants", "warrior_cleaving_blow_drathian", "/cultural_attribution", 7],
         ["role_archetypes", "merchant_general_goods", "/voice_id", "ROLE_?"],
         ["spells", "arcane_frost_touch", "/audio_cue", 7],
+        ["spells", "arcane_frost_touch", "/voice_class", missing],
+        ["archetype_abilities", "mage_arcane_bolt", "/voice_class", "both"],
+        ["archetypes", "warrior", "/starting_kit", missing],
         [
           "god_agent_state",
           "veythar",

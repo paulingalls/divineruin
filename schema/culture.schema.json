@@ -1,8 +1,25 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["id", "starting_location"],
+  "required": ["races", "categories", "deities", "weight", "tie_order", "id", "starting_location"],
   "properties": {
+    "races": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+      "uniqueItems": true
+    },
+    "categories": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+      "uniqueItems": true
+    },
+    "deities": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+      "uniqueItems": true
+    },
+    "weight": { "type": "integer" },
+    "tie_order": { "type": "integer", "minimum": 0 },
     "id": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"

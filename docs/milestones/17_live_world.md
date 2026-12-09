@@ -91,7 +91,9 @@ Each Measure is a proposal for `.xp/milestones.md`.
 - [x] The game is one pack directory (`games/divineruin/`: content rows, audio manifest, prompts, voices, and later its mechanics kits). The engine finds it through one configured path, and `content check` and the release build take that path as their only input.
   The authored rows, prompt strings and audio manifest live under the pack’s `content/` directory. The deployment smoke selects an alternate `GAME_PACK_DIR`, seeds its rows and verifies its title after agent and worker preflight. The session walk verifies the authored text across DM modes, and the Greyvale walk verifies quest-option knowledge in live and resumed prompts. The engine contracts live in top-level `schema/`.
 
-**Measure:** direct disk readers plus unvalidated reference kinds plus closed world lists in code. Reads about 12 + 5 + 6 today.
+**Measure:** direct disk readers plus unvalidated reference kinds plus closed world lists in code.
+The corpus-copy census measures 6 production modules on `c4f46bc84703e2d43a25d5d866ae34eeebe50e23` and 0 after the row cutover. Creation reads seeded archetype kits, race traits and culture affinities. Delivery reads the authored spell or ability voice class.
+The first-share choices in `creation_subset.ALLOWED_IDS` and the archetype selector in `veil_ward` are remaining partial world lists.
 
 ### Milestone 17.2 — Content releases
 

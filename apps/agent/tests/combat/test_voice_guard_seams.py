@@ -335,7 +335,6 @@ async def test_public_roll_producers_carry_current_combat_spoken_eligibility(pro
 async def test_resolution_preserves_loud_guard_integrity_errors(entry, corruption, monkeypatch):
     from combat._helpers import _resolve_deps
 
-    import ability_voice_rules
     import combat_packet
     from combat_phase import ResolutionPacket
 
@@ -344,8 +343,8 @@ async def test_resolution_preserves_loud_guard_integrity_errors(entry, corruptio
     actor.conditions = []
     raw = {"type": "ability", "action": "warrior_taunt", "target_id": "other"}
     if corruption == "policy":
-        monkeypatch.delitem(ability_voice_rules.POLICIES, "warrior_taunt")
-        message = "Unclassified"
+        monkeypatch.delitem(abilities._abilities, "warrior_taunt")
+        message = "Unknown ability"
     elif corruption == "spatial":
         state.spatial = None
         message = "placement"

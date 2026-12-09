@@ -4,21 +4,29 @@ import json
 import os
 from datetime import UTC, datetime
 from pathlib import Path
+from unittest.mock import AsyncMock
+from uuid import uuid4
 
 import pytest
 from acceptance.first_episode_harness import episode, until
 from acceptance.rest_walk import RestWalk
+from sample_fixtures import make_context
 
+import character_spells
+import creation_tools
 import db
 import db_mutations
 import db_queries
 import event_types as E
 import world_cultures
-from creation_classes import CLASSES
+from archetypes import archetype_ids
 from creation_rules import build_character_data
 from creation_subset import ALLOWED_IDS
+from creation_tools import finalize_character, set_creation_choice
+from production_preflight import load_catalogs
 from resource_costs import gate_pool
 from rules_engine import attribute_modifier, calculate_max_pools
+from session_data import CreationState
 
 MIGRATION = Path(__file__).resolve().parents[4] / "scripts/migrations/063_player_resource_pools.sql"
 
@@ -27,8 +35,7 @@ def test_created_and_legacy_characters_can_recover_their_declared_pools(harness)
     async def check():
         walk = await RestWalk().setup(harness)
         await walk.solo()
-        assert len(CLASSES) == 18
-        for archetype in CLASSES:
+        for archetype in archetype_ids():
             data = build_character_data(
                 "Rest Tester", "human", archetype, None, "", created_at=datetime(2026, 11, 15, tzinfo=UTC)
             )
@@ -83,20 +90,21 @@ def test_created_and_legacy_characters_can_recover_their_declared_pools(harness)
 
 
 @pytest.mark.parametrize(
-    ("culture", "race", "class_id", "deity"),
+    ("culture", "race", "class_id", "deity", "affinities"),
     [
-        ("sunward_accord", "draethar", "warrior", "none"),
-        ("drathian_clans", "draethar", "warrior", "veythar"),
-        ("dawnsworn", "draethar", "druid", "orenthel"),
-        ("aelindran_diaspora", "elari", "warrior", "veythar"),
-        ("thornwardens", "elari", "warrior", "thyra"),
-        ("keldaran_holds", "korath", "warrior", "veythar"),
-        ("marsh_kindred", "vaelti", "warrior", "syrath"),
-        ("tidecallers", "thessyn", "warrior", "nythera"),
+        ("sunward_accord", "draethar", "warrior", "none", {}),
+        ("drathian_clans", "human", "warrior", "veythar", {}),
+        ("dawnsworn", "draethar", "druid", "orenthel", {}),
+        ("aelindran_diaspora", "elari", "warrior", "veythar", {}),
+        ("thornwardens", "elari", "warrior", "thyra", {}),
+        ("keldaran_holds", "korath", "warrior", "veythar", {}),
+        ("marsh_kindred", "vaelti", "warrior", "syrath", {}),
+        ("tidecallers", "thessyn", "warrior", "nythera", {}),
+        ("dawnsworn", "human", "warrior", "none", {"weight": 50}),
     ],
 )
 async def test_creation_starts_at_the_culture_row(
-    livekit_server, reset_db_pool, tmp_path, monkeypatch, culture, race, class_id, deity
+    livekit_server, reset_db_pool, tmp_path, monkeypatch, culture, race, class_id, deity, affinities
 ):
     # Exercise the full culture catalog while the first-share UI offers a smaller roster.
     monkeypatch.setitem(ALLOWED_IDS, "race", tuple(dict.fromkeys((*ALLOWED_IDS["race"], race))))
@@ -107,10 +115,12 @@ async def test_creation_starts_at_the_culture_row(
     await pool.execute(
         "UPDATE cultures SET data = data || $2::jsonb WHERE id = $1",
         culture,
-        json.dumps({"starting_location": start}),
+        json.dumps({"starting_location": start, **affinities}),
     )
     try:
         await world_cultures.load_cultures()
+        rows = world_cultures.catalog.rows
+        world_cultures.catalog.replace(dict(sorted(rows.items(), key=lambda entry: -entry[1]["tie_order"])))
         async with episode(livekit_server, tmp_path) as run:
             run.model.commands.extend(
                 ("set_creation_choice", {"category": category, "value": value})
@@ -128,6 +138,7 @@ async def test_creation_starts_at_the_culture_row(
             saved = await db_queries.get_player(run.player_id)
             assert saved is not None
             assert (saved["culture"], saved["location_id"]) == (culture, start)
+            assert receipt["character"]["culture"] == culture.replace("_", " ").title()
             assert receipt["character"]["location"] == run.session.userdata.location_id == start
             await until(lambda: run.packets(E.SESSION_INIT))
             snapshot = run.packets(E.SESSION_INIT)[0]
@@ -138,6 +149,7 @@ async def test_creation_starts_at_the_culture_row(
 
     finally:
         await pool.execute("UPDATE cultures SET data = $2::jsonb WHERE id = $1", culture, original)
+        await world_cultures.load_cultures()
 
 
 def map_position_in(packet: dict, location_id: str) -> dict:
@@ -169,3 +181,79 @@ async def assert_reconnect_uses_latest_map_position(run, pool) -> None:
     finally:
         await pool.execute("UPDATE locations SET data = $2::jsonb WHERE id = $1", neighbor, original)
         await redis.delete(cache_key)
+
+
+async def create_from_choices(race: str, archetype: str, *, player_id: str | None = None) -> dict:
+    context = make_context(player_id=player_id or str(uuid4()))
+    context.userdata.creation_state = CreationState()
+    for category, value in (("race", race), ("class", archetype), ("deity", "none"), ("name", "Vale")):
+        await set_creation_choice._func(context, category=category, value=value)
+    _, response = await finalize_character._func(context)
+    saved = await db_queries.get_player(context.userdata.player_id)
+    assert saved is not None
+    receipt = json.loads(response)
+    assert receipt["character"]["location"] == saved["location_id"]
+    assert receipt["character"]["ac"] == saved["ac"]
+    learned = await character_spells.get_known(context.userdata.player_id)
+    assert datetime.fromisoformat(saved["divine_favor"].pop("last_served_at")).tzinfo is not None
+    return {"player": saved, "receipt": receipt, "spells": sorted(learned, key=lambda row: row["spell_id"])}
+
+
+async def test_persisted_creation_catalog(reset_db_pool, monkeypatch) -> None:
+    monkeypatch.setattr(creation_tools, "generate_player_portrait", AsyncMock())
+    await load_catalogs("agent")
+    pool = await db.get_pool()
+    races = await pool.fetch("SELECT id FROM racial_resonance_bonuses ORDER BY id")
+    archetypes = await pool.fetch("SELECT id FROM archetypes ORDER BY id")
+    monkeypatch.setitem(ALLOWED_IDS, "race", tuple(row["id"] for row in races))
+    monkeypatch.setitem(ALLOWED_IDS, "class", tuple(row["id"] for row in archetypes))
+    actual = {}
+    for race in ALLOWED_IDS["race"]:
+        for archetype in ALLOWED_IDS["class"]:
+            actual[f"{race}/{archetype}"] = await create_from_choices(race, archetype)
+    expected = json.loads((Path(__file__).parents[1] / "fixtures/creation_base_c4f46bc8.json").read_text())
+    mismatches = {
+        pair: {"expected": expected[pair], "actual": created}
+        for pair, created in actual.items()
+        if pair in expected and expected[pair] != created
+    }
+    assert actual.keys() & expected.keys()
+    assert not mismatches
+
+
+async def test_creation_reads_changed_kit_and_traits(reset_db_pool, monkeypatch) -> None:
+    monkeypatch.setattr(creation_tools, "generate_player_portrait", AsyncMock())
+    monkeypatch.setitem(ALLOWED_IDS, "class", ("skirmisher",))
+    monkeypatch.setitem(ALLOWED_IDS, "race", ("thessyn",))
+    pool = await db.get_pool()
+    archetype = "skirmisher"
+    race = "thessyn"
+    armor = {"item_id": "hide_armor", "name": "Hide Armor", "ac_bonus": 12}
+    before_class = await pool.fetchval("SELECT data FROM archetypes WHERE id = $1", archetype)
+    before_race = await pool.fetchval("SELECT data FROM racial_resonance_bonuses WHERE id = $1", race)
+    kit = json.loads(before_class)["starting_kit"]
+    try:
+        await pool.execute(
+            "UPDATE archetypes SET data = data || $2::jsonb WHERE id = $1",
+            archetype,
+            json.dumps({"starting_kit": {**kit, "armor": armor}, "starting_gold": 22}),
+        )
+        await pool.execute(
+            "UPDATE racial_resonance_bonuses SET data = data || $2::jsonb WHERE id = $1",
+            race,
+            json.dumps({"attribute_bonuses": {"dexterity": 3, "constitution": 4}, "class_primary_bonus": 2}),
+        )
+        await load_catalogs("agent")
+        result = await create_from_choices(race, archetype)
+        saved = result["player"]
+        assert saved["equipment"]["armor"] == {"name": "Hide Armor", "ac_bonus": 12}
+        assert saved["gold"] == 22
+        assert saved["attributes"]["dexterity"] == 18
+        assert saved["attributes"]["constitution"] == 18
+        assert saved["ac"] == 14
+        assert saved["hp"] == {"current": 16, "max": 16}
+        assert saved["stamina"] == {"current": 13, "max": 13}
+    finally:
+        await pool.execute("UPDATE archetypes SET data = $2::jsonb WHERE id = $1", archetype, before_class)
+        await pool.execute("UPDATE racial_resonance_bonuses SET data = $2::jsonb WHERE id = $1", race, before_race)
+        await load_catalogs("agent")

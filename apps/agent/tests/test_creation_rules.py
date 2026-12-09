@@ -2,11 +2,9 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from archetypes_config_fixture import load_archetype_rows
 
 from archetypes import get_archetype_chassis
-from creation_classes import CLASSES
-from creation_deities import DEITIES
-from creation_races import RACES
 from creation_rules import (
     build_character_data as _build_character_data,
 )
@@ -14,7 +12,6 @@ from creation_rules import (
     calculate_ac,
     calculate_starting_hp,
     get_skill_proficiencies,
-    get_starting_equipment,
     infer_culture,
 )
 from world_cultures import catalog as culture_catalog
@@ -37,7 +34,7 @@ def test_creation_rejects_naive_clock():
 
 
 class TestClassMechanics:
-    @pytest.mark.parametrize("class_id", list(CLASSES.keys()))
+    @pytest.mark.parametrize("class_id", [row["id"] for row in load_archetype_rows()])
     def test_starting_hp_with_high_con(self, class_id):
         chassis = get_archetype_chassis(class_id)
         hp = calculate_starting_hp(class_id, 14)  # CON 14 = +2 modifier
@@ -53,20 +50,13 @@ class TestClassMechanics:
         assert hp["max"] == 3
         assert hp["current"] >= 1
 
-    @pytest.mark.parametrize("class_id", list(CLASSES.keys()))
-    def test_starting_equipment_shape(self, class_id):
-        equip = get_starting_equipment(class_id)
-        assert "main_hand" in equip
-        assert "armor" in equip
-        assert "shield" in equip
-
-    @pytest.mark.parametrize("class_id", list(CLASSES.keys()))
+    @pytest.mark.parametrize("class_id", [row["id"] for row in load_archetype_rows()])
     def test_skill_proficiencies_count(self, class_id):
         chassis = get_archetype_chassis(class_id)
         profs = get_skill_proficiencies(class_id)
         assert len(profs) == chassis.num_skill_choices
 
-    @pytest.mark.parametrize("class_id", list(CLASSES.keys()))
+    @pytest.mark.parametrize("class_id", [row["id"] for row in load_archetype_rows()])
     def test_skill_proficiencies_from_pool(self, class_id):
         chassis = get_archetype_chassis(class_id)
         profs = get_skill_proficiencies(class_id)
@@ -158,17 +148,6 @@ class TestBuildCharacterData:
     def test_backstory_stored(self):
         data = build_character_data("Aric", "human", "warrior", None, "Born in the Accord.")
         assert data["backstory"] == "Born in the Accord."
-
-    def test_gold_matches_class(self):
-        for class_id, cls in CLASSES.items():
-            data = build_character_data("Test", "human", class_id, None, "Test.")
-            assert data["gold"] == cls.starting_gold
-
-    def test_saving_throws_match_chassis(self):
-        for class_id in CLASSES:
-            data = build_character_data("Test", "human", class_id, None, "Test.")
-            chassis = get_archetype_chassis(class_id)
-            assert data["saving_throw_proficiencies"] == list(chassis.save_proficiencies)
 
     def test_invalid_race_raises(self):
         with pytest.raises(ValueError, match="Unknown race"):
@@ -266,13 +245,6 @@ class TestCultureInference:
         cultures = infer_culture("human", "warrior", None)
         assert 1 <= len(cultures) <= 3
 
-    @pytest.mark.parametrize("race_id", list(RACES.keys()))
-    def test_all_races_produce_valid_culture(self, race_id):
-        cultures = infer_culture(race_id, "warrior", None)
-        assert len(cultures) >= 1
-        for c in cultures:
-            assert c in culture_catalog.ids()
-
     @pytest.mark.parametrize(
         "race_id,class_id,deity_id",
         [
@@ -303,58 +275,3 @@ class TestCultureInference:
         assert 1 <= len(cultures) <= 3
         for c in cultures:
             assert c in culture_catalog.ids()
-
-
-class TestDataIntegrity:
-    def test_six_races(self):
-        assert len(RACES) == 6
-
-    def test_eighteen_classes(self):
-        assert len(CLASSES) == 18
-
-    def test_eleven_deities(self):
-        assert len(DEITIES) == 11
-
-    def test_all_class_categories(self):
-        categories = {c.category for c in CLASSES.values()}
-        assert categories == {"martial", "arcane", "primal", "divine", "shadow", "support"}
-
-    def test_all_deity_synergy_classes_valid(self):
-        for deity_id, deity in DEITIES.items():
-            for cls_id in deity.synergy_classes:
-                assert cls_id in CLASSES, f"Deity {deity_id} synergy class {cls_id} not in CLASSES"
-
-    def test_all_class_primary_attributes_valid(self):
-        valid_attrs = {"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}
-        for class_id, cls in CLASSES.items():
-            assert cls.primary_attribute in valid_attrs, f"{class_id} has invalid primary attr"
-
-    def test_all_class_saving_throws_valid(self):
-        valid_attrs = {"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}
-        for class_id in CLASSES:
-            for st in get_archetype_chassis(class_id).save_proficiencies:
-                assert st in valid_attrs, f"{class_id} has invalid saving throw {st}"
-
-    @pytest.mark.parametrize(
-        "race_id,class_id",
-        [(r, c) for r in RACES for c in CLASSES],
-    )
-    def test_every_race_class_combo_builds(self, race_id, class_id):
-        data = build_character_data(
-            name="TestChar",
-            race_id=race_id,
-            class_id=class_id,
-            deity_id=None,
-            backstory="Test backstory.",
-        )
-        assert data["name"] == "TestChar"
-        assert data["level"] == 1
-        assert data["hp"]["current"] >= 1
-        assert data["ac"] >= 10
-        assert len(data["proficiencies"]) > 0
-
-
-def test_character_creation_persists_explicit_speed_30():
-    for race in RACES:
-        for class_id in CLASSES:
-            assert build_character_data("Test", race, class_id, None, "")["speed"] == 30

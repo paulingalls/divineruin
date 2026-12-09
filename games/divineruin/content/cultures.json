@@ -1,34 +1,74 @@
 [
   {
     "id": "sunward_accord",
+    "races": ["draethar", "elari", "human", "korath", "thessyn", "vaelti"],
+    "categories": ["arcane", "shadow", "support"],
+    "deities": ["aelora", "none"],
+    "weight": 1,
+    "tie_order": 0,
     "starting_location": "accord_market_square"
   },
   {
     "id": "drathian_clans",
+    "races": ["draethar", "human"],
+    "categories": ["martial"],
+    "deities": ["kaelen"],
+    "weight": 0,
+    "tie_order": 1,
     "starting_location": "accord_market_square"
   },
   {
     "id": "thornwardens",
+    "races": ["elari", "vaelti"],
+    "categories": ["primal"],
+    "deities": ["thyra"],
+    "weight": 0,
+    "tie_order": 2,
     "starting_location": "accord_market_square"
   },
   {
     "id": "keldaran_holds",
+    "races": ["human", "korath"],
+    "categories": ["arcane", "martial"],
+    "deities": ["aelora", "kaelen"],
+    "weight": 0,
+    "tie_order": 3,
     "starting_location": "accord_market_square"
   },
   {
     "id": "marsh_kindred",
+    "races": ["thessyn", "vaelti"],
+    "categories": ["shadow"],
+    "deities": ["syrath"],
+    "weight": 0,
+    "tie_order": 4,
     "starting_location": "accord_market_square"
   },
   {
     "id": "dawnsworn",
+    "races": ["draethar", "elari", "human", "korath", "thessyn", "vaelti"],
+    "categories": ["divine"],
+    "deities": ["orenthel"],
+    "weight": 0,
+    "tie_order": 5,
     "starting_location": "accord_market_square"
   },
   {
     "id": "tidecallers",
+    "races": ["human", "thessyn"],
+    "categories": ["arcane", "primal"],
+    "deities": ["nythera"],
+    "weight": 0,
+    "tie_order": 6,
     "starting_location": "accord_market_square"
   },
   {
     "id": "aelindran_diaspora",
+    "races": ["elari", "human"],
+    "categories": ["arcane"],
+    "deities": ["veythar"],
+    "weight": 0,
+    "tie_order": 7,
     "starting_location": "accord_market_square"
   }
 ]

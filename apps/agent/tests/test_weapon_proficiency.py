@@ -7,7 +7,6 @@ from pack_files import pack_file
 
 import db
 from archetypes import parse_archetype_row
-from creation_classes import CLASSES, STARTER_ITEM_IDS
 from db_content_queries import get_item
 from weapon_proficiency import has_weapon_proficiency
 
@@ -105,11 +104,11 @@ async def test_parsed_catalog_matches_complete_proficiency_table(dev_db_pool, mo
     assert changed == base_changes | variant_changes
 
 
-@pytest.mark.parametrize("archetype_id", CLASSES)
-def test_starting_weapon_is_proficient(archetype_id: str) -> None:
-    row = next(row for row in ARCHETYPES if row["id"] == archetype_id)
+@pytest.mark.parametrize("row", ARCHETYPES, ids=lambda row: row["id"])
+def test_starting_weapon_is_proficient(row: dict) -> None:
+    archetype_id = row["id"]
     chassis = parse_archetype_row(archetype_id, row)
-    starter = STARTER_ITEM_IDS[CLASSES[archetype_id].starting_equipment["main_hand"]["name"]]
+    starter = row["starting_kit"]["main_hand"]["item_id"]
     item = next(item for item in WEAPONS if item["id"] == starter)
     assert has_weapon_proficiency(chassis.weapon_proficiencies, item), (archetype_id, starter)
 

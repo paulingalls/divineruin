@@ -11,20 +11,13 @@ import type { Archetype } from "@divineruin/shared";
 
 const ARCHETYPES_PATH = packFile("archetypes.json");
 
-const ARCHETYPE_COUNT = 18;
-
 async function loadArchetypesJson(): Promise<Record<string, unknown>[]> {
   const raw: unknown = await Bun.file(ARCHETYPES_PATH).json();
   if (!Array.isArray(raw)) throw new Error("archetypes.json is not an array");
   return raw as Record<string, unknown>[];
 }
 
-describe("archetypes.json — parseArchetypeRow conformance", () => {
-  test("exactly 18 entries", async () => {
-    const rows = await loadArchetypesJson();
-    expect(rows).toHaveLength(ARCHETYPE_COUNT);
-  });
-});
+const authoredWarrior = (await loadArchetypesJson()).find((row) => row.id === "warrior")!;
 
 describe("archetypes accessors — loadArchetypes consumer chain", () => {
   async function loadParsedMap(): Promise<Map<string, Archetype>> {
@@ -58,6 +51,7 @@ describe("archetypes accessors — loadArchetypes consumer chain", () => {
 
 describe("parseArchetypeRow — fail-loud validation", () => {
   const base = {
+    ...authoredWarrior,
     id: "test_archetype",
     hp: { base: 10, growth: 4, category: "martial" },
     resource: {
@@ -198,9 +192,8 @@ test.each(
   Object.entries(weaponFixture.malformed_proficiencies).filter(
     ([name]) => name !== "unknown" && name !== "valid_then_unknown",
   ),
-)("refuses proficiency mutation %s", async (_, mutation) => {
-  const origin = (await loadArchetypesJson()).find((row) => row.id === "warrior")!;
-  const row: Record<string, unknown> = { ...origin, ...mutation.set };
+)("refuses proficiency mutation %s", (_, mutation) => {
+  const row: Record<string, unknown> = { ...authoredWarrior, ...mutation.set };
   for (const key of mutation.delete) delete row[key];
   expect(parseArchetypeRow("bad_archetype", row)).rejects.toThrow(
     "archetypes.json: bad_archetype: /weapon_proficiencies",

@@ -14,9 +14,9 @@ import db_mutations
 import db_queries
 import elective_choices
 import spells
+from archetypes import get_archetype_chassis
 from choice_tools import select
 from combat_ability_gate import attack_recipe, combat_ability
-from creation_classes import CLASSES
 from creation_rules import CATEGORY_ATTRIBUTE_ORDER
 from creation_subset import DEFAULT_PATRONS
 from creation_tools import finalize_character, set_creation_choice
@@ -94,8 +94,8 @@ async def build_reference_player(archetype: str, player_id: str, destination: st
 
 async def award_levels(ctx: RunContext[SessionData], player: dict) -> None:
     pid = ctx.userdata.acting_player_id
-    order = CATEGORY_ATTRIBUTE_ORDER[CLASSES[player["class"]].category]
-    assert order[0] == CLASSES[player["class"]].primary_attribute
+    order = CATEGORY_ATTRIBUTE_ORDER[get_archetype_chassis(player["class"]).category]
+    assert order[0] == get_archetype_chassis(player["class"]).primary_attribute
     async with db.transaction() as conn:
         award = await _award_xp_core(
             player_id=pid,

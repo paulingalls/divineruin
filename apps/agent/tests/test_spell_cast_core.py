@@ -16,7 +16,7 @@ from spell_cast_core import (
 )
 from spells import Spell
 
-SPELL = Spell("test_arcane", "Test Arcane", "arcane", "standard", 3, "", "", True, False, {"arcane": 3})
+SPELL = Spell("test_arcane", "Test Arcane", "arcane", "standard", 3, "", "", True, False, "non_area", {"arcane": 3})
 PRIMAL = replace(SPELL, source="primal", resonance_by_source={"primal": 3})
 
 
