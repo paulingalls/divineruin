@@ -340,6 +340,10 @@ without certifying paid speech-recognition accuracy.
   tells that player, and each such route gets one case that checks what the DM
   is told (merchant-purse consignment expiry F1; shop-stock state-lifecycle F1;
   traveling-merchant state-lifecycle F1, a category copied from a spread pool).
+  When a card moves a value's owner to a content row or table, the writers
+  include session start and reconnect hydration, and one case resumes at a
+  non-default row (content-contract state-lifecycle F1: resumed sessions ran at
+  corruption 0 while the DM was told 2; #901).
   For each path that takes the value's owner off the clock that
   would clear it, the plan names one case. These paths include settlement exits
   (hesitation, miss, concealment, a fallen target, a second reactor), departure,
@@ -501,6 +505,13 @@ item number, not this section.
   fault injection's red must come from the product's own output: a receipt, a
   row, a packet or an event. A count or report the test or harness builds for
   itself does not qualify.
+- **3 — guard fault injection (shared rule, 2026-12-09).** In roll-source and in
+  content-contract, plan review called a guard's red handback-only evidence. In
+  content-contract the guards were NPC alias admission and the world-clock
+  operands. Both guards shipped with no committed red until story review (#900).
+  A rule that a checker or build gate shares with a runtime loader or startup
+  admission is a product guard. Each silent operand needs a committed red at the
+  runtime boundary. A sprint ruling about the gate's own reds does not cover it.
 - **2 — tests cost what code costs (ratio, human 2026-11-20).** In sprints
   patron-last-stand and wildmothers-wrath, Dawn's Embrace's and Wildmother's
   Wrath's new tests ran about 3x their new production lines, and each story reviewer asked the lead
