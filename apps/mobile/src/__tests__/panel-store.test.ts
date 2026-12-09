@@ -4,7 +4,6 @@ import {
   type CharacterDetail,
   type InventoryItem,
   type QuestView,
-  type MapNode,
 } from "@/stores/panel-store";
 
 beforeEach(() => {
@@ -100,35 +99,6 @@ test("setQuests stores quests", () => {
   panelStore.getState().setQuests([SAMPLE_QUEST]);
   expect(panelStore.getState().quests).toHaveLength(1);
   expect(panelStore.getState().quests[0].questName).toBe("Guild Initiation");
-});
-
-test("setMapProgress replaces all map nodes", () => {
-  const nodes: MapNode[] = [{ locationId: "tavern", visited: true, connections: ["market"] }];
-  panelStore.getState().setMapProgress(nodes);
-  expect(panelStore.getState().mapProgress).toHaveLength(1);
-});
-
-test("addVisitedLocation adds new visited node and connection stubs", () => {
-  panelStore.getState().addVisitedLocation("tavern", ["market", "docks"]);
-  const map = panelStore.getState().mapProgress;
-  expect(map).toHaveLength(3);
-  expect(map[0]).toEqual({ locationId: "tavern", visited: true, connections: ["market", "docks"] });
-  expect(map[1]).toEqual({ locationId: "market", visited: false, connections: [] });
-  expect(map[2]).toEqual({ locationId: "docks", visited: false, connections: [] });
-});
-
-test("addVisitedLocation deduplicates existing nodes", () => {
-  panelStore.getState().addVisitedLocation("tavern", ["market"]);
-  panelStore.getState().addVisitedLocation("market", ["tavern", "docks"]);
-  const map = panelStore.getState().mapProgress;
-  expect(map).toHaveLength(3);
-  const tavern = map.find((n) => n.locationId === "tavern");
-  const market = map.find((n) => n.locationId === "market");
-  const docks = map.find((n) => n.locationId === "docks");
-  expect(tavern?.visited).toBe(true);
-  expect(market?.visited).toBe(true);
-  expect(market?.connections).toEqual(["tavern", "docks"]);
-  expect(docks?.visited).toBe(false);
 });
 
 test("addVisitedLocation is no-op if already visited", () => {

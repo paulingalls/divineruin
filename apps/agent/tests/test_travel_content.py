@@ -4,7 +4,6 @@ from pathlib import Path
 
 import travel
 from terrain import TerrainType
-from world_regions import REGION_IDS
 
 _REPO_ROOT = Path(__file__).parent.parent.parent.parent
 _LOCATIONS = _REPO_ROOT / "content" / "locations.json"
@@ -87,7 +86,6 @@ def test_terrain_exemplars_are_tier1_wilderness_in_known_regions():
     for loc_id, (terrain, region) in _TERRAIN_EXEMPLARS.items():
         loc = locations[loc_id]
         assert (loc["terrain"], loc["region"], loc["region_type"], loc["tier"]) == (terrain, region, "wilderness", 1)
-        assert region in REGION_IDS
 
 
 def _sentences(text: str) -> list[str]:

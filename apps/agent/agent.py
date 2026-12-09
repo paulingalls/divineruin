@@ -292,6 +292,14 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
     if not companion_profiles_is_loaded():
         await load_companion_profiles()
 
+    import world_cultures
+    import world_regions
+
+    if not world_cultures.is_loaded():
+        await world_cultures.load_cultures()
+    if not world_regions.is_loaded():
+        await world_regions.load_regions()
+
     # Determine session type: new player (creation) vs returning
     player = None
     last_summary = predecessor.summary

@@ -2,9 +2,7 @@
 
 The starter zone is whichever location carries the ``"starting_area"`` tag. That tag is the single
 source of truth; ``STARTER_ZONE_ID`` is the offline fallback used ONLY when no location is tagged
-(e.g. a content catalog that predates the tag). Both resurrection.py's tier-4 anchor and
-``creation_rules.DEFAULT_START_LOCATION`` derive from here, so a retag can never silently diverge
-from a hardcoded literal copied into two modules.
+(e.g. a content catalog that predates the tag).
 """
 
 STARTER_ZONE_TAG = "starting_area"

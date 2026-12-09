@@ -20,6 +20,7 @@ import temp_hp
 from companion_profiles import get_companion_profile
 from companion_refusal import get_companion_refusal
 from patron_passives import effective_hp
+from session_map import map_locations
 
 logger = logging.getLogger("divineruin.db")
 
@@ -116,11 +117,12 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
             player["proficiencies"] = [*player.get("proficiencies", []), "arcana"]
     location_id = player.get("location_id", "") if player else ""
 
-    location, inventory, quests, map_progress = await asyncio.gather(
+    location, inventory, quests, map_progress, locations = await asyncio.gather(
         db_content_queries.get_location(location_id) if location_id else asyncio.sleep(0),
         db_queries.get_inventory_snapshot(player_id),
         db_queries.get_active_player_quests(player_id),
         db_activity_queries.get_player_map_progress(player_id),
+        db_content_queries.get_all_locations(),
     )
 
     # The companion's identity: resolved ONCE and passed into the portrait builder so the
@@ -147,6 +149,7 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     # Character-sheet spell list: core (archetype-fixed) + learned electives (story-007).
     spell_list = await _build_player_spells(player_id, player)
 
+    positions = map_locations(locations)
     return {
         "character": player,
         "abilities": patron_snapshot["abilities"],
@@ -154,7 +157,8 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
         "location": location if location_id else None,
         "quests": quests,
         **inventory,
-        "map_progress": map_progress,
+        "map_progress": [{**entry, **positions.get(entry["location_id"], {})} for entry in map_progress],
+        "map_locations": list(positions.values()),
         "world_state": {"time": world_time},
         "portraits": portraits,
         "spells": spell_list,

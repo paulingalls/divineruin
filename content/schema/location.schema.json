@@ -11,7 +11,9 @@
     "terrain",
     "tags",
     "atmosphere",
-    "exits"
+    "exits",
+    "corruption_level",
+    "map_position"
   ],
   "properties": {
     "id": {
@@ -112,6 +114,36 @@
           "type": "string"
         }
       }
+    },
+    "corruption_level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "map_position": {
+      "type": "object",
+      "required": ["x", "y", "label", "region"],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
     }
   },
   "$defs": {

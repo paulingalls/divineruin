@@ -26,6 +26,8 @@ from merchant_stock_reseed import drop_stale_merchant_stock
 CONTENT_DIR = ROOT / "content"
 
 TABLE_MAP = {
+    "regions.json": "regions",
+    "cultures.json": "cultures",
     "locations.json": "locations",
     "npcs.json": "npcs",
     "items.json": "items",

@@ -19,7 +19,7 @@ import { ThemedText } from "@/components/themed-text";
 import { CharacterSheetPanel } from "./panels/character-sheet-panel";
 import { InventoryPanel } from "./panels/inventory-panel";
 import { QuestLogPanel } from "./panels/quest-log-panel";
-import { MapPanel } from "./panels/map-panel";
+import { MapPanel, type MapNodeLayoutObserver } from "./panels/map-panel";
 
 const DISMISS_THRESHOLD = 100;
 const VELOCITY_THRESHOLD = 500;
@@ -56,7 +56,7 @@ function PanelTabBar() {
   );
 }
 
-function PanelContent() {
+function PanelContent({ onMapNodeLayout }: { onMapNodeLayout?: MapNodeLayoutObserver }) {
   const activeTab = useStore(panelStore, (s) => s.activeTab);
 
   switch (activeTab) {
@@ -67,11 +67,11 @@ function PanelContent() {
     case "quests":
       return <QuestLogPanel />;
     case "map":
-      return <MapPanel />;
+      return <MapPanel onNodeLayout={onMapNodeLayout} />;
   }
 }
 
-export function PanelShell() {
+export function PanelShell({ onMapNodeLayout }: { onMapNodeLayout?: MapNodeLayoutObserver }) {
   const isOpen = useStore(panelStore, (s) => s.isOpen);
   const { height: screenHeight } = useWindowDimensions();
   const sheetMaxHeight = screenHeight * 0.75;
@@ -137,7 +137,7 @@ export function PanelShell() {
           </View>
 
           <View style={styles.contentArea}>
-            <PanelContent />
+            <PanelContent onMapNodeLayout={onMapNodeLayout} />
           </View>
 
           <PanelTabBar />

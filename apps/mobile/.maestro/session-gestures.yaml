@@ -37,6 +37,7 @@ onFlowComplete:
 - assertVisible: "CHARACTER"
 - tapOn: "MAP"
 - assertVisible: "Market Square"
+- assertVisible: "Map node 170, 80"
 - swipe:
     from:
       id: "hud-map-canvas"

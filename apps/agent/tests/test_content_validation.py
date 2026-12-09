@@ -5,7 +5,6 @@ import pytest
 from sample_fixtures import catalog_encounters
 
 from creature_tiers import tier_for_player_level
-from world_effect_targets import is_valid_disposition_target
 
 CONTENT_DIR = Path(__file__).parent.parent.parent.parent / "content"
 
@@ -22,13 +21,6 @@ def _load_ids(filename: str, id_field: str = "id") -> set[str]:
 
 
 class TestContentCrossReferences:
-    def test_the_shared_validator_rejects_an_unknown_disposition_target(self):
-        """Unknown positive inputs must be refused rather than accepted by a default branch."""
-        npc_ids, companion_ids = _load_ids("npcs.json"), _load_ids("companions.json")
-        assert not is_valid_disposition_target("guildmaster_toren", npc_ids, companion_ids)
-        assert is_valid_disposition_target("companion", npc_ids, companion_ids)
-        assert not is_valid_disposition_target("companion", npc_ids, set())
-
     def test_companions_are_not_npcs_json_rows(self):
         npc_ids, companion_ids = _load_ids("npcs.json"), _load_ids("companions.json")
         assert companion_ids

@@ -18,7 +18,7 @@ from combat_init_validation import validate_enemy_action_shapes, validate_enemy_
 from creature_turn_traits import validate_turn_traits
 from encounter_actions import validate_encounter_actions
 from terrain import TerrainType
-from world_regions import REGION_IDS
+from world_regions import region_ids
 
 CATEGORIES = ("hollow", "beast", "humanoid", "construct", "undead", "elemental")
 ATTACK_TYPES = ("melee", "ranged", "area")
@@ -27,7 +27,9 @@ ATTRIBUTES = ("STR", "DEX", "CON", "INT", "WIS", "CHA")
 LOOT_CATALOG = Path(__file__).resolve().parents[2] / "content/loot_tables.json"
 
 
-def validate_creature_stat_block(creature: object, *, loot_ids: Collection[str] | None = None) -> list[str]:
+def validate_creature_stat_block(
+    creature: object, *, loot_ids: Collection[str] | None = None, regions_allowed: Collection[str] | None = None
+) -> list[str]:
     problems: list[str] = []
     if not isinstance(creature, dict):
         return ["creature: expected object"]
@@ -82,15 +84,16 @@ def validate_creature_stat_block(creature: object, *, loot_ids: Collection[str] 
     tier = field(creature, "tier", "", "integer")
     if type(tier) is int and tier not in (1, 2, 3, 4):
         problems.append("tier: expected integer 1-4")
+    allowed_regions = region_ids() if regions_allowed is None else regions_allowed
     home_region = field(creature, "home_region", "", "string")
-    if isinstance(home_region, str) and home_region not in (*REGION_IDS, "multi_region"):
+    if isinstance(home_region, str) and home_region != "multi_region" and home_region not in allowed_regions:
         problems.append("home_region: unknown region")
     regions = field(creature, "regions", "", "array")
     if isinstance(regions, list):
         if not regions:
             problems.append("regions: expected non-empty array")
         for i, region in enumerate(regions):
-            if region not in REGION_IDS:
+            if not isinstance(region, str) or region not in allowed_regions:
                 problems.append(f"regions[{i}]: unknown region")
     terrains = field(creature, "terrains", "", "array")
     if isinstance(terrains, list):

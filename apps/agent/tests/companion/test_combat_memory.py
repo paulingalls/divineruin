@@ -228,6 +228,7 @@ class TestCompanionMemoryInTools:
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
         mock_content = MagicMock()
+        mock_content.get_all_locations = AsyncMock(return_value={})
         mock_content.get_location = AsyncMock(
             side_effect=[
                 {
@@ -238,6 +239,7 @@ class TestCompanionMemoryInTools:
                 },
                 {
                     "id": "market",
+                    "corruption_level": 0,
                     "name": "Market Square",
                     "region_type": "city",
                     "description": "Busy market",
@@ -246,6 +248,7 @@ class TestCompanionMemoryInTools:
                 },
                 {
                     "id": "market",
+                    "corruption_level": 0,
                     "name": "Market Square",
                     "region_type": "city",
                     "description": "Busy market",

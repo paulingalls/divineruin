@@ -59,6 +59,7 @@ class TestMovePlayer:
 
         mock_db.extract_exit_connections = extract_exit_connections
         mock_content = MagicMock()
+        mock_content.get_all_locations = AsyncMock(return_value={})
         if locations is not None:
             mock_content.get_location = AsyncMock(side_effect=locations)
         mock_queries = MagicMock()

@@ -33,7 +33,10 @@ async def _session_init(player: dict) -> dict:
         )
     )
     with patch("db.get_pool", return_value=mock_pool):
-        with patch("db_content_queries.get_location", return_value={"id": "tavern", "name": "Tavern"}):
+        with (
+            patch("db_content_queries.get_location", return_value={"id": "tavern", "name": "Tavern"}),
+            patch("db_content_queries.get_all_locations", return_value={}),
+        ):
             return await db_session_queries.get_session_init_payload("p1", world_time="evening")
 
 

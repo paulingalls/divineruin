@@ -7,7 +7,7 @@ from collections.abc import Iterable, Iterator
 import asyncpg
 
 import db
-from world_regions import REGION_IDS
+from world_regions import region_ids
 
 
 class CreatureNotFoundError(LookupError):
@@ -23,7 +23,7 @@ async def query_creature_by_id(creature_id: str, *, conn: asyncpg.Connection | N
 
 
 async def query_creatures_by_region(region_id: str, tier: int | None = None) -> list[dict]:
-    if region_id not in REGION_IDS:
+    if region_id not in region_ids():
         raise ValueError(f"Unknown region: {region_id}")
     pool = await db.get_pool()
     rows = await pool.fetch(

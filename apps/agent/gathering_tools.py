@@ -30,6 +30,7 @@ import db_queries
 import event_types as E
 import gathering
 import rules_engine
+import world_regions
 from action_sound_content import publish_action_sound
 from condition_consume import consume_beneficial_conditions, serialize_combat_check
 from db_errors import validated_player_conditions
@@ -40,19 +41,6 @@ from session_data import SessionData
 from skill_fate import SkillScope, StaleSkillOperation, prepare_skill_offer
 
 logger = logging.getLogger("divineruin.tools")
-
-# Per-region gathering DC (spec §Regional Resource Tables, L1008-1018). Apply-site config: the
-# pure gathering.resolve_gathering takes the DC injected, so the region→DC mapping lives here,
-# not in the resolver. Fail-loud on an unmapped region (a content/caller bug).
-REGION_GATHERING_DC: dict[str, int] = {
-    "greyvale": 10,
-    "thornveld": 12,
-    "drathian_steppe": 12,
-    "sunward_coast": 12,
-    "keldaran_mountains": 14,
-    "ashmark": 16,
-    "underground": 16,
-}
 
 
 @serialize_combat_check
@@ -92,10 +80,10 @@ async def _check_gather_impl(
         raise ToolError(str(e)) from e
     skill_tier = rules_engine._get_skill_tier(player, skill)
 
-    region = location.get("region")
-    dc = REGION_GATHERING_DC.get(region)
-    if dc is None:
-        raise ToolError(f"No gathering DC for region {region!r}.")
+    try:
+        dc = world_regions.gathering_dc(location["region"])
+    except ValueError as exc:
+        raise ToolError(str(exc)) from exc
 
     roll = check_resolution.resolve_skill_check_dc(
         condition_voice_rules.roll_data(player, session.combat_state, player_id),

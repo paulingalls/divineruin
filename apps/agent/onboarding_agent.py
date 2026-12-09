@@ -1,4 +1,4 @@
-"""Guided arrival, market exploration and companion meeting."""
+"""Guided arrival, local exploration and companion meeting."""
 
 import logging
 import time
@@ -75,10 +75,10 @@ class OnboardingAgent(BaseGameAgent):
             # First beat — trigger arrival narration
             self.session.generate_reply(
                 instructions=(
-                    "Call enter_location with 'accord_market_square' to get scene context. "
+                    f"Call enter_location with {sd.location_id!r} to get scene context. "
                     "Then deliver Beat 1: the Arrival narration. "
                     "Do NOT say you are looking anything up. Just BE the narrator. "
-                    "The mist clears, the player materializes in the market square. Evening. "
+                    "The mist clears. Use the location and time of day from the scene. "
                     "One vivid sensory detail. End with an invitation to look around."
                 ),
             )

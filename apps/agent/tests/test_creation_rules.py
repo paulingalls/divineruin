@@ -8,17 +8,16 @@ from creation_classes import CLASSES
 from creation_deities import DEITIES
 from creation_races import RACES
 from creation_rules import (
-    CULTURE_START_LOCATIONS,
+    build_character_data as _build_character_data,
+)
+from creation_rules import (
     calculate_ac,
     calculate_starting_hp,
     get_skill_proficiencies,
     get_starting_equipment,
-    get_starting_location,
     infer_culture,
 )
-from creation_rules import (
-    build_character_data as _build_character_data,
-)
+from world_cultures import catalog as culture_catalog
 
 CREATED_AT = datetime(2026, 9, 23, tzinfo=UTC)
 
@@ -272,7 +271,7 @@ class TestCultureInference:
         cultures = infer_culture(race_id, "warrior", None)
         assert len(cultures) >= 1
         for c in cultures:
-            assert c in CULTURE_START_LOCATIONS
+            assert c in culture_catalog.ids()
 
     @pytest.mark.parametrize(
         "race_id,class_id,deity_id",
@@ -303,19 +302,7 @@ class TestCultureInference:
         cultures = infer_culture(race_id, class_id, deity_id)
         assert 1 <= len(cultures) <= 3
         for c in cultures:
-            assert c in CULTURE_START_LOCATIONS
-
-
-class TestStartingLocations:
-    @pytest.mark.parametrize("culture_id", list(CULTURE_START_LOCATIONS.keys()))
-    def test_all_cultures_have_valid_start(self, culture_id):
-        loc = get_starting_location(culture_id)
-        assert isinstance(loc, str)
-        assert len(loc) > 0
-
-    def test_unknown_culture_defaults(self):
-        loc = get_starting_location("nonexistent_culture")
-        assert loc == "accord_market_square"
+            assert c in culture_catalog.ids()
 
 
 class TestDataIntegrity:

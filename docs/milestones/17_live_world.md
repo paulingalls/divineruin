@@ -85,7 +85,7 @@ Each Measure is a proposal for `.xp/milestones.md`.
 - [x] `content check` runs at commit in under ten seconds and at release build. Proof task `content-check` runs the same checker as `deploy/migrate.Dockerfile`. The local CLI finished in 0.15 seconds, and the migrate image build reported zero errors.
 - [ ] No non-test code reads `content/*.json` from disk at runtime. Today 12 readers do.
 - [ ] No test pins the corpus by count or id list. Tests that need content use fixture packs.
-- [ ] Closed lists that name world content (`REGION_IDS` in two languages, `REGION_GATHERING_DC`, `LOCATION_CORRUPTION`, `CULTURE_START_LOCATIONS`, `EFFECT_NPC_MAP`, mobile `map-layout.ts`) are content rows.
+- [x] Regions, gathering DCs, location corruption, culture starts, NPC aliases and map positions are content rows. `content check` verifies their references. The gathering, creation and Greyvale acceptance tasks drive changed rows through registered tools, and Greyvale feeds the resulting map packets to the mobile handler.
 - [ ] The game is one pack directory (`games/divineruin/`: content, schema instances, audio manifest and prompts, voices, and later its mechanics kits). The engine finds it through one configured path, and `content check` and the release build take that path as their only input.
 
 **Measure:** direct disk readers plus unvalidated reference kinds plus closed world lists in code. Reads about 12 + 5 + 6 today.

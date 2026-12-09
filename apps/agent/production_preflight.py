@@ -11,6 +11,8 @@ import db
 logger = logging.getLogger("divineruin.preflight")
 DEADLINE = 15
 CATALOGS = (
+    ("world_regions", "load_regions"),
+    ("world_cultures", "load_cultures"),
     ("archetypes", "load_archetypes"),
     ("spells", "load_spells"),
     ("racial_resonance", "load_racial_resonance"),

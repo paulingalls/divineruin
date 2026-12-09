@@ -25,6 +25,7 @@ PYTHON_CATALOGS = (
 )
 SERVER_TABLES = (
     "locations",
+    "npcs",
     "spells",
     "creatures",
     "training_activity_types",
@@ -43,14 +44,14 @@ SERVER_TABLES = (
 
 
 async def validate_runtime_catalogs(conn) -> None:
-    tables = set(SERVER_TABLES) | {row[0] for row in PYTHON_CATALOGS}
+    tables = set(SERVER_TABLES) | {row[0] for row in PYTHON_CATALOGS} | {"regions", "cultures"}
     snapshot = {}
     for table in sorted(tables):
         rows = await conn.fetch(f"SELECT id, data FROM {table}")
         if not rows:
             raise ValueError(f"{table} produced no rows")
         snapshot[table] = [{"id": row["id"], "data": json.loads(row["data"])} for row in rows]
-    await _validate_typescript(snapshot)
+    await _validate_typescript({table: snapshot[table] for table in SERVER_TABLES})
     _validate_python(snapshot)
 
 
@@ -59,6 +60,12 @@ def _validate_python(snapshot: dict) -> None:
     from inventory_pools import bound_inventory_pools, parse_inventory_pools
     from role_archetypes import validate_role_pool_binding
     from sale_pricing import merchant_gold_allocation
+    from world_cultures import catalog as cultures
+    from world_regions import catalog as regions
+
+    for catalog in (regions, cultures):
+        for row in snapshot[catalog.table]:
+            catalog.parse(row["id"], row["data"])
 
     pools = parse_inventory_pools(snapshot["inventory_pools"], snapshot["items"])
     economy = next((row["data"] for row in snapshot["pricing"] if row["id"] == "economy"), None)

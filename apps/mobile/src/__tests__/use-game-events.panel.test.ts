@@ -1,10 +1,10 @@
 import { authStore } from "@/stores/auth-store";
 import { test, expect, beforeEach } from "bun:test";
-import { handleGameEvent } from "@/audio/game-event-handler";
+import { handleGameEvent, handleGameEventMessage } from "@/audio/game-event-handler";
 import { panelStore } from "@/stores/panel-store";
 import { hudStore } from "@/stores/hud-store";
 import { characterStore } from "@/stores/character-store";
-import { SAMPLE_CHARACTER, resetStores } from "./use-game-events.helpers";
+import { SAMPLE_CHARACTER, encode, resetStores } from "./use-game-events.helpers";
 
 beforeEach(() => {
   resetStores();
@@ -310,7 +310,12 @@ test("session_init populates map from map_progress array", () => {
   });
   const map = panelStore.getState().mapProgress;
   expect(map.find((n) => n.locationId === "guild")?.visited).toBe(true);
-  expect(map.find((n) => n.locationId === "market")?.visited).toBe(true);
+  expect(map.find((n) => n.locationId === "market")).toEqual({
+    locationId: "market",
+    visited: true,
+    connections: ["guild", "temple"],
+  });
+  expect(map.find((n) => n.locationId === "temple")?.visited).toBe(false);
 });
 
 test("location_changed adds visited location to panelStore map", () => {
@@ -393,4 +398,49 @@ test("inventory_updated ignores a scoped snapshot before local identity is known
     inventory: [{ id: "ore", name: "Ore", slot_info: { quantity: 1 } }],
   });
   expect(panelStore.getState().inventory.map((item) => item.id)).toEqual(["ore"]);
+});
+
+type Packet = Parameters<typeof handleGameEventMessage>[0];
+
+const seededMapPackets = process.env.DATA_CHANNEL_MAP_PACKETS;
+
+if (seededMapPackets !== undefined)
+  test("seeded map packets place visible nodes", () => {
+    const [initial, arrived] = JSON.parse(seededMapPackets) as [object, object];
+    const town = "millhaven";
+    const road = "greyvale_south_road";
+    const distant = "greyvale_ruins_inner";
+    handleGameEventMessage({ payload: encode(initial), from: { isAgent: true } } as Packet);
+    const first = panelStore.getState();
+    expect(first.mapProgress.find((node) => node.locationId === town)?.visited).toBe(false);
+    expect(first.mapProgress.some((node) => node.locationId === distant)).toBe(false);
+    expect(first.mapLocations.get(distant)).toBeDefined();
+    expect(first.mapLocations.get(town)).toMatchObject({ x: 711, y: 622, label: "Millhaven" });
+
+    handleGameEventMessage({ payload: encode(arrived), from: { isAgent: true } } as Packet);
+    const after = panelStore.getState();
+    expect(after.mapProgress.find((node) => node.locationId === town)?.visited).toBe(true);
+    expect(after.mapProgress.find((node) => node.locationId === road)?.visited).toBe(true);
+    expect(after.mapLocations.get(town)).toMatchObject({ x: 711, y: 622 });
+    expect(after.mapLocations.get(road)).not.toEqual(after.mapLocations.get(town));
+  });
+
+test("revisiting refreshes positions and a new snapshot clears the previous map", () => {
+  const market = { location_id: "market", x: 100, y: 100, label: "Market", region: "Accord" };
+  const guild = { location_id: "guild", x: 200, y: 200, label: "Guild", region: "Accord" };
+  handleGameEvent({
+    type: "session_init",
+    map_progress: [{ location_id: "market", connections: [] }],
+    map_locations: [market, guild],
+  });
+  handleGameEvent({
+    type: "location_changed",
+    new_location: "market",
+    map_locations: [{ ...market, x: 300 }],
+  });
+  expect(panelStore.getState().mapLocations.get("market")?.x).toBe(300);
+  expect(panelStore.getState().mapLocations.get("guild")?.x).toBe(200);
+  handleGameEvent({ type: "session_init", map_progress: [], map_locations: [] });
+  expect(panelStore.getState().mapProgress).toEqual([]);
+  expect(panelStore.getState().mapLocations.size).toBe(0);
 });

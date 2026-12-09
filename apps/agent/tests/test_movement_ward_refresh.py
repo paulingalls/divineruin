@@ -32,7 +32,12 @@ async def _arrive(session, *, resolved):
         patch.object(movement_tools.ward_resolution, "resolve_scope_ward_with_scope", resolver),
     ):
         await movement_tools.apply_arrival(
-            session, "greyvale_ruins", {"name": "Greyvale Ruins"}, db_mod=_db_mod(), mutations=AsyncMock()
+            session,
+            "greyvale_ruins",
+            {"name": "Greyvale Ruins", "corruption_level": 0},
+            db_mod=_db_mod(),
+            mutations=AsyncMock(),
+            content=MagicMock(get_all_locations=AsyncMock(return_value={})),
         )
     return pub, resolver
 

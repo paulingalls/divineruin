@@ -7,11 +7,13 @@ from typing import cast
 from role_archetypes import DISPOSITIONS
 from social_resolution import RESISTANCE_TAGS
 from traveling_merchant import itinerary_from_validated_npc
+from world_effect_targets import disposition_aliases
 from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.npcs")
 
 _npcs: dict[str, dict] = {}
+_aliases: dict[str, str] = {}
 
 
 def _validate_unique_voice_ids(config: dict[str, dict]) -> None:
@@ -43,11 +45,17 @@ def parse_npc_row(npc_id: str, data: dict) -> dict:
     return data
 
 
-def set_npcs(config: dict[str, dict]) -> None:
-    """Test seam: populate _npcs directly without going through the DB."""
+def set_npcs(config: dict[str, dict], *, companion_ids: tuple[str, ...] = ()) -> None:
+    global _aliases
     _validate_unique_voice_ids(config)
+    aliases = disposition_aliases(config, companion_ids)
     _npcs.clear()
     _npcs.update(config)
+    _aliases = aliases
+
+
+def disposition_npc_id(target: str) -> str:
+    return _aliases.get(target, target)
 
 
 def get_npc_sync(npc_id: str) -> dict | None:
@@ -83,7 +91,6 @@ async def load_npcs() -> None:
     for row in rows:
         data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
         loaded[row["id"]] = parse_npc_row(row["id"], data)
-    _validate_unique_voice_ids(loaded)
-    _npcs.clear()
-    _npcs.update(loaded)
+    companion_rows = await pool.fetch("SELECT id FROM companions")
+    set_npcs(loaded, companion_ids=tuple(row["id"] for row in companion_rows))
     logger.info("Loaded %d NPCs", len(_npcs))

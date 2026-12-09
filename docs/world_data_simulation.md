@@ -26,7 +26,7 @@ A checklist for adding a row to `content/locations.json`. The schema examples un
 
 **Read first.** In [aethos_lore.md](aethos_lore.md): The Geography of Aethos, especially your region's section and its *Audio landscape*, and Divine Influence and Regional Culture, so the place carries its god's culture. In this doc: Content Style Guide → Writing Location Descriptions and General Principles. Read every description and night override aloud before committing.
 
-**Fields.** The TS loader (`apps/server/src/locations.ts` `parseLocationRow`) requires only `name`, `tier`, `district`, `region`, `region_type`, `terrain`, `tags`, `atmosphere` and `exits`. A Tier 1 row authors all of these, plus:
+**Fields.** Follow the required fields in `content/schema/location.schema.json`. A Tier 1 row also authors:
 - `description`: 2-4 sentences. The first sentence leads with a sound or a smell.
 - `key_features`: concrete things the DM reveals when the player investigates.
 - `hidden_elements`: `{id, discover_skill, dc, description, attaches_to}`. The id is a local discovery name, not an item id. `attaches_to` is a word that appears whole in one of the `key_features`, so the discovery surfaces when the player examines that feature.
@@ -45,7 +45,9 @@ A checklist for adding a row to `content/locations.json`. The schema examples un
 
 **Navigation is not terrain.** `navigation` describes the route a traveller takes to reach the row. `terrain` describes the place itself. Navigation keys and their DCs come from `travel.NAVIGATION_DC`: `established_road` (no check), `known_trail`, `unmarked_wilderness`, `dense_forest`, `underground`, `hollow_corrupted`. Every wilderness or road/travel-tagged row needs one. A forest grove reached by a trail has terrain `forest` and navigation `known_trail`. Never use a biome as a navigation key.
 
-**Region.** `region` must be one of `apps/agent/world_regions.py` `REGION_IDS`: `greyvale`, `thornveld`, `drathian_steppe`, `sunward_coast`, `keldaran_mountains`, `ashmark`, `underground`. Nothing validates a location's region at seed, so check it by hand. Adding a region is a design change, not content.
+**Region.** Add regions in `content/regions.json` with an id, display name and gathering DC. A location's `region` and a creature's regional references name those ids. The seed validates those references against the pack.
+
+**Arrival.** Set each location's `corruption_level` from 0 to 3 and its `map_position` with a display label, display region and unique coordinates in 0–1000. The agent sends map positions with session snapshots and arrivals. Visitation and connections control which nodes the map shows. Set each culture's starting location in `content/cultures.json` and author NPC disposition aliases with `effect_shorthand` on the NPC row.
 
 **Exits.** Exits are directed. They are routes, not adjacent rooms: `greyvale_south_road` → `keldaran_southern_pass` is a road into the mountains, not a doorway. Give each new row an entry from an existing location, and give every exit a matching return exit on its destination. Match destinations, not opposite compass words: `up`/`down`, `out` and `deeper` are all used. If the geography gives the place no plausible connection to today's graph, stop and ask rather than ship an island.
 
@@ -55,7 +57,6 @@ A checklist for adding a row to `content/locations.json`. The schema examples un
 - `LOCATION_COUNT` in `apps/server/src/locations-load.test.ts`.
 - The row count and the id groups (`ACCORD_IDS`, `MILLHAVEN_IDS`, `WILDERNESS_IDS`, `DUNGEON_IDS`) in `packages/shared/src/entities/location.test.ts`.
 - The id → navigation map in `apps/agent/tests/test_travel_content.py`, for any row with `navigation`.
-- A node in `apps/mobile/src/data/map-layout.ts` for every new location, pinned by `apps/mobile/src/__tests__/map-layout.test.ts`. Give it a display label, display region, and unique coordinates in 0–1000.
 
 **Seed and validate** against a local development database from the repository root:
 
@@ -64,7 +65,7 @@ bun run seed
 bun --env-file=.env run --cwd apps/agent uv run pytest tests/test_content_validation.py tests/test_seed_content.py tests/test_travel_content.py tests/test_terrain.py tests/test_gathering_content.py tests/acceptance/test_seed_atomic.py -q
 bun --env-file=.env test --cwd apps/server src/locations-load.test.ts src/errand_risk.test.ts
 bun test --cwd packages/shared src/entities/location.test.ts
-bun test --cwd apps/mobile src/__tests__/map-layout.test.ts
+bunx proof run --tasks agent-acceptance:test_greyvale_arc_walk bun-mobile
 ```
 
 `content/*.json` changes need a reseed, or the strict loaders fail server startup.
@@ -82,6 +83,10 @@ Locations are the fundamental spatial unit. Players are always *at* a location. 
   "tier": 1,
   "district": "ashfall",
   "region": "veldross",
+  "region_type": "city",
+  "terrain": "city",
+  "corruption_level": 1,
+  "map_position": {"x": 200, "y": 300, "label": "Wailing Market", "region": "Ashfall"},
   "tags": ["market", "outdoor", "crowded", "alchemical"],
   "description": "A labyrinth of rickety stalls crammed into the gap between two leaning tenements. The air is thick with sulfur and dried herbs. Vendors call their wares with forced cheer, but everyone keeps one eye on the alley mouths.",
   "atmosphere": "anxious commerce, sensory overload",
@@ -140,6 +145,10 @@ Locations are the fundamental spatial unit. Players are always *at* a location. 
   "tier": 2,
   "district": "ashfall",
   "region": "veldross",
+  "region_type": "city",
+  "terrain": "city",
+  "corruption_level": 1,
+  "map_position": {"x": 200, "y": 300, "label": "Wailing Market", "region": "Ashfall"},
   "tags": ["alley", "narrow", "dim", "residential"],
   "atmosphere": "claustrophobic, dripping water",
   "exits": {

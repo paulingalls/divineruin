@@ -1,3 +1,4 @@
+import { parseMapLocations, parseMapProgress } from "./game-event-map";
 import { acceptPatronSnapshot, rememberPatronSnapshot } from "./patron-abilities";
 import { applyInventorySnapshot } from "./inventory-refresh";
 import { parseSpellRows } from "@/utils/spell-display";
@@ -141,26 +142,8 @@ export function handleSessionInit(event: DataChannelEvent): void {
     panelStore.getState().setQuests(quests);
   }
 
-  // Seed map from map_progress — batch into a single setMapProgress to avoid O(n^2)
-  if (Array.isArray(event.map_progress) && (event.map_progress as unknown[]).length > 0) {
-    const nodes: import("@/stores/panel-store").MapNode[] = [];
-    const seen = new Set<string>();
-    for (const entry of event.map_progress as Record<string, unknown>[]) {
-      const locId = typeof entry.location_id === "string" ? entry.location_id : "";
-      const conns = Array.isArray(entry.connections) ? (entry.connections as string[]) : [];
-      if (locId && !seen.has(locId)) {
-        seen.add(locId);
-        nodes.push({ locationId: locId, visited: true, connections: conns });
-        for (const connId of conns) {
-          if (!seen.has(connId)) {
-            seen.add(connId);
-            nodes.push({ locationId: connId, visited: false, connections: [] });
-          }
-        }
-      }
-    }
-    panelStore.getState().setMapProgress(nodes);
-  }
+  panelStore.getState().setMapLocations(parseMapLocations(event.map_locations));
+  panelStore.getState().setMapProgress(parseMapProgress(event.map_progress));
   // Also ensure current location from session_init location data is visited
   if (location && typeof location === "object" && typeof location.id === "string") {
     const locExits = location.exits as Record<string, unknown> | undefined;
