@@ -163,7 +163,8 @@ export async function handleActivityDecision(
               activityId,
               outcome,
             );
-          } catch {
+          } catch (err) {
+            logError("[activities] invalid crafted sale quote:", err);
             return { error: "invalid_crafted_sale_quote", httpStatus: 409 } as const;
           }
 
