@@ -1,6 +1,7 @@
 from copy import deepcopy
 
 import pytest
+from pack_files import pack_file
 
 from combat_spatial import mapping, point, validate_maps, validate_spatial
 
@@ -50,10 +51,8 @@ def test_oversized_integer_coordinate_refusal():
 def test_shipped_zone_radii_follow_catalog_owner():
     import json
 
-    from sample_fixtures import CONTENT_ROOT
-
-    templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
-    creatures = {row["id"]: row for row in json.loads((CONTENT_ROOT / "content/creatures.json").read_text())}
+    templates = json.loads((pack_file("encounter_templates.json")).read_text())
+    creatures = {row["id"]: row for row in json.loads((pack_file("creatures.json")).read_text())}
     assert len(templates) == 21
     for template in templates:
         expected = {}

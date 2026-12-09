@@ -12,7 +12,7 @@ class VoiceConfig:
     inworld_markup: str = ""
 
 
-# The 19 content/role_archetypes.json ids. Duplicated here as a literal because VOICES is
+# The 19 role_archetypes.json ids. Duplicated here as a literal because VOICES is
 # built from os.getenv at IMPORT time while the archetype catalog is DB-loaded at STARTUP —
 # there is no import-time path between them. test_voices.py pins this tuple against the
 # catalog so the two cannot drift.

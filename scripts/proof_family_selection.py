@@ -6,11 +6,12 @@ import re
 from functools import cache
 from pathlib import Path
 
+from game_pack import pack_file, pack_input
 from proof_content_sql import content_literals, seed_tables, sql_reads
 from proof_coverage_map import first_reader, ordinary_agent_source, ordinary_candidates
 from proof_source_cache import source_ast, source_text
 
-SHARED_CONTENT = {"content/players.json"}
+SHARED_CONTENT = {pack_input("players.json")}
 SHARED_INPUTS = {"scripts/seed_content.py", "scripts/migrations/**", *SHARED_CONTENT}
 SEED_REPRESENTATIVES = {
     "agent-acceptance:test_greyvale_arc_walk",
@@ -27,9 +28,9 @@ SYNTHETIC = (
     "combat_agent",
 )
 PATH_LOADED = {
+    "apps/agent/tests/pack_files.py": ["scripts/game_pack.py"],
     "apps/agent/tests/acceptance/test_m22_audio_completeness_capstone.py": ["scripts/audio/generate_spell_sfx.py"],
 }
-# These imports assert ModuleNotFoundError; there is no runtime module to include.
 ABSENT_IMPORTS = {"apps/agent/tests/acceptance/test_exploration_collapse.py"}
 
 
@@ -83,13 +84,13 @@ CONTENT_LOADERS = {
     "voice_registry": (),
 }
 CONTENT_LOADERS = {
-    f"content/{name}.json": {f"apps/agent/{module}.py" for module in modules}
+    pack_input(f"{name}.json"): {f"apps/agent/{module}.py" for module in modules}
     for name, modules in CONTENT_LOADERS.items()
 }
-CONTENT_LOADERS["content/audio_manifest.json"] = {"scripts/content_check.py"}
+CONTENT_LOADERS[pack_input("audio_manifest.json")] = {"scripts/content_check.py"}
 
 SERVER_CATALOGS = {
-    f"content/{name}.json"
+    pack_input(f"{name}.json")
     for name in (
         "locations",
         "gods",
@@ -403,9 +404,9 @@ def audit_selection(tasks, inventory, families, sources, coverage):
 
 
 def content_inventory():
-    paths = {str(path) for path in Path("content").glob("*.json") if path.is_file()}
+    paths = {pack_input(path.name) for path in pack_file("").glob("*.json") if path.is_file()}
     if not paths or not paths >= SHARED_CONTENT:
-        raise ValueError("missing content inventory or content/players.json")
+        raise ValueError("missing pack inventory or players.json")
     return paths
 
 
@@ -436,7 +437,7 @@ def content_readers(inventory, families, content):
     for source, roots in CONTENT_LOADERS.items():
         if source not in content or any(not Path(p).is_file() for p in roots):
             raise ValueError(f"{source}: absent content or loader: {sorted(roots)}")
-    seeded = {f"content/{name}" for name in seed_tables()}
+    seeded = {pack_input(name) for name in seed_tables()}
     if missing := seeded - content:
         raise ValueError(f"seed TABLE_MAP names absent content: {sorted(missing)}")
     readers = {}

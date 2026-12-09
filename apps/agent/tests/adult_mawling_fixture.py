@@ -4,11 +4,12 @@ import json
 from copy import deepcopy
 
 from creature_combat_helpers import translate_creature
-from sample_fixtures import CONTENT_ROOT, TEST_CREATURES
+from pack_files import pack_file
+from sample_fixtures import TEST_CREATURES
 
 
 def adult_template(encounter_id="adult_mawling_pair", role="standard"):
-    templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
+    templates = json.loads((pack_file("encounter_templates.json")).read_text())
     template = deepcopy(next(t for t in templates if t["id"] == "ruins_mawling_pair"))
     template.update(id=encounter_id, recommended_party_level=5)
     for index, enemy in enumerate(template["enemies"]):

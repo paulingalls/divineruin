@@ -197,7 +197,7 @@ def build_character_data(
 ) -> dict:
     """Compose all creation rules into the complete player data JSONB dict.
 
-    Output shape matches content/players.json + race/deity fields.
+    Output shape matches players.json + race/deity fields.
     """
     if created_at.tzinfo is None or created_at.utcoffset() is None:
         raise ValueError("created_at must have a timezone")

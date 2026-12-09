@@ -5,13 +5,16 @@ import shutil
 
 import asyncpg
 import pytest
-from acceptance.test_creature_catalog import ROOT, seed_content
+from acceptance.test_creature_catalog import seed_content
+from pack_files import pack_file
 
 
 def test_seed_rejects_invalid_creature_terrains(fresh_migrated_db, tmp_path, monkeypatch):
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
-    authored = json.loads((ROOT / "content/creatures.json").read_text())
+    tmp_path = tmp_path / "content"
+    tmp_path.mkdir()
+    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
+    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
+    authored = json.loads((pack_file("creatures.json")).read_text())
     cases = [
         (None, "terrains: required"),
         ("forest", "terrains: expected array"),

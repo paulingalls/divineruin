@@ -1,4 +1,4 @@
-import authoredPricing from "../../../content/pricing.json";
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, describe, expect, test } from "bun:test";
 import { asRecord } from "./parse-helpers.ts";
 
@@ -10,6 +10,19 @@ import {
   silverPerGold,
   wholeSilver,
 } from "./pricing.ts";
+
+const authoredPricing = (await Bun.file(packFile("pricing.json")).json()) as ({
+  id: string;
+  merchant_gold_personality_multipliers: Record<
+    Exclude<(typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number], "military">,
+    number
+  > & { military: { arms: number; other: number } };
+  stock_modifiers: Record<
+    (typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number],
+    Record<string, unknown>
+  >;
+  merchant_gold_sp: Record<string, Record<string, number | null>> & { city: { general: number } };
+} & Record<string, unknown>)[];
 
 const { military, ...traits } = authoredPricing[0]!.merchant_gold_personality_multipliers;
 const SALE = {

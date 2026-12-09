@@ -163,7 +163,7 @@ class TestVariantRouting:
     async def test_real_content_variant_id_routes_against_the_loaded_catalog(self):
         # The mocked test above proves the dispatch shape but would stay green if the real
         # catalog never held the id, so pin the content->routing link with nothing injected:
-        # the conftest fixture loads content/mentor_variants.json the way startup loads the DB.
+        # the conftest fixture loads mentor_variants.json the way startup loads the DB.
         variant = mentor_variants.get_mentor_variant("warrior_cleaving_blow_keldaran")
         kinds = {
             id_: _resolve_kind(

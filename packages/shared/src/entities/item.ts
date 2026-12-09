@@ -45,7 +45,7 @@ export interface Item extends Partial<WeaponProfile> {
   found_in?: string[];
 
   // M5.0 widening — optional crafting-system fields populated incrementally by M5.1-M5.4.
-  // All fields are optional so existing content/items.json entries validate as-is.
+  // All fields are optional so existing items.json entries validate as-is.
   durability_tier?: "fragile" | "standard" | "reinforced" | "masterwork";
   current_hits?: number;
   damage_dice?: string;

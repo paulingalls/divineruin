@@ -1,6 +1,6 @@
 """Deity definitions for character creation. Audio-first descriptions.
 
-Roster is sourced from `content/gods.json` per ADR 0001.
+Roster is sourced from `gods.json` per ADR 0001.
 The Unbound Path (`id="none"`) is synthesized here because it is the absence
 of a patron, not one of them, and does not seed the `god_agent_state` table.
 """
@@ -61,7 +61,7 @@ def parse_deities(entries: list[dict]) -> dict[str, DeityData]:
     for entry in entries:
         if entry["god_id"] == UNBOUND_ID:
             raise ValueError(
-                f"content/gods.json must not contain god_id={UNBOUND_ID!r} — Unbound "
+                f"gods.json must not contain god_id={UNBOUND_ID!r} — Unbound "
                 "is synthesized in creation_deities and must not seed god_agent_state "
                 "(see ADR 0001)"
             )

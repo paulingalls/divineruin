@@ -13,17 +13,15 @@ import asyncpg
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from content_check import (
-    ROOT,
     WORLD_CATALOGS,
     Snapshot,
     check_tree,
     load_tree,
     validate_rows,
 )
+from game_pack import game_pack_dir
 
 from merchant_stock_reseed import drop_stale_merchant_stock
-
-CONTENT_DIR = ROOT / "content"
 
 TABLE_MAP = {
     "world_clock.json": "world_clock",
@@ -150,7 +148,7 @@ def catalog_rows(snapshot: Snapshot, filename: str, table: str) -> list[tuple[st
 
 
 def checked_snapshot(*, production: bool) -> Snapshot:
-    snapshot, errors, notices = check_tree(CONTENT_DIR)
+    snapshot, errors, notices = check_tree(game_pack_dir())
     fixtures = snapshot.get("players.json")
     if production and (
         not isinstance(fixtures, list)
@@ -221,7 +219,7 @@ async def seed(
 
 async def validate(conn: asyncpg.Connection, snapshot: Snapshot | None = None) -> list[str]:
     if snapshot is None:
-        snapshot, errors = load_tree(CONTENT_DIR)
+        snapshot, errors = load_tree(game_pack_dir() / "content")
         if errors:
             return errors
     merged = dict(snapshot)

@@ -1,6 +1,6 @@
 """Role archetypes — DB-loaded content config (Phase 6 / M6.1, story-002).
 
-content/role_archetypes.json is the single source of truth for NPC role-archetype
+role_archetypes.json is the single source of truth for NPC role-archetype
 templates: per-archetype combat stats (inlined; no CreatureStatBlock until Phase 7),
 services, inventory pool, knowledge domains, and disposition baseline. This module is
 the Python loader, an exact mirror of mentor_variants.py: frozen dataclasses, a module-
@@ -318,7 +318,7 @@ def _jsonable(value: object) -> object:
     """Recursively normalize a structure to JSON shapes (tuple -> list).
 
     asdict() preserves the dataclasses' immutable tuple fields as tuples; content
-    NPCs (content/npcs.json) and combat_init.py expect list-shaped action_pool/services,
+    NPCs (npcs.json) and combat_init.py expect list-shaped action_pool/services,
     so the emitted stat block normalizes tuples to lists.
     """
     if isinstance(value, (list, tuple)):
@@ -335,7 +335,7 @@ def create_npc_from_archetype(role: str, overrides: dict | None = None) -> dict:
     `overrides` ON TOP (overrides win; they supply per-NPC identity fields like id, name,
     species, knowledge, schedule, faction, voice_id). combat_stats/services/combat_variants
     are emitted as plain dicts (via asdict) so combat_init.py and the content consumers read
-    them like a content/npcs.json row. Raises ValueError for an unknown role.
+    them like a npcs.json row. Raises ValueError for an unknown role.
 
     Shallow merge is intentional for M6.1: a per-NPC override of combat_stats replaces the
     whole block. A future deep/partial-override need (M6.2) can layer on top.

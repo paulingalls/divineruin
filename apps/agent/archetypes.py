@@ -1,6 +1,6 @@
 """Archetype chassis — DB-loaded content config (M2.1).
 
-content/archetypes.json is the single source of truth for the 18 archetype
+archetypes.json is the single source of truth for the 18 archetype
 chassis (HP, resource formulas, save/armor/weapon proficiencies, starting
 skills), folding the previously scattered code constants. This is the
 foundational module: hp_scaling and rules_engine import FROM it (it imports

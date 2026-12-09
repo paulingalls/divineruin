@@ -6,7 +6,8 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from acceptance.lost_scout_harness import ENTRANCE, HALL, INNER, REPORT, SCOUT, TOKEN, ScoutHarness
-from sample_fixtures import CONTENT_ROOT, published_payloads
+from pack_files import pack_file
+from sample_fixtures import published_payloads
 
 import db
 import db_mutations
@@ -40,14 +41,14 @@ async def scout(reset_db_pool, monkeypatch):
 
 async def test_token_and_optional_offer(scout):
     sources = {
-        "content/locations.json": ("locations", ENTRANCE),
-        "content/scenes.json": ("scenes", "scene_lost_scout"),
-        "content/encounter_templates.json": ("encounter_templates", SCOUT),
-        "content/creatures.json": ("creatures", SCOUT),
-        "content/npcs.json": ("npcs", "guildmaster_torin"),
+        "locations.json": ("locations", ENTRANCE),
+        "scenes.json": ("scenes", "scene_lost_scout"),
+        "encounter_templates.json": ("encounter_templates", SCOUT),
+        "creatures.json": ("creatures", SCOUT),
+        "npcs.json": ("npcs", "guildmaster_torin"),
     }
     for filename, (table, row_id) in sources.items():
-        authored = next(row for row in json.loads((CONTENT_ROOT / filename).read_text()) if row["id"] == row_id)
+        authored = next(row for row in json.loads((pack_file(filename)).read_text()) if row["id"] == row_id)
         saved = await scout.pool.fetchval(f"SELECT data FROM {table} WHERE id=$1", row_id)
         assert json.loads(saved) == authored
     before = await scout.scene()

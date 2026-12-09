@@ -1,10 +1,14 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
 import corpus from "../../fixtures/god_profiles.json";
-import roster from "../../../../content/archetypes.json";
-import catalog from "../../../../content/gods.json";
 import { CONTEXT_ROWS } from "./god-synergy-context-rows";
 import { type GodSynergyClause, validateGods as validateProfiles } from "./index";
 import { godTestFacts } from "../../fixtures/god-test-facts";
+
+const roster = (await Bun.file(packFile("archetypes.json")).json()) as { id: string }[];
+const catalog = (await Bun.file(
+  packFile("gods.json"),
+).json()) as import("@divineruin/shared").God[];
 
 const validateGods = (rows: unknown) => validateProfiles(rows, godTestFacts);
 

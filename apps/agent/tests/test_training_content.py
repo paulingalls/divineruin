@@ -1,7 +1,8 @@
 import json
-from pathlib import Path
 
-CONTENT_DIR = Path(__file__).resolve().parents[3] / "content"
+from pack_files import pack_file
+
+CONTENT_DIR = pack_file("")
 
 EXPECTED_ACTIVITY_TYPES = {
     "spell_cantrip",

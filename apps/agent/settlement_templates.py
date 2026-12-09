@@ -1,6 +1,6 @@
 """Settlement templates — DB-loaded content catalog (Phase 6 / M6.2, story-002).
 
-content/settlement_templates.json is the single source of truth for settlement
+settlement_templates.json is the single source of truth for settlement
 population templates. This module is the in-memory catalog that settlement NPC
 generation reads synchronously, mirroring role_archetypes.py / npcs.py: module-global
 catalogs populated by load_settlement_templates() at startup (or set_settlement_templates()

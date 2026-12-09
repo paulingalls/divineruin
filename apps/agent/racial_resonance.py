@@ -1,6 +1,6 @@
 """Racial Resonance bonus table — DB-loaded content config (M3.4 / story-001).
 
-content/racial_resonance_bonuses.json is the single source of truth for the six races'
+racial_resonance_bonuses.json is the single source of truth for the six races'
 mechanically distinct relationships with Resonance (spec game_mechanics_magic.md §Racial
 Resonance Integration, 221-293). Per the Phase-3 audit guidance the racial layer lives in
 its OWN seeded table, decoupled from creation_races.RaceData — so RaceData stays lean and

@@ -1,7 +1,6 @@
 """Registered spoken commands persist a loadout and martial choices."""
 
 import json
-from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -10,6 +9,7 @@ from acceptance.attribute_increase_walk import IncreaseWalk
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import adjacent_foe, declare, weapon_attack
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
+from pack_files import pack_file
 
 import abilities
 import ability_persistence
@@ -23,7 +23,7 @@ from inventory_tools import transact
 from mode_tools import enter_mode
 from session_data import SessionData
 
-CONTENT = Path(__file__).resolve().parents[4] / "content"
+CONTENT = pack_file("")
 
 # The named technique pools in the archetype profiles.
 DESIGNED_POOLS = {

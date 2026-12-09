@@ -1,5 +1,5 @@
-import combatSounds from "../../../../content/combat_sounds.json";
-import actionSounds from "../../../../content/action_sounds.json";
+import combatSounds from "@game-pack/combat_sounds.json";
+import actionSounds from "@game-pack/action_sounds.json";
 
 /** React Native asset IDs returned by require() are numbers. */
 type SoundAsset = number;

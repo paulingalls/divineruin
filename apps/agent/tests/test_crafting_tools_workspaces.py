@@ -12,7 +12,7 @@ from role_archetypes import DISPOSITION_INDEX, DISPOSITIONS
 
 def _pricing():
     """A pricing_mod seam returning the economy SSOT values (story-011), so
-    rent_workspace prices without a live DB. Mirrors content/pricing.json."""
+    rent_workspace prices without a live DB. Mirrors pricing.json."""
     mod = MagicMock()
     mod.get_economy_pricing = AsyncMock(
         return_value={

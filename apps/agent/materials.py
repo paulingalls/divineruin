@@ -1,7 +1,7 @@
 """Cached materials-catalog accessor for the DM agent (M5.2 crafting).
 
 The Python agent reads the materials catalog from the DB (constraint 8508fdb1abc3,
-wisdom bb73edd9b94d) — content/materials_catalog.json -> materials_catalog table
+wisdom bb73edd9b94d) — materials_catalog.json -> materials_catalog table
 (migration 019), seeded by scripts/seed_content.py. Mirrors recipes.py: a fail-loud
 parse_material_row, cached get_material / list_materials accessors keyed
 material:<id> and materials:all.

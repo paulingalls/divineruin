@@ -1,6 +1,8 @@
+preload = ["./pack-preload.ts"]
+
 [loader]
 ".mp3" = "file"
 ".wav" = "file"
 
 [test]
-preload = ["./test-preload.ts"]
+preload = ["./pack-preload.ts", "./test-preload.ts"]

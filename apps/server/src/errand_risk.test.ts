@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { describe, expect, test, beforeEach } from "bun:test";
 import {
   validateErrandDispatch,
@@ -114,7 +115,7 @@ describe("per-condition danger overrides vs the static gate (concern 30b8d7c984c
   // gameplay; the proper fix is a world-state-aware dispatch gate (tracked as debt).
   const KNOWN_CONDITION_DANGER_GAPS = new Set(["greyvale_ruins_entrance"]);
   const ERRAND_TYPES = ["scout", "social", "acquire", "relationship"] as const;
-  const CONTENT_PATH = new URL("../../../content/locations.json", import.meta.url);
+  const CONTENT_PATH = packFile("locations.json");
 
   // Use the shared Location/LocationCondition types (which model danger_level and
   // danger_level_add) so a new danger field on either is tracked here, not silently
@@ -123,7 +124,7 @@ describe("per-condition danger overrides vs the static gate (concern 30b8d7c984c
 
   test("no per-condition danger override silently widens BLOCKED_DANGER_COMBOS beyond the known gaps", async () => {
     const raw: unknown = await Bun.file(CONTENT_PATH).json();
-    if (!Array.isArray(raw)) throw new Error("content/locations.json is not an array");
+    if (!Array.isArray(raw)) throw new Error("locations.json is not an array");
     const locations = raw as Location[];
 
     const gaps = new Set<string>();

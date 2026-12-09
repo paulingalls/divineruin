@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from economy_pricing import parse_economy_pricing
 from inventory_pools import bound_inventory_pools, parse_inventory_pools
@@ -13,7 +14,7 @@ ROOT = Path(__file__).parents[3]
 
 
 def authored(file: str) -> list[dict]:
-    return json.loads((ROOT / "content" / file).read_text())
+    return json.loads((pack_file(file)).read_text())
 
 
 def catalog_rows(rows: list[dict]) -> list[dict]:

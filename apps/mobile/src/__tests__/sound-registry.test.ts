@@ -1,8 +1,21 @@
+import { packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { test, expect } from "bun:test";
 import { lookupSound, knownSoundNames, mergeSoundRows } from "@/audio/sound-registry";
-import combatSounds from "../../../../content/combat_sounds.json";
-import actionSounds from "../../../../content/action_sounds.json";
-import spells from "../../../../content/spells.json";
+
+const combatSounds = (await Bun.file(packFile("combat_sounds.json")).json()) as {
+  id: string;
+  asset: string;
+  export: string;
+}[];
+const actionSounds = (await Bun.file(packFile("action_sounds.json")).json()) as {
+  id: string;
+  asset: string;
+  export: string;
+}[];
+const spells = (await Bun.file(packFile("spells.json")).json()) as {
+  sound_id: string;
+  id: string;
+}[];
 
 const preservedCombatIds = new Set([
   "combat_start_stinger",
@@ -154,7 +167,7 @@ test("every shared combat sound resolves in the client registry", () => {
   }
 });
 
-test("every content/spells.json sound_id resolves in the client registry", () => {
+test("every spells.json sound_id resolves in the client registry", () => {
   // Cross-language guard (story-003): the Python catalog and the mobile registry
   // are validated independently (no shared code) — this is the E2E check that
   // every spell's playable sound_id actually resolves to a bundled asset.

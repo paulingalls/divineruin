@@ -1,7 +1,6 @@
 """Catalog recipient data must survive the runtime parsing boundaries."""
 
 import json
-from pathlib import Path
 
 import pytest
 from combat.test_area_spell_recipients import add_enemies, resolve_cast
@@ -10,6 +9,7 @@ from combat.test_spell_damage_lands import spell_fight as spell_fight
 from creature_combat_helpers import catalog, translate_creature
 from creature_combat_helpers import participant as enemy_participant
 from livekit.agents.llm import ToolError
+from pack_files import pack_file
 from voice_condition_fixtures import participant
 
 import combat_resolve_phase
@@ -17,7 +17,7 @@ import db_mutations
 from combat_action_availability import action_summary
 from spells import parse_spell_row
 
-CONTENT = Path(__file__).resolve().parents[3] / "content/spells.json"
+CONTENT = pack_file("spells.json")
 
 
 def test_catalog_recipient_profiles_survive_the_real_parser():

@@ -1,5 +1,5 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import cases from "../../../packages/shared/fixtures/sale-price-cases.json";
-import pricingRows from "../../../content/pricing.json";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   dbMockFactory,
@@ -10,6 +10,19 @@ import {
   controlCommit,
   type QueryStub,
 } from "./activities-test-mock.ts";
+
+const pricingRows = (await Bun.file(packFile("pricing.json")).json()) as ({
+  id: string;
+  merchant_gold_personality_multipliers: Record<
+    Exclude<(typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number], "military">,
+    number
+  > & { military: { arms: number; other: number } };
+  stock_modifiers: Record<
+    (typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number],
+    Record<string, unknown>
+  >;
+  merchant_gold_sp: Record<string, Record<string, number | null>> & { city: { general: number } };
+} & Record<string, unknown>)[];
 void mock.module("./db.ts", dbMockFactory);
 const { handleCreateActivity } = await import("./activity_create.ts");
 const { handleActivityDecision } = await import("./activities.ts");

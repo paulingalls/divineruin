@@ -9,8 +9,9 @@ import pytest
 from acceptance.merchant_harness import merchant_session
 from acceptance.test_buy_from_merchant import result
 from acceptance.test_merchant_restock import merchant_state
-from acceptance.test_seed_atomic import ROOT, rows, seed_content
+from acceptance.test_seed_atomic import rows, seed_content
 from acceptance.test_traveling_merchant import EXOTIC, FIRST_CART, STAR_CHART, TOWN, TRAVELER
+from pack_files import pack_file
 
 import db
 import traveling_merchant
@@ -18,10 +19,12 @@ from aethos_clock import aethos_dawn
 
 
 def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd):
+    tmp_path = tmp_path / "content"
+    tmp_path.mkdir()
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
+    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
     asyncio.run(seed_content.main())
     before = asyncio.run(rows(fresh_migrated_db))
     capfd.readouterr()
@@ -115,6 +118,8 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
 async def test_reseed_preserves_depleted_exotic_cart(
     fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    tmp_path = tmp_path / "content"
+    tmp_path.mkdir()
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setattr(traveling_merchant, "now", lambda: aethos_dawn(329))
@@ -136,8 +141,8 @@ async def test_reseed_preserves_depleted_exotic_cart(
             depleted = await merchant_state(TRAVELER)
             assert depleted["current_inventory"][STAR_CHART] == 0
 
-            monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-            shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+            shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
+            monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
             path = tmp_path / "npcs.json"
             catalog = json.loads(path.read_text())
             route = next(row["itinerary"] for row in catalog if row["id"] == TRAVELER)
@@ -176,10 +181,12 @@ async def test_reseed_preserves_depleted_exotic_cart(
 def test_production_reseed_rejects_sale_catalog(
     fresh_migrated_db, tmp_path, monkeypatch, capfd, gate, file, entity, path, bad_value
 ):
+    tmp_path = tmp_path / "content"
+    tmp_path.mkdir()
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
+    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
 
     asyncio.run(seed_content.main())
     if path[0] == "tier_2_items":
@@ -225,7 +232,7 @@ def test_production_reseed_rejects_sale_catalog(
     assert ("TypeScript runtime catalog validation failed" in str(refusal)) == (gate == "typescript")
 
 
-POOL_FIXTURES = ROOT / "packages/shared/fixtures"
+POOL_FIXTURES = Path(__file__).resolve().parents[4] / "packages/shared/fixtures"
 
 
 async def install_legacy_pools(dsn: str) -> None:

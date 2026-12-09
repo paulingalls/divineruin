@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 from acceptance._spatial_helpers import AREA_CASES, add_movement_areas
+from pack_files import pack_file
 from test_encounter_references import CASES, ROOT, _placed
 
 spec = importlib.util.spec_from_file_location("seed_references", ROOT / "scripts/seed_content.py")
@@ -39,13 +40,9 @@ async def test_seed_all_templates():
 class StoredConnection:
     def __init__(self, encounters=None, creatures=None):
         self.encounters = (
-            encounters
-            if encounters is not None
-            else json.loads((ROOT / "content/encounter_templates.json").read_text())
+            encounters if encounters is not None else json.loads((pack_file("encounter_templates.json")).read_text())
         )
-        self.creatures = (
-            creatures if creatures is not None else json.loads((ROOT / "content/creatures.json").read_text())
-        )
+        self.creatures = creatures if creatures is not None else json.loads((pack_file("creatures.json")).read_text())
 
     async def fetch(self, query):
         table = query.split("FROM ")[1].split()[0]
@@ -54,7 +51,7 @@ class StoredConnection:
         elif table == "creatures":
             rows = self.creatures
         else:
-            path = ROOT / "content" / f"{table}.json"
+            path = pack_file(f"{table}.json")
             rows = json.loads(path.read_text()) if path.exists() else []
         return [{"id": row["id"], "data": json.dumps(row)} for row in rows]
 
@@ -75,11 +72,13 @@ def movement_area_catalog(request: pytest.FixtureRequest) -> tuple[bool, StoredC
 
 
 async def test_movement_areas_seed(movement_area_catalog, tmp_path, monkeypatch):
+    tmp_path = tmp_path / "content"
+    tmp_path.mkdir()
     valid, stored = movement_area_catalog
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
     (tmp_path / "encounter_templates.json").write_text(json.dumps(stored.encounters))
     (tmp_path / "creatures.json").write_text(json.dumps(stored.creatures))
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
+    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
     conn = AsyncMock()
     if valid:
         await seed_content.seed(conn)
@@ -107,10 +106,12 @@ async def test_seed_catalog_loot_and_tier_guards(field, value):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("corpus", ["encounters", "creatures"])
 async def test_seed_empty_reference_corpora(corpus, tmp_path, monkeypatch):
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    tmp_path = tmp_path / "content"
+    tmp_path.mkdir()
+    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
     filename = "encounter_templates" if corpus == "encounters" else "creatures"
     (tmp_path / f"{filename}.json").write_text("[]")
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
+    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
     with pytest.raises(seed_content.InvalidContent, match="nonempty"):
         await seed_content.seed(AsyncMock())
     conn = StoredConnection(**{corpus: []})
@@ -124,12 +125,14 @@ async def test_seed_empty_reference_corpora(corpus, tmp_path, monkeypatch):
     ids=lambda case: case["name"],
 )
 async def test_testimony_at_seed_boundary(case, tmp_path, monkeypatch):
+    tmp_path = tmp_path / "content"
+    tmp_path.mkdir()
     row = _placed({**CASES["valid"][0], **case["fields"]})
     stored = StoredConnection()
     stored.encounters.append(row)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
     (tmp_path / "encounter_templates.json").write_text(json.dumps(stored.encounters))
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
+    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
     conn = AsyncMock()
     error = case.get("error")
     if error:

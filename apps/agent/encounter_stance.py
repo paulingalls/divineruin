@@ -2,7 +2,7 @@
 
 A pure, deterministic mechanic (golden rule: rules engine = pure functions, no LLM): an
 encounter template may carry a `stance_gate` making it allied or hostile based on the
-player's reputation with a faction. The Ashmark Patrol (content/encounter_templates.json)
+player's reputation with a faction. The Ashmark Patrol (encounter_templates.json)
 uses it — allied when the player's Thornwatch reputation is at or above `friendly`, hostile
 below.
 
@@ -20,7 +20,7 @@ def resolve_encounter_stance(stance_gate: dict, reputation_value: int, reputatio
 
     `stance_gate` is the encounter's gate ({"faction": ..., "allied_at_or_above": <tier>}),
     `reputation_value` the player's reputation with that faction, and `reputation_tiers` the
-    faction's tier ladder (from content/factions.json). Allied iff `reputation_value` is at
+    faction's tier ladder (from factions.json). Allied iff `reputation_value` is at
     or above the threshold of the gate's `allied_at_or_above` tier; hostile otherwise. The
     threshold is read from `reputation_tiers` so there is no duplicated magic number. Fails
     loud on a malformed gate or a tier the faction doesn't define.

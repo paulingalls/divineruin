@@ -1,8 +1,8 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import { parseRoleArchetypeRow } from "./role_archetypes.ts";
 
-const ROOT = new URL("../../../", import.meta.url);
-const ARCHETYPES_PATH = new URL("content/role_archetypes.json", ROOT);
+const ARCHETYPES_PATH = packFile("role_archetypes.json");
 
 const ARCHETYPE_COUNT = 19;
 const ROLE_TYPE_COUNTS = { civilian: 11, military: 5, specialist: 3 };
@@ -10,11 +10,11 @@ const COMBATANTS = ["guard", "soldier_ashmark", "assassin_rogue", "mage", "pries
 const NON_COMBATANTS = ["scholar_sage", "stablemaster"];
 async function loadArchetypes(): Promise<Record<string, unknown>[]> {
   const raw = (await Bun.file(ARCHETYPES_PATH).json()) as unknown;
-  if (!Array.isArray(raw)) throw new Error("content/role_archetypes.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("role_archetypes.json is not an array");
   return raw as Record<string, unknown>[];
 }
 
-describe("content/role_archetypes.json — parseRoleArchetypeRow conformance", () => {
+describe("role_archetypes.json — parseRoleArchetypeRow conformance", () => {
   test(`exactly ${ARCHETYPE_COUNT} entries, each parses via the production loader`, async () => {
     const rows = await loadArchetypes();
     expect(rows).toHaveLength(ARCHETYPE_COUNT);

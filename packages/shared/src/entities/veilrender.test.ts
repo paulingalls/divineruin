@@ -1,8 +1,12 @@
-import lootRows from "../../../../content/loot_tables.json";
-import regionRows from "../../../../content/regions.json";
+import { packFile } from "../../fixtures/pack-file.ts";
 import { test, expect } from "bun:test";
-import creatures from "../../../../content/creatures.json";
 import { validateCreatureStatBlock } from "./creature";
+
+const lootRows = (await Bun.file(packFile("loot_tables.json")).json()) as { id: string }[];
+const regionRows = (await Bun.file(packFile("regions.json")).json()) as { id: string }[];
+const creatures = (await Bun.file(
+  packFile("creatures.json"),
+).json()) as import("./creature").CreatureStatBlock[];
 
 const lootIds = new Set(lootRows.map(({ id }) => id));
 const regionIds = new Set(regionRows.map(({ id }) => id));
@@ -19,7 +23,7 @@ test("Veilrender catalog has literal standard-role mechanics", () => {
     damage_type: "necrotic",
   });
   expect(row.regeneration?.hp).toBe(10);
-  expect(row.actives.map((a) => a.recharge)).toEqual([
+  expect(row.actives.map((a) => ("recharge" in a ? a.recharge : undefined))).toEqual([
     { kind: "roll", die: 6, threshold: 5 },
     { kind: "encounter", uses: 1 },
   ]);

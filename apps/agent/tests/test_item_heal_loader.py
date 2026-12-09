@@ -1,8 +1,8 @@
 import json
-from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from pack_files import pack_file
 
 import db
 import db_content_queries
@@ -53,7 +53,7 @@ async def test_item_reader_rejects_invalid_heals(dev_db_pool, cached, effects, i
 
 
 async def test_authored_heals_survive_python_item_loading(dev_db_pool):
-    path = Path(__file__).resolve().parents[3] / "content" / "items.json"
+    path = pack_file("items.json")
     rows = {row["id"]: row for row in json.loads(path.read_text()) if any(e["type"] == "heal" for e in row["effects"])}
     assert rows.keys() >= HEAL_ITEMS
     assert next(e["amount"] for e in rows["goodberry"]["effects"] if e["type"] == "heal") == "1d1"

@@ -1,12 +1,21 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
-import items from "../../../content/items.json";
-import pools from "../../../content/inventory_pools.json";
-import npcs from "../../../content/npcs.json";
-import roles from "../../../content/role_archetypes.json";
 import cases from "../../../packages/shared/fixtures/inventory-pool-cases.json";
 import legacy from "../../../packages/shared/fixtures/legacy-inventory-pools.json";
 import { parseItemRow } from "./items.ts";
 import { boundInventoryPools, parseInventoryPools } from "./inventory_pools.ts";
+
+const items = (await Bun.file(
+  packFile("items.json"),
+).json()) as import("@divineruin/shared").Item[];
+const pools = (await Bun.file(packFile("inventory_pools.json")).json()) as ({ id: string } & Record<
+  string,
+  unknown
+>)[];
+const npcs = (await Bun.file(packFile("npcs.json")).json()) as import("@divineruin/shared").Npc[];
+const roles = (await Bun.file(
+  packFile("role_archetypes.json"),
+).json()) as import("@divineruin/shared").RoleArchetype[];
 
 const rows = <T extends { id: string }>(data: T[]) =>
   data.map((row) => ({ id: row.id, data: row }));

@@ -12,7 +12,7 @@ import { DISPOSITION_ORDER } from "./dispositions.ts";
 import { asRecord, parseString, parseStringArray } from "./parse-helpers.ts";
 
 // DB-loaded role archetype catalog (Phase 6 / M6.1, story-003). Mirrors mentor_variants.ts:
-// content/role_archetypes.json -> role_archetypes table, loaded at startup, parsed fail-loud,
+// role_archetypes.json -> role_archetypes table, loaded at startup, parsed fail-loud,
 // exposed via getRoleArchetype. The Python agent reads the same table
 // (apps/agent/role_archetypes.py); the role_archetypes.json row IS the cross-language
 // contract and each loader owns fail-loud validation. parseRoleArchetypeRow stays

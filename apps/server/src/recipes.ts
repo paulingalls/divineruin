@@ -4,7 +4,7 @@ import { WORKSPACE_TYPES } from "./workspace.ts";
 import { asRecord, parseStringArray } from "./parse-helpers.ts";
 
 // DB-loaded recipe content (M5.1). Mirrors the training-programs loader in
-// activity_templates.ts: content/recipes.json -> recipes table, loaded at
+// activity_templates.ts: recipes.json -> recipes table, loaded at
 // startup, parsed fail-loud, exposed via getRecipe/listRecipes. Both the TS
 // server and the Python agent read recipes from the DB (constraint 8508fdb1abc3,
 // wisdom bb73edd9b94d) — never a hardcoded TS const.

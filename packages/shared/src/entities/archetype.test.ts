@@ -26,7 +26,7 @@ const warrior: Archetype = {
   spell_tier_min_levels: {},
 };
 
-describe("Archetype — content/archetypes.json row shape (7 fields, all required)", () => {
+describe("Archetype — archetypes.json row shape (7 fields, all required)", () => {
   test("a full martial/stamina_only chassis compiles", () => {
     expect(warrior.id).toBe("warrior");
     expect(warrior.hp.base).toBe(12);

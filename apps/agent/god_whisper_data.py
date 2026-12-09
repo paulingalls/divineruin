@@ -1,6 +1,6 @@
 """God whisper personality data, profiles, and favor thresholds.
 
-Profiles sourced from `content/gods.json` (`whisper_profile` block per patron)
+Profiles sourced from `gods.json` (`whisper_profile` block per patron)
 per ADR 0001. No IO, no async beyond a one-shot file read at module import.
 """
 

@@ -3,7 +3,7 @@ import { sql } from "./db.ts";
 import { asRecord } from "./parse-helpers.ts";
 import { getSpell, REACTION_WINDOWS } from "./spells.ts";
 
-// DB-loaded archetype abilities (M2.2). Mirrors archetypes.ts: content/
+// DB-loaded archetype abilities (M2.2). Mirrors archetypes.ts:
 // archetype_abilities.json -> archetype_abilities table, loaded at startup, parsed
 // fail-loud, exposed via getAbility/getArchetypeAbilities. The Python agent reads the
 // same table (apps/agent/abilities.py); the archetype_abilities.json row IS the

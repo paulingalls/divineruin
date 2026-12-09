@@ -18,7 +18,7 @@ import rest_mechanics
 import spell_tools
 from creation_rules import select_starting_spells
 
-# Seeded catalog ids (content/spells.json), by tier.
+# Seeded catalog ids (spells.json), by tier.
 _CANTRIP = "arcane_frost_touch"
 _MINOR_A = "arcane_magic_missile"
 _MINOR_B = "arcane_mage_hand"

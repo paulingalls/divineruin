@@ -1,13 +1,13 @@
 import json
 import types
-from pathlib import Path
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+from pack_files import pack_file
 
 import mentor_requirements as mr
 
-_CONTENT = Path(__file__).resolve().parents[3] / "content"
+_CONTENT = pack_file("")
 
 _REQS_OPEN = {"disposition": "neutral", "quest": None, "gold": 0, "skill": None}
 
@@ -246,7 +246,7 @@ async def test_requirements_missing_required_key_raises_valueerror(requirements)
 
 
 async def _check_real_drathian(player):
-    """Run the aggregate against the live Drathian Hessa binding in content/npcs.json,
+    """Run the aggregate against the live Drathian Hessa binding in npcs.json,
     which gates on Athletics: Trained."""
     npcs = json.loads((_CONTENT / "npcs.json").read_text())
     drathian = next(n for n in npcs if n["id"] == "mentor_drathian_warleader")

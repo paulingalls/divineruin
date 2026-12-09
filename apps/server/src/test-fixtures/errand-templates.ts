@@ -1,14 +1,15 @@
+import { packFile } from "../../../../packages/shared/fixtures/pack-file.ts";
 /**
  * Shared test fixture for errand templates.
  *
- * Loads content/errand_templates.json directly at test setup time, then
+ * Loads errand_templates.json directly at test setup time, then
  * populates the runtime map. File-driven to avoid drift between the content
  * JSON (the single shared source) and test data.
  */
 
 import { setErrandTemplates, type ErrandTemplate } from "../activity_templates.ts";
 
-const TEMPLATES_PATH = new URL("../../../../content/errand_templates.json", import.meta.url);
+const TEMPLATES_PATH = packFile("errand_templates.json");
 
 interface RawErrandTemplate {
   id: string;

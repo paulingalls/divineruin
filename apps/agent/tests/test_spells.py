@@ -1,9 +1,9 @@
 """This elective catalog is source-keyed; core spells stay archetype abilities. Tier access belongs to the archetype, not a spell row."""
 
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from leveling import is_spell_tier_unlocked, min_level_for_tier
 from spells import (
@@ -18,14 +18,14 @@ from spells import (
     validate_target_count,
 )
 
-CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "spells.json"
+CONTENT_PATH = pack_file("spells.json")
 
 SPELL_SOURCES = {"arcane", "divine", "primal"}
 SPELL_TIERS = {"cantrip", "minor", "standard", "major", "supreme"}
 
 # Representative full-caster archetype per spell source. The 87 content spells are all
 # full-caster-source (arcane/divine/primal), so each is gated by a full caster of its
-# source; the per-archetype floors live in content/archetypes.json.
+# source; the per-archetype floors live in archetypes.json.
 SOURCE_REPRESENTATIVE = {"arcane": "mage", "divine": "cleric", "primal": "druid"}
 
 _FIREBALL_ROW = {
@@ -264,7 +264,7 @@ def test_is_loaded_reflects_population():
 def test_content_every_row_parses_and_covers_each_source_and_tier():
     _seed_from_content()
     raw = json.loads(CONTENT_PATH.read_text())
-    assert raw, "content/spells.json is empty"
+    assert raw, "spells.json is empty"
     pairs = set()
     for row in raw:
         s = get_spell(row["id"])
@@ -273,7 +273,7 @@ def test_content_every_row_parses_and_covers_each_source_and_tier():
         pairs.add((s.source, s.spell_tier))
     for source in SPELL_SOURCES:
         for tier in SPELL_TIERS:
-            assert (source, tier) in pairs, f"missing {source}/{tier} in content/spells.json"
+            assert (source, tier) in pairs, f"missing {source}/{tier} in spells.json"
 
 
 def test_content_spell_tiers_are_gated_by_the_per_archetype_table():

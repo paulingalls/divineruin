@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, expect, mock, test } from "bun:test";
 import type { SpellTier, TemplateItem } from "@divineruin/shared";
 import { minLevelForSpellTier } from "@divineruin/shared";
@@ -21,9 +22,7 @@ const { handleGetActivityTemplates } = await import("./activity-templates-api.ts
 const { handleCreateActivity } = await import("./activity_create.ts");
 
 const SPELL_TIERS: SpellTier[] = ["cantrip", "minor", "standard", "major", "supreme"];
-const spellRows = (await Bun.file(
-  new URL("../../../content/spells.json", import.meta.url),
-).json()) as Record<string, unknown>[];
+const spellRows = (await Bun.file(packFile("spells.json")).json()) as Record<string, unknown>[];
 function spellPrograms(): TrainingProgramConfig[] {
   return SPELL_TIERS.map((tier) => ({
     id: `${tier}_study`,
@@ -134,7 +133,7 @@ test("template ids equal the real start route acceptance set for every archetype
   const checked = new Set<string>();
   const mismatches: string[] = [];
   // Constraint 12's floor: the spell catalog is a corpus this walk reads, so an emptied
-  // content/spells.json (or one tier/source bucket of it) would agree at [] on both sides
+  // spells.json (or one tier/source bucket of it) would agree at [] on both sides
   // and pass vacuously. Every caster row that reaches its floor must have produced choices.
   const offeredChoices = new Set<string>();
   const expectStudiable = new Set<string>();

@@ -1,9 +1,10 @@
 import json
-from pathlib import Path
+
+from pack_files import pack_file
 
 from condition_restrictions import cannot_act
 
-_CONTENT = Path(__file__).resolve().parents[3] / "content"
+_CONTENT = pack_file("")
 _CATALOGS = (("spell", "spells.json"), ("ability", "archetype_abilities.json"))
 
 

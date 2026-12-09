@@ -1,25 +1,25 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import { parseMentorVariantRow } from "./mentor_variants.ts";
 
-const ROOT = new URL("../../../", import.meta.url);
-const VARIANTS_PATH = new URL("content/mentor_variants.json", ROOT);
-const ABILITIES_PATH = new URL("content/archetype_abilities.json", ROOT);
-const NPCS_PATH = new URL("content/npcs.json", ROOT);
+const VARIANTS_PATH = packFile("mentor_variants.json");
+const ABILITIES_PATH = packFile("archetype_abilities.json");
+const NPCS_PATH = packFile("npcs.json");
 
 const VARIANT_COUNT = 88;
 const MARTIAL_ARCHETYPES = new Set(["warrior", "guardian", "skirmisher", "rogue", "spy", "bard"]);
 
-async function loadJson<T>(url: URL): Promise<T> {
-  return (await Bun.file(url).json()) as T;
+async function loadJson<T>(path: string): Promise<T> {
+  return (await Bun.file(path).json()) as T;
 }
 
 async function loadVariants(): Promise<Record<string, unknown>[]> {
   const raw = await loadJson<unknown>(VARIANTS_PATH);
-  if (!Array.isArray(raw)) throw new Error("content/mentor_variants.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("mentor_variants.json is not an array");
   return raw as Record<string, unknown>[];
 }
 
-describe("content/mentor_variants.json — parseMentorVariantRow conformance", () => {
+describe("mentor_variants.json — parseMentorVariantRow conformance", () => {
   test(`exactly ${VARIANT_COUNT} entries, each parses via the production loader`, async () => {
     const rows = await loadVariants();
     expect(rows).toHaveLength(VARIANT_COUNT);

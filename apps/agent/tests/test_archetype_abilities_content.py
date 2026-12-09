@@ -2,11 +2,11 @@
 
 import json
 import re
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
-ABILITIES_JSON = Path(__file__).resolve().parents[3] / "content" / "archetype_abilities.json"
+ABILITIES_JSON = pack_file("archetype_abilities.json")
 
 ARCHETYPE_IDS = {
     "warrior",
@@ -63,7 +63,7 @@ REACTION_KEYS = REQUIRED_KEYS | {"window"}
 
 OPTIONAL_KEYS = {"applies_condition", "max_targets", "save", "dc_attribute"}
 
-SPELLS_JSON = Path(__file__).resolve().parents[3] / "content" / "spells.json"
+SPELLS_JSON = pack_file("spells.json")
 
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -173,7 +173,7 @@ def test_spell_backed_rows_reference_a_real_catalog_spell(rows):
     for row in rows:
         if _is_spell_backed(row):
             assert row["spell_id"] in catalog_ids, (
-                f"{row['id']} references spell_id {row['spell_id']!r} not in content/spells.json"
+                f"{row['id']} references spell_id {row['spell_id']!r} not in spells.json"
             )
 
 

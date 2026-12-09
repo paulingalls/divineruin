@@ -20,13 +20,13 @@ correct text.
 import json
 import re
 from collections.abc import Sequence
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from companion_profiles import parse_companion_row
 
-_CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "companions.json"
+_CONTENT_PATH = pack_file("companions.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
 VIGNETTE_FIELDS = ("onboarding_meeting",)

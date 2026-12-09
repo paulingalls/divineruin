@@ -24,7 +24,7 @@ from declarations import Declaration, DeclarationType
 
 # Spelled out, not looked up: this is the only pin on the save cue's WIRE value, so reading
 # COMBAT_SOUND_EXPORTS here would make it agree with itself. The others are looked up
-# because content/combat_sounds.json's ids are pinned in tests/test_combat_sound_contract.py.
+# because combat_sounds.json's ids are pinned in tests/test_combat_sound_contract.py.
 SOUND_SAVE_DAMAGE = "save_damage"
 
 FIXTURE_PATH = Path(__file__).resolve().parents[4] / "packages" / "shared" / "fixtures" / "enemy_action_shapes.json"

@@ -3,9 +3,9 @@
 import json
 import math
 import random
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 from settlement_templates_config_fixture import load_fixture_config
 
 from role_archetypes import (
@@ -28,7 +28,7 @@ from settlement_templates import (
 )
 from voices import VOICES
 
-_CONTENT = Path(__file__).resolve().parents[3] / "content"
+_CONTENT = pack_file("")
 _TEMPLATES = json.loads((_CONTENT / "settlement_templates.json").read_text())
 _ARCHETYPES = json.loads((_CONTENT / "role_archetypes.json").read_text())
 _ARCHETYPE_IDS = {e["id"] for e in _ARCHETYPES}

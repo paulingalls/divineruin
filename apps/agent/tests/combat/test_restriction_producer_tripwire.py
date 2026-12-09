@@ -5,12 +5,14 @@ from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import cast
 
+from pack_files import pack_file
+
 import combat_condition_landing
 import conditions
 from condition_restrictions import NOT_ENFORCED
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
-CONTENT_PATHS = tuple(sorted((REPO_ROOT / "content").glob("*.json")))
+CONTENT_PATHS = tuple(sorted((pack_file("")).glob("*.json")))
 SOURCE_PATHS = tuple(
     path
     for path in sorted((REPO_ROOT / "apps" / "agent").rglob("*.py"))

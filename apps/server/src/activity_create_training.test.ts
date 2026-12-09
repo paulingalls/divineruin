@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   dbMockFactory,
@@ -14,8 +15,8 @@ void mock.module("./db.ts", dbMockFactory);
 const { handleCreateActivity } = await import("./activity_create.ts");
 const { setupTrainingConfigFixture } = await import("./test-fixtures/training-config.ts");
 
-const spellsPath = new URL("../../../content/spells.json", import.meta.url);
-const archetypesPath = new URL("../../../content/archetypes.json", import.meta.url);
+const spellsPath = packFile("spells.json");
+const archetypesPath = packFile("archetypes.json");
 const spellRows = (await Bun.file(spellsPath).json()) as Record<string, unknown>[];
 const archetypeRows = (await Bun.file(archetypesPath).json()) as Record<string, unknown>[];
 

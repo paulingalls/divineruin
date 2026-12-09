@@ -1,10 +1,10 @@
 import json
 from copy import deepcopy
 from dataclasses import asdict, fields, replace
-from pathlib import Path
 
 import pytest
 from creature_combat_helpers import translate_creature
+from pack_files import pack_file
 
 import combat_support
 from combat_participant import CombatParticipant
@@ -13,7 +13,7 @@ from wild_shape import WildShapeState
 
 
 def _projected_field_cases() -> dict[str, tuple[CombatParticipant, object]]:
-    catalog_path = Path(__file__).resolve().parents[3] / "content/creatures.json"
+    catalog_path = pack_file("creatures.json")
     catalog = {row["id"]: row for row in json.loads(catalog_path.read_text())}
     wolf = translate_creature(catalog["grey_wolf"], encounter_id="fight", enemy_id="wolf", role="standard")
     choir_enemy = translate_creature(catalog["hollow_choir"], encounter_id="fight", enemy_id="choir", role="boss")

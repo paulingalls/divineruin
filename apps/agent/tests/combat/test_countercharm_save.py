@@ -1,11 +1,11 @@
 import json
 import random
-from pathlib import Path
 from unittest.mock import patch
 
 import pytest
 from combat._helpers import _activate, _ctx_at_resolution, _resolve_deps
 from combat._reaction_helpers import _drain, _guarded_ally_state, _pause_at, _reaction_packet
+from pack_files import pack_file
 from sample_fixtures import catalog_encounters
 
 import reaction_windows
@@ -14,7 +14,7 @@ from combat_prompts import COMBAT_PROMPT
 from conditions import apply_condition
 from dice import roll as roll_dice
 
-_CONTENT = Path(__file__).resolve().parents[4] / "content"
+_CONTENT = pack_file("")
 _ENCOUNTERS = catalog_encounters()
 _REACTIONS = [
     row

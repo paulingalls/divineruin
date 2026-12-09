@@ -4,6 +4,7 @@ from pathlib import Path
 from random import Random
 
 import pytest
+from pack_files import pack_file
 
 from companion_profiles import parse_companion_row
 from creature_catalog import scene_only_creature_ids
@@ -13,15 +14,15 @@ from encounter_references import validate_encounter_references
 from encounter_roles import derive_role_stats
 
 ROOT = Path(__file__).resolve().parents[3]
-CATALOG = json.loads((ROOT / "content/creatures.json").read_text())
+CATALOG = json.loads((pack_file("creatures.json")).read_text())
 # The pool combat_entry.generated_encounter hands the builder: scene-only creatures never fight at random.
 SCENE_ONLY = scene_only_creature_ids(
-    {t["id"]: t for t in json.loads((ROOT / "content/encounter_templates.json").read_text())},
-    json.loads((ROOT / "content/scenes.json").read_text()),
+    {t["id"]: t for t in json.loads((pack_file("encounter_templates.json")).read_text())},
+    json.loads((pack_file("scenes.json")).read_text()),
 )
 GENERATED_POOL = [r for r in CATALOG if r["id"] not in SCENE_ONLY]
 PROFILES = {
-    row["id"]: parse_companion_row(row["id"], row) for row in json.loads((ROOT / "content/companions.json").read_text())
+    row["id"]: parse_companion_row(row["id"], row) for row in json.loads((pack_file("companions.json")).read_text())
 }
 ENV = {"region": "greyvale", "terrain": "forest"}
 DPR = {

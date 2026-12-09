@@ -1,9 +1,9 @@
 """Racial modifier rows are heterogeneous; callers forward each race-specific shape without coercion."""
 
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from racial_resonance import (
     RacialResonance,
@@ -15,7 +15,7 @@ from racial_resonance import (
     set_racial_bonuses,
 )
 
-CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "racial_resonance_bonuses.json"
+CONTENT_PATH = pack_file("racial_resonance_bonuses.json")
 
 SPEC_MODIFIERS: dict[str, dict[str, object]] = {
     "human": {"decay_bonus": 1},

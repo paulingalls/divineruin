@@ -13,7 +13,7 @@ DcTier = Literal["trivial", "easy", "moderate", "hard", "very_hard", "extreme", 
 
 
 # --- Resource pool config ---
-# Per-archetype HP/resource chassis now lives in content/archetypes.json (loaded
+# Per-archetype HP/resource chassis now lives in archetypes.json (loaded
 # via archetypes.get_archetype_chassis). This module owns only the pool math.
 
 

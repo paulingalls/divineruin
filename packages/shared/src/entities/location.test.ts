@@ -1,7 +1,8 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import { SETTLEMENT_SIZE_VALUES, SETTLEMENT_PERSONALITY_VALUES, type Location } from "./location";
 
-// Conformance test for the content/locations.json catalog (Phase 6 M6.2 / story-001).
+// Conformance test for the locations.json catalog (Phase 6 M6.2 / story-001).
 // M6.2 adds two optional Location fields — settlement_tier (population size) and personality
 // (flavor) — backfilled onto the *settlement* locations so the Python agent can generate
 // scaled, personality-flavored NPC populations (stories 002-004). The fields are
@@ -28,9 +29,7 @@ test("navigation is an optional string", () => {
   ]);
 });
 
-const catalog = (await Bun.file(
-  new URL("../../../../content/locations.json", import.meta.url),
-).json()) as Location[];
+const catalog = (await Bun.file(packFile("locations.json")).json()) as Location[];
 
 const byId = new Map(catalog.map((l) => [l.id, l]));
 

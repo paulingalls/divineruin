@@ -1,7 +1,8 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import { DISPOSITION_VALUES, ROLE_TYPE_VALUES, type RoleArchetype } from "./role_archetype";
 
-// Conformance test for the content/role_archetypes.json catalog (Phase 6 M6.1 / story-001).
+// Conformance test for the role_archetypes.json catalog (Phase 6 M6.1 / story-001).
 // The JSON row IS the cross-language contract the story-002 (Python) and story-003 (server)
 // loaders parse fail-loud; this test guards the catalog's shape + cardinality independent of
 // either loader. It also serves as the compile-time shape check for the RoleArchetype type:
@@ -11,9 +12,7 @@ import { DISPOSITION_VALUES, ROLE_TYPE_VALUES, type RoleArchetype } from "./role
 // combat variants (Elite Guard, Sergeant, etc.) nest under combat_variants[] on their base
 // archetype. 19 rows total = 12 base archetypes (incl. Shipwright) + 7 merchant_* subtypes.
 
-const catalog = (await Bun.file(
-  new URL("../../../../content/role_archetypes.json", import.meta.url),
-).json()) as RoleArchetype[];
+const catalog = (await Bun.file(packFile("role_archetypes.json")).json()) as RoleArchetype[];
 
 const byId = new Map(catalog.map((a) => [a.id, a]));
 

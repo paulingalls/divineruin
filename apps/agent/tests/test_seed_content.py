@@ -4,6 +4,7 @@ import traceback
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SCRIPTS_DIR = _REPO_ROOT / "scripts"
@@ -117,10 +118,12 @@ async def test_success_names_target_and_closes_connection(monkeypatch, capsys):
 
 @pytest.mark.asyncio
 async def test_row_without_primary_key_is_refused_by_name(monkeypatch, tmp_path):
+    tmp_path = tmp_path / "content"
+    tmp_path.mkdir()
     for name in ("encounter_templates.json", "creatures.json"):
-        (tmp_path / name).write_text((_REPO_ROOT / "content" / name).read_text())
+        (tmp_path / name).write_text((pack_file(name)).read_text())
     (tmp_path / "items.json").write_text('[{"id": "rope"}, {"name": "Nameless"}]')
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
+    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
     monkeypatch.setattr(seed_content, "TABLE_MAP", {"items.json": "items"})
 
     class Conn:

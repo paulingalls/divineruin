@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pytest
 from combat._catalog_actions import BITE, DIRTY, RALLY
 from combat._catalog_fixtures import deps, hold, setup, wrap
+from pack_files import pack_file
 from sample_fixtures import make_context
 
 import combat_hold
@@ -58,9 +59,8 @@ async def prepared(seed=0, action=DIRTY):
 
 async def test_dirty_fighting_next_attack_advantage_and_one_round_blind():
     import json
-    from pathlib import Path
 
-    catalog = json.loads((Path(__file__).parents[4] / "content/creatures.json").read_text())
+    catalog = json.loads((pack_file("creatures.json")).read_text())
     captain = next(row for row in catalog if row["id"] == "bandit_captain")
     dirty = next(action for action in captain["actives"] if action["name"] == "Dirty Fighting")
     state, _actor, packet, d = await prepared(action=dirty)

@@ -339,7 +339,7 @@ inventing it — see §12.4.
 
 ## 9. Worked example — the Accord Guild Hall
 
-Real content (`content/locations.json`, `npcs.json`, `scenes.json`):
+Real content (`games/divineruin/content/locations.json`, `npcs.json`, `scenes.json`):
 
 ```
 COLD:  DM persona · mechanics · core verbs · static character facts
@@ -457,7 +457,7 @@ that builds the relevant surface. **None remain blocking the migration milestone
    (`move_player` stays pure); mode-locations present `enter_mode` as a player choice (no
    auto-handoff); danger is banded; revealed targets surface via the hot layer.
 3. **Commerce/pricing** — band in voice, exact figure + confirm on the **HUD**; `transact`'s
-   Resolve owns prices (`content/pricing.json`). Commerce is **not** a voice-numeric
+   Resolve owns prices (`games/divineruin/content/pricing.json`). Commerce is **not** a voice-numeric
    exception — it's the HUD doing its job (Golden Rule 2).
 4. **Event-wiring** — the Act→Resolve→Stage loop already exists: `event_bus.py` →
    `background_process._run()` → `bg_event_handlers.handle_events()` (returns `needs_rebuild`)

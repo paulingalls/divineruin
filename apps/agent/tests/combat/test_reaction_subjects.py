@@ -1,6 +1,5 @@
-from pathlib import Path
-
 import pytest
+from pack_files import pack_file
 from sample_fixtures import catalog_encounters
 from voice_condition_fixtures import place_actors
 
@@ -11,7 +10,7 @@ import reaction_windows
 from reaction_gate import HOLLOW_CATEGORIES, is_hollow, offered_reactions, validate_reaction_activation
 from session_data import CombatParticipant, CombatState
 
-_CONTENT = Path(__file__).resolve().parents[4] / "content" / "encounter_templates.json"
+_CONTENT = pack_file("encounter_templates.json")
 
 
 def _participant(pid: str, *, kind: str, reactions=(), category="", attributes=None):

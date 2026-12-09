@@ -1,9 +1,10 @@
-import lootRows from "../../../../content/loot_tables.json";
-import regionRows from "../../../../content/regions.json";
+import { packFile } from "../../fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
 import { parseCreatureJson, validateCreatureJson, validateCreatureStatBlock } from "./creature";
 import { CONDITION_NAMES, RESISTANCE_TAG_VALUES, ENCOUNTER_ACTION_KIND_VALUES } from "./encounter";
 
+const lootRows = (await Bun.file(packFile("loot_tables.json")).json()) as { id: string }[];
+const regionRows = (await Bun.file(packFile("regions.json")).json()) as { id: string }[];
 const lootIds = new Set(lootRows.map(({ id }) => id));
 const regionIds = new Set(regionRows.map(({ id }) => id));
 const validateCreatureStatBlockForPack = (value: unknown) =>
@@ -58,7 +59,7 @@ function assertCatalogEntries(entries: Record<string, unknown>[]): void {
 }
 
 test("real_catalog_and_injected_invalid_entry", async () => {
-  const raw = await Bun.file(new URL("../../../../content/creatures.json", import.meta.url)).text();
+  const raw = await Bun.file(packFile("creatures.json")).text();
   const entries = JSON.parse(raw) as Record<string, unknown>[];
   assertCatalogEntries(entries);
   expect(validateCreatureJsonForPack(raw)).toEqual([]);
@@ -223,9 +224,7 @@ test("catalog runtime extensions use the public creature boundary", () => {
 });
 
 test("structured multiattack references are checked by both public validators", async () => {
-  const rows = (await Bun.file(
-    new URL("../../../../content/creatures.json", import.meta.url),
-  ).json()) as Record<string, unknown>[];
+  const rows = (await Bun.file(packFile("creatures.json")).json()) as Record<string, unknown>[];
   const maw = rows.find((r) => r.id === "hollow_mawling")!;
   const typed = {
     name: "Multiattack",
@@ -280,9 +279,7 @@ test("structured multiattack references are checked by both public validators", 
 });
 
 test("case-insensitive ambiguous attack references are refused", async () => {
-  const rows = (await Bun.file(
-    new URL("../../../../content/creatures.json", import.meta.url),
-  ).json()) as Record<string, unknown>[];
+  const rows = (await Bun.file(packFile("creatures.json")).json()) as Record<string, unknown>[];
   const maw = rows.find((r) => r.id === "hollow_mawling")!;
   const attacks = maw.attacks as Record<string, unknown>[];
   for (const multiattack_sequence of [
@@ -302,9 +299,7 @@ test("case-insensitive ambiguous attack references are refused", async () => {
 });
 
 test("Maw durability rider is authored and validated", async () => {
-  const rows = (await Bun.file(
-    new URL("../../../../content/creatures.json", import.meta.url),
-  ).json()) as {
+  const rows = (await Bun.file(packFile("creatures.json")).json()) as {
     id: string;
     attacks: Record<string, unknown>[];
     actives: Record<string, unknown>[];
@@ -352,9 +347,10 @@ test("Maw durability rider is authored and validated", async () => {
 });
 
 test("Mawling field accepts only the authored automatic damage contract", async () => {
-  const rows = (await Bun.file(
-    new URL("../../../../content/creatures.json", import.meta.url),
-  ).json()) as { id: string; passives: { name: string; turn_start_damage?: unknown }[] }[];
+  const rows = (await Bun.file(packFile("creatures.json")).json()) as {
+    id: string;
+    passives: { name: string; turn_start_damage?: unknown }[];
+  }[];
   const row = rows.find((r) => r.id === "hollow_mawling")!;
   const field = { trigger: "grappled_by_source", damage: "1d6", damage_type: "necrotic" };
   const invalid = [
@@ -387,6 +383,7 @@ test("Mawling field accepts only the authored automatic damage contract", async 
 });
 
 import type { DamageAffinities } from "./creature_damage_affinity";
+
 const typedTraits = {
   resistant: ["cold"],
   immune: ["poison"],
@@ -403,9 +400,7 @@ test("typed damage traits", () => {
 });
 
 test("Knight contracts and the three conditional resistance owners", async () => {
-  const catalog = (await Bun.file(
-    new URL("../../../../content/creatures.json", import.meta.url),
-  ).json()) as Record<string, unknown>[];
+  const catalog = (await Bun.file(packFile("creatures.json")).json()) as Record<string, unknown>[];
   const knight = structuredClone(catalog.find((row) => row.id === "hollow_knight")!);
   expect(knight.unholy_fortitude).toEqual({
     save: "CON",
@@ -442,9 +437,7 @@ test("Knight contracts and the three conditional resistance owners", async () =>
 });
 
 test("Knight nested riders reject malformed actual rows", async () => {
-  const rows = (await Bun.file(
-    new URL("../../../../content/creatures.json", import.meta.url),
-  ).json()) as Record<string, unknown>[];
+  const rows = (await Bun.file(packFile("creatures.json")).json()) as Record<string, unknown>[];
   const knight = rows.find((r) => r.id === "hollow_knight")!;
   for (const [field, value] of [
     ["magical", "yes"],
@@ -479,9 +472,7 @@ test("Knight nested riders reject malformed actual rows", async () => {
 });
 
 test("Wave cone extension survives creature validation and rejects malformed shapes", async () => {
-  const rows = (await Bun.file(
-    new URL("../../../../content/creatures.json", import.meta.url),
-  ).json()) as Record<string, unknown>[];
+  const rows = (await Bun.file(packFile("creatures.json")).json()) as Record<string, unknown>[];
   const wave = rows.find((r) => r.id === "hollow_veilrender")!;
   expect(validateCreatureStatBlockForPack(wave)).toEqual([]);
   for (const change of [{ shape: "sphere" }, { type: "melee" }, { reach: 0 }]) {

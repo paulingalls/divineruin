@@ -1,8 +1,9 @@
 import json
 from collections import Counter
-from pathlib import Path
 
-CREATURES = Path(__file__).resolve().parents[3] / "content/creatures.json"
+from pack_files import pack_file
+
+CREATURES = pack_file("creatures.json")
 FACTION_ENCOUNTER_IDS = {
     "ashmark_soldier",
     "ashmark_sergeant",

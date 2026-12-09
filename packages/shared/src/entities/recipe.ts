@@ -1,5 +1,5 @@
 // Recipe & material types for the M5.1 crafting system (spec §Recipe Schema 114-148).
-// DB-loaded content: content/recipes.json -> recipes table, read by both the TS
+// DB-loaded content: recipes.json -> recipes table, read by both the TS
 // server (apps/server/src/recipes.ts) and the Python agent (apps/agent). Recipes are
 // fully-specified content, so every field is required — unlike the optional M5.0 Item
 // widening. Downstream stories (002 content, 003/005 loaders, 006 validation) build on

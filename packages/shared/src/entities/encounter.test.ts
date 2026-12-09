@@ -1,3 +1,4 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import { TIER_LEVEL_RANGES, playerLevelRangeForTier, tierForPlayerLevel } from "./creature_tiers";
 import {
@@ -15,12 +16,8 @@ const actionShapes = (await Bun.file(
   new URL("../../fixtures/enemy_action_shapes.json", import.meta.url),
 ).json()) as Record<string, Record<string, unknown>>;
 
-const references = (await Bun.file(
-  new URL("../../../../content/encounter_templates.json", import.meta.url),
-).json()) as Encounter[];
-const catalog = (await Bun.file(
-  new URL("../../../../content/creatures.json", import.meta.url),
-).json()) as {
+const references = (await Bun.file(packFile("encounter_templates.json")).json()) as Encounter[];
+const catalog = (await Bun.file(packFile("creatures.json")).json()) as {
   id: string;
   name: string;
   level: number;

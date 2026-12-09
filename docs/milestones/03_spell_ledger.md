@@ -1,7 +1,7 @@
 # Phase 3 Spell Effect Ledger
 
 Baseline is develop v0.85.1 at `65c7d3349d67645af9a1fc5ab07c873137f4a724` (2026-11-26).
-The [catalog](../../content/spells.json) supplies the IDs. The [magic design](../game_mechanics/game_mechanics_magic.md) defines the promised effects.
+The [catalog](../../games/divineruin/content/spells.json) supplies the IDs. The [magic design](../game_mechanics/game_mechanics_magic.md) defines the promised effects.
 
 ## Classification
 

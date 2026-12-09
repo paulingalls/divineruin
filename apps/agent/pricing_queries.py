@@ -1,6 +1,6 @@
 """Cached economic-pricing lookup (the DB-loaded SSOT).
 
-content/pricing.json -> `pricing` table (id='economy'), seeded by
+pricing.json -> `pricing` table (id='economy'), seeded by
 scripts/seed_content.py and read by both TS (apps/server/src/pricing.ts) and here.
 Holds the cross-language economic constants — repair cost by rarity, disposition
 price multipliers, silver/gold — so they live in one place instead of being

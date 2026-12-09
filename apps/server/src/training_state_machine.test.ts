@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe, beforeEach } from "bun:test";
 import {
   startTrainingCycle,
@@ -80,9 +81,10 @@ describe("startTrainingCycle", () => {
 
 describe("training config seam", () => {
   test("rejects an unknown spell tier by authored row id", async () => {
-    const rows = (await Bun.file(
-      new URL("../../../content/training_activity_types.json", import.meta.url),
-    ).json()) as Record<string, unknown>[];
+    const rows = (await Bun.file(packFile("training_activity_types.json")).json()) as Record<
+      string,
+      unknown
+    >[];
     const standard = rows.find((row) => row.id === "spell_standard")!;
     expect(() => parseActivityTypeRow("spell_legendary", standard)).toThrow(
       /spell_legendary.*legendary/,
@@ -90,9 +92,10 @@ describe("training config seam", () => {
   });
 
   test("the real authored catalog is non-empty and every row parses", async () => {
-    const rows = (await Bun.file(
-      new URL("../../../content/training_activity_types.json", import.meta.url),
-    ).json()) as Record<string, unknown>[];
+    const rows = (await Bun.file(packFile("training_activity_types.json")).json()) as Record<
+      string,
+      unknown
+    >[];
     const parsed = parseActivityTypeRows(
       rows.map(({ id, ...data }) => ({ id: id as string, data })),
     );
@@ -105,9 +108,10 @@ describe("training config seam", () => {
   });
 
   test("a duplicate row id fails loud", async () => {
-    const rows = (await Bun.file(
-      new URL("../../../content/training_activity_types.json", import.meta.url),
-    ).json()) as Record<string, unknown>[];
+    const rows = (await Bun.file(packFile("training_activity_types.json")).json()) as Record<
+      string,
+      unknown
+    >[];
     const [{ id, ...data }] = rows as [Record<string, unknown>];
     const row = { id: id as string, data };
     expect(() => parseActivityTypeRows([row, row])).toThrow(/duplicate/);

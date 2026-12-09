@@ -1,10 +1,11 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import { asRecord } from "./parse-helpers.ts";
 import { parseRecipeRow } from "./recipes.ts";
 
-const RECIPES_PATH = new URL("../../../content/recipes.json", import.meta.url);
-const MATERIALS_PATH = new URL("../../../content/materials_catalog.json", import.meta.url);
-const ITEMS_PATH = new URL("../../../content/items.json", import.meta.url);
+const RECIPES_PATH = packFile("recipes.json");
+const MATERIALS_PATH = packFile("materials_catalog.json");
+const ITEMS_PATH = packFile("items.json");
 
 const ALLOWED_CATEGORIES = new Set([
   "weapon",
@@ -19,7 +20,7 @@ const ALLOWED_MATERIAL_TIERS = new Set([1, 2, 3, 4]);
 const MIN_RECIPE_COUNT = 70;
 const MIN_MATERIAL_COUNT = 40;
 
-async function loadArray(path: URL, label: string): Promise<unknown[]> {
+async function loadArray(path: string, label: string): Promise<unknown[]> {
   const raw: unknown = await Bun.file(path).json();
   if (!Array.isArray(raw)) throw new Error(`${label} is not an array`);
   return raw as unknown[];
@@ -40,7 +41,7 @@ async function loadRecipes() {
   });
 }
 
-describe("content/materials_catalog.json — M5.1 conformance", () => {
+describe("materials_catalog.json — M5.1 conformance", () => {
   test("≥40 materials, each with a category and a tier 1-4", async () => {
     const materials = await loadArray(MATERIALS_PATH, "materials_catalog.json");
     expect(materials.length).toBeGreaterThanOrEqual(MIN_MATERIAL_COUNT);
@@ -64,7 +65,7 @@ describe("content/materials_catalog.json — M5.1 conformance", () => {
   });
 });
 
-describe("content/recipes.json — M5.1 Recipe conformance", () => {
+describe("recipes.json — M5.1 Recipe conformance", () => {
   test("≥70 recipes load through the real recipe parser with unique IDs", async () => {
     await loadRecipes();
   });

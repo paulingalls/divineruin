@@ -10,6 +10,10 @@ import time
 from deploy_smoke_agent import content_receipts, image_checks
 from deploy_smoke_images import image_sources
 from deploy_smoke_server import fixture
+from game_pack import pack_file
+
+PACK_MOUNT = "/review/game-pack"
+REVIEW_LOCATION = "Deployment smoke pack location"
 
 SERVICES = ("server", "agent", "worker")
 
@@ -30,10 +34,15 @@ def run(h, override):
         for n in tree.body
         if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "TABLE_MAP" for t in n.targets)
     )
-    corpus = h.tmp / "content"
-    shutil.copytree(h.root / "content", corpus)
+    scratch_pack = h.tmp / "review-pack"
+    corpus = scratch_pack / "content"
+    shutil.copytree(pack_file(""), corpus)
     for name, edit in (
-        ("world_clock", lambda row: row.update(epoch="2026-01-03T00:00:00-05:00", day_start_hour=5)),
+        ("locations", lambda rows: rows[0].update(name=REVIEW_LOCATION)),
+        (
+            "world_clock",
+            lambda row: row.update(epoch="2026-01-03T00:00:00-05:00", day_start_hour=5),
+        ),
         ("unbound", revise_unbound),
         ("action_sounds", lambda rows: revise_sound(rows, "ACTION_TRAVEL")),
         ("combat_sounds", lambda rows: revise_sound(rows, "SOUND_COMBAT_START")),
@@ -44,7 +53,10 @@ def run(h, override):
         path.write_text(json.dumps(rows))
     nodes_path = corpus / "gathering_nodes.json"
     valid_nodes = nodes_path.read_text()
-    override["services"]["migrate"] = {"volumes": [str(corpus) + ":/app/content:ro"]}
+    override["services"]["migrate"] = {
+        "volumes": [f"{scratch_pack}:{PACK_MOUNT}:ro"],
+        "environment": {"GAME_PACK_DIR": PACK_MOUNT},
+    }
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         h.env["DEPLOY_HTTP_PORT"] = str(sock.getsockname()[1])
@@ -273,8 +285,13 @@ await s.close();
             else:
                 raise AssertionError(service + " startup marker missing")
         baseline = assert_content()
+        assert any(entry["row"]["data"]["name"] == REVIEW_LOCATION for entry in baseline["locations"])
+        print(f"alternate pack persisted location: {REVIEW_LOCATION}", flush=True)
         agent_image = state["agent"][1]
-        agent_uid = h.command(["docker", "run", "--rm", "--entrypoint", "id", agent_image, "-u"], capture=True)
+        agent_uid = h.command(
+            ["docker", "run", "--rm", "--entrypoint", "id", agent_image, "-u"],
+            capture=True,
+        )
         assert agent_uid.isdigit() and int(agent_uid) > 0
         image_checks(h, agent_image, agent_uid)
         print(f"runtime images {state['server'][1]} and {agent_image}", flush=True)
@@ -283,7 +300,10 @@ await s.close();
         _, output = deploy(True)
         assert "No new migrations to apply." in output
         assert h.inspect(h.project + "-migrate")["Id"] == migrate_image
-        assert snapshot() == baseline
+        refreshed_rows = snapshot()
+        assert refreshed_rows == baseline, {
+            table: (baseline[table][:1], rows[:1]) for table, rows in refreshed_rows.items() if rows != baseline[table]
+        }
         refreshed = serving()
         assert all(refreshed[service][0] != state[service][0] for service in SERVICES)
         assert all(refreshed[service][1] == state[service][1] for service in SERVICES)
@@ -296,7 +316,8 @@ await s.close();
 
         configure(changed=True)
         invalid()
-        deploy(False, keep_healthy=True)
+        _, output = deploy(False, keep_healthy=True)
+        print(next(line for line in output.splitlines() if "missing_smoke_location" in line), flush=True)
         assert h.inspect(h.project + "-migrate")["Id"] == migrate_image
         changed = {
             service: h.inspect(h.project + "-" + ("agent" if service == "worker" else service))["Id"]
@@ -347,7 +368,11 @@ await s`UPDATE players SET data = ${character} FROM accounts
 await s.close();
 """)
         status, body, _ = h.http(url + "/api/character/" + auth["player_id"], token=auth["token"])
-        assert status == 200 and (body["level"], body["hp_max"], body["hp_current"]) == (1, 15, 15), body
+        assert status == 200 and (
+            body["level"],
+            body["hp_max"],
+            body["hp_current"],
+        ) == (1, 15, 15), body
         print("server image projects the seeded Kaelen HP bonus", flush=True)
         recipes_path = corpus / "recipes.json"
         recipes = json.loads(recipes_path.read_text())
@@ -372,7 +397,7 @@ await s.close();
         print("content-only deployment refreshes the HTTP catalog", flush=True)
         accepted = serving()
         accepted_rows = snapshot()
-        override["services"]["migrate"]["environment"] = {"REDIS_URL": "redis://127.0.0.1:1"}
+        override["services"]["migrate"]["environment"]["REDIS_URL"] = "redis://127.0.0.1:1"
         configure()
         deploy(False, keep_healthy=True, error="Valkey content-cache invalidation failed")
         assert serving() == accepted

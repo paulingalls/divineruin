@@ -11,7 +11,7 @@ import {
 import { sql } from "./db.ts";
 import { asRecord } from "./parse-helpers.ts";
 
-// DB-loaded spell catalog (M8 / story-001). Mirrors abilities.ts: content/spells.json
+// DB-loaded spell catalog (M8 / story-001). Mirrors abilities.ts: spells.json
 // -> spells table, loaded at startup, parsed fail-loud, exposed via getSpell/
 // getSpellsBySource. The Python agent reads the same table (apps/agent/spells.py); the
 // spells.json row IS the cross-language contract and each loader owns fail-loud

@@ -7,7 +7,7 @@ const schemas = new Map<string, Promise<ValidateFunction>>();
 function schema(kind: string): Promise<ValidateFunction> {
   let compiled = schemas.get(kind);
   if (!compiled) {
-    const file = Bun.file(new URL(`../../../content/schema/${kind}.schema.json`, import.meta.url));
+    const file = Bun.file(new URL(`../../../schema/${kind}.schema.json`, import.meta.url));
     compiled = file.json().then((definition: AnySchema) => ajv.compile(definition));
     schemas.set(kind, compiled);
   }

@@ -8,6 +8,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from pack_files import pack_file
+
 import event_types as E
 from caster_state import ConcentrationState, ResonanceTrack
 from milestones import Grant, Milestone, SpecializationOption
@@ -279,7 +281,7 @@ SAMPLE_DESTINATION = {
 
 
 # --- Shared milestone fixtures for progression/quest XP tests ---
-# A warrior milestone ladder mirroring content/archetype_milestones.json shapes:
+# A warrior milestone ladder mirroring archetype_milestones.json shapes:
 # L5 fork with populated options (the fork-present path), L10 auto-grant with the
 # extra_attack flag, L15/L20 narrative-only. Imported by both test_progression_tools
 # and test_quest_tools — keep it here, not duplicated per-file.
@@ -342,7 +344,7 @@ CONTENT_ROOT = Path(__file__).resolve().parents[3]
 TEST_CREATURES = {
     row["id"]: row
     for row in (
-        json.loads((CONTENT_ROOT / "content/creatures.json").read_text())
+        json.loads((pack_file("creatures.json")).read_text())
         + json.loads((CONTENT_ROOT / "packages/shared/fixtures/encounter_references.json").read_text())[
             "fixture_catalog"
         ]
@@ -363,7 +365,7 @@ def catalog_encounters():
 
     from encounter_references import validate_encounter_references
 
-    templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
+    templates = json.loads((pack_file("encounter_templates.json")).read_text())
     for template in templates:
         validate_encounter_references(template, TEST_CREATURES)
         template["enemies"] = [

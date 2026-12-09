@@ -171,7 +171,7 @@ def get_activity_type_config(
 def get_cycles_required(activity_type: str) -> int:
     """Training cycles needed to complete a multi-cycle training track (story-004).
 
-    Data-driven from content/training_activity_types.json: spell tiers (Cantrip 1 /
+    Data-driven from training_activity_types.json: spell tiers (Cantrip 1 /
     Minor 2 / Standard 3 / Major 5 / Supreme 8) and mentor variants
     (technique_mentor_variant 3). Fails loud on an unknown type or a type with no
     cycle count — single-session types do not carry one, and a multi-cycle caller

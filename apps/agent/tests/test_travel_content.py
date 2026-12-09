@@ -2,11 +2,13 @@ import json
 import re
 from pathlib import Path
 
+from pack_files import pack_file
+
 import travel
 from terrain import TerrainType
 
 _REPO_ROOT = Path(__file__).parent.parent.parent.parent
-_LOCATIONS = _REPO_ROOT / "content" / "locations.json"
+_LOCATIONS = pack_file("locations.json")
 _MIGRATION_055 = _REPO_ROOT / "scripts" / "migrations" / "055_travel_state.sql"
 
 _TRAVEL_TAGS = {"road", "travel"}

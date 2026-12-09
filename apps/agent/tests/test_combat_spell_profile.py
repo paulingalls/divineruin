@@ -2,14 +2,14 @@
 
 import json
 from copy import deepcopy
-from pathlib import Path
 
 import pytest
 from combat.test_spell_damage_lands import DAMAGE_CASES
+from pack_files import pack_file
 
 from spells import parse_spell_row
 
-CONTENT = Path(__file__).resolve().parents[3] / "content/spells.json"
+CONTENT = pack_file("spells.json")
 DEFERRED = {"divine_spiritual_weapon", "primal_wall_of_thorns", "primal_earthquake", "primal_storm_of_vengeance"}
 INDIRECT = {
     "primal_shillelagh",

@@ -3,6 +3,8 @@ from collections import Counter
 from dataclasses import fields
 from pathlib import Path
 
+from pack_files import pack_file
+
 from combat_participant import CombatParticipant
 from creature_combat import translate_creature as translate_with_facts
 from creature_loot_catalog import loot_ids
@@ -47,7 +49,7 @@ def translate_creature(row, **kwargs):
 
 
 def catalog():
-    return json.loads((ROOT / "content/creatures.json").read_text())
+    return json.loads((pack_file("creatures.json")).read_text())
 
 
 def selected(rows=None, validator=validate_creature_stat_block):

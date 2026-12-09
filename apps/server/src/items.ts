@@ -3,7 +3,7 @@ import type { Item, ItemEffect, ItemAttunement } from "@divineruin/shared";
 import { sql } from "./db.ts";
 import { asRecord, parseStringArray } from "./parse-helpers.ts";
 
-// DB-loaded item content (M5.4). Mirrors recipes.ts: content/items.json -> items
+// DB-loaded item content (M5.4). Mirrors recipes.ts: items.json -> items
 // table, loaded at startup, parsed fail-loud, exposed via getItem/listItems. The
 // Python agent reads items raw from the same table (db_content_queries.get_item);
 // shape validation is owned here at the TS load boundary (constraint 8508fdb1abc3).

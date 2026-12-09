@@ -3,6 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from pack_files import pack_file
 
 import db
 from archetypes import parse_archetype_row
@@ -12,8 +13,8 @@ from weapon_proficiency import has_weapon_proficiency
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = json.loads((ROOT / "packages/shared/fixtures/weapon_proficiency.json").read_text())
-WEAPONS = [row for row in json.loads((ROOT / "content/items.json").read_text()) if row["type"] == "weapon"]
-ARCHETYPES = json.loads((ROOT / "content/archetypes.json").read_text())
+WEAPONS = [row for row in json.loads((pack_file("items.json")).read_text()) if row["type"] == "weapon"]
+ARCHETYPES = json.loads((pack_file("archetypes.json")).read_text())
 
 
 def mutate(row: dict, mutation: dict) -> dict:

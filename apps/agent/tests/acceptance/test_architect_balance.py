@@ -16,7 +16,7 @@ from first_blood_harness import (
     drive_architect_fight,
 )
 from livekit.agents import RunContext
-from sample_fixtures import CONTENT_ROOT
+from pack_files import pack_file
 
 import architect_scene
 import character_spells
@@ -36,8 +36,8 @@ async def test_architect_balance(reset_db_pool, monkeypatch):
     pool = await db.get_pool()
     monkeypatch.setattr(db, "_cache_get", AsyncMock(return_value=None))
     monkeypatch.setattr(db, "_cache_set", AsyncMock())
-    templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
-    creatures = json.loads((CONTENT_ROOT / "content/creatures.json").read_text())
+    templates = json.loads((pack_file("encounter_templates.json")).read_text())
+    creatures = json.loads((pack_file("creatures.json")).read_text())
     template = next(row for row in templates if row["id"] == CREATURE_ID)
     creature = next(row for row in creatures if row["id"] == CREATURE_ID)
     assert await db_content_queries.get_encounter_template(CREATURE_ID) == template

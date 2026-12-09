@@ -3,7 +3,6 @@
 import asyncio
 import json
 from itertools import cycle
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
@@ -12,13 +11,14 @@ import pytest
 from acceptance.rest_walk import RestWalk
 from acceptance.test_creature_catalog import seed_content
 from acceptance.test_hollowed_wis_drain import seed_bearer
+from pack_files import pack_file
 
 import db
 import event_types as E
 from background_process import BackgroundProcess
 from exploration_agent import ExplorationAgent
 
-CONTENT = Path(__file__).resolve().parents[4] / "content" / "hollowed_hallucinations.json"
+CONTENT = pack_file("hollowed_hallucinations.json")
 
 
 async def patch_player(walk: RestWalk, player_id: str, **fields: object) -> None:

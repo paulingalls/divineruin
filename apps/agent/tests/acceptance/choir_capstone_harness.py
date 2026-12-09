@@ -10,6 +10,7 @@ from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
 from acceptance.seeds import seed_player_with_pools
 from livekit.agents import Agent, AgentSession
 from livekit.agents.testing import fake_job_context
+from pack_files import pack_file
 
 import abilities
 import db
@@ -98,17 +99,13 @@ class ChoirEncounterDiagnostic(ChoirVoiceDiagnostic):
 
 
 async def reseed_choir_content(pool):
-    from pathlib import Path
-
-    root = Path(__file__).resolve().parents[4]
-
     sources = {}
     for filename, table in (
         ("spells.json", "spells"),
         ("creatures.json", "creatures"),
         ("encounter_templates.json", "encounter_templates"),
     ):
-        rows = json.loads((root / "content" / filename).read_text())
+        rows = json.loads((pack_file(filename)).read_text())
         assert rows, f"empty committed {filename}"
         sources[table] = {row["id"]: row for row in rows}
         assert len(sources[table]) == len(rows), f"duplicate committed {filename} ids"

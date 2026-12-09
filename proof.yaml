@@ -36,7 +36,8 @@
       "tsconfig.json"
     ],
     "content-check": [
-      "content/**",
+      "games/divineruin/content/**",
+      "schema/**",
       "apps/mobile/assets/sounds/**",
       "scripts/pyproject.toml",
       "scripts/uv.lock",
@@ -45,6 +46,7 @@
     ],
     "seeded-data": [
       "scripts/content_check.py",
+      "scripts/game_pack.py",
       "scripts/content_agent_catalogs.py",
       "scripts/content_audio.py",
       "scripts/content_world_rows.py",
@@ -56,8 +58,8 @@
       "apps/agent/workspace.py",
       "apps/agent/voices.py",
       "apps/mobile/assets/sounds/**",
-      "content/*.json",
-      "content/schema/*.json",
+      "games/divineruin/content/*.json",
+      "schema/*.json",
       "scripts/migrations/**",
       "scripts/pyproject.toml",
       "scripts/uv.lock",
@@ -125,6 +127,7 @@
     ],
     "stack-shared": [
       "scripts/content_check.py",
+      "scripts/game_pack.py",
       "scripts/content_agent_catalogs.py",
       "scripts/content_audio.py",
       "apps/agent/voices.py",
@@ -145,8 +148,8 @@
       "apps/agent/pyproject.toml",
       "apps/agent/uv.lock",
       "apps/agent/.python-version",
-      "content/*.json",
-      "content/schema/*.json",
+      "games/divineruin/content/*.json",
+      "schema/*.json",
       "scripts/migrations/**",
       "scripts/pyproject.toml",
       "scripts/uv.lock",
@@ -175,6 +178,8 @@
       "scripts/proof-python-closure.ts",
       "scripts/proof-bun-tasks.json",
       "scripts/proof-bun-ownership.ts",
+      "scripts/game-pack.cjs",
+      "apps/mobile/pack-preload.ts",
       "$bun-test-files",
       "proof.yaml",
       "apps/agent/**/*.py",
@@ -183,8 +188,8 @@
       "bun.lock",
       "e2e/specs/*.e2e.ts",
       "scripts/proof-families.json",
-      "content/*.json",
-      "content/schema/*.json",
+      "games/divineruin/content/*.json",
+      "schema/*.json",
       "e2e/fixtures/*.py",
       "e2e/fixtures/crafted-sale.ts",
       "apps/agent/tests/acceptance/**/*.feature",
@@ -254,7 +259,7 @@
     "e2e": 1
   },
   "unkeyed": [
-    "{content/audio_manifest.json,apps/mobile/assets/sounds/**}",
+    "{games/divineruin/content/audio_manifest.json,apps/mobile/assets/sounds/**}",
     "packages/shared/**/*.{ts,tsx,json}"
   ]
 }

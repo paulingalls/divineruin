@@ -1,6 +1,6 @@
 """Companion profiles — DB-loaded content config (Phase 6 / M6.4, story-002).
 
-content/companions.json is the single source of truth for the 4 companions
+companions.json is the single source of truth for the 4 companions
 (Kael/Lira/Tam/Sable): the narrative subset reused from the NPC schema, typed ability
 buckets (attacks/passives/actives/reactions), and a scaling_rules block. This module is
 the Python loader, an exact mirror of role_archetypes.py: frozen dataclasses, a module-

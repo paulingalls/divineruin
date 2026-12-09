@@ -78,7 +78,7 @@ See `audit/README.md` Sprint-006 section for the per-story headline summary + ca
 
 **Status: DESIGNED↔aspirational** (4 DESIGNED / 8 NOT_SHIPPED).
 
-What ships: `Item.value_base: number` + `value_modifiers?: Record<string, number>` (`packages/shared/src/entities/item.ts:20-21`) — schema BUILT; ~12 weapons + armor in `content/items.json` carry values that **diverge from spec sp by 12-50×** with no consistent denomination scaling (shortsword_basic=100 vs spec 5sp, longsword_guild=200 vs spec 10sp, etc.). `ArchetypeDefinition.starting_gold: int` (`apps/agent/creation_classes.py:21`) ships 18 entries with values 10/15/20/25; spec spread is 2 values (10/15); **Diplomat=25 diverges by +10 sp**.
+What ships: `Item.value_base: number` + `value_modifiers?: Record<string, number>` (`packages/shared/src/entities/item.ts:20-21`) — schema BUILT; ~12 weapons + armor in `games/divineruin/content/items.json` carry values that **diverge from spec sp by 12-50×** with no consistent denomination scaling (shortsword_basic=100 vs spec 5sp, longsword_guild=200 vs spec 10sp, etc.). `ArchetypeDefinition.starting_gold: int` (`apps/agent/creation_classes.py:21`) ships 18 entries with values 10/15/20/25; spec spread is 2 values (10/15); **Diplomat=25 diverges by +10 sp**.
 
 What does NOT ship: no `Currency` / `Denomination` enum (single untyped int gold); no `convert_currency` / `lookup_base_price` helpers; no economy anchor constant; no DB migration creates a `canonical_prices` table; food/lodging/adventuring gear/spell components content all NOT_SHIPPED.
 
@@ -106,7 +106,7 @@ Honesty note: spec also drifts internally — Spell Components has only 2 items 
 **Acceptance criteria:**
 - [ ] `calculate_price` produces correct results for all 5 disposition levels combined with all 6 faction levels (5×6 = 30 cells per spec faction-pricing.md L32-38)
 - [ ] Multiplicative stacking matches spec (`base × disposition × faction × event × context`, then clamped to [0.5×, 3.0×])
-- [x] Workspace rental pricing matches the 4-row spec table with disposition discount tiers (Friendly 80%, Trusted 60%) <!-- verified 2026-09-01: apps/agent/workspace.py RENTAL_BASE_PRICE_SP (workshop 2 / forge 5 / laboratory 10) + COMBINED_FORGE_LAB_RENTAL_SP=12, all four reached via RENTAL_OFFERS (story-015 — until then the combined price was unreachable) + compute_rental_price() (workspace rentals go through compute_workspace_rental_price, which zeroes the trusted tier); discounts from the DB-loaded SSOT content/pricing.json disposition_multipliers {friendly 0.8, trusted 0.6} via pricing_queries.get_economy_pricing(); debited live in crafting_tools._rent_workspace_impl via begin_activity(kind="workspace"). Tests apps/agent/tests/test_workspace.py::TestRentalPricing (4 base rows + neutral/friendly/trusted + below-neutral refusal) + ::TestRentalOffers, apps/server/src/pricing.test.ts -->
+- [x] Workspace rental pricing matches the 4-row spec table with disposition discount tiers (Friendly 80%, Trusted 60%) <!-- verified 2026-09-01: apps/agent/workspace.py RENTAL_BASE_PRICE_SP (workshop 2 / forge 5 / laboratory 10) + COMBINED_FORGE_LAB_RENTAL_SP=12, all four reached via RENTAL_OFFERS (story-015 — until then the combined price was unreachable) + compute_rental_price() (workspace rentals go through compute_workspace_rental_price, which zeroes the trusted tier); discounts from the DB-loaded SSOT games/divineruin/content/pricing.json disposition_multipliers {friendly 0.8, trusted 0.6} via pricing_queries.get_economy_pricing(); debited live in crafting_tools._rent_workspace_impl via begin_activity(kind="workspace"). Tests apps/agent/tests/test_workspace.py::TestRentalPricing (4 base rows + neutral/friendly/trusted + below-neutral refusal) + ::TestRentalOffers, apps/server/src/pricing.test.ts -->
 - [ ] NPC services pricing matches the 11-row spec table (Hollow material values moved to M9.4)
 - [ ] `calculate_price` is a pure function with no side effects
 - [ ] Tests cover every disposition × faction combination, all 4 workspaces, all 11 services, all 3 commission tiers, all 4 repair tiers, clamp lower/upper bounds, and zero-base edge case
@@ -123,7 +123,7 @@ Honesty note: spec also drifts internally — Spell Components has only 2 items 
 
 **Status: NOT_SHIPPED** with two DESIGNED findings (Mentor Training Fees + Field-name collision on Npc.disposition_modifiers).
 
-Field-name collision: `Npc.disposition_modifiers?: Record<string, number>` (`npc.ts:33`) ships on the schema and is populated on 14 NPCs in `content/npcs.json` — but the field carries **per-action disposition deltas** (e.g. `defended_millhaven: 5`, `lied_about_findings: -4`), not the spec's 5-tier disposition price-modifier table. Schema reuse opportunity but **rename or add a separate `price_disposition_modifiers` field** required before M9.2 can ship.
+Field-name collision: `Npc.disposition_modifiers?: Record<string, number>` (`npc.ts:33`) ships on the schema and is populated on 14 NPCs in `games/divineruin/content/npcs.json` — but the field carries **per-action disposition deltas** (e.g. `defended_millhaven: 5`, `lied_about_findings: -4`), not the spec's 5-tier disposition price-modifier table. Schema reuse opportunity but **rename or add a separate `price_disposition_modifiers` field** required before M9.2 can ship.
 
 What does NOT ship: no `calculate_price` / `apply_pricing_modifiers` / `clamp_price` function; zero of 11 NPC service handlers; zero of 4 workspace rates as constants; zero of 3 crafting commission tiers; zero of 5 mentor fee bands; no DB migration for canonical price tables; no agent tool `get_merchant_price`. (Hollow material values audit findings are owned by M9.4 below.)
 
@@ -133,13 +133,13 @@ What does NOT ship: no `calculate_price` / `apply_pricing_modifiers` / `clamp_pr
 
 **Goal:** Validate and calibrate quest rewards against the economic anchor so that player wealth progression feels intentional across all tiers.
 
-**Inputs:** M9.1 (price tables for comparison), M9.2 (merchant pricing for spend validation), existing quest data in `content/quests.json`.
+**Inputs:** M9.1 (price tables for comparison), M9.2 (merchant pricing for spend validation), existing quest data in `games/divineruin/content/quests.json`.
 
 **Deliverables:**
 - Reward tier definitions: Tier 1 (25-50 sp), Tier 2 (100-250 sp), Tier 3 (300-700 sp)
-- Validation script: checks all quests in `content/quests.json` against reward tier ranges
+- Validation script: checks all quests in `games/divineruin/content/quests.json` against reward tier ranges
 - Wealth simulation: model starting gold → early-game purchases to verify early pressure exists
-- Updated `content/quests.json` with calibrated reward values where needed
+- Updated `games/divineruin/content/quests.json` with calibrated reward values where needed
 - Pure function: `validate_quest_reward(quest_tier, reward_amount)` → valid/invalid with reason
 - Documentation: reward rationale notes in quest data (what can a player buy with this reward?)
 
@@ -147,7 +147,7 @@ What does NOT ship: no `calculate_price` / `apply_pricing_modifiers` / `clamp_pr
 - [ ] All Tier 1 quest rewards fall within 25-50 sp range
 - [ ] All Tier 2 quest rewards fall within 100-250 sp range
 - [ ] All Tier 3 quest rewards fall within 300-700 sp range
-- [ ] Validation script runs against `content/quests.json` with zero violations after calibration
+- [ ] Validation script runs against `games/divineruin/content/quests.json` with zero violations after calibration
 - [ ] Wealth simulation demonstrates that starting gold (10 sp) creates meaningful early-game purchasing decisions
 - [ ] `validate_quest_reward` correctly flags out-of-range rewards with specific reason
 - [ ] Tests cover boundary values for each tier (min, max, just outside range)
@@ -162,7 +162,7 @@ What does NOT ship: no `calculate_price` / `apply_pricing_modifiers` / `clamp_pr
 
 **Status: DESIGNED↔aspirational.**
 
-Quest reward processing ships at `apps/agent/quest_tools.py:138-167` (handles XP rewards via `on_complete.get("xp", 0)`). `content/quests.json` ships 3 quests (`greyvale_anomaly`, `investigate_aldric`, `defend_millhaven`) with stages and rewards arrays. The **data plumbing exists**; the **spec-tier classification** (Tier 1/2/3 ranges, currency_reward field, `validate_quest_reward` helper) does not.
+Quest reward processing ships at `apps/agent/quest_tools.py:138-167` (handles XP rewards via `on_complete.get("xp", 0)`). `games/divineruin/content/quests.json` ships 3 quests (`greyvale_anomaly`, `investigate_aldric`, `defend_millhaven`) with stages and rewards arrays. The **data plumbing exists**; the **spec-tier classification** (Tier 1/2/3 ranges, currency_reward field, `validate_quest_reward` helper) does not.
 
 ---
 
@@ -245,7 +245,7 @@ Quest reward processing ships at `apps/agent/quest_tools.py:138-167` (handles XP
 
 **Status: DESIGNED↔confirmed at substrate, NOT_SHIPPED at pipeline.**
 
-Strongest BUILT substrate of any Phase 9 subsystem. `Faction` interface ships `reputation_tiers: Record<string, ReputationTier>` (`packages/shared/src/entities/faction.ts:1-21`) with `{threshold, effects[]}`. `content/factions.json` ships 4 factions (accord_guild, aelindran_diaspora, independent, temple_authority), **each populating all 6 spec tiers with EXACT spec thresholds** (-10/-5/0/+5/+15/+25 verified on accord_guild). `factions` + `player_reputation` tables BUILT (migration 001:57-66, 135-143) + `idx_player_reputation_faction` (002:5).
+Strongest BUILT substrate of any Phase 9 subsystem. `Faction` interface ships `reputation_tiers: Record<string, ReputationTier>` (`packages/shared/src/entities/faction.ts:1-21`) with `{threshold, effects[]}`. `games/divineruin/content/factions.json` ships 4 factions (accord_guild, aelindran_diaspora, independent, temple_authority), **each populating all 6 spec tiers with EXACT spec thresholds** (-10/-5/0/+5/+15/+25 verified on accord_guild). `factions` + `player_reputation` tables BUILT (migration 001:57-66, 135-143) + `idx_player_reputation_faction` (002:5).
 
 What does NOT ship: zero code reads or writes `player_reputation`; no `ReputationTier.price_modifier: number` field; no `compute_faction_modifier` function; zero of 5 grant + 5 loss handlers; no caps/cooldowns; no service-refusal gating; no faction-tier-gated inventory; no narration templates. The `effects: string[]` field carries **narrative prose only** (e.g. `"banned from guild hall"`), not numerical modifiers.
 
@@ -277,9 +277,9 @@ Content/spec divergence: spec uses **Thornwatch + Merchant Guild** as worked exa
 - DM narration templates: shop-entry (3-4 highlights), per-item-inquiry by phase, selling, buyback-limit, restock narration
 
 **Acceptance criteria:**
-- [x] All 7 spec pools ship in `content/inventory_pools.json` with tiered structure + settlement-keyed quantities. The weapons pools cover 15 standard weapons with 15 masterwork variants in the quality pool’s city and capital rotation. Registered combat checks the +1 damage on normal and critical hits. Registered sales check each variant’s price and settlement.
-- [x] `inventory_pool` field populated on every merchant NPC in `content/npcs.json`. The lead scoped this criterion to Grimjaw, Selene, Maren and Dara. `apps/agent/tests/test_inventory_pools.py` and `apps/server/src/inventory_pools.test.ts` pin the four bindings. `apps/agent/tests/acceptance/test_seed_atomic.py` exercises both reseed validators.
-- [x] Location.size + Location.personality schema extensions; all settlements in `content/locations.json` populated using the M6.2 vocabulary.
+- [x] All 7 spec pools ship in `games/divineruin/content/inventory_pools.json` with tiered structure + settlement-keyed quantities. The weapons pools cover 15 standard weapons with 15 masterwork variants in the quality pool’s city and capital rotation. Registered combat checks the +1 damage on normal and critical hits. Registered sales check each variant’s price and settlement.
+- [x] `inventory_pool` field populated on every merchant NPC in `games/divineruin/content/npcs.json`. The lead scoped this criterion to Grimjaw, Selene, Maren and Dara. `apps/agent/tests/test_inventory_pools.py` and `apps/server/src/inventory_pools.test.ts` pin the four bindings. `apps/agent/tests/acceptance/test_seed_atomic.py` exercises both reseed validators.
+- [x] Location.size + Location.personality schema extensions; all settlements in `games/divineruin/content/locations.json` populated using the M6.2 vocabulary.
 - [x] The 5×6 size and personality matrix matches the stock and gold spec. Python checks stock, including the Tier 3 access and slot rules. Python and TypeScript check each gold allocation and reject malformed modifiers on reseed.
 - [x] Registered ledger, sale and consignment tests exercise PostgreSQL reads and writes of `current_inventory`, `current_gold_sp`, `buyback_history` and `consigned_items`. Legacy rows initialize stock once.
 - [x] `daily_restock_at_dawn` matches pinned daily and weekly stock. Registered ledger reads at 11:00 UTC contend for the same merchant row and write one refresh. A second merchant keeps its prior stock and purse until its own first read after dawn (`test_merchant_restock.py`).
@@ -318,7 +318,7 @@ Neris visits Millhaven for one or two days and brings one rotating feature piece
 - 11-tag economic taxonomy (`healing`, `anti-hollow`, `divine`, `weapons`, `armor`, `food`, `travel`, `luxury`, `crafting_material`, `imported`, `military`)
 - `Item.economic_tags: string[]` field on schema (separate from narrative tags) OR tag-inheritance convention from material composition
 - 3-phase event lifecycle: Active (full multiplier) / Recovery (linear decay to 1.0× over half-active-duration, min 2 days) / Resolved (no effect)
-- 15 standard economic events in `content/events.json` (6 demand-driven: Hollow Incursion / Bandit Activity / Disease Outbreak / War / Religious Pilgrimage / Refugee Influx; 5 supply-driven: Trade Route Disrupted / Mine Closure / Forest Corruption / Drought / Faction Embargo; 4 surplus: Bumper Harvest / Successful Mining Operation / Festival / Faction Surplus)
+- 15 standard economic events in `games/divineruin/content/events.json` (6 demand-driven: Hollow Incursion / Bandit Activity / Disease Outbreak / War / Religious Pilgrimage / Refugee Influx; 5 supply-driven: Trade Route Disrupted / Mine Closure / Forest Corruption / Drought / Faction Embargo; 4 surplus: Bumper Harvest / Successful Mining Operation / Festival / Faction Surplus)
 - Event-instance schema in `world_events_log.data` JSONB: `{event_template, phase, started_at, phase_started_at, active_duration_seconds, recovery_duration_seconds, affected_regions, active_multipliers}`
 - 0.5×–3.0× hard price clamp (cross-cuts M9.2 calculate_price)
 - Multiplicative stacking: `event_modifier = product of all active event multipliers` for matching tags; once-per-event-per-item rule (strongest applicable tag wins per event)
@@ -328,7 +328,7 @@ Neris visits Millhaven for one or two days and brings one rotating feature piece
 - DM narration templates: event-onset (per event type), per-phase item-inquiry, cross-settlement awareness (suggest travel for better prices), player-intervention acknowledgment
 
 **Acceptance criteria:**
-- [ ] All 15 standard events ship in `content/events.json` with `type: "economic"` and active_multipliers
+- [ ] All 15 standard events ship in `games/divineruin/content/events.json` with `type: "economic"` and active_multipliers
 - [ ] Three-phase lifecycle transitions correctly (Active → Recovery on trigger condition met / time expired; Recovery → Resolved on duration elapsed)
 - [ ] Linear recovery decay matches spec equation across at least 4 sample events
 - [ ] Multiplicative stacking + clamp produces correct prices for the spec's worked example (Healing Potion 25 sp → 39 sp with Hollow Incursion + Disease Outbreak + Refugee Influx + Friendly disposition + Trusted faction)
@@ -347,7 +347,7 @@ Neris visits Millhaven for one or two days and brings one rotating feature piece
 
 **Status: DESIGNED↔aspirational at substrate, NOT_SHIPPED at engine.**
 
-Substrate BUILT for narrative news feed (not for price impact): `world_events_log` table (migration 001:184-189); 8 records in `content/events.json` (4 scripted + 3 world_event + 1 god_whisper — none `type: "economic"`); `apps/agent/db_mutations.py:228` writes; `apps/agent/world_news.py:39,52-55` reads for player catch-up summaries. The JSONB blob could theoretically carry the spec's event-instance schema, but **no shipped code reads or writes that shape**.
+Substrate BUILT for narrative news feed (not for price impact): `world_events_log` table (migration 001:184-189); 8 records in `games/divineruin/content/events.json` (4 scripted + 3 world_event + 1 god_whisper — none `type: "economic"`); `apps/agent/db_mutations.py:228` writes; `apps/agent/world_news.py:39,52-55` reads for player catch-up summaries. The JSONB blob could theoretically carry the spec's event-instance schema, but **no shipped code reads or writes that shape**.
 
 Tag substrate partial: `Item.tags: string[]` ships as a single narrative+economic tag array. **1 of 11 spec economic tags (`healing`) appears organically** on 3 items (healing_potion, antidote_basic, restoration_salve). The other 10 economic tags do not appear consistently.
 
@@ -400,7 +400,7 @@ What does NOT ship: 0 of 15 economic events; 0 phase transitions; 0 multiplier-s
 
 **Status: Partial.** Migration 072 adds `sink_event_log`. Merchant purchases write one row in the settlement transaction. Other sinks and category aggregation remain.
 
-Character creation sets `player.gold` and merchant settlement debits it. `apps/agent/rest_mechanics.py` ships pure-function `apply_short_rest` / `apply_long_rest` / `apply_rest` — rest itself BUILT — but **lodging-cost gating NOT_SHIPPED**: rest takes no `lodging_quality` parameter and emits no sink event. 6 consumable items in `content/items.json` (healing_potion, antidote_basic, holy_water, rations_basic, millhaven_provisions, restoration_salve) — content exists but **no `consume_item` hook fires sink emission** when one is used.
+Character creation sets `player.gold` and merchant settlement debits it. `apps/agent/rest_mechanics.py` ships pure-function `apply_short_rest` / `apply_long_rest` / `apply_rest` — rest itself BUILT — but **lodging-cost gating NOT_SHIPPED**: rest takes no `lodging_quality` parameter and emits no sink event. 6 consumable items in `games/divineruin/content/items.json` (healing_potion, antidote_basic, holy_water, rations_basic, millhaven_provisions, restoration_salve) — content exists but **no `consume_item` hook fires sink emission** when one is used.
 
 What does NOT ship: 0 of 8 category constants; 0 magnitude analysis aggregator; 0 of 5 gap additions (companion gear / bribery / tolls / NPC gifts / property which is Phase 2+); 0 of 9 decisions 105-113 encoded.
 
@@ -451,11 +451,11 @@ What does NOT ship: 0 of 8 category constants; 0 magnitude analysis aggregator; 
 
 **Status: DESIGNED at god substrate, NOT_SHIPPED at inflation pipeline.**
 
-Substrate BUILT for god-whisper generation (not inflation): `content/gods.json` ships 10 gods including `mortaen`, `veythar`, `kaelen` (matches spec's named economic gods); `god_whispers` table BUILT (migration 009); `god_whisper_generator.py:16` ships `generate_god_whisper`; `async_worker.py:396-426` invokes it on patron-id triggers. **But the trigger pipeline is patron-id-driven, not economic-state-driven** — no `evaluate_economic_state` heartbeat consideration.
+Substrate BUILT for god-whisper generation (not inflation): `games/divineruin/content/gods.json` ships 10 gods including `mortaen`, `veythar`, `kaelen` (matches spec's named economic gods); `god_whispers` table BUILT (migration 009); `god_whisper_generator.py:16` ships `generate_god_whisper`; `async_worker.py:396-426` invokes it on patron-id triggers. **But the trigger pipeline is patron-id-driven, not economic-state-driven** — no `evaluate_economic_state` heartbeat consideration.
 
 **God roster divergence:** spec names **Aelindra** (Preservation/Memory/Value) as an economic-intervention god. **Aelindra is NOT in the shipped god roster** — closest analogue is `aelora` (Civilization/commerce/crafting/community). Faction `aelindran_diaspora` exists separately. Capstone follow-up: rename `aelora` → `aelindra` OR update spec to use shipped `aelora`.
 
-What does NOT ship: 0 faucet_event_log; 0 wealth_curve constants; 0 aggregate metrics; 0 ratio-window enforcement; 0 of 6 seasonal events (Keldaran faction also missing from `content/factions.json` — Forge Day has no cultural backing); 0 parameter tuning config; 0 of 8 decisions 114-121 encoded.
+What does NOT ship: 0 faucet_event_log; 0 wealth_curve constants; 0 aggregate metrics; 0 ratio-window enforcement; 0 of 6 seasonal events (Keldaran faction also missing from `games/divineruin/content/factions.json` — Forge Day has no cultural backing); 0 parameter tuning config; 0 of 8 decisions 114-121 encoded.
 
 ---
 
@@ -485,7 +485,7 @@ What does NOT ship: 0 faucet_event_log; 0 wealth_curve constants; 0 aggregate me
 - [ ] `provenance: ProvenanceEvent[]` field on Item (or sibling table); migration converts existing `source: str` data
 - [ ] Per-instance UUID identity on `player_inventory` rows (PK changes or data field convention)
 - [ ] `atomic_p2p_transfer` function wraps multi-mutation in single transaction; rollback on any failure
-- [ ] `Location.settlement_id` schema extension; all locations in `content/locations.json` populated
+- [ ] `Location.settlement_id` schema extension; all locations in `games/divineruin/content/locations.json` populated
 - [ ] `same_settlement(p1, p2)` returns correct bool for cross-settlement and same-settlement pairs
 - [ ] Unified event log accepts `transfer_event` rows with `from_player_id` + `to_player_id` (logged at 0 sp in Phase 1)
 - [ ] Tests cover provenance migration + per-instance UUID generation + atomic-transfer rollback + same_settlement edge cases
@@ -521,11 +521,11 @@ Phase 2+ trade mechanics intentionally NOT_SHIPPED. 0 of 7 decisions 122-128 enc
 See `audit/README.md` Sprint-006 follow-up candidates section for the full list. Highlights:
 
 - **M9.2 disposition_modifiers field collision** (rename or add `price_disposition_modifiers`). Schema decision required before M9.2 ships.
-- **M9.5 faction content reconciliation** (Thornwatch + Merchant Guild + Keldaran missing from `content/factions.json`).
+- **M9.5 faction content reconciliation** (Thornwatch + Merchant Guild + Keldaran missing from `games/divineruin/content/factions.json`).
 - **M9.6 + M9.10 Location.settlement_id field** (shared blocker — multi-layer gap).
 - **M9.7 Item.economic_tags field** (separate from narrative tags) — 1 of 11 spec tags appears organically (`healing`).
 - **M9.8 player.gold one-write-no-read pattern** — needs `add_gold` / `consume_gold` / `attempt_charge` mutation surface alongside the read path.
 - **M9.9 god roster: Aelora vs spec's Aelindra** — rename or accept the mapping.
 - **M9.10 per-instance item UUID** — current `(player_id, item_id)` PK is on template id, blocks per-copy provenance.
 - **`Item.tier` field name collision** — sprint-004 punch list calls for widening `Item.tier: 1 | 2` to `1 | 2 | 3 | 4` for **rarity** (Common / Uncommon / Rare / Legendary). M9.6 introduces a separate Tier 1/2/3 axis for **stock availability** (always-stocked / limited / unique). Both compete for the same field name. Capstone should rename one (proposal: `Item.rarity_tier` for M5.4 + `Item.stock_tier` for M9.6, OR reuse `Item.rarity: enum` and put stock tier on pool entries).
-- **M9.7 `market_disruption` event id reconciliation** — `content/events.json` ships an event with id `market_disruption` typed `scripted` (narrative beat: "The Wounded Rider"). Id reads economic; type is not. When M9.7 supply/demand events land with `type: "economic"`, decide whether to rename this entry to disambiguate or upgrade its type. Flagged in `phase-9-supply-demand.md` punch-list but not yet in any concrete M9.x AC.
+- **M9.7 `market_disruption` event id reconciliation** — `games/divineruin/content/events.json` ships an event with id `market_disruption` typed `scripted` (narrative beat: "The Wounded Rider"). Id reads economic; type is not. When M9.7 supply/demand events land with `type: "economic"`, decide whether to rename this entry to disambiguate or upgrade its type. Flagged in `phase-9-supply-demand.md` punch-list but not yet in any concrete M9.x AC.

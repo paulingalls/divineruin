@@ -4,11 +4,13 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from pack_files import pack_file
+
 from mentor_variants import parse_mentor_variant_row
 from npcs import get_npc_sync
 
 _ROOT = Path(__file__).resolve().parents[3]
-_CONTENT = _ROOT / "content"
+_CONTENT = pack_file("")
 
 _VARIANT_COUNT = 88
 _MARTIAL_ARCHETYPES = {"warrior", "guardian", "skirmisher", "rogue", "spy", "bard"}

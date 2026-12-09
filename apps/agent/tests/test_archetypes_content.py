@@ -1,11 +1,11 @@
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from creation_classes import CLASSES
 
-ARCHETYPES_JSON = Path(__file__).resolve().parents[3] / "content" / "archetypes.json"
+ARCHETYPES_JSON = pack_file("archetypes.json")
 
 EXPECTED_IDS = {
     "warrior",

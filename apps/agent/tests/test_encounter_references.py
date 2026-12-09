@@ -2,12 +2,13 @@ import json
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from encounter_references import validate_encounter_references
 
 ROOT = Path(__file__).resolve().parents[3]
 CASES = json.loads((ROOT / "packages/shared/fixtures/encounter_references.json").read_text())
-CATALOG = {row["id"] for row in json.loads((ROOT / "content/creatures.json").read_text())}
+CATALOG = {row["id"] for row in json.loads((pack_file("creatures.json")).read_text())}
 ORIGIN = {"x": 0, "y": 0, "z": 0}
 
 
@@ -42,7 +43,7 @@ def test_recommended_party_size_accepts_positive_integers(size):
 
 
 def test_all_reference_templates():
-    templates = json.loads((ROOT / "content/encounter_templates.json").read_text())
+    templates = json.loads((pack_file("encounter_templates.json")).read_text())
     assert len(templates) == 21
     assert {row["id"] for row in templates} == {
         "fragment_shadeling",
@@ -125,7 +126,7 @@ async def test_roles_are_applied_once(role, hp_factor):
     import combat_init
     from tests.combat.test_start_combat import _make_start_combat_mocks
 
-    row = next(row for row in json.loads((ROOT / "content/creatures.json").read_text()) if row["id"] == "bandit")
+    row = next(row for row in json.loads((pack_file("creatures.json")).read_text()) if row["id"] == "bandit")
     template = _placed(
         {
             "id": "fixture",

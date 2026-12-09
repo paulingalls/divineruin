@@ -9,7 +9,8 @@ from unittest.mock import patch
 import pytest
 from acceptance.mawling_harness import MawlingHarness
 from livekit.agents import Agent
-from sample_fixtures import CONTENT_ROOT, published_payloads
+from pack_files import pack_file
+from sample_fixtures import published_payloads
 
 import check_resolution_attack
 import db_queries
@@ -65,9 +66,9 @@ class TroopFight(MawlingHarness):
             assert row is not None
             self.before.append(row)
         result = await self.command("enter_mode", {"mode": "combat", "encounter_id": encounter_id})
-        templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
+        templates = json.loads((pack_file("encounter_templates.json")).read_text())
         self.template = next(t for t in templates if t["id"] == encounter_id)
-        self.catalog = {c["id"]: c for c in json.loads((CONTENT_ROOT / "content/creatures.json").read_text())}
+        self.catalog = {c["id"]: c for c in json.loads((pack_file("creatures.json")).read_text())}
         self.roster = result["participants"]
         assert self.roster and all(p["executable_actions"] for p in self.roster)
         self.enemies = [p["id"] for p in self.roster if p["type"] == "enemy"]

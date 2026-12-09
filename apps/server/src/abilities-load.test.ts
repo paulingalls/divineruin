@@ -1,17 +1,18 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe, afterAll, beforeAll } from "bun:test";
 import { parseAbilityRow, getAbility, getArchetypeAbilities, setAbilities } from "./abilities.ts";
 import { parseSpellRow, setSpells } from "./spells.ts";
 import type { Ability, Spell } from "@divineruin/shared";
 
-const ABILITIES_PATH = new URL("../../../content/archetype_abilities.json", import.meta.url);
-const SPELLS_PATH = new URL("../../../content/spells.json", import.meta.url);
+const ABILITIES_PATH = packFile("archetype_abilities.json");
+const SPELLS_PATH = packFile("spells.json");
 
 // parseAbilityRow composes the 11 spell-backed caster CORE rows from the spell catalog
 // (getSpell is fail-loud), so the catalog MUST be loaded before any row is parsed — exactly
 // the loadSpells-before-loadAbilities startup order (index.ts). Load the real catalog once.
 beforeAll(async () => {
   const raw: unknown = await Bun.file(SPELLS_PATH).json();
-  if (!Array.isArray(raw)) throw new Error("content/spells.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("spells.json is not an array");
   const map = new Map<string, Spell>();
   for (const row of raw as Record<string, unknown>[]) {
     map.set(row.id as string, parseSpellRow(row.id as string, row));
@@ -24,11 +25,11 @@ const ARCHETYPE_COUNT = 18;
 
 async function loadAbilitiesJson(): Promise<Record<string, unknown>[]> {
   const raw: unknown = await Bun.file(ABILITIES_PATH).json();
-  if (!Array.isArray(raw)) throw new Error("content/archetype_abilities.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("archetype_abilities.json is not an array");
   return raw as Record<string, unknown>[];
 }
 
-describe("content/archetype_abilities.json — parseAbilityRow conformance", () => {
+describe("archetype_abilities.json — parseAbilityRow conformance", () => {
   test(`exactly ${ABILITY_COUNT} entries, each parses via the production parseAbilityRow loader`, async () => {
     const rows = await loadAbilitiesJson();
     expect(rows).toHaveLength(ABILITY_COUNT);

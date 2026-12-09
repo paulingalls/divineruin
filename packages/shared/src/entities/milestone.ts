@@ -1,4 +1,4 @@
-// Archetype milestone — DB-loaded content shape (M2.3). content/archetype_milestones.json
+// Archetype milestone — DB-loaded content shape (M2.3). archetype_milestones.json
 // is the single source of truth for every archetype's four-tier milestone progression: the
 // Identity (L5) specialization fork and the Power (L10) / Mastery (L15) / Legend (L20)
 // auto-grants. This type mirrors that JSON row shape, staying symmetric with the Python

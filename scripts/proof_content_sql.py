@@ -6,9 +6,10 @@ import re
 from functools import cache
 from pathlib import Path
 
+from game_pack import pack_input
 from proof_source_cache import source_ast, source_text
 
-SOUND_ASSET_KEYS = "{content/audio_manifest.json,apps/mobile/assets/sounds/**}"
+SOUND_ASSET_KEYS = f"{{{pack_input('audio_manifest.json')},apps/mobile/assets/sounds/**}}"
 
 SQL_READ = re.compile(r"\b(?:FROM|JOIN)\s+([a-z_]+)", re.IGNORECASE)
 _TABLES = {}
@@ -49,7 +50,7 @@ def content_literals(path, content):
 
 def sql_reads(path, content):
     """Exclude INSERT and DELETE statements that set up test-owned fixture rows."""
-    files = {table: f"content/{name}" for name, table in seed_tables().items()}
+    files = {table: pack_input(name) for name, table in seed_tables().items()}
     return {
         files[table]
         for text in string_literals(path)
@@ -71,5 +72,5 @@ def content_check_task(checker):
         "sets": ["commit", "land", "super"],
         "links": ["scripts/.venv"],
         "inputs": ["$content-check", *sources],
-        "keyed": ["content/*.json", SOUND_ASSET_KEYS, *sources],
+        "keyed": [pack_input("*.json"), SOUND_ASSET_KEYS, *sources],
     }

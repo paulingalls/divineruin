@@ -1,20 +1,21 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import weaponFixture from "../../../packages/shared/fixtures/weapon_proficiency.json";
 import { test, expect, describe, afterAll } from "bun:test";
 import { parseItemRow, getItem, listItems, setItems } from "./items.ts";
 import { TRACKED_IMAGE_DIR } from "./image-dir.ts";
 import type { Item, ItemArtTemplate } from "@divineruin/shared";
 
-const ITEMS_PATH = new URL("../../../content/items.json", import.meta.url);
+const ITEMS_PATH = packFile("items.json");
 
 const MIN_ITEM_COUNT = 85;
 
 async function loadItemsJson(): Promise<Record<string, unknown>[]> {
   const raw: unknown = await Bun.file(ITEMS_PATH).json();
-  if (!Array.isArray(raw)) throw new Error("content/items.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("items.json is not an array");
   return raw as Record<string, unknown>[];
 }
 
-describe("content/items.json — parseItemRow conformance", () => {
+describe("items.json — parseItemRow conformance", () => {
   test("every entry parses and retains its authored art and tracked image", async () => {
     const items = await loadItemsJson();
     expect(items.length).toBeGreaterThanOrEqual(MIN_ITEM_COUNT);

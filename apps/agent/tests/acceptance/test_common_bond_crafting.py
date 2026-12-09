@@ -13,7 +13,8 @@ from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
-from sample_fixtures import CONTENT_ROOT, published_payloads
+from pack_files import pack_file
+from sample_fixtures import published_payloads
 from test_patron_engine_aelora_craft import BLESSING, assert_creation, create, poll, set_patron
 
 import db
@@ -101,8 +102,8 @@ async def test_live_exclusions(world: SimpleNamespace, archetype: str, skill: st
 
 
 def authored_receipt(archetype: str) -> dict:
-    gods = json.loads((CONTENT_ROOT / "content/gods.json").read_text())
-    registry = json.loads((CONTENT_ROOT / "content/engine_implementations.json").read_text())
+    gods = json.loads((pack_file("gods.json")).read_text())
+    registry = json.loads((pack_file("engine_implementations.json")).read_text())
     aelora = next(god for god in gods if god["god_id"] == "aelora")
     row = aelora["layer_4_synergy_matrix"][archetype]
     (implementation,) = (
@@ -115,7 +116,7 @@ def authored_receipt(archetype: str) -> dict:
 
 async def stock(world: SimpleNamespace, *, known: bool) -> None:
     player = world.ids[0]
-    catalog = json.loads((CONTENT_ROOT / "content/recipes.json").read_text())
+    catalog = json.loads((pack_file("recipes.json")).read_text())
     recipe = next(recipe for recipe in catalog if recipe["id"] == RECIPE)
     for material in recipe["materials"]:
         await db_mutations.add_inventory_item(

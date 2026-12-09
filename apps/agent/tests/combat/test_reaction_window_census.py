@@ -2,11 +2,11 @@
 
 import json
 from collections import Counter
-from pathlib import Path
 from random import Random
 
 from combat._helpers import _make_combat_state
 from creature_combat_helpers import translate_creature
+from pack_files import pack_file
 from sample_fixtures import catalog_encounters
 
 import abilities
@@ -16,7 +16,7 @@ import combat_spatial
 import reaction_windows
 from encounter_builder import build_encounter
 
-_CONTENT = Path(__file__).resolve().parents[4] / "content"
+_CONTENT = pack_file("")
 
 # The full classification of all 25 reaction rows. Every value is justified by the row's own
 # effect prose, quoted where the reason is not the window label.

@@ -1,11 +1,12 @@
 """Fail on missing authored inputs rather than skipping a moved or deleted catalog."""
 
 import json
-from pathlib import Path
+
+from pack_files import pack_file
 
 from veil_ward import ANCHOR_SOURCE, VEIL_ANCHORS, WARD_SOURCES, WardDurationKind
 
-CONTENT_DIR = Path(__file__).parent.parent.parent.parent / "content"
+CONTENT_DIR = pack_file("")
 
 
 def _load_content(filename: str) -> list[dict]:

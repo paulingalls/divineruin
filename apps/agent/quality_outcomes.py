@@ -1,6 +1,6 @@
 """Quality-outcome tables + the pure band-keyed selector (M5.3 crafting).
 
-quality_outcomes is DB-loaded content (content/quality_outcomes.json, decision
+quality_outcomes is DB-loaded content (quality_outcomes.json, decision
 quality-outcomes-storage): per-category bonus-property and flaw tables, one row
 per crafting category. Read only by the Python rules engine — no TS consumer
 resolves quality, so (unlike recipes) there is no TS accessor. Mirrors recipes.py:

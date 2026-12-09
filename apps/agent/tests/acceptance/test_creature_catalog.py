@@ -9,6 +9,7 @@ import asyncpg
 import pytest
 from creature_combat_helpers import validate_creature_stat_block
 from db_reset import reset_db_globals
+from pack_files import pack_file
 from test_creature_spec_pins_encounter_authored import SIGNATURE_PINS
 
 import culture_affinities
@@ -42,7 +43,7 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
             definitions = "\n".join(row["indexdef"] for row in indexes)
             for column in ("category", "tier", "name"):
                 assert f"({column})" in definitions
-            authored = json.loads((ROOT / "content/creatures.json").read_text())
+            authored = json.loads((pack_file("creatures.json")).read_text())
             authored_ids = [row["id"] for row in authored]
             assert len(authored_ids) == len(set(authored_ids))
             await seed_content.seed(conn)
@@ -241,9 +242,11 @@ async def test_public_catalog_refuses_unknown_location_or_region(reset_db_pool, 
 
 
 def test_seed_admits_world_rows(fresh_migrated_db, tmp_path, monkeypatch):
+    tmp_path = tmp_path / "content"
+    tmp_path.mkdir()
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
+    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
     region = {"id": "test_frontier", "name": "Test Frontier", "gathering_dc": 17}
     culture = {"id": "test_frontier_folk", "starting_location": "accord_guild_hall"}
     affinities = {"races": {"human"}, "categories": {"martial"}, "deities": {"none"}, "weight": 0}

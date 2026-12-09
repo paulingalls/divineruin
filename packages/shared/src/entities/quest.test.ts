@@ -1,3 +1,4 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
 import type { QuestCompletionCondition, QuestDecisionOption, QuestStageComplete } from "./quest";
 
@@ -33,9 +34,7 @@ function text(value: unknown): string {
 }
 const records = (value: unknown) => array(value).map(object);
 async function content(name: string) {
-  const parsed: unknown = await Bun.file(
-    new URL(`../../../../content/${name}.json`, import.meta.url),
-  ).json();
+  const parsed: unknown = await Bun.file(packFile(`${name}.json`)).json();
   return records(parsed);
 }
 

@@ -62,7 +62,7 @@ class TestDamageMathContract:
         pytest.fail("no nat-20 seed found")
 
     def test_negative_modifier_never_heals_on_hit(self) -> None:
-        # A low-attribute attacker (STR 1 -> -5, as in content/encounter_templates.json)
+        # A low-attribute attacker (STR 1 -> -5, as in encounter_templates.json)
         # rolling a low die would give negative raw damage; floored at 0 so a hit can
         # never raise the target's HP via max(0, hp - damage).
         attacker = {"level": 1, "attributes": {"strength": 1}}  # STR 1 -> -5

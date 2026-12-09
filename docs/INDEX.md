@@ -364,7 +364,7 @@ Narrative fiction piece. Demonstrates Hollow creature taxonomy in action and the
 
 ---
 
-## technical_architecture.md (1666 lines)
+## technical_architecture.md (1667 lines)
 
 Implementation blueprint. The second largest doc.
 
@@ -374,20 +374,20 @@ Additional topics: Transport (LiveKit): SFU model, room capacity, multiple agent
 |---|---|---|
 | About This Document | 3-10 | Scope of the MVP technical architecture; last research update |
 | Architecture Overview | 11-25 | Eight major layers |
-| Language Architecture — Python + TypeScript Hybrid | 26-143 | Python (agent) + Bun/TS (everything else), monorepo structure |
-| Client Architecture — Expo React Native | 144-324 | Expo screens, HUD layers, data flow, audio mixing, performance targets |
-| The Voice Pipeline — End to End | 325-452 | STT (Deepgram), VAD (Silero + semantic), TTS (Inworld), LLM (Claude) |
-| DM Agent Architecture | 453-724 | Layer 1: Voice Agent, Layer 2: Background Process, Layer 3: Toolset. Prompt architecture (static/warm/hot) |
-| Orchestration Design | 725-969 | tts_node voice router, tag format, multi-player input arbitration, error recovery, session lifecycle |
-| Game Engine Layer | 970-1005 | Rules engine (pure functions), world state manager |
-| Agent Layer — Autonomous NPCs and World Simulation | 1006-1055 | How alive NPCs should be: NPC tiers from ambient to autonomous |
-| Multiplayer Architecture | 1056-1226 | Ventriloquism, multi-player input, room structure, DM merge/fork |
-| Authentication | 1227-1259 | Email + 6-digit verification code. No passwords, no OAuth. |
-| Infrastructure | 1260-1360 | MVP infrastructure, cloud platform, cost |
-| Development Priorities (Ordered by Dependency) | 1361-1383 | 18 ordered priorities |
-| Testing and Quality Strategy | 1384-1621 | Five tiers: Infrastructure, Rules Engine, DM Behavior, Experience, Content |
-| Open Technical Questions | 1622-1648 | Questions resolved by LiveKit research and those still open |
-| Document Relationships | 1649-1666 | Table of the design documents, their purpose and status |
+| Language Architecture — Python + TypeScript Hybrid | 26-144 | Python (agent) + Bun/TS (everything else), monorepo structure |
+| Client Architecture — Expo React Native | 145-325 | Expo screens, HUD layers, data flow, audio mixing, performance targets |
+| The Voice Pipeline — End to End | 326-453 | STT (Deepgram), VAD (Silero + semantic), TTS (Inworld), LLM (Claude) |
+| DM Agent Architecture | 454-725 | Layer 1: Voice Agent, Layer 2: Background Process, Layer 3: Toolset. Prompt architecture (static/warm/hot) |
+| Orchestration Design | 726-970 | tts_node voice router, tag format, multi-player input arbitration, error recovery, session lifecycle |
+| Game Engine Layer | 971-1006 | Rules engine (pure functions), world state manager |
+| Agent Layer — Autonomous NPCs and World Simulation | 1007-1056 | How alive NPCs should be: NPC tiers from ambient to autonomous |
+| Multiplayer Architecture | 1057-1227 | Ventriloquism, multi-player input, room structure, DM merge/fork |
+| Authentication | 1228-1260 | Email + 6-digit verification code. No passwords, no OAuth. |
+| Infrastructure | 1261-1361 | MVP infrastructure, cloud platform, cost |
+| Development Priorities (Ordered by Dependency) | 1362-1384 | 18 ordered priorities |
+| Testing and Quality Strategy | 1385-1622 | Five tiers: Infrastructure, Rules Engine, DM Behavior, Experience, Content |
+| Open Technical Questions | 1623-1649 | Questions resolved by LiveKit research and those still open |
+| Document Relationships | 1650-1667 | Table of the design documents, their purpose and status |
 
 ---
 
@@ -980,7 +980,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## milestones/17_live_world.md (209 lines)
+## milestones/17_live_world.md (210 lines)
 
 ---
 

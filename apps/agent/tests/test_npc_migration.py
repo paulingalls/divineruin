@@ -1,12 +1,13 @@
 import json
-from pathlib import Path
+
+from pack_files import pack_file
 
 from aethos_clock import world_clock
 from npcs import get_npc_sync, parse_npc_row
 from role_archetypes import get_role_archetype
 from tool_support import filter_knowledge
 
-_CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "npcs.json"
+_CONTENT_PATH = pack_file("npcs.json")
 
 _CANONICAL_DISPOSITIONS = {"hostile", "unfriendly", "neutral", "friendly", "trusted"}
 

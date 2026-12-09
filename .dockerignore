@@ -24,8 +24,12 @@
 !apps/agent/*.py
 !apps/agent/pyproject.toml
 !apps/agent/uv.lock
-!content/
-!content/**
+!games/
+!games/divineruin/
+!games/divineruin/content/
+!games/divineruin/content/**
+!schema/
+!schema/**
 !apps/mobile/assets/
 !apps/mobile/assets/sounds/
 !apps/mobile/assets/sounds/*.mp3

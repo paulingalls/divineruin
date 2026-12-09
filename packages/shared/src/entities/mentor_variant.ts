@@ -1,4 +1,4 @@
-// Mentor variant — DB-loaded content shape (M9 / story-001). content/
+// Mentor variant — DB-loaded content shape (M9 / story-001).
 // mentor_variants.json is the single source of truth for martial style variants;
 // this type mirrors that JSON row shape, staying symmetric with the Python
 // MentorVariant dataclass in apps/agent/mentor_variants.py for cross-language

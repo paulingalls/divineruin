@@ -1,9 +1,8 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import type { Npc } from "./npc";
 
-const npcs = (await Bun.file(
-  new URL("../../../../content/npcs.json", import.meta.url),
-).json()) as Npc[];
+const npcs = (await Bun.file(packFile("npcs.json")).json()) as Npc[];
 
 const rawNpcs = npcs as unknown as Array<Record<string, unknown>>;
 

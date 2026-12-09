@@ -130,7 +130,8 @@ divine-ruin/
 ├── shared/                 # Shared assets and schemas
 │   ├── schemas/            # JSON entity schema definitions
 │   └── scripts/            # type generator, content tools
-├── content/                # JSON entity files for DB seeding
+├── games/divineruin/content/ # Authored catalogs and the audio manifest
+├── schema/                 # Engine JSON Schema contracts
 │   ├── locations/
 │   ├── npcs/
 │   ├── quests/

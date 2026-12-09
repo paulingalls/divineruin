@@ -126,16 +126,16 @@ Sprint-002 reconciled this milestone against `game_mechanics_magic.md` (542L) an
 **Inputs:** M3.1 (Resonance System), M2.4 (Spell Acquisition).
 
 **Deliverables:**
-- Content file `content/spells.json` with all 87 spell entries: Arcane (30), Divine (28), Primal (29)
+- Content file `games/divineruin/content/spells.json` with all 87 spell entries: Arcane (30), Divine (28), Primal (29)
 - Each spell entry contains: name, source (Arcane/Divine/Primal), focus_cost, resonance_by_source, spell_tier, mechanics, narration_cue, audio_cue, concentration (boolean). (Per-spell level_requirement was dropped in story-008 as orphaned non-gating metadata — access is gated by per-archetype tier tables + leveling.MIN_LEVEL_BY_SPELL_TIER, not per-spell level.)
-- `spell_catalog` DB table seeded from `content/spells.json`
+- `spell_catalog` DB table seeded from `games/divineruin/content/spells.json`
 - Cantrip scaling formula: 1d6 (L1-4), 2d6 (L5-10), 3d6 (L11-16), 4d6 (L17-20)
 - Agent tool `get_spell_info` — looks up spell details for DM narration
 - Former agent tool `cast_spell` — validates Focus cost, generates Resonance via M3.1, resolves effect, returns narration cue and audio cue The current DM verb is `activate`.
 - Migration to create and seed the `spell_catalog` table
 
 **Acceptance criteria:**
-- [x] `content/spells.json` contains exactly 87 spells: 30 Arcane, 28 Divine, 29 Primal
+- [x] `games/divineruin/content/spells.json` contains exactly 87 spells: 30 Arcane, 28 Divine, 29 Primal
 - [x] Every spell entry has all required fields: name, source, focus_cost, resonance_by_source, spell_tier, mechanics, narration_cue, audio_cue
 - [x] `spell_catalog` table is seeded with all 87 entries and queryable by source and tier
 - [x] `cast_spell` deducts Focus cost, calls `calculate_resonance_generated()`, and returns effect + narration cue + audio cue The current DM verb is `activate`.
