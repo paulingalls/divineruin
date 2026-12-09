@@ -22,8 +22,8 @@ from combat_packet import _resolve_one_packet
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 from declarations import Declaration, DeclarationType
 
-# Spelled out, not imported: this is the only pin on the save cue's WIRE value, so importing
-# tool_support's constant here would make it agree with itself. The other three are imported
+# Spelled out, not looked up: this is the only pin on the save cue's WIRE value, so reading
+# COMBAT_SOUND_EXPORTS here would make it agree with itself. The others are looked up
 # because content/combat_sounds.json's ids are pinned in tests/test_combat_sound_contract.py.
 SOUND_SAVE_DAMAGE = "save_damage"
 
