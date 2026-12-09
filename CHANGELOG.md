@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.105.0
+
+The game's content is now a game pack. Content rows and the audio manifest live in `games/divineruin/content/`, found through one configured path (`GAME_PACK_DIR`, defaulting to that pack), and the JSON Schemas live in a top-level `schema/` folder. Every content kind in the pack now has exactly one schema: archetypes and abilities, companions, spells and gods, items, recipes, pricing, training and errands, creatures, loot tables and both sound catalogs. The Python seeder, the Dungeon Master, the worker and the TypeScript server each validate a row against that one schema where they read it, so a malformed row is refused with its file, row and field instead of failing later in play. The hand-written TypeScript copies of these checks (including the creature validator) are deleted.
+
+Release steps: none.
+
 ## 0.104.0
 
 The world now has one content contract. A single command, `content check`, names every broken cross-reference in the content tree: missing locations, NPCs, items, creatures, scenes, voices, ambience and sound files. It runs at every commit, in the release build, and before every seed. Each world kind (regions, locations, NPCs, quests, scenes, encounters, gathering nodes and more) has one JSON Schema that the Python seeder and the TypeScript loaders both validate against. Regions, gathering difficulties, location corruption, starting locations, NPC effect aliases and map positions are content rows rather than code. The game server, the Dungeon Master and the background worker read their content from the database, and no runtime image ships content rows. The agent image now builds for the host's architecture.
