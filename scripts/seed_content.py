@@ -82,6 +82,8 @@ PK_COLUMN = {
 MUTABLE_SEED_TABLES = frozenset({"players", "npc_state", "god_agent_state", "player_map_progress"})
 GATHERING_STATE_KEYS = ("quantity", "discovered")
 
+REPLACE_SEED_TABLES = frozenset({"action_sounds", "combat_sounds", "regions", "cultures"})
+
 UPSERT_SQL = """
     INSERT INTO {table} ({pk_col}, data)
     VALUES ($1, $2::jsonb)
@@ -202,6 +204,11 @@ async def seed(
         query = upsert_query(table, production or catalog_only)
         for entity_id, entity in rows:
             await conn.execute(query, entity_id, json.dumps(entity))
+        if table in REPLACE_SEED_TABLES:
+            await conn.execute(
+                f"DELETE FROM {table} WHERE id <> ALL($1::text[])",
+                [entity_id for entity_id, _ in rows],
+            )
         counts[table] = len(rows)
         print(f"  {table}: {len(rows)} entities")
 

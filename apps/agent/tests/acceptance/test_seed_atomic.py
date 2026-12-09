@@ -205,6 +205,26 @@ async def rows(dsn, sql=None):
         await conn.close()
 
 
+def test_reseed_replaces_a_renamed_action_sound(fresh_migrated_db, tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
+    asyncio.run(seed_content.main())
+
+    path = tmp_path / "action_sounds.json"
+    sounds = json.loads(path.read_text())
+    original = next(row for row in sounds if row["export"] == "ACTION_TRAVEL")
+    old_id = original["id"]
+    original["id"] = "action_travel_road"
+    path.write_text(json.dumps(sounds))
+
+    asyncio.run(seed_content.main())
+
+    saved = asyncio.run(rows(fresh_migrated_db))["action_sounds"]
+    assert {row["id"] for row in saved} == {row["id"] for row in sounds}
+    assert all(row["id"] != old_id for row in saved)
+
+
 def test_production_reseed_preserves_rows_and_deploys_authored_edits(fresh_migrated_db, monkeypatch, capsys):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
