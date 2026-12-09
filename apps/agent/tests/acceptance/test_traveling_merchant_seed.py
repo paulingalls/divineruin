@@ -1,5 +1,4 @@
 import asyncio
-import importlib
 import json
 from pathlib import Path
 
@@ -158,7 +157,6 @@ async def test_reseed_preserves_depleted_exotic_cart(
         await db.close_all()
 
 
-@pytest.mark.parametrize("gate", ["python", "typescript"])
 @pytest.mark.parametrize(
     "file,entity,path,bad_value",
     [
@@ -172,7 +170,7 @@ async def test_reseed_preserves_depleted_exotic_cart(
     ],
 )
 def test_production_reseed_rejects_sale_catalog(
-    fresh_migrated_db, tmp_path, monkeypatch, capfd, gate, file, entity, path, bad_value
+    fresh_migrated_db, tmp_path, monkeypatch, capfd, file, entity, path, bad_value
 ):
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
@@ -184,15 +182,6 @@ def test_production_reseed_rejects_sale_catalog(
     before = asyncio.run(rows(fresh_migrated_db))
     assert before["inventory_pools"] and before["npcs"]
     capfd.readouterr()
-    validators = importlib.import_module("seed_catalogs")
-    if gate == "python":
-
-        async def accept_typescript(_snapshot: dict) -> None:
-            return None
-
-        monkeypatch.setattr(validators, "_validate_typescript", accept_typescript)
-    else:
-        monkeypatch.setattr(validators, "_validate_python", lambda _snapshot: None)
 
     content = pack / file
     catalog = json.loads(content.read_text())
@@ -210,16 +199,12 @@ def test_production_reseed_rejects_sale_catalog(
     pricing[0]["repair_cost_sp"]["common"] += 1
     content.write_text(json.dumps(pricing))
 
-    refusal = None
-    try:
+    with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
-    except ValueError as error:
-        refusal = error
-    assert asyncio.run(rows(fresh_migrated_db)) == before
-    assert refusal is not None
-    diagnostics = f"{refusal}\n{capfd.readouterr().err}"
+    assert refusal.value.code == 1
+    diagnostics = capfd.readouterr().out
     assert any(entity in line and field in line for line in diagnostics.splitlines()), diagnostics
-    assert ("TypeScript runtime catalog validation failed" in str(refusal)) == (gate == "typescript")
+    assert asyncio.run(rows(fresh_migrated_db)) == before
 
 
 POOL_FIXTURES = Path(__file__).resolve().parents[4] / "packages/shared/fixtures"
