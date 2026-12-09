@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from unittest.mock import MagicMock
 
+from acceptance.seeds import seed_off_catalog_wilds
 from sample_fixtures import make_context, make_mock_room
 
 import combat_end
@@ -41,23 +42,7 @@ async def _seed_player(pool, player_id: str, **overrides) -> None:
     """Upsert a fully-specified players.data row (the default seed_player lacks death_history /
     conditions / divine_favor). Off-catalog location so the resurrection anchor falls to the
     deterministic starter zone (tier-4)."""
-    await pool.execute(
-        "INSERT INTO locations (id, data) VALUES ('off_catalog_wilds', $1::jsonb) ON CONFLICT (id) DO NOTHING",
-        json.dumps(
-            {
-                "id": "off_catalog_wilds",
-                "name": "Wilds",
-                "terrain": "forest",
-                "region_type": "wilderness",
-                "region": "off_catalog",
-                "tier": 1,
-                "district": "wilds",
-                "atmosphere": "Quiet trees.",
-                "tags": [],
-                "exits": {},
-            }
-        ),
-    )
+    await seed_off_catalog_wilds(pool)
     data = {
         "player_id": player_id,
         "class": "warrior",
