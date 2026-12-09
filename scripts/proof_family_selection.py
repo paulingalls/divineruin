@@ -62,7 +62,7 @@ CONTENT_LOADERS = {
     "npcs": ("npcs", "db_content_queries", "db_queries"),
     "npc_state": ("db_queries",),
     "quests": ("db_content_queries", "db_queries"),
-    "loot_tables": ("db_content_queries", "creature_schema"),
+    "loot_tables": ("db_content_queries", "creature_loot_catalog"),
     "gods": ("_gods_content",),
     "unbound": ("unbound_autonomy",),
     "engine_implementations": ("_gods_content",),
@@ -92,6 +92,8 @@ SERVER_CATALOGS = {
     f"content/{name}.json"
     for name in (
         "locations",
+        "gods",
+        "engine_implementations",
         "spells",
         "training_activity_types",
         "training_programs",
@@ -416,6 +418,8 @@ DIRECT_MARKERS = {
 
 
 def direct_readers(inventory, source):
+    if source in SERVER_CATALOGS:
+        return {"agent-acceptance:test_content_catalog_endpoint"}
     marker = DIRECT_MARKERS.get(source)
     if marker is None:
         return set()
