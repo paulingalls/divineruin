@@ -128,6 +128,45 @@ async def overlapping(server, caplog, failure):
             release.set()
 
 
+async def test_resuming_in_hollow_location_doubles_armor_wear(livekit_server, reset_db_pool):
+    import event_types as E
+    from combat_damage import _apply_damage
+    from combat_damage_results import AutomaticDamageResult
+    from combat_events import EventSink
+    from db_mutations_inventory import set_equipped_flags, update_item_durability
+    from session_data import CombatParticipant
+
+    async with RecapHarness(livekit_server) as harness:
+        pid = await harness.player(location="hollow_incursion_site")
+        armor = "plate_armor"
+        async with db.transaction() as conn:
+            await db_mutations.add_inventory_item(pid, armor, 1, tainted=False, conn=conn)
+            equipped = (armor, None)
+            await set_equipped_flags(pid, equipped, [equipped], conn=conn)
+            await update_item_durability(pid, armor, 10, conn=conn)
+        job = await harness.start(pid)
+        resumed = await job.wait()
+
+        target = CombatParticipant(id=pid, name="Vale", type="player", hp_current=20, hp_max=20, initiative=10, ac=15)
+        enemy = CombatParticipant(
+            id="enemy", name="Mauler", type="enemy", hp_current=20, hp_max=20, initiative=5, ac=12
+        )
+        sink = EventSink()
+        await _apply_damage(
+            resumed,
+            enemy,
+            {"name": "Claw"},
+            target,
+            AutomaticDamageResult(4, "slashing"),
+            target.ac,
+            publish_roll=False,
+            sink=sink,
+        )
+        (wear,) = [event.payload for event in sink.captured if event.event_type == E.ITEM_DURABILITY_HIT]
+        assert wear["item_id"] == armor
+        assert wear["current_hits"] == 8
+
+
 async def compatibility(server, caplog):
     cases = [
         ("saved", "accord_guild_hall", True, True),

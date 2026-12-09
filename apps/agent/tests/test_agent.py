@@ -194,7 +194,7 @@ class TestDMSession:
                                                 with patch(
                                                     "agent.db_content_queries.get_location",
                                                     new_callable=AsyncMock,
-                                                    return_value={"region_type": "city"},
+                                                    return_value={"region_type": "city", "corruption_level": 0},
                                                 ):
                                                     from agent import dm_session
 
@@ -240,7 +240,7 @@ class TestDMSession:
                 ("agent.db_queries.get_player", mock_player),
                 ("agent.db_queries.get_last_session_summary", None),
                 ("agent.db_queries.get_player_flag", False),
-                ("agent.db_content_queries.get_location", {"region_type": "city"}),
+                ("agent.db_content_queries.get_location", {"region_type": "city", "corruption_level": 0}),
             ):
                 stack.enter_context(patch(target, new_callable=AsyncMock, return_value=value))
             from agent import dm_session
@@ -289,7 +289,7 @@ class TestDMSession:
                                                 with patch(
                                                     "agent.db_content_queries.get_location",
                                                     new_callable=AsyncMock,
-                                                    return_value={"region_type": "city"},
+                                                    return_value={"region_type": "city", "corruption_level": 0},
                                                 ):
                                                     from agent import dm_session
 
@@ -338,7 +338,7 @@ class TestDMSession:
                                                 with patch(
                                                     "agent.db_content_queries.get_location",
                                                     new_callable=AsyncMock,
-                                                    return_value={"region_type": "city"},
+                                                    return_value={"region_type": "city", "corruption_level": 0},
                                                 ):
                                                     from agent import dm_session
 
@@ -394,7 +394,7 @@ class TestDMSession:
                                                 with patch(
                                                     "agent.db_content_queries.get_location",
                                                     new_callable=AsyncMock,
-                                                    return_value={"region_type": "city"},
+                                                    return_value={"region_type": "city", "corruption_level": 0},
                                                 ):
                                                     from agent import dm_session
 

@@ -325,6 +325,8 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
         from gameplay_agent import create_gameplay_agent
 
         location_data = await db_content_queries.get_location(location_id)
+        if location_data:
+            userdata.corruption_level = location_data["corruption_level"]
         region_type = location_data.get("region_type", REGION_CITY) if location_data else REGION_CITY
         gameplay_agent = create_gameplay_agent(region_type, location_id, companion=userdata.companion)
 
