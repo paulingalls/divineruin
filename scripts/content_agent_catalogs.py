@@ -28,10 +28,17 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
         except ValueError as error:
             report("role_archetypes", identity, "/inventory_pool", str(error))
 
-    try:
-        parse_sound_catalogs(rows.get("combat_sounds.json"), rows.get("action_sounds.json"), root)
-    except SoundCatalogError as error:
-        report(error.catalog, "<file>", "data", str(error))
+    combat, action = indexes["combat_sounds"], indexes["action_sounds"]
+    if (
+        combat
+        and action
+        and len(combat) == len(rows["combat_sounds.json"])
+        and len(action) == len(rows["action_sounds.json"])
+    ):
+        try:
+            parse_sound_catalogs(combat, action, root)
+        except SoundCatalogError as error:
+            report(error.catalog, "<file>", "data", str(error))
     if spells := indexes["spells"]:
         try:
             parse_spell_catalog(
@@ -73,7 +80,11 @@ def economy_references(indexes: dict, report: Callable[[str, str, str, str], Non
         for field in ("materials", "optional_materials"):
             for index, material in enumerate(row[field]):
                 reference(
-                    "recipes", identity, f"/{field}/{index}/material_id", "materials_catalog", material["material_id"]
+                    "recipes",
+                    identity,
+                    f"/{field}/{index}/material_id",
+                    "materials_catalog",
+                    material["material_id"],
                 )
 
     for identity, row in (indexes["training_programs"] or {}).items():
@@ -86,9 +97,19 @@ def economy_references(indexes: dict, report: Callable[[str, str, str, str], Non
         )
 
     for identity, row in (indexes["settlement_templates"] or {}).items():
-        for field in ("role_counts", "role_frequency_modifiers", "disposition_modifiers"):
+        for field in (
+            "role_counts",
+            "role_frequency_modifiers",
+            "disposition_modifiers",
+        ):
             for role in row.get(field, {}):
-                reference("settlement_templates", identity, f"/{field}/{role}", "role_archetypes", role)
+                reference(
+                    "settlement_templates",
+                    identity,
+                    f"/{field}/{role}",
+                    "role_archetypes",
+                    role,
+                )
 
 
 def check_economy_catalogs(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:

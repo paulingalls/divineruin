@@ -9,13 +9,12 @@ from livekit.agents.llm import ToolError
 import ability_persistence
 import patron_synergy
 import temp_hp
-from catalog_parse import parse_str
 from condition_sources import DeliveryRefused
 from creature_catalog import query_creature_by_id
 from creature_combat import translate_creature
 from creature_loot_catalog import loot_ids
 from resource_costs import gate_pool
-from wild_shape_profile import PRIMAL_SPELL, WildShapeProfile, positive_int
+from wild_shape_profile import PRIMAL_SPELL, WildShapeProfile
 from world_regions import region_ids
 
 if TYPE_CHECKING:
@@ -154,9 +153,9 @@ async def prepare_form(form_id: str, conn: asyncpg.Connection) -> PreparedForm:
         regions_allowed=region_ids(),
     )
     return PreparedForm(
-        parse_str(beast.get("name"), f"{ctx}.name"),
-        positive_int(beast.get("hp"), f"{ctx}.hp"),
-        positive_int(beast.get("ac"), f"{ctx}.ac"),
+        translated["name"],
+        translated["hp"],
+        translated["ac"],
         translated["action_pool"][: len(beast["attacks"])],
         [effect for effect in translated["deferred_effects"] if effect["group"] == "attacks"],
     )

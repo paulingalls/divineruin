@@ -4,6 +4,7 @@ import json
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import partial
 from typing import cast
 from uuid import uuid4
 
@@ -11,9 +12,11 @@ import asyncpg
 import pytest
 
 from aethos_clock import load_world_clock
+from creature_catalog import encounter_template_summaries, query_creature_by_id, query_creatures_by_region
 from db_content_queries import (
     get_errand_template,
     get_item,
+    get_loot_table,
     get_material_definition,
     get_training_program,
     list_errand_templates,
@@ -43,6 +46,8 @@ MISSING = object()
         ("settlement_templates", "hamlet", "other", "/kind", None),
         ("training_activity_types", "skill_practice", True, "/second_half_min_seconds", None),
         ("training_activity_types", "spell_minor", 0, "/cycles_required", None),
+        ("combat_sounds", "combat_start_stinger", True, "/schema_typo", None),
+        ("action_sounds", "action_travel", True, "/schema_typo", None),
         ("world_clock", "world_clock", -1, "/day_start_hour", None),
         ("world_clock", "world_clock", 24, "/day_start_hour", None),
         ("archetypes", "warrior", "schema_probe", "/hp/category", None),
@@ -96,6 +101,17 @@ async def test_agent_preflight_names_invalid_seeded_row(
 @pytest.mark.parametrize(
     "table, row_id, pointer, patch, reader, takes_id",
     [
+        ("creatures", "hollow_wisp", "/schema_typo", True, query_creature_by_id, True),
+        ("creatures", "hollow_wisp", "/schema_typo", True, partial(query_creatures_by_region, "greyvale"), False),
+        (
+            "creatures",
+            "hollow_wisp",
+            "/schema_typo",
+            True,
+            partial(encounter_template_summaries, {"region": "greyvale", "terrain": "forest"}, 3),
+            False,
+        ),
+        ("loot_tables", "loot_hollow_drift", "/schema_typo", True, get_loot_table, True),
         ("items", "hollow_edge_blade", "/effects/0/magical", "true", get_item, True),
         ("recipes", "wooden_club", "/materials/0/quantity", 1.5, get_recipe, True),
         ("recipes", "wooden_club", "/materials/0/quantity", 1.5, list_recipes, False),

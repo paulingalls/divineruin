@@ -108,8 +108,8 @@ def _validate_python(snapshot: dict) -> None:
         row_ids=[row["id"] for row in god_rows],
     )
     parse_sound_catalogs(
-        [row["data"] for row in snapshot["combat_sounds"]],
-        [row["data"] for row in snapshot["action_sounds"]],
+        {row["id"]: row["data"] for row in snapshot["combat_sounds"]},
+        {row["id"]: row["data"] for row in snapshot["action_sounds"]},
     )
     loot_ids = {row["id"] for row in snapshot["loot_tables"]}
     region_ids = {row["id"] for row in snapshot["regions"]}

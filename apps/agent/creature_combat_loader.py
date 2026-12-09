@@ -14,7 +14,7 @@ async def load_creature_enemy(creature_id, *, encounter_id, enemy_id, role):
         row = await creature_catalog.query_creature_by_id(creature_id)
     except (creature_catalog.CreatureNotFoundError, ValueError) as exc:
         raise ValueError(f"{context}: catalog lookup failed: {exc}") from exc
-    if not isinstance(row, dict) or row.get("id") != creature_id:
+    if row["id"] != creature_id:
         raise ValueError(f"{context}: catalog identity mismatch")
     return translate_creature(
         row, encounter_id=encounter_id, enemy_id=enemy_id, role=role, loot_ids=loot_ids(), regions_allowed=region_ids()

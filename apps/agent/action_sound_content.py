@@ -4,6 +4,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING
 
 import combat_sound_content as combat
+from world_schema import ContentSchemaError
 
 if TYPE_CHECKING:
     from session_data import SessionData
@@ -15,23 +16,10 @@ CATALOG_TABLE = "action_sounds"
 
 
 def parse_action_sounds(rows: object, combat_ids: set[str], base_ids: set[str], assets: set[str]) -> dict[str, str]:
-    if not isinstance(rows, list) or not rows:
-        raise ValueError("action sound content must be a nonempty list")
     exports: dict[str, str] = {}
     ids: set[str] = set()
-    for row in rows:
-        if not isinstance(row, dict):
-            raise ValueError("action sound rows must be objects")
-        export, sound_id, asset = (row.get(field) for field in ("export", "id", "asset"))
-        if (
-            not isinstance(export, str)
-            or not export
-            or not isinstance(sound_id, str)
-            or not sound_id
-            or not isinstance(asset, str)
-            or not asset
-        ):
-            raise ValueError("action sound export, id, and asset must be nonempty strings")
+    for row in combat.admitted_sound_rows("action_sounds", rows):
+        export, sound_id, asset = row["export"], row["id"], row["asset"]
         if export in exports or sound_id in ids or sound_id in base_ids or sound_id in combat_ids:
             raise ValueError(f"duplicate action sound row: {export}/{sound_id}")
         if asset not in assets:
@@ -62,10 +50,14 @@ def parse_sound_catalogs(
     base, assets = combat.bundled_sound_assets(root)
     try:
         combat_exports = combat.parse_combat_sounds(combat_rows, assets)
+    except ContentSchemaError:
+        raise
     except ValueError as error:
         raise SoundCatalogError("combat_sounds", error) from error
     try:
         action_exports = parse_action_sounds(action_rows, set(combat_exports.values()), base, assets)
+    except ContentSchemaError:
+        raise
     except ValueError as error:
         raise SoundCatalogError("action_sounds", error) from error
     return combat_exports, action_exports
@@ -89,7 +81,7 @@ async def load_sound_catalogs() -> None:
         raise PreflightError("Content preflight failed: combat_sounds") from error
     action_rows = await fetch_catalog("SELECT id, data FROM action_sounds")
     try:
-        install_sound_catalogs(*parse_sound_catalogs(list(combat_rows.values()), list(action_rows.values())))
+        install_sound_catalogs(*parse_sound_catalogs(combat_rows, action_rows))
     except SoundCatalogError as error:
         raise PreflightError(f"Content preflight failed: {error.catalog}") from error
 

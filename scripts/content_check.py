@@ -41,7 +41,6 @@ WORLD_CATALOGS = (
     "gathering_nodes",
     "materials_catalog",
 )
-CONTENT_CATALOGS = (*WORLD_CATALOGS, *AUDIO_CATALOGS, "inventory_pools")
 Snapshot = dict[str, Any]
 EntityIndex = dict[str, dict[str, Any]]
 
@@ -66,29 +65,10 @@ class ReferenceCheck:
         self.errors: list[str] = []
         self.notices: list[str] = []
         self.indexes = world_indexes(rows, self.errors)
-        self.indexes.update(
-            (name, self.index(name, rows.get(f"{name}.json"))) for name in CONTENT_CATALOGS if name not in self.indexes
-        )
-        self.rows = rows
         self.aliases: dict[str, str] = {}
 
     def error(self, name: str, entity: str, field: str, message: str) -> None:
         self.errors.append(f"{name}.json: {entity}: {field}: {message}")
-
-    def index(self, name: str, rows: object) -> EntityIndex | None:
-        if not isinstance(rows, list) or not rows:
-            self.error(name, "<file>", "data", "expected nonempty reference corpus")
-            return None
-        result: EntityIndex = {}
-        for i, row in enumerate(rows):
-            entity = row.get("id") if isinstance(row, dict) else None
-            if not isinstance(entity, str) or not entity.strip():
-                self.error(name, f"<row {i}>", "id", "expected nonempty string")
-            elif entity in result:
-                self.error(name, entity, "id", f"duplicate id at row {i}")
-            else:
-                result[entity] = row
-        return result or None
 
     def entities(self, name: str) -> EntityIndex:
         return self.indexes[name] or {}
@@ -377,10 +357,10 @@ class ReferenceCheck:
         for entity, row in self.entities("loot_tables").items():
             for field, problem in loot_table_errors(row, factions):
                 self.error("loot_tables", entity, field, problem)
-            if items is not None and materials is not None and isinstance(row.get("drops"), list):
+            if items is not None and materials is not None:
                 for i, drop in enumerate(row["drops"]):
-                    item = drop.get("item_id") if isinstance(drop, dict) else None
-                    owners = int(item in items) + int(item in materials) if isinstance(item, str) else 0
+                    item = drop["item_id"]
+                    owners = int(item in items) + int(item in materials)
                     if owners != 1:
                         issue = "unknown" if owners == 0 else "ambiguous"
                         self.error(
@@ -436,7 +416,7 @@ def check_tree(pack_dir: Path) -> tuple[Snapshot, list[str], list[str]]:
     if not rows:
         load_errors.append(f"{pack_dir / 'content'}: no usable pack files")
     errors, notices = validate_rows(rows)
-    notices.extend(f"unbound: {filename}" for filename in sorted(rows.keys() - WORLD_SCHEMAS.keys()))
+    errors.extend(f"unbound: {filename}" for filename in sorted(rows.keys() - WORLD_SCHEMAS.keys()))
     return rows, [*load_errors, *errors], notices
 
 
