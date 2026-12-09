@@ -31,7 +31,7 @@ PATH_LOADED = {
     "apps/agent/tests/pack_files.py": ["scripts/game_pack.py"],
     "apps/agent/tests/acceptance/test_m22_audio_completeness_capstone.py": ["scripts/audio/generate_spell_sfx.py"],
 }
-ABSENT_IMPORTS = {"apps/agent/tests/acceptance/test_exploration_collapse.py"}
+ABSENT_IMPORTS = {"apps/agent/tests/acceptance/test_exploration_collapse.py"}  # Asserts ModuleNotFoundError.
 
 
 # DB readers are explicit: importing db alone does not establish a catalog read.

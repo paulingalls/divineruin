@@ -1,4 +1,5 @@
 import { mock } from "bun:test";
+import "./pack-preload";
 
 // React Native sets __DEV__ at build time; define it for the test environment.
 (globalThis as any).__DEV__ = true;

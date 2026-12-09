@@ -376,7 +376,7 @@ def main():
                 "keyed": [*task["keyed"], COLLECTOR],
             }
             acceptance[name] = path
-    for name, task in bun_tasks.items():
+    for name, task in bun_tasks.items():  # Retain full Bun keys under the root unkeyed policy.
         tasks[name] = {**task, "keyed": [*sorted(restored), SHARED_KEY]}
         if "apps/agent/.venv" in task.get("links", []):
             prefix, separator, run = task["run"].partition(" && ")
