@@ -10,9 +10,13 @@ TIDEWALKER_KINDS = {"water", "mud", "architect_domain"}
 
 def rectangle(low: dict, high: dict) -> tuple[dict, dict]:
     low, high = point(low), point(high)
+    validate_rectangle_dimensions(low, high)
+    return low, high
+
+
+def validate_rectangle_dimensions(low: dict, high: dict) -> None:
     if low["z"] != high["z"] or any(low[axis] >= high[axis] for axis in ("x", "y")):
         raise ValueError("A rectangular section needs positive x and y dimensions at one height")
-    return low, high
 
 
 def validate_areas(value: object, actor_ids: list[str]) -> None:

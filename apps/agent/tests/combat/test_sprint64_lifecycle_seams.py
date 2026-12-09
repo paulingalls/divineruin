@@ -12,6 +12,7 @@ import combat_spatial
 from combat_action_availability import available_actions
 from combat_spatial_entry import build_spatial
 from combat_state import CombatState
+from encounter_scene import validate_scene
 
 
 @pytest.mark.asyncio
@@ -54,7 +55,9 @@ def test_dead_authored_hollow_aura_is_absent_after_persisted_reload():
     state.participants = [state.participants[0], source, other]
     state.initiative_order = [actor.id for actor in state.participants]
     state.spatial = build_spatial(
-        encounter, [("player_1", {"speed": 30})], [{"id": actor.id, "speed": 30} for actor in (source, other)]
+        validate_scene(encounter),
+        [("player_1", {"speed": 30})],
+        [{"id": actor.id, "speed": 30} for actor in (source, other)],
     )
     state.spatial["positions"]["player_1"] = dict(state.spatial["positions"][source.id])
     zone_id = f"{source.id}_corruption_aura"

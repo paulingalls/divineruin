@@ -11,6 +11,7 @@ from social_resolution import RESISTANCE_TAGS
 def _base_npc(**overrides) -> dict:
     """A minimal valid NPC row; override single fields per test."""
     npc = {
+        "id": "npc_fixture",
         "name": "Test NPC",
         "role": "tester",
         "role_archetype": "scholar_sage",
@@ -18,7 +19,7 @@ def _base_npc(**overrides) -> dict:
         "voice_id": "TEST_VOICE",
         "faction": "none",
         "personality": ["pragmatic"],
-        "knowledge": {"free": []},
+        "knowledge": {"free": [], "disposition >= friendly": []},
         "schedule": {},
         "default_disposition": "neutral",
     }

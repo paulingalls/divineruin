@@ -48,10 +48,6 @@ def validate_maps(positions, locations, zones, *, zone_kinds, allow_smoke_expiry
     for label, points in (("positions", positions), ("locations", locations)):
         for value in mapping(points, label).values():
             point(value)
-    points = [*positions.values(), *locations.values()]
-    for left in points:
-        for right in points:
-            distance(left, right)
     zone_keys = [
         {"center_id", "radius_ft"},
         {"kind", "center_id", "radius_ft"},
@@ -64,47 +60,31 @@ def validate_maps(positions, locations, zones, *, zone_kinds, allow_smoke_expiry
         if "kind" in zone and zone["kind"] not in zone_kinds:
             raise ValueError(f"zone kind must be one of {', '.join(zone_kinds)}")
         center = zone["center_id"]
-        if not isinstance(center, str) or center not in positions.keys() | locations.keys():
+        if not isinstance(center, str):
             raise ValueError("unknown zone center")
         number(zone["radius_ft"], "radius", nonnegative=True)
         if "expires_round" in zone:
             expiry = zone["expires_round"]
             if zone["kind"] != "smoke" or type(expiry) is not int or expiry <= 0 or center not in locations:
                 raise ValueError("zone expiry requires smoke with a location center and a positive integer round")
+    validate_spatial_relationships(positions, locations, zones)
+
+
+def validate_spatial_relationships(positions: dict, locations: dict, zones: dict, *starts: dict) -> None:
+    points = [
+        tuple(number(point[axis], axis) for axis in ("x", "y", "z"))
+        for point in [*starts, *positions.values(), *locations.values()]
+    ]
+    for left in points:
+        for right in points:
+            number(math.dist(left, right), "distance", nonnegative=True)
+    centers = positions.keys() | locations.keys()
+    for zone in zones.values():
+        if zone["center_id"] not in centers:
+            raise ValueError("unknown zone center")
     ids = [*positions, *locations, *zones]
     if len(ids) != len(set(ids)):
         raise ValueError("spatial IDs must be unique")
-
-
-def validate_scene(encounter):
-    scene = encounter.get("scene_placement")
-    keys = {"party_start", "companion_start", "actors", "locations", "zones"}
-    if not isinstance(scene, dict) or not keys <= set(scene) <= keys | {"movement_areas"}:
-        raise ValueError("scene_placement requires explicit starts, actors, locations and zones")
-    point(scene["party_start"])
-    point(scene["companion_start"])
-    enemies = encounter["enemies"]
-    ids = [enemy["id"] for enemy in enemies]
-    if len(ids) != len(set(ids)) or set(mapping(scene["actors"], "actors")) != set(ids):
-        raise ValueError("scene_placement must cover every enemy exactly")
-    validate_maps(scene["actors"], scene["locations"], scene["zones"], zone_kinds=("silence", "smoke"))
-    if "movement_areas" in scene:
-        from combat_movement_cost import validate_areas
-
-        areas = scene["movement_areas"]
-        validate_areas(areas, ids)
-        for area_id, area in areas.items():
-            if area["kind"] not in ("water", "mud"):
-                raise ValueError(f"Authored movement area {area_id!r} requires water or mud, got {area['kind']!r}")
-    for start in (scene["party_start"], scene["companion_start"]):
-        for other in [
-            scene["party_start"],
-            scene["companion_start"],
-            *scene["actors"].values(),
-            *scene["locations"].values(),
-        ]:
-            distance(start, other)
-    return deepcopy(scene)
 
 
 def validate_spatial(spatial, actor_ids):

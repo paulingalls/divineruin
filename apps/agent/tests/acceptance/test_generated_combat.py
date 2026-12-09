@@ -124,7 +124,14 @@ async def test_unresolvable_terrain_starts_nothing(reset_db_pool, terrain, exist
         await h.prepare(location=location_id)
         if exists:
             row = {"id": location_id, "region": "greyvale", "terrain": terrain}
-            await h.pool.execute("INSERT INTO locations (id,data) VALUES ($1,$2::jsonb)", location_id, json.dumps(row))
+            await h.pool.execute(
+                """
+                INSERT INTO locations (id, data)
+                SELECT $1, data || $2::jsonb FROM locations WHERE id = 'greyvale_south_road'
+                """,
+                location_id,
+                json.dumps(row),
+            )
         rows = await h.pool.fetchval("SELECT count(*) FROM combat_instances")
         error = await h.command(
             "enter_mode", {"mode": "combat", "encounter_id": "", "difficulty": "standard"}, error=True

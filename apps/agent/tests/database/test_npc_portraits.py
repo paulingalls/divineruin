@@ -15,7 +15,7 @@ def test_parse_npc_row_rejects_a_non_string_portrait():
     malformed = deepcopy(row)
     malformed["portrait"] = 42
 
-    with pytest.raises(ValueError, match=rf"{npc_id}\.portrait"):
+    with pytest.raises(ValueError, match=rf"{npc_id}.*/portrait"):
         npcs.parse_npc_row(npc_id, malformed)
 
 

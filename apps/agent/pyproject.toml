@@ -12,6 +12,7 @@ dependencies = [
     "redis>=8.1.0",
     "anthropic>=1.17.0,<2",
     "httpx>=0.28.1",
+    "jsonschema>=4.26.0",
 ]
 
 [dependency-groups]

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "location_id",
+    "resource_type",
+    "node_type",
+    "quantity",
+    "capacity",
+    "respawn_days",
+    "discovered"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+    },
+    "location_id": {
+      "type": "string"
+    },
+    "resource_type": {
+      "type": "string"
+    },
+    "node_type": {
+      "type": "string"
+    },
+    "quantity": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "capacity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "respawn_days": {
+      "type": "integer",
+      "minimum": -1
+    },
+    "discovered": {
+      "type": "boolean"
+    }
+  }
+}

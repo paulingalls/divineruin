@@ -12,7 +12,6 @@ import asyncpg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from content_audio import AUDIO_CATALOGS
 from content_check import (
     ROOT,
     WORLD_CATALOGS,
@@ -197,7 +196,7 @@ async def validate(conn: asyncpg.Connection, snapshot: Snapshot | None = None) -
         snapshot, errors = load_tree(CONTENT_DIR)
         if errors:
             return errors
-    merged = {f"{name}.json": snapshot.get(f"{name}.json") for name in AUDIO_CATALOGS}
+    merged = dict(snapshot)
     for name in WORLD_CATALOGS:
         filename = f"{name}.json"
         merged[filename] = [
@@ -224,9 +223,7 @@ async def seed_map_progress(conn: asyncpg.Connection, snapshot: Snapshot) -> Non
         exits = loc.get("exits", {})
         connections = []
         for exit_data in exits.values():
-            dest = exit_data.get("destination", "") if isinstance(exit_data, dict) else str(exit_data)
-            if dest:
-                connections.append(dest)
+            connections.append(exit_data["destination"])
 
         await conn.execute(
             """

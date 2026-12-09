@@ -61,7 +61,7 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         for row, fragments in zip(
             invalid_rows,
             [
-                ("terrain", "None"),
+                ("/terrain", "required property"),
                 ("unknown_terrain",),
                 ("mountain", "city", "wilderness"),
                 ("terrain", "None"),
@@ -76,30 +76,47 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
     assert all(count == 0 for count in asyncio.run(row_counts(fresh_migrated_db)).values())
 
 
-def test_reseed_rolls_back_when_persisted_exit_points_nowhere(fresh_migrated_db, monkeypatch, capsys):
+@pytest.mark.parametrize(
+    "table, source, patch, omit, diagnostic",
+    [
+        (
+            "locations",
+            "accord_market_square",
+            '{"exits":{"east":{"destination":"missing_persisted_location"}}}',
+            "",
+            "exits.east.destination: unknown destination 'missing_persisted_location'",
+        ),
+        (
+            "scenes",
+            "scene_lost_scout",
+            "{}",
+            "instructions",
+            "/instructions: required property is missing",
+        ),
+    ],
+)
+def test_reseed_rolls_back_on_invalid_persisted_row(
+    fresh_migrated_db, monkeypatch, capsys, table, source, patch, omit, diagnostic
+):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     asyncio.run(seed_content.main())
     before = asyncio.run(
         rows(
             fresh_migrated_db,
-            """
-            INSERT INTO locations (id, data)
-            SELECT 'persisted_orphan',
-                data || '{"id":"persisted_orphan","exits":{"east":{"destination":"missing_persisted_location"}}}'
-            FROM locations WHERE id = 'accord_market_square';
-            UPDATE locations SET data = data || '{"description":"before reseed"}'
+            f"""
+            INSERT INTO {table} (id, data)
+            SELECT 'persisted_orphan', (data || '{patch}'::jsonb) - '{omit}' || '{{"id":"persisted_orphan"}}'
+            FROM {table} WHERE id = '{source}';
+            UPDATE locations SET data = data || '{{"description":"before reseed"}}'
             WHERE id = 'accord_market_square';
             """,
         )
     )
-    assert any(row["id"] == "persisted_orphan" for row in before["locations"])
+    assert any(row["id"] == "persisted_orphan" for row in before[table])
     with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
     assert refusal.value.code == 1
-    assert (
-        "locations.json: persisted_orphan: exits.east.destination: unknown destination 'missing_persisted_location'"
-        in capsys.readouterr().out
-    )
+    assert f"{table}.json: persisted_orphan: {diagnostic}" in capsys.readouterr().out
     assert asyncio.run(rows(fresh_migrated_db)) == before
 
 

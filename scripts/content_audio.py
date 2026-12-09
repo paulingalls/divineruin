@@ -20,29 +20,18 @@ def validate_audio(
         def report(field: str, message: str, sound_id: str = sound_id) -> None:
             error("audio_manifest", sound_id, field, message)
 
-        if row.get("kind") not in ("soundscape", "music", "sfx"):
-            report("kind", "expected soundscape, music or sfx")
-        status = row.get("status")
-        asset = row.get("asset")
-        if status == "owed":
-            if "asset" in row:
-                report("asset", "owed sound must omit its asset")
-        elif status == "bundled":
-            if not isinstance(asset, str) or not asset:
-                report("asset", "bundled sound requires an asset path")
-            else:
-                path = Path(asset)
-                target = (root / path).resolve()
-                if (
-                    path.is_absolute()
-                    or not path.is_relative_to(SOUND_ROOT)
-                    or not target.is_relative_to(root / SOUND_ROOT)
-                ):
-                    report("asset", f"expected a path under {SOUND_ROOT}: {asset!r}")
-                elif not target.is_file():
-                    report("asset", f"missing bundled asset {asset!r}")
-        else:
-            report("status", "expected bundled or owed")
+        if row["status"] == "bundled":
+            asset = row["asset"]
+            path = Path(asset)
+            target = (root / path).resolve()
+            if (
+                path.is_absolute()
+                or not path.is_relative_to(SOUND_ROOT)
+                or not target.is_relative_to(root / SOUND_ROOT)
+            ):
+                report("asset", f"expected a path under {SOUND_ROOT}: {asset!r}")
+            elif not target.is_file():
+                report("asset", f"missing bundled asset {asset!r}")
     for catalog, rows in catalogs.items():
         for alias, row in rows.items():
             asset = row.get("asset")
