@@ -14,7 +14,6 @@ PYTHON_CATALOGS = (
     ("mentor_variants", "mentor_variants", "parse_mentor_variant_row"),
     ("role_archetypes", "role_archetypes", "parse_role_archetype_row"),
     ("settlement_templates", "settlement_templates", "parse_settlement_template_row"),
-    ("npcs", "npcs", "parse_npc_row"),
     ("companions", "companion_profiles", "parse_companion_row"),
     ("training_activity_types", "training_rules", "parse_activity_type_row"),
     (
@@ -70,13 +69,14 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
 
 
 def _validate_python(snapshot: dict) -> None:
-    from _gods_content import parse_engine_implementations, parse_gods
+    from _gods_content import admit_gods, parse_engine_implementations
     from action_sound_content import parse_action_sounds
     from aethos_clock import parse_world_clock
     from combat_sound_content import bundled_sound_assets, parse_combat_sounds
     from creature_schema import validate_creature_stat_block
     from economy_pricing import parse_economy_pricing
     from inventory_pools import bound_inventory_pools, parse_inventory_pools
+    from npcs import admit_npcs
     from role_archetypes import validate_role_pool_binding
     from sale_pricing import merchant_gold_allocation
     from unbound_autonomy import parse_unbound
@@ -96,7 +96,7 @@ def _validate_python(snapshot: dict) -> None:
     clock = parse_world_clock(singleton("world_clock"))
     parse_unbound(singleton("unbound"))
     registry = parse_engine_implementations(singleton("engine_implementations"))
-    parse_gods(
+    admit_gods(
         [row["data"] for row in snapshot["god_agent_state"]],
         frozenset(row["id"] for row in snapshot["archetypes"]),
         registry,
@@ -126,6 +126,11 @@ def _validate_python(snapshot: dict) -> None:
             "pricing[economy].stock_modifiers.military.quantity_multiplier must match the inventory pool ids"
         )
     locations = {row["id"]: row["data"] for row in snapshot["locations"]}
+    admit_npcs(
+        {row["id"]: row["data"] for row in snapshot["npcs"]},
+        {row["id"] for row in snapshot["companions"]},
+        day_start_hour=clock.day_start_hour,
+    )
     merchant_pools = bound_inventory_pools(snapshot["npcs"], pools)
     for npc in snapshot["npcs"]:
         if binding := npc["data"]["inventory_pool"]:
@@ -138,8 +143,7 @@ def _validate_python(snapshot: dict) -> None:
     for table, name, parser in PYTHON_CATALOGS:
         module = importlib.import_module(name)
         for row in snapshot[table]:
-            kwargs = {"day_start_hour": clock.day_start_hour} if table == "npcs" else {}
-            parsed = getattr(module, parser)(row["id"], row["data"], **kwargs)
+            parsed = getattr(module, parser)(row["id"], row["data"])
             if table == "role_archetypes":
                 validate_role_pool_binding(parsed, pools)
 

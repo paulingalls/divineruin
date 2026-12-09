@@ -4,6 +4,12 @@ from __future__ import annotations
 
 import math
 import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from condition_catalog import ConditionSpec
+    from creation_deities import DeityData
+    from god_whisper_data import GodWhisperProfile
 
 CATALOG_TABLE = "god_agent_state"
 
@@ -239,15 +245,28 @@ def parse_gods(entries: object, roster: frozenset[str], registry: dict[str, str]
     return entries
 
 
-def install_gods(entries: object, roster: frozenset[str], registry: dict[str, str]) -> None:
-    from condition_catalog import CONDITION_CATALOG, iron_resolve_spec
-    from creation_deities import DEITIES, parse_deities
-    from god_whisper_data import GOD_WHISPER_PROFILES, parse_profiles
+def admit_gods(
+    entries: object, roster: frozenset[str], registry: dict[str, str]
+) -> tuple[list[dict], dict[str, DeityData], dict[str, GodWhisperProfile], ConditionSpec]:
+    from condition_catalog import iron_resolve_spec
+    from creation_deities import parse_deities
+    from god_whisper_data import parse_profiles
 
     gods = parse_gods(entries, roster, registry)
-    deities = parse_deities(gods)
-    profiles = parse_profiles(gods)
-    iron_resolve = iron_resolve_spec(gods)
+    try:
+        return gods, parse_deities(gods), parse_profiles(gods), iron_resolve_spec(gods)
+    except KeyError as error:
+        raise ValueError(f"missing required gods projection field {error}") from error
+    except StopIteration as error:
+        raise ValueError("missing Kaelen in the gods catalog") from error
+
+
+def install_gods(entries: object, roster: frozenset[str], registry: dict[str, str]) -> None:
+    from condition_catalog import CONDITION_CATALOG
+    from creation_deities import DEITIES
+    from god_whisper_data import GOD_WHISPER_PROFILES
+
+    gods, deities, profiles, iron_resolve = admit_gods(entries, roster, registry)
     DEITIES.clear()
     DEITIES.update(deities)
     GOD_WHISPER_PROFILES.clear()

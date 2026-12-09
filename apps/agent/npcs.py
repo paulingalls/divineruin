@@ -2,6 +2,7 @@
 
 import json
 import logging
+from collections.abc import Collection
 from typing import cast
 
 from aethos_clock import world_clock
@@ -46,10 +47,24 @@ def parse_npc_row(npc_id: str, data: dict, *, day_start_hour: int) -> dict:
     return data
 
 
-def set_npcs(config: dict[str, dict], *, companion_ids: tuple[str, ...] = ()) -> None:
-    global _aliases
+def _npc_aliases(config: dict[str, dict], companion_ids: Collection[str]) -> dict[str, str]:
     _validate_unique_voice_ids(config)
-    aliases = disposition_aliases(config, companion_ids)
+    return disposition_aliases(config, companion_ids)
+
+
+def admit_npcs(
+    rows: dict[str, dict], companion_ids: Collection[str], *, day_start_hour: int
+) -> tuple[dict[str, dict], dict[str, str]]:
+    config = {npc_id: parse_npc_row(npc_id, data, day_start_hour=day_start_hour) for npc_id, data in rows.items()}
+    return config, _npc_aliases(config, companion_ids)
+
+
+def set_npcs(config: dict[str, dict], *, companion_ids: tuple[str, ...] = ()) -> None:
+    _install_npcs(config, _npc_aliases(config, companion_ids))
+
+
+def _install_npcs(config: dict[str, dict], aliases: dict[str, str]) -> None:
+    global _aliases
     _npcs.clear()
     _npcs.update(config)
     _aliases = aliases
@@ -88,11 +103,12 @@ async def load_npcs() -> None:
 
     pool = await db.get_pool()
     rows = await pool.fetch("SELECT id, data FROM npcs")
-    loaded: dict[str, dict] = {}
-    hour = world_clock().day_start_hour
+    config: dict[str, dict] = {}
     for row in rows:
         data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
-        loaded[row["id"]] = parse_npc_row(row["id"], data, day_start_hour=hour)
+        config[row["id"]] = data
     companion_rows = await pool.fetch("SELECT id FROM companions")
-    set_npcs(loaded, companion_ids=tuple(row["id"] for row in companion_rows))
+    _install_npcs(
+        *admit_npcs(config, tuple(row["id"] for row in companion_rows), day_start_hour=world_clock().day_start_hour)
+    )
     logger.info("Loaded %d NPCs", len(_npcs))

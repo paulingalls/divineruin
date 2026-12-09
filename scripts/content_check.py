@@ -23,6 +23,7 @@ from aethos_clock import parse_world_clock
 from creature_schema import validate_creature_stat_block
 from encounter_references import encounter_reference_errors
 from encounter_scene import validate_scene
+from npcs import admit_npcs
 from terrain import region_type
 from voices import VOICES
 from world_effect_targets import COMPANION_SHORTHAND, disposition_aliases
@@ -70,11 +71,7 @@ class ReferenceCheck:
             (name, self.index(name, rows.get(f"{name}.json"))) for name in CONTENT_CATALOGS if name not in self.indexes
         )
         self.rows = rows
-        try:
-            self.aliases = disposition_aliases(self.entities("npcs"), self.entities("companions"))
-        except ValueError as exc:
-            self.errors.append(f"npcs.json: {exc}")
-            self.aliases = {}
+        self.aliases: dict[str, str] = {}
 
     def error(self, name: str, entity: str, field: str, message: str) -> None:
         self.errors.append(f"{name}.json: {entity}: {field}: {message}")
@@ -191,6 +188,24 @@ class ReferenceCheck:
 
     def npcs(self) -> None:
         name = "npcs"
+        try:
+            clock = parse_world_clock(self.rows.get("world_clock.json"))
+        except ValueError:
+            pass
+        else:
+            try:
+                _, self.aliases = admit_npcs(
+                    self.entities(name),
+                    self.entities("companions"),
+                    day_start_hour=clock.day_start_hour,
+                )
+            except ValueError as error:
+                self.error(name, "<file>", "data", str(error))
+                try:
+                    self.aliases = disposition_aliases(self.entities(name), self.entities("companions"))
+                except ValueError as alias_error:
+                    if str(alias_error) != str(error):
+                        self.error(name, "<file>", "data", str(alias_error))
         for entity, row in self.entities(name).items():
             for slot, location in row["schedule"].items():
                 self.reference(name, entity, f"schedule.{slot}", location, "locations", "location")
