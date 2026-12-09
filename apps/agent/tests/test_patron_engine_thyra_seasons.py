@@ -229,7 +229,6 @@ async def test_summer_spell_damage(
     from combat.test_spell_damage_lands import load_combat, prepare_spell
 
     import spells
-    from combat_spell_profile import parse_profile
     from combat_turn import declare_phase, resolve_phase
 
     ctx = spell_fight
@@ -252,9 +251,7 @@ async def test_summer_spell_damage(
     if mixed:
         replacement = replace(
             spell,
-            combat_damage=parse_profile(
-                {**profile, "components": [*profile["components"], {"dice": "1d6", "damage_type": "cold"}]}
-            ),
+            combat_damage={**profile, "components": [*profile["components"], {"dice": "1d6", "damage_type": "cold"}]},
         )
     get_spell = spells.get_spell
     with (

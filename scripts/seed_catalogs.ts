@@ -16,8 +16,6 @@ import { validateContentRow } from "../apps/server/src/content-schema.ts";
 import { merchantGoldAllocation } from "../apps/server/src/sale_pricing.ts";
 import { boundInventoryPools, parseInventoryPools } from "../apps/server/src/inventory_pools.ts";
 
-import { asRecord } from "../apps/server/src/parse-helpers.ts";
-
 const snapshot = JSON.parse(await Bun.stdin.text()) as Record<
   string,
   { id: string; data: unknown }[]
@@ -27,20 +25,8 @@ function rows(table: string) {
   if (!result?.length) throw new Error(`${table} produced no rows`);
   return result;
 }
-parseGodCatalog(
-  rows("god_agent_state"),
-  rows("archetypes").map(({ id }) => id),
-  rows("engine_implementations"),
-);
-setSpells(
-  parseSpellCatalog(
-    rows("spells"),
-    rows("creatures").map(({ id, data }) => ({
-      id,
-      category: asRecord(data, `creatures[${id}]`).category,
-    })),
-  ),
-);
+await parseGodCatalog(rows("god_agent_state"));
+setSpells(await parseSpellCatalog(rows("spells")));
 const types = parseActivityTypeRows(rows("training_activity_types"));
 parseProgramRows(rows("training_programs"), types);
 for (const { id, data } of rows("locations")) {

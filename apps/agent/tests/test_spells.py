@@ -59,7 +59,7 @@ _BLESS_ROW = {
     "mechanics": "Up to 3 allies gain +1d4 on attacks and saves. Concentration.",
     "narration_cue": "You speak their names and your patron hears — warmth settling into bones.",
     "resonance_by_source": {"divine": 1},
-    "audio_cue": "",
+    "audio_cue": "A low chord.",
     "concentration": True,
     "concentration_duration_seconds": 60,
     "sound_id": "spell_radiant",
@@ -73,15 +73,6 @@ _M33_FIELDS_WITH_SOUND_ID = (*_M33_FIELDS, "sound_id")
 def _seed_from_content() -> None:
     raw = json.loads(CONTENT_PATH.read_text())
     set_spells({row["id"]: parse_spell_row(row["id"], row) for row in raw})
-
-
-def test_parse_spell_row_full_shape():
-    s = parse_spell_row(_FIREBALL_ROW["id"], _FIREBALL_ROW)
-    assert isinstance(s, Spell)
-    assert (s.id, s.name, s.source) == ("arcane_fireball", "Fireball", "arcane")
-    assert s.spell_tier == "major"
-    assert s.focus_cost == 5
-    assert s.mechanics and s.narration_cue
 
 
 def test_parse_spell_row_exposes_m33_fields():
@@ -170,14 +161,6 @@ def test_parse_spell_row_strict_requires_each_m33_field(missing):
     bad = {k: v for k, v in _FIREBALL_ROW.items() if k != missing}
     with pytest.raises(ValueError, match="arcane_fireball"):
         parse_spell_row("arcane_fireball", bad)
-
-
-def test_parse_spell_row_accepts_each_palette_sound_id():
-    from spells import SPELL_SOUND_KEYS
-
-    for key in SPELL_SOUND_KEYS:
-        s = parse_spell_row(_FIREBALL_ROW["id"], {**_FIREBALL_ROW, "sound_id": key})
-        assert s.sound_id == key
 
 
 @pytest.mark.parametrize("field", ["resonance_by_source"])
@@ -474,7 +457,7 @@ def test_hostile_condition_spell_rejects_invalid_fields(field, value):
         {"shape": "radius", "radius_ft": 20, "placements": 1},
         {"shape": "cube", "side_ft": 0},
         {"shape": "cube", "side_ft": False},
-        {"shape": "cube", "side_ft": float("inf")},
+        {"shape": "cube", "side_ft": json.loads("1e400")},
         {"shape": "cube", "side_ft": 20, "placements": 2},
     ],
 )

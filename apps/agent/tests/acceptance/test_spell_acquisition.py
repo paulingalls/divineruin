@@ -17,6 +17,7 @@ import db
 import rest_mechanics
 import spell_tools
 from creation_rules import select_starting_spells
+from spells import load_spells
 
 # Seeded catalog ids (spells.json), by tier.
 _CANTRIP = "arcane_frost_touch"
@@ -30,6 +31,11 @@ _MAJOR = "arcane_fireball"  # major tier, unlocks at L5 (mage)
 def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:
     """Bun REST server bound to the migrated testcontainer, for the module."""
     yield from start_server(migrated_db)
+
+
+@pytest.fixture
+async def seeded_spells(reset_db_pool: str) -> None:
+    await load_spells()
 
 
 async def _seed_caster(pool, player_id: str, *, level: int = 5, class_: str = "mage") -> None:
@@ -46,7 +52,7 @@ async def _seed_caster(pool, player_id: str, *, level: int = 5, class_: str = "m
 
 
 @pytest.mark.asyncio
-async def test_starting_electives_granted_at_creation(reset_db_pool: str) -> None:
+async def test_starting_electives_granted_at_creation(seeded_spells: None) -> None:
     # Core-at-creation (story-003): a pure single-source caster is granted its starting
     # electives (1 cantrip + 1 minor), persisted prepared, into the real library.
     pool = await db.get_pool()
@@ -64,7 +70,7 @@ async def test_starting_electives_granted_at_creation(reset_db_pool: str) -> Non
 
 
 @pytest.mark.asyncio
-async def test_spell_training_three_cycles_to_known(reset_db_pool: str) -> None:
+async def test_spell_training_three_cycles_to_known(seeded_spells: None) -> None:
     # Training track (story-004): a standard spell needs 3 cycles. It is NOT known until the
     # final cycle promotes it (record_learned + clear progress) — the worker's spell path.
     pool = await db.get_pool()
@@ -88,7 +94,7 @@ async def test_spell_training_three_cycles_to_known(reset_db_pool: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_learn_scroll_spell_adds_to_library(reset_db_pool: str) -> None:
+async def test_learn_scroll_spell_adds_to_library(seeded_spells: None) -> None:
     # Discovery track (story-005): the generic learn verb acquires a scroll spell immediately.
     pool = await db.get_pool()
     pid = "cap_scroll"
@@ -104,7 +110,7 @@ async def test_learn_scroll_spell_adds_to_library(reset_db_pool: str) -> None:
 
 
 @pytest.mark.asyncio
-async def test_learn_above_tier_rejected_and_no_write(reset_db_pool: str) -> None:
+async def test_learn_above_tier_rejected_and_no_write(seeded_spells: None) -> None:
     # Per-archetype tier gate (story-008): a level-3 mage cannot learn a Major spell
     # (mage unlocks Major at L5).
     pool = await db.get_pool()
@@ -119,7 +125,7 @@ async def test_learn_above_tier_rejected_and_no_write(reset_db_pool: str) -> Non
 
 
 @pytest.mark.asyncio
-async def test_long_rest_preparation_persists_and_caps_slots(reset_db_pool: str) -> None:
+async def test_long_rest_preparation_persists_and_caps_slots(seeded_spells: None) -> None:
     # Preparation (story-006): a known loadout up to the slot limit persists; an over-limit
     # loadout is refused with nothing changed (all-or-nothing).
     pool = await db.get_pool()

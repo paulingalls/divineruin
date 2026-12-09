@@ -128,25 +128,19 @@ describe.skipIf(!hasDb)("server patron catalog", () => {
 
 describe.skipIf(!hasDb)("server character catalog startup", () => {
   test.each([
-    [
-      "archetypes",
-      "warrior",
-      { hp: { base: 12, growth: 5, category: "schema_probe" } },
-      "/hp/category",
-    ],
-    ["archetype_abilities", "warrior_devastating_strike", { name: 7 }, "/name"],
-    ["archetype_abilities", "warrior_devastating_strike", { schema_typo: true }, "/schema_typo"],
-    ["archetype_milestones", "warrior_identity", { patron_deferred: "false" }, "/patron_deferred"],
-    [
-      "mentor_variants",
-      "warrior_cleaving_blow_drathian",
-      { cultural_attribution: 7 },
-      "/cultural_attribution",
-    ],
-    ["role_archetypes", "merchant_general_goods", { voice_id: "ROLE_?" }, "/voice_id"],
-  ] as const)("rejects malformed %s row %s", async (table, id, patch, pointer) => {
+    ["archetypes", "warrior", "/hp/category", "schema_probe"],
+    ["archetype_abilities", "warrior_devastating_strike", "/name", 7],
+    ["archetype_abilities", "warrior_devastating_strike", "/schema_typo", true],
+    ["archetype_milestones", "warrior_identity", "/patron_deferred", "false"],
+    ["mentor_variants", "warrior_cleaving_blow_drathian", "/cultural_attribution", 7],
+    ["role_archetypes", "merchant_general_goods", "/voice_id", "ROLE_?"],
+    ["spells", "arcane_frost_touch", "/audio_cue", 7],
+    ["god_agent_state", "veythar", "/layer_4_synergy_matrix/mage/clauses/0/status", "schema_probe"],
+  ] as const)("rejects malformed %s row %s", async (table, id, pointer, value) => {
+    const pk = sql(table === "god_agent_state" ? "god_id" : "id");
+    const catalog = table === "god_agent_state" ? "gods" : table;
     const [row] = await sql<{ data: Record<string, unknown> }[]>`
-      SELECT data FROM ${sql(table)} WHERE id = ${id}
+      SELECT data FROM ${sql(table)} WHERE ${pk} = ${id}
     `;
     if (!row) throw new Error(`Missing seeded row ${table}/${id}`);
     const originalPort = process.env.PORT;
@@ -154,7 +148,12 @@ describe.skipIf(!hasDb)("server character catalog startup", () => {
     process.env.PORT = "0";
     process.env.SERVER_HOST = "127.0.0.1";
     try {
-      await sql`UPDATE ${sql(table)} SET data = ${{ ...row.data, ...patch }} WHERE id = ${id}`;
+      const corrupt = structuredClone(row.data);
+      const path = pointer.slice(1).split("/");
+      const field = path.pop()!;
+      const target = path.reduce((node, key) => node[key] as Record<string, unknown>, corrupt);
+      target[field] = value;
+      await sql`UPDATE ${sql(table)} SET data = ${corrupt} WHERE ${pk} = ${id}`;
       const error = await startServer().then(
         async (server) => {
           await server.stop(true);
@@ -162,9 +161,9 @@ describe.skipIf(!hasDb)("server character catalog startup", () => {
         },
         (reason: unknown) => reason,
       );
-      expect(String(error)).toContain(`${table}.json: ${id}: ${pointer}:`);
+      expect(String(error)).toContain(`${catalog}.json: ${id}: ${pointer}:`);
     } finally {
-      await sql`UPDATE ${sql(table)} SET data = ${row.data} WHERE id = ${id}`;
+      await sql`UPDATE ${sql(table)} SET data = ${row.data} WHERE ${pk} = ${id}`;
       if (originalPort === undefined) delete process.env.PORT;
       else process.env.PORT = originalPort;
       if (originalHost === undefined) delete process.env.SERVER_HOST;

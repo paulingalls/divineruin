@@ -15,7 +15,7 @@ beforeAll(async () => {
   if (!Array.isArray(raw)) throw new Error("spells.json is not an array");
   const map = new Map<string, Spell>();
   for (const row of raw as Record<string, unknown>[]) {
-    map.set(row.id as string, parseSpellRow(row.id as string, row));
+    map.set(row.id as string, await parseSpellRow(row.id as string, row));
   }
   setSpells(map);
 });
@@ -97,7 +97,7 @@ describe("archetype_abilities.json — parseAbilityRow conformance", () => {
     const spellRaw: unknown = await Bun.file(SPELLS_PATH).json();
     const arcaneBolt = (spellRaw as Record<string, unknown>[]).find((s) => s.id === "arcane_bolt");
     expect(arcaneBolt).toBeDefined();
-    const spell = parseSpellRow("arcane_bolt", arcaneBolt!);
+    const spell = await parseSpellRow("arcane_bolt", arcaneBolt!);
 
     expect(parsed.spell_id).toBe("arcane_bolt");
     expect(parsed.cost).toEqual({ stamina: 0, focus: spell.focus_cost, scaling: null });

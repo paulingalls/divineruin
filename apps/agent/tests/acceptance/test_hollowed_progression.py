@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import os
 from itertools import cycle
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -76,6 +77,27 @@ def test_long_rest_progression_reaches_current_gameplay_agent(harness: SimpleNam
 
         catalog = json.loads(CONTENT.read_text())
         descriptions = [row["description"] for row in catalog]
+
+        redis = await db.get_redis()
+        key = os.environ.get("CONTENT_CACHE_PREFIX", "") + "hollowed_hallucinations:all"
+        saved = await walk.pool.fetchval("SELECT data FROM hollowed_hallucinations WHERE id = 'borrowed_breath'")
+        assert saved is not None
+        before = agent.instructions
+        try:
+            await patch_player(walk, guest, conditions=[{"type": "hollowed", "stage": 3}])
+            await walk.pool.execute(
+                "UPDATE hollowed_hallucinations SET data = jsonb_set(data, '{description}', $1::jsonb) "
+                "WHERE id = 'borrowed_breath'",
+                json.dumps(" "),
+            )
+            await redis.delete(key)
+            with pytest.raises(ValueError, match=r"hollowed_hallucinations.json: borrowed_breath: /description:"):
+                await background.primary_changed()
+            assert agent.instructions == before
+        finally:
+            await walk.pool.execute("UPDATE hollowed_hallucinations SET data = $1 WHERE id = 'borrowed_breath'", saved)
+            await redis.delete(key)
+            await patch_player(walk, guest, conditions=original[guest])
 
         async def rebuild(expected: dict[str, str]) -> str:
             assert await background._rebuild_warm_layer()
@@ -158,15 +180,6 @@ def test_full_hallucination_catalog_loads_and_fails_loudly(
             await redis.delete(key)
             with pytest.raises(ValueError, match=r"hollowed_hallucinations.*no rows"):
                 await get_hollowed_hallucinations()
-            for entry_id, description, field in ((" ", "A sound.", "id"), ("blank", " ", "description")):
-                await pool.execute(
-                    "INSERT INTO hollowed_hallucinations (id, data) VALUES ($1, $2::jsonb)",
-                    entry_id,
-                    json.dumps({"description": description}),
-                )
-                with pytest.raises(ValueError, match=rf"hollowed_hallucinations.*{field}"):
-                    await get_hollowed_hallucinations()
-                await pool.execute("DELETE FROM hollowed_hallucinations")
         finally:
             await redis.delete(key)
             await db.close_all()

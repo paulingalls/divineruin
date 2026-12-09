@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "autonomy_actions": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": ["won_alone", "succeeded_alone", "channeled_raw"]
+          },
+          "amount": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["action", "amount"]
+      },
+      "maxItems": 3,
+      "allOf": [
+        {
+          "contains": {
+            "required": ["action"],
+            "properties": {
+              "action": {
+                "const": "won_alone"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "required": ["action"],
+            "properties": {
+              "action": {
+                "const": "succeeded_alone"
+              }
+            }
+          }
+        },
+        {
+          "contains": {
+            "required": ["action"],
+            "properties": {
+              "action": {
+                "const": "channeled_raw"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "tiers": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "maxItems": 3,
+      "uniqueItems": true
+    }
+  },
+  "required": ["autonomy_actions", "tiers"]
+}

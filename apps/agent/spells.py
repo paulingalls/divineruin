@@ -1,49 +1,16 @@
-"""Spell catalog — DB-loaded content config (M8 / M3.3 / story-001).
-
-spells.json is the single source of truth for the FULL 87-spell casting
-catalog, keyed by magic source (arcane/divine/primal). M3.3 (decision
-spell-catalog-full-casting-ssot) made this the casting-data SSOT, superseding the
-earlier elective-only seam (235ae150c5d3): cast_spell/get_spell_info need data for
-every castable spell, so the caster CORE spells (Arcane Bolt, Sacred Flame, Heal
-Wounds, Thorn Whip, Healing Touch) now live here too. archetype_abilities `core`
-rows are the ACCESS grant (which spells an archetype always-knows) + per-archetype
-description and narration; their Focus cost — the one cast number shared with the
-cast path — is NOT authored there but composed from this catalog at load time
-(abilities._resolve_cost via spell_id, Try 2), so it can't drift. This module is the Python loader, an exact mirror
-of abilities.py: a module-global dict populated by load_spells() at process startup
-(or set_spells() in tests), a fail-loud parse_spell_row shared by the DB loader and
-the JSON test fixture, and sync accessors.
-
-The catalog is SOURCE-keyed, not archetype-keyed: get_spells_by_source filters by
-the magic source, the analogue of abilities.get_archetype_abilities. The row shape
-carries the full M3.3 cast-time schema (resonance_by_source,
-audio_cue, concentration); parse_spell_row is STRICT on these
-(decision spell-loader-strict-contract) while still ignoring genuinely-unknown extra
-fields for forward compatibility. Downstream stories consume get_spell /
-get_spells_by_source: character_spells (story-002), learn(spell,id) (story-005),
-preparation (story-006).
-"""
+"""Load the casting catalog and expose spell projections by ID or magic source."""
 
 import json
 import logging
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Literal, cast, get_args
+from typing import TYPE_CHECKING, Literal, cast
 
 import conditions
-from catalog_parse import parse_int, parse_int_dict, parse_str
-from combat_spell_profile import (
-    HealProfile,
-    ItemCreationProfile,
-    SaveConditionProfile,
-    parse_heal_profile,
-    parse_item_creation,
-    parse_profile,
-    parse_save_condition,
-    recipient_spec,
-)
-from wild_shape_profile import WildShapeProfile
-from wild_shape_profile import parse_profile as parse_wild_shape_profile
+from combat_spell_profile import HealProfile, ItemCreationProfile, SaveConditionProfile, damage_profile, recipient_spec
+from creature_schema import CATEGORIES
+from wild_shape_profile import WildShapeProfile, wild_shape_profile
+from world_schema import ContentSchemaError, schema_enum, validate_world_row
 
 if TYPE_CHECKING:
     from abilities import Ability, ReactionWindow  # type-only: abilities.py imports spells, so never import at runtime
@@ -53,25 +20,7 @@ logger = logging.getLogger("divineruin.spells")
 SpellSource = Literal["arcane", "divine", "primal"]
 SpellTier = Literal["cantrip", "minor", "standard", "major", "supreme"]
 
-# Closed vocabularies — the loader owns fail-loud validation, mirroring
-# abilities.parse_ability_row's ability_type guard.
-_SPELL_SOURCES = frozenset(get_args(SpellSource))
-_SPELL_TIERS = frozenset(get_args(SpellTier))
-
-# story-003: the frozen 7-key spell-cast SFX palette (docs/audio_sfx_pipeline.md §4).
-# sound_id is the machine-playable key the Python emit (story-004) + mobile registry
-# resolve; audio_cue stays free-text DM direction prose, a separate field.
-SPELL_SOUND_KEYS = frozenset(
-    {
-        "spell_fire",
-        "spell_ice",
-        "spell_arcane_force",
-        "spell_heal",
-        "spell_radiant",
-        "spell_nature",
-        "spell_generic",
-    }
-)
+SPELL_SOUND_KEYS = frozenset(schema_enum("spells.schema.json", "properties", "sound_id"))
 
 
 @dataclass(frozen=True)
@@ -85,24 +34,12 @@ class Spell:
     narration_cue: str
     verbal: bool
     hostile: bool
-    # Raw catalog rows require these fields; defaults support in-code builds.
     resonance_by_source: dict[str, int] = field(default_factory=dict)
     audio_cue: str = ""
     concentration: bool = False
     concentration_duration_seconds: int | None = None
-    # M4.8 story-004: the beneficial condition this spell PRODUCES on its target (e.g. "blessed"),
-    # or None for a spell that applies no condition. Optional + forward-compatible: existing rows
-    # omit it. When present, parse_spell_row fail-louds an unknown type against CONDITION_CATALOG.
     applies_condition: str | None = None
-    # M4.8 story-007: the maximum number of targets a multi-target spell may name (e.g. Bless = 3),
-    # or None for an unbounded/single-target spell. Optional + forward-compatible. validate_target_count
-    # is the single cap SSOT enforced at both the OOC cast and (story-012) the in-combat declaration.
     max_targets: int | None = None
-    # M17 story-003: the machine-playable SFX key (one of SPELL_SOUND_KEYS), read by the
-    # Python cast-emit (story-004) + resolved by the mobile sound registry. Distinct from
-    # audio_cue (free-text director prose); NOT mirrored into the TS Spell type (reader-gated,
-    # decision spell-ts-reader-gated) since the TS server never reads it. Default keeps in-code
-    # Spell(...) builds working; parse_spell_row REQUIRES it from raw rows (strict).
     sound_id: str = ""
     combat_aid: bool = False
     healing: bool = False
@@ -120,98 +57,56 @@ _spells: dict[str, Spell] = {}
 
 
 def parse_spell_row(spell_id: str, data: dict) -> Spell:
-    """Parse a raw dict (from JSON file or DB JSONB) into a Spell.
-
-    Shared by load_spells (DB) and the JSON test fixture. Raises ValueError wrapping
-    the underlying error with the row id for context; owns fail-loud validation of the
-    source/spell_tier enums and the typed fields.
-
-    STRICT on the three known M3.3 fields (resonance_by_source, audio_cue,
-    concentration) — a missing or malformed one fails loud naming the
-    row (decision spell-loader-strict-contract). Genuinely-unknown extra fields are still
-    ignored, so the loader stays forward-compatible for future schema additions. Generic
-    field validation reuses the shared catalog_parse primitives.
-    """
-    from abilities import REACTION_WINDOWS
-
-    try:
-        source = data["source"]
-        reaction_window = data.get("reaction_window")
-        if "reaction_window" in data and (
-            not isinstance(reaction_window, str) or reaction_window not in REACTION_WINDOWS
-        ):
-            raise ValueError(f"spell {spell_id!r} reaction_window {reaction_window!r} is invalid")
-        if source not in _SPELL_SOURCES:
-            raise ValueError(f"spell {spell_id!r} source {source!r} not in {sorted(_SPELL_SOURCES)}")
-        spell_tier = data["spell_tier"]
-        if spell_tier not in _SPELL_TIERS:
-            raise ValueError(f"spell {spell_id!r} spell_tier {spell_tier!r} not in {sorted(_SPELL_TIERS)}")
-        for component in ("verbal", "hostile", "combat_aid", "healing"):
-            if not isinstance(data[component], bool):
-                raise ValueError(f"spell {spell_id!r} {component} is not a bool")
-        concentration = data["concentration"]
-        if not isinstance(concentration, bool):
-            raise ValueError(f"spell {spell_id!r} concentration is not a bool")
-        duration = None
-        if concentration:
-            label = f"spell {spell_id!r} concentration_duration_seconds"
-            duration = parse_int(data.get("concentration_duration_seconds"), label)
-            if duration <= 0:
-                raise ValueError(f"{label} must be positive")
-        # Optional producer field (M4.8 story-004): when present it must name a real condition type,
-        # so a typo fails at load (strict-loader convention) instead of silently producing nothing.
-        applies_condition = data.get("applies_condition")
-        if applies_condition is not None:
-            conditions.assert_known_condition(applies_condition, f"spell {spell_id!r}")
-        # Optional multi-target cap (M4.8 story-007): when present it must be a positive int (bool is
-        # not an int here — reject it), so a typo/0 fails at load instead of silently uncapping.
-        max_targets = data.get("max_targets")
-        if max_targets is not None and (
-            isinstance(max_targets, bool) or not isinstance(max_targets, int) or max_targets < 1
-        ):
-            raise ValueError(f"spell {spell_id!r} max_targets {max_targets!r} must be a positive int")
-        sound_id = data["sound_id"]
-        if sound_id not in SPELL_SOUND_KEYS:
-            raise ValueError(f"spell {spell_id!r} sound_id {sound_id!r} not in {sorted(SPELL_SOUND_KEYS)}")
-        try:
-            heal = parse_heal_profile(data.get("heal"), max_targets)
-            creates_item = parse_item_creation(data.get("creates_item"))
-            save_condition = parse_save_condition(data["save_condition"]) if "save_condition" in data else None
-        except ValueError as e:
-            raise ValueError(f"Malformed spells row {spell_id!r}: {e}") from e
-        if data["healing"] and heal is None:
-            death_spell = spell_id in {"divine_revivify", "divine_resurrection"}
-            berry_spell = spell_id == "primal_goodberry" and creates_item is not None
-            if not (death_spell or berry_spell):
-                raise ValueError(f"spell {spell_id!r} requires a heal profile (or Goodberry's creates_item profile)")
-        return Spell(
-            id=spell_id,
-            name=data["name"],
-            source=source,
-            spell_tier=spell_tier,
-            focus_cost=parse_int(data["focus_cost"], f"spell {spell_id!r} focus_cost"),
-            mechanics=data["mechanics"],
-            narration_cue=data["narration_cue"],
-            verbal=data["verbal"],
-            hostile=data["hostile"],
-            combat_aid=data["combat_aid"],
-            healing=data["healing"],
-            resonance_by_source=parse_int_dict(data["resonance_by_source"], f"spell {spell_id!r} resonance_by_source"),
-            audio_cue=parse_str(data["audio_cue"], f"spell {spell_id!r} audio_cue"),
-            concentration=concentration,
-            concentration_duration_seconds=duration,
-            applies_condition=applies_condition,
-            max_targets=max_targets,
-            sound_id=sound_id,
-            combat_damage=parse_profile(data.get("combat_damage")),
-            heal=heal,
-            save_condition=save_condition,
-            creates_item=creates_item,
-            wild_shape=parse_wild_shape_profile(spell_id, data),
-            reaction_window=cast("ReactionWindow | None", reaction_window),
-        )
-    except (KeyError, TypeError) as e:
-        raise ValueError(f"Malformed spells row {spell_id!r}: {e}") from e
+    validate_world_row("spells", "spells.json", spell_id, data)
+    if data["id"] != spell_id:
+        raise ContentSchemaError(f"spells.json: {spell_id}: /id: does not match the catalog key")
+    ctx = f"spell {spell_id!r}"
+    applies_condition = data.get("applies_condition")
+    if applies_condition is not None:
+        conditions.assert_known_condition(applies_condition, ctx)
+    save_condition = data.get("save_condition")
+    if save_condition is not None:
+        save_condition = dict(save_condition)
+        if save_condition["condition"] not in conditions.CONDITION_CATALOG:
+            raise ValueError(f"{ctx} save_condition.condition must name a known condition")
+        if "target_category" in save_condition and save_condition["target_category"] not in CATEGORIES:
+            raise ValueError(f"{ctx} save_condition.target_category must name a known category")
+        if "hp_ceiling" in save_condition:
+            save_condition["hp_ceiling"] = int(save_condition["hp_ceiling"])
+    heal = data.get("heal")
+    if heal is not None:
+        heal = dict(heal)
+        if "regeneration_rounds" in heal:
+            heal["regeneration_rounds"] = int(heal["regeneration_rounds"])
+    item = data.get("creates_item")
+    max_targets = data.get("max_targets")
+    concentration = data["concentration"]
+    return Spell(
+        id=spell_id,
+        name=data["name"],
+        source=data["source"],
+        spell_tier=data["spell_tier"],
+        focus_cost=int(data["focus_cost"]),
+        mechanics=data["mechanics"],
+        narration_cue=data["narration_cue"],
+        verbal=data["verbal"],
+        hostile=data["hostile"],
+        combat_aid=data["combat_aid"],
+        healing=data["healing"],
+        resonance_by_source={key: int(value) for key, value in data["resonance_by_source"].items()},
+        audio_cue=data["audio_cue"],
+        concentration=concentration,
+        concentration_duration_seconds=int(data["concentration_duration_seconds"]) if concentration else None,
+        applies_condition=applies_condition,
+        max_targets=int(max_targets) if max_targets is not None else None,
+        sound_id=data["sound_id"],
+        combat_damage=damage_profile(data.get("combat_damage")),
+        heal=cast(HealProfile | None, heal),
+        save_condition=cast(SaveConditionProfile | None, save_condition),
+        creates_item={"item_id": item["item_id"], "quantity": int(item["quantity"])} if item is not None else None,
+        wild_shape=wild_shape_profile(spell_id, data.get("wild_shape")),
+        reaction_window=cast("ReactionWindow | None", data.get("reaction_window")),
+    )
 
 
 def validate_target_count(spell: "Spell | Ability", target_ids: list[str]) -> None:

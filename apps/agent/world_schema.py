@@ -37,10 +37,19 @@ def _retrieve_schema(uri: str) -> Resource:
 
 def schema_enum(filename: str, *path: str) -> tuple[str, ...]:
     """Read a closed vocabulary the engine schema owns, in authored order."""
+    return tuple(_schema_node(filename, path)["enum"])
+
+
+def schema_pattern(filename: str, *path: str) -> str:
+    """Read a schema pattern used by a runtime consumer."""
+    return _schema_node(filename, path)["pattern"]
+
+
+def _schema_node(filename: str, path: tuple[str, ...]) -> dict:
     node = _read_schema(filename)
     for key in path:
         node = node[key]
-    return tuple(node["enum"])
+    return node
 
 
 _SCHEMA_REGISTRY = Registry(retrieve=_retrieve_schema)

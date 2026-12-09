@@ -9,7 +9,7 @@ import {
   setTrainingPrograms,
   type TrainingProgramConfig,
 } from "./activity_templates.ts";
-import { listSpells, parseSpellRow, setSpells } from "./spells.ts";
+import { listSpells, parseSpellCatalog, setSpells } from "./spells.ts";
 import { archetypeRows, parseArchetypeCorpus } from "./test-fixtures/archetype-corpus.ts";
 import { setupTrainingConfigFixture } from "./test-fixtures/training-config.ts";
 // The launcher's payload builder itself, not a copy of its shape: this is the only place
@@ -37,9 +37,7 @@ function spellPrograms(): TrainingProgramConfig[] {
 beforeEach(async () => {
   resetMockDb();
   setupTrainingConfigFixture();
-  setSpells(
-    new Map(spellRows.map((row) => [row.id as string, parseSpellRow(row.id as string, row)])),
-  );
+  setSpells(await parseSpellCatalog(spellRows.map((data) => ({ id: String(data.id), data }))));
   setArchetypes(await parseArchetypeCorpus());
 });
 

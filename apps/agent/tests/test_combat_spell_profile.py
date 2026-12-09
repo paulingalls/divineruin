@@ -133,3 +133,22 @@ def test_malformed_profile_fails_at_real_spell_parser(change):
         row["combat_damage"].update(change)
     with pytest.raises(ValueError, match="combat_damage"):
         parse_spell_row(row["id"], row)
+
+
+@pytest.mark.parametrize(
+    "spell_id, field",
+    [
+        ("arcane_bolt", "attribute"),
+        ("arcane_bolt", "ranged"),
+        ("arcane_fireball", "save"),
+        ("arcane_fireball", "half"),
+        ("arcane_elemental_burst", "choices"),
+        ("arcane_spark", "components"),
+        ("divine_spiritual_weapon", "deferred"),
+    ],
+)
+def test_damage_resolution_requires_its_inputs(spell_id: str, field: str) -> None:
+    row = next(row for row in json.loads(CONTENT.read_text()) if row["id"] == spell_id)
+    del row["combat_damage"][field]
+    with pytest.raises(ValueError, match=rf"{spell_id}: /combat_damage/{field}:"):
+        parse_spell_row(spell_id, row)

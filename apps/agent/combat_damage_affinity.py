@@ -6,24 +6,11 @@ import temp_hp
 from condition_catalog import INCORPOREAL
 from condition_restrictions import damage_resistance_all
 from conditions import damage_hp_floor, has_condition
+from world_schema import schema_enum
 
 PHYSICAL_DAMAGE_TYPES = ("slashing", "piercing", "bludgeoning")
 
-DAMAGE_TYPES = (
-    "acid",
-    "bludgeoning",
-    "cold",
-    "fire",
-    "force",
-    "lightning",
-    "necrotic",
-    "piercing",
-    "poison",
-    "psychic",
-    "radiant",
-    "slashing",
-    "thunder",
-)
+DAMAGE_TYPES = schema_enum("spell_damage.schema.json", "$defs", "damage_type")
 AFFINITIES = ("resistant", "immune", "vulnerable")
 
 

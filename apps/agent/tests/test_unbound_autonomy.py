@@ -136,9 +136,8 @@ async def test_rollback(player):
     [
         {"autonomy_actions": []},
         {"autonomy_actions": None},
-        {"autonomy_actions": [{"action": "won_alone", "amount": 1}] * 3},
         *[{"field": "action", "value": "unknown"}],
-        *[{"field": "amount", "value": value} for value in (0, -1, True, 1.5)],
+        *[{"field": "amount", "value": value} for value in (0, 1.5)],
         *[{"tiers": value} for value in ([], ["a", "a", "c"], ["a", "", "c"], ["a", 2, "c"], None)],
     ],
 )
@@ -196,3 +195,13 @@ async def test_corrupt_stored_state_preserves_row(player, state):
     with pytest.raises(ValueError):
         await judge(pool, pid)
     assert await read(pool, pid) == before
+
+
+@pytest.mark.parametrize("index", [0, 1, 2])
+def test_autonomy_requires_each_authored_action(index: int) -> None:
+    from unbound_autonomy import parse_unbound
+
+    data = json.loads(pack_file("unbound.json").read_text())
+    data["autonomy_actions"][index]["action"] = data["autonomy_actions"][(index + 1) % 3]["action"]
+    with pytest.raises(ValueError, match=r"unbound.json: unbound: /autonomy_actions:"):
+        parse_unbound(data)

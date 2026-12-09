@@ -8,7 +8,7 @@ import {
   setQueryStubs,
 } from "./activities-test-mock.ts";
 import { parseArchetypeRow, setArchetypes } from "./archetypes.ts";
-import { parseSpellRow, setSpells } from "./spells.ts";
+import { parseSpellCatalog, setSpells } from "./spells.ts";
 
 void mock.module("./db.ts", dbMockFactory);
 
@@ -25,14 +25,7 @@ const playerMage = { match: "FROM players", result: [{ class: "mage", level: "3"
 const knownEmpty = { match: "FROM character_spells", result: [] };
 
 async function setupCatalogs(): Promise<void> {
-  setSpells(
-    new Map(
-      spellRows.map((row) => {
-        const id = row.id as string;
-        return [id, parseSpellRow(id, row)];
-      }),
-    ),
-  );
+  setSpells(await parseSpellCatalog(spellRows.map((data) => ({ id: String(data.id), data }))));
   setArchetypes(
     new Map(
       await Promise.all(
