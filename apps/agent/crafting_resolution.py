@@ -39,7 +39,11 @@ async def resolve_crafting_outcome(activity: dict, player_data: dict, *, rng: ra
         if item is None:
             raise ValueError(f"Crafted item {result['crafted_item_id']} is missing")
         pricing = await get_economy_pricing()
-        if not quote_sale(item, pricing, kind="crafted")["available"]:
+        quote = quote_sale(item, pricing, kind="crafted")
+        if quote["available"]:
+            price_sp = quote["price_sp"]
+            result.update(price_sp=price_sp, gold=price_sp / pricing["silver_per_gold"])
+        else:
             result["decision_options"] = [option for option in result["decision_options"] if option["id"] != "sell"]
     # Thread the recipe's per-band sensory cue into the narration context (decision
     # crafting-narration-ssot): narration_cues[band] is the base prose for the resolved

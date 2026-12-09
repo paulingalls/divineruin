@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "price_sp": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 },
+    "gold": { "type": "number", "exclusiveMinimum": 0, "maximum": 1e304 }
+  },
+  "required": ["price_sp", "gold"]
+}

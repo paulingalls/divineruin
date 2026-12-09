@@ -57,7 +57,9 @@ def _stub_crafting_pool_reads():
             return_value={"type": "weapon", "rarity": "common", "value_base": 13},
         ),
         patch(
-            "crafting_resolution.get_economy_pricing", new_callable=AsyncMock, return_value={"crafted_sale_rate": 0.8}
+            "crafting_resolution.get_economy_pricing",
+            new_callable=AsyncMock,
+            return_value={"crafted_sale_rate": 0.8, "silver_per_gold": 10},
         ),
     ):
         yield
