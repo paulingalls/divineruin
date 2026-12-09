@@ -3,9 +3,11 @@ import { typeDiagnostics } from "../../fixtures/type-diagnostics.ts";
 import { test, expect } from "bun:test";
 
 test("Encounter compiler rejects malformed enemy references, missing levels and unknown vessels", async () => {
-  const [encounter] = (await Bun.file(
-    fixturePackFile("encounter_templates.json"),
-  ).json()) as unknown[];
+  const encounters = (await Bun.file(fixturePackFile("encounter_templates.json")).json()) as {
+    id: string;
+  }[];
+  const encounter = encounters.find((entry) => entry.id === "fixture_bell_encounter");
+  if (!encounter) throw new Error("Fixture lacks the Bell Cave encounter");
   const module = Bun.fileURLToPath(new URL("./encounter", import.meta.url));
   const entries = [
     '{id: "one", creature_id: "bandit", role: "standard"}',
