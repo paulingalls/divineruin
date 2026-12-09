@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 
 from archetypes import get_archetype_chassis, is_known
 from creation_classes import CLASSES
-from creation_deities import DEITIES
+from creation_deities import get_deities
 from creation_races import RACES
 from hp_scaling import calculate_max_hp
 from rules_engine import attribute_modifier, calculate_max_pools
@@ -259,7 +259,7 @@ def build_character_data(
         raise ValueError(f"Unknown class: {class_id}")
     if race_id not in RACES:
         raise ValueError(f"Unknown race: {race_id}")
-    if deity_id is not None and deity_id != "none" and deity_id not in DEITIES:
+    if deity_id is not None and deity_id != "none" and deity_id not in get_deities():
         raise ValueError(f"Unknown deity: {deity_id}")
 
     chassis = get_archetype_chassis(class_id)

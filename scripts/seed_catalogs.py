@@ -46,7 +46,19 @@ SERVER_TABLES = (
 
 
 async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
-    tables = set(SERVER_TABLES) | {row[0] for row in PYTHON_CATALOGS} | {"regions", "cultures"}
+    tables = (
+        set(SERVER_TABLES)
+        | {row[0] for row in PYTHON_CATALOGS}
+        | {
+            "regions",
+            "cultures",
+            "world_clock",
+            "unbound",
+            "action_sounds",
+            "combat_sounds",
+            "loot_tables",
+        }
+    )
     snapshot = {}
     for table in sorted(tables):
         rows = await conn.fetch(f"SELECT {pk_columns.get(table, 'id')} AS id, data FROM {table}")
@@ -58,16 +70,51 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
 
 
 def _validate_python(snapshot: dict) -> None:
+    from _gods_content import parse_engine_implementations, parse_gods
+    from action_sound_content import parse_action_sounds
+    from aethos_clock import parse_world_clock
+    from combat_sound_content import bundled_sound_assets, parse_combat_sounds
+    from creature_schema import validate_creature_stat_block
     from economy_pricing import parse_economy_pricing
     from inventory_pools import bound_inventory_pools, parse_inventory_pools
     from role_archetypes import validate_role_pool_binding
     from sale_pricing import merchant_gold_allocation
+    from unbound_autonomy import parse_unbound
     from world_cultures import catalog as cultures
     from world_regions import catalog as regions
 
     for catalog in (regions, cultures):
         for row in snapshot[catalog.table]:
             catalog.parse(row["id"], row["data"])
+
+    def singleton(table: str) -> dict:
+        for row in snapshot[table]:
+            if row["id"] == table:
+                return row["data"]
+        raise ValueError(f"{table}: missing {table!r} row")
+
+    clock = parse_world_clock(singleton("world_clock"))
+    parse_unbound(singleton("unbound"))
+    registry = parse_engine_implementations(singleton("engine_implementations"))
+    parse_gods(
+        [row["data"] for row in snapshot["god_agent_state"]],
+        frozenset(row["id"] for row in snapshot["archetypes"]),
+        registry,
+    )
+    base, assets = bundled_sound_assets()
+    combat = parse_combat_sounds([row["data"] for row in snapshot["combat_sounds"]], assets)
+    parse_action_sounds(
+        [row["data"] for row in snapshot["action_sounds"]],
+        set(combat.values()),
+        base,
+        assets,
+    )
+    loot_ids = {row["id"] for row in snapshot["loot_tables"]}
+    region_ids = {row["id"] for row in snapshot["regions"]}
+    for creature in snapshot["creatures"]:
+        problems = validate_creature_stat_block(creature["data"], loot_ids=loot_ids, regions_allowed=region_ids)
+        if problems:
+            raise ValueError(f"creatures[{creature['id']}]: {', '.join(problems)}")
 
     pools = parse_inventory_pools(snapshot["inventory_pools"], snapshot["items"])
     economy = next((row["data"] for row in snapshot["pricing"] if row["id"] == "economy"), None)
@@ -91,7 +138,8 @@ def _validate_python(snapshot: dict) -> None:
     for table, name, parser in PYTHON_CATALOGS:
         module = importlib.import_module(name)
         for row in snapshot[table]:
-            parsed = getattr(module, parser)(row["id"], row["data"])
+            kwargs = {"day_start_hour": clock.day_start_hour} if table == "npcs" else {}
+            parsed = getattr(module, parser)(row["id"], row["data"], **kwargs)
             if table == "role_archetypes":
                 validate_role_pool_binding(parsed, pools)
 

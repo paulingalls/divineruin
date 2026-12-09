@@ -45,7 +45,7 @@ def _action(source):
     return action
 
 
-def _translate(row, encounter_id, enemy_id, role):
+def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
     for key, value in (("creature_id", row.get("id")), ("encounter_id", encounter_id), ("enemy_id", enemy_id)):
         if not isinstance(value, str) or not value.strip():
             raise ValueError(f"{key}: expected nonempty identity")
@@ -56,7 +56,7 @@ def _translate(row, encounter_id, enemy_id, role):
         role = "named"
     if role not in ("minion", "standard", "elite", "boss") and not named:
         raise ValueError(f"unsupported role {role!r}; Named/custom mechanics require authored integration")
-    problems = validate_creature_stat_block(row)
+    problems = validate_creature_stat_block(row, loot_ids=loot_ids, regions_allowed=regions_allowed)
     if problems:
         names = [
             a.get("name")
@@ -144,11 +144,11 @@ def _translate(row, encounter_id, enemy_id, role):
     return enemy
 
 
-def translate_creature(row, *, encounter_id, enemy_id, role):
+def translate_creature(row, *, encounter_id, enemy_id, role, loot_ids, regions_allowed):
     creature_id = row.get("id") if isinstance(row, dict) else "<missing>"
     try:
         if not isinstance(row, dict):
             raise ValueError("creature: expected object")
-        return _translate(row, encounter_id, enemy_id, role)
+        return _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed)
     except ValueError as exc:
         raise ValueError(f"creature {creature_id!r}, encounter {encounter_id!r}, enemy {enemy_id!r}: {exc}") from exc

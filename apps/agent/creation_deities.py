@@ -9,8 +9,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from _gods_content import load_gods
-
 UNBOUND_ID = "none"
 MORTAEN_ID = "mortaen"
 
@@ -59,8 +57,7 @@ _UNBOUND = DeityData(
 )
 
 
-def _load_deities() -> dict[str, DeityData]:
-    entries = load_gods()
+def parse_deities(entries: list[dict]) -> dict[str, DeityData]:
     for entry in entries:
         if entry["god_id"] == UNBOUND_ID:
             raise ValueError(
@@ -84,4 +81,10 @@ def _load_deities() -> dict[str, DeityData]:
     return deities
 
 
-DEITIES: dict[str, DeityData] = _load_deities()
+DEITIES: dict[str, DeityData] = {}
+
+
+def get_deities() -> dict[str, DeityData]:
+    if not DEITIES:
+        raise RuntimeError("god_agent_state catalog is not loaded")
+    return DEITIES

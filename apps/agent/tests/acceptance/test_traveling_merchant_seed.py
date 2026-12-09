@@ -101,6 +101,16 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
         output = capfd.readouterr().out
         assert any(TRAVELER in line and expected in line for line in output.splitlines()), output
 
+    path.write_text(json.dumps(catalog))
+    clock_path = tmp_path / "world_clock.json"
+    clock = json.loads(clock_path.read_text())
+    clock_path.write_text(json.dumps({**clock, "day_start_hour": 23}))
+    with pytest.raises(SystemExit) as refusal:
+        asyncio.run(seed_content.main())
+    assert refusal.value.code == 1
+    assert asyncio.run(rows(fresh_migrated_db)) == before
+    assert any(TRAVELER in line and "from dawn" in line for line in capfd.readouterr().out.splitlines())
+
 
 async def test_reseed_preserves_depleted_exotic_cart(
     fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

@@ -8,12 +8,11 @@ import pytest
 from acceptance._capstone_helpers import _d20, _enemy, _resolve_round
 from combat.test_spell_damage_lands import load_combat, prepare_spell, saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
-from creature_combat_helpers import catalog
+from creature_combat_helpers import catalog, translate_creature
 from creature_combat_helpers import participant as enemy_participant
 from voice_condition_fixtures import participant, place_actors
 
 import combat_turn
-from creature_combat import translate_creature
 from declaration_payloads import AbilityDecl, AttackDecl
 
 

@@ -4,6 +4,7 @@ import json
 import logging
 from typing import cast
 
+from aethos_clock import world_clock
 from role_archetypes import DISPOSITIONS
 from social_resolution import RESISTANCE_TAGS
 from traveling_merchant import itinerary_from_validated_npc
@@ -32,10 +33,10 @@ def lost_scout_report_lines(npc_id: str, npc: dict) -> dict[str, str]:
     return cast(dict[str, str], lines)
 
 
-def parse_npc_row(npc_id: str, data: dict) -> dict:
+def parse_npc_row(npc_id: str, data: dict, *, day_start_hour: int) -> dict:
     validate_world_row("npc", "npcs.json", npc_id, data)
     if "itinerary" in data:
-        itinerary_from_validated_npc(npc_id, data)
+        itinerary_from_validated_npc(npc_id, data, day_start_hour=day_start_hour)
     disposition = data["default_disposition"]
     if disposition not in DISPOSITIONS:
         raise ValueError(f"{npc_id}.default_disposition {disposition!r} not in {DISPOSITIONS}")
@@ -88,9 +89,10 @@ async def load_npcs() -> None:
     pool = await db.get_pool()
     rows = await pool.fetch("SELECT id, data FROM npcs")
     loaded: dict[str, dict] = {}
+    hour = world_clock().day_start_hour
     for row in rows:
         data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
-        loaded[row["id"]] = parse_npc_row(row["id"], data)
+        loaded[row["id"]] = parse_npc_row(row["id"], data, day_start_hour=hour)
     companion_rows = await pool.fetch("SELECT id FROM companions")
     set_npcs(loaded, companion_ids=tuple(row["id"] for row in companion_rows))
     logger.info("Loaded %d NPCs", len(_npcs))

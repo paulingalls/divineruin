@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from random import Random
 from typing import TYPE_CHECKING, TypedDict
 
-from aethos_clock import AETHOS_EPOCH, DAY_START_HOUR, aethos_dawn, aethos_day
+from aethos_clock import aethos_dawn, aethos_day, world_clock
 from catalog_parse import parse_int
 from world_schema import validate_world_row
 
@@ -72,10 +72,10 @@ def parse_itinerary(npc_id: str, npc: dict) -> Itinerary | None:
     if "itinerary" not in npc:
         return None
     validate_world_row("npc", "npcs.json", npc_id, npc, definition="itinerantNpc")
-    return itinerary_from_validated_npc(npc_id, npc)
+    return itinerary_from_validated_npc(npc_id, npc, day_start_hour=world_clock().day_start_hour)
 
 
-def itinerary_from_validated_npc(npc_id: str, npc: dict) -> Itinerary:
+def itinerary_from_validated_npc(npc_id: str, npc: dict, *, day_start_hour: int) -> Itinerary:
     field = f"npcs[{npc_id}].itinerary"
     raw = npc["itinerary"]
     first, second = raw["arrival_weekdays"]
@@ -84,7 +84,7 @@ def itinerary_from_validated_npc(npc_id: str, npc: dict) -> Itinerary:
     ((slot, location_id),) = npc["schedule"].items()
     start_h, start_m, end_h, end_m = map(int, slot.replace("-", ":").split(":"))
     start, end = start_h * 60 + start_m, end_h * 60 + end_m
-    if not DAY_START_HOUR * 60 <= start < end <= 24 * 60:
+    if not day_start_hour * 60 <= start < end <= 24 * 60:
         raise ValueError(f"{field} requires a daytime schedule from dawn through midnight")
     rotation = tuple(raw["feature_rotation"])
     rumors = tuple(raw.get("rumors", ()))
@@ -118,7 +118,8 @@ def visits_for_week(npc_id: str, itinerary: Itinerary, week: int) -> tuple[Visit
 
 
 def _at_minute(day: int, minute: int) -> datetime:
-    return aethos_dawn(day).astimezone(AETHOS_EPOCH.tzinfo) + timedelta(minutes=minute - DAY_START_HOUR * 60)
+    clock = world_clock()
+    return aethos_dawn(day).astimezone(clock.epoch.tzinfo) + timedelta(minutes=minute - clock.day_start_hour * 60)
 
 
 def opening(npc_id: str, itinerary: Itinerary, instant: datetime) -> Opening:

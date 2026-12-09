@@ -19,6 +19,7 @@ from acceptance.test_architect_reaction import declare as declare_archers
 from combat.test_spell_damage_lands import prepare_spell, saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from creature_combat_helpers import participant as catalog_participant
+from creature_combat_helpers import translate_creature
 from voice_condition_fixtures import participant, place_actors, spatial_record
 
 import character_spells
@@ -30,7 +31,6 @@ import db_mutations
 import spells
 from combat_state import CombatState
 from creature_catalog import query_creature_by_id
-from creature_combat import translate_creature
 from declaration_payloads import MoveDecl
 from dice import scripted_rolls
 

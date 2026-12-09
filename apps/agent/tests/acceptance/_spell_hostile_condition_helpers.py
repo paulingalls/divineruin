@@ -6,6 +6,7 @@ import pytest
 from acceptance._capstone_helpers import _resolve_round
 from acceptance.seeds import seed_player_with_pools
 from combat.test_spell_damage_lands import load_combat, saved_player
+from creature_combat_helpers import translate_creature
 from voice_condition_fixtures import participant, place_actors
 
 import combat_turn
@@ -13,7 +14,6 @@ import db
 import db_mutations
 from caster_state import ConcentrationState
 from creature_catalog import query_creature_by_id
-from creature_combat import translate_creature
 from declaration_payloads import AbilityDecl, AttackDecl, DefendDecl, InteractDecl
 from dice import scripted_rolls
 from party_state import PartyState

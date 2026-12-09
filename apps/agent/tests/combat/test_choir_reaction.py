@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from acceptance.seeds import seed_player_with_pools
 from combat._helpers import save_result
-from creature_combat_helpers import catalog, participant
+from creature_combat_helpers import catalog, participant, translate_creature
 from sample_fixtures import make_context
 from voice_condition_fixtures import place_actors
 
@@ -13,7 +13,6 @@ import db_queries
 import spell_casting
 import spells
 from combat_ability import AbilityCastOutcome, _resolve_ability_packet
-from creature_combat import translate_creature
 from declarations import Declaration, DeclarationType
 from session_data import CombatParticipant, CombatState
 

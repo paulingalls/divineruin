@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from sample_fixtures import make_context
 
-from action_sound_content import ACTION_SOUND_EXPORTS, ACTION_SOUND_IDS, _load_action_sounds, publish_action_sound
+from action_sound_content import ACTION_SOUND_EXPORTS, ACTION_SOUND_IDS, parse_action_sounds, publish_action_sound
 
 ROOT = Path(__file__).resolve().parents[3]
 CONTENT = ROOT / "content" / "action_sounds.json"
@@ -63,14 +63,16 @@ def test_catalog_and_python_exports_match_fixed_rows():
 )
 def test_bad_catalog_rejected_by_real_loader(bad_rows):
     rows = json.loads(CONTENT.read_text())
+    from combat_sound_content import COMBAT_SOUND_IDS, bundled_sound_assets
+
     with pytest.raises(ValueError):
-        _load_action_sounds(bad_rows(rows))
+        parse_action_sounds(bad_rows(rows), COMBAT_SOUND_IDS, *bundled_sound_assets())
 
 
 async def test_known_id_publish_failure_is_logged_and_returns(caplog):
     session = make_context().userdata
     error = RuntimeError("cue transport failed")
-    with patch("action_sound_content.publish_game_event", new_callable=AsyncMock, side_effect=error) as publish:
+    with patch("game_events.publish_game_event", new_callable=AsyncMock, side_effect=error) as publish:
         with caplog.at_level(logging.ERROR):
             await publish_action_sound(session, ACTION_SOUND_EXPORTS["ACTION_TRAVEL"])
     publish.assert_awaited_once()
@@ -86,7 +88,7 @@ async def test_known_id_publish_failure_is_logged_and_returns(caplog):
 
 async def test_unknown_id_rejected_before_publication():
     session = make_context().userdata
-    with patch("action_sound_content.publish_game_event", new_callable=AsyncMock) as publish:
+    with patch("game_events.publish_game_event", new_callable=AsyncMock) as publish:
         with pytest.raises(ValueError, match="unknown action sound"):
             await publish_action_sound(session, "unknown_action_sound")
     publish.assert_not_awaited()

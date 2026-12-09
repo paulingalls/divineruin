@@ -15,12 +15,11 @@ from voice_condition_fixtures import participant
 @pytest.mark.parametrize("outside", [(0, 20, 0), (-1, 0, 0), (30, 15.01, 0), (30.01, 0, 0), (20, 0, 10.01)])
 async def test_corruption_wave_cone_commits_each_player_once(area_party, elevated, outside):
     from combat.test_spell_damage_lands import saved_player
-    from creature_combat_helpers import catalog
+    from creature_combat_helpers import catalog, translate_creature
     from creature_combat_helpers import participant as enemy_participant
 
     import check_resolution_save
     import combat_turn
-    from creature_combat import translate_creature
     from declaration_payloads import AttackDecl, DefendDecl
 
     ctx, (ally, beside) = area_party

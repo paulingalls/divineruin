@@ -1,10 +1,10 @@
 from copy import deepcopy
 
 import pytest
+from creature_combat_helpers import translate_creature
 from sample_fixtures import TEST_CREATURES, make_context
 
 from combat_init import _start_combat_impl
-from creature_combat import translate_creature
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
 ROLE_ENCOUNTER = {

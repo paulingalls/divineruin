@@ -1,9 +1,7 @@
 """Validation for the bestiary's universal creature stat block."""
 
-import json
 import re
 from collections.abc import Callable, Collection
-from pathlib import Path
 
 from action_contracts import (
     CHOIR_EFFECT_FIELDS,
@@ -18,17 +16,15 @@ from combat_init_validation import validate_enemy_action_shapes, validate_enemy_
 from creature_turn_traits import validate_turn_traits
 from encounter_actions import validate_encounter_actions
 from terrain import TerrainType
-from world_regions import region_ids
 
 CATEGORIES = ("hollow", "beast", "humanoid", "construct", "undead", "elemental")
 ATTACK_TYPES = ("melee", "ranged", "area")
 HOLLOW_CLASSES = ("drift", "rend", "wrack", "named")
 ATTRIBUTES = ("STR", "DEX", "CON", "INT", "WIS", "CHA")
-LOOT_CATALOG = Path(__file__).resolve().parents[2] / "content/loot_tables.json"
 
 
 def validate_creature_stat_block(
-    creature: object, *, loot_ids: Collection[str] | None = None, regions_allowed: Collection[str] | None = None
+    creature: object, *, loot_ids: Collection[str], regions_allowed: Collection[str]
 ) -> list[str]:
     problems: list[str] = []
     if not isinstance(creature, dict):
@@ -84,16 +80,15 @@ def validate_creature_stat_block(
     tier = field(creature, "tier", "", "integer")
     if type(tier) is int and tier not in (1, 2, 3, 4):
         problems.append("tier: expected integer 1-4")
-    allowed_regions = region_ids() if regions_allowed is None else regions_allowed
     home_region = field(creature, "home_region", "", "string")
-    if isinstance(home_region, str) and home_region != "multi_region" and home_region not in allowed_regions:
+    if isinstance(home_region, str) and home_region != "multi_region" and home_region not in regions_allowed:
         problems.append("home_region: unknown region")
     regions = field(creature, "regions", "", "array")
     if isinstance(regions, list):
         if not regions:
             problems.append("regions: expected non-empty array")
         for i, region in enumerate(regions):
-            if not isinstance(region, str) or region not in allowed_regions:
+            if not isinstance(region, str) or region not in regions_allowed:
                 problems.append(f"regions[{i}]: unknown region")
     terrains = field(creature, "terrains", "", "array")
     if isinstance(terrains, list):
@@ -317,10 +312,9 @@ def validate_creature_stat_block(
                     problems.append(f"audio.special.{key}: expected string")
     loot_id = field(creature, "loot_table_id", "", "string")
     if isinstance(loot_id, str):
-        ids = loot_ids if loot_ids is not None else {row["id"] for row in json.loads(LOOT_CATALOG.read_text())}
-        if not ids:
+        if not loot_ids:
             raise ValueError("loot catalog is empty")
-        if loot_id not in ids:
+        if loot_id not in loot_ids:
             problems.append("loot_table_id: unknown loot table")
     field(creature, "xp_reward", "", "integer")
     if "legendary" in creature:

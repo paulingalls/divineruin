@@ -6,6 +6,7 @@ from pathlib import Path
 from random import Random
 
 from combat._helpers import _make_combat_state
+from creature_combat_helpers import translate_creature
 from sample_fixtures import catalog_encounters
 
 import abilities
@@ -13,7 +14,6 @@ import combat_melee_approach as melee
 import combat_opportunity
 import combat_spatial
 import reaction_windows
-from creature_combat import translate_creature
 from encounter_builder import build_encounter
 
 _CONTENT = Path(__file__).resolve().parents[4] / "content"

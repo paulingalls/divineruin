@@ -7,10 +7,10 @@ from unittest.mock import patch
 
 import pytest
 from acceptance.mawling_harness import MawlingHarness
+from creature_combat_helpers import translate_creature
 
 import db_mutations
 import db_queries
-from creature_combat import translate_creature
 
 
 @pytest.fixture

@@ -332,9 +332,8 @@ async def test_command_focus_bonus_reaches_attack(runtime):
 def test_wave_cone_extension_rejects_malformed_catalog_and_encounter_actions(change):
     from copy import deepcopy
 
-    from creature_combat_helpers import catalog
+    from creature_combat_helpers import catalog, validate_creature_stat_block
 
-    from creature_schema import validate_creature_stat_block
     from encounter_actions import validate_encounter_actions
 
     row = deepcopy(next(r for r in catalog() if r["id"] == "hollow_veilrender"))

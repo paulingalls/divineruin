@@ -9,7 +9,7 @@ from acceptance.first_episode_harness import Episode, episode, until
 
 import db_mutations
 import event_types as E
-from _gods_content import load_gods
+from _gods_content import load_god_catalog, load_gods
 
 WALKS = {
     "veythar": walk.veythar,
@@ -47,9 +47,10 @@ def stub_companion_hydrate_io() -> Iterator[None]:
 async def test_created_patron_plays(
     livekit_server: dict[str, str], tmp_path: Path, choice: str, exercise: Callable[[Episode, dict], Awaitable[None]]
 ) -> None:
-    gods = {god["god_id"]: god for god in load_gods()}
-    assert len(gods) == 10 and len(WALKS) == 11 and set(WALKS) == gods.keys() | {"none"}
     async with episode(livekit_server, tmp_path) as run:
+        await load_god_catalog()
+        gods = {god["god_id"]: god for god in load_gods()}
+        assert len(gods) == 10 and len(WALKS) == 11 and set(WALKS) == gods.keys() | {"none"}
         await run.command("set_creation_choice", {"category": "class", "value": "mage"})
         await run.command("set_creation_choice", {"category": "deity", "value": choice})
         await run.command("set_creation_choice", {"category": "name", "value": "Vale"})

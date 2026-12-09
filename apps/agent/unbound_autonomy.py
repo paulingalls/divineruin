@@ -1,20 +1,20 @@
 """Authored autonomy awards and high-water tiers for the Unbound."""
 
-import functools
-import json
 from dataclasses import dataclass
-from pathlib import Path
 
 from favor_rules import apply_favor_delta
 from patron_favor import tier_index
 
-_UNBOUND_JSON_PATH = Path(__file__).resolve().parents[2] / "content" / "unbound.json"
+_unbound: tuple[dict[str, int], tuple[str, ...]] | None = None
 _KINDS = {"won_alone", "succeeded_alone", "channeled_raw"}
 
 
-@functools.cache
-def load_unbound() -> tuple[dict[str, int], tuple[str, ...]]:
-    data = json.loads(_UNBOUND_JSON_PATH.read_text())
+CATALOG_TABLE = "unbound"
+
+
+def parse_unbound(data: object) -> tuple[dict[str, int], tuple[str, ...]]:
+    if not isinstance(data, dict):
+        raise ValueError("unbound: expected object")
     rows = data.get("autonomy_actions")
     if not isinstance(rows, list) or len(rows) != len(_KINDS):
         raise ValueError("autonomy_actions: expected all three action kinds")
@@ -37,6 +37,27 @@ def load_unbound() -> tuple[dict[str, int], tuple[str, ...]]:
     ):
         raise ValueError("tiers: expected three distinct nonblank names")
     return actions, tuple(tiers)
+
+
+def is_loaded() -> bool:
+    return _unbound is not None
+
+
+def install_unbound(data: object) -> None:
+    global _unbound
+    _unbound = parse_unbound(data)
+
+
+async def load_unbound_catalog() -> None:
+    from db import fetch_catalog
+
+    install_unbound((await fetch_catalog("SELECT id, data FROM unbound"))["unbound"])
+
+
+def load_unbound() -> tuple[dict[str, int], tuple[str, ...]]:
+    if _unbound is None:
+        raise RuntimeError("unbound catalog is not loaded")
+    return _unbound
 
 
 @dataclass(frozen=True)

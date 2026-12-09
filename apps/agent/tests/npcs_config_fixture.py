@@ -9,6 +9,7 @@ Mirrors tests/role_archetypes_config_fixture.py.
 import json
 from pathlib import Path
 
+from aethos_clock import world_clock
 from npcs import parse_npc_row, set_npcs
 
 _CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "npcs.json"
@@ -17,7 +18,9 @@ _CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "npcs.json"
 def load_fixture_config() -> dict:
     """Read content/npcs.json and return the validated NPC dict keyed by id."""
     raw = json.loads(_CONTENT_PATH.read_text())
-    return {entry["id"]: parse_npc_row(entry["id"], entry) for entry in raw}
+    return {
+        entry["id"]: parse_npc_row(entry["id"], entry, day_start_hour=world_clock().day_start_hour) for entry in raw
+    }
 
 
 def setup_npcs_config_fixture() -> None:

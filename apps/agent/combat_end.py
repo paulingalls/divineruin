@@ -31,13 +31,13 @@ from combat_durability import _accrue_durability, _find_equipped
 from combat_end_lives import settle_lives
 from combat_events import EventSink, emit_or_publish, isolated_publish
 from combat_handoff import build_handoff_agent as _build_handoff_agent
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_sound_events import publish_combat_sounds as _publish_sounds
 from combat_support import _require_combat
 from db_errors import db_tool
 from inventory_refresh import inventory_payload
 from reputation import reputation_shift
 from session_data import CombatState, SessionData
-from tool_support import SOUND_COMBAT_DEFEAT, SOUND_COMBAT_FLED, SOUND_COMBAT_VICTORY
 from veil_ward import WardScope
 from veil_ward_events import veil_ward_payload
 
@@ -45,12 +45,12 @@ logger = logging.getLogger("divineruin.tools")
 
 _VALID_OUTCOMES = ("victory", "defeat", "fled")
 _STINGER_SOUND = {
-    "victory": SOUND_COMBAT_VICTORY,
-    "defeat": SOUND_COMBAT_DEFEAT,
-    "fled": SOUND_COMBAT_FLED,
+    "victory": "SOUND_COMBAT_VICTORY",
+    "defeat": "SOUND_COMBAT_DEFEAT",
+    "fled": "SOUND_COMBAT_FLED",
     # A Diplomat talked the enemies down (M4.6a story-004): a non-violent end, closest to a
     # withdrawal — reuse the fled stinger. No loot/resurrection (those gate on victory/defeat).
-    "deescalated": SOUND_COMBAT_FLED,
+    "deescalated": "SOUND_COMBAT_FLED",
 }
 
 
@@ -349,7 +349,7 @@ async def _end_combat_db(
             await inventory_payload(pid, queries=queries, conn=conn),
             event_bus=session.event_bus,
         )
-    await _publish_sounds(session, [_STINGER_SOUND[outcome]], sink=sink)
+    await _publish_sounds(session, [COMBAT_SOUND_EXPORTS[_STINGER_SOUND[outcome]]], sink=sink)
 
     import choir_encounter
 

@@ -76,8 +76,7 @@ def test_gods_json_does_not_contain_unbound_entry():
     assert "none" not in GODS_BY_ID, "content/gods.json must not contain god_id='none' — see ADR 0001"
 
 
-def test_load_deities_rejects_none_god_id_in_gods_json(tmp_path, monkeypatch):
-    import _gods_content
+def test_load_deities_rejects_none_god_id_in_gods_json():
     import creation_deities as cd
 
     unbound = copy.deepcopy(GODS_ENTRIES[0])
@@ -85,16 +84,8 @@ def test_load_deities_rejects_none_god_id_in_gods_json(tmp_path, monkeypatch):
     for tier, ability in unbound["layer_3_tier_abilities"].items():
         ability["id"] = f"none_{tier}"
     poisoned = [*GODS_ENTRIES, unbound]
-    poisoned_path = tmp_path / "gods.json"
-    poisoned_path.write_text(json.dumps(poisoned))
-    monkeypatch.setattr(_gods_content, "_GODS_JSON_PATH", poisoned_path)
-    _gods_content.load_gods.cache_clear()
-    try:
-        with pytest.raises(ValueError, match="god_id='none'"):
-            cd._load_deities()
-    finally:
-        # monkeypatch reverts the path, but the cached poisoned value would leak.
-        _gods_content.load_gods.cache_clear()
+    with pytest.raises(ValueError, match="god_id='none'"):
+        cd.parse_deities(poisoned)
 
 
 def test_authored_resonance_and_tier_layers():

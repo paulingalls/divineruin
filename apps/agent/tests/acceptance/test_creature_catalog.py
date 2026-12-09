@@ -7,13 +7,13 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from creature_combat_helpers import validate_creature_stat_block
 from db_reset import reset_db_globals
 from test_creature_spec_pins_encounter_authored import SIGNATURE_PINS
 
 import db
 import world_regions
 from creature_catalog import CreatureNotFoundError, query_creature_by_id, query_creatures_by_region
-from creature_schema import validate_creature_stat_block
 from terrain import TerrainType
 
 ROOT = Path(__file__).resolve().parents[4]

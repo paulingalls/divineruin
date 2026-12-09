@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from creature_schema import validate_creature_stat_block
+from creature_combat_helpers import validate_creature_stat_block
 
 ROOT = Path(__file__).resolve().parents[3]
 SPEC_IDS = {

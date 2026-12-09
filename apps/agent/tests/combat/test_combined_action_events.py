@@ -19,8 +19,8 @@ from combat_damage import apply_attack_result
 from combat_damage_results import SaveDamageResult
 from combat_events import EventSink
 from combat_packet import _resolve_one_packet
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from declarations import Declaration, DeclarationType
-from tool_support import SOUND_ATTACK_CRITICAL, SOUND_ATTACK_HIT, SOUND_ATTACK_MISS, SOUND_HEARTBEAT
 
 # Spelled out, not imported: this is the only pin on the save cue's WIRE value, so importing
 # tool_support's constant here would make it agree with itself. The other three are imported
@@ -114,7 +114,11 @@ async def test_save_damage_announces_the_save_and_applied_damage(
     assert summary["damage_halved"] is save_success
     played_sounds = [event.payload["sound_name"] for event in sink.captured if event.event_type == E.PLAY_SOUND]
     assert played_sounds == [SOUND_SAVE_DAMAGE]
-    assert not {SOUND_ATTACK_HIT, SOUND_ATTACK_MISS, SOUND_ATTACK_CRITICAL}.intersection(played_sounds)
+    assert not {
+        COMBAT_SOUND_EXPORTS["SOUND_ATTACK_HIT"],
+        COMBAT_SOUND_EXPORTS["SOUND_ATTACK_MISS"],
+        COMBAT_SOUND_EXPORTS["SOUND_ATTACK_CRITICAL"],
+    }.intersection(played_sounds)
     attack_fields = {
         "hit",
         "critical",
@@ -206,7 +210,7 @@ async def test_positive_save_damage_keeps_low_hp_heartbeat():
     ]
     assert [event.payload["sound_name"] for event in sink.captured if event.event_type == E.PLAY_SOUND] == [
         SOUND_SAVE_DAMAGE,
-        SOUND_HEARTBEAT,
+        COMBAT_SOUND_EXPORTS["SOUND_HEARTBEAT"],
     ]
 
 

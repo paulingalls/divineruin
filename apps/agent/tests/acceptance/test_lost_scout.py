@@ -11,6 +11,7 @@ from sample_fixtures import CONTENT_ROOT, published_payloads
 import db
 import db_mutations
 import event_types as E
+from aethos_clock import world_clock
 from check_tools import check
 from choice_tools import select
 from combat_agent import CombatAgent
@@ -127,7 +128,10 @@ async def test_torin_reports_only_the_recorded_outcome(scout, outcome):
     assert response["outcome"] == outcome
     assert "Ressa Corrow" in response["response"]
     row = json.loads(await scout.pool.fetchval("SELECT data FROM npcs WHERE id='guildmaster_torin'"))
-    assert response["response"] == parse_npc_row(row["id"], row)["lost_scout_reports"][outcome]
+    assert (
+        response["response"]
+        == parse_npc_row(row["id"], row, day_start_hour=world_clock().day_start_hour)["lost_scout_reports"][outcome]
+    )
     assert (await scout.torin())["knowledge"] == [*baseline["knowledge"], response["response"]]
     assert await scout.command("query_info", other_query) == other_npc
     await scout.fresh_session()

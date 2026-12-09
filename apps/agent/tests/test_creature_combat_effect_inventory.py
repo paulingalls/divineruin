@@ -11,7 +11,8 @@ def catalog():
 
 
 def test_hollow_metadata_retains_only_unimplemented_claims():
-    from creature_combat import translate_creature
+    from creature_combat_helpers import translate_creature
+
     from creature_combat_effects import deferred_effects
 
     rows = catalog()
@@ -44,7 +45,7 @@ def test_hollow_metadata_retains_only_unimplemented_claims():
 
 @pytest.mark.parametrize("field", ["corruption_aura", "resonance_on_death"])
 def test_negative_hollow_snapshot_is_refused(field):
-    from creature_combat import translate_creature
+    from creature_combat_helpers import translate_creature
 
     row = next(r for r in catalog() if r["id"] == "hollow_mawling")
     row["hollow"][field] = -1
@@ -53,7 +54,7 @@ def test_negative_hollow_snapshot_is_refused(field):
 
 
 def test_hollow_snapshot_is_independent_of_catalog_mutation():
-    from creature_combat import translate_creature
+    from creature_combat_helpers import translate_creature
 
     row = next(r for r in catalog() if r["id"] == "hollow_mawling")
     translated = translate_creature(row, encounter_id="snapshot", enemy_id="victim", role="standard")

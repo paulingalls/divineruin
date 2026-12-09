@@ -119,10 +119,10 @@ async def test_roles_are_applied_once(role, hp_factor):
     import math
     from unittest.mock import AsyncMock
 
+    from creature_combat_helpers import translate_creature
     from sample_fixtures import make_context
 
     import combat_init
-    from creature_combat import translate_creature
     from tests.combat.test_start_combat import _make_start_combat_mocks
 
     row = next(row for row in json.loads((ROOT / "content/creatures.json").read_text()) if row["id"] == "bandit")

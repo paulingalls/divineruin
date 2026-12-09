@@ -30,7 +30,7 @@ COPY --from=ffmpeg /opt/ffmpeg /opt/ffmpeg
 ENV PATH="/app/apps/agent/.venv/bin:/opt/ffmpeg/bin:$PATH" \
     PYTHONUNBUFFERED=1
 COPY apps/agent/*.py apps/agent/pyproject.toml /app/apps/agent/
-COPY content/ /app/content/
+COPY content/schema/ /app/content/schema/
 COPY apps/mobile/assets/sounds/*.mp3 /app/apps/mobile/assets/sounds/
 COPY apps/mobile/assets/sounds/textures/*.mp3 /app/apps/mobile/assets/sounds/textures/
 COPY assets/audio/prologue.mp3 /app/assets/audio/prologue.mp3

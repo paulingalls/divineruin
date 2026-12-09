@@ -26,6 +26,10 @@ from merchant_stock_reseed import drop_stale_merchant_stock
 CONTENT_DIR = ROOT / "content"
 
 TABLE_MAP = {
+    "world_clock.json": "world_clock",
+    "unbound.json": "unbound",
+    "combat_sounds.json": "combat_sounds",
+    "action_sounds.json": "action_sounds",
     "regions.json": "regions",
     "cultures.json": "cultures",
     "locations.json": "locations",
@@ -66,7 +70,7 @@ TABLE_MAP = {
     "creatures.json": "creatures",
 }
 
-OBJECT_CATALOGS = frozenset({"engine_implementations.json"})
+OBJECT_CATALOGS = frozenset({"engine_implementations.json", "world_clock.json", "unbound.json"})
 
 PK_COLUMN = {
     "players": "player_id",

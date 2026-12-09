@@ -13,7 +13,7 @@ import combat_damage
 import combat_hold
 import combat_phase
 import event_types as E
-from tool_support import SOUND_PLAYER_FALLEN
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 
 
 @pytest.mark.parametrize("field", ["ally_continuation", "held_actions"])
@@ -85,7 +85,7 @@ async def test_damage_batch_rolls_back_and_retries_after_first_landing(world):
         assert track.current == player["resonance"]["current"] == delta
         assert player["patron_gifts"][GIFT] == {"spent": True}
         events = published_payloads(session.room)[len(before["client_events"]) :]
-        assert sum(ev.get("sound_name") == SOUND_PLAYER_FALLEN for ev in events) == 2
+        assert sum(ev.get("sound_name") == COMBAT_SOUND_EXPORTS["SOUND_PLAYER_FALLEN"] for ev in events) == 2
         assert [(ev["caster_id"], ev["state"]) for ev in events if ev["type"] == E.RESONANCE_CHANGED] == [
             (world.ids[0], track.state),
         ]

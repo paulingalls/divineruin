@@ -315,7 +315,7 @@ TEST_CREATURES = {
 
 
 async def load_test_creature(creature_id, **kwargs):
-    from creature_combat import translate_creature
+    from creature_combat_helpers import translate_creature
 
     if creature_id not in TEST_CREATURES:
         raise ValueError(f"unknown creature_id {creature_id!r}")
@@ -323,7 +323,8 @@ async def load_test_creature(creature_id, **kwargs):
 
 
 def catalog_encounters():
-    from creature_combat import translate_creature
+    from creature_combat_helpers import translate_creature
+
     from encounter_references import validate_encounter_references
 
     templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())

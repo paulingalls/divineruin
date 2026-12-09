@@ -1,10 +1,7 @@
 import copy
 
 import pytest
-from creature_combat_helpers import catalog, row
-
-from creature_combat import translate_creature
-from creature_schema import validate_creature_stat_block
+from creature_combat_helpers import catalog, row, translate_creature, validate_creature_stat_block
 
 
 def translate(source, **kwargs):

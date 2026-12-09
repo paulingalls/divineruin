@@ -21,8 +21,8 @@ from _zhael_fate_fixtures import attack, game_tools
 import check_resolution_save
 import conditions
 import db_mutations
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from rest_tools import rest
-from tool_support import SOUND_HOLLOW_RISE, SOUND_PLAYER_FALLEN
 
 WARD = "mortaen_death_ward"
 SPENT = {WARD: {"spent": True}}
@@ -96,7 +96,9 @@ async def enemy_hit(world, face=15, stage=0, solo=False):
             30,
             receipt["attack_total"],
         )
-        assert not {SOUND_HOLLOW_RISE, SOUND_PLAYER_FALLEN} & {e.get("sound_name") for e in events(world)}
+        assert not {COMBAT_SOUND_EXPORTS["SOUND_HOLLOW_RISE"], COMBAT_SOUND_EXPORTS["SOUND_PLAYER_FALLEN"]} & {
+            e.get("sound_name") for e in events(world)
+        }
         spent_projection(observed, world.ids[0])
 
 

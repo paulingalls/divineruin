@@ -12,9 +12,11 @@ def itinerary_errors(
     items: dict | None,
     quests: dict | None,
     pool_rows: object,
+    *,
+    day_start_hour: int,
 ) -> list[tuple[str, str]]:
     try:
-        itinerary = itinerary_from_validated_npc(entity, npc)
+        itinerary = itinerary_from_validated_npc(entity, npc, day_start_hour=day_start_hour)
     except ValueError as error:
         return [("itinerary", str(error))]
     errors = []

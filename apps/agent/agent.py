@@ -23,7 +23,7 @@ from gameplay_llm import gameplay_llm_api_key
 from leave_request_handler import LeaveRequestHandler
 from media_dir import validate_media_dir
 from participant_lifecycle import _setup_reconnection
-from production_preflight import CATALOGS, is_production, production_preflight, validate_production_env
+from production_preflight import CATALOGS, is_production, load_catalog, production_preflight, validate_production_env
 from region_types import REGION_CITY
 from session_data import CreationState, SessionData
 from session_startup import _make_agent_session, start_gameplay_session, start_session
@@ -211,7 +211,7 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
     for name, loader in CATALOGS:
         catalog = importlib.import_module(name)
         if not catalog.is_loaded():
-            await getattr(catalog, loader)()
+            await load_catalog(name, loader, require_nonempty=is_production())
 
     # Determine session type: new player (creation) vs returning
     player = None
