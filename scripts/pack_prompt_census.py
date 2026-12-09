@@ -17,6 +17,14 @@ PROMPT_MODULES = (
     "prompt_world",
 )
 
+# Engine vocabulary that a pack may also use as a name. The engine owns these terms:
+# its own module emits or mechanizes them, so prompt text that names them is not world
+# leakage. Each owner must still name the term, or the exemption has outlived its reason.
+ENGINE_VOCABULARY = {
+    "the still": "still_dwell.py",
+    "training hall": "movement_tools.py",
+}
+
 
 def read(filename: str):
     data = json.loads(pack_file(filename).read_text())
@@ -67,7 +75,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--expect", type=int, required=True)
     args = parser.parse_args()
-    terms = list(dict.fromkeys(authored_terms()))
+    for term, owner in ENGINE_VOCABULARY.items():
+        if term.removeprefix("the ") not in (ROOT / "apps/agent" / owner).read_text().lower():
+            raise ValueError(f"engine vocabulary {term!r}: {owner} no longer names it")
+    terms = [(term, owner) for term, owner in dict.fromkeys(authored_terms()) if term.lower() not in ENGINE_VOCABULARY]
     findings = [match for name in PROMPT_MODULES for match in matches(ROOT / "apps/agent" / f"{name}.py", terms)]
     for finding in findings:
         print(finding)

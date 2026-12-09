@@ -19,7 +19,6 @@ class PromptBundle:
     blacksmith: str
     merchant: str
     onboarding: str
-    city_training: str
 
 
 _bundle: PromptBundle | None = None
@@ -61,7 +60,7 @@ def install_prompt_world(row: dict[str, str]) -> None:
         for gift in gifts
         if "damage_packet_narration" in gift
     )
-    combat_guidance = render_combat_guidance(row["combat_named_guidance"], gift_narration)
+    combat_guidance = render_combat_guidance(gift_narration)
     title = row["title"]
     exploration = (
         render_exploration(title, row["example_beat"], god_tags)
@@ -81,7 +80,6 @@ def install_prompt_world(row: dict[str, str]) -> None:
         blacksmith=render_blacksmith(title),
         merchant=render_merchant(title),
         onboarding=render_onboarding(row["short_title"]),
-        city_training=row["city_training_guidance"],
     )
 
 

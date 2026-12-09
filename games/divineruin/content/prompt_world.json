@@ -4,7 +4,5 @@
   "example_beat": "Torin sets down his tankard. The guild hall goes quiet.\n[GUILDMASTER_TORIN, stern]: \"You've been asking questions that draw attention. The kind that gets people killed.\"",
   "navigation_exit_example": "Not \"north: guild_hall\" but \"The road continues north toward the guild hall.\"",
   "navigation_blocked_example": "\"The inner door is sealed — you feel a ward humming beneath the stone\" not \"requires veythar_seal_mark.discovered.\"",
-  "travel_example": "Example: player says \"go to Millhaven\" from Market Square — call move_player to the south road with a brief road sentence, then call move_player to Millhaven with the full arrival scene.",
-  "combat_named_guidance": "When Still facts are present, use the surfaced Interact searches and strike only revealed anchors. Never voice an unrevealed anchor. The Still and its anchors take no actions.",
-  "city_training_guidance": "When the player asks about learning, training, improving a skill, or finding a mentor, point them toward the settlement's training hall and lead them there (move_player). The mentor and the actual training happen once they arrive — don't promise specific programs before they're in front of the trainer."
+  "travel_example": "Example: player says \"go to Millhaven\" from Market Square — call move_player to the south road with a brief road sentence, then call move_player to Millhaven with the full arrival scene."
 }

@@ -120,9 +120,7 @@ async def test_session_renders_seeded_world_for_every_prompt(
             assert world[field] in exploration
         tags_heading = "God voice tags use the same ventriloquism format as NPCs:"
         assert exploration.split(tags_heading + "\n")[1].splitlines()[0] == expected_tags
-        assert world["city_training_guidance"] in exploration
         combat = text_instructions(combat_agent)
-        assert world["combat_named_guidance"] in combat
         assert 'gift_triggered: "Alternate Resolve", voice the bronze pulse.' in combat
         assert 'gift_triggered: "Iron Resolve"' not in combat
         onboarding = OnboardingAgent(onboarding_beat=3, companion_id=None)

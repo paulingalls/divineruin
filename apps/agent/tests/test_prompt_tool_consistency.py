@@ -150,7 +150,6 @@ class TestPromptToolConsistency:
             "combat": prompts().combat,
             "training": prompts().dispatch,
             "onboarding": _onboarding_prompt_surface(),
-            "region_register:city": prompts().city_training,
             **{f"region_register:{region}": text for region, text in REGION_REGISTER.items()},
             **_companion_prompt_surfaces(),
             **_registered_tool_descriptions(),

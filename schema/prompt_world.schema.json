@@ -25,14 +25,6 @@
     "travel_example": {
       "type": "string",
       "pattern": "\\S"
-    },
-    "combat_named_guidance": {
-      "type": "string",
-      "pattern": "\\S"
-    },
-    "city_training_guidance": {
-      "type": "string",
-      "pattern": "\\S"
     }
   },
   "required": [
@@ -41,9 +33,7 @@
     "example_beat",
     "navigation_exit_example",
     "navigation_blocked_example",
-    "travel_example",
-    "combat_named_guidance",
-    "city_training_guidance"
+    "travel_example"
   ],
   "additionalProperties": false
 }

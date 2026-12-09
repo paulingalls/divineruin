@@ -163,6 +163,12 @@ REGION_REGISTER: dict[str, str] = {
         "\n"
         "A present companion who can speak keeps to short, alert whispers."
     ),
+    REGION_CITY: (
+        "When the player asks about learning, training, improving a skill, or finding a "
+        "mentor, point them toward the settlement's training hall and lead them there "
+        "(move_player). The mentor and the actual training happen once they arrive — "
+        "don't promise specific programs before they're in front of the trainer."
+    ),
 }
 
 
@@ -236,7 +242,6 @@ async def build_warm_layer(
     import db_queries
     from errand_risk import numeric_to_danger
     from npc_presence import reinvitation_facts
-    from prompt_world import prompts
     from quest_world_effects import quests_for_player
     from tool_support import _location_for_narration, _npc_summary, _resolve_ambient_sounds, apply_time_conditions
 
@@ -292,7 +297,7 @@ async def build_warm_layer(
         # (below) is quest-specific and refines it, so it lands after — the more-specific
         # guidance reads as the final word.
         region = location.get("region_type", REGION_CITY)
-        region_register = prompts().city_training if region == REGION_CITY else REGION_REGISTER.get(region)
+        region_register = REGION_REGISTER.get(region)
         if region_register:
             sections.append(f"REGISTER — Region: {region.capitalize()}\n{region_register}")
 
