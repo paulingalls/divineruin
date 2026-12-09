@@ -7,6 +7,7 @@ import socket
 import subprocess
 import time
 
+from deploy_smoke_images import image_sources
 from deploy_smoke_server import fixture
 
 SERVICES = ("server", "agent", "worker")
@@ -177,6 +178,9 @@ await s.close();
                 continue
             authored = json.loads((h.root / "content" / filename).read_text())
             actual = [r["row"]["data"] for r in state[table]]
+            if isinstance(authored, dict):
+                assert state[table] == [{"row": {"id": filename.removesuffix(".json"), "data": authored}}], table
+                continue
             assert authored and len(authored) == len(actual) and all(row in actual for row in authored), table
         return state
 
@@ -194,8 +198,14 @@ await s.close();
         first_location = malformed_locations[0]
         del first_location["name"]
         locations_path.write_text(json.dumps(malformed_locations))
-        _, output = deploy(False, error=f"locations.json: {first_location['id']}: /name: required property is missing")
-        print(next(line for line in output.splitlines() if f"{first_location['id']}: /name" in line), flush=True)
+        _, output = deploy(
+            False,
+            error=f"locations.json: {first_location['id']}: /name: required property is missing",
+        )
+        print(
+            next(line for line in output.splitlines() if f"{first_location['id']}: /name" in line),
+            flush=True,
+        )
         uid = h.command(
             [
                 "docker",
@@ -228,6 +238,8 @@ await s.close();
         print("successful migrate die precedes all three serving starts", flush=True)
         h.ready(url)
         h.health(url)
+        image_sources(h, state["server"][1])
+        print("server image contains schemas and no content rows", flush=True)
         for service, marker in (
             ("agent", "failed to connect to livekit"),
             ("worker", "Polling pass complete"),
@@ -251,7 +263,10 @@ await s.close();
         assert all(refreshed[service][1] == state[service][1] for service in SERVICES)
         state = refreshed
         h.ready(url)
-        print("unchanged image: fresh job and readers; complete row snapshots unchanged", flush=True)
+        print(
+            "unchanged image: fresh job and readers; complete row snapshots unchanged",
+            flush=True,
+        )
 
         configure(changed=True)
         invalid()
@@ -289,7 +304,25 @@ await s.close();
         assert assert_content() == baseline
         account = fixture(h)
         status, auth, _ = h.http(url + "/api/auth/verify-code", {"email": account["email"], "code": "123456"})
-        assert status == 200, auth
+        assert status == 200 and auth["account_id"] == account["id"], auth
+        # Persisted mage from the Kaelen creation walk, immediately after finalize_character.
+        h.bun("""
+const s = new Bun.SQL(process.env.DATABASE_URL);
+const email = 'smoke-' + process.env.SMOKE_KEY.replaceAll(':', '-') + '@example.invalid';
+const character = {
+    name: "Vale",
+    class: "mage",
+    level: 1,
+    hp: { max: 10, current: 15 },
+    divine_favor: { patron: "kaelen" },
+};
+await s`UPDATE players SET data = ${character} FROM accounts
+        WHERE players.account_id = accounts.id AND accounts.email = ${email}`;
+await s.close();
+""")
+        status, body, _ = h.http(url + "/api/character/" + auth["player_id"], token=auth["token"])
+        assert status == 200 and (body["level"], body["hp_max"], body["hp_current"]) == (1, 15, 15), body
+        print("server image projects the seeded Kaelen HP bonus", flush=True)
         recipes_path = corpus / "recipes.json"
         recipes = json.loads(recipes_path.read_text())
         recipe = recipes[0]
