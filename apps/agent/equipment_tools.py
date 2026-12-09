@@ -5,7 +5,6 @@ import json
 from livekit.agents import ToolError
 
 import db_mutations
-from archetypes import starter_item_id
 from attribute_increase_events import publish_snapshots
 from creation_rules import calculate_ac
 from equipment_rules import loadout_entry
@@ -80,7 +79,4 @@ def _starter_item(outgoing: dict | None, stacks: dict[tuple[str, str | None], di
         item_id == outgoing.get("id") and data.get("equipped", False) for (item_id, _), data in stacks.items()
     ):
         return None
-    item_id = starter_item_id(outgoing["name"])
-    if item_id is None:
-        raise ToolError(f"{outgoing['name']} has no catalog item to stow, so it cannot be replaced.")
-    return item_id
+    return outgoing["id"]

@@ -18,14 +18,12 @@ from loot_validation import loot_table_errors
 from world_content_references import itinerary_errors, voice_reference_errors
 
 from aethos_clock import parse_world_clock
-from archetypes import starter_item_aliases
 from creature_schema import validate_creature_stat_block
 from encounter_references import encounter_reference_errors
 from encounter_scene import validate_scene
 from npcs import admit_npcs
 from terrain import region_type
 from world_effect_targets import COMPANION_SHORTHAND, disposition_aliases
-from world_schema import ContentSchemaError
 
 WORLD_CATALOGS = (
     "locations",
@@ -189,10 +187,6 @@ class ReferenceCheck:
 
     def starting_kits(self) -> None:
         kits = {identity: row["starting_kit"] for identity, row in self.entities("archetypes").items()}
-        try:
-            starter_item_aliases(kits)
-        except ContentSchemaError as error:
-            self.errors.append(str(error))
         items = self.entities("items")
         for identity, kit in kits.items():
             for slot, item_type in (
