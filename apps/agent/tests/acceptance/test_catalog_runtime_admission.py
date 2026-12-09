@@ -11,6 +11,7 @@ from uuid import uuid4
 import asyncpg
 import pytest
 
+import prompt_world
 from aethos_clock import load_world_clock
 from creature_catalog import encounter_template_summaries, query_creature_by_id, query_creatures_by_region
 from db_content_queries import (
@@ -65,6 +66,7 @@ MISSING = object()
         ("training_activity_types", "spell_minor", 0, "/cycles_required", None),
         ("combat_sounds", "combat_start_stinger", True, "/schema_typo", None),
         ("action_sounds", "action_travel", True, "/schema_typo", None),
+        ("prompt_world", "prompt_world", " ", "/title", None),
         ("world_clock", "world_clock", -1, "/day_start_hour", None),
         ("world_clock", "world_clock", 24, "/day_start_hour", None),
         ("archetypes", "warrior", "schema_probe", "/hp/category", None),
@@ -104,6 +106,7 @@ async def test_agent_preflight_names_invalid_seeded_row(
     diagnostic: str | None,
 ) -> None:
     monkeypatch.delenv("AGENT_ENV", raising=False)
+    monkeypatch.setattr(prompt_world, "_bundle", None)
     catalog = "gods" if table == "god_agent_state" else table
     command = "worker" if table == "training_activity_types" else "agent"
     async with corrupt_row(reset_db_pool, table, row_id, pointer, patch):

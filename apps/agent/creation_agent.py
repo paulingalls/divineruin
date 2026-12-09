@@ -1,6 +1,6 @@
 """CreationAgent — guides character creation with voice.
 
-Sonnet model, creation-only tools, CREATION_SYSTEM_PROMPT.
+Uses creation-only tools and the creation prompt.
 Manages CardTapHandler lifecycle for client card interactions.
 """
 
@@ -8,7 +8,6 @@ import logging
 
 from base_agent import BaseGameAgent
 from card_tap_handler import CardTapHandler
-from creation_prompts import CREATION_SYSTEM_PROMPT
 from creation_tools import (
     finalize_character,
     push_cards_to_client,
@@ -16,6 +15,7 @@ from creation_tools import (
     push_creation_music,
     set_creation_choice,
 )
+from prompt_world import prompts
 from session_data import SessionData
 
 logger = logging.getLogger("divineruin.creation_agent")
@@ -31,7 +31,7 @@ class CreationAgent(BaseGameAgent):
 
     def __init__(self, chat_ctx=None) -> None:
         super().__init__(
-            instructions=CREATION_SYSTEM_PROMPT,
+            instructions=prompts().creation,
             tools=CREATION_TOOLS,
             chat_ctx=chat_ctx,
         )

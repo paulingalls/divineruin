@@ -10,8 +10,8 @@ import combat_hold
 import combat_reaction_effect
 import reaction_spend
 import reaction_windows
-from combat_prompts import COMBAT_PROMPT
 from encounter_actions import validate_encounter_actions
+from prompt_world import prompts
 from session_data import CombatParticipant, CombatState
 
 _CONTENT = pack_file("encounter_templates.json")
@@ -293,11 +293,11 @@ async def test_objection_win_pops_the_attack_and_loss_allows_it(won, effect, dam
 
 
 def test_combat_prompt_names_accusation_targets_and_social_reaction_results():
-    assert "kind `accusation`" in COMBAT_PROMPT
-    assert "target_id is the accused" in COMBAT_PROMPT
+    assert "kind `accusation`" in prompts().combat_guidance
+    assert "target_id is the accused" in prompts().combat_guidance
     for effect in ("command_countered", "accusation_dismissed", "action_hesitated"):
-        assert effect in COMBAT_PROMPT
-    assert "reactor_total" in COMBAT_PROMPT and "opposer_total" in COMBAT_PROMPT
-    assert "never voice their raw numbers" in COMBAT_PROMPT
-    assert '"hesitated": true' in COMBAT_PROMPT
-    assert '"reason" names the Objection' in COMBAT_PROMPT
+        assert effect in prompts().combat_guidance
+    assert "reactor_total" in prompts().combat_guidance and "opposer_total" in prompts().combat_guidance
+    assert "never voice their raw numbers" in prompts().combat_guidance
+    assert '"hesitated": true' in prompts().combat_guidance
+    assert '"reason" names the Objection' in prompts().combat_guidance

@@ -8,12 +8,12 @@ from livekit.agents.llm import ToolError
 
 import event_types as E
 from creation_classes import CLASSES
-from creation_prompts import CREATION_SYSTEM_PROMPT
 from creation_races import RACES
 from creation_rules import calculate_ac, get_starting_equipment
 from creation_tools import finalize_character, push_creation_music
 from event_bus import EventBus
 from hp_scaling import calculate_max_hp
+from prompt_world import prompts
 from rules_engine import attribute_modifier, calculate_max_pools
 from session_data import CreationState, SessionData
 
@@ -212,5 +212,5 @@ class TestPushCreationMusic:
 
 class TestCreationPromptDropsMusicTools:
     def test_no_play_sound_or_set_music_state_bullets(self):
-        assert "play_sound" not in CREATION_SYSTEM_PROMPT
-        assert "set_music_state" not in CREATION_SYSTEM_PROMPT
+        assert "play_sound" not in prompts().creation
+        assert "set_music_state" not in prompts().creation

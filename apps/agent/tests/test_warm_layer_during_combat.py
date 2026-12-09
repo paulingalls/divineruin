@@ -29,8 +29,8 @@ from background_process import BackgroundProcess
 from combat_agent import CombatAgent
 from event_bus import GameEvent
 from exploration_agent import ExplorationAgent
+from prompt_world import prompts
 from session_data import CombatParticipant, CombatState, SessionData
-from system_prompts import COMBAT_SYSTEM_PROMPT, render_voice_roster
 
 DB_SEAMS = (
     "background_process.db_queries.get_active_player_quests",
@@ -173,7 +173,7 @@ class TestProcessSurvivesTheHandoff:
                 assert "ACTIVE COMBAT" not in warm  # but the fight never enters the warm layer
                 # The static half is the CURRENT agent's own: composing the exploration prompt
                 # here would silently replace COMBAT_SYSTEM_PROMPT mid-fight.
-                assert warm.startswith(render_voice_roster(COMBAT_SYSTEM_PROMPT))
+                assert warm.startswith(prompts().combat)
                 assert "The player is currently at location ID" not in warm
             finally:
                 await bg.stop()

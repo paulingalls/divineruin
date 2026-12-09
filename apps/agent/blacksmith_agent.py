@@ -12,7 +12,7 @@ from typing import Any
 
 from base_agent import BaseGameAgent
 from blacksmith_tools import conclude_blacksmith
-from mode_prompts import BLACKSMITH_SYSTEM_PROMPT
+from prompt_world import prompts
 from query_tools import query_info
 from repair_item import repair_item
 
@@ -29,14 +29,14 @@ BLACKSMITH_TOOLS = [
 class BlacksmithAgent(BaseGameAgent):
     """Specialized agent for repairing gear at a settlement forge.
 
-    Uses BLACKSMITH_SYSTEM_PROMPT and a focused tool set (no combat, exploration,
+    Uses the blacksmith prompt and a focused tool set (no combat, exploration,
     movement, or session tools). Handed off to by enter_mode(mode="blacksmith") from a
     region agent; hands back via conclude_blacksmith.
     """
 
     def __init__(self, chat_ctx: Any = None) -> None:
         super().__init__(
-            instructions=BLACKSMITH_SYSTEM_PROMPT,
+            instructions=prompts().blacksmith,
             tools=BLACKSMITH_TOOLS,
             chat_ctx=chat_ctx,
         )

@@ -66,6 +66,10 @@
     "layer_1_gift": {
       "type": "object",
       "properties": {
+        "damage_packet_narration": {
+          "type": "string",
+          "pattern": "\\S"
+        },
         "id": {
           "type": "string",
           "pattern": "\\S"

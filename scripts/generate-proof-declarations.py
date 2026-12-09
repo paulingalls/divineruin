@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 from game_pack import pack_input
+from pack_prompt_census import PROMPT_MODULES
 from proof_content_sql import content_check_task
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
@@ -31,7 +32,7 @@ from proof_named_file_readers import (
     named_readers,
     select_named,
 )
-from proof_runtime_inputs import CONFIG, LAUNCHES, assign_runtime, calls
+from proof_runtime_inputs import CONFIG, LAUNCHES, agent_environment, assign_runtime, calls
 from proof_source_cache import source_ast, source_text
 
 ROOT = Path.cwd()
@@ -53,18 +54,6 @@ REGISTERED_TOOL_READERS = {
 SHARED_KEY = "packages/shared/**/*.{ts,tsx,json}"
 PROVIDER_DRIVER = {"scripts/proof_acceptance_stack.py"}
 MARKERS = "acceptance and not real_llm and not openai_real_llm and not live_voice"
-
-
-def agent_environment(run):
-    # Linked environments belong to the checkout, not the sandbox. Only uv may
-    # decide whether their installed distributions satisfy this tree's lock.
-    return (
-        "export PYTHONDONTWRITEBYTECODE=1; "
-        "if ! uv sync --check --frozen --project apps/agent; then "
-        "if [ -L apps/agent/.venv ]; then unlink apps/agent/.venv || exit; fi; "
-        "uv sync --frozen --project apps/agent || exit; fi; "
-        f"export UV_NO_SYNC=1; {run}"
-    )
 
 
 def paid_only(path):
@@ -478,6 +467,16 @@ def main():
         graph,
     )
     tasks["content-check"] = content_check_task(graph["scripts/content_check.py"])
+    tasks["pack-prompt-census"] = {
+        "run": "python3 scripts/pack_prompt_census.py --expect 0",
+        "sets": ["commit", "land", "super"],
+        "inputs": [
+            "scripts/pack_prompt_census.py",
+            "scripts/game_pack.py",
+            *(f"apps/agent/{module}.py" for module in PROMPT_MODULES),
+            pack_input("*.json"),
+        ],
+    }
     tasks["doc-index"] = {
         "run": "python3 scripts/doc_index.py",
         "sets": ["commit", "land", "super"],

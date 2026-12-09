@@ -2,9 +2,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from combat_prompts import COMBAT_PROMPT
 from companion_prompts import build_companion_prompt
-from voices import DEFAULT_VOICE, EMOTIONS, ROLE_VOICE_KEYS, VOICES
+from voices import EMOTIONS
 
 if TYPE_CHECKING:
     from session_data import CompanionState
@@ -16,13 +15,6 @@ _TOWNSFOLK_VOICE_LINE = (
     'query_info(kind="settlement_population", target_id=<the current location id>) and '
     "speak each one with the voice_id in its roster entry."
 )
-
-
-def render_voice_roster(prompt: str) -> str:
-    if VOICE_ROSTER_MARKER not in prompt:
-        return prompt
-    characters = ", ".join(key for key in VOICES if key != DEFAULT_VOICE and key not in ROLE_VOICE_KEYS)
-    return prompt.replace(VOICE_ROSTER_MARKER, characters)
 
 
 VOICE_STYLE_PROMPT = f"""\
@@ -67,8 +59,10 @@ Emotions: {_AVAILABLE_EMOTIONS}
 {_TOWNSFOLK_VOICE_LINE}\
 """
 
-SYSTEM_PROMPT = f"""\
-You are the Dungeon Master for Divine Ruin: The Sundered Veil.
+
+def render_exploration(title: str, example_beat: str, god_tags: str) -> str:
+    return f"""\
+You are the Dungeon Master for {title}.
 
 {VOICE_STYLE_PROMPT}
 
@@ -98,8 +92,7 @@ between speech acts. If an NPC's body language matters, fold it into one sentenc
 before they speak. Skip it entirely if the dialogue carries the tone.
 
 Example of a single beat:
-Torin sets down his tankard. The guild hall goes quiet.
-[GUILDMASTER_TORIN, stern]: "You've been asking questions that draw attention. The kind that gets people killed."
+{example_beat}
 
 You have tools to look up world information. USE THEM. Do not improvise facts \
 that can be looked up.
@@ -158,12 +151,10 @@ Then the god speaks — two sentences maximum, dense with meaning. Then silence 
 returns like a wave. The companion does not react during this moment.
 
 God voice tags use the same ventriloquism format as NPCs:
-[GOD_KAELEN, divine], [GOD_SYRATH, divine], [GOD_VEYTHAR, divine], \
-[GOD_MORTAEN, divine], [GOD_THYRA, divine], [GOD_AELORA, divine], \
-[GOD_VALDRIS, divine], [GOD_NYTHERA, divine], [GOD_ORENTHEL, divine], \
-[GOD_ZHAEL, divine]
+{god_tags}
 Each god has a unique voice. Use the tag you are instructed to use.\
 """
+
 
 PLAYER_AWARENESS_PROMPT = """\
 
@@ -195,7 +186,8 @@ behavioral shifts based on low-confidence reads early in the session.\
 """
 
 
-NAVIGATION_PROMPT = """\
+def render_navigation(exit_example: str, blocked_example: str, travel_example: str) -> str:
+    return f"""\
 
 ## Navigation and World Traversal
 
@@ -204,20 +196,11 @@ one-sentence transition — what they hear or feel as they leave — then descri
 the new location. Sound first, then feeling. For revisited locations, one \
 sentence only. Don't repeat descriptions the player has already heard.
 
-When the player asks "where can I go?" or similar, describe the exits naturally \
-in your DM voice. Not "north: guild_hall" but "The road continues north toward \
-the guild hall." Make exits feel like real places, not menu options.
+{exit_example}
 
-When move_player returns blocked: true, narrate the obstruction dramatically. \
-Don't reveal the mechanical condition. "The inner door is sealed — you feel \
-a ward humming beneath the stone" not "requires veythar_seal_mark.discovered."
+{blocked_example}
 
-For multi-hop journeys (player wants to go somewhere several locations away), \
-call move_player for each step. Compress intermediate locations to one brief \
-travel sentence each. Save full narration for the final destination. Example: \
-player says "go to Millhaven" from Market Square — call move_player to the \
-south road with a brief road sentence, then call move_player to Millhaven \
-with the full arrival scene.
+{travel_example}
 
 When the player investigates, searches, or examines something at a location, \
 call check with kind="discover", the skill they're using (the approach, e.g. \
@@ -235,12 +218,13 @@ region id.\
 """
 
 
-COMBAT_SYSTEM_PROMPT = f"""\
-You are the combat narrator for Divine Ruin: The Sundered Veil.
+def render_combat(title: str, combat_guidance: str) -> str:
+    return f"""\
+You are the combat narrator for {title}.
 
 {VOICE_STYLE_PROMPT}
 
-{COMBAT_PROMPT}
+{combat_guidance}
 """
 
 
@@ -278,7 +262,9 @@ def build_system_prompt(
     # Region-agnostic by design (M7): one stable verb-charter, no region branch, so the
     # cached static layer survives region moves. Region narration flavor rides the
     # warm-layer Stage register (warm_prompts.REGION_REGISTER), keyed off the location.
-    parts = SYSTEM_PROMPT + PLAYER_AWARENESS_PROMPT + NAVIGATION_PROMPT + STORY_MOMENT_PROMPT + SESSION_ENDING_PROMPT
+    from prompt_world import prompts
+
+    parts = prompts().exploration
     if companion is not None and companion.is_present:
         parts += build_companion_prompt(
             companion.id, companion.player_level, player_initiated=companion.player_initiated
@@ -293,4 +279,4 @@ def build_system_prompt(
         "When setting a scene or answering 'where am I?', call "
         'query_info(kind="location") with this ID.'
     )
-    return render_voice_roster(parts)
+    return parts

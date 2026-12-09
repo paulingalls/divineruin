@@ -15,6 +15,7 @@ from check_payloads import SkillCheck
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_sound_events import publish_combat_sounds
 from conditions import get_condition_effects
+from creation_agent import CreationAgent
 from creation_tools import push_creation_cards, set_creation_choice
 from creature_combat_loader import load_creature_enemy
 from god_whisper_data import get_god_profile
@@ -29,6 +30,7 @@ async def probe(command: str, expected: dict) -> None:
     importlib.import_module("agent" if command == "agent" else "async_worker")
     await production_preflight(command)
     try:
+        assert expected["prompt_title"] in CreationAgent().instructions
         session = SessionData("smoke-content", "accord_guild_hall", creation_state=CreationState())
         context = SimpleNamespace(userdata=session)
         cards = json.loads(await push_creation_cards(context, "deity"))
@@ -93,7 +95,9 @@ async def probe(command: str, expected: dict) -> None:
             assert state["unbound_autonomy"] == expected["autonomy"]
             assert state["patron_deeds"] == {}
             await conn.execute("DELETE FROM players WHERE player_id = $1", session.player_id)
-        print(f"{command} content receipts: {chosen['name']}, {dawn.isoformat()}, {state['unbound_autonomy']}")
+        print(
+            f"{command} content receipts for {expected['prompt_title']}: {chosen['name']}, {dawn.isoformat()}, {state['unbound_autonomy']}"
+        )
     finally:
         await db.close_all()
 

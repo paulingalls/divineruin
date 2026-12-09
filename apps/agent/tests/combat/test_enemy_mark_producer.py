@@ -7,7 +7,7 @@ from pack_files import pack_file
 from sample_fixtures import catalog_encounters, load_test_creature, make_context
 
 from combat_init import _start_combat_impl
-from combat_prompts import COMBAT_PROMPT
+from prompt_world import prompts
 from tests.combat.test_start_combat import _THORNWATCH, SAMPLE_PLAYER
 
 _CONTENT = pack_file("")
@@ -84,6 +84,6 @@ async def test_start_combat_hands_each_command_to_the_dm_as_a_mark_action(
 
 
 def test_combat_prompt_explains_command_mark_targets():
-    assert "Combatants[].mark_actions" in COMBAT_PROMPT
-    assert "kind `command`" in COMBAT_PROMPT
-    assert "target_id" in COMBAT_PROMPT and "focus" in COMBAT_PROMPT
+    assert "Combatants[].mark_actions" in prompts().combat_guidance
+    assert "kind `command`" in prompts().combat_guidance
+    assert "target_id" in prompts().combat_guidance and "focus" in prompts().combat_guidance

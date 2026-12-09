@@ -1,3 +1,4 @@
+from prompt_world import prompts
 from system_prompts import build_system_prompt
 
 
@@ -55,16 +56,14 @@ class TestPromptToolConsistency:
         from combat_agent import COMBAT_AGENT_TOOLS
         from dispatch_agent import DISPATCH_TOOLS
         from exploration_agent import EXPLORATION_TOOLS
-        from mode_prompts import DISPATCH_SYSTEM_PROMPT
         from mode_tools import enter_mode
         from onboarding_agent import ONBOARDING_TOOLS
         from query_tools import query_info
-        from system_prompts import COMBAT_SYSTEM_PROMPT
 
         agents = {
             "exploration": (build_system_prompt("loc"), EXPLORATION_TOOLS),
-            "combat": (COMBAT_SYSTEM_PROMPT, COMBAT_AGENT_TOOLS),
-            "training": (DISPATCH_SYSTEM_PROMPT, DISPATCH_TOOLS),
+            "combat": (prompts().combat, COMBAT_AGENT_TOOLS),
+            "training": (prompts().dispatch, DISPATCH_TOOLS),
             "onboarding": (_onboarding_prompt_surface(), ONBOARDING_TOOLS),
         }
         for name, (prompt, tools) in agents.items():
@@ -79,7 +78,6 @@ class TestPromptToolConsistency:
     def test_activity_fold_consistency(self):
         from activity_tools import begin_activity, resolve_activity
         from dispatch_agent import DISPATCH_TOOLS
-        from mode_prompts import DISPATCH_SYSTEM_PROMPT
 
         removed_activity_tools = (
             "query_training_programs",
@@ -94,50 +92,44 @@ class TestPromptToolConsistency:
             "experiment_with_materials",
         )
         for removed in removed_activity_tools:
-            assert removed not in DISPATCH_SYSTEM_PROMPT, f"dispatch prompt still names removed tool {removed}"
-        assert ("begin_activity" in DISPATCH_SYSTEM_PROMPT) == (begin_activity in DISPATCH_TOOLS)
-        assert ("resolve_activity" in DISPATCH_SYSTEM_PROMPT) == (resolve_activity in DISPATCH_TOOLS)
+            assert removed not in prompts().dispatch, f"dispatch prompt still names removed tool {removed}"
+        assert ("begin_activity" in prompts().dispatch) == (begin_activity in DISPATCH_TOOLS)
+        assert ("resolve_activity" in prompts().dispatch) == (resolve_activity in DISPATCH_TOOLS)
 
     def test_dispatch_narrates_all_begin_activity_kinds(self):
         """Derive declaration kinds from the registered variants."""
         import typing
 
         from activity_payloads import ACTIVITY_VARIANTS
-        from mode_prompts import DISPATCH_SYSTEM_PROMPT
 
         kinds = tuple(typing.get_args(v.model_fields["kind"].annotation)[0] for v in ACTIVITY_VARIANTS)
         # Guard the reflection itself: if the Literal ever stops resolving (e.g. the param
         # becomes `str`), kinds would be () and the loop below would pass vacuously.
         assert len(kinds) >= 5, f"reflection returned too few begin_activity kinds ({kinds}) — guard would be vacuous"
         for kind in kinds:
-            assert kind in DISPATCH_SYSTEM_PROMPT, f"dispatch prompt omits begin_activity kind {kind!r}"
+            assert kind in prompts().dispatch, f"dispatch prompt omits begin_activity kind {kind!r}"
 
     def test_audio_tool_fold_consistency(self):
-        from mode_prompts import DISPATCH_SYSTEM_PROMPT
-        from system_prompts import COMBAT_SYSTEM_PROMPT
-
-        prompts = {
+        surfaces = {
             "exploration": build_system_prompt("loc"),
-            "combat": COMBAT_SYSTEM_PROMPT,
-            "training": DISPATCH_SYSTEM_PROMPT,
+            "combat": prompts().combat,
+            "training": prompts().dispatch,
             "onboarding": _onboarding_prompt_surface(),
         }
-        for name, prompt in prompts.items():
+        for name, prompt in surfaces.items():
             for removed in ("play_sound", "set_music_state"):
                 assert removed not in prompt, f"{name} prompt still names removed tool {removed}"
 
     def test_reward_tool_fold_consistency(self):
         """Tool descriptions are an LLM-facing surface, so inspect the actual installed tools."""
-        from mode_prompts import DISPATCH_SYSTEM_PROMPT
-        from system_prompts import COMBAT_SYSTEM_PROMPT
 
-        prompts = {
+        surfaces = {
             "exploration": build_system_prompt("loc"),
-            "combat": COMBAT_SYSTEM_PROMPT,
-            "training": DISPATCH_SYSTEM_PROMPT,
+            "combat": prompts().combat,
+            "training": prompts().dispatch,
             "onboarding": _onboarding_prompt_surface(),
         }
-        for name, prompt in prompts.items():
+        for name, prompt in surfaces.items():
             for removed in ("award_xp", "award_divine_favor"):
                 assert removed not in prompt, f"{name} prompt still names removed tool {removed}"
 
@@ -147,8 +139,7 @@ class TestPromptToolConsistency:
 
     def test_no_surface_teaches_a_reshaped_verb_a_dead_parameter_shape(self):
         """A live tool name can still carry a dead parameter shape."""
-        from mode_prompts import DISPATCH_SYSTEM_PROMPT
-        from system_prompts import COMBAT_SYSTEM_PROMPT
+
         from warm_prompts import REGION_REGISTER
 
         # The old call shape, verbatim. `mode=` is still the INTERNAL router's parameter
@@ -156,9 +147,10 @@ class TestPromptToolConsistency:
         dead_shapes = ("check(mode", "check with mode", "begin_activity(kind=", '{"type": "')
         surfaces = {
             "exploration": build_system_prompt("loc"),
-            "combat": COMBAT_SYSTEM_PROMPT,
-            "training": DISPATCH_SYSTEM_PROMPT,
+            "combat": prompts().combat,
+            "training": prompts().dispatch,
             "onboarding": _onboarding_prompt_surface(),
+            "region_register:city": prompts().city_training,
             **{f"region_register:{region}": text for region, text in REGION_REGISTER.items()},
             **_companion_prompt_surfaces(),
             **_registered_tool_descriptions(),
@@ -174,7 +166,6 @@ class TestPromptToolConsistency:
     def test_combat_prompt_teaches_every_empty_string_sentinel_field(self):
         """Vendor required-string fields need an explicit empty sentinel for absence."""
         from declaration_payloads import DECL_VARIANTS
-        from system_prompts import COMBAT_SYSTEM_PROMPT
 
         sentinels = sorted(
             {
@@ -186,15 +177,14 @@ class TestPromptToolConsistency:
         )
         assert sentinels, "no ''-means-none variant field found — the guard would be vacuous"
         for name in sentinels:
-            assert name in COMBAT_SYSTEM_PROMPT, f"combat prompt never names the ''-sentinel field {name!r}"
-        assert "empty string" in COMBAT_SYSTEM_PROMPT.lower(), (
+            assert name in prompts().combat, f"combat prompt never names the ''-sentinel field {name!r}"
+        assert "empty string" in prompts().combat.lower(), (
             "combat prompt names the sentinel fields but never teaches the '' convention"
         )
 
     def test_combat_prompt_names_consume_legendary_action(self):
         from combat_agent import COMBAT_AGENT_TOOLS
         from combat_turn import consume_legendary_action
-        from system_prompts import COMBAT_SYSTEM_PROMPT
 
-        assert "consume_legendary_action" in COMBAT_SYSTEM_PROMPT
+        assert "consume_legendary_action" in prompts().combat
         assert consume_legendary_action in COMBAT_AGENT_TOOLS

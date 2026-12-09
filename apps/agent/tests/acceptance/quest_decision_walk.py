@@ -4,13 +4,20 @@ import json
 from typing import cast
 
 from acceptance.greyvale_finish_line import WarmArc, assert_finish, refresh, start_warm
+from livekit.agents import AgentSession
 
 import db_content_queries
 import db_mutations
 import db_queries
 import event_types as E
 from background_process import BackgroundProcess
-from event_bus import GameEvent
+from exploration_agent import ExplorationAgent
+from session_data import SessionData
+
+ARTIFACT_KNOWLEDGE = {
+    "keep_artifact": "The companion does not know about the artifact; do not disclose it through companion speech.",
+    "show_companion": "The companion knows about the artifact.",
+}
 
 
 class DecisionWalk(WarmArc):
@@ -107,13 +114,26 @@ async def assert_choice(arc, option):
         await assert_remembered(arc, option)
 
 
-async def assert_remembered(arc, option):
-    arc.bg = BackgroundProcess(arc.session, arc.sd)
-    await arc.bg._process_events([GameEvent(E.QUEST_UPDATED, {})], timed_out=False)
-    warm = arc.bg._last_warm_layer
-    assert f"greyvale_anomaly.artifact_choice = {option}" in warm
-    if option == "keep_artifact":
-        assert "The companion does not know about the artifact" in warm
-    else:
-        assert "The companion knows about the artifact" in warm
-    assert "That tablet is still humming" not in warm
+async def assert_remembered(arc, option, knowledge=None):
+    events = arc.sd.event_bus.drain()
+    assert any(e.event_type == E.QUEST_UPDATED and e.payload["quest_id"] == arc.quest for e in events)
+    await arc.bg._process_events(events, timed_out=False)
+    assert_decision_instructions(arc.session.current_agent.instructions, option, knowledge)
+
+
+def assert_decision_instructions(instructions, option, knowledge=None):
+    expected = ARTIFACT_KNOWLEDGE[option] if knowledge is None else knowledge
+    assert f"REMEMBERED DECISION — greyvale_anomaly.artifact_choice = {option}. {expected}" in instructions
+    for choice, sentence in ARTIFACT_KNOWLEDGE.items():
+        if choice != option or knowledge is not None:
+            assert sentence not in instructions, (option, sentence)
+    assert "That tablet is still humming" not in instructions
+
+
+async def assert_completed_decision_on_resume(arc, option, knowledge=None):
+    assert not any(quest["id"] == arc.quest for quest in await db_queries.get_active_player_quests(arc.player))
+    sd = SessionData(player_id=arc.player, location_id=arc.sd.location_id, room=arc.sd.room)
+    async with AgentSession(llm=arc.model, userdata=sd) as session:
+        await session.start(ExplorationAgent())
+        await BackgroundProcess(session, sd).refresh_companion_context()
+        assert_decision_instructions(session.current_agent.instructions, option, knowledge)

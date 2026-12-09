@@ -153,6 +153,10 @@
                   "description": {
                     "type": "string"
                   },
+                  "companion_knowledge": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
                   "effects": {
                     "type": "array",
                     "items": {

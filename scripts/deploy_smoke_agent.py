@@ -146,6 +146,7 @@ def content_receipts(h, corpus, *, revised=False):
                 if clause.get("kind") == "context_check"
             }
         ),
+        "prompt_title": read("prompt_world")["title"],
         "first_dawn": parse_world_clock(read("world_clock")).first_dawn.isoformat(),
         "action_sound": sound("action_sounds", "ACTION_TRAVEL"),
         "combat_sound": sound("combat_sounds", "SOUND_COMBAT_START"),

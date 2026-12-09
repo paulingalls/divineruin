@@ -1,6 +1,9 @@
 """Combat-specific instructions shared by the combat agent prompt."""
 
-COMBAT_PROMPT = """\
+
+def render_combat_guidance(named_guidance: str, gift_narration: str) -> str:
+    return (
+        """\
 
 ## Combat Mode
 
@@ -113,7 +116,9 @@ De-escalate — an ability declaration whose action is "de_escalate", with an ar
 
 For an action or composite strike with durability_rider, query_info(kind="inventory", target_id=the target player ID) exposes eligible_held_item_ids. Choose the held item as DM and declare its held_item_id on that strike. Use "" for companions or when no eligible item exists, and for actions without a rider. Never supply durability math.
 
-When Still facts are present, use the surfaced Interact searches and strike only revealed anchors. Never voice an unrevealed anchor. The Still and its anchors take no actions.
+"""
+        + named_guidance
+        + """
 
 Beat 2 — Resolution. Call resolve_phase. It resolves the PLAYER's and the companions' \
 declarations in initiative order against the combatants' HP — silently — and holds ordinary enemy \
@@ -286,5 +291,6 @@ If the companion falls to 0 HP, they are unconscious. Stop generating any compan
 dialogue or vocalization. The silence where their voice was is the design. Narrate the \
 fall in your DM voice — one visceral sentence.
 
-When a damage packet carries gift_triggered: "Iron Resolve", voice Kaelen's surge of resolve.
 """
+        + gift_narration
+    )

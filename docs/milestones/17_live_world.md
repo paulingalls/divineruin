@@ -88,8 +88,8 @@ Each Measure is a proposal for `.xp/milestones.md`.
 - [x] No non-test code reads the game pack's `content/*.json` from disk at runtime. The migrate and agent deployment smokes inspect both runtime image payloads and exercise seeded startup. Mobile’s two bundled sound imports remain in M17.3.
 - [ ] No test pins the corpus by count or id list. Tests that need content use fixture packs.
 - [x] Regions, gathering DCs, location corruption, culture starts, NPC aliases and map positions are content rows. `content check` verifies their references. The gathering, creation and Greyvale acceptance tasks drive changed rows through registered tools, and Greyvale feeds the resulting map packets to the mobile handler.
-- [ ] The game is one pack directory (`games/divineruin/`: content rows, audio manifest, prompts, voices, and later its mechanics kits). The engine finds it through one configured path, and `content check` and the release build take that path as their only input.
-  The authored rows and audio manifest live under the pack’s `content/` directory and are selected through `GAME_PACK_DIR`. The engine contracts live in top-level `schema/`. Prompts still need to move into the pack.
+- [x] The game is one pack directory (`games/divineruin/`: content rows, audio manifest, prompts, voices, and later its mechanics kits). The engine finds it through one configured path, and `content check` and the release build take that path as their only input.
+  The authored rows, prompt strings and audio manifest live under the pack’s `content/` directory. The deployment smoke selects an alternate `GAME_PACK_DIR`, seeds its rows and verifies its title after agent and worker preflight. The session walk verifies the authored text across DM modes, and the Greyvale walk verifies quest-option knowledge in live and resumed prompts. The engine contracts live in top-level `schema/`.
 
 **Measure:** direct disk readers plus unvalidated reference kinds plus closed world lists in code. Reads about 12 + 5 + 6 today.
 

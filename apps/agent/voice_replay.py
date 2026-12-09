@@ -28,6 +28,7 @@ import gameplay_llm
 from base_agent import BaseGameAgent, _make_tts
 from exploration_agent import EXPLORATION_TOOLS
 from gameplay_llm import LUNA_MODEL, create_gameplay_llm, is_luna
+from production_preflight import load_catalogs
 from session_data import SessionData
 from system_prompts import build_system_prompt
 from voice_replay_audio import (
@@ -408,6 +409,7 @@ async def _run_row(
 
 async def run(args: argparse.Namespace) -> None:
     _validate_credentials()
+    await load_catalogs("agent")
     clip = load_checked_clip(args.clip)
     if clip.model != INWORLD_MODEL:
         raise ValueError(f"checked clip model {clip.model!r} is not {INWORLD_MODEL!r}")

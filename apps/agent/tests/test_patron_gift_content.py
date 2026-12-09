@@ -44,7 +44,7 @@ def validate_gifts(rows):
                 gift["resolution"] == "engine"
                 and gift["implementation_id"] == gift["id"] == ENGINE_GIFTS[row["god_id"]]
             )
-        assert set(gift) == expected_fields, row["god_id"]
+        assert gift.keys() - {"damage_packet_narration"} == expected_fields, row["god_id"]
         assert all(isinstance(gift[field], str) and gift[field].strip() for field in GIFT_FIELDS), row["god_id"]
         if row["god_id"] in EXPECTED_MECHANICS:
             assert gift["mechanics"] == EXPECTED_MECHANICS[row["god_id"]]

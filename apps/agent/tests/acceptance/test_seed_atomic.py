@@ -23,6 +23,7 @@ async def row_counts(dsn):
     [
         "creature",
         "unbound_pack_file",
+        "prompt_world",
         "gathering_node",
         "location_terrain",
         "production",
@@ -60,6 +61,12 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
 
         monkeypatch.setattr(seed_content, "seed", corrupt_seeded_voice)
         expected = "voice_registry.json: GUILDMASTER_TORIN: /inworld_voice:"
+    elif kind == "prompt_world":
+        path = pack / "prompt_world.json"
+        row = json.loads(path.read_text())
+        del row["title"]
+        path.write_text(json.dumps(row))
+        expected = "prompt_world.json: prompt_world: /title: required property is missing"
     elif kind == "unbound_pack_file":
         (pack / "schema_probe.json").write_text(json.dumps([{"id": "probe"}]))
         expected = "unbound: schema_probe.json"

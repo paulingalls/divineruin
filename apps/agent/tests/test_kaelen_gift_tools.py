@@ -17,7 +17,6 @@ from check_resolution_attack import resolve_attack
 from check_tools import _check_impl
 from combat_damage import apply_attack_result
 from session_data import CombatState
-from system_prompts import COMBAT_SYSTEM_PROMPT
 
 
 @pytest.mark.parametrize("writer", ["attack", "inner_fire"])
@@ -128,12 +127,6 @@ async def test_save_without_matching_combat_gift(combat):
             ctx.userdata.combat_state.get_participant("player_2").conditions = deepcopy(_rows["player_2"]["conditions"])
         clean = json.loads(await _check_impl(ctx, "save", save_type="wisdom", dc=12, queries=queries))
     assert boosted["total"] - clean["total"] == 2
-
-
-def test_prompt_names_packet_gift():
-    assert "gift_triggered" in COMBAT_SYSTEM_PROMPT
-    assert "Kaelen's surge" in COMBAT_SYSTEM_PROMPT
-    assert "Iron Resolve" in COMBAT_SYSTEM_PROMPT
 
 
 @pytest.mark.parametrize("damage", [1, 2])

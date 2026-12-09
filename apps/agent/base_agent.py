@@ -102,9 +102,6 @@ class BaseGameAgent(ReportingEntry):
         tts_instance_callback: Callable[[inworld.TTS], None] | None = None,
     ) -> None:
         from fate_tool_boundary import wrap_tool
-        from system_prompts import render_voice_roster
-
-        instructions = render_voice_roster(instructions)
 
         init_kwargs: dict[str, Any] = {
             "instructions": instructions,
@@ -126,7 +123,7 @@ class BaseGameAgent(ReportingEntry):
 
         The BackgroundProcess is session-scoped and injects into whichever agent holds the
         floor, so the static half has to come from that agent: composing the exploration
-        prompt onto a CombatAgent would replace COMBAT_SYSTEM_PROMPT mid-fight.
+        prompt onto a CombatAgent would replace its combat instructions mid-fight.
         """
         return self._static_instructions
 

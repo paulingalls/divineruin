@@ -16,11 +16,11 @@ import reaction_gate
 import reaction_spend
 import reaction_windows
 from combat_init import _start_combat_impl
-from combat_prompts import COMBAT_PROMPT
 from combat_support import _participant_summary
 from combat_turn import _declare_phase_impl
 from condition_restrictions import cannot_act
 from encounter_roles import EncounterRole
+from prompt_world import prompts
 from session_data import CombatParticipant, CombatState
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
@@ -236,7 +236,7 @@ async def test_live_activation_refuses_a_stunned_reactor_before_spending():
 
 
 def test_prompt_tells_the_dm_to_omit_blocked_declarations():
-    prompt = COMBAT_PROMPT.lower()
+    prompt = prompts().combat_guidance.lower()
     assert all(token in prompt for token in ("cannot_act", "declares nothing", "helplessness"))
 
 

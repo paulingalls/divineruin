@@ -18,8 +18,8 @@ from card_tap_handler import SpecializationTapHandler, start_specialization_tap
 from check_tools import check
 from choice_tools import select
 from dispatch_tools import conclude_dispatch
-from mode_prompts import DISPATCH_SYSTEM_PROMPT
 from movement_tools import move_player
+from prompt_world import prompts
 from query_tools import query_info
 from recipe_tools import learn
 from session_tools import end_session
@@ -49,13 +49,13 @@ DISPATCH_TOOLS = [
 class DispatchAgent(BaseGameAgent):
     """Specialized agent for deliberate between-adventure activities.
 
-    Uses DISPATCH_SYSTEM_PROMPT and a focused tool set. Reached by moving into an
+    Uses the dispatch prompt and a focused tool set. Reached by moving into an
     activity-context location, or by an intent handoff from a region agent.
     """
 
     def __init__(self, chat_ctx: Any = None) -> None:
         super().__init__(
-            instructions=DISPATCH_SYSTEM_PROMPT,
+            instructions=prompts().dispatch,
             tools=DISPATCH_TOOLS,
             chat_ctx=chat_ctx,
         )
