@@ -1,35 +1,30 @@
-const CATEGORIES = ["simple", "martial"] as const;
-const RANGES = ["melee", "ranged"] as const;
-const KINDS = [
-  "battleaxe",
-  "club",
-  "dagger",
-  "garrote",
-  "greataxe",
-  "greatsword",
-  "halberd",
-  "handaxe",
-  "hand_crossbow",
-  "heavy_crossbow",
-  "light_crossbow",
-  "longbow",
-  "longsword",
-  "lute",
-  "mace",
-  "quarterstaff",
-  "rapier",
-  "scimitar",
-  "shortbow",
-  "shortsword",
-  "sling",
-  "spear",
-  "tools",
-  "warhammer",
-] as const;
-
-type WeaponCategory = (typeof CATEGORIES)[number];
-type WeaponRange = (typeof RANGES)[number];
-type WeaponKind = (typeof KINDS)[number];
+type WeaponCategory = "simple" | "martial";
+type WeaponRange = "melee" | "ranged";
+type WeaponKind =
+  | "battleaxe"
+  | "club"
+  | "dagger"
+  | "garrote"
+  | "greataxe"
+  | "greatsword"
+  | "halberd"
+  | "handaxe"
+  | "hand_crossbow"
+  | "heavy_crossbow"
+  | "light_crossbow"
+  | "longbow"
+  | "longsword"
+  | "lute"
+  | "mace"
+  | "quarterstaff"
+  | "rapier"
+  | "scimitar"
+  | "shortbow"
+  | "shortsword"
+  | "sling"
+  | "spear"
+  | "tools"
+  | "warhammer";
 
 const CATEGORY_RANGES = {
   simple_melee: ["simple", "melee"],
@@ -52,21 +47,6 @@ export interface WeaponProfile {
   weapon_category: WeaponCategory;
   weapon_range: WeaponRange;
   weapon_kind: WeaponKind;
-}
-
-function readEnum<T extends string>(value: unknown, allowed: readonly T[], ctx: string): T {
-  if (!(allowed as readonly unknown[]).includes(value)) {
-    throw new Error(`${ctx} ${JSON.stringify(value)} is invalid`);
-  }
-  return value as T;
-}
-
-export function parseWeaponProfile(data: Record<string, unknown>, ctx: string): WeaponProfile {
-  return {
-    weapon_category: readEnum(data.weapon_category, CATEGORIES, `${ctx}.weapon_category`),
-    weapon_range: readEnum(data.weapon_range, RANGES, `${ctx}.weapon_range`),
-    weapon_kind: readEnum(data.weapon_kind, KINDS, `${ctx}.weapon_kind`),
-  };
 }
 
 export function hasWeaponProficiency(

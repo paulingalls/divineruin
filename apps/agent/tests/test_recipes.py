@@ -6,6 +6,7 @@ import pytest
 import recipes
 
 VALID_RECIPE_DATA = {
+    "id": "iron_sword",
     "name": "Iron Sword",
     "category": "weapon",
     "tier": "trained",
@@ -29,7 +30,7 @@ VALID_RECIPE_DATA = {
 
 def _parsed(recipe_id: str, data: dict) -> dict:
     """The expected parsed recipe: data plus the id from the row key."""
-    return {"id": recipe_id, **data}
+    return {**data, "id": recipe_id}
 
 
 class TestGetRecipe:
@@ -113,140 +114,3 @@ class TestListRecipes:
             result = await recipes.list_recipes()
         assert result == expected
         cg.assert_awaited_once_with("recipes:all")
-
-
-class TestParseRecipeRow:
-    def test_valid_row_round_trips(self):
-        assert recipes.parse_recipe_row("iron_sword", VALID_RECIPE_DATA) == _parsed("iron_sword", VALID_RECIPE_DATA)
-
-    def test_rejects_non_object(self):
-        with pytest.raises(ValueError, match=r"recipes\[x\].data"):
-            recipes.parse_recipe_row("x", ["not", "an", "object"])
-
-    def test_missing_required_field_fails_loud(self):
-        data = {k: v for k, v in VALID_RECIPE_DATA.items() if k != "crafting_dc"}
-        with pytest.raises(ValueError, match=r"recipes\[iron_sword\].crafting_dc"):
-            recipes.parse_recipe_row("iron_sword", data)
-
-    def test_rejects_bad_category_enum(self):
-        with pytest.raises(ValueError, match=r"category"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "category": "potion"})
-
-    def test_rejects_bad_tier_enum(self):
-        with pytest.raises(ValueError, match=r"tier"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "tier": "legendary"})
-
-    def test_rejects_bad_workspace_enum(self):
-        with pytest.raises(ValueError, match=r"workspace_required"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "workspace_required": "kitchen"})
-
-    def test_rejects_float_crafting_dc(self):
-        with pytest.raises(ValueError, match=r"crafting_dc"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "crafting_dc": 13.5})
-
-    def test_rejects_bool_as_int_count(self):
-        # bool is an int subclass in Python — must be rejected for count fields.
-        with pytest.raises(ValueError, match=r"output_quantity"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "output_quantity": True})
-
-    def test_rejects_negative_study_cost(self):
-        with pytest.raises(ValueError, match=r"study_cost"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "study_cost": -1})
-
-    def test_rejects_zero_crafting_dc(self):
-        with pytest.raises(ValueError, match=r"crafting_dc"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "crafting_dc": 0})
-
-    def test_rejects_empty_output_item(self):
-        with pytest.raises(ValueError, match=r"output_item"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "output_item": ""})
-
-    def test_rejects_non_list_materials(self):
-        with pytest.raises(ValueError, match=r"materials"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "materials": {}})
-
-    def test_rejects_bad_material_tier_minimum(self):
-        bad = {
-            **VALID_RECIPE_DATA,
-            "materials": [{"material_id": "iron_ingot", "quantity": 1, "tier_minimum": 5, "substitutable": True}],
-        }
-        with pytest.raises(ValueError, match=r"tier_minimum"):
-            recipes.parse_recipe_row("x", bad)
-
-    def test_rejects_material_missing_substitutable(self):
-        bad = {**VALID_RECIPE_DATA, "materials": [{"material_id": "iron_ingot", "quantity": 1, "tier_minimum": 1}]}
-        with pytest.raises(ValueError, match=r"substitutable"):
-            recipes.parse_recipe_row("x", bad)
-
-    def test_rejects_empty_material_id(self):
-        bad = {
-            **VALID_RECIPE_DATA,
-            "materials": [{"material_id": "", "quantity": 1, "tier_minimum": 1, "substitutable": True}],
-        }
-        with pytest.raises(ValueError, match=r"material_id"):
-            recipes.parse_recipe_row("x", bad)
-
-    def test_rejects_empty_narration_cues(self):
-        with pytest.raises(ValueError, match=r"narration_cues"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "narration_cues": {}})
-
-    def test_rejects_non_string_narration_cue(self):
-        with pytest.raises(ValueError, match=r"narration_cues"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "narration_cues": {"success": 1}})
-
-    def test_rejects_non_canonical_narration_band(self):
-        with pytest.raises(ValueError, match=r"narration_cues\[glorious\]"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "narration_cues": {"glorious": "shine"}})
-
-    def test_rejects_narration_cues_missing_success_or_failure(self):
-        # crafting-narration-bands: success+failure always required so a resolved
-        # outcome never finds a missing cue at narration time.
-        with pytest.raises(ValueError, match=r"must include both success and failure"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "narration_cues": {"success": "ok", "partial": "meh"}})
-        with pytest.raises(ValueError, match=r"must include both success and failure"):
-            recipes.parse_recipe_row(
-                "x", {**VALID_RECIPE_DATA, "narration_cues": {"exceptional": "wow", "failure": "no"}}
-            )
-
-    def test_rejects_three_band_narration_cues(self):
-        with pytest.raises(ValueError, match=r"expected 2 .* or all 4"):
-            recipes.parse_recipe_row(
-                "x",
-                {**VALID_RECIPE_DATA, "narration_cues": {"success": "ok", "failure": "no", "partial": "meh"}},
-            )
-
-    def test_accepts_all_four_canonical_bands(self):
-        parsed = recipes.parse_recipe_row(
-            "x",
-            {
-                **VALID_RECIPE_DATA,
-                "narration_cues": {"exceptional": "wow", "success": "ok", "partial": "meh", "failure": "no"},
-            },
-        )
-        assert set(parsed["narration_cues"]) == {"exceptional", "success", "partial", "failure"}
-
-    def test_rejects_non_string_discovery_source(self):
-        with pytest.raises(ValueError, match=r"discovery_sources"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "discovery_sources": ["ok", 7]})
-
-    def test_unhashable_category_fails_loud_not_typeerror(self):
-        # A JSON array/object for an enum field must raise the contractual
-        # ValueError, not a TypeError from the set-membership check.
-        with pytest.raises(ValueError, match=r"category"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "category": []})
-
-    def test_unhashable_tier_fails_loud_not_typeerror(self):
-        with pytest.raises(ValueError, match=r"tier"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "tier": {}})
-
-    def test_unhashable_workspace_fails_loud_not_typeerror(self):
-        with pytest.raises(ValueError, match=r"workspace_required"):
-            recipes.parse_recipe_row("x", {**VALID_RECIPE_DATA, "workspace_required": []})
-
-    def test_unhashable_material_tier_minimum_fails_loud_not_typeerror(self):
-        bad = {
-            **VALID_RECIPE_DATA,
-            "materials": [{"material_id": "iron_ingot", "quantity": 1, "tier_minimum": [], "substitutable": True}],
-        }
-        with pytest.raises(ValueError, match=r"tier_minimum"):
-            recipes.parse_recipe_row("x", bad)

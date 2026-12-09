@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "allOf": [
+        {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        {
+          "if": {
+            "pattern": "^spell_"
+          },
+          "then": {
+            "enum": [
+              "spell_cantrip",
+              "spell_minor",
+              "spell_standard",
+              "spell_major",
+              "spell_supreme"
+            ]
+          }
+        }
+      ]
+    },
+    "first_half_min_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "first_half_max_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "second_half_min_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "second_half_max_seconds": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "midpoint_decision": {
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "micro_bonus": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "value": {
+                    "type": ["number", "string"]
+                  },
+                  "cycles_saved": {
+                    "type": "integer"
+                  },
+                  "resonance_cost": {
+                    "type": "integer"
+                  },
+                  "counter_bonus": {
+                    "type": "integer"
+                  },
+                  "next_check_advantage": {
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": {
+                  "type": ["boolean", "string", "number"]
+                }
+              }
+            },
+            "required": ["id", "label", "micro_bonus"]
+          },
+          "minItems": 2,
+          "maxItems": 2
+        }
+      },
+      "required": ["prompt", "options"]
+    },
+    "cycles_required": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "id",
+    "first_half_min_seconds",
+    "first_half_max_seconds",
+    "second_half_min_seconds",
+    "second_half_max_seconds",
+    "midpoint_decision"
+  ]
+}

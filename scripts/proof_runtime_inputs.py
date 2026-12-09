@@ -146,6 +146,13 @@ def runtime_inputs(inventory, runtime):
         readers[path].add(ACCEPTANCE + "test_common_bond_crafting.py")
     for path in (
         "apps/server/src/activity_create.ts",
+        "apps/server/src/activity-templates-api.ts",
+        "apps/server/src/activity_templates.ts",
+        "apps/server/src/training_state_machine.ts",
+    ):
+        readers[path].add(ACCEPTANCE + "test_training_catalog_cycle.py")
+    for path in (
+        "apps/server/src/activity_create.ts",
         "apps/server/src/assigned_companion.ts",
         "apps/server/src/catchup.ts",
         "apps/server/src/companion_chatter.ts",

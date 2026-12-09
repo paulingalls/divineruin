@@ -28,14 +28,13 @@ async function loadFixtureData(): Promise<void> {
   if (cachedActivityTypes && cachedPrograms) return;
 
   const rawTypes = (await Bun.file(ACTIVITY_TYPES_PATH).json()) as Record<string, unknown>[];
-  cachedActivityTypes = parseActivityTypeRows(
-    rawTypes.map(({ id, ...data }) => ({ id: id as string, data })),
+  cachedActivityTypes = await parseActivityTypeRows(
+    rawTypes.map((data) => ({ id: data.id as string, data })),
   );
 
   const rawPrograms = (await Bun.file(PROGRAMS_PATH).json()) as Record<string, unknown>[];
-  cachedPrograms = parseProgramRows(
-    rawPrograms.map(({ id, ...data }) => ({ id: id as string, data })),
-    cachedActivityTypes,
+  cachedPrograms = await parseProgramRows(
+    rawPrograms.map((data) => ({ id: data.id as string, data })),
   );
 }
 

@@ -2,6 +2,9 @@
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import cast
+
+from world_schema import validate_world_row
 
 _DAY = timedelta(days=1)
 
@@ -23,15 +26,12 @@ CATALOG_TABLE = "world_clock"
 
 
 def parse_world_clock(row: object) -> WorldClock:
-    if not isinstance(row, dict) or not isinstance(row.get("epoch"), str):
-        raise ValueError("world_clock.epoch: expected ISO datetime")
-    epoch = datetime.fromisoformat(row["epoch"])
+    validate_world_row("world_clock", "world_clock.json", "world_clock", row)
+    data = cast(dict, row)
+    epoch = datetime.fromisoformat(data["epoch"])
     if epoch.utcoffset() is None:
         raise ValueError("world_clock.epoch: expected timezone")
-    hour = row.get("day_start_hour")
-    if type(hour) is not int or not 0 <= hour <= 23:
-        raise ValueError("world_clock.day_start_hour: expected integer from 0 through 23")
-    return WorldClock(epoch, hour)
+    return WorldClock(epoch, int(data["day_start_hour"]))
 
 
 def install_world_clock(row: object) -> None:

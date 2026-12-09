@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tier": {
+      "$ref": "#/$defs/tier"
+    },
+    "name": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "rarity": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "weight": {
+      "type": "number"
+    },
+    "description": {
+      "type": "string"
+    },
+    "crafting_use": {
+      "type": "string"
+    }
+  },
+  "required": ["id", "category", "tier"],
+  "$defs": {
+    "tier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    }
+  }
+}

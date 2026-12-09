@@ -2,17 +2,49 @@
 
 import json
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from typing import cast
+from uuid import uuid4
 
 import asyncpg
 import pytest
 
+from aethos_clock import load_world_clock
+from db_content_queries import (
+    get_errand_template,
+    get_item,
+    get_material_definition,
+    get_training_program,
+    list_errand_templates,
+    list_training_programs,
+)
+from inventory_pools import get_inventory_pools
+from materials import get_material, list_materials
+from pricing_queries import get_economy_pricing
 from production_preflight import production_preflight
+from quality_outcomes import get_quality_outcomes
+from recipes import get_recipe, list_recipes
+from world_schema import ContentSchemaError
+
+MISSING = object()
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     "table, row_id, patch, pointer, diagnostic",
     [
+        ("settlement_templates", "prosperous", "1.5", "/inventory_modifier", None),
+        ("settlement_templates", "hamlet", True, "/role_counts/guard/min", None),
+        ("settlement_templates", "default_names", " ", "/names/0", None),
+        ("training_activity_types", "technique_base", "bad", "/first_half_min_seconds", None),
+        ("settlement_templates", "default_names", ["Same", "Same"], "/surnames", None),
+        ("settlement_templates", "hamlet", -1, "/role_counts/guard/max", None),
+        ("settlement_templates", "hamlet", "other", "/kind", None),
+        ("training_activity_types", "skill_practice", True, "/second_half_min_seconds", None),
+        ("training_activity_types", "spell_minor", 0, "/cycles_required", None),
+        ("world_clock", "world_clock", -1, "/day_start_hour", None),
+        ("world_clock", "world_clock", 24, "/day_start_hour", None),
         ("archetypes", "warrior", "schema_probe", "/hp/category", None),
         ("archetype_abilities", "warrior_devastating_strike", 7, "/name", None),
         ("archetype_milestones", "warrior_identity", "false", "/patron_deferred", None),
@@ -50,28 +82,132 @@ async def test_agent_preflight_names_invalid_seeded_row(
     diagnostic: str | None,
 ) -> None:
     monkeypatch.delenv("AGENT_ENV", raising=False)
-    pk = "god_id" if table == "god_agent_state" else "id"
     catalog = "gods" if table == "god_agent_state" else table
-    connection = await asyncpg.connect(reset_db_pool)
+    command = "worker" if table == "training_activity_types" else "agent"
+    async with corrupt_row(reset_db_pool, table, row_id, pointer, patch):
+        with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+            await production_preflight(command)
+        assert refusal.value.code == 1
+        assert f"Content preflight failed: {catalog}.json: {row_id}: {diagnostic or pointer}:" in caplog.text
+        assert "preflight complete" not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "table, row_id, pointer, patch, reader, takes_id",
+    [
+        ("items", "hollow_edge_blade", "/effects/0/magical", "true", get_item, True),
+        ("recipes", "wooden_club", "/materials/0/quantity", 1.5, get_recipe, True),
+        ("recipes", "wooden_club", "/materials/0/quantity", 1.5, list_recipes, False),
+        ("quality_outcomes", "weapon", "/bonus_properties/0/description", 7, get_quality_outcomes, True),
+        ("materials_catalog", "iron_ore", "/tier", True, get_material, True),
+        ("materials_catalog", "iron_ore", "/tier", True, get_material_definition, True),
+        ("materials_catalog", "iron_ore", "/tier", True, list_materials, False),
+        (
+            "inventory_pools",
+            "weapons_armor_basic",
+            "/tier_2_items/0/quantity_by_settlement/hamlet/0",
+            True,
+            get_inventory_pools,
+            False,
+        ),
+        ("inventory_pools", "weapons_armor_quality", "/tier_3_items/0/presence_chance", 0, get_inventory_pools, False),
+        (
+            "inventory_pools",
+            "weapons_armor_quality",
+            "/tier_3_items/0/presence_chance",
+            1.2,
+            get_inventory_pools,
+            False,
+        ),
+        ("inventory_pools", "black_market", "/tier_3_items/0/quantity/0", 0, get_inventory_pools, False),
+        (
+            "inventory_pools",
+            "general_supplies",
+            "/tier_2_items/0/quantity_by_settlement/hamlet/0",
+            -1,
+            get_inventory_pools,
+            False,
+        ),
+        (
+            "inventory_pools",
+            "general_supplies",
+            "/tier_2_items/0/quantity_by_settlement/hamlet",
+            MISSING,
+            get_inventory_pools,
+            False,
+        ),
+        (
+            "inventory_pools",
+            "general_supplies",
+            "/tier_2_items/0/quantity_by_settlement/capital",
+            [0, 0],
+            get_inventory_pools,
+            False,
+        ),
+        ("inventory_pools", "general_supplies", "/tier_2_items/0/price", 9, get_inventory_pools, False),
+        ("inventory_pools", "weapons_armor_quality", "/tier_3_items/0/price", 9, get_inventory_pools, False),
+        ("pricing", "economy", "/stock_modifiers/prosperous/tier_3_allowed", "false", get_economy_pricing, False),
+        ("training_programs", "perception_drills", "/skill", 7, get_training_program, True),
+        ("training_programs", "perception_drills", "/skill", 7, list_training_programs, False),
+        ("errand_templates", "scout", "/valid_destinations/0", 7, get_errand_template, True),
+        ("errand_templates", "scout", "/valid_destinations/0", 7, list_errand_templates, False),
+    ],
+)
+async def test_reader_names_invalid_seeded_row(
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+    table: str,
+    row_id: str,
+    pointer: str,
+    patch: object,
+    reader,
+    takes_id: bool,
+) -> None:
+    monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"economy-admission:{uuid4()}")
+    async with corrupt_row(reset_db_pool, table, row_id, pointer, patch) as connection:
+        with pytest.raises(ContentSchemaError) as refusal:
+            if reader is get_inventory_pools:
+                await reader(conn=connection)
+            elif takes_id:
+                await reader(row_id)
+            else:
+                await reader()
+    assert f"{table}.json: {row_id}: {pointer}:" in str(refusal.value)
+
+
+@asynccontextmanager
+async def corrupt_row(
+    url: str,
+    table: str,
+    row_id: str,
+    pointer: str,
+    patch: object,
+) -> AsyncIterator[asyncpg.Connection]:
+    pk = "god_id" if table == "god_agent_state" else "id"
+    connection = await asyncpg.connect(url)
     try:
         original = await connection.fetchval(f"SELECT data FROM {table} WHERE {pk} = $1", row_id)
         assert original is not None
+        corrupt = json.loads(original)
+        if table == "racial_resonance_bonuses" and pointer == "/id":
+            corrupt["modifiers"] = {"primal_reduction": 1}
+        target = corrupt
+        *parents, field = pointer[1:].split("/")
+        for part in parents:
+            target = target[int(part) if isinstance(target, list) else part]
+        if patch is MISSING:
+            del cast(dict, target)[field]
+        elif isinstance(target, list):
+            target[int(field)] = patch
+        else:
+            target[field] = patch
         try:
-            corrupt = json.loads(original)
-            if table == "racial_resonance_bonuses" and pointer == "/id":
-                corrupt["modifiers"] = {"primal_reduction": 1}
-            target = corrupt
-            *parents, field = pointer[1:].split("/")
-            for part in parents:
-                target = target[int(part) if isinstance(target, list) else part]
-            target[int(field) if isinstance(target, list) else field] = patch
             await connection.execute(f"UPDATE {table} SET data = $2 WHERE {pk} = $1", row_id, json.dumps(corrupt))
-            with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
-                await production_preflight("agent")
-            assert refusal.value.code == 1
-            assert f"Content preflight failed: {catalog}.json: {row_id}: {diagnostic or pointer}:" in caplog.text
-            assert "preflight complete" not in caplog.text
+            yield connection
         finally:
             await connection.execute(f"UPDATE {table} SET data = $2 WHERE {pk} = $1", row_id, original)
+            if table == "world_clock":
+                await load_world_clock()
     finally:
         await connection.close()

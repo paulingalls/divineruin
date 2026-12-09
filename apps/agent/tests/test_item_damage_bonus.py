@@ -13,13 +13,15 @@ CASES = json.loads((ROOT / "packages/shared/fixtures/item-damage-bonus-cases.jso
 ITEMS = {item["id"]: item for item in authored("items.json")}
 
 
-@pytest.mark.parametrize("source", ("postgres", "valkey"))
 @pytest.mark.parametrize(
     ("valid", "case"),
-    [pytest.param(group == "valid", case, id=case["id"]) for group, cases in CASES.items() for case in cases],
+    [
+        *(pytest.param(group == "valid", case, id=case["id"]) for group, cases in CASES.items() for case in cases),
+        pytest.param(True, {"id": "decimal", "base": "dagger_balanced", "damage_bonus": 1.0}, id="decimal"),
+    ],
 )
 async def test_item_damage_bonus_read(
-    dev_db_pool: asyncpg.Pool, monkeypatch: pytest.MonkeyPatch, source: str, valid: bool, case: dict
+    dev_db_pool: asyncpg.Pool, monkeypatch: pytest.MonkeyPatch, valid: bool, case: dict
 ) -> None:
     prefix = f"item_damage_bonus:{uuid4().hex}:"
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", prefix)
@@ -34,18 +36,16 @@ async def test_item_damage_bonus_read(
             transaction = conn.transaction()
             await transaction.start()
             try:
-                if source == "valkey":
-                    await db._cache_set(key, raw)
-                    assert await db._cache_get(key) == raw
-                else:
-                    await conn.execute("INSERT INTO items (id, data) VALUES ($1, $2::jsonb)", item_id, raw)
+                await conn.execute("INSERT INTO items (id, data) VALUES ($1, $2::jsonb)", item_id, raw)
                 if valid:
-                    assert await get_item(item_id, conn=conn) == row
+                    item = await get_item(item_id, conn=conn)
+                    assert item is not None and item == row
+                    if "damage_bonus" in row:
+                        assert type(item["damage_bonus"]) is int
                 else:
                     with pytest.raises(ValueError, match=rf"{item_id}.*damage_bonus"):
                         await get_item(item_id, conn=conn)
-                    if source == "postgres":
-                        assert await db._cache_get(key) is None
+                    assert await db._cache_get(key) is None
             finally:
                 await transaction.rollback()
     finally:

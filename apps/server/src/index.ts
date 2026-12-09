@@ -32,6 +32,7 @@ import { loadLocations } from "./locations.ts";
 import { loadTrainingActivityTypes } from "./training_state_machine.ts";
 import { loadTrainingPrograms, loadErrandTemplates } from "./activity_templates.ts";
 import { loadRecipes } from "./recipes.ts";
+import { loadMaterialsCatalog } from "./materials-catalog.ts";
 import { loadItems } from "./items.ts";
 import { loadGods } from "./gods.ts";
 import { loadArchetypes } from "./archetypes.ts";
@@ -274,12 +275,13 @@ export async function startServer() {
   await loadSpells();
   await loadArchetypes();
   await loadGods();
-  const trainingActivityTypes = await loadTrainingActivityTypes();
+  await loadTrainingActivityTypes();
   await Promise.all([
-    loadTrainingPrograms(trainingActivityTypes),
+    loadTrainingPrograms(),
     loadErrandTemplates(),
     loadRecipes(),
     loadItems(),
+    loadMaterialsCatalog(),
     loadAbilities(),
     loadMentorVariants(),
     loadRoleArchetypes(),

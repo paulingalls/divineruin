@@ -1,35 +1,9 @@
-"""Settlement templates — DB-loaded content catalog (Phase 6 / M6.2, story-002).
-
-settlement_templates.json is the single source of truth for settlement
-population templates. This module is the in-memory catalog that settlement NPC
-generation reads synchronously, mirroring role_archetypes.py / npcs.py: module-global
-catalogs populated by load_settlement_templates() at startup (or set_settlement_templates()
-in tests), a fail-loud parse_settlement_template_row shared by the DB loader and the
-JSON test fixture, and sync accessors.
-
-The catalog is a flat list of self-contained id/JSONB rows discriminated by `kind`:
-  - tier rows (kind="tier", id == SettlementSize): role_counts mapping role_archetype
-    ids to {min, max} integer ranges.
-  - personality rows (kind="personality", id == trait): role_frequency_modifiers and
-    disposition_modifiers (role_archetype id -> int), price_modifier, inventory_modifier,
-    description.
-  - name-pool rows (kind="name_pool"): the given names and surnames available to generated
-    rosters. Both are spoken aloud, so they must not collide with any authored character
-    (guarded cross-file by the conformance test, as with role ids below).
-
-Settlement generation consumes this:
-get_settlement_tier(size) for role counts, get_settlement_personality(trait) for
-modifiers, and get_settlement_name_pool() for roster identities. Role-id validity
-(role_counts / modifier keys reference real archetypes) is a
-cross-file invariant guarded by the conformance test, not the loader — keeping the loader
-self-contained (no load-order coupling to role_archetypes), mirroring how location-exit
-refs are validated in content tests rather than the location loader.
-"""
+"""Database-loaded population templates for settlement generation."""
 
 import json
 import logging
 
-from catalog_parse import parse_dict, parse_int, parse_int_dict, parse_number, parse_str, parse_str_tuple
+from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.settlement_templates")
 
@@ -38,62 +12,23 @@ _personalities: dict[str, dict] = {}
 _name_pools: dict[str, dict] = {}
 
 
-def _parse_tier(row_id: str, data: dict) -> None:
-    role_counts = parse_dict(data["role_counts"], f"{row_id}.role_counts")
-    for role_id, rng in role_counts.items():
-        ctx = f"{row_id}.role_counts[{role_id}]"
-        rng = parse_dict(rng, ctx)
-        lo = parse_int(rng["min"], f"{ctx}.min")
-        hi = parse_int(rng["max"], f"{ctx}.max")
-        if lo < 0 or hi < lo:
-            raise ValueError(f"{ctx} invalid range min={lo} max={hi}")
-
-
-def _parse_personality(row_id: str, data: dict) -> None:
-    for field in ("role_frequency_modifiers", "disposition_modifiers"):
-        parse_int_dict(data[field], f"{row_id}.{field}")
-    parse_number(data["price_modifier"], f"{row_id}.price_modifier")
-    # inventory_modifier: prosperous>1.0 fuller, struggling<1.0 thinner; forward-wired
-    # Phase-9 economy field (no live reader yet — debt recorded), story-003 scope expansion.
-    parse_number(data["inventory_modifier"], f"{row_id}.inventory_modifier")
-    parse_str(data["description"], f"{row_id}.description")
-
-
-def _parse_name_list(raw: object, ctx: str) -> None:
-    values = parse_str_tuple(raw, ctx)
-    if not values:
-        raise ValueError(f"{ctx} is empty")
-    if any(not value.strip() for value in values):
-        raise ValueError(f"{ctx} contains a blank name")
-    if len(values) != len(set(values)):
-        raise ValueError(f"{ctx} contains duplicates")
-
-
-def _parse_name_pool(row_id: str, data: dict) -> None:
-    _parse_name_list(data["names"], f"{row_id}.names")
-    _parse_name_list(data["surnames"], f"{row_id}.surnames")
-
-
 def parse_settlement_template_row(row_id: str, data: dict) -> dict:
-    """Validate a raw settlement-template dict (JSON file or DB JSONB) fail-loud.
-
-    Dispatches on `kind`, validates the kind-specific shape, and
-    returns the row unchanged (consumers read it by key). Wraps the underlying error with
-    the row id for context.
-    """
-    try:
-        kind = parse_str(data["kind"], f"{row_id}.kind")
-        if kind == "tier":
-            _parse_tier(row_id, data)
-        elif kind == "personality":
-            _parse_personality(row_id, data)
-        elif kind == "name_pool":
-            _parse_name_pool(row_id, data)
-        else:
-            raise ValueError(f"{row_id}.kind {kind!r} not in ('tier', 'personality', 'name_pool')")
+    validate_world_row("settlement_templates", "settlement_templates.json", row_id, data)
+    if data["kind"] == "personality":
+        return {
+            **data,
+            "role_frequency_modifiers": {role: int(delta) for role, delta in data["role_frequency_modifiers"].items()},
+            "disposition_modifiers": {role: int(delta) for role, delta in data["disposition_modifiers"].items()},
+        }
+    if data["kind"] != "tier":
         return data
-    except (KeyError, TypeError) as e:
-        raise ValueError(f"Malformed settlement_templates row {row_id!r}: {e}") from e
+    counts = {}
+    for role_id, bounds in data["role_counts"].items():
+        lower, upper = int(bounds["min"]), int(bounds["max"])
+        if lower > upper:
+            raise ValueError(f"{row_id}.role_counts[{role_id}] invalid range min={lower} max={upper}")
+        counts[role_id] = {**bounds, "min": lower, "max": upper}
+    return {**data, "role_counts": counts}
 
 
 def set_settlement_templates(

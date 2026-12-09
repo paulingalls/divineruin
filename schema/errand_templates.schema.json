@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string"
+    },
+    "duration_min_seconds": {
+      "type": "number"
+    },
+    "duration_max_seconds": {
+      "type": "number"
+    },
+    "valid_destinations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "blocked_companions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "duration_min_seconds",
+    "duration_max_seconds",
+    "valid_destinations",
+    "blocked_companions"
+  ]
+}

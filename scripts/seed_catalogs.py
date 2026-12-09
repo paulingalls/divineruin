@@ -6,7 +6,10 @@ import json
 from pathlib import Path
 
 PYTHON_CATALOGS = (
-    ("items", "weapon_proficiency", "validate_weapon_profile"),
+    ("items", "item_effects", "parse_item_row"),
+    ("recipes", "recipes", "parse_recipe_row"),
+    ("quality_outcomes", "quality_outcomes", "parse_quality_outcome_row"),
+    ("materials_catalog", "materials", "parse_material_row"),
     ("archetypes", "archetypes", "parse_archetype_row"),
     ("racial_resonance_bonuses", "racial_resonance", "parse_racial_resonance_row"),
     ("archetype_abilities", "abilities", "parse_ability_row"),
@@ -69,6 +72,8 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
 
 
 def _validate_python(snapshot: dict) -> None:
+    from content_agent_catalogs import economy_references, validate_pricing_pool_ids
+
     from _gods_content import admit_gods, parse_engine_implementations
     from action_sound_content import parse_sound_catalogs
     from aethos_clock import parse_world_clock
@@ -118,10 +123,14 @@ def _validate_python(snapshot: dict) -> None:
     if economy is None:
         raise ValueError("pricing: no 'economy' row")
     pricing = parse_economy_pricing(economy)
-    if pricing["stock_modifiers"]["military"]["quantity_multiplier"].keys() != pools.keys():
-        raise ValueError(
-            "pricing[economy].stock_modifiers.military.quantity_multiplier must match the inventory pool ids"
-        )
+    validate_pricing_pool_ids(pricing, pools)
+    reference_errors: list[str] = []
+    economy_references(
+        {kind: {row["id"]: row["data"] for row in rows} for kind, rows in snapshot.items()},
+        lambda kind, identity, field, message: reference_errors.append(f"{kind}.json: {identity}: {field}: {message}"),
+    )
+    if reference_errors:
+        raise ValueError("; ".join(reference_errors))
     locations = {row["id"]: row["data"] for row in snapshot["locations"]}
     admit_npcs(
         {row["id"]: row["data"] for row in snapshot["npcs"]},
