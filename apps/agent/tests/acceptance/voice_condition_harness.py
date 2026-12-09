@@ -136,9 +136,10 @@ def assert_receipt_floor(model):
 _MECHANICAL_HUD_KEYS = frozenset(
     {"x", "y", "z", "positions", "distances_ft", "resonance_generated", "resonance_current"}
 )
-# Authored world-map layout (location map_position, session/arrival map_locations and map_progress)
-# is server-pushed HUD data; its x/y are map coordinates, not combat geometry.
-_WORLD_MAP_KEYS = frozenset({"map_position", "map_locations", "map_progress"})
+# Authored world-map layout (location map_position, session/arrival map_locations) is
+# server-pushed HUD data; its x/y are map coordinates, not combat geometry. map_progress is not
+# exempt: it carries visit state only, and positions belong to the map_locations sidecar.
+_WORLD_MAP_KEYS = frozenset({"map_position", "map_locations"})
 
 
 def assert_hud_floor(events):
