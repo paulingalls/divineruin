@@ -165,18 +165,6 @@ class TestScaling:
         assert kael.base_attributes == before
 
 
-class TestVoiceRegistration:
-    def test_every_companion_voice_id_registered_in_voices(self):
-        """An empty registered voice intentionally falls back to the narrator."""
-        from voices import VOICES
-
-        for cid in _IDS:
-            voice_id = get_companion_profile(cid).voice_id
-            assert voice_id in VOICES, (
-                f"{cid} voice_id {voice_id!r} not in voices.VOICES -> would fall back to DM_NARRATOR"
-            )
-
-
 class TestActionPool:
     """Parsed governing attributes drive hit math; ranged delivery retains its range meaning."""
 

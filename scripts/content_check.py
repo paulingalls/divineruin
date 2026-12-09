@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "apps" / "agent"))
 from content_agent_catalogs import check_catalog_parsers, check_economy_catalogs
 from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
-from world_content_references import itinerary_errors
+from world_content_references import itinerary_errors, voice_reference_errors
 
 from aethos_clock import parse_world_clock
 from creature_schema import validate_creature_stat_block
@@ -24,7 +24,6 @@ from encounter_references import encounter_reference_errors
 from encounter_scene import validate_scene
 from npcs import admit_npcs
 from terrain import region_type
-from voices import VOICES
 from world_effect_targets import COMPANION_SHORTHAND, disposition_aliases
 
 WORLD_CATALOGS = (
@@ -193,9 +192,6 @@ class ReferenceCheck:
         for entity, row in self.entities(name).items():
             for slot, location in row["schedule"].items():
                 self.reference(name, entity, f"schedule.{slot}", location, "locations", "location")
-            voice = row["voice_id"]
-            if voice not in VOICES:
-                self.error(name, entity, "voice_id", f"unregistered voice_id {voice!r}")
         for entity, row in self.entities("factions").items():
             if row.get("leader") is not None:
                 self.reference("factions", entity, "leader", row["leader"], name, "NPC")
@@ -396,6 +392,7 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
         check.errors.extend(f"unbound: {filename}" for filename in sorted(unbound))
         return check.errors, check.notices
     check_economy_catalogs(check.indexes, check.error)
+    check.errors.extend(voice_reference_errors(check.indexes))
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)
         validate_audio(

@@ -457,7 +457,7 @@ The DM agent is the core of the game experience. It's not just a voice chatbot �
 
 ### Layer 1: The Voice Agent
 
-The DM is a LiveKit `Agent` subclass running inside an `AgentSession`. It uses the standard STT→LLM→TTS pipeline: Deepgram Nova-3 for speech recognition, GPT-6 Luna for reasoning and narration, Inworld TTS-1.5 for voice synthesis.
+The DM is a LiveKit `Agent` subclass running inside an `AgentSession`. It uses the standard STT→LLM→TTS pipeline: Deepgram Nova-3 for speech recognition, GPT-6 Luna for reasoning and narration, Inworld TTS-2 for voice synthesis.
 
 ```python
 class ExplorationAgent(Agent):
@@ -485,7 +485,7 @@ The agent manages a `userdata` dataclass on the session containing the mutable g
 
 `on_user_turn_completed` — fires after the player finishes speaking, before the LLM generates a response. This is the "hot layer" injection point. It queries the database for turn-specific context (current combat state, pending events, immediate sensory details) and injects them as ephemeral messages in the chat context. These messages don't persist beyond the current turn, keeping the conversation history clean.
 
-`tts_node` — parses the LLM's output to extract character dialogue tags (`[MERCHANT]: "What'll it be?"`) and routes each segment to Inworld TTS with the appropriate voiceId. This is the ventriloquism mechanism. The DM narrator voice handles narration, and tagged dialogue switches to character-specific voices.
+`tts_node` parses character dialogue tags such as `[INNKEEPER_MAREN, amused]: "What’ll it be?"` and sends each segment to Inworld with the character’s voice and emotion-adjusted rate. The agent loads the game pack’s seeded `voice_registry` rows at startup. Each row’s `character_id` names the tag and supplies its `inworld_voice` and `rate_offset`. Untagged narration uses `DM_NARRATOR`.
 
 ### Layer 2: The Background Process
 

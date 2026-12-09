@@ -1,7 +1,6 @@
 import pytest
 
-from dialogue_parser import _MAX_EMOTION_LENGTH, DEFAULT_CHARACTER, Segment, parse_dialogue_stream
-from voices import VOICES
+from dialogue_parser import DEFAULT_CHARACTER, Segment, parse_dialogue_stream
 
 
 async def _collect(text: str) -> list[Segment]:
@@ -156,14 +155,3 @@ async def test_long_narration_no_tags():
     combined = _all_text(segments)
     assert combined == text
     assert all(s.character == DEFAULT_CHARACTER for s in segments)
-
-
-@pytest.mark.asyncio
-async def test_longest_registered_tag_survives_one_character_at_a_time():
-    """The longest single character is worse than an average-sized markup tag."""
-    character = max(VOICES, key=len)
-    emotion = "a" * _MAX_EMOTION_LENGTH
-    text = f'[{character}, {emotion}]: "Fine wares, traveler."'
-    segments = await _collect_chunked(list(text))
-    assert [s.character for s in segments] == [character] * len(segments)
-    assert _all_text(segments) == "Fine wares, traveler."

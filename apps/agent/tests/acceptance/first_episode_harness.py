@@ -72,11 +72,17 @@ class EpisodeStream(llm.LLMStream):
         else:
             model.narrated = True
             content = model.render(self._chat_ctx) if model.render is not None else "The mist stirs around you."
+            if model.fragment_narration:
+                for character in content:
+                    delta = llm.ChoiceDelta(role="assistant", content=character)
+                    self._event_ch.send_nowait(llm.ChatChunk(id=uuid.uuid4().hex, delta=delta))
+                return
             delta = llm.ChoiceDelta(role="assistant", content=content)
         self._event_ch.send_nowait(llm.ChatChunk(id=uuid.uuid4().hex, delta=delta))
 
 
 class EpisodeModel(ScenarioModel):
+    fragment_narration = False
     render: Callable[[llm.ChatContext], str] | None = None
 
     def chat(self, *, chat_ctx, tools=None, conn_options=DEFAULT_API_CONNECT_OPTIONS, tool_choice=None, **kwargs):
@@ -110,6 +116,8 @@ class Episode:
     def make_session(self, _model, userdata: SessionData, **session_options):
         if self.world_time is not None:
             userdata.world_time = self.world_time
+        if self.model.fragment_narration:
+            session_options.setdefault("tts_text_transforms", None)
         self.session = AgentSession(
             userdata=userdata,
             stt=self.stt,
@@ -212,8 +220,11 @@ async def episode(
     room_name=None,
     preserve=False,
     world_time: str | None = None,
+    tts_factory: Callable[..., ToneTTS] | None = None,
+    fragment_narration: bool = False,
 ):
     run = Episode(world_time)
+    run.model.fragment_narration = fragment_narration
     if player_id is not None:
         run.player_id = player_id
     # The acceptance fixture opens a new event loop per case; initialize before
@@ -322,7 +333,7 @@ async def episode(
     with (
         patch("agent._make_agent_session", side_effect=run.make_session),
         patch.object(BackgroundProcess, "_queue_speech", capture_speech),
-        patch("base_agent._make_tts", return_value=ToneTTS()),
+        patch("base_agent._make_tts", side_effect=tts_factory, return_value=ToneTTS()),
         patch("session_startup.deepgram.STT", return_value=run.stt),
         patch("prologue.PROLOGUE_PATH", str(clip)),
         patch.object(run.model, "chat", side_effect=capture),

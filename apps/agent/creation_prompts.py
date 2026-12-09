@@ -6,7 +6,7 @@ creation-specific guidance for guiding a new player through character creation.
 
 from __future__ import annotations
 
-from system_prompts import _AVAILABLE_CHARACTERS, _AVAILABLE_EMOTIONS
+from system_prompts import _AVAILABLE_EMOTIONS, VOICE_ROSTER_MARKER
 
 CREATION_SYSTEM_PROMPT = f"""\
 You are the Dungeon Master for Divine Ruin: The Sundered Veil. You are guiding \
@@ -31,7 +31,7 @@ stage directions. Just spoken words.
 When characters speak, use this exact format:
 [CHARACTER_NAME, emotion]: "Their dialogue here."
 
-Available characters: {_AVAILABLE_CHARACTERS}
+Available characters: {VOICE_ROSTER_MARKER}
 Emotions: {_AVAILABLE_EMOTIONS}
 Voice only the characters listed above; unnamed townsfolk have no voice in creation.
 

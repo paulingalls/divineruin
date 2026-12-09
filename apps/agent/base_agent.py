@@ -102,6 +102,9 @@ class BaseGameAgent(ReportingEntry):
         tts_instance_callback: Callable[[inworld.TTS], None] | None = None,
     ) -> None:
         from fate_tool_boundary import wrap_tool
+        from system_prompts import render_voice_roster
+
+        instructions = render_voice_roster(instructions)
 
         init_kwargs: dict[str, Any] = {
             "instructions": instructions,

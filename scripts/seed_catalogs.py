@@ -40,6 +40,7 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
             "action_sounds",
             "combat_sounds",
             "loot_tables",
+            "voice_registry",
         }
     )
     snapshot = {}
@@ -64,6 +65,7 @@ def _validate_python(snapshot: dict) -> None:
     from role_archetypes import validate_role_pool_binding
     from sale_pricing import merchant_gold_allocation
     from unbound_autonomy import parse_unbound
+    from voices import admit_voices
     from world_cultures import catalog as cultures
     from world_regions import catalog as regions
 
@@ -105,8 +107,16 @@ def _validate_python(snapshot: dict) -> None:
     pricing = parse_economy_pricing(economy)
     validate_pricing_pool_ids(pricing, pools)
     reference_errors: list[str] = []
+    indexes = {kind: {row["id"]: row["data"] for row in rows} for kind, rows in snapshot.items()}
+    admit_voices(
+        indexes["voice_registry"],
+        indexes["npcs"],
+        indexes["companions"],
+        indexes["role_archetypes"],
+        indexes["god_agent_state"],
+    )
     economy_references(
-        {kind: {row["id"]: row["data"] for row in rows} for kind, rows in snapshot.items()},
+        indexes,
         lambda kind, identity, field, message: reference_errors.append(f"{kind}.json: {identity}: {field}: {message}"),
     )
     if reference_errors:

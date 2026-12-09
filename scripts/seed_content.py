@@ -23,6 +23,7 @@ from content_world_rows import WORLD_SCHEMAS
 from game_pack import game_pack_dir
 
 from merchant_stock_reseed import drop_stale_merchant_stock
+from world_schema import ContentSchemaError
 
 TABLE_MAP = {
     "world_clock.json": "world_clock",
@@ -303,7 +304,11 @@ async def main() -> None:
                 sys.exit(1)
             from seed_catalogs import validate_runtime_catalogs
 
-            await validate_runtime_catalogs(conn, PK_COLUMN)
+            try:
+                await validate_runtime_catalogs(conn, PK_COLUMN)
+            except ContentSchemaError as error:
+                print(f"Validation FAILED: {error}")
+                sys.exit(1)
         if production:
             from seed_catalogs import invalidate_content_cache
 

@@ -32,7 +32,7 @@ def render_prompts():
     )
     from onboarding_agent import OnboardingAgent
     from session_data import CompanionState
-    from system_prompts import build_system_prompt
+    from system_prompts import build_system_prompt, render_voice_roster
 
     setup_companion_profiles_config_fixture()
     profiles = load_fixture_config()
@@ -70,7 +70,7 @@ def render_prompts():
     captured = []
 
     def capture(self, instructions, **kwargs):
-        captured.append(instructions)
+        captured.append(render_voice_roster(instructions))
 
     with patch.object(BaseGameAgent, "__init__", capture):
         for region, location in regions:
@@ -108,4 +108,7 @@ def test_prompts_match_reviewed_baseline():
 
 if __name__ == "__main__":
     # Run with PYTHONPATH=apps/agent from the repo root; review the resulting diff.
+    from conftest import load_runtime_catalog_fixtures
+
+    load_runtime_catalog_fixtures()
     BASELINE.write_text(json.dumps(render_prompts(), indent=2, ensure_ascii=False, sort_keys=True) + "\n")

@@ -1,7 +1,15 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
-  "required": ["character_id", "name", "voice_provider", "voice_tier", "voice_id"],
+  "required": [
+    "character_id",
+    "name",
+    "voice_provider",
+    "voice_tier",
+    "voice_id",
+    "rate_offset",
+    "prompt_order"
+  ],
   "properties": {
     "character_id": {
       "type": "string",
@@ -25,20 +33,18 @@
     "non_verbal": {
       "type": "boolean"
     },
-    "voice_settings": {
-      "type": "object",
-      "required": ["base_speed", "base_temperature", "style"],
-      "properties": {
-        "base_speed": {
-          "type": "number"
-        },
-        "base_temperature": {
-          "type": "number"
-        },
-        "style": {
-          "type": "string"
-        }
-      }
+    "inworld_voice": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "rate_offset": {
+      "type": "number",
+      "minimum": -0.2,
+      "maximum": 0.15
+    },
+    "prompt_order": {
+      "type": "integer",
+      "minimum": 0
     },
     "sound_palette": {
       "type": "object",
@@ -46,5 +52,11 @@
         "type": "string"
       }
     }
-  }
+  },
+  "if": {
+    "required": ["non_verbal"],
+    "properties": { "non_verbal": { "const": true } }
+  },
+  "then": { "properties": { "inworld_voice": { "not": {} } } },
+  "else": { "required": ["inworld_voice"] }
 }

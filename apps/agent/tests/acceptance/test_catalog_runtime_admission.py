@@ -37,6 +37,23 @@ MISSING = object()
 @pytest.mark.parametrize(
     "table, row_id, patch, pointer, diagnostic",
     [
+        ("voice_registry", "GUILDMASTER_TORIN", MISSING, "/inworld_voice", None),
+        ("voice_registry", "COMPANION_SABLE", "NonverbalProbe", "/inworld_voice", None),
+        ("voice_registry", "GUILDMASTER_TORIN", "Clive", "/inworld_voice", None),
+        ("voice_registry", "GUILDMASTER_TORIN", -0.21, "/rate_offset", None),
+        ("voice_registry", "GUILDMASTER_TORIN", True, "/rate_offset", None),
+        ("voice_registry", "GUILDMASTER_TORIN", -1, "/prompt_order", None),
+        ("voice_registry", "GUILDMASTER_TORIN", 35.5, "/prompt_order", None),
+        ("voice_registry", "GUILDMASTER_TORIN", "ELDER_YANNA", "/character_id", None),
+        ("voice_registry", "DM_NARRATOR", MISSING, "/", "/character_id"),
+        ("npcs", "guildmaster_torin", "COMPANION_SABLE", "/voice_id", None),
+        ("companions", "companion_kael", "COMPANION_SABLE", "/voice_id", None),
+        ("voice_registry", "GUILDMASTER_TORIN", " ", "/inworld_voice", None),
+        ("voice_registry", "GUILDMASTER_TORIN", 0.5, "/rate_offset", None),
+        ("npcs", "guildmaster_torin", "UNKNOWN_VOICE", "/voice_id", None),
+        ("companions", "companion_kael", "UNKNOWN_VOICE", "/voice_id", None),
+        ("role_archetypes", "merchant_general_goods", "ROLE_UNKNOWN", "/voice_id", None),
+        ("god_agent_state", "veythar", "UNKNOWN_VOICE", "/whisper_profile/voice_character", None),
         ("settlement_templates", "prosperous", "1.5", "/inventory_modifier", None),
         ("settlement_templates", "hamlet", True, "/role_counts/guard/min", None),
         ("settlement_templates", "default_names", " ", "/names/0", None),
@@ -95,6 +112,31 @@ async def test_agent_preflight_names_invalid_seeded_row(
         assert refusal.value.code == 1
         assert f"Content preflight failed: {catalog}.json: {row_id}: {diagnostic or pointer}:" in caplog.text
         assert "preflight complete" not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("identity", ["PROBE_lower", "PROBE_ONE1", "PROBE_EXCLAIM!"])
+async def test_voice_preflight_refuses_incompatible_tag(
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    identity: str,
+) -> None:
+    monkeypatch.delenv("AGENT_ENV", raising=False)
+    connection = await asyncpg.connect(reset_db_pool)
+    try:
+        template = await connection.fetchval("SELECT data FROM voice_registry WHERE character_id = 'DM_NARRATOR'")
+        row = {**json.loads(template), "character_id": identity, "inworld_voice": "TagGrammarProbe"}
+        await connection.execute(
+            "INSERT INTO voice_registry (character_id, data) VALUES ($1, $2)", identity, json.dumps(row)
+        )
+        with pytest.raises(SystemExit) as refusal:
+            await production_preflight("agent")
+        assert refusal.value.code == 1
+        assert f"voice_registry.json: {identity}: /character_id: invalid dialogue tag" in caplog.text
+    finally:
+        await connection.execute("DELETE FROM voice_registry WHERE character_id = $1", identity)
+        await connection.close()
 
 
 @pytest.mark.asyncio
@@ -200,11 +242,18 @@ async def corrupt_row(
     pointer: str,
     patch: object,
 ) -> AsyncIterator[asyncpg.Connection]:
-    pk = "god_id" if table == "god_agent_state" else "id"
+    pk = {"god_agent_state": "god_id", "voice_registry": "character_id"}.get(table, "id")
     connection = await asyncpg.connect(url)
     try:
         original = await connection.fetchval(f"SELECT data FROM {table} WHERE {pk} = $1", row_id)
         assert original is not None
+        if pointer == "/":
+            try:
+                await connection.execute(f"DELETE FROM {table} WHERE {pk} = $1", row_id)
+                yield connection
+            finally:
+                await connection.execute(f"INSERT INTO {table} ({pk}, data) VALUES ($1, $2)", row_id, original)
+            return
         corrupt = json.loads(original)
         if table == "racial_resonance_bonuses" and pointer == "/id":
             corrupt["modifiers"] = {"primal_reduction": 1}

@@ -29,7 +29,7 @@ from mode_prompts import BLACKSMITH_SYSTEM_PROMPT, DISPATCH_SYSTEM_PROMPT
 from onboarding_agent import ONBOARDING_TOOLS, OnboardingAgent
 from onboarding_prompt import build_onboarding_instructions
 from system_prompts import COMBAT_SYSTEM_PROMPT, build_system_prompt
-from voices import EMOTION_RATES, VOICE_ENV_VARS
+from voices import EMOTION_RATES, VOICES
 
 REPORT_PATH = Path(gettempdir()) / f"divineruin_strict_luna_gameplay-{uuid4().hex}.jsonl"
 PRICE_SOURCE = "https://developers.openai.com/api/docs/models/gpt-6-luna"
@@ -133,7 +133,7 @@ def grade_trace(case, events: list[Any]) -> tuple[Any | None, str]:
         sentences = [part for part in re.split(r"(?<=[.!?])\s+", narration) if part.strip()]
         assert 1 <= len(sentences) <= 4, f"voice response has {len(sentences)} sentences: {narration!r}"
         for voice, emotion in re.findall(r"\[([A-Z0-9_]+),\s*([a-z_]+)\]:", narration):
-            assert voice in VOICE_ENV_VARS, f"narration used unknown voice {voice!r}"
+            assert voice in VOICES, f"narration used unknown voice {voice!r}"
             assert emotion in EMOTION_RATES, f"narration used unknown emotion {emotion!r}"
     return expected, narration
 

@@ -1,7 +1,7 @@
 """Three onboarding beats with the assigned companion's authored meeting."""
 
 from companion_profiles import get_companion_profile
-from system_prompts import VOICE_STYLE_PROMPT
+from system_prompts import VOICE_STYLE_PROMPT, render_voice_roster
 
 ONBOARDING_SYSTEM_PROMPT_TEMPLATE = f"""\
 {VOICE_STYLE_PROMPT}
@@ -75,5 +75,7 @@ the name yet; the scene reveals it.
 
 
 def build_onboarding_instructions(beat: int, companion_id: str | None) -> str:
-    body = ONBOARDING_SYSTEM_PROMPT_TEMPLATE.format(companion_span=render_companion_span(companion_id))
+    body = render_voice_roster(
+        ONBOARDING_SYSTEM_PROMPT_TEMPLATE.format(companion_span=render_companion_span(companion_id))
+    )
     return f"{body}\n\n## Current State\nYou are on Beat {beat}. Focus on this beat's objectives."

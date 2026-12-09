@@ -1,25 +1,11 @@
-import json
-import re
-from pathlib import Path
-from unittest.mock import patch
-
-from pack_files import pack_file
-
-import voices
 from voices import (
     EMOTION_RATES,
     EMOTIONS,
     INWORLD_MARKUPS,
-    ROLE_VOICE_KEYS,
-    VOICE_ENV_VARS,
-    VOICE_RATE_OFFSETS,
-    VOICES,
     VoiceConfig,
     apply_markup,
     get_voice_config,
 )
-
-_ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_default_narrator():
@@ -47,18 +33,6 @@ def test_unknown_emotion_defaults_to_1():
 
 def test_emotions_list_matches_rates_dict():
     assert set(EMOTIONS) == set(EMOTION_RATES.keys())
-
-
-def test_voice_rate_offset_applied():
-    dm = get_voice_config("DM_NARRATOR", "neutral")
-    torin = get_voice_config("GUILDMASTER_TORIN", "neutral")
-    assert torin.speaking_rate == EMOTION_RATES["neutral"] + VOICE_RATE_OFFSETS["GUILDMASTER_TORIN"]
-    assert torin.speaking_rate > dm.speaking_rate
-
-
-def test_no_offset_for_unregistered_voice():
-    cfg = get_voice_config("ELDER_YANNA", "neutral")
-    assert cfg.speaking_rate == EMOTION_RATES["neutral"]
 
 
 def test_markup_keys_match_emotion_rates():
@@ -102,61 +76,3 @@ def test_apply_markup_prepends_tag():
 
 def test_apply_markup_empty_passthrough():
     assert apply_markup("Hello world", "") == "Hello world"
-
-
-def test_role_voice_keys_mirror_the_archetype_catalog():
-    """Import-time voice configuration cannot read the startup-loaded archetype catalog.
-    Compare keys because CI and local configured values differ."""
-    raw = json.loads((pack_file("role_archetypes.json")).read_text())
-    assert set(ROLE_VOICE_KEYS) == {f"ROLE_{e['id'].upper()}" for e in raw}
-    assert set(ROLE_VOICE_KEYS) <= set(VOICES)
-
-
-def test_empty_registered_value_falls_back_to_the_narrator():
-    """Mutate the registry object read by the lookup rather than rebinding it.
-    Set explicit values because CI and local voice environments differ."""
-    with patch.dict(voices.VOICES, {"DM_NARRATOR": "Clive", "ROLE_GUARD": ""}, clear=True):
-        assert get_voice_config("ROLE_GUARD").voice == "Clive"
-
-
-def test_two_distinct_configured_values_resolve_distinctly():
-    """Use a distinct configured control so narrator fallback cannot mask every lookup."""
-    with patch.dict(voices.VOICES, {"DM_NARRATOR": "Clive", "ROLE_GUARD": "Oliver"}, clear=True):
-        assert get_voice_config("ROLE_GUARD").voice == "Oliver"
-        assert get_voice_config("DM_NARRATOR").voice == "Clive"
-
-
-def _env_example_voice_assignments() -> dict[str, str]:
-    matches = (
-        re.match(r"^INWORLD_VOICE_([A-Z_]+)=(.*)$", line.strip())
-        for line in (_ROOT / ".env.example").read_text().splitlines()
-    )
-    return {m.group(1): m.group(2) for m in matches if m}
-
-
-# Sable is non-verbal; voices.py registers her with an empty default deliberately, so the
-# agent reads INWORLD_VOICE_SABLE while .env.example assigns nothing to it. A SECOND deliberate
-# omission has to be argued for in the diff rather than absorbed by a count.
-_UNSET_BY_DESIGN = frozenset({"INWORLD_VOICE_SABLE"})
-
-
-class TestEnvExample:
-    """Fresh worktrees derive their required voice assignments from .env.example."""
-
-    _ASSIGNMENTS = _env_example_voice_assignments()
-
-    def test_every_role_voice_is_assigned_in_env_example(self):
-        for key in ROLE_VOICE_KEYS:
-            assert self._ASSIGNMENTS.get(key), f"INWORLD_VOICE_{key} is unassigned in .env.example"
-
-    def test_every_assigned_inworld_voice_is_distinct(self):
-        """Distinctness must include narrator and companions, not only the new role block."""
-        values = list(self._ASSIGNMENTS.values())
-        assert len(values) == len(set(values))
-
-    def test_env_example_covers_exactly_the_names_voices_py_reads(self):
-        """A count can match while the wrong voice keys are assigned."""
-        declared = {f"INWORLD_VOICE_{k}" for k in self._ASSIGNMENTS}
-        read = set(VOICE_ENV_VARS.values())
-        assert read - declared == _UNSET_BY_DESIGN, "names voices.py reads that .env.example does not assign"
-        assert declared - read == set(), "entries in .env.example that nothing reads"

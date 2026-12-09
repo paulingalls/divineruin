@@ -84,8 +84,7 @@ export interface ArchetypeService {
 export interface RoleArchetype {
   id: string;
   name: string;
-  // VOICES key the DM tags a generated townsfolk's dialogue with: ROLE_<ID>, one per role.
-  // See apps/agent/voices.py ROLE_VOICE_KEYS.
+  // The voice_registry character_id used to tag dialogue for this role.
   voice_id: string;
   role_type: RoleType;
   default_disposition: Disposition;

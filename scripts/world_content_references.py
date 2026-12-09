@@ -3,6 +3,8 @@
 from inventory_pools import parse_inventory_pools
 from sale_pricing import economy_size
 from traveling_merchant import EXOTIC_POOL, itinerary_from_validated_npc
+from voices import admit_voices
+from world_schema import ContentSchemaError
 
 
 def itinerary_errors(
@@ -86,3 +88,20 @@ def itinerary_errors(
                     )
                 )
     return errors
+
+
+def voice_reference_errors(indexes: dict[str, dict[str, dict] | None]) -> list[str]:
+    voices = indexes["voice_registry"]
+    if voices is None:
+        return []
+    try:
+        admit_voices(
+            voices,
+            indexes["npcs"] or {},
+            indexes["companions"] or {},
+            indexes["role_archetypes"] or {},
+            indexes["gods"] or {},
+        )
+    except ContentSchemaError as error:
+        return [str(error)]
+    return []
