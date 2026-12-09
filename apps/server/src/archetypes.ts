@@ -13,7 +13,7 @@ import type {
 import { sql } from "./db.ts";
 import { asRecord, parseStringArray } from "./parse-helpers.ts";
 
-// DB-loaded archetype chassis (M2.1). Mirrors items.ts/recipes.ts: content/
+// DB-loaded archetype chassis (M2.1). Mirrors items.ts/recipes.ts:
 // archetypes.json -> archetypes table, loaded at startup, parsed fail-loud,
 // exposed via getArchetypeChassis/listArchetypes. The Python agent reads the same
 // table (apps/agent/archetypes.py); the archetypes.json row IS the cross-language

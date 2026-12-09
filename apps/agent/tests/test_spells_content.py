@@ -1,12 +1,12 @@
 import json
 from collections import Counter
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from spells import SPELL_SOUND_KEYS, Spell, parse_spell_row
 
-CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "spells.json"
+CONTENT_PATH = pack_file("spells.json")
 
 _RAW = json.loads(CONTENT_PATH.read_text())
 

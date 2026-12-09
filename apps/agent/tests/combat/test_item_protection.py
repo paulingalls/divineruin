@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
 from combat._helpers import _make_combat_state
+from pack_files import pack_file
 from sample_fixtures import make_context
 
 import combat_prompts
@@ -22,13 +23,13 @@ ROOT = Path(__file__).parents[4]
 
 
 def _content_row(path, row_id):
-    rows = json.loads((ROOT / path).read_text())
+    rows = json.loads((pack_file(path)).read_text())
     return next(row for row in rows if row["id"] == row_id)
 
 
 async def _started_with(item_id, encounter_id="ruins_mawling_pair"):
-    item = _content_row("content/items.json", item_id)
-    encounter = _content_row("content/encounter_templates.json", encounter_id)
+    item = _content_row("items.json", item_id)
+    encounter = _content_row("encounter_templates.json", encounter_id)
     mutations, queries, content = _make_start_combat_mocks()
     queries.get_player_inventory.return_value = [item]
     content.get_encounter_template.return_value = encounter
@@ -67,9 +68,9 @@ async def test_combat_init_folds_carried_item_traits_and_round_trips():
 
 @pytest.mark.asyncio
 async def test_combat_init_reads_and_keeps_each_party_members_own_inventory():
-    stillheart = _content_row("content/items.json", "stillheart")
-    cloak = _content_row("content/items.json", "cloak_steppe_winds")
-    encounter = _content_row("content/encounter_templates.json", "ruins_mawling_pair")
+    stillheart = _content_row("items.json", "stillheart")
+    cloak = _content_row("items.json", "cloak_steppe_winds")
+    encounter = _content_row("encounter_templates.json", "ruins_mawling_pair")
     mutations, queries, content = _make_start_combat_mocks()
     second = deepcopy(SAMPLE_PLAYER)
     second.update(player_id="player_2", name="Bren")

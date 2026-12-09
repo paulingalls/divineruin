@@ -1,9 +1,9 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import { getRoleArchetype, parseRoleArchetypeRow, setRoleArchetypes } from "./role_archetypes.ts";
 import type { RoleArchetype } from "@divineruin/shared";
 
-const ROOT = new URL("../../../", import.meta.url);
-const ARCHETYPES_PATH = new URL("content/role_archetypes.json", ROOT);
+const ARCHETYPES_PATH = packFile("role_archetypes.json");
 const RAW = (await Bun.file(ARCHETYPES_PATH).json()) as Record<string, unknown>[];
 const row = (id: string): Record<string, unknown> => ({ ...RAW.find((r) => r.id === id)! });
 

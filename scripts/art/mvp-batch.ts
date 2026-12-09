@@ -1,15 +1,12 @@
+import { packFile } from "../game-pack.cjs";
 import type { Item } from "@divineruin/shared";
 import { buildCompanionBatch } from "./companion-batch.ts";
 import { ONBOARDING_BATCH } from "./onboarding-batch.ts";
 import type { BatchEntry, CompanionArtRow } from "./companion-batch.ts";
 
-const companions = (await Bun.file(
-  new URL("../../content/companions.json", import.meta.url),
-).json()) as CompanionArtRow[];
+const companions = (await Bun.file(packFile("companions.json")).json()) as CompanionArtRow[];
 
-const items = (await Bun.file(
-  new URL("../../content/items.json", import.meta.url),
-).json()) as Item[];
+const items = (await Bun.file(packFile("items.json")).json()) as Item[];
 
 export const MVP_BATCH: BatchEntry[] = [
   ...buildCompanionBatch(companions),

@@ -1,12 +1,11 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import ts from "typescript";
 import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, expect } from "bun:test";
 test("all twenty-one templates", async () => {
-  const rows = (await Bun.file(
-    new URL("../../../../content/encounter_templates.json", import.meta.url),
-  ).json()) as {
+  const rows = (await Bun.file(packFile("encounter_templates.json")).json()) as {
     id: string;
     enemies: unknown[];
     scene_placement: { zones: Record<string, unknown> };

@@ -17,7 +17,7 @@ delta to the stored value.
 """
 
 # Named reputation event -> fixed delta. Gains are small and positive, penalties negative;
-# faction tier thresholds (content/factions.json) run -10 (hostile) .. +25 (honored), so a
+# faction tier thresholds (factions.json) run -10 (hostile) .. +25 (honored), so a
 # completed quest (+5) is one friendly step and repeated kills accrue toward hostility.
 REPUTATION_EVENTS: dict[str, int] = {
     "completed_faction_quest": 5,

@@ -1,17 +1,17 @@
-import lootRows from "../../../../content/loot_tables.json";
-import regionRows from "../../../../content/regions.json";
+import { packFile } from "../../fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
 import { validateCreatureJson } from "./creature";
 import { TERRAIN_TYPE_VALUES } from "./terrain";
+
+const lootRows = (await Bun.file(packFile("loot_tables.json")).json()) as { id: string }[];
+const regionRows = (await Bun.file(packFile("regions.json")).json()) as { id: string }[];
 
 const lootIds = new Set(lootRows.map(({ id }) => id));
 const regionIds = new Set(regionRows.map(({ id }) => id));
 const validateCreatureJsonForPack = (value: string) =>
   validateCreatureJson(value, regionIds, lootIds);
 
-const catalog = (await Bun.file(
-  new URL("../../../../content/creatures.json", import.meta.url),
-).json()) as Record<string, unknown>[];
+const catalog = (await Bun.file(packFile("creatures.json")).json()) as Record<string, unknown>[];
 
 for (const [value, diagnostic] of [
   [undefined, "terrains: required"],

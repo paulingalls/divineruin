@@ -65,7 +65,7 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 ## Migrations & seed on deploy
 
 - **Schema:** `bun run scripts/migrate.ts` runs against the managed Postgres `DATABASE_URL` as a deploy step (before the new container takes traffic).
-- **Content seed:** `scripts/seed_content.py` loads `content/*.json` into the content tables. Strict loaders fail-loud on malformed content, so a bad seed fails the deploy rather than booting a half-populated DB.
+- **Content seed:** `scripts/seed_content.py` loads catalogs from the pack selected by `GAME_PACK_DIR` into the content tables. Strict loaders fail-loud on malformed content, so a bad seed fails the deploy rather than booting a half-populated DB.
 - Both are idempotent against an already-migrated/seeded cluster.
 
 ## Asset storage

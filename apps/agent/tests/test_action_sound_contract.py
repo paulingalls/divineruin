@@ -5,12 +5,13 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pack_files import pack_file
 from sample_fixtures import make_context
 
 from action_sound_content import ACTION_SOUND_EXPORTS, ACTION_SOUND_IDS, parse_action_sounds, publish_action_sound
 
 ROOT = Path(__file__).resolve().parents[3]
-CONTENT = ROOT / "content" / "action_sounds.json"
+CONTENT = pack_file("action_sounds.json")
 ASSETS = ROOT / "apps" / "mobile" / "assets" / "sounds"
 ROWS = {
     ("ACTION_TRAVEL", "action_travel", "footstep_stone"),

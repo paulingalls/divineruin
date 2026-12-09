@@ -1,7 +1,11 @@
-import rows from "../../../../content/archetype_abilities.json";
+import { packFile } from "../../fixtures/pack-file.ts";
 import { validateEncounterActionShape } from "./encounter";
 import { test, expect, describe } from "bun:test";
 import type { Ability, Cost, AbilityType } from "./ability";
+
+const rows = (await Bun.file(
+  packFile("archetype_abilities.json"),
+).json()) as import("./ability").Ability[];
 
 const devastatingStrike: Ability = {
   id: "warrior_devastating_strike",
@@ -14,7 +18,7 @@ const devastatingStrike: Ability = {
   narration_cue: "Steel meets flesh with a bone-jarring crunch.",
 };
 
-describe("Ability — content/archetype_abilities.json row shape (8 fields, all required)", () => {
+describe("Ability — archetype_abilities.json row shape (8 fields, all required)", () => {
   test("a fixed-cost core ability compiles", () => {
     expect(devastatingStrike.id).toBe("warrior_devastating_strike");
     expect(devastatingStrike.ability_type).toBe("core");

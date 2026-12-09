@@ -1,17 +1,16 @@
 import asyncio
 import copy
 import json
-import shutil
 
 import asyncpg
 import pytest
-from acceptance.test_creature_catalog import ROOT, seed_content
+from acceptance.test_creature_catalog import seed_content
+from pack_files import pack_file, scratch_pack
 
 
 def test_seed_rejects_invalid_creature_terrains(fresh_migrated_db, tmp_path, monkeypatch):
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
-    authored = json.loads((ROOT / "content/creatures.json").read_text())
+    pack = scratch_pack(tmp_path, monkeypatch)
+    authored = json.loads((pack_file("creatures.json")).read_text())
     cases = [
         (None, "terrains: required"),
         ("forest", "terrains: expected array"),
@@ -29,7 +28,7 @@ def test_seed_rejects_invalid_creature_terrains(fresh_migrated_db, tmp_path, mon
                     rows[0].pop("terrains", None)
                 else:
                     rows[0]["terrains"] = value
-                (tmp_path / "creatures.json").write_text(json.dumps(rows))
+                (pack / "creatures.json").write_text(json.dumps(rows))
                 with pytest.raises(seed_content.InvalidContent) as error:
                     async with conn.transaction():
                         await seed_content.seed(conn)

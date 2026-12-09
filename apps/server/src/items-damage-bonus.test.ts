@@ -1,7 +1,11 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
-import items from "../../../content/items.json";
 import cases from "../../../packages/shared/fixtures/item-damage-bonus-cases.json";
 import { parseItemRow } from "./items";
+
+const items = (await Bun.file(
+  packFile("items.json"),
+).json()) as import("@divineruin/shared").Item[];
 
 for (const { id, base, ...fields } of cases.invalid) {
   test(`refuses an item damage bonus that is ${id}`, () => {

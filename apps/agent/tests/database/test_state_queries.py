@@ -2,10 +2,10 @@
 
 import json
 from datetime import UTC, datetime
-from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pack_files import pack_file
 
 import db_queries
 
@@ -66,7 +66,7 @@ class TestStateQueries:
             await db_queries.get_player_inventory("p1")
 
     def test_item_material_catalog_intersection_is_crystal_flask(self):
-        content = Path(__file__).resolve().parents[4] / "content"
+        content = pack_file("")
         items = {row["id"] for row in json.loads((content / "items.json").read_text())}
         materials = {row["id"] for row in json.loads((content / "materials_catalog.json").read_text())}
         assert items & materials == {"crystal_flask"}

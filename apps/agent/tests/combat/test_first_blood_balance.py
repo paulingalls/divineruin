@@ -5,7 +5,7 @@ from time import perf_counter
 from unittest.mock import AsyncMock
 
 from first_blood_harness import PATROL, win_counts
-from sample_fixtures import CONTENT_ROOT
+from pack_files import pack_file
 
 import db
 import db_content_queries
@@ -22,7 +22,7 @@ async def test_first_blood_balance(dev_db_pool, monkeypatch):
     assert set(standing) == set(counts)
     assert all(0 <= standing[key] <= counts[key] <= 20 for key in counts)
     assert all(count >= 16 for count in counts.values()), counts
-    templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
+    templates = json.loads((pack_file("encounter_templates.json")).read_text())
     template = next(t for t in templates if t["id"] == PATROL)
     assert await db_content_queries.get_encounter_template(PATROL) == template
     assert template["recommended_party_level"] == 1

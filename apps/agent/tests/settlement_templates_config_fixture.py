@@ -1,6 +1,6 @@
 """Test fixture for the settlement templates catalog config.
 
-Loads content/settlement_templates.json and populates
+Loads settlement_templates.json and populates
 settlement_templates._tiers / ._personalities / ._name_pools before each test, so tests see the same
 catalog as production without running the async DB loader (and so agent.py's guarded
 load_settlement_templates() sees is_loaded() True and skips the DB fetch). Mirrors
@@ -8,15 +8,16 @@ tests/role_archetypes_config_fixture.py.
 """
 
 import json
-from pathlib import Path
+
+from pack_files import pack_file
 
 from settlement_templates import parse_settlement_template_row, set_settlement_templates
 
-_CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "settlement_templates.json"
+_CONTENT_PATH = pack_file("settlement_templates.json")
 
 
 def load_fixture_config() -> tuple[dict, dict, dict]:
-    """Read content/settlement_templates.json and return each kind's catalog."""
+    """Read settlement_templates.json and return each kind's catalog."""
     raw = json.loads(_CONTENT_PATH.read_text())
     tiers: dict[str, dict] = {}
     personalities: dict[str, dict] = {}

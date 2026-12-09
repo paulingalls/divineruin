@@ -4,7 +4,7 @@ import json
 
 import pytest
 from acceptance.mawling_harness import MawlingHarness
-from sample_fixtures import CONTENT_ROOT
+from pack_files import pack_file
 
 
 @pytest.fixture
@@ -99,7 +99,7 @@ async def test_terminal_tool_fight(reset_db_pool, seed):
             template = json.loads(
                 await h.pool.fetchval("SELECT data FROM encounter_templates WHERE id='hollow_veilrender_boss'")
             )
-            catalog = {r["id"]: r for r in json.loads((CONTENT_ROOT / "content/creatures.json").read_text())}
+            catalog = {r["id"]: r for r in json.loads((pack_file("creatures.json")).read_text())}
             assert_strength(template, catalog)
             print(
                 {
@@ -214,11 +214,9 @@ async def test_terminal_tool_fight(reset_db_pool, seed):
         regen = [e for e in effects if e["effect"] == "regeneration"]
         assert any(e["healed"] > 0 for e in regen)
         assert any(e["suppressed"] and "radiant" in e["causes"] for e in regen)
-        spec = next(
-            r
-            for r in json.loads((CONTENT_ROOT / "content/creatures.json").read_text())
-            if r["id"] == "hollow_veilrender"
-        )["regeneration"]
+        spec = next(r for r in json.loads((pack_file("creatures.json")).read_text()) if r["id"] == "hollow_veilrender")[
+            "regeneration"
+        ]
         assert spec["suppressed_cue"] in str(regen) and spec["resumed_cue"] in str(regen)
         assert {"Reality Crush", "Corruption Pulse"} <= set(actions)
         assert holds and reloads

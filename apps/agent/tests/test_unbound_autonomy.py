@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from pack_files import pack_file
 from test_patron_deeds import judge, read
 from test_patron_deeds import player as player
 
@@ -142,11 +143,10 @@ async def test_rollback(player):
     ],
 )
 def test_invalid_authored_config(change):
-    from pathlib import Path
 
     from unbound_autonomy import parse_unbound
 
-    data = json.loads((Path(__file__).resolve().parents[3] / "content/unbound.json").read_text())
+    data = json.loads((pack_file("unbound.json")).read_text())
     if "field" in change:
         data["autonomy_actions"][0][change["field"]] = change["value"]
     else:

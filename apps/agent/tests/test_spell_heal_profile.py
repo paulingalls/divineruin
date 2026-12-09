@@ -1,9 +1,9 @@
 """Heal profiles at the real catalog parsing boundary."""
 
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from spells import parse_spell_row
 
@@ -25,7 +25,7 @@ GOODBERRY = "primal_goodberry"
 
 @pytest.fixture(scope="module")
 def catalog():
-    path = Path(__file__).resolve().parents[3] / "content/spells.json"
+    path = pack_file("spells.json")
     return {row["id"]: row for row in json.loads(path.read_text())}
 
 

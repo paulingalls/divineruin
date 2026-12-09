@@ -1,9 +1,10 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe, afterAll } from "bun:test";
 import { parseSpellRow, getSpell, getSpellsBySource, setSpells } from "./spells.ts";
 import type { Spell } from "@divineruin/shared";
 
 // Drives the production fail-loud parseSpellRow (apps/server/src/spells.ts) over
-// content/spells.json, proving every entry conforms to the shared Spell contract.
+// spells.json, proving every entry conforms to the shared Spell contract.
 // parseSpellRow is the real TS load boundary (loadSpells calls it at startup); this
 // test exercises it against the canonical content, pins its fail-loud behavior on
 // malformed rows, and mirrors the Python loader's vocab assertions (apps/agent/
@@ -13,7 +14,7 @@ import type { Spell } from "@divineruin/shared";
 // the catalog too. This TS loader stays lenient on resonance and audio cue (ignores the extra
 // JSONB) pending the strict-mirror work tracked as concern 26ab12def2a3.
 
-const SPELLS_PATH = new URL("../../../content/spells.json", import.meta.url);
+const SPELLS_PATH = packFile("spells.json");
 
 const SPELL_COUNT = 87;
 const SOURCE_COUNT = 3;
@@ -21,7 +22,7 @@ const SOURCE_PARTITIONS: Record<string, number> = { arcane: 30, divine: 28, prim
 
 async function loadSpellsJson(): Promise<Record<string, unknown>[]> {
   const raw: unknown = await Bun.file(SPELLS_PATH).json();
-  if (!Array.isArray(raw)) throw new Error("content/spells.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("spells.json is not an array");
   return raw as Record<string, unknown>[];
 }
 
@@ -63,7 +64,7 @@ test.each([undefined, null, true, -1, 0, 1.5])(
   },
 );
 
-describe("content/spells.json — parseSpellRow conformance", () => {
+describe("spells.json — parseSpellRow conformance", () => {
   test(`exactly ${SPELL_COUNT} entries, each parses via the production parseSpellRow loader`, async () => {
     const rows = await loadSpellsJson();
     expect(rows).toHaveLength(SPELL_COUNT);

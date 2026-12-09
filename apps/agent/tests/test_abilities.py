@@ -1,9 +1,9 @@
 """Each test seeds its own catalog so autouse seeding cannot hide empty-input behavior."""
 
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from abilities import (
     Ability,
@@ -17,7 +17,7 @@ from abilities import (
     set_abilities,
 )
 
-CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "archetype_abilities.json"
+CONTENT_PATH = pack_file("archetype_abilities.json")
 
 ARCHETYPE_IDS = {
     "warrior",

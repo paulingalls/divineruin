@@ -2,13 +2,13 @@
 
 import json
 import re
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from milestones import Grant, parse_milestone_row
 
-MILESTONES_JSON = Path(__file__).resolve().parents[3] / "content" / "archetype_milestones.json"
+MILESTONES_JSON = pack_file("archetype_milestones.json")
 
 ARCHETYPE_IDS = {
     "warrior",

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
+from pack_files import pack_file
 
 from materials import parse_material_row
 
@@ -118,7 +119,7 @@ RECHARGES = {
 
 
 def catalog(name):
-    return {row["id"]: row for row in json.loads((ROOT / "content" / name).read_text())}
+    return {row["id"]: row for row in json.loads((pack_file(name)).read_text())}
 
 
 def assert_loot(table, key):

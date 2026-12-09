@@ -1,6 +1,6 @@
 """Archetype milestones — DB-loaded content config (M2.3).
 
-content/archetype_milestones.json is the single source of truth for every
+archetype_milestones.json is the single source of truth for every
 archetype's four-tier milestone progression: the Identity (L5) specialization
 fork and the Power (L10) / Mastery (L15) / Legend (L20) auto-grants. This module
 is the Python loader, an exact mirror of abilities.py (M2.2): a module-global

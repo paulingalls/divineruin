@@ -1,7 +1,7 @@
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from milestones import (
     Grant,
@@ -17,7 +17,7 @@ from milestones import (
     set_milestones,
 )
 
-CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "archetype_milestones.json"
+CONTENT_PATH = pack_file("archetype_milestones.json")
 
 ARCHETYPE_IDS = {
     "warrior",

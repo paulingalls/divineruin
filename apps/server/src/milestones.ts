@@ -8,7 +8,7 @@ import type {
 import { sql } from "./db.ts";
 import { asRecord } from "./parse-helpers.ts";
 
-// DB-loaded archetype milestones (M2.3). Mirrors abilities.ts: content/
+// DB-loaded archetype milestones (M2.3). Mirrors abilities.ts:
 // archetype_milestones.json -> archetype_milestones table, loaded at startup, parsed
 // fail-loud, exposed via getMilestone/getArchetypeMilestones. The Python agent reads the
 // same table (apps/agent/milestones.py); the archetype_milestones.json row IS the

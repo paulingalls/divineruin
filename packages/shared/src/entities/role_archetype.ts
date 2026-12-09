@@ -1,4 +1,4 @@
-// Role archetype templates (Phase 6 M6.1). content/role_archetypes.json is the single
+// Role archetype templates (Phase 6 M6.1). role_archetypes.json is the single
 // source of truth; this mirrors the mentor_variants content-config pattern. A row defines
 // per-archetype combat stats, services, inventory pool, knowledge domains, and disposition
 // baseline. create_npc_from_archetype (story-002, Python rules engine) merges these
@@ -6,7 +6,7 @@
 //
 // Combat fields are INLINED here (no CreatureStatBlock until Phase 7 Bestiary refactors to
 // a shared base) and the CombatStats/CombatAction shapes are shared with the Npc schema —
-// they match the untyped combat_stats already present in content/npcs.json that
+// they match the untyped combat_stats already present in npcs.json that
 // apps/agent/combat_init.py consumes.
 
 // The 5-tier NPC disposition ladder (also used as RoleArchetype.default_disposition).

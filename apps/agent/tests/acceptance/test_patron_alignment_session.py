@@ -3,7 +3,6 @@
 import asyncio
 import json
 from contextlib import asynccontextmanager
-from pathlib import Path
 from uuid import uuid4
 
 import asyncpg
@@ -11,6 +10,7 @@ import pytest
 from acceptance.first_episode_harness import episode, until
 from acceptance.rider_reentry_walk import saved_rider
 from acceptance.rider_walk import requested
+from pack_files import pack_file
 
 import alignment_heartbeat
 import background_process
@@ -413,7 +413,7 @@ async def test_handoff_keeps_clock_and_excludes_departed(
 async def test_unbound_autonomy_memory_after_commit(
     livekit_server, reset_db_pool, tmp_path, clock, monkeypatch, caplog
 ):
-    config = json.loads((Path(__file__).resolve().parents[4] / "content" / "unbound.json").read_text())
+    config = json.loads((pack_file("unbound.json")).read_text())
     gain = next(row["amount"] for row in config["autonomy_actions"] if row["action"] == "won_alone")
     tier = config["tiers"][1]
 

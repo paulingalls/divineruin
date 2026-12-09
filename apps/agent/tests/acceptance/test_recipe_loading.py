@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+
+from pack_files import pack_file
 
 import recipes
 
-_CONTENT_RECIPES = Path(__file__).parents[4] / "content" / "recipes.json"
+_CONTENT_RECIPES = pack_file("recipes.json")
 
 
 def _seeded_recipe_ids() -> list[str]:

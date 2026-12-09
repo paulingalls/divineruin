@@ -4,7 +4,7 @@ import json
 from unittest.mock import AsyncMock
 
 from first_blood_harness import ARCHETYPES, win_counts
-from sample_fixtures import CONTENT_ROOT
+from pack_files import pack_file
 
 import db
 import db_content_queries
@@ -13,7 +13,7 @@ import db_content_queries
 async def test_lost_scout_balance(dev_db_pool, monkeypatch):
     monkeypatch.setattr(db, "_cache_get", AsyncMock(return_value=None))
     monkeypatch.setattr(db, "_cache_set", AsyncMock())
-    templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
+    templates = json.loads((pack_file("encounter_templates.json")).read_text())
     template = next(t for t in templates if t["id"] == "hollowed_scout")
     assert await db_content_queries.get_encounter_template(template["id"]) == template
     assert template["enemies"] and {e["creature_id"] for e in template["enemies"]} == {"hollowed_scout"}

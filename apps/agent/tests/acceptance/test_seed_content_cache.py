@@ -3,12 +3,12 @@
 import asyncio
 import json
 import os
-import shutil
 import uuid
 
 import redis.asyncio as aioredis
-from acceptance.test_creature_catalog import ROOT, seed_content
+from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
+from pack_files import pack_file, scratch_pack
 
 import db
 from db_content_queries import get_location
@@ -21,9 +21,8 @@ def test_production_seed_retires_cached_content(fresh_migrated_db, tmp_path, mon
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", prefix)
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path / "content")
-    shutil.copytree(ROOT / "content", tmp_path / "content")
-    path = tmp_path / "content/locations.json"
+    scratch_pack(tmp_path, monkeypatch)
+    path = pack_file("locations.json")
     locations = json.loads(path.read_text())
     location = dict(
         locations[0],
@@ -35,7 +34,7 @@ def test_production_seed_retires_cached_content(fresh_migrated_db, tmp_path, mon
     locations.append(location)
     path.write_text(json.dumps(locations))
 
-    hallucination_path = tmp_path / "content/hollowed_hallucinations.json"
+    hallucination_path = pack_file("hollowed_hallucinations.json")
     hallucinations = json.loads(hallucination_path.read_text())
     first = min(hallucinations, key=lambda row: row["id"])
 

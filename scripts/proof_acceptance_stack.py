@@ -76,7 +76,7 @@ def main(action):
         started = ensure_db_up(dsn)
         save_state(state, {"started": started, "dsn": dsn})
         # The persistent dev DB needs this tree's migrations and content; seed upserts
-        # reset fixture player rows from content/players.json on every lane run.
+        # reset fixture player rows from the tracked players.json on every lane run.
         subprocess.run(
             ["bun", "run", "scripts/migrate.ts"],
             cwd=ROOT,

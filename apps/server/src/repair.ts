@@ -11,7 +11,7 @@ import { dispositionMultiplier, repairCostSp, wholeSilver } from "./pricing.ts";
 //
 // The economic constants (repair cost by rarity, disposition multipliers,
 // silver/gold) read here come from the DB-loaded `pricing` table
-// (content/pricing.json -> pricing.ts). The Python agent reads the SAME row
+// (pricing.json -> pricing.ts). The Python agent reads the SAME row
 // (pricing_queries.get_economy_pricing); story-011 moved both languages onto it, so
 // repairQuote stays numerically identical to the agent tool's charge (repair_item.py)
 // — quote == charge, no Python/REST asymmetry (cf. risk b335bb95acbd). Disposition

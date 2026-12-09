@@ -1,6 +1,6 @@
 """Spell catalog — DB-loaded content config (M8 / M3.3 / story-001).
 
-content/spells.json is the single source of truth for the FULL 87-spell casting
+spells.json is the single source of truth for the FULL 87-spell casting
 catalog, keyed by magic source (arcane/divine/primal). M3.3 (decision
 spell-catalog-full-casting-ssot) made this the casting-data SSOT, superseding the
 earlier elective-only seam (235ae150c5d3): cast_spell/get_spell_info need data for

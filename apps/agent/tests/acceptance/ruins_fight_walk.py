@@ -10,7 +10,7 @@ import asyncpg
 from acceptance.first_blood_walk import FirstBloodWalk
 from acceptance.greyvale_arc_walk_harness import QUEST, ROAD, ArcWalk
 from acceptance.journal_walk import PLACE
-from sample_fixtures import CONTENT_ROOT
+from pack_files import pack_file
 
 import db
 import db_content_queries
@@ -33,9 +33,7 @@ class RuinsFightWalk(FirstBloodWalk):
         await ArcWalk.start(self, harness, "move_player", agent=ExplorationAgent())
         for identifier in (PLACE, "greyvale_ruins_inner"):
             await (await db.get_redis()).delete(os.environ.get("CONTENT_CACHE_PREFIX", "") + "location:" + identifier)
-            authored = next(
-                r for r in json.loads((CONTENT_ROOT / "content/locations.json").read_text()) if r["id"] == identifier
-            )
+            authored = next(r for r in json.loads((pack_file("locations.json")).read_text()) if r["id"] == identifier)
             loaded = await db_content_queries.get_location(identifier)
             assert loaded == authored, (identifier, loaded, authored)
         row = build_character_data(
@@ -150,9 +148,7 @@ class RuinsFightWalk(FirstBloodWalk):
             expected.attributes,
         )
         for table, identifier in [("encounter_templates", "ruins_mawling_pair"), ("creatures", "hollow_mawling_young")]:
-            authored = next(
-                r for r in json.loads((CONTENT_ROOT / f"content/{table}.json").read_text()) if r["id"] == identifier
-            )
+            authored = next(r for r in json.loads((pack_file(f"{table}.json")).read_text()) if r["id"] == identifier)
             seeded = json.loads(await self.pool.fetchval(f"SELECT data FROM {table} WHERE id=$1", identifier))
             assert seeded == authored
         await self.finish_setup(self.route)

@@ -21,12 +21,12 @@ from recipe_validation import validate_magic_item_craft_tier
 from repair_item import _repair_item_impl
 from workspace import compute_rental_price
 
-# grimjaw_blacksmith's daytime post (content/npcs.json schedule); default_disposition
+# grimjaw_blacksmith's daytime post (npcs.json schedule); default_disposition
 # is `neutral`, which clears the repair tool's "refuse below Neutral" gate.
 FORGE = "accord_forge"
 SMITH = "grimjaw_blacksmith"
 
-# One real catalog item per durability tier (id, item type, max hits) — content/items.json.
+# One real catalog item per durability tier (id, item type, max hits) — items.json.
 TIER_ITEMS: dict[str, tuple[str, str, int]] = {
     "fragile": ("club_wooden", "weapon", 3),
     "standard": ("shortsword_basic", "weapon", 10),

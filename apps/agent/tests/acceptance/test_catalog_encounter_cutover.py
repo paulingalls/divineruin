@@ -24,7 +24,8 @@ from acceptance._catalog_cutover_helpers import started as started
 from acceptance.seeds import seed_player
 from creature_combat_helpers import translate_creature
 from livekit.agents.llm import ToolError
-from sample_fixtures import CONTENT_ROOT, make_context, make_mock_room
+from pack_files import pack_file
+from sample_fixtures import make_context, make_mock_room
 
 import combat_init
 import combat_turn
@@ -159,7 +160,7 @@ async def test_missing_catalog_row_has_no_side_effects(reset_db_pool, monkeypatc
 
 
 def test_final_balance_table():
-    catalog = {row["id"]: row for row in json.loads((CONTENT_ROOT / "content/creatures.json").read_text())}
+    catalog = {row["id"]: row for row in json.loads((pack_file("creatures.json")).read_text())}
     assert {row["id"] for row in TEMPLATES} == set(TARGETS) | {"hollow_choir", "hollow_still", "hollow_architect"}
     ordinary = [row for row in TEMPLATES if row["id"] in TARGETS]
     assert len(ordinary) == 18
@@ -266,7 +267,7 @@ async def test_ashmark_stance_and_quest_identity(started):
     assert isinstance(result, str) and "stands down" in result
     assert allied.userdata.combat_state is None
     pool = await db.get_pool()
-    quests = json.loads((CONTENT_ROOT / "content/quests.json").read_text())
+    quests = json.loads((pack_file("quests.json")).read_text())
     quest = next(q for q in quests if q["id"] == "greyvale_anomaly")
     index = next(
         i

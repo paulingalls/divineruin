@@ -1,7 +1,11 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
-import catalog from "../../../../content/gods.json";
 import { validateGods } from "./index";
 import { godTestFacts } from "../../fixtures/god-test-facts";
+
+const catalog = (await Bun.file(
+  packFile("gods.json"),
+).json()) as import("@divineruin/shared").God[];
 
 test("god matrices follow the supplied roster", () => {
   const profile = structuredClone(catalog[0]!);

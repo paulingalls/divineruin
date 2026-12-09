@@ -1,15 +1,15 @@
-from pathlib import Path
 from typing import cast
 
 import pytest
 from combat._helpers import _ac_sensitive_resolver, _ctx_at_resolution, _resolve_deps, _resolve_round
+from pack_files import pack_file
 from sample_fixtures import catalog_encounters
 from voice_condition_fixtures import place_actors
 
 from combat_marks import attack_bonus, resolve_mark_action
 from session_data import CombatParticipant, CombatState
 
-_CONTENT = Path(__file__).resolve().parents[4] / "content"
+_CONTENT = pack_file("")
 _ENCOUNTERS = catalog_encounters()
 _STRIKE = {"name": "Mace", "damage": "1", "damage_type": "bludgeoning", "properties": []}
 

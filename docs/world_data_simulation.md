@@ -22,17 +22,17 @@ All game content is authored in JSON. The schemas are designed for machine gener
 
 ### Authoring a Location
 
-A checklist for adding a row to `content/locations.json`. The schema examples under Entity Schemas are illustrative and will not seed: they omit `terrain` and `region_type`. Copy one of the four terrain exemplars instead: `thornveld_old_growth_grove` (ancient_forest), `keldaran_southern_pass` (mountain), `sunward_tidal_shore` (coast), `sunward_reed_marsh` (wetland).
+A checklist for adding a row to `games/divineruin/content/locations.json`. The schema examples under Entity Schemas are illustrative and will not seed: they omit `terrain` and `region_type`. Copy one of the four terrain exemplars instead: `thornveld_old_growth_grove` (ancient_forest), `keldaran_southern_pass` (mountain), `sunward_tidal_shore` (coast), `sunward_reed_marsh` (wetland).
 
 **Read first.** In [aethos_lore.md](aethos_lore.md): The Geography of Aethos, especially your region's section and its *Audio landscape*, and Divine Influence and Regional Culture, so the place carries its god's culture. In this doc: Content Style Guide → Writing Location Descriptions and General Principles. Read every description and night override aloud before committing.
 
-**Fields.** Follow the required fields in `content/schema/location.schema.json`. A Tier 1 row also authors:
+**Fields.** Follow the required fields in `schema/location.schema.json`. A Tier 1 row also authors:
 - `description`: 2-4 sentences. The first sentence leads with a sound or a smell.
 - `key_features`: concrete things the DM reveals when the player investigates.
 - `hidden_elements`: `{id, discover_skill, dc, description, attaches_to}`. The id is a local discovery name, not an item id. `attaches_to` is a word that appears whole in one of the `key_features`, so the discovery surfaces when the player examines that feature.
 - `conditions.time_night`: `description_override` and `atmosphere`, the two keys `tool_support.apply_time_conditions` reads. A condition-level `danger_level` or `danger_level_add` widens the errand danger band, and `apps/server/src/errand_risk.test.ts` pins which rows may do that.
 - `ambient_sounds` (optional `ambient_sounds_night`) and `danger_level` (integer 0-3).
-- Wilderness rows: `navigation` and a `resource_table` of `common`/`uncommon`/`rare` lists of `content/materials_catalog.json` ids. Gathering takes the first id of a bucket, so put the most typical material first.
+- Wilderness rows: `navigation` and a `resource_table` of `common`/`uncommon`/`rare` lists of `games/divineruin/content/materials_catalog.json` ids. Gathering takes the first id of a bucket, so put the most typical material first.
 - Settlement rows (`region_type: city`) carry `settlement_tier` and `personality`; dungeon and wilderness rows omit both.
 
 **Terrain and region_type** ([Decision 130](game_mechanics/game_mechanics_decisions.md#terrain-decisions-129-132)). `terrain` is one of ten values. Decision 130 derives primal Resonance, the Druid ward, Korath's earth-or-stone reduction and Thyra's natural-terrain bonuses from it. Both loaders reject a terrain whose owning `region_type` differs from the row's:
@@ -45,13 +45,13 @@ A checklist for adding a row to `content/locations.json`. The schema examples un
 
 **Navigation is not terrain.** `navigation` describes the route a traveller takes to reach the row. `terrain` describes the place itself. Navigation keys and their DCs come from `travel.NAVIGATION_DC`: `established_road` (no check), `known_trail`, `unmarked_wilderness`, `dense_forest`, `underground`, `hollow_corrupted`. Every wilderness or road/travel-tagged row needs one. A forest grove reached by a trail has terrain `forest` and navigation `known_trail`. Never use a biome as a navigation key.
 
-**Region.** Add regions in `content/regions.json` with an id, display name and gathering DC. A location's `region` and a creature's regional references name those ids. The seed validates those references against the pack.
+**Region.** Add regions in `games/divineruin/content/regions.json` with an id, display name and gathering DC. A location's `region` and a creature's regional references name those ids. The seed validates those references against the pack.
 
-**Arrival.** Set each location's `corruption_level` from 0 to 3 and its `map_position` with a display label, display region and unique coordinates in 0–1000. The agent sends map positions with session snapshots and arrivals. Visitation and connections control which nodes the map shows. Set each culture's starting location in `content/cultures.json` and author NPC disposition aliases with `effect_shorthand` on the NPC row.
+**Arrival.** Set each location's `corruption_level` from 0 to 3 and its `map_position` with a display label, display region and unique coordinates in 0–1000. The agent sends map positions with session snapshots and arrivals. Visitation and connections control which nodes the map shows. Set each culture's starting location in `games/divineruin/content/cultures.json` and author NPC disposition aliases with `effect_shorthand` on the NPC row.
 
 **Exits.** Exits are directed. They are routes, not adjacent rooms: `greyvale_south_road` → `keldaran_southern_pass` is a road into the mountains, not a doorway. Give each new row an entry from an existing location, and give every exit a matching return exit on its destination. Match destinations, not opposite compass words: `up`/`down`, `out` and `deeper` are all used. If the geography gives the place no plausible connection to today's graph, stop and ask rather than ship an island.
 
-**References.** Seed validates terrain/region_type, exit destinations, gathering-node refs and `resource_table` materials. It does not validate `ambient_sounds`. Check each bed against `SoundscapeName` in `apps/mobile/src/audio/soundscape-registry.ts`; an unknown bed plays silence. Every NPC, item or scene id you name must already exist in its `content/*.json`.
+**References.** Seed validates terrain/region_type, exit destinations, gathering-node refs and `resource_table` materials. It does not validate `ambient_sounds`. Check each bed against `SoundscapeName` in `apps/mobile/src/audio/soundscape-registry.ts`; an unknown bed plays silence. Every NPC, item or scene id you name must already exist in its `games/divineruin/content/*.json`.
 
 **Catalog pins a new row turns red.** Update the applicable pins in the same commit:
 - `LOCATION_COUNT` in `apps/server/src/locations-load.test.ts`.
@@ -68,7 +68,7 @@ bun test --cwd packages/shared src/entities/location.test.ts
 bunx proof run --tasks agent-acceptance:test_greyvale_arc_walk bun-mobile
 ```
 
-`content/*.json` changes need a reseed, or the strict loaders fail server startup.
+`games/divineruin/content/*.json` changes need a reseed, or the strict loaders fail server startup.
 
 ### Entity Schemas
 
@@ -634,7 +634,7 @@ The first gives the DM a scene to perform. The second is a UI tooltip.
 Good: *"Find out what the night watch saw at the ruins."*
 Weak: *"Gather information from 3 NPCs about the ruins (0/3)."*
 
-**Hints: escalating, in-character.** Scene beats in `content/scenes.json` supply `companion_hints` to the guidance system. Link each stage to its scene through the quest’s `scene_graph`; the beat’s `hint_delay_seconds` controls delivery during silence. Write them as things the companion or DM would naturally say, in escalating specificity:
+**Hints: escalating, in-character.** Scene beats in `games/divineruin/content/scenes.json` supply `companion_hints` to the guidance system. Link each stage to its scene through the quest’s `scene_graph`; the beat’s `hint_delay_seconds` controls delivery during silence. Write them as things the companion or DM would naturally say, in escalating specificity:
 
 ```json
 "companion_hints": [

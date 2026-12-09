@@ -7,7 +7,8 @@ from uuid import uuid4
 import pytest
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import location_row
-from sample_fixtures import CONTENT_ROOT, published_payloads
+from pack_files import pack_file
+from sample_fixtures import published_payloads
 
 import db_content_queries
 import db_queries
@@ -143,12 +144,12 @@ async def test_authored_inventory_and_bindings(reset_db_pool):
 async def test_shipped_boss_discovery(reset_db_pool, monkeypatch):
     from acceptance._catalog_cutover_helpers import assert_strength
 
-    locations = json.loads((CONTENT_ROOT / "content/locations.json").read_text())
+    locations = json.loads((pack_file("locations.json")).read_text())
     front = next(r for r in locations if r["id"] == "ashmark_corrupted_front")
     north = next(r for r in locations if r["id"] == "greyvale_wilderness_north")
     assert north["exits"]["northwest"]["destination"] == front["id"]
     assert front["exits"]["southeast"]["destination"] == north["id"]
-    catalog = {r["id"]: r for r in json.loads((CONTENT_ROOT / "content/creatures.json").read_text())}
+    catalog = {r["id"]: r for r in json.loads((pack_file("creatures.json")).read_text())}
     for boss in ("hollow_veilrender_boss", "hollow_knight_boss"):
         h = MawlingHarness()
         try:

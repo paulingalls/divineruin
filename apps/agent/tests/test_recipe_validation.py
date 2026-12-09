@@ -1,4 +1,5 @@
 import pytest
+from pack_files import pack_file
 
 import recipe_validation as rv
 
@@ -218,9 +219,8 @@ class TestMagicItemContentInvariant:
     @staticmethod
     def _load(name: str):
         import json
-        from pathlib import Path
 
-        content = Path(__file__).resolve().parents[3] / "content" / name
+        content = pack_file(name)
         return json.loads(content.read_text())
 
     def test_craftable_magic_items_satisfy_tier_gate(self):

@@ -1,7 +1,7 @@
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 import role_archetypes
 from role_archetypes import (
@@ -16,7 +16,7 @@ from role_archetypes import (
 )
 from voices import VOICES
 
-_CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "role_archetypes.json"
+_CONTENT_PATH = pack_file("role_archetypes.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
 _COMBATANTS = {"guard", "soldier_ashmark", "assassin_rogue", "mage", "priest"}

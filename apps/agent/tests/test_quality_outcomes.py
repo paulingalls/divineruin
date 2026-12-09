@@ -2,10 +2,10 @@
 
 import json
 import random
-from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pack_files import pack_file
 
 import quality_outcomes
 
@@ -22,7 +22,7 @@ VALID_DATA = {
 
 ALL_CATEGORIES = {"weapon", "armor", "consumable", "tool", "enchantment", "ammunition"}
 
-CONTENT_FILE = Path(__file__).resolve().parents[3] / "content" / "quality_outcomes.json"
+CONTENT_FILE = pack_file("quality_outcomes.json")
 
 
 def _parsed(category: str, data: dict) -> dict:

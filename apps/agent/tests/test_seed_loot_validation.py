@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 _ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_ROOT / "scripts"))
@@ -81,8 +82,8 @@ def test_bad_hollow_residue_flag_is_refused() -> None:
 
 
 def test_residue_tables_pin_authored_requirements() -> None:
-    tables = {table["id"]: table for table in json.loads((_ROOT / "content" / "loot_tables.json").read_text())}
-    materials = {row["id"]: row for row in json.loads((_ROOT / "content" / "materials_catalog.json").read_text())}
+    tables = {table["id"]: table for table in json.loads((pack_file("loot_tables.json")).read_text())}
+    materials = {row["id"]: row for row in json.loads((pack_file("materials_catalog.json")).read_text())}
     residues = {
         "loot_hollow_drift": ("hollow_residue_t1", 0.4, 1),
         "loot_hollow_rend": ("rend_shard", 0.75, 1),
@@ -106,7 +107,7 @@ def test_residue_tables_pin_authored_requirements() -> None:
 
 
 def test_harvested_material_descriptions_are_not_filler() -> None:
-    materials = json.loads((_ROOT / "content" / "materials_catalog.json").read_text())
+    materials = json.loads((pack_file("materials_catalog.json")).read_text())
     harvested = [row for row in materials if row["source"].startswith("Harvested from")]
     assert {"eel_oil", "lightning_gland", "eel_skin"} <= {row["id"] for row in harvested}
     for row in harvested:

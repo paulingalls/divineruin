@@ -11,7 +11,8 @@ from uuid import uuid4
 import asyncpg
 import pytest
 from acceptance.seeds import seed_player
-from sample_fixtures import CONTENT_ROOT, make_context, make_mock_room
+from pack_files import pack_file
+from sample_fixtures import make_context, make_mock_room
 
 import combat_resolution
 import db
@@ -25,7 +26,8 @@ from progression_tools import _award_xp_core
 from rules_engine import XP_FOR_LEVEL, attribute_modifier
 from session_data import CompanionState
 
-TEMPLATES = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
+TEMPLATES = json.loads(pack_file("encounter_templates.json").read_text())
+COMPANION_ROWS = json.loads(pack_file("companions.json").read_text())
 TARGETS = {
     "sunward_ship_deck": (2, "moderate", [("saltmarsh_lurker", "standard", 1)]),
     "sunward_dock_boarding": (2, "moderate", [("saltmarsh_lurker", "standard", 1)]),

@@ -6,7 +6,6 @@ import os
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager
 from functools import cache
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import pytest
@@ -25,6 +24,7 @@ from companion_profiles_config_fixture import setup_companion_profiles_config_fi
 from db_reset import reset_db_globals
 from mentor_variants_config_fixture import setup_mentor_variants_config_fixture
 from npcs_config_fixture import setup_npcs_config_fixture
+from pack_files import pack_file
 from racial_resonance_config_fixture import setup_racial_resonance_config_fixture
 from role_archetypes_config_fixture import setup_role_archetypes_config_fixture
 from settlement_templates_config_fixture import setup_settlement_templates_config_fixture
@@ -176,7 +176,7 @@ def seed_training_config():
 
 @pytest.fixture(autouse=True)
 def seed_archetypes():
-    """Populate archetypes._archetypes from content/archetypes.json before every test.
+    """Populate archetypes._archetypes from archetypes.json before every test.
 
     Mirrors load_archetypes() at worker startup, but sync and file-based, so
     chassis-fed math (calculate_max_hp, calculate_max_pools) resolves without a DB.
@@ -187,7 +187,7 @@ def seed_archetypes():
 
 @pytest.fixture(autouse=True)
 def seed_abilities(seed_spells):
-    """Populate abilities._abilities from content/archetype_abilities.json before every test.
+    """Populate abilities._abilities from archetype_abilities.json before every test.
 
     Mirrors load_abilities() at worker/agent startup, but sync and file-based.
     Required so agent.py dm_session's guarded load_abilities() sees the map already
@@ -203,7 +203,7 @@ def seed_abilities(seed_spells):
 
 @pytest.fixture(autouse=True)
 def seed_spells():
-    """Populate spells._spells from content/spells.json before every test.
+    """Populate spells._spells from spells.json before every test.
 
     Mirrors load_spells() at worker/agent startup, but sync and file-based.
     Required so agent.py dm_session's guarded load_spells() sees the map already
@@ -342,7 +342,7 @@ def stub_companion_errand_affinity_io():
 
 @pytest.fixture(autouse=True)
 def seed_companion_profiles():
-    """Populate companion_profiles._companion_profiles from content/companions.json before every test.
+    """Populate companion_profiles._companion_profiles from companions.json before every test.
 
     Mirrors load_companion_profiles() at agent startup, but sync and file-based. Required so
     agent.py's guarded load_companion_profiles() sees the catalog already populated
@@ -369,7 +369,7 @@ def load_world_row_fixtures():
     from world_cultures import catalog as cultures
     from world_regions import catalog as regions
 
-    content = Path(__file__).resolve().parents[3] / "content"
+    content = pack_file("")
     fixtures = []
     for catalog in (regions, cultures):
         file = content / f"{catalog.table}.json"
@@ -386,7 +386,7 @@ def load_runtime_catalog_fixtures() -> None:
     from creature_loot_catalog import install_loot_ids
     from unbound_autonomy import install_unbound
 
-    content = Path(__file__).resolve().parents[3] / "content"
+    content = pack_file("")
 
     def read(name: str):
         return json.loads((content / f"{name}.json").read_text())
@@ -410,7 +410,7 @@ def seed_world_rows(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def seed_npcs():
-    """Populate npcs._npcs from content/npcs.json before every test.
+    """Populate npcs._npcs from npcs.json before every test.
 
     Mirrors load_npcs() at worker/agent startup, but sync and file-based. Required so
     agent.py / async_worker.py's guarded load_npcs() sees the map already populated
@@ -423,7 +423,7 @@ def seed_npcs():
 
 @pytest.fixture(autouse=True)
 def seed_milestones():
-    """Populate milestones._milestones from content/archetype_milestones.json before every test.
+    """Populate milestones._milestones from archetype_milestones.json before every test.
 
     Mirrors load_milestones() at worker/agent startup, but sync and file-based.
     Required so agent.py dm_session's guarded load_milestones() sees the map already

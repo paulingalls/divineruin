@@ -37,7 +37,7 @@ def decision_options(condition: dict, *, companion_refused: bool) -> dict:
 
 
 # Solo text for a stage whose authored copy assumes a companion. It lives here, not in
-# content/quests.json, by the story's no-content-edit ruling. `authored` pins the options and
+# quests.json, by the story's no-content-edit ruling. `authored` pins the options and
 # text it was written against, so a content edit fails the content-validation test instead of
 # leaving a stale solo copy.
 SOLO_STAGE_TEXT = {

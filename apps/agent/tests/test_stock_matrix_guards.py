@@ -1,13 +1,13 @@
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from economy_pricing import parse_economy_pricing
 from inventory_pools import InventoryPoolTier2, InventoryPoolTier3
 from stock_matrix import stock_quantity, tier_3_chance, tier_3_limit
 
-PRICING = Path(__file__).parents[3] / "content/pricing.json"
+PRICING = pack_file("pricing.json")
 
 
 @pytest.mark.parametrize(

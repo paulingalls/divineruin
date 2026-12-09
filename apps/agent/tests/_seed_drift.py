@@ -7,6 +7,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 import asyncpg
+from pack_files import pack_file
 
 _SCRIPTS_DIR = Path(__file__).resolve().parents[3] / "scripts"
 if str(_SCRIPTS_DIR) not in sys.path:
@@ -20,7 +21,7 @@ def _authored_catalogs() -> dict[str, str]:
         if table in seed_content.MUTABLE_SEED_TABLES:
             continue
         try:
-            source = json.loads((seed_content.CONTENT_DIR / filename).read_text(encoding="utf-8"))
+            source = json.loads((pack_file(filename)).read_text(encoding="utf-8"))
             rows = seed_content.catalog_rows({filename: source}, filename, table)
         except (OSError, ValueError, seed_content.InvalidContent) as error:
             raise ValueError(f"{table} ({filename}): {error}") from error

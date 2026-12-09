@@ -1,11 +1,11 @@
 import json
 import random
 from collections import Counter
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from livekit.agents.llm import ToolError
+from pack_files import pack_file
 
 from query_tools import (
     _query_info_impl,
@@ -20,9 +20,8 @@ from tools._helpers import SAMPLE_LOCATION, _make_context
 from voices import VOICES
 
 # Reference data for assertions (the catalogs themselves are seeded globally by the autouse
-# seed_role_archetypes / seed_settlement_templates fixtures in tests/conftest.py). This test
-# file lives at apps/agent/tests/tools/, so the repo-root content/ dir is parents[4].
-_CONTENT = Path(__file__).resolve().parents[4] / "content"
+# seed_role_archetypes / seed_settlement_templates fixtures in tests/conftest.py).
+_CONTENT = pack_file("")
 _ARCHETYPE_IDS = {e["id"] for e in json.loads((_CONTENT / "role_archetypes.json").read_text())}
 _LOCATIONS = json.loads((_CONTENT / "locations.json").read_text())
 

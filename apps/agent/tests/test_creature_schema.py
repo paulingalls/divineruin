@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from creature_combat_helpers import validate_creature_stat_block
+from pack_files import pack_file
 
 from conditions import CONDITION_CATALOG
 from encounter_actions import ACTION_KINDS
@@ -11,7 +12,7 @@ from social_resolution import RESISTANCE_TAGS
 
 ROOT = Path(__file__).resolve().parents[3]
 CORPUS = ROOT / "packages/shared/fixtures/creature_blocks.json"
-CATALOG = ROOT / "content/loot_tables.json"
+CATALOG = pack_file("loot_tables.json")
 
 
 def test_shared_creature_corpus():
@@ -40,7 +41,7 @@ def test_hollow_exemplar_fixtures_match_catalog() -> None:
     exemplar_names = {"spec_shadeling", "spec_hollowmoth"}
     exemplars = [case for case in corpus["valid"] if case["name"] in exemplar_names]
     assert {case["block"]["id"] for case in exemplars} == exemplar_ids
-    catalog = {row["id"]: row for row in json.loads((ROOT / "content/creatures.json").read_text())}
+    catalog = {row["id"]: row for row in json.loads((pack_file("creatures.json")).read_text())}
     for case in exemplars:
         assert case["block"] == catalog[case["block"]["id"]]
 
@@ -88,7 +89,7 @@ def test_catalog_runtime_extensions_use_creature_public_boundary(field, value):
 
 
 def catalog():
-    return json.loads((ROOT / "content/creatures.json").read_text())
+    return json.loads((pack_file("creatures.json")).read_text())
 
 
 @pytest.mark.parametrize(

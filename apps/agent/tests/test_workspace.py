@@ -4,7 +4,7 @@ import pytest
 
 import workspace as ws
 
-# Disposition multipliers from the pricing SSOT (content/pricing.json economy row),
+# Disposition multipliers from the pricing SSOT (pricing.json economy row),
 # injected into compute_rental_price so it stays a pure rules-engine fn (story-011).
 _MULT = {"friendly": 0.8, "trusted": 0.6}
 

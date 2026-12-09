@@ -1,12 +1,12 @@
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 from sample_fixtures import catalog_encounters
 
 from creature_tiers import tier_for_player_level
 
-CONTENT_DIR = Path(__file__).parent.parent.parent.parent / "content"
+CONTENT_DIR = pack_file("")
 
 
 def _load_json(filename: str) -> list[dict]:

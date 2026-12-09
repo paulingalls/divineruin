@@ -1,4 +1,4 @@
-// Archetype ability — DB-loaded content shape (M2.2). content/archetype_abilities.json
+// Archetype ability — DB-loaded content shape (M2.2). archetype_abilities.json
 // is the single source of truth for every archetype's activatable abilities; this type
 // mirrors that JSON row shape (nested cost object), staying symmetric with the Python
 // Ability dataclass in apps/agent/abilities.py for cross-language parity. Every field is
@@ -14,7 +14,7 @@ export type AbilityType = "core" | "reaction" | "elective";
 
 // Closed vocabulary for a reaction ability's trigger window (story-001), mirroring
 // apps/agent/abilities.py's ReactionWindow. Covers the trigger event named in each
-// reaction row's `effect` prose in content/archetype_abilities.json.
+// reaction row's `effect` prose in archetype_abilities.json.
 export type ReactionWindow =
   | "on_hit"
   | "on_ally_hit"
@@ -42,7 +42,7 @@ export interface Ability {
   effect: string;
   narration_cue: string;
   // Set on spell-backed caster CORE rows. The Focus cost — the one cast number shared with
-  // the cast path — is NOT authored on the row; it composes from content/spells.json via this
+  // the cast path — is NOT authored on the row; it composes from spells.json via this
   // id (kept single-sourced, no drift). effect/narration/level stay per-archetype. Absent on
   // non-spell rows.
   spell_id?: string;

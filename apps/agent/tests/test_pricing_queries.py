@@ -2,17 +2,17 @@
 
 import json
 import re
-from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pack_files import pack_file
 
 import durability
 import pricing_queries
 import workspace as ws
 from economy_pricing import parse_economy_pricing
 
-_CONTENT = Path(__file__).parents[3] / "content" / "pricing.json"
+_CONTENT = pack_file("pricing.json")
 # A JSON integer literal past float range: Python keeps it as an unbounded int,
 # TS's JSON.parse gives Infinity. Both parsers must still name the rule.
 _BEYOND_FLOAT_RANGE = "1" + "0" * 400

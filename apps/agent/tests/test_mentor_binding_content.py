@@ -4,11 +4,13 @@ The closed mentor set has no runtime binding validation."""
 import json
 from pathlib import Path
 
+from pack_files import pack_file
+
 from role_archetypes import DISPOSITIONS as _DISPOSITION_LADDER
 from rules_engine import SKILL_TIER_ORDER
 
 _ROOT = Path(__file__).resolve().parents[3]
-_CONTENT = _ROOT / "content"
+_CONTENT = pack_file("")
 
 
 def _load(name: str) -> list[dict]:

@@ -59,7 +59,7 @@ def apply_relationship_change(affinity: int, delta: int) -> int:
 def unlocks_up_to(relationship_unlocks: dict[str, list[str]] | None, rank: int) -> list[str]:
     """Narrative reveals unlocked at or below `rank`, in tier order (combat is never gated).
 
-    Reads a companion's relationship_unlocks (content/companions.json, keyed by tier name).
+    Reads a companion's relationship_unlocks (companions.json, keyed by tier name).
     Returns the concatenation of every tier's reveals for tiers RELATIONSHIP_TIERS[:rank] that
     have an entry, lowest tier first. Empty when the companion has no reveals for those tiers.
     """

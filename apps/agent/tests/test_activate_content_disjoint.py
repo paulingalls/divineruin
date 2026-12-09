@@ -2,13 +2,14 @@
 
 import json
 from itertools import combinations
-from pathlib import Path
+
+from pack_files import pack_file
 
 from _gods_content import load_gods
 from activate_tools import _RESERVED
 from veil_ward import VEIL_ANCHORS
 
-_CONTENT = Path(__file__).resolve().parents[3] / "content"
+_CONTENT = pack_file("")
 
 
 def _ids(filename: str) -> set[str]:

@@ -1,4 +1,4 @@
-// Dedicated Companion entity (Phase 6 M6.4 / sprint-012). content/companions.json is the
+// Dedicated Companion entity (Phase 6 M6.4 / sprint-012). companions.json is the
 // single source of truth for the 4 companions (Kael/Lira/Tam/Sable). Per SMM constraint
 // `companion-dedicated-entity`, a Companion is its OWN entity, not an extended Npc — it reuses
 // the NARRATIVE subset of the NPC schema (Attributes, Disposition, NpcKnowledge) but carries a

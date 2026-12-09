@@ -3,7 +3,7 @@ import { sql } from "./db.ts";
 import { asRecord } from "./parse-helpers.ts";
 
 // DB-loaded mentor variant catalog (M9 / story-001). Mirrors spells.ts/abilities.ts:
-// content/mentor_variants.json -> mentor_variants table, loaded at startup, parsed
+// mentor_variants.json -> mentor_variants table, loaded at startup, parsed
 // fail-loud, exposed via getMentorVariant/getVariant/getVariantsForAbility. The Python
 // agent reads the same table (apps/agent/mentor_variants.py); the mentor_variants.json
 // row IS the cross-language contract and each loader owns fail-loud validation. This

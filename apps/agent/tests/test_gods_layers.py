@@ -4,12 +4,13 @@ import re
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from _gods_content import archetype_ids, engine_implementations, load_gods, parse_gods
 
 ROOT = Path(__file__).resolve().parents[3]
 CORPUS = json.loads((ROOT / "packages/shared/fixtures/god_profiles.json").read_text())
-CATALOG = json.loads((ROOT / "content/gods.json").read_text())
+CATALOG = json.loads((pack_file("gods.json")).read_text())
 TIERS = {"acknowledged", "devoted", "exalted"}
 EXPECTED_MODIFIERS = {
     "veythar": [("flickering_damage_dice", "arcane_flickering", 2)],

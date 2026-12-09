@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import { dbMockFactory, resetMockDb, setQueryStubs } from "./activities-test-mock.ts";
 import { setupErrandTemplatesFixture } from "./test-fixtures/errand-templates.ts";
@@ -32,17 +33,13 @@ async function getTrainingItems(): Promise<TemplateItem[]> {
 
 describe("training program catalog", () => {
   const programRows = async () =>
-    (
-      (await Bun.file(
-        new URL("../../../content/training_programs.json", import.meta.url),
-      ).json()) as Record<string, unknown>[]
-    ).map(({ id, ...data }) => ({ id: id as string, data }));
+    ((await Bun.file(packFile("training_programs.json")).json()) as Record<string, unknown>[]).map(
+      ({ id, ...data }) => ({ id: id as string, data }),
+    );
 
   const activityTypeRows = async () =>
     (
-      (await Bun.file(
-        new URL("../../../content/training_activity_types.json", import.meta.url),
-      ).json()) as Record<string, unknown>[]
+      (await Bun.file(packFile("training_activity_types.json")).json()) as Record<string, unknown>[]
     ).map(({ id, ...data }) => ({ id: id as string, data }));
 
   test("the real authored catalogs are non-empty and every program names an activity type", async () => {

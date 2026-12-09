@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 from settlement_templates_config_fixture import load_fixture_config
 
 from role_archetypes import parse_role_archetype_row, set_role_archetypes
@@ -15,7 +15,7 @@ from settlement_templates import (
     set_settlement_templates,
 )
 
-_CONTENT = Path(__file__).resolve().parents[3] / "content"
+_CONTENT = pack_file("")
 _ARCHETYPES = json.loads((_CONTENT / "role_archetypes.json").read_text())
 
 

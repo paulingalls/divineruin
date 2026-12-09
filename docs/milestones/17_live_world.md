@@ -37,7 +37,7 @@
 1. **Content ships as code.** `content/*.json` is baked into three images. Twelve readers load it from disk. The server loads 12 catalogs and the agent 18 once per process. There is no content version, hash or release record. Adding one NPC means an image build and a restart that cuts live sessions.
 2. **The app binary holds the world's sound.** Every soundscape, music track and location image is a Metro `require()`. A new region's ambience needs a store release. Two ambience ids in content (`forge_hammering`, `training_hall_practice`) have no asset and play silence today. No script records how the 11 loops were made.
 3. **Voices are code and secrets.** Each distinct NPC voice needs a `voices.py` entry and an `INWORLD_VOICE_*` env var. The seeded `voice_registry` table is never read.
-4. **Scripted moments are Python.** `content/events.json` is seeded and never read. There is no trigger evaluator. The opening hour and the lost-scout scene are about 816 lines of code. `scene_tools.py:109-116` calls four boss and scene modules on every `enter_location`.
+4. **Scripted moments are Python.** `games/divineruin/content/events.json` is seeded and never read. There is no trigger evaluator. The opening hour and the lost-scout scene are about 816 lines of code. `scene_tools.py:109-116` calls four boss and scene modules on every `enter_location`.
 5. **Unlocking is nearly absent.** Exit `requires` accepts a flag or an item and 1 of 54 exits uses it. Location conditions other than `time_night` are dead data. In-session time of day is the constant `"evening"`.
 6. **There is no world to run.** No `world_id`, season record or global story stage. State is per-player except merchant shelves, gathering nodes (which never respawn) and location wards. The event bus is in-process, so nothing crosses sessions.
 7. **Live content cannot be changed safely.** Seeding is upsert-only and never deletes. Quest progress is a stage index, so editing a live quest shifts players in progress. A production reseed overwrites `npc_state` and `god_agent_state`.
@@ -80,13 +80,14 @@ Each Measure is a proposal for `.xp/milestones.md`.
 
 **Goal:** One declared shape per content kind and one command that proves a content tree is whole.
 
-- [ ] Every content kind has one schema under `content/schema/` that Python and TypeScript both validate against (shared with Phase 16 M16.2).
+- [ ] Every content kind has one schema under `schema/` that Python and TypeScript both validate against (shared with Phase 16 M16.2).
 - [x] `content check` validates every cross-reference: location → region, exit → location with a return exit, NPC → location, schedule and voice, quest → giver, scene and item, encounter → creature, ambience and sound ids → audio manifest. It names every broken reference in one run. Run `uv run --frozen --project scripts python scripts/content_check.py` to see the three owed ambience uses.
 - [x] `content check` runs at commit in under ten seconds and at release build. Proof task `content-check` runs the same checker as `deploy/migrate.Dockerfile`. The local CLI finished in 0.15 seconds, and the migrate image build reported zero errors.
-- [x] No non-test code reads `content/*.json` from disk at runtime. The migrate and agent deployment smokes inspect both runtime image payloads and exercise seeded startup. Mobile’s two bundled sound imports remain in M17.3.
+- [x] No non-test code reads the game pack's `content/*.json` from disk at runtime. The migrate and agent deployment smokes inspect both runtime image payloads and exercise seeded startup. Mobile’s two bundled sound imports remain in M17.3.
 - [ ] No test pins the corpus by count or id list. Tests that need content use fixture packs.
 - [x] Regions, gathering DCs, location corruption, culture starts, NPC aliases and map positions are content rows. `content check` verifies their references. The gathering, creation and Greyvale acceptance tasks drive changed rows through registered tools, and Greyvale feeds the resulting map packets to the mobile handler.
-- [ ] The game is one pack directory (`games/divineruin/`: content, schema instances, audio manifest and prompts, voices, and later its mechanics kits). The engine finds it through one configured path, and `content check` and the release build take that path as their only input.
+- [ ] The game is one pack directory (`games/divineruin/`: content rows, audio manifest, prompts, voices, and later its mechanics kits). The engine finds it through one configured path, and `content check` and the release build take that path as their only input.
+  The authored rows and audio manifest live under the pack’s `content/` directory and are selected through `GAME_PACK_DIR`. The engine contracts live in top-level `schema/`. Prompts and voices still need to move into the pack.
 
 **Measure:** direct disk readers plus unvalidated reference kinds plus closed world lists in code. Reads about 12 + 5 + 6 today.
 

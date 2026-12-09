@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 
 import type { GateResult } from "../../../scripts/maestro-acceptance";
 import { createNativeBuildDeps } from "./verify-native-build-runtime";
@@ -79,6 +79,7 @@ export async function runNativeBuild(options: NativeBuildOptions): Promise<void>
   const { deps, repoRoot } = options;
   const fileEnv = await deps.loadRootEnvironment(repoRoot);
   const env = { ...fileEnv, ...options.processEnv };
+  if (env.GAME_PACK_DIR) env.GAME_PACK_DIR = resolve(repoRoot, env.GAME_PACK_DIR);
   const udid = await deps.resolveOwnedSimulator(env.IOS_SIMULATOR_UDID);
   env.IOS_SIMULATOR_UDID = udid;
   const apiUrl = required(env, "EXPO_PUBLIC_API_URL");

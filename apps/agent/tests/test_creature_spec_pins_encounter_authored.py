@@ -7,6 +7,7 @@ from pathlib import Path
 
 from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
+from pack_files import pack_file
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -174,7 +175,7 @@ def assert_pins(row, pin):
 
 
 def test_authored_catalog_rows_match_spec_and_pins():
-    rows = json.loads((ROOT / "content/creatures.json").read_text())
+    rows = json.loads((pack_file("creatures.json")).read_text())
     counts = Counter(row["id"] for row in rows)
     for creature_id, pin in PINS.items():
         assert counts[creature_id] == 1

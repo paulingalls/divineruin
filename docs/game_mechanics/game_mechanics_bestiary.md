@@ -93,7 +93,7 @@ class CreatureStatBlock:
     }
     
     # === LOOT ===
-    loot_table_id: str          # ID in content/loot_tables.json
+    loot_table_id: str          # ID in games/divineruin/content/loot_tables.json
     
     # === XP ===
     xp_reward: int
@@ -117,7 +117,7 @@ class Ability:
 
 ```
 
-The required `loot_table_id` replaces the former nested `loot` block and names a table in `content/loot_tables.json`. Story-122 carries the loot details in that table.
+The required `loot_table_id` replaces the former nested `loot` block and names a table in `games/divineruin/content/loot_tables.json`. Story-122 carries the loot details in that table.
 
 Habitat `terrains` is required and nonempty; unknown terrain values are rejected. It is distinct from region ids in `regions` and the free-text `behavior.environment`.
 
@@ -1328,7 +1328,7 @@ targets or conditional Hollow bonus contributes. No damage is tuned to an HP cel
 
 ### Five-round reference rotations
 
-Use fresh resource pools from `content/archetypes.json`: base + matching primary
+Use fresh resource pools from `games/divineruin/content/archetypes.json`: base + matching primary
 attribute modifier + floor(level/divisor), or base + modifier when divisor is zero.
 Other resource attributes have modifier +1. Enumerate five main actions, spending
 Focus and Stamina only when available; choose the largest expected total, divided
@@ -1336,8 +1336,8 @@ by five. Martial-only archetypes recover 2 Stamina after each action, capped at 
 pool. Focus does not regenerate. Five rounds budgets expenditure across the longest
 standard fight; tough/boss use the same reference, not a fresh burst every round.
 
-Core abilities and costs come from `content/archetype_abilities.json`; spell costs,
-damage and tier come from `content/spells.json`. Assume this damage-oriented reference
+Core abilities and costs come from `games/divineruin/content/archetype_abilities.json`; spell costs,
+damage and tier come from `games/divineruin/content/spells.json`. Assume this damage-oriented reference
 has learned/prepared the listed source electives as its archetype unlocks their tier;
 these are build assumptions, **not automatic grants**. Core spells remain available
 at their core grant even if the chassis lacks a cantrip tier. Bard's cross-source

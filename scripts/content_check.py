@@ -1,8 +1,6 @@
 """Collect authored content reference failures without connecting to a database."""
 
-# ruff: noqa: E402
 # The standalone checker resolves agent modules from the repository root.
-import argparse
 import json
 import re
 import sys
@@ -10,12 +8,12 @@ from pathlib import Path
 from typing import Any
 
 from content_audio import AUDIO_CATALOGS, check_ambience, validate_audio
+from game_pack import ROOT, game_pack_dir
 
-ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
 
 from content_agent_catalogs import check_catalog_parsers
-from content_world_rows import world_indexes
+from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import itinerary_errors
 
@@ -430,17 +428,17 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
     return check.errors, check.notices
 
 
-def check_tree(directory: Path, *, root: Path = ROOT) -> tuple[Snapshot, list[str], list[str]]:
-    rows, load_errors = load_tree(directory)
-    errors, notices = validate_rows(rows, root=root)
+def check_tree(pack_dir: Path) -> tuple[Snapshot, list[str], list[str]]:
+    rows, load_errors = load_tree(pack_dir / "content")
+    if not rows:
+        load_errors.append(f"{pack_dir / 'content'}: no usable pack files")
+    errors, notices = validate_rows(rows)
+    notices.extend(f"unbound: {filename}" for filename in sorted(rows.keys() - WORLD_SCHEMAS.keys()))
     return rows, [*load_errors, *errors], notices
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=ROOT)
-    root = parser.parse_args().root.resolve()
-    _, errors, notices = check_tree(root / "content", root=root)
+    _, errors, notices = check_tree(game_pack_dir())
     for notice in notices:
         print(notice)
     for error in errors:

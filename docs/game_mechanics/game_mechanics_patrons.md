@@ -39,7 +39,7 @@ Favor can rise and fall. A player who reaches Exalted and then acts against thei
 
 ### Oath mechanics
 
-Rules for the next implementation sprint. In `content/gods.json`, Breach and Favor-loss lifetime define the first Valdris paladin clause (favor loss). Justice at stake defines the second (+2 to d20 rolls). Each gets its own implementation ID. Shared oath mechanism also defines Zhael's pending Promised Hour.
+Rules for the next implementation sprint. In `games/divineruin/content/gods.json`, Breach and Favor-loss lifetime define the first Valdris paladin clause (favor loss). Justice at stake defines the second (+2 to d20 rolls). Each gets its own implementation ID. Shared oath mechanism also defines Zhael's pending Promised Hour.
 
 #### Breach
 

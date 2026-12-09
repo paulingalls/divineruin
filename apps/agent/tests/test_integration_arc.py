@@ -1,5 +1,7 @@
 import json
 
+from pack_files import pack_file
+
 from session_data import SessionData
 
 
@@ -12,9 +14,8 @@ def _make_session(**kwargs: object) -> SessionData:
 
 class TestNavigationPath:
     def test_session_path_locations_exist(self):
-        from pathlib import Path
 
-        locations = json.loads((Path(__file__).parent.parent.parent.parent / "content" / "locations.json").read_text())
+        locations = json.loads((pack_file("locations.json")).read_text())
         location_ids = {loc["id"] for loc in locations}
 
         path = [

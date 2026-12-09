@@ -1,16 +1,35 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
 import { MERCHANT_KIND_VALUES } from "@divineruin/shared";
 
-import items from "../../../content/items.json";
-import inventoryPools from "../../../content/inventory_pools.json";
-import npcs from "../../../content/npcs.json";
-import locations from "../../../content/locations.json";
-import pricingRows from "../../../content/pricing.json";
 import cases from "../../../packages/shared/fixtures/sale-price-cases.json";
 import stockCases from "../../../packages/shared/fixtures/stock-matrix-cases.json";
 import { parsePricingRow } from "./pricing.ts";
 import { boundInventoryPools, parseInventoryPools } from "./inventory_pools.ts";
 import { merchantGoldAllocation, quoteSale } from "./sale_pricing.ts";
+
+const items = (await Bun.file(
+  packFile("items.json"),
+).json()) as import("@divineruin/shared").Item[];
+const inventoryPools = (await Bun.file(packFile("inventory_pools.json")).json()) as ({
+  id: string;
+} & Record<string, unknown>)[];
+const npcs = (await Bun.file(packFile("npcs.json")).json()) as import("@divineruin/shared").Npc[];
+const locations = (await Bun.file(
+  packFile("locations.json"),
+).json()) as import("@divineruin/shared").Location[];
+const pricingRows = (await Bun.file(packFile("pricing.json")).json()) as ({
+  id: string;
+  merchant_gold_personality_multipliers: Record<
+    Exclude<(typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number], "military">,
+    number
+  > & { military: { arms: number; other: number } };
+  stock_modifiers: Record<
+    (typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number],
+    Record<string, unknown>
+  >;
+  merchant_gold_sp: Record<string, Record<string, number | null>> & { city: { general: number } };
+} & Record<string, unknown>)[];
 
 const itemRows = items.map((item) => ({ id: item.id, data: item }));
 const poolRows = inventoryPools.map((pool) => ({ id: pool.id, data: pool }));

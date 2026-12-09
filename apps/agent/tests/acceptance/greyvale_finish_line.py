@@ -2,10 +2,10 @@
 
 import json
 from collections import Counter
-from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from acceptance.greyvale_arc_walk_harness import QUEST, ArcWalk
+from pack_files import pack_file
 
 import db_content_queries
 import db_session_queries
@@ -19,7 +19,7 @@ from exploration_agent import ExplorationAgent
 from scene_tools import get_active_scene_for_context
 from session_data import CompanionState
 
-CONTENT = Path(__file__).resolve().parents[4] / "content" / "quests.json"
+CONTENT = pack_file("quests.json")
 
 
 def quest_corpus():

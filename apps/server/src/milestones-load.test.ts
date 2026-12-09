@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe, afterAll } from "bun:test";
 import {
   parseMilestoneRow,
@@ -7,18 +8,18 @@ import {
 } from "./milestones.ts";
 import type { Milestone } from "@divineruin/shared";
 
-const MILESTONES_PATH = new URL("../../../content/archetype_milestones.json", import.meta.url);
+const MILESTONES_PATH = packFile("archetype_milestones.json");
 
 const MILESTONE_COUNT = 72;
 const ARCHETYPE_COUNT = 18;
 
 async function loadMilestonesJson(): Promise<Record<string, unknown>[]> {
   const raw: unknown = await Bun.file(MILESTONES_PATH).json();
-  if (!Array.isArray(raw)) throw new Error("content/archetype_milestones.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("archetype_milestones.json is not an array");
   return raw as Record<string, unknown>[];
 }
 
-describe("content/archetype_milestones.json — parseMilestoneRow conformance", () => {
+describe("archetype_milestones.json — parseMilestoneRow conformance", () => {
   test(`exactly ${MILESTONE_COUNT} entries, each parses via the production parseMilestoneRow loader`, async () => {
     const rows = await loadMilestonesJson();
     expect(rows).toHaveLength(MILESTONE_COUNT);

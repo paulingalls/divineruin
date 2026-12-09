@@ -49,7 +49,7 @@ def test_no_beneficial_condition_rolls_nothing():
     assert roll_bonus_dice(_effects(apply_condition([], "poisoned")), "attack", FixedRng(4)) == BonusDiceRoll(0, ())
 
 
-# --- resolve_attack: +1d4 folds into the to-hit roll (content/spells.json: "+1d4 on attack rolls") ---
+# --- resolve_attack: +1d4 folds into the to-hit roll (spells.json: "+1d4 on attack rolls") ---
 
 
 def test_save_inspired_adds_die_and_consumes():

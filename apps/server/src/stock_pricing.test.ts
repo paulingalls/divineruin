@@ -1,6 +1,19 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
-import pricingRows from "../../../content/pricing.json";
 import { parsePricingRow } from "./pricing.ts";
+
+const pricingRows = (await Bun.file(packFile("pricing.json")).json()) as ({
+  id: string;
+  merchant_gold_personality_multipliers: Record<
+    Exclude<(typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number], "military">,
+    number
+  > & { military: { arms: number; other: number } };
+  stock_modifiers: Record<
+    (typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number],
+    Record<string, unknown>
+  >;
+  merchant_gold_sp: Record<string, Record<string, number | null>> & { city: { general: number } };
+} & Record<string, unknown>)[];
 
 const invalidModifiers: [string[], unknown, string][] = [
   [["refuge"], undefined, "requires exactly"],

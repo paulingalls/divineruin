@@ -1,7 +1,8 @@
+import { packFile } from "../../../../packages/shared/fixtures/pack-file.ts";
 /**
  * Shared test fixture for training configuration.
  *
- * Loads content/training_activity_types.json and content/training_programs.json
+ * Loads training_activity_types.json and training_programs.json
  * directly at test setup time, then populates the runtime maps. Keeping the
  * fixture file-driven avoids drift between the content JSON and test data.
  */
@@ -17,11 +18,8 @@ import {
   type TrainingProgramConfig,
 } from "../activity_templates.ts";
 
-const ACTIVITY_TYPES_PATH = new URL(
-  "../../../../content/training_activity_types.json",
-  import.meta.url,
-);
-const PROGRAMS_PATH = new URL("../../../../content/training_programs.json", import.meta.url);
+const ACTIVITY_TYPES_PATH = packFile("training_activity_types.json");
+const PROGRAMS_PATH = packFile("training_programs.json");
 
 let cachedActivityTypes: ReadonlyMap<string, ActivityTypeConfig> | null = null;
 let cachedPrograms: ReadonlyMap<string, TrainingProgramConfig> | null = null;

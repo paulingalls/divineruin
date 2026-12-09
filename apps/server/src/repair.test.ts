@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 
 let mockCallHandler: (strings: TemplateStringsArray, ...values: unknown[]) => Promise<unknown[]>;
@@ -29,15 +30,27 @@ function setMockResults(...results: unknown[][]) {
 // getItemFn instead, so these tests control the item without touching the registry.
 import type { Item } from "@divineruin/shared";
 
-import pricingRows from "../../../content/pricing.json" with { type: "json" };
 import { parsePricingRow, setPricing } from "./pricing.ts";
+
+const pricingRows = (await Bun.file(packFile("pricing.json")).json()) as ({
+  id: string;
+  merchant_gold_personality_multipliers: Record<
+    Exclude<(typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number], "military">,
+    number
+  > & { military: { arms: number; other: number } };
+  stock_modifiers: Record<
+    (typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number],
+    Record<string, unknown>
+  >;
+  merchant_gold_sp: Record<string, Record<string, number | null>> & { city: { general: number } };
+} & Record<string, unknown>)[];
 
 let mockItem: Partial<Item> | undefined;
 const stubGetItem = (_id: string): Item | undefined => mockItem as Item | undefined;
 
 const { handleRepairQuote, repairQuote, resolveDisposition } = await import("./repair.ts");
 
-// Seed the pricing singleton from the real content/pricing.json via the real
+// Seed the pricing singleton from the real pricing.json via the real
 // parser, so this test and the Python parity test (test_pricing_queries.py) both
 // derive from ONE source — no independently-hardcoded mirror to drift (story-011).
 const ECONOMY_ROW = (pricingRows as { id: string }[]).find((r) => r.id === "economy");

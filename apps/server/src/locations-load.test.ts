@@ -1,10 +1,9 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import type { Location } from "@divineruin/shared";
 
 async function loadLocationsJson(): Promise<Location[]> {
-  return (await Bun.file(
-    new URL("../../../content/locations.json", import.meta.url),
-  ).json()) as Location[];
+  return (await Bun.file(packFile("locations.json")).json()) as Location[];
 }
 
 describe("authored locations", () => {

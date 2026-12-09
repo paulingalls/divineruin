@@ -8,12 +8,12 @@ from typing import Any, cast
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
 
-_SCHEMA_DIR = Path(__file__).resolve().parents[2] / "content" / "schema"
+_SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
 
 
 @cache
-def _validator(kind: str, definition: str | None) -> Draft202012Validator:
-    schema = json.loads((_SCHEMA_DIR / f"{kind}.schema.json").read_text())
+def schema_validator(filename: str, definition: str | None = None) -> Draft202012Validator:
+    schema = json.loads((_SCHEMA_DIR / filename).read_text())
     Draft202012Validator.check_schema(schema)
     if definition is not None:
         schema = {"$defs": schema["$defs"], "$ref": f"#/$defs/{definition}"}
@@ -43,12 +43,12 @@ def _diagnostics(error: ValidationError, prefix: tuple[str, ...]) -> list[str]:
 
 
 def row_errors(kind: str, row: Any, *, definition: str | None = None, prefix: tuple[str, ...] = ()) -> list[str]:
+    return schema_row_errors(schema_validator(f"{kind}.schema.json", definition), row, prefix)
+
+
+def schema_row_errors(validator: Draft202012Validator, row: Any, prefix: tuple[str, ...] = ()) -> list[str]:
     return list(
-        dict.fromkeys(
-            message
-            for error in _validator(kind, definition).iter_errors(row)
-            for message in _diagnostics(error, prefix)
-        )
+        dict.fromkeys(message for error in validator.iter_errors(row) for message in _diagnostics(error, prefix))
     )
 
 

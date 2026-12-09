@@ -23,6 +23,7 @@ from creature_spec_pins_underground_multi_region import BEHAVIOR as FINAL_BEHAVI
 from creature_spec_pins_underground_multi_region import LOOT as FINAL_LOOT
 from creature_spec_pins_underground_multi_region import MULTIATTACK as FINAL_MULTIATTACK
 from creature_spec_pins_underground_multi_region import SPEC as FINAL_SPEC
+from pack_files import pack_file
 from test_creature_distribution import FACTION_ENCOUNTER_IDS
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -329,7 +330,7 @@ SIGHT_LEXICON = (
 
 
 def catalog(name):
-    return json.loads((ROOT / "content" / name).read_text())
+    return json.loads((pack_file(name)).read_text())
 
 
 def named_rows(rows):

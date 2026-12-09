@@ -2,6 +2,7 @@ import json
 from copy import deepcopy
 
 import pytest
+from pack_files import pack_file
 
 from combat_spatial import distance, inside, point, position, validate_spatial
 from encounter_scene import validate_scene
@@ -222,13 +223,12 @@ async def test_spatial_ids_and_spoken_distances_are_advertised():
 
 def test_actual_speed_sources():
     from creature_combat_helpers import translate_creature
-    from sample_fixtures import CONTENT_ROOT
 
     from combat_spatial_entry import build_spatial
     from companion_profiles import get_companion_profile
 
-    templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
-    creatures = json.loads((CONTENT_ROOT / "content/creatures.json").read_text())
+    templates = json.loads((pack_file("encounter_templates.json")).read_text())
+    creatures = json.loads((pack_file("creatures.json")).read_text())
     rows = {row["id"]: row for row in creatures}
     template = templates[0]
     enemies = [
@@ -243,7 +243,7 @@ def test_actual_speed_sources():
     assert (
         translate_creature(stationary, encounter_id="stationary", enemy_id="stationary", role="standard")["speed"] == 0
     )
-    companions = json.loads((CONTENT_ROOT / "content/companions.json").read_text())
+    companions = json.loads((pack_file("companions.json")).read_text())
     assert len(companions) == 4
     assert {row["speed"] for row in companions} == {30, 35, 40}
     for row in companions:

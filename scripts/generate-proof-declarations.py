@@ -7,6 +7,7 @@ import shlex
 import subprocess
 from pathlib import Path
 
+from game_pack import pack_input
 from proof_content_sql import content_check_task
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
@@ -185,7 +186,7 @@ def e2e_tasks():
             "apps/server/bunfig.toml",
             "packages/**",
             "$e2e-home-character-represents",
-            "content/**",
+            pack_input("**"),
             "!**/*.test.*",
         ]
         if project == "chromium":
@@ -341,7 +342,7 @@ def main():
             "apps/agent/tests/acceptance/**/*.feature",
             "apps/agent/tests/fixtures/**",
             "apps/agent/tests/acceptance/fixtures/**",
-            "content/**",
+            pack_input("**"),
         ]
         configuration = any(calls(p) for p in graph[path]["closure"])
         if configuration:
@@ -375,8 +376,7 @@ def main():
                 "keyed": [*task["keyed"], COLLECTOR],
             }
             acceptance[name] = path
-    # Root unkeyed policy must preserve the existing Bun tasks and the full unit key.
-    for name, task in bun_tasks.items():
+    for name, task in bun_tasks.items():  # Retain full Bun keys under the root unkeyed policy.
         tasks[name] = {**task, "keyed": [*sorted(restored), SHARED_KEY]}
         if "apps/agent/.venv" in task.get("links", []):
             prefix, separator, run = task["run"].partition(" && ")
@@ -401,7 +401,7 @@ def main():
             "apps/mobile/tsconfig.json",
             "apps/mobile/package.json",
             "apps/mobile/bunfig.toml",
-            "content/**",
+            pack_input("**"),
             "scripts/**/*.py",
             "apps/**/*.{ts,tsx}",
             "packages/**",

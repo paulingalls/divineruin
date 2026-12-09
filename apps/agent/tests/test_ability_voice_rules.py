@@ -2,13 +2,14 @@ import json
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 import abilities
 import ability_voice_rules as voice
 import mentor_variants
 from combat_ability_gate import declared_ability
 
-CONTENT = Path(__file__).resolve().parents[3] / "content"
+CONTENT = pack_file("")
 
 
 def assert_catalog(rows, policies):

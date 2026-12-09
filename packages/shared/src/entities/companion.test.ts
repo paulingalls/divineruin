@@ -1,3 +1,4 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import {
   TACTICAL_PREFERENCE_VALUES,
@@ -8,9 +9,7 @@ import {
 import { DISPOSITION_VALUES, type Attributes } from "./role_archetype";
 import type { Npc } from "./npc";
 
-const companions = (await Bun.file(
-  new URL("../../../../content/companions.json", import.meta.url),
-).json()) as Companion[];
+const companions = (await Bun.file(packFile("companions.json")).json()) as Companion[];
 
 const byId = new Map(companions.map((c) => [c.id, c]));
 
@@ -212,9 +211,7 @@ describe("companions.json — Kael fidelity (copied from npcs.json)", () => {
   });
 
   test("companion_kael migrated out of npcs.json (story-004)", async () => {
-    const npcs = (await Bun.file(
-      new URL("../../../../content/npcs.json", import.meta.url),
-    ).json()) as Npc[];
+    const npcs = (await Bun.file(packFile("npcs.json")).json()) as Npc[];
     expect(npcs.some((n) => n.id === "companion_kael")).toBe(false);
   });
 });

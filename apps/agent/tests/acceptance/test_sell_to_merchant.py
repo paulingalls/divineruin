@@ -23,6 +23,7 @@ from acceptance.seeds import seed_gold
 from livekit.agents import llm
 from livekit.agents.llm.utils import prepare_function_arguments
 from livekit.agents.voice import RunContext
+from pack_files import pack_file
 
 import db
 import db_content_queries
@@ -117,7 +118,7 @@ async def test_sale_commits_receipt_and_snapshots(
 async def test_masterwork_sales_pay_each_variant_value(reset_db_pool: str) -> None:
     root = Path(__file__).resolve().parents[4]
     fixture = json.loads((root / "packages/shared/fixtures/inventory-pool-cases.json").read_text())
-    pricing = json.loads((root / "content/pricing.json").read_text())[0]
+    pricing = json.loads((pack_file("pricing.json")).read_text())[0]
     sale_rate = pricing["sale_rate"] * pricing["sale_disposition_multipliers"]["neutral"]
     variants = fixture["spec_encodings"]["aliases"]["rotations"]["Quality / masterwork variant"]
     assert len(set(variants)) == len(variants) == 15

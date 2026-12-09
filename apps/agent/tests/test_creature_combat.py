@@ -4,7 +4,8 @@ import math
 import random
 
 import pytest
-from creature_combat_helpers import ATTRIBUTES, ROOT, catalog, participant, row, selected, translate_creature
+from creature_combat_helpers import ATTRIBUTES, catalog, participant, row, selected, translate_creature
+from pack_files import pack_file
 
 import dice
 from check_resolution_attack import resolve_attack
@@ -155,7 +156,7 @@ def test_translated_categories_and_loot_use_catalog(source):
         "tier"
     ]
     assert calculate_currency_drop(enemy["category"], enemy["tier"], enemy["role"], FixedRandom()) == expected_coin
-    tables = json.loads((ROOT / "content/loot_tables.json").read_text())
+    tables = json.loads((pack_file("loot_tables.json")).read_text())
     table = next(t for t in tables if t["id"] == enemy["loot_table_id"])
     expected = [
         {

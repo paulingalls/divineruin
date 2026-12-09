@@ -37,7 +37,7 @@ Reconciled against `game_mechanics_decisions.md` Decisions 129–132 and the ter
 
 **Goal:** Establish terrain as a single closed enum authored on every `Location`, with all terrain-derived properties computed deterministically from it, validated at load time and backfilled across existing content.
 
-**Inputs:** Phase 1 (Core), existing `Location` entity and `content/locations.json`, existing `region_type` enum.
+**Inputs:** Phase 1 (Core), existing `Location` entity and `games/divineruin/content/locations.json`, existing `region_type` enum.
 
 **Deliverables:**
 - `TerrainType` closed enum (10 values) with a per-value property table, authored once as the canonical lookup (Decision 130):
@@ -57,7 +57,7 @@ Reconciled against `game_mechanics_decisions.md` Decisions 129–132 and the ter
 
 - Required `terrain: TerrainType` on `location.ts`; Python raw location dictionaries are validated at seed time and read through pure runtime terrain accessors.
 - Strict-loader validation: fail-loud on unknown terrain; reject terrain inconsistent with the entry's `region_type` (per the table above), consistent with the `resonance.py` fail-loud precedent.
-- Content backfill: assign `terrain` to all 28 `content/locations.json` entries (Accord → `city`; Millhaven and Yanna’s farmhouse → `village`; dungeon entries → `underground`; ruins exterior → `grassland`; northern wilderness → `forest`; south road → `farmland`).
+- Content backfill: assign `terrain` to all 28 `games/divineruin/content/locations.json` entries (Accord → `city`; Millhaven and Yanna’s farmhouse → `village`; dungeon entries → `underground`; ruins exterior → `grassland`; northern wilderness → `forest`; south road → `farmland`).
 - Pure accessors: `is_natural(terrain)`, `is_earth_or_stone(terrain)`, `resonance_base(terrain)`.
 
 **Acceptance criteria:**
@@ -66,7 +66,7 @@ Reconciled against `game_mechanics_decisions.md` Decisions 129–132 and the ter
 - [x] `location.ts` carries required `terrain`; Python seed validation requires it on raw location dictionaries.
 - [x] Loader fails loud on an unknown terrain value.
 - [x] Loader rejects a `terrain` whose `region_type` does not match the table (e.g. `region_type=city` with `terrain=mountain`).
-- [x] All 28 `content/locations.json` entries have a valid `terrain`; a content test asserts none are missing.
+- [x] All 28 `games/divineruin/content/locations.json` entries have a valid `terrain`; a content test asserts none are missing.
 - [x] Seed/startup boundary tests cover required terrain and region consistency; accessor tests cover all 10 properties, unknown scalar inputs and actual cross-language export parity.
 
 **Key references:** *Decisions 129, 130*; `terrain-map-scoping.md` (data-model inventory).

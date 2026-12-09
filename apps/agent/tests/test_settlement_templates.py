@@ -1,8 +1,8 @@
 import json
 import re
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 from settlement_templates_config_fixture import load_fixture_config
 
 import settlement_templates
@@ -16,10 +16,10 @@ from settlement_templates import (
 )
 from voices import ROLE_VOICE_KEYS
 
-_CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "settlement_templates.json"
+_CONTENT_PATH = pack_file("settlement_templates.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
-_ARCHETYPE_PATH = Path(__file__).resolve().parents[3] / "content" / "role_archetypes.json"
+_ARCHETYPE_PATH = pack_file("role_archetypes.json")
 _ARCHETYPE_IDS = {e["id"] for e in json.loads(_ARCHETYPE_PATH.read_text())}
 
 _CONTENT_DIR = _CONTENT_PATH.parent

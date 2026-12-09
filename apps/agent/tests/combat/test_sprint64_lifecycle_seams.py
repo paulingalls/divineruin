@@ -1,10 +1,10 @@
 import json
 from dataclasses import asdict
-from pathlib import Path
 
 import pytest
 from _hollow_resonance_fixtures import hollow, scenario
 from combat.test_choir_encounter import start_choir
+from pack_files import pack_file
 from sample_fixtures import make_db_mod
 
 import choir_scene
@@ -48,7 +48,7 @@ def test_dead_authored_hollow_aura_is_absent_after_persisted_reload():
     _, state, _ = scenario(distance=5)
     encounter = next(
         row
-        for row in json.loads((Path(__file__).resolve().parents[4] / "content/encounter_templates.json").read_text())
+        for row in json.loads((pack_file("encounter_templates.json")).read_text())
         if row["id"] == "ruins_mawling_pair"
     )
     source, other = hollow("mawling_1"), hollow("mawling_2")

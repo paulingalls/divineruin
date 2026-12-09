@@ -182,7 +182,7 @@ class VeilAnchor:
     the permanent row it is supposed to be.
 
     ``consumed`` is the item's "consumed on use" / "not consumed" contract as data. In
-    ``content/items.json`` that contract exists only as English inside ``effects[].description``;
+    ``items.json`` that contract exists only as English inside ``effects[].description``;
     a tool branching on the item id would bury it in a conditional. It belongs beside the durations.
 
     ``dismissible`` is what makes AC2 true without new code: ``dismiss_ward``'s DELETE carries
@@ -194,7 +194,7 @@ class VeilAnchor:
     consumed: bool
 
 
-# Item id -> the ward it deploys. Keys are the crafted items in content/items.json (and the
+# Item id -> the ward it deploys. Keys are the crafted items in items.json (and the
 # recipes' output_item, pinned by test_recipes_ward_anchor).
 VEIL_ANCHORS: dict[str, VeilAnchor] = {
     # Tier 3, "Creates a 15 ft Veil Ward for 1 hour; consumed on use." The tactical, plannable option.

@@ -9,6 +9,7 @@ from acceptance._capstone_helpers import _resolve_round
 from acceptance._spatial_helpers import AREA_CASES, move, movement_area_encounters, persisted, pos
 from acceptance._spatial_helpers import spatial_entry as spatial_entry
 from livekit.agents.llm import ToolError
+from pack_files import pack_file
 from sample_fixtures import CONTENT_ROOT
 
 import combat_resolve_phase
@@ -23,7 +24,7 @@ from encounter_scene import validate_scene
 from mode_tools import _enter_mode_impl
 from query_tools import _query_info_impl
 
-TEMPLATES = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
+TEMPLATES = json.loads((pack_file("encounter_templates.json")).read_text())
 LEVELS = {
     "hollow_mawling_pack": 10,
     "hollowmoth_swarm": 3,

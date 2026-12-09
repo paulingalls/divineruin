@@ -17,7 +17,7 @@ export interface NpcSchedule {
 }
 
 // Mentor-level training gate (M6.3, decision mentor-binding-shape). One block per mentor
-// NPC; its requirements gate every variant that mentor teaches in content/mentor_variants.json.
+// NPC; its requirements gate every variant that mentor teaches in mentor_variants.json.
 // effect/narration/culture per variant live in mentor_variants.json — not duplicated here.
 export interface NpcMentorRequirements {
   disposition: Disposition; // minimum standing on the canonical 5-tier ladder

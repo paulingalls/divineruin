@@ -1,10 +1,24 @@
+import { packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { expect, test } from "bun:test";
-import actionSounds from "../../../../content/action_sounds.json";
-import manifest from "../../../../content/audio_manifest.json";
-import combatSounds from "../../../../content/combat_sounds.json";
 import { knownMusicStates } from "./music-registry";
 import { knownSoundNames } from "./sound-registry";
 import { knownSoundscapeNames, knownTextureNames } from "./soundscape-registry";
+
+const actionSounds = (await Bun.file(packFile("action_sounds.json")).json()) as {
+  id: string;
+  asset: string;
+  export: string;
+}[];
+const manifest = (await Bun.file(packFile("audio_manifest.json")).json()) as {
+  id: string;
+  kind: string;
+  status: string;
+}[];
+const combatSounds = (await Bun.file(packFile("combat_sounds.json")).json()) as {
+  id: string;
+  asset: string;
+  export: string;
+}[];
 
 test("bundled manifest ids match the playable registry entries by kind", () => {
   const aliases = new Map([...combatSounds, ...actionSounds].map(({ id, asset }) => [id, asset]));

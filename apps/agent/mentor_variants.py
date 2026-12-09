@@ -1,6 +1,6 @@
 """Mentor variants — DB-loaded content config (M9 / story-001).
 
-content/mentor_variants.json is the single source of truth for martial style
+mentor_variants.json is the single source of truth for martial style
 VARIANTS: a mentor-taught alternative to a base elective technique with its own
 cost/effect/narration and a cultural-attribution string for the DM voice. This
 module is the Python loader, an exact mirror of spells.py/abilities.py: a

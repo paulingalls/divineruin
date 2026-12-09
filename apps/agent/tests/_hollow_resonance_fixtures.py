@@ -1,11 +1,11 @@
 """Hollow generation through committed spell and damage consumers."""
 
 import json
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 from _spell_casting_helpers import _known, _player
 from creature_combat_helpers import translate_creature
+from pack_files import pack_file
 from sample_fixtures import make_context, make_db_mod
 from voice_condition_fixtures import place_actors
 
@@ -15,7 +15,7 @@ from spell_casting import _resolve_cast
 
 
 def hollow(enemy_id="hollow", creature_id="hollow_mawling"):
-    rows = json.loads((Path(__file__).resolve().parents[3] / "content/creatures.json").read_text())
+    rows = json.loads((pack_file("creatures.json")).read_text())
     row = next(r for r in rows if r["id"] == creature_id)
     translated = translate_creature(row, encounter_id="encounter", enemy_id=enemy_id, role="standard")
     p = CombatParticipant(enemy_id, row["name"], "enemy", 10, row["hp"], row["hp"], row["ac"])

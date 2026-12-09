@@ -1,6 +1,6 @@
 """Archetype abilities — DB-loaded content config (M2.2).
 
-content/archetype_abilities.json is the single source of truth for every
+archetype_abilities.json is the single source of truth for every
 archetype's activatable abilities: core actives + casters' fixed core spells
 (ability_type=core), core reactions (reaction), and L4/L8 elective techniques
 (elective). This module is the Python loader, an exact mirror of archetypes.py
@@ -71,7 +71,7 @@ class Ability:
     narration_cue: str
     # Set on caster CORE rows that are spell-backed (Arcane Bolt, Sacred Flame, …).
     # The row is the archetype ACCESS grant + narration flavor; the cast DATA
-    # (cost/effect/level) is composed from content/spells.json via this id, so the
+    # (cost/effect/level) is composed from spells.json via this id, so the
     # catalog stays the single source for that data (no drift). None for non-spell rows.
     spell_id: str | None = None
     # M4.8 story-005: the beneficial condition this ability PRODUCES on its target (e.g. "inspired"),

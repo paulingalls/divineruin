@@ -1,11 +1,12 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { describe, expect, test } from "bun:test";
 import { parseAbilityRow } from "./abilities.ts";
 
-const ABILITIES_PATH = new URL("../../../content/archetype_abilities.json", import.meta.url);
+const ABILITIES_PATH = packFile("archetype_abilities.json");
 
 async function rows(): Promise<Record<string, unknown>[]> {
   const raw: unknown = await Bun.file(ABILITIES_PATH).json();
-  if (!Array.isArray(raw)) throw new Error("content/archetype_abilities.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("archetype_abilities.json is not an array");
   return raw as Record<string, unknown>[];
 }
 

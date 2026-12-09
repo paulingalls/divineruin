@@ -1,5 +1,5 @@
 import type { WeaponProficiency } from "../weapon-proficiency";
-// Archetype chassis — DB-loaded content shape (M2.1). content/archetypes.json is
+// Archetype chassis — DB-loaded content shape (M2.1). archetypes.json is
 // the single source of truth for the 18 archetype chassis; this type mirrors that
 // JSON row shape (nested hp/resource/starting_skills), NOT the flattened Python
 // Chassis dataclass in apps/agent/archetypes.py (decision 8cd054f86efb). The

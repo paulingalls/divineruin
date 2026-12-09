@@ -2,9 +2,9 @@
 
 import copy
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 import companion_profiles
 from companion_profiles import (
@@ -22,7 +22,7 @@ from companion_scaling import (
 )
 from hp_scaling import calculate_max_hp
 
-_CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "companions.json"
+_CONTENT_PATH = pack_file("companions.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
 _IDS = {"companion_kael", "companion_lira", "companion_tam", "companion_sable"}
@@ -296,7 +296,7 @@ class TestLoader:
         assert {c for c in _IDS} <= set(companion_profiles._companion_profiles.keys())
 
 
-_ARCHETYPES_PATH = Path(__file__).resolve().parents[3] / "content" / "archetypes.json"
+_ARCHETYPES_PATH = pack_file("archetypes.json")
 _ARCHETYPE_IDS = sorted(e["id"] for e in json.loads(_ARCHETYPES_PATH.read_text()))
 
 _EXPECTED = {a: e["id"] for e in _RAW for a in e["complements"]}

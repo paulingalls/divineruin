@@ -60,7 +60,7 @@ const OMITTED_M33_FIELDS: ReadonlyArray<{ field: string; reason: string }> = [
   },
 ];
 
-describe("Spell — content/spells.json row shape (reader-gated TS mirror)", () => {
+describe("Spell — spells.json row shape (reader-gated TS mirror)", () => {
   test("a 9-field spell compiles and reads back", () => {
     expect(arcaneBolt.id).toBe("arcane_bolt");
     expect(arcaneBolt.source).toBe("arcane");

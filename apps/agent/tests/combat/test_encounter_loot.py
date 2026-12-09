@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from encounter_loot import (
     _BOSS_CURRENCY_BONUS,
@@ -206,12 +207,12 @@ def assert_rollable_tables(tables: list[dict]) -> None:
 
 
 def test_real_loot_tables_accept_positive_integer_or_dice_quantities() -> None:
-    path = Path(__file__).resolve().parents[4] / "content" / "loot_tables.json"
+    path = pack_file("loot_tables.json")
     assert_rollable_tables(json.loads(path.read_text()))
 
 
 def test_hollowed_knight_seeded_roll() -> None:
-    path = Path(__file__).resolve().parents[4] / "content" / "loot_tables.json"
+    path = pack_file("loot_tables.json")
     tables = {table["id"]: table for table in json.loads(path.read_text())}
     assert generate_loot(tables["loot_hollowed_knight"], "standard", PARTY_TIERS, random.Random(4)) == [
         {"item_id": "wrack_core", "quantity": 1},

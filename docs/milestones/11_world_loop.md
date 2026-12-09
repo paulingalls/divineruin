@@ -51,7 +51,7 @@ Sequencing rationale: the first shippable slice is **M11.1 + M11.2 + the economy
 
 **Inputs:** [Decision 133](../game_mechanics/game_mechanics_decisions.md#world-clock-decision-133) (D-A timezone anchor).
 
-Python and TypeScript derive the merchant day from the epoch and dawn hour in `content/world_clock.json`. The merchant day is the civil day number of the most recent dawn. This is the seed for the full world clock.
+Python and TypeScript derive the merchant day from the epoch and dawn hour in `games/divineruin/content/world_clock.json`. The merchant day is the civil day number of the most recent dawn. This is the seed for the full world clock.
 
 **Deliverables:**
 - `world_clock.py` module of pure functions (no DB, no I/O): `game_time(wall_now) -> GameTime`, `time_of_day_period(game_time) -> dawn|morning|afternoon|dusk|night`, `game_day_number(game_time) -> int`, `season(game_time)`, `crossed_boundary(prev, now, boundary) -> bool` (generic edge detector used for dawn restock, dusk lighting, etc.)

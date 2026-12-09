@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import weaponFixture from "../../../packages/shared/fixtures/weapon_proficiency.json";
 import { test, expect, describe, afterAll } from "bun:test";
 import {
@@ -9,7 +10,7 @@ import {
 import { hasWeaponProficiency, type Archetype, type Item } from "@divineruin/shared";
 import { parseItemRow } from "./items.ts";
 
-const ARCHETYPES_PATH = new URL("../../../content/archetypes.json", import.meta.url);
+const ARCHETYPES_PATH = packFile("archetypes.json");
 
 const ARCHETYPE_COUNT = 18;
 
@@ -30,11 +31,11 @@ const ARMOR_VOCAB = new Set([
 
 async function loadArchetypesJson(): Promise<Record<string, unknown>[]> {
   const raw: unknown = await Bun.file(ARCHETYPES_PATH).json();
-  if (!Array.isArray(raw)) throw new Error("content/archetypes.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("archetypes.json is not an array");
   return raw as Record<string, unknown>[];
 }
 
-describe("content/archetypes.json — parseArchetypeRow conformance", () => {
+describe("archetypes.json — parseArchetypeRow conformance", () => {
   test("exactly 18 entries, each parses via the production parseArchetypeRow loader", async () => {
     const rows = await loadArchetypesJson();
     expect(rows).toHaveLength(ARCHETYPE_COUNT);
@@ -264,10 +265,8 @@ function weaponForProficiency(item: Item) {
 
 test("parsed archetypes and weapons match the complete proficiency table", async () => {
   const rows = await loadArchetypesJson();
-  const raw: unknown = await Bun.file(
-    new URL("../../../content/items.json", import.meta.url),
-  ).json();
-  if (!Array.isArray(raw)) throw new Error("content/items.json is not an array");
+  const raw: unknown = await Bun.file(packFile("items.json")).json();
+  if (!Array.isArray(raw)) throw new Error("items.json is not an array");
   const items = raw as Record<string, unknown>[];
   const weapons = items.filter((row) => row.type === "weapon");
   expect(rows.map((row) => row.id).toSorted()).toEqual(

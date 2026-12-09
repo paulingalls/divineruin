@@ -27,7 +27,7 @@ def _table_queries(table: dict) -> MagicMock:
 
 
 async def _cast_bless(*, caster: str, party: list[str], target_id: str):
-    """Drive the REAL divine_bless spell (content/spells.json) through _cast_spell_impl OOC."""
+    """Drive the REAL divine_bless spell (spells.json) through _cast_spell_impl OOC."""
     ctx = make_context(player_id=caster, party_member_ids=party)
     mock_db, _conn = make_db_mod()
     table = {pid: _player_row(pid) for pid in [caster, *party]}
@@ -55,7 +55,7 @@ async def _cast_bless(*, caster: str, party: list[str], target_id: str):
 
 
 async def _activate_inspire(*, caster: str, party: list[str], target_id: str):
-    """Drive the REAL bard_inspire ability (content/archetype_abilities.json) OOC."""
+    """Drive the REAL bard_inspire ability (archetype_abilities.json) OOC."""
     ctx = make_context(player_id=caster, party_member_ids=party)
     mock_db, _conn = make_db_mod()
     table = {pid: _player_row(pid) for pid in [caster, *party]}

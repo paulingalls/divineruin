@@ -3,6 +3,7 @@
 import pytest
 from acceptance.first_episode_settlement_harness import assert_settled
 from acceptance.first_episode_settlement_harness import fragment_player as fragment_player
+from pack_files import pack_file
 
 import db_queries
 from combat_end import end_combat
@@ -133,8 +134,6 @@ async def test_automatic_wrap_settlement(fragment_player, quest_starts, outcome)
 async def test_seeded_rider_instructions_and_retained_events(reset_db_pool):
     import json
 
-    from sample_fixtures import CONTENT_ROOT
-
     import db_content_queries
 
     scene = await db_content_queries.get_scene("scene_rider_arrival")
@@ -147,7 +146,7 @@ async def test_seeded_rider_instructions_and_retained_events(reset_db_pool):
         for cue in ("oilcloth", "Sound thins", "One shadeling", "After the fight", "Torin", "north")
     )
     assert scene["beats"] and all(beat["companion_hints"] for beat in scene["beats"])
-    events = json.loads((CONTENT_ROOT / "content/events.json").read_text())
+    events = json.loads((pack_file("events.json")).read_text())
     assert {event["id"] for event in events} == {
         "hollow_patrol_encounter",
         "ruins_discovery_ripple",

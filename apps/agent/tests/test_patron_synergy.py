@@ -6,13 +6,14 @@ import re
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 from patron_ability_walk import AbilityWalk
 
 from _gods_content import load_gods
 
 ROOT = Path(__file__).resolve().parents[3]
 PATRONS = json.loads((ROOT / "packages/shared/fixtures/god_profiles.json").read_text())["patron_ids"]
-ROSTER = {row["id"] for row in json.loads((ROOT / "content/archetypes.json").read_text())}
+ROSTER = {row["id"] for row in json.loads((pack_file("archetypes.json")).read_text())}
 
 
 def doc_rows():
@@ -68,7 +69,7 @@ async def test_all_authored_pairs_and_guest_selection(dev_db_pool):
     assert len(catalog) == len({g["god_id"] for g in catalog}) == 10
     authored = {g["god_id"]: g["layer_4_synergy_matrix"] for g in catalog}
     assert set(authored) == set(PATRONS)
-    roster = json.loads((ROOT / "content/archetypes.json").read_text())
+    roster = json.loads((pack_file("archetypes.json")).read_text())
     assert len(roster) == len(ROSTER) == 18
     for matrix in authored.values():
         assert matrix is not None

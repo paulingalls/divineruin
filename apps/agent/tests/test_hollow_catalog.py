@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from creature_combat_helpers import validate_creature_stat_block
+from pack_files import pack_file
 
 ROOT = Path(__file__).resolve().parents[3]
 SPEC_IDS = {
@@ -19,7 +20,7 @@ SPEC_IDS = {
 
 
 def hollow_rows():
-    return [row for row in json.loads((ROOT / "content/creatures.json").read_text()) if row["category"] == "hollow"]
+    return [row for row in json.loads((pack_file("creatures.json")).read_text()) if row["category"] == "hollow"]
 
 
 def assert_complete(rows):

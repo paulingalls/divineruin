@@ -15,6 +15,7 @@ from acceptance._enemy_opportunity_helpers import move
 from acceptance.test_orenthel_guardian_ward import dev_db_pool as dev_db_pool
 from acceptance.test_orenthel_guardian_ward import persist, place
 from livekit.agents.llm import ToolError
+from pack_files import pack_file
 from sample_fixtures import CONTENT_ROOT, FIXED_NOW
 from test_aelora_gift import _live_party
 from test_encounter_facts_damage import Fight, dice
@@ -33,7 +34,7 @@ DECK_CLAUSE, GUARD_CLAUSE = "nythera_deck_footing", "nythera_gangway_guard"
 FATE = "zhael_fates_thread"
 BASE_AC = 14
 PROFILES = json.loads((CONTENT_ROOT / "packages/shared/fixtures/god_profiles.json").read_text())
-TEMPLATES = {row["id"]: row for row in json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())}
+TEMPLATES = {row["id"]: row for row in json.loads((pack_file("encounter_templates.json")).read_text())}
 
 
 async def prepare(world: SimpleNamespace, archetype: str, patron: str, *, level: int) -> Fight:

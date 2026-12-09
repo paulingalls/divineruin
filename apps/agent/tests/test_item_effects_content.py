@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from pack_files import pack_file
 from sample_fixtures import make_context
 
 import item_effects
@@ -12,7 +13,7 @@ from conditions import CONDITION_CATALOG
 from item_effects import _ADVANTAGE_VS, BLOCKABLE_CONDITIONS, CombatItemTraits, combat_traits
 from query_tools import _query_inventory_impl
 
-ITEMS_PATH = Path(__file__).parents[3] / "content" / "items.json"
+ITEMS_PATH = pack_file("items.json")
 ITEMS_TS_PATH = Path(__file__).parents[2] / "server" / "src" / "items.ts"
 
 STRUCTURED = {

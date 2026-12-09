@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import type { Recipe } from "@divineruin/shared";
 import {
@@ -240,10 +241,10 @@ describe("craftingDurationSeconds — async_cycles policy", () => {
 });
 
 describe("parseRecipeRow accepts all shipped content (closes AC4 / concern 5528912c62bd)", () => {
-  test("every content/recipes.json entry parses without throwing", async () => {
-    const RECIPES_PATH = new URL("../../../content/recipes.json", import.meta.url);
+  test("every recipes.json entry parses without throwing", async () => {
+    const RECIPES_PATH = packFile("recipes.json");
     const raw: unknown = await Bun.file(RECIPES_PATH).json();
-    if (!Array.isArray(raw)) throw new Error("content/recipes.json is not an array");
+    if (!Array.isArray(raw)) throw new Error("recipes.json is not an array");
     for (const entry of raw) {
       const id = (entry as { id?: unknown }).id;
       if (typeof id !== "string") throw new Error("recipe entry has no string id");
@@ -267,7 +268,7 @@ describe("craftingDurationSeconds — content wait-window parity", () => {
   const EXPERT_MIN_RANGE = { lo: 43200, hi: 57600 }; // 3-4 cycles
 
   test("every shipped recipe's duration matches its tier band (no floor-to-900s drift)", async () => {
-    const RECIPES_PATH = new URL("../../../content/recipes.json", import.meta.url);
+    const RECIPES_PATH = packFile("recipes.json");
     const raw = (await Bun.file(RECIPES_PATH).json()) as Array<{ id: string; tier: string }>;
     for (const entry of raw) {
       const recipe = parseRecipeRow(entry.id, entry);
