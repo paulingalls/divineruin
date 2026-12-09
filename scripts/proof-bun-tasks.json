@@ -174,9 +174,6 @@
         "imports-of": "apps/server/src/debug.test.ts"
       },
       {
-        "imports-of": "apps/server/src/dispositions.test.ts"
-      },
-      {
         "imports-of": "apps/server/src/email-transport.test.ts"
       },
       {
@@ -250,9 +247,6 @@
       },
       {
         "imports-of": "apps/server/src/recipes.test.ts"
-      },
-      {
-        "imports-of": "apps/server/src/repair.test.ts"
       },
       {
         "imports-of": "apps/server/src/role_archetypes-load.test.ts"

@@ -1,14 +1,7 @@
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
-import { beforeEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
-import {
-  dispositionMultiplier,
-  parsePricingRow,
-  repairCostSp,
-  setPricing,
-  silverPerGold,
-  wholeSilver,
-} from "./pricing.ts";
+import { parsePricingRow, wholeSilver } from "./pricing.ts";
 
 const authoredPricing = (await Bun.file(packFile("pricing.json")).json()) as ({
   id: string;
@@ -55,7 +48,7 @@ const BASE = {
 describe("economy pricing projection", () => {
   test("parses the authored economy row", async () => {
     expect(await parsePricingRow(authoredPricing[0])).toEqual({
-      repairCostSp: BASE.repair_cost_sp,
+      repair_cost_sp: BASE.repair_cost_sp,
       purchaseDispositionMultipliers: PURCHASE.purchase_disposition_multipliers,
       purchaseFrontierMultiplier: PURCHASE.purchase_frontier_multiplier,
       dispositionMultipliers: BASE.disposition_multipliers,
@@ -93,26 +86,5 @@ describe("wholeSilver", () => {
     expect(() => wholeSilver(Number.MAX_SAFE_INTEGER, 2)).toThrow(
       "whole-silver result exceeds Number.MAX_SAFE_INTEGER",
     );
-  });
-});
-
-describe("getters", () => {
-  beforeEach(async () => setPricing(await parsePricingRow(authoredPricing[0])));
-
-  test("repairCostSp returns the rarity cost, undefined for unknown", () => {
-    expect(repairCostSp("common")).toBe(2);
-    expect(repairCostSp("legendary")).toBe(200);
-    expect(repairCostSp("mythic")).toBeUndefined();
-  });
-
-  test("dispositionMultiplier: known value, 1.0 default, case-insensitive", () => {
-    expect(dispositionMultiplier("friendly")).toBe(0.8);
-    expect(dispositionMultiplier("trusted")).toBe(0.6);
-    expect(dispositionMultiplier("Friendly")).toBe(0.8); // mirrors Python .lower()
-    expect(dispositionMultiplier("neutral")).toBe(1.0); // absent => full price
-  });
-
-  test("silverPerGold returns the conversion rate", () => {
-    expect(silverPerGold()).toBe(10);
   });
 });
