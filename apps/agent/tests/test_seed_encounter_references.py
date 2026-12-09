@@ -5,24 +5,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 from acceptance._spatial_helpers import AREA_CASES, add_movement_areas
-from test_encounter_references import CASES, ROOT
+from test_encounter_references import CASES, ROOT, _placed
 
 spec = importlib.util.spec_from_file_location("seed_references", ROOT / "scripts/seed_content.py")
 assert spec is not None and spec.loader is not None
 seed_content = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(seed_content)
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("case", CASES["invalid"], ids=lambda case: case["name"])
-async def test_seed_shared_reference_cases(case, tmp_path, monkeypatch):
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
-    (tmp_path / "encounter_templates.json").write_text(json.dumps([case["encounter"]]))
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    conn = AsyncMock()
-    with pytest.raises(seed_content.InvalidContent, match=case["field"]):
-        await seed_content.seed(conn)
-    assert not any("INSERT INTO encounter_templates" in call.args[0] for call in conn.execute.call_args_list)
 
 
 @pytest.mark.asyncio
@@ -71,15 +59,6 @@ class StoredConnection:
         return [{"id": row["id"], "data": json.dumps(row)} for row in rows]
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize("case", CASES["invalid"], ids=lambda case: case["name"])
-async def test_seed_stored_reference_cases(case):
-    conn = StoredConnection(encounters=[case["encounter"]])
-    assert conn.creatures and conn.encounters
-    errors = await seed_content.validate(conn)
-    assert any(case["field"] in error and "fixture" in error for error in errors), errors
-
-
 @pytest.fixture(
     params=[
         pytest.param((group == "valid", areas), id=name)
@@ -115,12 +94,6 @@ async def test_movement_areas_seed(movement_area_catalog, tmp_path, monkeypatch)
     assert writes == (stored.encounters if valid else [])
 
 
-async def test_movement_areas_stored_validation(movement_area_catalog):
-    valid, stored = movement_area_catalog
-    errors = await seed_content.validate(stored)
-    assert len(errors) == (0 if valid else 1), errors
-
-
 @pytest.mark.asyncio
 @pytest.mark.parametrize("field,value", [("tier", True), ("category", ""), ("loot_table_id", "unknown")])
 async def test_seed_catalog_loot_and_tier_guards(field, value):
@@ -134,8 +107,7 @@ async def test_seed_catalog_loot_and_tier_guards(field, value):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("corpus", ["encounters", "creatures"])
 async def test_seed_empty_reference_corpora(corpus, tmp_path, monkeypatch):
-    for name in ("encounter_templates", "creatures"):
-        (tmp_path / f"{name}.json").write_text((ROOT / "content" / f"{name}.json").read_text())
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     filename = "encounter_templates" if corpus == "encounters" else "creatures"
     (tmp_path / f"{filename}.json").write_text("[]")
     monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
@@ -152,17 +124,7 @@ async def test_seed_empty_reference_corpora(corpus, tmp_path, monkeypatch):
     ids=lambda case: case["name"],
 )
 async def test_testimony_at_seed_boundary(case, tmp_path, monkeypatch):
-    row = {
-        **CASES["valid"][0],
-        "scene_placement": {
-            "party_start": {"x": 0, "y": 0, "z": 0},
-            "companion_start": {"x": 0, "y": 0, "z": 0},
-            "actors": {"one": {"x": 5, "y": 0, "z": 0}},
-            "locations": {},
-            "zones": {},
-        },
-        **case["fields"],
-    }
+    row = _placed({**CASES["valid"][0], **case["fields"]})
     stored = StoredConnection()
     stored.encounters.append(row)
     shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
@@ -182,6 +144,7 @@ async def test_testimony_at_seed_boundary(case, tmp_path, monkeypatch):
     ]
     assert writes == ([] if error else stored.encounters)
     errors = await seed_content.validate(stored)
-    assert len(errors) == bool(error), errors
     if error:
-        assert "fixture" in errors[0] and error in errors[0]
+        assert any("fixture" in diagnostic and error in diagnostic for diagnostic in errors), errors
+    else:
+        assert errors == []

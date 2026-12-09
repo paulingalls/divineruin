@@ -230,10 +230,16 @@ class TestCompanionMemoryInTools:
         mock_content = MagicMock()
         mock_content.get_location = AsyncMock(
             side_effect=[
-                {"id": "guild", "name": "Guild Hall", "exits": {"south": {"destination": "market"}}},
+                {
+                    "id": "guild",
+                    "name": "Guild Hall",
+                    "region_type": "city",
+                    "exits": {"south": {"destination": "market"}},
+                },
                 {
                     "id": "market",
                     "name": "Market Square",
+                    "region_type": "city",
                     "description": "Busy market",
                     "atmosphere": "lively",
                     "exits": {},
@@ -241,6 +247,7 @@ class TestCompanionMemoryInTools:
                 {
                     "id": "market",
                     "name": "Market Square",
+                    "region_type": "city",
                     "description": "Busy market",
                     "atmosphere": "lively",
                     "exits": {},

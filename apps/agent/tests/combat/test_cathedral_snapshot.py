@@ -92,7 +92,7 @@ def test_cathedral_requires_an_architect():
 def test_authored_placement_refuses_runtime_cathedral():
     from encounter_scene import validate_scene
 
-    with pytest.raises(ValueError, match="zone kind"):
+    with pytest.raises(ValueError, match=rf"/zones/{ZONE}/kind"):
         validate_scene(
             {
                 "enemies": [{"id": "b"}],

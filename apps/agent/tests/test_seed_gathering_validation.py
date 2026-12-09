@@ -28,16 +28,18 @@ class _FakeConn:
 
 
 def _loc(loc_id: str, *, resource_table=None) -> dict:
-    data: dict = {"id": loc_id, "exits": {}, "region": "greyvale", "region_type": "wilderness", "terrain": "forest"}
+    base = next(row for row in catalog_rows("locations") if row["id"] == "greyvale_wilderness_north")
+    data = dict(json.loads(base["data"]), id=loc_id, exits={})
     if resource_table is not None:
         data["resource_table"] = resource_table
     return {"id": loc_id, "data": json.dumps(data)}
 
 
 def _node(node_id: str, *, location_id: str, resource_type: str) -> dict:
+    base = json.loads(catalog_rows("gathering_nodes")[0]["data"])
     return {
         "id": node_id,
-        "data": json.dumps({"id": node_id, "location_id": location_id, "resource_type": resource_type}),
+        "data": json.dumps(dict(base, id=node_id, location_id=location_id, resource_type=resource_type)),
     }
 
 

@@ -16,7 +16,13 @@ def _placed(encounter):
     enemies = encounter.get("enemies") if isinstance(encounter.get("enemies"), list) else []
     actors = {e["id"]: {**ORIGIN, "x": 20} for e in enemies if isinstance(e, dict) and isinstance(e.get("id"), str)}
     scene = {"party_start": ORIGIN, "companion_start": ORIGIN, "actors": actors, "locations": {}, "zones": {}}
-    return {**encounter, "scene_placement": scene}
+    return {
+        "name": "Test encounter",
+        "description": "Combat fixture",
+        "difficulty": "easy",
+        **encounter,
+        "scene_placement": scene,
+    }
 
 
 @pytest.mark.parametrize("encounter", CASES["valid"])

@@ -46,6 +46,7 @@ SAMPLE_ITEM = {
 }
 
 SAMPLE_LOCATION = {
+    "region_type": "city",
     "id": "accord_guild_hall",
     "name": "Guild Hall",
     "description": "Heavy oak doors open onto a hall.",
@@ -60,6 +61,7 @@ SAMPLE_LOCATION = {
 }
 
 SAMPLE_DESTINATION = {
+    "region_type": "city",
     "id": "accord_market_square",
     "name": "Market Square",
     "description": "A bustling open-air market.",
