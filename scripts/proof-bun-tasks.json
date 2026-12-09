@@ -363,6 +363,7 @@
       "apps/mobile/pack-preload.ts",
       "scripts/game-pack.cjs",
       "games/divineruin/content/{action_sounds,audio_manifest,combat_sounds,gods,spells}.json",
+      "schema/*.schema.json",
       "$bun-config",
       "apps/mobile/package.json",
       "apps/mobile/tsconfig.json",
