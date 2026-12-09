@@ -27,7 +27,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [ ] Spell-tier unlock: H/archetype_tiers.ts ↔ A/leveling.py. Owner: Py. 2/10/1.
 - [ ] Patron favor tier: S/activity_crafting_patron.ts ↔ A/patron_favor.py `tier_index`. Covers the 40% and 75% thresholds. Owner: Py. 2/4/0.
 - [ ] Effective max HP: S/character.ts ↔ A/patron_passives.py `effective_max_hp`. Covers Kaelen's endurance; TS skips Py's favor-row check. Owner: Py. 14/6/2.
-- [ ] Creature tiers: H/creature_tiers.ts ↔ A/creature_tiers.py. TS is test-only. Owner: Py; delete TS. 1/1/1.
+- [x] Creature tiers. `apps/agent/creature_tiers.py` owns the player-level bands. The shared TypeScript copy and its duplicate tests were removed.
 - [ ] Inventory snapshot: S/inventory_snapshot.ts ↔ A/db_inventory_snapshot.py, which run the same join and projection. Owner: a shared SQL view. 5/4/4.
 
 ### Milestone 16.2 — Content loaders and validators (27)
@@ -54,7 +54,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [ ] Still actions: H/action_contracts_still.ts ↔ A/action_contracts_still.py. 2/1/1.
 - [x] Encounter references. `schema/encounter_template.schema.json` owns reference shape. Python combat entry and the seed checker enforce referenced identities and Named solitude.
 - [ ] Encounter actions, roles and resistance tags: H/encounter.ts ↔ A/encounter_actions.py, A/combat_init_validation.py, A/encounter_roles.py. 52/12/9.
-- [ ] Weapon proficiency: packages/shared/src/weapon-proficiency.ts ↔ A/weapon_proficiency.py. 1/2/1.
+- [x] Weapon proficiency. `apps/agent/weapon_proficiency.py` owns token membership. TypeScript projects the row shape. The archetype and item catalog tests cover their respective readers.
 - [x] Gods and synergy clauses. The checker, agent loader and server startup validate against `schema/gods.schema.json`. Python owns archetype and engine references and patron ability identities. `god-synergy-context-rows.ts` supplies authored fidelity pins.
 - [x] Companions. `schema/companions.schema.json` owns row admission.
 - [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.

@@ -10,8 +10,8 @@ Finding the journal grants it and completes the search atomically.
 Artifact choices persist once with their effects.
 Leave now requests a recap before disconnect, with a 15-second home fallback.
 
-**Position: 502 / 836 acceptance criteria — 60%** (the sum of the per-phase
-counts in `README.md`). **334 criteria remain unchecked.** The
+**Position: 504 / 836 acceptance criteria — 60%** (the sum of the per-phase
+counts in `README.md`). **332 criteria remain unchecked.** The
 [spell ledger](03_spell_ledger.md) records 30 engine, 4 narrated, 53 unwired
 and 0 uncertified spells. The 53 effect gaps have owners in
 [M14.1](14_engine_completeness.md#milestone-141--narrated-only-mechanics-and-voice-certification).
@@ -136,10 +136,10 @@ not schedules or measured implementation costs.
 | **13 · First Share** | Sessions 1–3, session edges, cost, deployment and playtest | 4 | Remaining First Share checklist | Later work unsized | Session 1: 9/9. Session 2 has seven checked criteria. The walk from creation to a queued whisper and persisted rider re-entry run through real room transport; caster pools and no repeat after consumption and worker restart at favor zero pass; both silence hints, engine settlement on all offered outcomes, replay and rollback are exercised. The first fight pays 25 XP and the shared balance harness scores 20/19/19/20 wins. |
 | **14 · Engine Completeness** | [14.1–14.5](14_engine_completeness.md) | 84 | Earlier game systems, Phase 9 denominations, Phase 11 state and Phase 15 content | Unsized | Existing activation, audio, room and HUD paths are inputs. M14.1 tracks the 53 spell effect gaps, native Choir, spoken reaction timing, Thought Shield's mind-read block and Implant Doubt's design for enemy abilities without an attack roll. |
 | **15 · Content Coverage** | [15.1](15_content_coverage.md) | 10 | Phase 9 prices, Phase 11 events, Phase 12 story and Phase 14 gameplay | Unsized | The per-target census in M15.1 records existing authored data. |
-| **16 · One Owner per Rule** | [16.1–16.4](16_one_owner_per_rule.md) | 38 | Constraint 8; M16.2 shares its schema step with M17.1 | Unsized | The phase doc inventories each duplicated pair with its recommended owner. The content checker applies a schema to every pack file. |
+| **16 · One Owner per Rule** | [16.1–16.4](16_one_owner_per_rule.md) | 36 | Constraint 8; M16.2 shares its schema step with M17.1 | Unsized | The phase doc inventories each duplicated pair with its recommended owner. The content checker applies a schema to every pack file. |
 | **17 · Live World** | [17.1–17.8](17_live_world.md) | 53 | M11.1, Phase 12 D-F and M12.1–M12.3, Phase 13 deployment; the object-storage spend | Unsized | Seeder, deploy images, acceptance harness, seeded balance fights and session caps exist. The 2026-11-29 audit in the phase doc lists what does not. |
 
-The table sums to 332. The other 2 open criteria are in phases outside this table. The Core residuals goal covers the work in §1 and §2 for Phases 0 and 1.
+The table sums to 330. The other 2 open criteria are in phases outside this table. The Core residuals goal covers the work in §1 and §2 for Phases 0 and 1.
 
 The table counts by phase file. The [area goal Measures](../../.xp/milestones.md)
 assign Phase 11 criteria beginning with `[P12]` to the Story machinery and
