@@ -13,7 +13,7 @@ import { parseRoleArchetypeRow } from "../apps/server/src/role_archetypes.ts";
 import { parseMilestoneRow } from "../apps/server/src/milestones.ts";
 import { parsePricingRow } from "../apps/server/src/pricing.ts";
 import { validateContentRow } from "../apps/server/src/content-schema.ts";
-import { parseInventoryPools } from "../apps/server/src/inventory_pools.ts";
+import { validateInventoryPools } from "../apps/server/src/inventory_pools.ts";
 
 const snapshot = JSON.parse(await Bun.stdin.text()) as Record<
   string,
@@ -45,7 +45,7 @@ for (const [table, parse] of parsers) {
   for (const { id, data } of rows(table)) await parse(id, data);
 }
 
-await parseInventoryPools(rows("inventory_pools"));
+await validateInventoryPools(rows("inventory_pools"));
 for (const { id, data } of rows("npcs")) {
   await validateContentRow("npc", "npcs.json", id, data);
 }

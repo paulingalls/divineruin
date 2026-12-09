@@ -2,7 +2,8 @@ import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
 import cases from "../../../packages/shared/fixtures/inventory-pool-cases.json";
 import { parseItemRow } from "./items.ts";
-import { parseInventoryPools } from "./inventory_pools.ts";
+import type { InventoryPool } from "@divineruin/shared";
+import { validateInventoryPools } from "./inventory_pools.ts";
 
 const items = (await Bun.file(
   packFile("items.json"),
@@ -19,8 +20,13 @@ const roles = (await Bun.file(
 const rows = <T extends { id: string }>(data: T[]) =>
   data.map((row) => ({ id: row.id, data: row }));
 
+async function poolCatalog(): Promise<ReadonlyMap<string, InventoryPool>> {
+  await validateInventoryPools(rows(pools));
+  return new Map(pools.map((pool) => [pool.id, pool as unknown as InventoryPool]));
+}
+
 test("matches the tiered spec pools, stock catalog, and bindings", async () => {
-  const catalog = await parseInventoryPools(rows(pools));
+  const catalog = await poolCatalog();
   expect<unknown>(Object.fromEntries(catalog)).toEqual(
     Object.fromEntries(cases.pools.map((row) => [row.id, row])),
   );
@@ -59,7 +65,7 @@ test("matches the tiered spec pools, stock catalog, and bindings", async () => {
 });
 
 test("the masterwork rotation mirrors the standard weapon stock", async () => {
-  const catalog = await parseInventoryPools(rows(pools));
+  const catalog = await poolCatalog();
   const weapons = [catalog.get("weapons_armor_basic")!, catalog.get("weapons_armor_quality")!];
   const byId = new Map(items.map((row) => [row.id, row]));
   const variants = Object.entries(cases.masterwork_variants);
