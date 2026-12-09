@@ -37,12 +37,9 @@ services:
       migrate:
         condition: service_completed_successfully
     image: ${COMPOSE_PROJECT_NAME:-divineruin}-agent
-    platform: linux/amd64
     build:
       context: ..
       dockerfile: deploy/agent.Dockerfile
-      platforms:
-        - linux/amd64
     env_file:
       - ${DEPLOY_ENV_FILE:?supply an operator env file}
     environment:

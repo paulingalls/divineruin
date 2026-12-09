@@ -39,15 +39,19 @@ def environment():
 
 def image_checks(h, image, uid):
     metadata = h.inspect(image)
-    assert metadata["Architecture"] == "amd64"
+    architecture = metadata["Architecture"]
+    server_architecture = h.command(["docker", "version", "--format", "{{.Server.Arch}}"], capture=True)
+    assert architecture == server_architecture, (
+        f"image architecture {architecture}, Docker server {server_architecture}"
+    )
     for args, expected in [
         (["python", "--version"], "Python " + pathlib.Path(".python-version").read_text().strip()),
         (["ffmpeg", "-version"], "n8.1.3-27-g8dca1586f4"),
     ]:
-        output = h.command(["docker", "run", "--rm", "--platform", "linux/amd64", image, *args], capture=True)
+        output = h.command(["docker", "run", "--rm", image, *args], capture=True)
         print(output.splitlines()[0], flush=True)
         assert expected in output, output
-    print("architecture amd64; uid " + uid, flush=True)
+    print(f"architecture {architecture}; uid {uid}", flush=True)
     h.command(
         [
             "docker",
