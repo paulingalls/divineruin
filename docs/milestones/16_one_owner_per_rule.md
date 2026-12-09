@@ -12,8 +12,8 @@ Fix these first. When one of them drifts, a player gets a different result throu
 
 **Acceptance criteria:**
 - [x] Image asset id (free-item-image-ids, #879). The item catalog owns the slug. Catalog checks verify tracked PNGs, and the HTTP inventory, Python snapshot and room packets use the catalog slug.
-- [ ] Sale quote: S/sale_pricing.ts `quoteSale` ↔ A/sale_pricing.py. REST crafted sales run the TS copy live. Owner: Py. 6/9/6.
-- [ ] Whole-silver rounding: S/pricing.ts `wholeSilver` ↔ A/workspace.py `whole_silver`. Owner: Py.
+- [x] Sale quote: A/sale_pricing.py owns pricing. Craft resolution stores the quote and both collection paths pay it.
+- [x] Whole-silver rounding: A/workspace.py `whole_silver` is the sole implementation.
 - [x] Repair pricing is owned by Python. A/repair_item.py charges the price from A/durability.py and A/workspace.py using standing from A/disposition.py. The server quote reader and its route were deleted.
 - [x] Aethos day: A/aethos_clock.py owns the calculation. story-no-disk-readers-server removed the unused TypeScript copy and its tests.
 - [ ] Errand gate: S/errand_risk.ts and the errand branch of S/activity_create.ts ↔ A/errand_risk.py, A/errand_tools.py. Covers blocked danger combos, the danger mapping, valid destinations, blocked companions and duration. Owner: one gate. 9/2/0.
@@ -70,7 +70,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [ ] Terrain table: H/terrain.ts ↔ A/terrain.py. 1/2/1.
 - [x] Region ids: games/divineruin/content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
 - [ ] Settlement sizes and traits: H/location.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
-- [ ] Disposition ladder: H/role_archetype.ts and S/pricing.ts `SALE_DISPOSITIONS` remain alongside A/role_archetypes.py and A/sale_pricing.py. S/dispositions.ts was deleted with the repair quote route.
+- [ ] Disposition ladder: H/role_archetype.ts remains alongside A/role_archetypes.py and A/sale_pricing.py. S/dispositions.ts was deleted with the repair quote route.
 - [ ] Resonance states and Hollow Echo bands: M/stores/hud-store.ts, M/audio/game-event-parsing.ts ↔ A/resonance.py, A/hollow_echo.py. The labels differ in case. 20/9/0.
 - [ ] Music states: M/audio/music-registry.ts ↔ A/creation_tools.py `VALID_MUSIC_STATES`.
 

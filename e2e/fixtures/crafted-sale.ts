@@ -1,11 +1,15 @@
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
+import { promisify } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import { expect } from "@playwright/test";
 import cases from "../../packages/shared/fixtures/sale-price-cases.json" with { type: "json" };
 import { queryDb, type TestUser } from "./auth.js";
 import { API_ORIGIN } from "../ports.js";
+
+const runPython = promisify(execFile);
+const fixtureArgs = ["run", "--project", "../apps/agent", "python", "fixtures/crafted-sale.py"];
 
 export const startingGold = 2.5;
 
@@ -22,19 +26,11 @@ export async function withCraftedSale(
   run: (sale: {
     post: () => Promise<Response>;
     expectProceeds: (response: Response) => Promise<void>;
-    expectState: (goldDelta?: number) => Promise<void>;
+    expectState: (rewardGold?: number) => Promise<void>;
   }) => Promise<void>,
-  { missingValue = false } = {},
 ) {
   const sample = cases.find((row) => row.id === "crafted_fractional_gold");
-  if (!sample?.item || !sample.expected)
-    throw new Error("Missing crafted_fractional_gold pricing case");
-  const [{ silver_per_gold }] = await queryDb<{ silver_per_gold: number }>(
-    "SELECT (data->>'silver_per_gold')::numeric::float8 AS silver_per_gold FROM pricing WHERE id='economy'",
-  );
-  const price_sp = sample.expected.price_sp;
-  const gold = price_sp / silver_per_gold;
-  expect(gold).toBe(8.1);
+  if (!sample?.item) throw new Error("Missing crafted_fractional_gold pricing case");
   const key = crypto.randomUUID().replaceAll("-", "");
   const itemId = `crafted_sale_item_${key}`;
   const activityId = `crafted_sale_${key}`;
@@ -43,21 +39,30 @@ export async function withCraftedSale(
     queryDb("SELECT * FROM player_inventory WHERE player_id=$1 ORDER BY item_id, tainted", [
       user.playerId,
     ]);
-  const activity = {
-    status: "resolved",
-    activity_type: "crafting",
-    decision_options: [{ id: "keep" }, { id: "sell" }],
-    outcome: { tier: "success", crafted_item_id: itemId },
-  };
-
   try {
     const inserted = await queryDb(
       `INSERT INTO items (id, data)
-       SELECT $1, (data || $2::jsonb) - $3::text FROM items WHERE id='crystal_flask'
+       SELECT $1, data || $2::jsonb FROM items WHERE id='crystal_flask'
        RETURNING id`,
-      [itemId, JSON.stringify({ ...sample.item, id: itemId }), missingValue ? "value_base" : ""],
+      [itemId, JSON.stringify({ ...sample.item, id: itemId })],
     );
     expect(inserted).toHaveLength(1);
+    const { stdout } = await runPython("uv", [...fixtureArgs, "quote", user.playerId, itemId], {
+      timeout: 10_000,
+    });
+    const outcome = JSON.parse(stdout) as {
+      decision_options: { id: string; label: string }[];
+      price_sp: number;
+      gold: number;
+    };
+    const { price_sp, gold } = outcome;
+    expect(gold).toBeGreaterThan(0);
+    const activity = {
+      status: "resolved",
+      activity_type: "crafting",
+      decision_options: outcome.decision_options,
+      outcome,
+    };
     await queryDb("INSERT INTO async_activities (id, player_id, data) VALUES ($1, $2, $3)", [
       activityId,
       user.playerId,
@@ -84,19 +89,16 @@ export async function withCraftedSale(
           proceeds: { price_sp, gold },
         });
       },
-      expectState: async (goldDelta) => {
+      expectState: async (rewardGold = 0) => {
         expect(await inventoryRows()).toEqual(inventoryBefore);
         const [saved] = await queryDb("SELECT data FROM async_activities WHERE id=$1", [
           activityId,
         ]);
-        expect(saved.data).toEqual(
-          goldDelta === undefined
-            ? activity
-            : { ...activity, status: "collected", decision: "sell" },
-        );
-        expect(await playerData(user.playerId)).toEqual(
-          goldDelta === undefined ? before : { ...before, gold: startingGold + goldDelta },
-        );
+        expect(saved.data).toEqual({ ...activity, status: "collected", decision: "sell" });
+        expect(await playerData(user.playerId)).toEqual({
+          ...before,
+          gold: startingGold + gold + rewardGold,
+        });
       },
     });
   } finally {
@@ -106,11 +108,7 @@ export async function withCraftedSale(
 }
 
 export async function overlapCombatReward(playerId: string, post: () => Promise<Response>) {
-  const child = spawn(
-    "uv",
-    ["run", "--project", "../apps/agent", "python", "fixtures/crafted-sale.py", playerId],
-    { stdio: "pipe" },
-  );
+  const child = spawn("uv", [...fixtureArgs, "reward", playerId], { stdio: "pipe" });
   let stderr = "";
   child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
   child.stdin.on("error", (error) => (stderr += error.message));

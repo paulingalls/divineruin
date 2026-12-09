@@ -11,7 +11,9 @@ import pytest
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
+from acceptance.test_common_bond_crafting import stock
 from sample_fixtures import published_payloads
+from test_patron_engine_aelora_craft import create, poll
 
 import db
 import db_activity_queries
@@ -77,6 +79,18 @@ async def craft(
         json.dumps(data),
     )
     return activity
+
+
+async def resolve_club(bench: SimpleNamespace) -> str:
+    await stock(bench, known=True)
+    queued = await create(bench, "wooden_club")
+    outcome, _, _ = await poll(bench, queued, 15)
+    assert (outcome["tier"], outcome["crafted_item_id"], outcome["decision_options"]) == (
+        "success",
+        CLUB,
+        [KEEP, SELL],
+    )
+    return queued["id"]
 
 
 async def state(bench: SimpleNamespace, activity: str) -> tuple:
