@@ -34,13 +34,13 @@ function spellPrograms(): TrainingProgramConfig[] {
   }));
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   resetMockDb();
   setupTrainingConfigFixture();
   setSpells(
     new Map(spellRows.map((row) => [row.id as string, parseSpellRow(row.id as string, row)])),
   );
-  setArchetypes(parseArchetypeCorpus());
+  setArchetypes(await parseArchetypeCorpus());
 });
 
 async function getTrainingItems(): Promise<TemplateItem[]> {
@@ -127,7 +127,7 @@ test("a martial's spell row is disabled with a reason, so the launcher never pos
 });
 
 test("template ids equal the real start route acceptance set for every archetype and tier", async () => {
-  const archetypes = parseArchetypeCorpus();
+  const archetypes = await parseArchetypeCorpus();
   const programs = spellPrograms();
   setTrainingPrograms(new Map(programs.map((program) => [program.id, program])));
   const checked = new Set<string>();

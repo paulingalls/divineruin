@@ -7,17 +7,51 @@ from typing import Any, cast
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import ValidationError
+from referencing import Registry, Resource
+from referencing.exceptions import NoSuchResource
+from referencing.jsonschema import DRAFT202012
 
 _SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
 
 
+_SCHEMA_BASE = "https://schemas.divineruin.invalid/"
+
+
+class ContentSchemaError(ValueError):
+    """An authored row failed admission against an engine schema."""
+
+
 @cache
-def schema_validator(filename: str, definition: str | None = None) -> Draft202012Validator:
+def _read_schema(filename: str) -> dict:
     schema = json.loads((_SCHEMA_DIR / filename).read_text())
     Draft202012Validator.check_schema(schema)
+    return schema
+
+
+def _retrieve_schema(uri: str) -> Resource:
+    filename = uri.removeprefix(_SCHEMA_BASE)
+    if filename == uri or "/" in filename or not filename.endswith(".schema.json"):
+        raise NoSuchResource(ref=uri)
+    return DRAFT202012.create_resource(_read_schema(filename))
+
+
+def schema_enum(filename: str, *path: str) -> tuple[str, ...]:
+    """Read a closed vocabulary the engine schema owns, in authored order."""
+    node = _read_schema(filename)
+    for key in path:
+        node = node[key]
+    return tuple(node["enum"])
+
+
+_SCHEMA_REGISTRY = Registry(retrieve=_retrieve_schema)
+
+
+@cache
+def schema_validator(filename: str, definition: str | None = None) -> Draft202012Validator:
+    schema = _read_schema(filename)
     if definition is not None:
         schema = {"$defs": schema["$defs"], "$ref": f"#/$defs/{definition}"}
-    return Draft202012Validator(schema)
+    return Draft202012Validator({"$id": _SCHEMA_BASE + filename, **schema}, registry=_SCHEMA_REGISTRY)
 
 
 def _pointer(parts: list) -> str:
@@ -62,4 +96,4 @@ def validate_world_row(
     prefix: tuple[str, ...] = (),
 ) -> None:
     if errors := row_errors(kind, row, definition=definition, prefix=prefix):
-        raise ValueError("; ".join(f"{filename}: {identity}: {message}" for message in errors))
+        raise ContentSchemaError("; ".join(f"{filename}: {identity}: {message}" for message in errors))

@@ -20,8 +20,8 @@ const EXPECTED = {
 const SPELL_TIERS: SpellTier[] = ["cantrip", "minor", "standard", "major", "supreme"];
 
 describe("content-backed spell tier floors", () => {
-  test("matches every authored archetype and tier boundary", () => {
-    const archetypes = parseArchetypeCorpus();
+  test("matches every authored archetype and tier boundary", async () => {
+    const archetypes = await parseArchetypeCorpus();
     const casterIds = new Set(
       [...archetypes.values()]
         .filter((archetype) => archetype.magic_source !== null)
@@ -62,8 +62,8 @@ describe("content-backed spell tier floors", () => {
     );
   });
 
-  test("fails loud for an unknown tier", () => {
-    const archetypes = parseArchetypeCorpus();
+  test("fails loud for an unknown tier", async () => {
+    const archetypes = await parseArchetypeCorpus();
     expect(() => minLevelForSpellTier(archetypes.get("mage")!, "legendary")).toThrow(/spell tier/);
   });
 });

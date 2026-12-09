@@ -20,13 +20,9 @@ async function loadVariants(): Promise<Record<string, unknown>[]> {
 }
 
 describe("mentor_variants.json — parseMentorVariantRow conformance", () => {
-  test(`exactly ${VARIANT_COUNT} entries, each parses via the production loader`, async () => {
+  test(`exactly ${VARIANT_COUNT} entries`, async () => {
     const rows = await loadVariants();
     expect(rows).toHaveLength(VARIANT_COUNT);
-    for (const row of rows) {
-      const id = typeof row.id === "string" ? row.id : "<no-id>";
-      expect(() => parseMentorVariantRow(id, row)).not.toThrow();
-    }
   });
 
   test("ids are unique", async () => {
@@ -46,7 +42,7 @@ describe("mentor_variants.json — parseMentorVariantRow conformance", () => {
         .map((a) => a.id),
     );
     for (const row of await loadVariants()) {
-      const variant = parseMentorVariantRow(String(row.id), row);
+      const variant = await parseMentorVariantRow(String(row.id), row);
       expect(
         martialElectives.has(variant.ability_id),
         `${variant.id} -> unknown elective ${variant.ability_id}`,
@@ -58,7 +54,7 @@ describe("mentor_variants.json — parseMentorVariantRow conformance", () => {
     const npcs = await loadJson<{ id: string }[]>(NPCS_PATH);
     const npcIds = new Set(npcs.map((n) => n.id));
     for (const row of await loadVariants()) {
-      const variant = parseMentorVariantRow(String(row.id), row);
+      const variant = await parseMentorVariantRow(String(row.id), row);
       expect(
         npcIds.has(variant.mentor_id),
         `${variant.id} -> unknown mentor ${variant.mentor_id}`,
@@ -69,7 +65,7 @@ describe("mentor_variants.json — parseMentorVariantRow conformance", () => {
   test("every martial elective has exactly 2 variants (the swap-rule guarantee)", async () => {
     const byAbility = new Map<string, number>();
     for (const row of await loadVariants()) {
-      const variant = parseMentorVariantRow(String(row.id), row);
+      const variant = await parseMentorVariantRow(String(row.id), row);
       byAbility.set(variant.ability_id, (byAbility.get(variant.ability_id) ?? 0) + 1);
     }
     expect(byAbility.size).toBe(44);

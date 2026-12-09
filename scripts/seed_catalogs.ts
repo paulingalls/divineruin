@@ -9,10 +9,7 @@ import { parseItemRow } from "../apps/server/src/items.ts";
 import { parseArchetypeRow } from "../apps/server/src/archetypes.ts";
 import { parseAbilityRow } from "../apps/server/src/abilities.ts";
 import { parseMentorVariantRow } from "../apps/server/src/mentor_variants.ts";
-import {
-  parseRoleArchetypeRow,
-  validateRolePoolBinding,
-} from "../apps/server/src/role_archetypes.ts";
+import { parseRoleArchetypeRow } from "../apps/server/src/role_archetypes.ts";
 import { parseMilestoneRow } from "../apps/server/src/milestones.ts";
 import { parsePricingRow } from "../apps/server/src/pricing.ts";
 import { validateContentRow } from "../apps/server/src/content-schema.ts";
@@ -57,9 +54,10 @@ const parsers: [string, (id: string, data: unknown) => unknown][] = [
   ["archetype_abilities", parseAbilityRow],
   ["mentor_variants", parseMentorVariantRow],
   ["archetype_milestones", parseMilestoneRow],
+  ["role_archetypes", parseRoleArchetypeRow],
 ];
 for (const [table, parse] of parsers) {
-  for (const { id, data } of rows(table)) parse(id, data);
+  for (const { id, data } of rows(table)) await parse(id, data);
 }
 
 const pools = parseInventoryPools(rows("inventory_pools"), rows("items"));
@@ -73,9 +71,6 @@ const npcs = await Promise.all(
 );
 const merchantPools = boundInventoryPools(npcs, pools);
 const poolIds = new Set(pools.keys());
-for (const { id, data } of rows("role_archetypes")) {
-  validateRolePoolBinding(parseRoleArchetypeRow(id, data), poolIds);
-}
 
 const economy = rows("pricing").find(({ id }) => id === "economy");
 if (!economy) throw new Error("pricing: no 'economy' row");

@@ -28,28 +28,6 @@ EXPECTED_IDS = {
     "marshal",
 }
 
-REQUIRED_KEYS = {
-    "id",
-    "hp",
-    "resource",
-    "save_proficiencies",
-    "armor_proficiencies",
-    "weapon_proficiencies",
-    "starting_skills",
-}
-
-ARMOR_VOCAB = {
-    "heavy",
-    "medium",
-    "light",
-    "shield",
-    "heavy_nonmetal",
-    "medium_nonmetal",
-    "light_nonmetal",
-    "shield_nonmetal",
-    "none",
-}
-
 
 @pytest.fixture(scope="module")
 def archetypes() -> dict[str, dict]:
@@ -63,17 +41,3 @@ def archetypes() -> dict[str, dict]:
 def test_all_18_archetypes_present(archetypes):
     assert set(archetypes) == EXPECTED_IDS
     assert set(archetypes) == set(CLASSES)
-
-
-def test_each_row_has_required_keys(archetypes):
-    for aid, row in archetypes.items():
-        assert set(row) >= REQUIRED_KEYS, f"{aid} missing keys: {REQUIRED_KEYS - set(row)}"
-        assert row["id"] == aid
-
-
-def test_armor_proficiencies_in_closed_vocab(archetypes):
-    for aid, row in archetypes.items():
-        armor = row["armor_proficiencies"]
-        assert isinstance(armor, list) and armor, f"{aid} armor_proficiencies must be a non-empty list"
-        unknown = [t for t in armor if t not in ARMOR_VOCAB]
-        assert not unknown, f"{aid} armor_proficiencies has out-of-vocab token(s): {unknown}"

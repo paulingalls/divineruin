@@ -18,6 +18,14 @@ WORLD_SCHEMAS = {
     "factions.json": ("faction.schema.json", "id"),
     "encounter_templates.json": ("encounter_template.schema.json", "id"),
     "gathering_nodes.json": ("gathering_node.schema.json", "id"),
+    "archetypes.json": ("archetypes.schema.json", "id"),
+    "archetype_abilities.json": ("archetype_abilities.schema.json", "id"),
+    "archetype_milestones.json": ("archetype_milestones.schema.json", "id"),
+    "mentor_variants.json": ("mentor_variants.schema.json", "id"),
+    "role_archetypes.json": ("role_archetypes.schema.json", "id"),
+    "companions.json": ("companions.schema.json", "id"),
+    "level_progression.json": ("level_progression.schema.json", "id"),
+    "players.json": ("players.schema.json", "player_id"),
     "audio_manifest.json": ("audio_manifest.schema.json", "id"),
 }
 

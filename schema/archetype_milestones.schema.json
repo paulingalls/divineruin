@@ -1,0 +1,234 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "archetype_id",
+    "tier",
+    "level",
+    "kind",
+    "patron_deferred",
+    "specialization_options",
+    "grant",
+    "narration_cue"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "archetype_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tier": {
+      "enum": ["identity", "power", "mastery", "legend"]
+    },
+    "level": {
+      "enum": [5, 10, 15, 20]
+    },
+    "kind": {
+      "enum": ["specialization_fork", "auto_grant"]
+    },
+    "patron_deferred": {
+      "type": "boolean"
+    },
+    "specialization_options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "grant": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["name", "effect", "flag"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "effect": {
+              "type": "string",
+              "minLength": 1
+            },
+            "flag": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]*$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "narration_cue": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "tier": {
+            "const": "identity"
+          }
+        },
+        "required": ["tier"]
+      },
+      "then": {
+        "properties": {
+          "level": {
+            "const": 5
+          }
+        },
+        "required": ["level"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tier": {
+            "const": "power"
+          }
+        },
+        "required": ["tier"]
+      },
+      "then": {
+        "properties": {
+          "level": {
+            "const": 10
+          }
+        },
+        "required": ["level"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tier": {
+            "const": "mastery"
+          }
+        },
+        "required": ["tier"]
+      },
+      "then": {
+        "properties": {
+          "level": {
+            "const": 15
+          }
+        },
+        "required": ["level"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tier": {
+            "const": "legend"
+          }
+        },
+        "required": ["tier"]
+      },
+      "then": {
+        "properties": {
+          "level": {
+            "const": 20
+          }
+        },
+        "required": ["level"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "tier": {
+            "const": "identity"
+          }
+        },
+        "required": ["tier"]
+      },
+      "then": {
+        "properties": {
+          "kind": {
+            "const": "specialization_fork"
+          },
+          "grant": {
+            "type": "null"
+          }
+        },
+        "required": ["kind", "grant"],
+        "if": {
+          "properties": {
+            "patron_deferred": {
+              "const": true
+            }
+          },
+          "required": ["patron_deferred"]
+        },
+        "then": {
+          "properties": {
+            "specialization_options": {
+              "maxItems": 0
+            }
+          },
+          "required": ["specialization_options"]
+        },
+        "else": {
+          "properties": {
+            "specialization_options": {
+              "minItems": 2,
+              "maxItems": 2
+            }
+          },
+          "required": ["specialization_options"]
+        }
+      },
+      "else": {
+        "properties": {
+          "kind": {
+            "const": "auto_grant"
+          },
+          "grant": {
+            "type": "object"
+          },
+          "patron_deferred": {
+            "const": false
+          },
+          "specialization_options": {
+            "maxItems": 0
+          }
+        },
+        "required": ["kind", "grant", "patron_deferred", "specialization_options"]
+      }
+    }
+  ]
+}

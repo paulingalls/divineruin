@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "player_id",
+    "name",
+    "class",
+    "location_id",
+    "backstory",
+    "level",
+    "xp",
+    "attributes",
+    "hp",
+    "ac",
+    "proficiencies",
+    "saving_throw_proficiencies",
+    "equipment",
+    "inventory",
+    "gold",
+    "speed"
+  ],
+  "properties": {
+    "player_id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string"
+    },
+    "class": {
+      "type": "string"
+    },
+    "location_id": {
+      "type": "string"
+    },
+    "backstory": {
+      "type": "string"
+    },
+    "level": {
+      "type": "integer"
+    },
+    "xp": {
+      "type": "integer"
+    },
+    "attributes": {
+      "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attributes"
+    },
+    "hp": {
+      "type": "object",
+      "required": ["current", "max"],
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        }
+      }
+    },
+    "ac": {
+      "type": "integer"
+    },
+    "proficiencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "saving_throw_proficiencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "equipment": {
+      "type": "object",
+      "properties": {
+        "main_hand": {
+          "type": "object",
+          "required": ["name", "damage", "damage_type", "properties"],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "damage": {
+              "type": "string"
+            },
+            "damage_type": {
+              "type": "string"
+            },
+            "properties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "armor": {
+          "type": "object",
+          "required": ["name", "ac_bonus"],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "ac_bonus": {
+              "type": "integer"
+            }
+          }
+        },
+        "shield": {
+          "type": "object",
+          "required": ["name", "ac_bonus"],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "ac_bonus": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    },
+    "inventory": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "gold": {
+      "type": "integer"
+    },
+    "speed": {
+      "type": "integer"
+    }
+  }
+}

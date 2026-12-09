@@ -52,10 +52,8 @@ def validate_weapon_profile(item_id: str, data: dict) -> dict[str, str] | None:
     return profile
 
 
-def parse_weapon_proficiencies(archetype_id: str, raw: object) -> tuple[str, ...]:
+def parse_weapon_proficiencies(archetype_id: str, raw: list[str]) -> tuple[str, ...]:
     context = f"archetype {archetype_id!r} weapon_proficiencies"
-    if not isinstance(raw, list) or not raw:
-        raise ValueError(f"{context} must be a nonempty list")
     for token in raw:
         if token not in PROFICIENCIES:
             raise ValueError(f"{context} contains invalid token {token!r}")

@@ -35,11 +35,11 @@ Fix these first. When one of them drifts, a player gets a different result throu
 The engine/content seam. Both sides strictly parse the same `games/divineruin/content/*.json`. One schema file per catalog replaces both copies' shape checks. Each side keeps only the typed reads it uses.
 
 **Acceptance criteria:**
-- [ ] Abilities: S/abilities.ts, H/ability.ts ↔ A/abilities.py. 9/13/4.
-- [ ] Archetypes: S/archetypes.ts, H/archetype.ts ↔ A/archetypes.py. 5/10/3.
-- [ ] Milestones: S/milestones.ts, H/milestone.ts ↔ A/milestones.py. 2/8/0.
-- [ ] Mentor variants: S/mentor_variants.ts, H/mentor_variant.ts ↔ A/mentor_variants.py. 2/4/2.
-- [ ] Role archetypes: S/role_archetypes.ts, H/role_archetype.ts ↔ A/role_archetypes.py. 7/9/4.
+- [x] Abilities. `schema/archetype_abilities.schema.json` owns row admission.
+- [x] Archetypes. `schema/archetypes.schema.json` owns row admission.
+- [x] Milestones. `schema/archetype_milestones.schema.json` owns row admission.
+- [x] Mentor variants. `schema/mentor_variants.schema.json` owns row admission.
+- [x] Role archetypes. `schema/role_archetypes.schema.json` owns row admission.
 - [ ] Spells: S/spells.ts, H/spell.ts ↔ A/spells.py. 15/28/11.
 - [ ] Recipes and quality bands: S/recipes.ts, H/recipe.ts ↔ A/recipes.py, A/quality_outcomes.py. 6/5/1.
 - [ ] Inventory pools: S/inventory_pools.ts, H/inventory_pool.ts ↔ A/inventory_pools.py. TS is seed-only. 2/2/1.
@@ -56,7 +56,7 @@ The engine/content seam. Both sides strictly parse the same `games/divineruin/co
 - [ ] Encounter actions, roles and resistance tags: H/encounter.ts ↔ A/encounter_actions.py, A/combat_init_validation.py, A/encounter_roles.py. 52/12/9.
 - [ ] Weapon proficiency: packages/shared/src/weapon-proficiency.ts ↔ A/weapon_proficiency.py. 1/2/1.
 - [ ] Gods and synergy clauses: H/god.ts, H/god-synergy-context-rows.ts ↔ A/_gods_content.py. 10/11/8.
-- [ ] Companions: H/companion.ts ↔ A/companion_profiles.py, A/companion_relationship.py. 7/11/6.
+- [x] Companions. `schema/companions.schema.json` owns row admission.
 - [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
 - [ ] Items: S/items.ts, H/item.ts ↔ A/item_effects.py, A/class_groups.py. 19/9/9.
 - [ ] Sound catalogs: M/audio/sound-registry.ts ↔ A/combat_sound_content.py, A/action_sound_content.py. 15/4/2.

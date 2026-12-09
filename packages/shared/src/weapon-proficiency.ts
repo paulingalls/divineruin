@@ -48,15 +48,6 @@ type GroupToken = keyof typeof GROUP_KINDS;
 export type WeaponProficiency =
   WeaponCategory | WeaponKind | CategoryRangeToken | GroupToken | "light_weapons" | "staff";
 
-const PROFICIENCIES: ReadonlySet<unknown> = new Set([
-  ...CATEGORIES,
-  ...KINDS,
-  ...Object.keys(CATEGORY_RANGES),
-  ...Object.keys(GROUP_KINDS),
-  "light_weapons",
-  "staff",
-]);
-
 export interface WeaponProfile {
   weapon_category: WeaponCategory;
   weapon_range: WeaponRange;
@@ -76,15 +67,6 @@ export function parseWeaponProfile(data: Record<string, unknown>, ctx: string): 
     weapon_range: readEnum(data.weapon_range, RANGES, `${ctx}.weapon_range`),
     weapon_kind: readEnum(data.weapon_kind, KINDS, `${ctx}.weapon_kind`),
   };
-}
-
-export function parseWeaponProficiencies(raw: unknown, ctx: string): WeaponProficiency[] {
-  if (!Array.isArray(raw) || raw.length === 0) throw new Error(`${ctx} must be a nonempty array`);
-  return raw.map((token: unknown) => {
-    if (!PROFICIENCIES.has(token))
-      throw new Error(`${ctx} contains invalid token ${JSON.stringify(token)}`);
-    return token as WeaponProficiency;
-  });
 }
 
 export function hasWeaponProficiency(

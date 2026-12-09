@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "level",
+    "proficiency_bonus",
+    "attribute_points",
+    "specialization_fork",
+    "milestone_type",
+    "milestone_description",
+    "notable"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20
+    },
+    "proficiency_bonus": {
+      "type": "integer"
+    },
+    "attribute_points": {
+      "type": "integer"
+    },
+    "specialization_fork": {
+      "type": "boolean"
+    },
+    "milestone_type": {
+      "type": ["string", "null"]
+    },
+    "milestone_description": {
+      "type": ["string", "null"]
+    },
+    "notable": {
+      "type": ["string", "null"]
+    }
+  }
+}

@@ -72,16 +72,6 @@ def _seed_from_content() -> None:
     set_abilities({row["id"]: parse_ability_row(row["id"], row) for row in raw})
 
 
-def test_parse_ability_row_full_shape():
-    a = parse_ability_row(_SMITE_ROW["id"], _SMITE_ROW)
-    assert isinstance(a, Ability)
-    assert (a.id, a.archetype_id, a.name) == ("paladin_divine_smite", "paladin", "Divine Smite")
-    assert a.ability_type == "core"
-    assert a.level_requirement == 1
-    assert a.cost == Cost(stamina=0, focus=2, scaling=_SMITE_ROW["cost"]["scaling"])
-    assert a.effect and a.narration_cue
-
-
 def test_cost_roundtrip_preserves_scaling():
     a = parse_ability_row(_SMITE_ROW["id"], _SMITE_ROW)
     assert a.cost.focus == 2
@@ -113,11 +103,6 @@ def test_spell_backed_row_composes_focus_cost_from_catalog():
     assert (a.name, a.ability_type, a.archetype_id) == ("Arcane Bolt", "core", "seeker")
 
 
-def test_non_spell_row_has_no_spell_id():
-    a = parse_ability_row(_CLEAVE_ROW["id"], _CLEAVE_ROW)
-    assert a.spell_id is None
-
-
 _BRACE_ROW = {
     "id": "warrior_brace_for_impact",
     "archetype_id": "warrior",
@@ -129,17 +114,6 @@ _BRACE_ROW = {
     "narration_cue": "You brace, and the blow lands lighter than it should.",
     "window": "on_hit",
 }
-
-
-def test_parse_ability_row_reaction_row_full_shape():
-    a = parse_ability_row(_BRACE_ROW["id"], _BRACE_ROW)
-    assert a.window == "on_hit"
-    assert a.ability_type == "reaction"
-
-
-def test_non_reaction_row_has_no_window():
-    a = parse_ability_row(_CLEAVE_ROW["id"], _CLEAVE_ROW)
-    assert a.window is None
 
 
 def test_get_archetype_abilities_filters_by_archetype():
@@ -298,7 +272,7 @@ async def test_load_abilities_populates_from_pool(monkeypatch):
         ),
         pytest.param(
             {**_CLEAVE_ROW, "cost": {"stamina": "4", "focus": 0, "scaling": None}},
-            "cost\\.stamina",
+            "/cost/stamina",
             id="test_parse_ability_row_rejects_noninteger_cost",
         ),
         pytest.param(

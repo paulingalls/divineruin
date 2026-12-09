@@ -5,6 +5,7 @@ import abilities
 
 def _row(**overrides):
     row = {
+        "id": "test_charge",
         "archetype_id": "warrior",
         "name": "Test Charge",
         "ability_type": "elective",
@@ -18,13 +19,6 @@ def _row(**overrides):
     }
     row.update(overrides)
     return row
-
-
-def test_save_fields_reach_the_parsed_ability():
-    ability = abilities.parse_ability_row("test_charge", _row())
-
-    assert ability.save == "strength"
-    assert ability.dc_attribute == "strength"
 
 
 def test_real_charge_has_paired_save_fields():
@@ -48,5 +42,5 @@ def test_real_charge_has_paired_save_fields():
 def test_malformed_save_fields_fail_loud(row, field):
     row = {key: value for key, value in row.items() if value is not None}
 
-    with pytest.raises(ValueError, match=rf"test_charge.*{field}"):
+    with pytest.raises(ValueError, match=rf"test_charge: /{field}:"):
         abilities.parse_ability_row("test_charge", row)

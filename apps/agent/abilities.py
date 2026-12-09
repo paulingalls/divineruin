@@ -1,55 +1,25 @@
-"""Archetype abilities — DB-loaded content config (M2.2).
-
-archetype_abilities.json is the single source of truth for every
-archetype's activatable abilities: core actives + casters' fixed core spells
-(ability_type=core), core reactions (reaction), and L4/L8 elective techniques
-(elective). This module is the Python loader, an exact mirror of archetypes.py
-(M2.1): a module-global dict populated by load_abilities() at process startup
-(or set_abilities() in tests), a fail-loud parse_ability_row shared by the DB
-loader and the JSON test fixture, and sync accessors.
-
-Cost is a structured object (decision m22-cost-object-schema): {stamina, focus,
-scaling}. Fixed/zero/mixed costs live in stamina+focus; variable (Divine Smite)
-and pool-based (Lay on Hands) costs put their base in stamina/focus and the
-human-readable rule in the free-text scaling field. The request_ability_activation
-tool (story-004) consumes get_ability / get_archetype_abilities.
-"""
+"""Load archetype abilities and compose spell grants with the spell catalog."""
 
 import json
 import logging
 from dataclasses import dataclass
-from typing import Literal, get_args
+from typing import Literal
 
-import catalog_parse
-import check_resolution_save
 import conditions
 import spells
+from world_schema import schema_enum, validate_world_row
 
 logger = logging.getLogger("divineruin.abilities")
 
 AbilityType = Literal["core", "reaction", "elective"]
 
-# Closed vocabulary for the ability_type enum — the loader owns fail-loud
-# validation, mirroring archetypes.parse_archetype_row.
-_ABILITY_TYPES = frozenset(get_args(AbilityType))
-
-# Closed vocabulary for a reaction ability's trigger window (story-001), derived from the
-# trigger event each reaction row already names in its `effect` prose. Public because it is one
-# half of a two-sided contract: reaction_windows mints the triggers a held enemy action offers,
-# and validate_reaction_activation matches a reaction's `window` against them, so a member here
-# with no producer is a reaction nobody can spend (tests/combat/test_reaction_resolution.py).
-ReactionWindow = Literal[
-    "on_hit",
-    "on_ally_hit",
-    "on_targeted",
-    "on_ally_targeted",
-    "on_enemy_miss",
-    "on_enemy_move",
-    "on_condition_imposed",
-    "on_spell_cast",
-    "on_enemy_action",
-]
-REACTION_WINDOWS = frozenset(get_args(ReactionWindow))
+# Closed vocabulary for a reaction ability's trigger window (story-001), owned by the ability
+# schema's `window` enum. Public because it is one half of a two-sided contract:
+# reaction_windows mints the triggers a held enemy action offers, and
+# validate_reaction_activation matches a reaction's `window` against them, so a member here
+# with no producer is a reaction nobody can spend (tests/combat/test_reaction_window_census.py).
+ReactionWindow = str
+REACTION_WINDOWS = frozenset(schema_enum("archetype_abilities.schema.json", "properties", "window"))
 
 
 @dataclass(frozen=True)
@@ -95,104 +65,39 @@ class Ability:
 _abilities: dict[str, Ability] = {}
 
 
-def _parse_cost(raw: object, ctx: str) -> Cost:
-    if not isinstance(raw, dict):
-        raise ValueError(f"{ctx} is not an object")
-    stamina = raw["stamina"]
-    focus = raw["focus"]
-    scaling = raw["scaling"]
-    if not isinstance(stamina, int) or isinstance(stamina, bool):
-        raise ValueError(f"{ctx}.stamina is not an int")
-    if not isinstance(focus, int) or isinstance(focus, bool):
-        raise ValueError(f"{ctx}.focus is not an int")
-    if scaling is not None and not isinstance(scaling, str):
-        raise ValueError(f"{ctx}.scaling is not a string or null")
-    return Cost(stamina=stamina, focus=focus, scaling=scaling)
+def authored_cost(data: dict) -> Cost:
+    return Cost(stamina=int(data["stamina"]), focus=int(data["focus"]), scaling=data["scaling"])
 
 
 def parse_ability_row(ability_id: str, data: dict) -> Ability:
-    """Parse a raw dict (from JSON file or DB JSONB) into an Ability.
-
-    Shared by load_abilities (DB) and tests/archetype_abilities_config_fixture
-    (JSON). Raises ValueError wrapping the underlying error with the row id for
-    context; owns fail-loud validation of the ability_type enum and cost shape.
-    """
-    try:
-        ability_type = data["ability_type"]
-        if ability_type not in _ABILITY_TYPES:
-            raise ValueError(f"ability {ability_id!r} ability_type {ability_type!r} not in {sorted(_ABILITY_TYPES)}")
-        level_requirement = data["level_requirement"]
-        # bool is a subclass of int — exclude it explicitly, mirroring _parse_cost.
-        if not isinstance(level_requirement, int) or isinstance(level_requirement, bool):
-            raise ValueError(f"ability {ability_id!r} level_requirement is not an int")
-        applies_condition = data.get("applies_condition")
-        if applies_condition is not None:
-            conditions.assert_known_condition(applies_condition, f"ability {ability_id!r}")
-        has_save, has_dc = "save" in data, "dc_attribute" in data
-        if has_save != has_dc:
-            missing = "dc_attribute" if has_save else "save"
-            raise ValueError(f"ability {ability_id!r} {missing} is required with its save field partner")
-        save, dc_attribute = data.get("save"), data.get("dc_attribute")
-        if has_save and applies_condition is None:
-            raise ValueError(f"ability {ability_id!r} applies_condition is required with save fields")
-        if has_save and not check_resolution_save.is_valid_save_key(save):
-            raise ValueError(f"ability {ability_id!r} save {save!r} is invalid")
-        if has_dc and dc_attribute not in catalog_parse.ATTRIBUTE_KEYS:
-            raise ValueError(f"ability {ability_id!r} dc_attribute {dc_attribute!r} is invalid")
-        # Multi-target cap (M4.8 story-016): same validation as spells.parse_spell_row — a positive
-        # int or None (single-target). Rejects 0/negative/bool so a bad cap fails at load.
-        max_targets = data.get("max_targets")
-        if max_targets is not None and (
-            isinstance(max_targets, bool) or not isinstance(max_targets, int) or max_targets < 1
-        ):
-            raise ValueError(f"ability {ability_id!r} max_targets {max_targets!r} must be a positive int")
-        # story-001: window is required iff reaction, forbidden otherwise — a stray/typo'd
-        # key on a non-reaction row must fail loud rather than be silently ignored.
-        if ability_type == "reaction":
-            window = data["window"]
-            if window not in REACTION_WINDOWS:
-                raise ValueError(f"ability {ability_id!r} window {window!r} not in {sorted(REACTION_WINDOWS)}")
-        else:
-            if "window" in data:
-                raise ValueError(f"ability {ability_id!r} window is only valid for reaction abilities")
-            window = None
-        return Ability(
-            id=ability_id,
-            archetype_id=data["archetype_id"],
-            name=data["name"],
-            ability_type=ability_type,
-            level_requirement=level_requirement,
-            cost=_resolve_cost(ability_id, data),
-            effect=data["effect"],
-            narration_cue=data["narration_cue"],
-            spell_id=data.get("spell_id"),
-            applies_condition=applies_condition,
-            save=save,
-            dc_attribute=dc_attribute,
-            max_targets=max_targets,
-            window=window,
-        )
-    except (KeyError, TypeError) as e:
-        raise ValueError(f"Malformed archetype_abilities row {ability_id!r}: {e}") from e
-
-
-def _resolve_cost(ability_id: str, data: dict) -> Cost:
-    """Resolve an ability's Cost. The Focus cost is the one piece of cast DATA shared
-    with the spell catalog, so a spell-backed core row (spell_id present) does NOT
-    author its own cost — it composes Cost(0, spell.focus_cost, None) from the catalog,
-    keeping that number single-sourced (no drift between the activation and cast paths,
-    Try 2). Everything else on the row (effect, narration, level) stays per-archetype.
-
-    Fails loud if the spell is unknown/not loaded — the catalog must load before
-    abilities (load_spells before load_abilities at startup; seed_spells before
-    seed_abilities in tests). Spells cost Focus, never Stamina, so stamina is 0.
-    """
+    validate_world_row("archetype_abilities", "archetype_abilities.json", ability_id, data)
+    applies_condition = data.get("applies_condition")
+    if applies_condition is not None:
+        conditions.assert_known_condition(applies_condition, f"ability {ability_id!r}")
     spell_id = data.get("spell_id")
-    if spell_id is not None:
-        if not isinstance(spell_id, str):
-            raise ValueError(f"ability {ability_id!r} spell_id is not a string")
-        return Cost(stamina=0, focus=spells.get_spell(spell_id).focus_cost, scaling=None)
-    return _parse_cost(data["cost"], f"{ability_id}.cost")
+    # A spell grant uses the cast cost from the already-loaded spell catalog.
+    cost = (
+        authored_cost(data["cost"])
+        if spell_id is None
+        else Cost(stamina=0, focus=spells.get_spell(spell_id).focus_cost, scaling=None)
+    )
+    max_targets = data.get("max_targets")
+    return Ability(
+        id=ability_id,
+        archetype_id=data["archetype_id"],
+        name=data["name"],
+        ability_type=data["ability_type"],
+        level_requirement=int(data["level_requirement"]),
+        cost=cost,
+        effect=data["effect"],
+        narration_cue=data["narration_cue"],
+        spell_id=spell_id,
+        applies_condition=applies_condition,
+        save=data.get("save"),
+        dc_attribute=data.get("dc_attribute"),
+        max_targets=None if max_targets is None else int(max_targets),
+        window=data.get("window"),
+    )
 
 
 def set_abilities(config: dict[str, Ability]) -> None:

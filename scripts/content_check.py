@@ -41,7 +41,7 @@ WORLD_CATALOGS = (
     "gathering_nodes",
     "materials_catalog",
 )
-CONTENT_CATALOGS = (*WORLD_CATALOGS, *AUDIO_CATALOGS)
+CONTENT_CATALOGS = (*WORLD_CATALOGS, *AUDIO_CATALOGS, "inventory_pools")
 Snapshot = dict[str, Any]
 EntityIndex = dict[str, dict[str, Any]]
 
@@ -411,7 +411,7 @@ class ReferenceCheck:
 def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = True) -> tuple[list[str], list[str]]:
     check = ReferenceCheck(rows)
     if check_assets:
-        check_catalog_parsers(rows, root, check.error)
+        check_catalog_parsers(rows, check.indexes, root, check.error)
         validate_audio(
             root,
             check.indexes["audio_manifest"],

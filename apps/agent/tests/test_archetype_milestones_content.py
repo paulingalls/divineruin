@@ -31,29 +31,12 @@ ARCHETYPE_IDS = {
     "marshal",
 }
 
-TIER_LEVEL = {"identity": 5, "power": 10, "mastery": 15, "legend": 20}
-
-KINDS = {"specialization_fork", "auto_grant"}
 
 # L5 forks shaped by a patron choice — stubbed (empty options) pending Phase 8.
 PATRON_DEFERRED = {"cleric", "paladin"}
 
 EXTRA_ATTACK_L10 = {"warrior", "skirmisher", "paladin", "guardian"}
 
-REQUIRED_KEYS = {
-    "id",
-    "archetype_id",
-    "tier",
-    "level",
-    "kind",
-    "patron_deferred",
-    "specialization_options",
-    "grant",
-    "narration_cue",
-}
-
-OPTION_KEYS = {"id", "name", "description"}
-GRANT_KEYS = {"name", "effect", "flag"}
 
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -82,76 +65,9 @@ def test_every_archetype_has_one_row_per_tier(rows):
     assert len(rows) == len(ARCHETYPE_IDS) * 4, f"expected {len(ARCHETYPE_IDS) * 4} milestone rows, found {len(rows)}"
 
 
-def test_each_row_required_keys_and_enums(rows):
-    for row in rows:
-        rid = row.get("id", "<no id>")
-        assert set(row) == REQUIRED_KEYS, (
-            f"{rid} key mismatch: missing {REQUIRED_KEYS - set(row)}, extra {set(row) - REQUIRED_KEYS}"
-        )
-        assert row["archetype_id"] in ARCHETYPE_IDS, (
-            f"{rid} archetype_id {row['archetype_id']!r} is not a known chassis id"
-        )
-        assert row["tier"] in TIER_LEVEL, f"{rid} tier {row['tier']!r} not in {sorted(TIER_LEVEL)}"
-        assert TIER_LEVEL[row["tier"]] == row["level"], (
-            f"{rid} tier {row['tier']!r} should be level {TIER_LEVEL[row['tier']]}, got {row['level']}"
-        )
-        assert row["kind"] in KINDS, f"{rid} kind {row['kind']!r} not in {sorted(KINDS)}"
-        assert isinstance(row["patron_deferred"], bool), f"{rid} patron_deferred must be a bool"
-        assert isinstance(row["narration_cue"], str) and row["narration_cue"], (
-            f"{rid} narration_cue must be a non-empty string"
-        )
-
-
-def test_l5_is_specialization_fork(rows):
-    l5 = {r["archetype_id"]: r for r in rows if r["level"] == 5}
-    for aid in ARCHETYPE_IDS:
-        row = l5[aid]
-        rid = row["id"]
-        assert row["kind"] == "specialization_fork", f"{rid} L5 must be a specialization_fork"
-        assert row["grant"] is None, f"{rid} L5 fork must not carry a grant"
-        opts = row["specialization_options"]
-        if aid in PATRON_DEFERRED:
-            assert row["patron_deferred"] is True, f"{rid} ({aid}) must be patron_deferred"
-            assert opts == [], f"{rid} patron-deferred stub must have empty specialization_options"
-        else:
-            assert row["patron_deferred"] is False, f"{rid} ({aid}) must not be patron_deferred"
-            assert len(opts) == 2, f"{rid} L5 fork must have exactly 2 options, found {len(opts)}"
-
-
 def test_patron_deferred_set_is_exactly_cleric_and_paladin(rows):
     deferred = {r["archetype_id"] for r in rows if r["patron_deferred"]}
     assert deferred == PATRON_DEFERRED, f"patron_deferred archetypes {sorted(deferred)} != {sorted(PATRON_DEFERRED)}"
-
-
-def test_specialization_option_shape(rows):
-    for row in rows:
-        for opt in row["specialization_options"]:
-            oid = opt.get("id", "<no id>")
-            assert set(opt) == OPTION_KEYS, (
-                f"{row['id']} option {oid} key mismatch: "
-                f"missing {OPTION_KEYS - set(opt)}, extra {set(opt) - OPTION_KEYS}"
-            )
-            assert isinstance(oid, str) and ID_RE.match(oid), f"malformed option id: {oid!r}"
-            for k in ("name", "description"):
-                assert isinstance(opt[k], str) and opt[k], f"{row['id']} option {oid} {k} must be a non-empty string"
-
-
-def test_auto_grant_tiers(rows):
-    for row in (r for r in rows if r["level"] in (10, 15, 20)):
-        rid = row["id"]
-        assert row["kind"] == "auto_grant", f"{rid} L{row['level']} must be kind auto_grant"
-        assert row["patron_deferred"] is False, f"{rid} auto_grant must not be patron_deferred"
-        assert row["specialization_options"] == [], f"{rid} auto_grant must have no options"
-        grant = row["grant"]
-        assert isinstance(grant, dict), f"{rid} auto_grant must carry a grant object"
-        assert set(grant) == GRANT_KEYS, (
-            f"{rid} grant key mismatch: missing {GRANT_KEYS - set(grant)}, extra {set(grant) - GRANT_KEYS}"
-        )
-        for k in ("name", "effect"):
-            assert isinstance(grant[k], str) and grant[k], f"{rid} grant {k} must be a non-empty string"
-        assert grant["flag"] is None or (isinstance(grant["flag"], str) and ID_RE.match(grant["flag"])), (
-            f"{rid} grant.flag must be null or a snake_case string"
-        )
 
 
 def test_l10_extra_attack_flag(rows):

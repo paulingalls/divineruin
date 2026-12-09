@@ -19,12 +19,14 @@ if (!Array.isArray(raw) || raw.length === 0) {
 }
 export const archetypeRows = raw as Record<string, unknown>[];
 
-export function parseArchetypeCorpus(): Map<string, Archetype> {
+export async function parseArchetypeCorpus(): Promise<Map<string, Archetype>> {
   const parsed = new Map(
-    archetypeRows.map((row) => {
-      if (typeof row.id !== "string") throw new Error("archetype row id is not a string");
-      return [row.id, parseArchetypeRow(row.id, row)] as const;
-    }),
+    await Promise.all(
+      archetypeRows.map(async (row) => {
+        if (typeof row.id !== "string") throw new Error("archetype row id is not a string");
+        return [row.id, await parseArchetypeRow(row.id, row)] as const;
+      }),
+    ),
   );
   if (parsed.size !== archetypeRows.length) throw new Error("archetypes.json has duplicate ids");
   return parsed;

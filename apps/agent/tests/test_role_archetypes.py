@@ -6,7 +6,6 @@ from pack_files import pack_file
 import role_archetypes
 from role_archetypes import (
     DISPOSITIONS,
-    RoleArchetype,
     create_npc_from_archetype,
     get_role_archetype,
     is_loaded,
@@ -28,16 +27,8 @@ def _row(rid: str) -> dict:
 
 
 class TestParse:
-    def test_all_19_rows_parse(self):
-        parsed = [parse_role_archetype_row(e["id"], e) for e in _RAW]
-        assert len(parsed) == 19
-        assert all(isinstance(a, RoleArchetype) for a in parsed)
-
-    def test_every_role_has_eight_unique_personality_traits(self):
-        for row in _RAW:
-            archetype = parse_role_archetype_row(row["id"], row)
-            assert len(archetype.personality_traits) >= 8
-            assert len(set(archetype.personality_traits)) == len(archetype.personality_traits)
+    def test_exact_entry_count(self):
+        assert len(_RAW) == 19
 
     @pytest.mark.parametrize(
         "traits",
