@@ -1,3 +1,4 @@
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -343,8 +344,9 @@ async def test_resolution_preserves_loud_guard_integrity_errors(entry, corruptio
     actor.conditions = []
     raw = {"type": "ability", "action": "warrior_taunt", "target_id": "other"}
     if corruption == "policy":
-        monkeypatch.delitem(abilities._abilities, "warrior_taunt")
-        message = "Unknown ability"
+        ability = abilities.get_ability("warrior_taunt")
+        monkeypatch.setitem(abilities._abilities, ability.id, replace(ability, voice_class="corrupt"))
+        message = "not a valid DeliveryPolicy"
     elif corruption == "spatial":
         state.spatial = None
         message = "placement"
