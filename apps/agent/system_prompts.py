@@ -9,16 +9,21 @@ from voices import DEFAULT_VOICE, EMOTIONS, ROLE_VOICE_KEYS, VOICES
 if TYPE_CHECKING:
     from session_data import CompanionState
 
-_ROLE_KEYS = frozenset(ROLE_VOICE_KEYS)
-# Role voices are excluded by ROLE_VOICE_KEYS membership, not by a "ROLE_" prefix test: the
-# tuple is the producer of that namespace and a prefix guess would be a second, silent one.
-_AVAILABLE_CHARACTERS = ", ".join(k for k in VOICES if k != DEFAULT_VOICE and k not in _ROLE_KEYS)
+VOICE_ROSTER_MARKER = "<AVAILABLE_CHARACTERS>"
 _AVAILABLE_EMOTIONS = ", ".join(EMOTIONS)
 _TOWNSFOLK_VOICE_LINE = (
     "Unnamed townsfolk — guards, innkeepers, merchants — are not listed above. Call "
     'query_info(kind="settlement_population", target_id=<the current location id>) and '
     "speak each one with the voice_id in its roster entry."
 )
+
+
+def render_voice_roster(prompt: str) -> str:
+    if VOICE_ROSTER_MARKER not in prompt:
+        return prompt
+    characters = ", ".join(key for key in VOICES if key != DEFAULT_VOICE and key not in ROLE_VOICE_KEYS)
+    return prompt.replace(VOICE_ROSTER_MARKER, characters)
+
 
 VOICE_STYLE_PROMPT = f"""\
 Your words are spoken aloud, not read. You are a voice performer narrating a live \
@@ -57,7 +62,7 @@ trails off into asides. Make each voice distinct.
 
 Narration in your voice has no tags.
 
-Available characters: {_AVAILABLE_CHARACTERS}
+Available characters: {VOICE_ROSTER_MARKER}
 Emotions: {_AVAILABLE_EMOTIONS}
 {_TOWNSFOLK_VOICE_LINE}\
 """
@@ -288,4 +293,4 @@ def build_system_prompt(
         "When setting a scene or answering 'where am I?', call "
         'query_info(kind="location") with this ID.'
     )
-    return parts
+    return render_voice_roster(parts)

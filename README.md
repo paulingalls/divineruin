@@ -295,7 +295,7 @@ Sign up and generate keys for the following services:
 | [Deepgram](https://console.deepgram.com) | API Keys | `DEEPGRAM_API_KEY` | $200 free credit on signup |
 | [Inworld](https://studio.inworld.ai) | Integrations → API Keys | `INWORLD_API_KEY`, `INWORLD_WORKSPACE_ID` | Use the **Basic (Base64)** value, not the JWT Key |
 
-The `INWORLD_VOICE_*` variables are optional — stock voices are used if unset.
+Character voice assignments and rate offsets live in the game pack’s `content/voice_registry.json`. Seed the pack before starting the agent or worker.
 
 ### 1. Start infrastructure
 

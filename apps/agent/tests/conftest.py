@@ -385,12 +385,25 @@ def load_runtime_catalog_fixtures() -> None:
     from aethos_clock import install_world_clock
     from creature_loot_catalog import install_loot_ids
     from unbound_autonomy import install_unbound
+    from voices import admit_voices, install_voices
 
     content = pack_file("")
 
     def read(name: str):
         return json.loads((content / f"{name}.json").read_text())
 
+    def index(name: str, key: str = "id") -> dict[str, dict]:
+        return {row[key]: row for row in read(name)}
+
+    install_voices(
+        *admit_voices(
+            index("voice_registry", "character_id"),
+            index("npcs"),
+            index("companions"),
+            index("role_archetypes"),
+            index("gods", "god_id"),
+        )
+    )
     install_gods(
         read("gods"),
         frozenset(row["id"] for row in read("archetypes")),

@@ -13,7 +13,6 @@ from role_archetypes import (
     set_role_archetypes,
     shift_disposition,
 )
-from voices import VOICES
 
 _CONTENT_PATH = pack_file("role_archetypes.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
@@ -194,15 +193,6 @@ class TestShiftDispositionNeutralMode:
 
 
 class TestVoiceIds:
-    """A shape-valid voice id can still be absent from the actual registry."""
-
-    def test_every_row_carries_its_derived_role_voice_key(self):
-        parsed = [parse_role_archetype_row(e["id"], e) for e in _RAW]
-        for archetype in parsed:
-            assert archetype.voice_id == f"ROLE_{archetype.id.upper()}"
-            assert archetype.voice_id in VOICES, f"{archetype.voice_id} is not a registered VOICES key"
-        assert len({a.voice_id for a in parsed}) == 19
-
     def test_missing_voice_id_fails_loud(self):
         bad = {k: v for k, v in _row("guard").items() if k != "voice_id"}
         with pytest.raises(ValueError, match="guard"):

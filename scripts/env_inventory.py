@@ -5,7 +5,6 @@ import json
 import os
 import pathlib
 import re
-import runpy
 import subprocess
 import sys
 
@@ -90,7 +89,7 @@ def python_reads(path, relative, trees):
             if not isinstance(ancestor, (ast.ListComp, ast.DictComp)):
                 raise ValueError(f"{location}: unresolved dynamic read {expression}")
             generators = ancestor.generators
-            if len(generators) != 1 or ast.unparse(generators[0].target) not in (expression, "(key, var)"):
+            if len(generators) != 1 or ast.unparse(generators[0].target) != expression:
                 raise ValueError(f"{location}: unresolved comprehension {expression}")
             iterable = generators[0].iter
             site = (relative, expression, ast.unparse(iterable))
@@ -102,8 +101,6 @@ def python_reads(path, relative, trees):
                 names = ast.literal_eval(iterable)
             elif site == ("apps/agent/voice_replay.py", "name", "required"):
                 names = assigned(tree, "required")
-            elif site == ("apps/agent/voices.py", "var", "VOICE_ENV_VARS.items()"):
-                names = list(runpy.run_path(str(path))["VOICE_ENV_VARS"].values())
             else:
                 raise ValueError(f"{location}: unresolved dynamic read {expression} over {ast.unparse(iterable)}")
         if not names or any(not re.fullmatch(NAME, name) for name in names):

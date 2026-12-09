@@ -15,7 +15,6 @@ import activity_tools
 import agent
 import session_startup
 from session_data import SessionData
-from voices import VOICE_ENV_VARS
 
 
 @pytest.mark.asyncio
@@ -117,7 +116,6 @@ def _fake_agent_env() -> dict[str, str]:
             "PYTHONWARNINGS": "error:the built-in Python CLI is deprecated:DeprecationWarning",
         }
     )
-    env.update({name: f"voice-{key.lower()}" for key, name in VOICE_ENV_VARS.items()})
     return env
 
 
