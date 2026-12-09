@@ -35,11 +35,14 @@ import { parsePricingRow, setPricing } from "./pricing.ts";
 const pricingRows = (await Bun.file(packFile("pricing.json")).json()) as ({
   id: string;
   merchant_gold_personality_multipliers: Record<
-    Exclude<(typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number], "military">,
+    Exclude<
+      (typeof import("@divineruin/shared").SETTLEMENT_PERSONALITY_VALUES)[number] | "trade_hub",
+      "military"
+    >,
     number
   > & { military: { arms: number; other: number } };
   stock_modifiers: Record<
-    (typeof import("./economy-settlement.ts").ECONOMY_TRAITS)[number],
+    (typeof import("@divineruin/shared").SETTLEMENT_PERSONALITY_VALUES)[number] | "trade_hub",
     Record<string, unknown>
   >;
   merchant_gold_sp: Record<string, Record<string, number | null>> & { city: { general: number } };

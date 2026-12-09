@@ -1,6 +1,5 @@
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
-import { asRecord } from "./parse-helpers.ts";
 import { parseRecipeRow } from "./recipes.ts";
 
 const RECIPES_PATH = packFile("recipes.json");
@@ -30,7 +29,10 @@ async function loadRecipes() {
   const ids = new Set<string>();
   return Promise.all(
     rows.map((row, index) => {
-      const raw = asRecord(row, `recipes.json[${index}]`);
+      if (!row || typeof row !== "object" || Array.isArray(row)) {
+        throw new Error(`recipes.json[${index}] is not an object`);
+      }
+      const raw = row as Record<string, unknown>;
       if (typeof raw.id !== "string" || raw.id.length === 0) {
         throw new Error(`recipes.json[${index}].id is not a non-empty string`);
       }
