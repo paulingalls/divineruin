@@ -49,7 +49,7 @@ def parse_sound_catalogs(
 ) -> tuple[dict[str, str], dict[str, str]]:
     base, assets = combat.bundled_sound_assets(root)
     try:
-        combat_exports = combat.parse_combat_sounds(combat_rows, assets)
+        combat_exports = combat.parse_combat_sounds(combat_rows, base, assets)
     except ContentSchemaError:
         raise
     except ValueError as error:

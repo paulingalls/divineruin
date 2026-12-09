@@ -13,12 +13,12 @@ def bundled_sound_assets(root: Path | None = None) -> tuple[set[str], set[str]]:
     return base, base | {path.stem for path in (directory / "textures").glob("*.mp3") if path.is_file()}
 
 
-def parse_combat_sounds(rows: object, assets: set[str]) -> dict[str, str]:
+def parse_combat_sounds(rows: object, base: set[str], assets: set[str]) -> dict[str, str]:
     exports: dict[str, str] = {}
     ids: set[str] = set()
     for row in admitted_sound_rows("combat_sounds", rows):
         export, sound_id, asset = row["export"], row["id"], row["asset"]
-        if export in exports or sound_id in ids:
+        if export in exports or sound_id in ids or (sound_id in base and asset != sound_id):
             raise ValueError(f"duplicate combat sound row: {export}/{sound_id}")
         if asset not in assets:
             raise ValueError(f"unmapped combat sound asset: {asset}")
