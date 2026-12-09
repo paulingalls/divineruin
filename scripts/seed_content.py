@@ -19,6 +19,7 @@ from content_check import (
     load_tree,
     validate_rows,
 )
+from content_world_rows import WORLD_SCHEMAS
 from game_pack import game_pack_dir
 
 from merchant_stock_reseed import drop_stale_merchant_stock
@@ -68,13 +69,14 @@ TABLE_MAP = {
     "creatures.json": "creatures",
 }
 
-OBJECT_CATALOGS = frozenset({"engine_implementations.json", "world_clock.json", "unbound.json"})
-
+UNSEEDED = frozenset({"audio_manifest.json"})
+OBJECT_CATALOGS = frozenset(
+    filename for filename, (_, identity) in WORLD_SCHEMAS.items() if filename in TABLE_MAP and identity is None
+)
 PK_COLUMN = {
-    "players": "player_id",
-    "npc_state": "npc_id",
-    "god_agent_state": "god_id",
-    "voice_registry": "character_id",
+    TABLE_MAP[filename]: identity
+    for filename, (_, identity) in WORLD_SCHEMAS.items()
+    if filename in TABLE_MAP and identity not in (None, "id")
 }
 
 MUTABLE_SEED_TABLES = frozenset({"players", "npc_state", "player_map_progress"})
@@ -149,6 +151,8 @@ def catalog_rows(snapshot: Snapshot, filename: str, table: str) -> list[tuple[st
 
 def checked_snapshot() -> Snapshot:
     snapshot, errors, notices = check_tree(game_pack_dir())
+    if missing := WORLD_SCHEMAS.keys() - TABLE_MAP.keys() - UNSEEDED:
+        errors.append(f"Bound pack files without a seed table: {', '.join(sorted(missing))}")
     for filename, table in TABLE_MAP.items():
         try:
             catalog_rows(snapshot, filename, table)
