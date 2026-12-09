@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 import uuid
 
 import asyncpg
@@ -398,8 +399,10 @@ def test_invalid_weapon_catalog_rolls_back(fresh_migrated_db, tmp_path, monkeypa
     path.write_text(
         json.dumps([mutate(row, invalid_range) if row["id"] == "dagger_balanced" else row for row in catalog])
     )
-    with pytest.raises(ValueError, match=r"dagger_balanced.*weapon_range"):
+    with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
+    assert refusal.value.code == 1
+    assert re.search(r"items\.json: dagger_balanced: .*weapon_range", capfd.readouterr().out)
     assert asyncio.run(rows(fresh_migrated_db)) == before
 
 

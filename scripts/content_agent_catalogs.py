@@ -3,25 +3,46 @@
 from collections.abc import Callable
 from pathlib import Path
 
+import spells
 from _gods_content import admit_gods
+from abilities import parse_ability_row
 from action_sound_content import SoundCatalogError, parse_sound_catalogs
+from archetypes import parse_archetype_row
+from companion_profiles import parse_companion_row
 from economy_pricing import parse_economy_pricing
+from hollowed_hallucinations import parse_hollowed_hallucination_row
 from inventory_pools import bound_inventory_pools, parse_inventory_pools
-from role_archetypes import validate_role_pool_binding
+from item_effects import parse_item_row
+from materials import parse_material_row
+from mentor_variants import parse_mentor_variant_row
+from milestones import parse_milestone_row
+from quality_outcomes import parse_quality_outcome_row
+from racial_resonance import parse_racial_resonance_row
+from recipes import parse_recipe_row
+from role_archetypes import parse_role_archetype_row, validate_role_pool_binding
 from settlement_templates import parse_settlement_template_row
-from spells import parse_spell_catalog
 from training_rules import parse_activity_type_row
-from weapon_proficiency import parse_weapon_proficiencies
+
+PYTHON_CATALOGS = {
+    "items": parse_item_row,
+    "recipes": parse_recipe_row,
+    "quality_outcomes": parse_quality_outcome_row,
+    "materials_catalog": parse_material_row,
+    "archetypes": parse_archetype_row,
+    "racial_resonance_bonuses": parse_racial_resonance_row,
+    "archetype_abilities": parse_ability_row,
+    "archetype_milestones": parse_milestone_row,
+    "mentor_variants": parse_mentor_variant_row,
+    "role_archetypes": parse_role_archetype_row,
+    "settlement_templates": parse_settlement_template_row,
+    "companions": parse_companion_row,
+    "training_activity_types": parse_activity_type_row,
+    "hollowed_hallucinations": parse_hollowed_hallucination_row,
+}
 
 
 def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callable[[str, str, str, str], None]) -> None:
     archetypes = indexes["archetypes"] or {}
-    for identity, archetype in archetypes.items():
-        try:
-            parse_weapon_proficiencies(identity, archetype["weapon_proficiencies"])
-        except ValueError as error:
-            report("archetypes", identity, "/weapon_proficiencies", str(error))
-
     for identity, role in (indexes["role_archetypes"] or {}).items():
         try:
             validate_role_pool_binding(identity, role["inventory_pool"], indexes["inventory_pools"] or {})
@@ -39,10 +60,11 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
             parse_sound_catalogs(combat, action, root)
         except SoundCatalogError as error:
             report(error.catalog, "<file>", "data", str(error))
-    if spells := indexes["spells"]:
+    parsed_spells = None
+    if spell_rows := indexes["spells"]:
         try:
-            parse_spell_catalog(
-                ({"id": identity, "data": row} for identity, row in spells.items()),
+            parsed_spells = spells.parse_spell_catalog(
+                ({"id": identity, "data": row} for identity, row in spell_rows.items()),
                 (
                     {"id": identity, "category": row.get("category")}
                     for identity, row in (indexes["creatures"] or {}).items()
@@ -50,6 +72,17 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
             )
         except ValueError as error:
             report("spells", "<file>", "data", str(error))
+    if parsed_spells is not None:
+        spells.set_spells(parsed_spells)
+    for kind, parser in PYTHON_CATALOGS.items():
+        for identity, row in (indexes[kind] or {}).items():
+            if kind == "archetype_abilities" and row.get("spell_id") and parsed_spells is None:
+                continue
+            try:
+                parser(identity, row)
+            except ValueError as error:
+                field = "/weapon_proficiencies" if kind == "archetypes" else "/"
+                report(kind, identity, field, str(error))
 
     gods = indexes["gods"]
     engine = indexes["engine_implementations"]
@@ -114,16 +147,6 @@ def economy_references(indexes: dict, report: Callable[[str, str, str, str], Non
 
 def check_economy_catalogs(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
     economy_references(indexes, report)
-    for kind, parser in (
-        ("settlement_templates", parse_settlement_template_row),
-        ("training_activity_types", parse_activity_type_row),
-    ):
-        for identity, row in (indexes[kind] or {}).items():
-            try:
-                parser(identity, row)
-            except ValueError as error:
-                report(kind, identity, "/", str(error))
-
     pools, items = indexes["inventory_pools"], indexes["items"]
     if pools and items:
 

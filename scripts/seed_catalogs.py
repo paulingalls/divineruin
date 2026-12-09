@@ -1,30 +1,11 @@
 """Validate transactional rows with the same parsers used at process startup."""
 
 import asyncio
-import importlib
 import json
 from pathlib import Path
 
-PYTHON_CATALOGS = (
-    ("items", "item_effects", "parse_item_row"),
-    ("recipes", "recipes", "parse_recipe_row"),
-    ("quality_outcomes", "quality_outcomes", "parse_quality_outcome_row"),
-    ("materials_catalog", "materials", "parse_material_row"),
-    ("archetypes", "archetypes", "parse_archetype_row"),
-    ("racial_resonance_bonuses", "racial_resonance", "parse_racial_resonance_row"),
-    ("archetype_abilities", "abilities", "parse_ability_row"),
-    ("archetype_milestones", "milestones", "parse_milestone_row"),
-    ("mentor_variants", "mentor_variants", "parse_mentor_variant_row"),
-    ("role_archetypes", "role_archetypes", "parse_role_archetype_row"),
-    ("settlement_templates", "settlement_templates", "parse_settlement_template_row"),
-    ("companions", "companion_profiles", "parse_companion_row"),
-    ("training_activity_types", "training_rules", "parse_activity_type_row"),
-    (
-        "hollowed_hallucinations",
-        "hollowed_hallucinations",
-        "parse_hollowed_hallucination_row",
-    ),
-)
+from content_agent_catalogs import PYTHON_CATALOGS, economy_references, validate_pricing_pool_ids
+
 SERVER_TABLES = (
     "locations",
     "npcs",
@@ -48,7 +29,7 @@ SERVER_TABLES = (
 async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
     tables = (
         set(SERVER_TABLES)
-        | {row[0] for row in PYTHON_CATALOGS}
+        | set(PYTHON_CATALOGS)
         | {
             "regions",
             "cultures",
@@ -72,8 +53,7 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
 
 
 def _validate_python(snapshot: dict) -> None:
-    from content_agent_catalogs import economy_references, validate_pricing_pool_ids
-
+    import spells
     from _gods_content import admit_gods, parse_engine_implementations
     from action_sound_content import parse_sound_catalogs
     from aethos_clock import parse_world_clock
@@ -143,15 +123,13 @@ def _validate_python(snapshot: dict) -> None:
             pool = merchant_pools[binding]
             for location_id in set(npc["data"]["schedule"].values()):
                 merchant_gold_allocation(pool, locations.get(location_id), pricing, location_id=location_id)
-    spells = importlib.import_module("spells")
     creatures = [{"id": row["id"], "category": row["data"]["category"]} for row in snapshot["creatures"]]
     spells.set_spells(spells.parse_spell_catalog(snapshot["spells"], creatures))
-    for table, name, parser in PYTHON_CATALOGS:
-        module = importlib.import_module(name)
+    for table, parser in PYTHON_CATALOGS.items():
         for row in snapshot[table]:
-            parsed = getattr(module, parser)(row["id"], row["data"])
+            parser(row["id"], row["data"])
             if table == "role_archetypes":
-                validate_role_pool_binding(parsed.id, parsed.inventory_pool, pools)
+                validate_role_pool_binding(row["id"], row["data"]["inventory_pool"], pools)
 
 
 async def _validate_typescript(snapshot: dict) -> None:
