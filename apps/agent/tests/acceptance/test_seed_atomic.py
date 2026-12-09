@@ -17,7 +17,17 @@ async def row_counts(dsn):
         await conn.close()
 
 
-@pytest.mark.parametrize("kind", ["creature", "gathering_node", "location_terrain", "production", "ambience"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "creature",
+        "gathering_node",
+        "location_terrain",
+        "production",
+        "ambience",
+        "recipe_material",
+    ],
+)
 def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, monkeypatch, capsys, kind):
     pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
@@ -35,6 +45,12 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         rows[0]["ambient_sounds"] = "missing_seed_ambience"
         path.write_text(json.dumps(rows))
         expected = f"{rows[0]['id']}: ambient_sounds: unknown soundscape"
+    elif kind == "recipe_material":
+        path = pack / "recipes.json"
+        rows = json.loads(path.read_text())
+        rows[0]["materials"][0]["material_id"] = "missing_material"
+        path.write_text(json.dumps(rows))
+        expected = f"recipes.json: {rows[0]['id']}: /materials/0/material_id: unknown materials_catalog reference"
     elif kind == "location_terrain":
         path = pack / "locations.json"
         rows = json.loads(path.read_text())
