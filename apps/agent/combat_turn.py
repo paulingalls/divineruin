@@ -9,7 +9,7 @@ from livekit.agents.voice import RunContext
 import choir_encounter
 import combat_cunning_action
 import combat_item_rider
-import combat_martial
+import combat_orders
 import combat_phase
 import combat_quick_fingers
 import combat_spatial
@@ -132,7 +132,7 @@ async def _declare_phase_locked(
         next_state, _adv = combat_phase.advance_combat_phase(cs, declarations=declarations, concealed=concealed)
         await combat_cunning_action.preflight(next_state, queries=queries)
         await combat_quick_fingers.preflight(next_state, queries=queries)
-        await combat_martial.preflight_orders(next_state, queries=queries)
+        await combat_orders.preflight_orders(next_state, queries=queries)
         await patron_synergy_combat.preflight_tidal_step(next_state, get_player=queries.get_player)
         await patron_synergy_heal.preflight_inspire_heal(next_state, get_player=queries.get_player)
         await combat_item_rider.preflight(session, next_state)

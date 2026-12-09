@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import combat_damage
 import combat_martial
 import combat_order_riders
+import combat_orders
 import dice
 from combat_ability_gate import DeclaredAbility
 from combat_damage_results import AutomaticDamageResult
@@ -39,11 +40,11 @@ async def resolve(
     steps = progress.steps if progress is not None else {}
     receipt = steps.get("sacrifice_order")
     if receipt is None:
-        allies, _ = combat_martial.order_recipients(state, actor, decl, resolved[0])
+        allies, _ = combat_orders.order_recipients(state, actor, decl, resolved[0])
         recipient_id = allies[0]
         await combat_martial.pay(actor.id, resolved, queries=queries, conn=conn)
         rally = await grant_marshal_rally(state, actor.id, recipient_id, queries=queries, conn=conn)
-        receipt = combat_martial.order_receipt(actor, decl, resolved, rally, effect_resolution="engine")
+        receipt = combat_orders.order_receipt(actor, decl, resolved, rally, effect_resolution="engine")
         notation = "2d6"
         receipt["payment"] = {"dice": notation, "raw_damage": dice.roll(notation).total, "recipient_id": recipient_id}
         steps["sacrifice_order"] = receipt
