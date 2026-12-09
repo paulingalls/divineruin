@@ -188,8 +188,14 @@ await s.close();
             for s in SERVICES
         )
         no_listener()
-        invalid()
-        deploy(False)
+        locations_path = corpus / "locations.json"
+        valid_locations = locations_path.read_text()
+        malformed_locations = json.loads(valid_locations)
+        first_location = malformed_locations[0]
+        del first_location["name"]
+        locations_path.write_text(json.dumps(malformed_locations))
+        _, output = deploy(False, error=f"locations.json: {first_location['id']}: /name: required property is missing")
+        print(next(line for line in output.splitlines() if f"{first_location['id']}: /name" in line), flush=True)
         uid = h.command(
             [
                 "docker",
@@ -207,7 +213,7 @@ await s.close();
         no_listener()
         assert all(not rows for table, rows in snapshot().items() if table != "_migrations"), snapshot()
 
-        nodes_path.write_text(valid_nodes)
+        locations_path.write_text(valid_locations)
         job, _ = deploy(True)
         state = serving()
         assert set(state) == set(SERVICES)

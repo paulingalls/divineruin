@@ -53,8 +53,11 @@ def require_declared_seed_inputs(modules):
     """Require seed-shaping modules in seeded-data for tasks retaining full seed keys."""
     declared = json.loads((ROOT / "proof.yaml").read_text())["inputs"]["seeded-data"]
     files = {getattr(sys.modules[m], "__file__", None) for m in modules}
+    environment = Path(sys.prefix).resolve()
     paths = {
-        Path(f).resolve().relative_to(ROOT).as_posix() for f in files if f and Path(f).resolve().is_relative_to(ROOT)
+        path.relative_to(ROOT).as_posix()
+        for path in (Path(file).resolve() for file in files if file)
+        if path.is_relative_to(ROOT) and not path.is_relative_to(environment)
     }
     missing = sorted(p for p in paths if not any(fnmatch.fnmatch(p, d) for d in declared))
     if missing:

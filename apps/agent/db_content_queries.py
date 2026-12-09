@@ -13,13 +13,13 @@ import db
 from creature_combat_loader import load_creature_enemy as load_creature_enemy
 from item_effects import heal_profile
 from weapon_proficiency import validate_weapon_profile
+from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.db")
 
 
 def _validate_location(location_id: str, data: dict) -> dict:
-    if "recommended_level" in data and type(data["recommended_level"]) is not int:
-        raise ValueError(f"Location {location_id!r} recommended_level is not an integer")
+    validate_world_row("location", "locations.json", location_id, data)
     return data
 
 
@@ -42,7 +42,7 @@ async def get_location(location_id: str, *, conn: asyncpg.Connection | asyncpg.P
 async def get_location_terrain(location_id: str) -> str:
     """Read required terrain without a fallback; name the location on malformed content."""
     location = await get_location(location_id)
-    if location is None or not isinstance(location.get("terrain"), str) or not location["terrain"]:
+    if location is None:
         raise ValueError(f"Location {location_id!r} has missing terrain")
     return location["terrain"]
 
@@ -87,14 +87,14 @@ async def get_faction(faction_id: str) -> dict | None:
 async def get_location_region_type(location_id: str) -> str:
     """Return the region_type for a location ('city', 'wilderness', or 'dungeon').
 
-    Falls back to 'city' if the location is not found or has no region_type.
+    Falls back to 'city' if the location is not found.
     """
     from region_types import REGION_CITY
 
     location = await get_location(location_id)
     if location is None:
         return REGION_CITY
-    return location.get("region_type", REGION_CITY)
+    return location["region_type"]
 
 
 async def get_npc(npc_id: str, *, conn: asyncpg.Connection | None = None) -> dict | None:

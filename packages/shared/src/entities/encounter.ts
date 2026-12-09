@@ -322,8 +322,6 @@ export function validateEncounterEnemyTier(
   }
 }
 
-export { validateEncounterReferences } from "./encounter-references";
-
 export interface SpatialPoint {
   x: number;
   y: number;
@@ -332,9 +330,8 @@ export interface SpatialPoint {
 export type SpatialZone =
   | { center_id: string; radius_ft: number }
   | { kind: "silence" | "smoke"; center_id: string; radius_ft: number };
-const AUTHORED_MOVEMENT_AREA_KINDS = ["water", "mud"] as const;
 export type SpatialMovementArea = {
-  kind: (typeof AUTHORED_MOVEMENT_AREA_KINDS)[number];
+  kind: "water" | "mud";
   excluded_actor_ids: string[];
 } & (
   | { shape: "sphere"; center: SpatialPoint; radius_ft: number }
@@ -348,105 +345,4 @@ export interface ScenePlacement {
   locations: Record<string, SpatialPoint>;
   zones: Record<string, SpatialZone>;
   movement_areas?: Record<string, SpatialMovementArea>;
-}
-
-function spatialMap(value: unknown): Record<string, unknown> {
-  if (
-    !value ||
-    typeof value !== "object" ||
-    Array.isArray(value) ||
-    Object.keys(value).some((key) => !key.trim())
-  )
-    throw new Error("spatial map requires nonempty IDs");
-  return value as Record<string, unknown>;
-}
-function hasFields(row: Record<string, unknown>, fields: string[]): boolean {
-  return (
-    Object.keys(row).length === fields.length && fields.every((key) => Object.hasOwn(row, key))
-  );
-}
-
-function spatialPoint(value: unknown): SpatialPoint {
-  const row = spatialMap(value);
-  if (!hasFields(row, ["x", "y", "z"]) || Object.values(row).some((v) => !Number.isFinite(v)))
-    throw new Error("point requires finite x, y, z");
-  return row as unknown as SpatialPoint;
-}
-
-function validateMovementAreas(value: unknown, actors: Record<string, unknown>): void {
-  const common = ["shape", "kind", "excluded_actor_ids"];
-  for (const [id, entry] of Object.entries(spatialMap(value))) {
-    const area = spatialMap(entry);
-    if (area.shape === "sphere" && hasFields(area, [...common, "center", "radius_ft"])) {
-      spatialPoint(area.center);
-      const radius = area.radius_ft as number;
-      if (!Number.isFinite(radius) || radius <= 0)
-        throw new Error("movement area radius must be positive and finite");
-    } else if (area.shape === "rectangle" && hasFields(area, [...common, "min", "max"])) {
-      const min = spatialPoint(area.min);
-      const max = spatialPoint(area.max);
-      if (min.x >= max.x || min.y >= max.y || min.z !== max.z)
-        throw new Error("movement area rectangle requires positive extents at one height");
-    } else {
-      throw new Error("invalid movement area shape");
-    }
-    if (!AUTHORED_MOVEMENT_AREA_KINDS.some((kind) => kind === area.kind))
-      throw new Error(`Authored movement area "${id}" requires water or mud`);
-    const excluded = area.excluded_actor_ids;
-    if (!Array.isArray(excluded) || new Set(excluded).size !== excluded.length)
-      throw new Error("movement area exclusions must be a list of unique actor IDs");
-    for (const id of excluded)
-      if (typeof id !== "string" || !Object.hasOwn(actors, id))
-        throw new Error("movement area exclusions must name authored enemies");
-  }
-}
-export function validateScenePlacement(encounter: unknown): void {
-  const row = spatialMap(encounter);
-  const scene = spatialMap(row.scene_placement);
-  const fields = ["actors", "companion_start", "locations", "party_start", "zones"];
-  if (Object.hasOwn(scene, "movement_areas")) fields.push("movement_areas");
-  if (!hasFields(scene, fields))
-    throw new Error("scene_placement requires explicit starts, actors, locations and zones");
-  spatialPoint(scene.party_start);
-  spatialPoint(scene.companion_start);
-  const actors = spatialMap(scene.actors),
-    locations = spatialMap(scene.locations),
-    zones = spatialMap(scene.zones);
-  if (!Array.isArray(row.enemies)) throw new Error("missing enemies");
-  const enemyIds = row.enemies.map((e) => spatialMap(e).id);
-  if (
-    new Set(enemyIds).size !== enemyIds.length ||
-    Object.keys(actors).length !== enemyIds.length ||
-    enemyIds.some((id) => typeof id !== "string" || !Object.hasOwn(actors, id))
-  )
-    throw new Error("scene must cover every enemy exactly");
-  if (Object.hasOwn(scene, "movement_areas")) validateMovementAreas(scene.movement_areas, actors);
-  for (const value of [...Object.values(actors), ...Object.values(locations)]) spatialPoint(value);
-  const points = [
-    scene.party_start,
-    scene.companion_start,
-    ...Object.values(actors),
-    ...Object.values(locations),
-  ] as SpatialPoint[];
-  for (const a of points)
-    for (const b of points)
-      if (!Number.isFinite(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z)))
-        throw new Error("nonfinite distance");
-  const ids = [...Object.keys(actors), ...Object.keys(locations), ...Object.keys(zones)];
-  if (new Set(ids).size !== ids.length) throw new Error("spatial IDs must be unique");
-  for (const value of Object.values(zones)) {
-    const zone = spatialMap(value);
-    if (
-      !["center_id,radius_ft", "center_id,kind,radius_ft"].includes(
-        Object.keys(zone).sort().join(","),
-      ) ||
-      (Object.hasOwn(zone, "kind") && zone.kind !== "silence" && zone.kind !== "smoke") ||
-      typeof zone.center_id !== "string" ||
-      !(Object.hasOwn(actors, zone.center_id) || Object.hasOwn(locations, zone.center_id)) ||
-      typeof zone.radius_ft !== "number" ||
-      !Number.isFinite(zone.radius_ft) ||
-      zone.radius_ft < 0
-    )
-      throw new Error("zone requires a known center and finite nonnegative radius");
-  }
 }

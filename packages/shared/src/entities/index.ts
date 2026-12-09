@@ -34,8 +34,6 @@ export type {
   QuestFailureCondition,
 } from "./quest";
 
-export type { GameEvent, EventTrigger, EventEffects, EventEscalation } from "./event";
-
 export type { Faction, ReputationTier } from "./faction";
 
 export type {

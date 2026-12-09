@@ -63,7 +63,10 @@ async def rest(context: RunContext[SessionData], rest_type: RestType, use_song_o
         if session.in_combat:
             raise ToolError("You cannot rest during combat.")
         location_id = session.location_id
-        location = await db_content_queries.get_location(location_id)
+        try:
+            location = await db_content_queries.get_location(location_id)
+        except ValueError as error:
+            raise ToolError(str(error)) from error
         if location is None:
             raise ValueError(f"Rest location {location_id!r} is missing")
         if "rest" not in location.get("tags", []):

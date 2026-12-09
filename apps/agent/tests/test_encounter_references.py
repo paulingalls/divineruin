@@ -19,12 +19,6 @@ def _placed(encounter):
     return {**encounter, "scene_placement": scene}
 
 
-@pytest.mark.parametrize("case", CASES["invalid"], ids=lambda case: case["name"])
-def test_shared_reference_cases(case):
-    with pytest.raises(ValueError, match=case["field"]):
-        validate_encounter_references(case["encounter"], CATALOG)
-
-
 @pytest.mark.parametrize("encounter", CASES["valid"])
 def test_recommended_party_level_cases(encounter):
     validate_encounter_references(encounter, CATALOG)
@@ -215,16 +209,3 @@ async def test_corrupt_catalog_fails_before_effects(defect, monkeypatch, mock_co
         ctx.userdata.pre_combat_agent_type,
         ctx.userdata.party.to_dict(),
     ) == before
-
-
-def test_catalog_projection_rejects_reference_overrides(tmp_path, monkeypatch):
-    import sample_fixtures
-
-    templates = json.loads((ROOT / "content/encounter_templates.json").read_text())
-    templates[0]["enemies"][0]["hp"] = 7
-    content = tmp_path / "content"
-    content.mkdir()
-    (content / "encounter_templates.json").write_text(json.dumps(templates))
-    monkeypatch.setattr(sample_fixtures, "CONTENT_ROOT", tmp_path)
-    with pytest.raises(ValueError, match="forbidden reference fields"):
-        sample_fixtures.catalog_encounters()

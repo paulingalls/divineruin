@@ -41,7 +41,7 @@ CASES = (
         (terrain, "korath", generated, None)
         for terrain, generated in (("mountain", 0), ("underground", 0), ("forest", 0), ("coast", 1), ("wetland", 1))
     ]
-    + [(terrain, "human", None, None) for terrain in ("unknown_terrain", "missing_key", "missing_row")]
+    + [(terrain, "human", None, None) for terrain in ("unknown_terrain", "missing_row")]
     + [("ancient_forest", "poor_druid", None, None)]
 )
 
@@ -71,10 +71,16 @@ async def test_terrain_commands(terrain, race, generated, ward_cost, livekit_ser
     if terrain != "missing_row":
         region = "city" if terrain in ("city", "village") else "dungeon" if terrain == "underground" else "wilderness"
         location = {"id": location_id, "name": "Command clearing", "region_type": region}
-        if terrain != "missing_key":
-            location["terrain"] = terrain
-        await pool.execute("INSERT INTO locations (id, data) VALUES ($1, $2::jsonb)", location_id, json.dumps(location))
-    invalid = terrain in ("unknown_terrain", "missing_key", "missing_row")
+        location["terrain"] = terrain
+        await pool.execute(
+            """
+            INSERT INTO locations (id, data)
+            SELECT $1, data || $2::jsonb FROM locations WHERE id = 'accord_market_square'
+            """,
+            location_id,
+            json.dumps(location),
+        )
+    invalid = terrain in ("unknown_terrain", "missing_row")
     poor = race == "poor_druid"
     goodberry = terrain == "city" or invalid
     cast_ids = [] if poor else ["primal_healing_touch"] + (["primal_goodberry"] if goodberry else [])
@@ -115,7 +121,7 @@ async def test_terrain_commands(terrain, race, generated, ward_cost, livekit_ser
         assert all(output.is_error for output in outputs)
         for output in outputs:
             assert ("Focus" in output.output) if poor else ("terrain" in output.output.lower())
-            if terrain in ("missing_key", "missing_row"):
+            if terrain == "missing_row":
                 assert location_id in output.output
             elif invalid:
                 assert terrain in output.output
@@ -150,7 +156,7 @@ async def test_terrain_commands(terrain, race, generated, ward_cost, livekit_ser
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("terrain", ["mountain", "missing_key", "unknown_terrain"])
+@pytest.mark.parametrize("terrain", ["mountain", "unknown_terrain"])
 async def test_combat_terrain_commands(
     terrain, livekit_server, terrain_location, monkeypatch, mock_combat_agent_factory
 ):
@@ -170,9 +176,15 @@ async def test_combat_terrain_commands(
     await spells.load_spells()
     await racial_resonance.load_racial_resonance()
     location = {"id": location_id, "name": "Command mountain", "region_type": "wilderness"}
-    if terrain != "missing_key":
-        location["terrain"] = terrain
-    await pool.execute("INSERT INTO locations (id, data) VALUES ($1, $2::jsonb)", location_id, json.dumps(location))
+    location["terrain"] = terrain
+    await pool.execute(
+        """
+            INSERT INTO locations (id, data)
+            SELECT $1, data || $2::jsonb FROM locations WHERE id = 'accord_market_square'
+            """,
+        location_id,
+        json.dumps(location),
+    )
     for player_id in (pid, guest):
         await seed_player_with_pools(
             pool, player_id=player_id, class_="druid", focus_current=20, known_spells=("primal_healing_touch",)

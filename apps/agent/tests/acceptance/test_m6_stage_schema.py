@@ -70,8 +70,9 @@ async def m6_world(reset_db_pool: str) -> AsyncIterator[str]:
     await seed_player(pool, player_id=_PLAYER_ID, location_id=_LOCATION_ID)
     await pool.execute(
         """
-        INSERT INTO locations (id, data) VALUES ($1, $2::jsonb)
-        ON CONFLICT (id) DO UPDATE SET data = $2::jsonb
+        INSERT INTO locations (id, data)
+        SELECT $1, data || $2::jsonb FROM locations WHERE id = 'greyvale_ruins_inner'
+        ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data
         """,
         _LOCATION_ID,
         json.dumps(_M6_LOCATION),

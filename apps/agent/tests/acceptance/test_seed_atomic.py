@@ -61,7 +61,7 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         for row, fragments in zip(
             invalid_rows,
             [
-                ("terrain", "None"),
+                ("/terrain", "required property"),
                 ("unknown_terrain",),
                 ("mountain", "city", "wilderness"),
                 ("terrain", "None"),
@@ -76,18 +76,30 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
     assert all(count == 0 for count in asyncio.run(row_counts(fresh_migrated_db)).values())
 
 
-def test_reseed_rolls_back_when_persisted_exit_points_nowhere(fresh_migrated_db, monkeypatch, capsys):
+@pytest.mark.parametrize(
+    "patch, diagnostic",
+    [
+        (
+            '{"exits":{"east":{"destination":"missing_persisted_location"}}}',
+            "exits.east.destination: unknown destination 'missing_persisted_location'",
+        ),
+        (
+            '{"conditions":{"time_night":{"danger_level":"bad"}}}',
+            "/conditions/time_night/danger_level",
+        ),
+    ],
+)
+def test_reseed_rolls_back_on_invalid_persisted_location(fresh_migrated_db, monkeypatch, capsys, patch, diagnostic):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     asyncio.run(seed_content.main())
     before = asyncio.run(
         rows(
             fresh_migrated_db,
-            """
+            f"""
             INSERT INTO locations (id, data)
-            SELECT 'persisted_orphan',
-                data || '{"id":"persisted_orphan","exits":{"east":{"destination":"missing_persisted_location"}}}'
+            SELECT 'persisted_orphan', data || '{patch}'::jsonb || '{{"id":"persisted_orphan"}}'
             FROM locations WHERE id = 'accord_market_square';
-            UPDATE locations SET data = data || '{"description":"before reseed"}'
+            UPDATE locations SET data = data || '{{"description":"before reseed"}}'
             WHERE id = 'accord_market_square';
             """,
         )
@@ -96,10 +108,7 @@ def test_reseed_rolls_back_when_persisted_exit_points_nowhere(fresh_migrated_db,
     with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
     assert refusal.value.code == 1
-    assert (
-        "locations.json: persisted_orphan: exits.east.destination: unknown destination 'missing_persisted_location'"
-        in capsys.readouterr().out
-    )
+    assert f"locations.json: persisted_orphan: {diagnostic}" in capsys.readouterr().out
     assert asyncio.run(rows(fresh_migrated_db)) == before
 
 

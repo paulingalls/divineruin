@@ -52,9 +52,12 @@ class KnightFight(MawlingHarness):
         await self.prepare((level,) * 4, companion=None, tools=(transact,))
         self.location = "knight_fight_location"
         await self.pool.execute(
-            "INSERT INTO locations(id,data) VALUES($1,$2::jsonb)",
+            """
+            INSERT INTO locations (id, data)
+            SELECT $1, data || $2::jsonb FROM locations WHERE id = 'millhaven'
+            """,
             self.location,
-            json.dumps({"region": "ashmark", "terrain": "village"}),
+            json.dumps({"id": self.location, "region": "ashmark", "terrain": "village"}),
         )
         self.sd.location_id = self.location
         for index, pid in enumerate(self.players):

@@ -14,11 +14,13 @@ from content_audio import AUDIO_CATALOGS, check_ambience, validate_audio
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
 
+from content_world_rows import world_indexes
 from loot_validation import loot_table_errors
+from world_content_references import itinerary_errors
 
-from combat_spatial import validate_scene
 from creature_schema import validate_creature_stat_block
 from encounter_references import encounter_reference_errors
+from encounter_scene import validate_scene
 from terrain import region_type
 from voices import VOICES
 from world_effect_targets import is_valid_disposition_target
@@ -58,7 +60,11 @@ class ReferenceCheck:
     def __init__(self, rows: Snapshot) -> None:
         self.errors: list[str] = []
         self.notices: list[str] = []
-        self.indexes = {name: self.index(name, rows.get(f"{name}.json")) for name in CONTENT_CATALOGS}
+        self.indexes = world_indexes(rows, self.errors)
+        self.indexes.update(
+            (name, self.index(name, rows.get(f"{name}.json"))) for name in CONTENT_CATALOGS if name not in self.indexes
+        )
+        self.rows = rows
 
     def error(self, name: str, entity: str, field: str, message: str) -> None:
         self.errors.append(f"{name}.json: {entity}: {field}: {message}")
@@ -81,11 +87,11 @@ class ReferenceCheck:
     def entities(self, name: str) -> EntityIndex:
         return self.indexes[name] or {}
 
-    def reference(self, name: str, entity: str, field: str, value: object, target: str, label: str) -> bool:
+    def reference(self, name: str, entity: str, field: str, value: str, target: str, label: str) -> bool:
         index = self.indexes[target]
         if index is None:
             return False
-        if not isinstance(value, str) or value not in index:
+        if value not in index:
             self.error(name, entity, field, f"unknown {label} {value!r}")
             return False
         return True
@@ -101,23 +107,20 @@ class ReferenceCheck:
             def notice(field: str, message: str, entity: str = entity) -> None:
                 self.notices.append(f"{name}.json: {entity}: {field}: {message}")
 
-            region = row.get("region")
-            if not isinstance(region, str) or region not in REGION_IDS:
+            region = row["region"]
+            if region not in REGION_IDS:
                 error("region", f"unknown region {region!r}")
-            terrain = row.get("terrain")
-            if not isinstance(terrain, str):
-                error("terrain", f"must be a string, got {terrain!r}")
+            terrain = row["terrain"]
+            try:
+                owner = region_type(terrain)
+            except ValueError as problem:
+                error("terrain", str(problem))
             else:
-                try:
-                    owner = region_type(terrain)
-                except ValueError as problem:
-                    error("terrain", str(problem))
-                else:
-                    if row.get("region_type") != owner:
-                        error(
-                            "region_type",
-                            f"terrain {terrain!r} requires {owner!r}, got {row.get('region_type')!r}",
-                        )
+                if row["region_type"] != owner:
+                    error(
+                        "region_type",
+                        f"terrain {terrain!r} requires {owner!r}, got {row['region_type']!r}",
+                    )
             if row.get("default_scene") is not None:
                 self.reference(
                     name,
@@ -128,13 +131,7 @@ class ReferenceCheck:
                     "scene",
                 )
             check_ambience(self.indexes["audio_manifest"], row, error, notice)
-            resources = row.get("resource_table")
-            if resources is not None and not isinstance(resources, dict):
-                error("resource_table", "expected an object")
-            for rarity, materials in resources.items() if isinstance(resources, dict) else ():
-                if not isinstance(materials, list):
-                    error(f"resource_table.{rarity}", "expected an array")
-                    continue
+            for rarity, materials in row.get("resource_table", {}).items():
                 for i, item in enumerate(materials):
                     self.reference(
                         name,
@@ -144,34 +141,18 @@ class ReferenceCheck:
                         "materials_catalog",
                         "material",
                     )
-            exits = row.get("exits", {})
-            if not isinstance(exits, dict):
-                error("exits", "expected an object")
-                continue
-            for direction, route in exits.items():
+            for direction, route in row["exits"].items():
                 field = f"exits.{direction}"
-                if not isinstance(route, dict):
-                    error(field, "expected an exit object")
-                    continue
-                one_way = route.get("one_way", False)
-                if type(one_way) is not bool:
-                    error(f"{field}.one_way", "expected a boolean")
-                dest = route.get("destination")
+                dest = route["destination"]
                 if self.reference(name, entity, f"{field}.destination", dest, name, "destination"):
-                    returns = locations[dest].get("exits", {})
-                    if one_way is True:
+                    if route.get("one_way", False):
                         notice(f"{field}.one_way", f"explicit one-way exit to {dest!r}")
-                    elif not isinstance(returns, dict) or not any(
-                        isinstance(edge, dict) and edge.get("destination") == entity for edge in returns.values()
-                    ):
+                    elif not any(edge["destination"] == entity for edge in locations[dest]["exits"].values()):
                         error(
                             f"{field}.destination",
                             f"exit to {dest!r} has no return exit",
                         )
                 requires = route.get("requires", "")
-                if not isinstance(requires, str):
-                    error(f"{field}.requires", "expected a string")
-                    continue
                 for i, branch in enumerate(requires.split("||")):
                     if branch.strip().startswith("item:"):
                         self.reference(
@@ -186,26 +167,11 @@ class ReferenceCheck:
     def npcs(self) -> None:
         name = "npcs"
         for entity, row in self.entities(name).items():
-            schedule = row.get("schedule")
-            if not isinstance(schedule, dict):
-                self.error(name, entity, "schedule", "expected an object")
-            else:
-                for slot, location in schedule.items():
-                    self.reference(
-                        name,
-                        entity,
-                        f"schedule.{slot}",
-                        location,
-                        "locations",
-                        "location",
-                    )
-            voice = row.get("voice_id")
-            if not isinstance(voice, str) or voice not in VOICES:
+            for slot, location in row["schedule"].items():
+                self.reference(name, entity, f"schedule.{slot}", location, "locations", "location")
+            voice = row["voice_id"]
+            if voice not in VOICES:
                 self.error(name, entity, "voice_id", f"unregistered voice_id {voice!r}")
-            knowledge = row.get("knowledge")
-            tiers = {"free", "disposition >= friendly", "disposition >= trusted"}
-            if not isinstance(knowledge, dict) or len(tiers.intersection(knowledge)) < 2:
-                self.error(name, entity, "knowledge", "expected at least two knowledge tiers")
         for entity, row in self.entities("factions").items():
             if row.get("leader") is not None:
                 self.reference("factions", entity, "leader", row["leader"], name, "NPC")
@@ -213,29 +179,30 @@ class ReferenceCheck:
     def quests(self) -> None:
         name = "quests"
         for entity, row in self.entities(name).items():
-
-            def object_at(value: object, field: str, entity: str = entity) -> dict:
-                if isinstance(value, dict):
-                    return value
-                self.error(name, entity, field, "expected an object")
-                return {}
-
-            def array_at(value: object, field: str, entity: str = entity) -> list:
-                if isinstance(value, list):
-                    return value
-                self.error(name, entity, field, "expected an array")
-                return []
-
-            self.reference(name, entity, "giver", row.get("giver"), "npcs", "giver NPC")
-            for i, value in enumerate(array_at(row.get("scene_graph", []), "scene_graph")):
-                field = f"scene_graph[{i}]"
-                scene = object_at(value, field)
-                if isinstance(value, dict):
-                    self.reference(name, entity, f"{field}.scene_id", scene.get("scene_id"), "scenes", "scene")
-            for i, value in enumerate(array_at(row.get("stages", []), "stages")):
+            self.reference(name, entity, "giver", row["giver"], "npcs", "giver NPC")
+            for i, scene in enumerate(row.get("scene_graph", [])):
+                self.reference(
+                    name,
+                    entity,
+                    f"scene_graph[{i}].scene_id",
+                    scene["scene_id"],
+                    "scenes",
+                    "scene",
+                )
+            stages = {stage["id"] for stage in row["stages"]}
+            hints = row["global_hints"].keys()
+            for stage_id in sorted(hints - stages):
+                self.error(
+                    name,
+                    entity,
+                    "global_hints",
+                    f"references unknown stage '{stage_id}'",
+                )
+            for stage_id in sorted(stages - hints):
+                self.error(name, entity, "global_hints", f"is missing stage '{stage_id}'")
+            for i, stage in enumerate(row["stages"]):
                 field = f"stages[{i}]"
-                stage = object_at(value, field)
-                if stage.get("target_location_id") is not None:
+                if "target_location_id" in stage:
                     self.reference(
                         name,
                         entity,
@@ -245,10 +212,17 @@ class ReferenceCheck:
                         "location",
                     )
                 condition = f"{field}.completion_conditions"
-                cc = object_at(stage.get("completion_conditions", {}), condition)
+                cc = stage["completion_conditions"]
                 if "location" in cc:
-                    self.reference(name, entity, f"{condition}.location", cc["location"], "locations", "location")
-                if cc.get("encounter") is not None:
+                    self.reference(
+                        name,
+                        entity,
+                        f"{condition}.location",
+                        cc["location"],
+                        "locations",
+                        "location",
+                    )
+                if "encounter" in cc:
                     self.reference(
                         name,
                         entity,
@@ -257,12 +231,11 @@ class ReferenceCheck:
                         "encounter_templates",
                         "encounter",
                     )
-                for j, item in enumerate(array_at(cc.get("items", []), f"{condition}.items")):
+                for j, item in enumerate(cc.get("items", [])):
                     self.reference(name, entity, f"{condition}.items[{j}]", item, "items", "item")
-                complete = object_at(stage.get("on_complete", {}), f"{field}.on_complete")
+                complete = stage["on_complete"]
                 rewards = f"{field}.on_complete.rewards"
-                for j, value in enumerate(array_at(complete.get("rewards", []), rewards)):
-                    reward = object_at(value, f"{rewards}[{j}]")
+                for j, reward in enumerate(complete.get("rewards", [])):
                     for key in ("item", "item_id"):
                         if key in reward:
                             self.reference(
@@ -273,20 +246,35 @@ class ReferenceCheck:
                                 "items",
                                 "reward item",
                             )
-                effects = f"{field}.on_complete.world_effects"
-                self.effects(entity, effects, array_at(complete.get("world_effects", []), effects))
-                for option, value in object_at(cc.get("options", {}), f"{condition}.options").items():
-                    option_field = f"{condition}.options.{option}"
-                    option_data = object_at(value, option_field)
-                    effects = f"{option_field}.effects"
-                    self.effects(entity, effects, array_at(option_data.get("effects", []), effects))
+                self.effects(
+                    entity,
+                    f"{field}.on_complete.world_effects",
+                    complete.get("world_effects", []),
+                )
+                for option, value in cc.get("options", {}).items():
+                    self.effects(
+                        entity,
+                        f"{condition}.options.{option}.effects",
+                        value.get("effects", []),
+                    )
+
+    def itineraries(self) -> None:
+        pools = self.rows.get("inventory_pools.json")
+        for entity, row in self.entities("npcs").items():
+            if "itinerary" in row:
+                for field, message in itinerary_errors(
+                    entity,
+                    row,
+                    self.indexes["locations"],
+                    self.indexes["items"],
+                    self.indexes["quests"],
+                    pools,
+                ):
+                    self.error("npcs", entity, field, message)
 
     def effects(self, entity: str, field: str, effects: list) -> None:
         npcs, companions = self.indexes["npcs"], self.indexes["companions"]
         for i, effect in enumerate(effects):
-            if not isinstance(effect, str):
-                self.error("quests", entity, f"{field}[{i}]", "expected a string")
-                continue
             target = re.match(r"^(\w+)_disposition\s*[+-]\d+$", effect)
             if (
                 target
@@ -294,7 +282,12 @@ class ReferenceCheck:
                 and companions is not None
                 and not is_valid_disposition_target(target[1], npcs.keys(), companions.keys())
             ):
-                self.error("quests", entity, f"{field}[{i}]", f"unknown disposition target {target[1]!r}")
+                self.error(
+                    "quests",
+                    entity,
+                    f"{field}[{i}]",
+                    f"unknown disposition target {target[1]!r}",
+                )
 
     def encounters(self) -> None:
         name = "encounter_templates"
@@ -336,6 +329,8 @@ class ReferenceCheck:
                             f"{issue} drop {item!r}",
                         )
         for entity, row in self.entities("gathering_nodes").items():
+            if row["quantity"] > row["capacity"]:
+                self.error("gathering_nodes", entity, "quantity", "exceeds capacity")
             self.reference(
                 "gathering_nodes",
                 entity,
@@ -366,6 +361,7 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
     check.locations()
     check.npcs()
     check.quests()
+    check.itineraries()
     check.encounters()
     check.loot_and_gathering()
     return check.errors, check.notices

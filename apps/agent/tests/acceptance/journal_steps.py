@@ -118,7 +118,8 @@ def two_items(harness):
             await (await db.get_redis()).delete("location:" + PLACE)
 
         harness.stack.callback(lambda: harness.run_sync(restore_location()))
-        location["hidden_elements"].append({"id": second, "discover_skill": "perception", "dc": 1})
+        source = next(element for element in location["hidden_elements"] if element["id"] == ITEM)
+        location["hidden_elements"].append({**source, "id": second, "discover_skill": "perception", "dc": 1})
         await arc.pool.execute("UPDATE locations SET data=$2::jsonb WHERE id=$1", PLACE, json.dumps(location))
         redis = await db.get_redis()
         await redis.delete("location:" + PLACE)

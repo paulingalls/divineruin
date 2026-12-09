@@ -35,6 +35,7 @@ from combat_sound_events import publish_combat_sounds as _publish_sounds
 from combat_support import _participant_roster
 from combat_ui_update import build_combat_ui_update
 from encounter_references import validate_encounter_references
+from encounter_scene import validate_scene
 from encounter_stance import resolve_encounter_stance
 from game_events import publish_game_event
 from region_types import REGION_CITY
@@ -110,7 +111,7 @@ async def _start_combat_locked(
 
     try:
         testimony = validate_encounter_references(encounter)
-        combat_spatial.validate_scene(encounter)
+        scene = validate_scene(encounter)
     except ValueError as error:
         raise ToolError(str(error)) from error
 
@@ -164,7 +165,9 @@ async def _start_combat_locked(
         retained_choir,
         retained_still,
         retained_architect,
-    ) = await assemble_participants(session, encounter, encounter_id, member_players, content=content, queries=queries)
+    ) = await assemble_participants(
+        session, encounter, encounter_id, member_players, scene, content=content, queries=queries
+    )
 
     testimony_receipt = None
     if testimony is not None and witness is not None:

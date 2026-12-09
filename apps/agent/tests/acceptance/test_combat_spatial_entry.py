@@ -1,7 +1,6 @@
 """Persisted geometry and public movement on real Postgres."""
 
 import json
-import subprocess
 from copy import deepcopy
 from unittest.mock import patch
 
@@ -18,8 +17,9 @@ import db
 import db_content_queries
 import db_mutations
 import db_queries
-from combat_spatial import facts, validate_scene
+from combat_spatial import facts
 from declaration_payloads import DefendDecl, MoveDecl
+from encounter_scene import validate_scene
 from mode_tools import _enter_mode_impl
 from query_tools import _query_info_impl
 
@@ -391,7 +391,7 @@ async def test_corrupt_pending_and_held_destination_refuses_before_roll(spatial_
         assert ctx.userdata.room.local_participant.publish_data.call_count == calls
 
 
-def test_spatial_contract_parity_has_nonempty_floor():
+def test_authored_spatial_contract_has_nonempty_floor():
     assert len(TEMPLATES) == 21
     assert any(row["scene_placement"]["zones"] for row in TEMPLATES)
     assert {row["id"] for row in TEMPLATES if "movement_areas" in row["scene_placement"]} == {
@@ -430,23 +430,6 @@ def test_spatial_contract_parity_has_nonempty_floor():
         except ValueError:
             python.append(False)
     assert python == expected
-    probe = """import { validateScenePlacement } from "./packages/shared/src/entities/encounter.ts";
-const rows = await Bun.stdin.json();
-console.log(JSON.stringify(rows.map(row => {
-try { validateScenePlacement(row); return true; } catch { return false; }
-})));"""
-    result = subprocess.run(
-        ["bun", "--eval", probe],
-        input=json.dumps([row for _, row in cases]),
-        text=True,
-        capture_output=True,
-        cwd=CONTENT_ROOT,
-        check=True,
-    )
-    typescript = json.loads(result.stdout)
-    assert len(typescript) == len(cases)
-    assert all(isinstance(value, bool) for value in typescript)
-    assert typescript == expected == python
 
 
 @pytest.mark.parametrize("stage", ["declare", "resolve"])

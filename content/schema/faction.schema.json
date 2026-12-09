@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "type",
+    "description",
+    "values",
+    "leader",
+    "territory",
+    "relationships",
+    "reputation_tiers",
+    "world_state"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+    },
+    "name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "leader": {
+      "type": ["string", "null"]
+    },
+    "values": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "territory": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "relationships": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "reputation_tiers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["threshold", "effects"],
+        "properties": {
+          "threshold": {
+            "type": "integer"
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "world_state": {
+      "type": "object",
+      "required": ["current_strength", "active_concerns", "recent_events"],
+      "properties": {
+        "current_strength": {
+          "type": "string"
+        },
+        "active_concerns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "recent_events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

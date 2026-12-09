@@ -286,21 +286,18 @@ async def _move_player_locked(
     if current_location is None:
         raise ToolError(f"Current location '{session.location_id}' not found.")
 
-    exits = current_location.get("exits", {})
+    exits = current_location["exits"]
     exit_entry = None
-    for _direction, exit_data in exits.items():
-        if isinstance(exit_data, dict) and exit_data.get("destination") == destination_id:
+    for exit_data in exits.values():
+        if exit_data["destination"] == destination_id:
             exit_entry = exit_data
-            break
-        elif exit_data == destination_id:
-            exit_entry = {"destination": destination_id}
             break
 
     if exit_entry is None:
-        valid = [e.get("destination") if isinstance(e, dict) else e for e in exits.values()]
+        valid = [exit_data["destination"] for exit_data in exits.values()]
         raise ToolError(f"No exit to '{destination_id}' from current location. Valid destinations: {valid}.")
 
-    if isinstance(exit_entry, dict) and exit_entry.get("requires"):
+    if exit_entry.get("requires"):
         requirement = exit_entry["requires"]
         allowed = False
         for member_id in session.present_member_ids:
@@ -360,9 +357,7 @@ async def _move_player_locked(
         len(result.get("npcs", [])),
         len(result.get("targets", [])),
     )
-    return arrival_result(
-        context, destination_id, destination_location, current_location.get("region_type", REGION_CITY), result
-    )
+    return arrival_result(context, destination_id, destination_location, current_location["region_type"], result)
 
 
 def arrival_result(
@@ -373,7 +368,7 @@ def arrival_result(
     result: dict,
 ) -> str | tuple:
     session = context.userdata
-    dest_region = destination_location.get("region_type", REGION_CITY) if destination_location else REGION_CITY
+    dest_region = destination_location["region_type"] if destination_location is not None else REGION_CITY
     json_str = json.dumps(result)
 
     # Hand off ONLY on an activity-context change — entering or leaving a dispatch

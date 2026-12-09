@@ -60,6 +60,25 @@ async def test_every_npc_binds_a_resolvable_role_archetype_on_real_db(reset_db_p
 
 
 @pytest.mark.asyncio
+async def test_npc_catalog_refuses_invalid_knowledge_before_publication(reset_db_pool: str) -> None:
+    await npcs.load_npcs()
+    pool = await db.get_pool()
+    row = await pool.fetchrow("SELECT id, data FROM npcs WHERE data->'knowledge' ? 'free' ORDER BY id LIMIT 1")
+    npc_id = row["id"]
+    published = npcs.get_npc_sync(npc_id)
+    try:
+        await pool.execute(
+            """UPDATE npcs SET data = jsonb_set(data, '{knowledge,free,0}', '42') WHERE id = $1""",
+            npc_id,
+        )
+        with pytest.raises(ValueError, match=rf"{npc_id}.*/knowledge/free/0"):
+            await npcs.load_npcs()
+        assert npcs.get_npc_sync(npc_id) is published
+    finally:
+        await pool.execute("UPDATE npcs SET data = $2::jsonb WHERE id = $1", npc_id, row["data"])
+
+
+@pytest.mark.asyncio
 async def test_parse_role_archetype_row_accepts_a_real_db_row(reset_db_pool: str) -> None:
     """Read a real JSONB row rather than inventing the other side's parser input shape."""
     import json

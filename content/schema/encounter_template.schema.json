@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["id", "name", "description", "difficulty", "scene_placement"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+    },
+    "name": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "difficulty": {
+      "type": "string"
+    },
+    "scene_placement": {
+      "$ref": "#/$defs/scenePlacement"
+    },
+    "stance_gate": {
+      "type": "object",
+      "required": ["faction", "allied_at_or_above"],
+      "properties": {
+        "faction": {
+          "type": "string"
+        },
+        "allied_at_or_above": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "enemy": {
+      "type": "object",
+      "required": ["id", "creature_id", "role"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+        },
+        "creature_id": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+        },
+        "role": {
+          "enum": ["minion", "standard", "elite", "boss", "named"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "point": {
+      "type": "object",
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "z": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": false
+    },
+    "zone": {
+      "type": "object",
+      "required": ["center_id", "radius_ft"],
+      "properties": {
+        "center_id": {
+          "type": "string"
+        },
+        "radius_ft": {
+          "type": "number",
+          "minimum": 0
+        },
+        "kind": {
+          "enum": ["silence", "smoke"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "movementArea": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["shape", "kind", "excluded_actor_ids", "center", "radius_ft"],
+          "properties": {
+            "kind": {
+              "enum": ["water", "mud"]
+            },
+            "excluded_actor_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "shape": {
+              "const": "sphere"
+            },
+            "center": {
+              "$ref": "#/$defs/point"
+            },
+            "radius_ft": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "required": ["shape", "kind", "excluded_actor_ids", "min", "max"],
+          "properties": {
+            "kind": {
+              "enum": ["water", "mud"]
+            },
+            "excluded_actor_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "shape": {
+              "const": "rectangle"
+            },
+            "min": {
+              "$ref": "#/$defs/point"
+            },
+            "max": {
+              "$ref": "#/$defs/point"
+            }
+          },
+          "additionalProperties": false
+        }
+      ]
+    },
+    "scenePlacement": {
+      "type": "object",
+      "required": ["party_start", "companion_start", "actors", "locations", "zones"],
+      "properties": {
+        "party_start": {
+          "$ref": "#/$defs/point"
+        },
+        "companion_start": {
+          "$ref": "#/$defs/point"
+        },
+        "actors": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/point"
+          },
+          "propertyNames": {
+            "type": "string",
+            "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+          }
+        },
+        "locations": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/point"
+          },
+          "propertyNames": {
+            "type": "string",
+            "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+          }
+        },
+        "zones": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/zone"
+          },
+          "propertyNames": {
+            "type": "string",
+            "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+          }
+        },
+        "movement_areas": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/movementArea"
+          },
+          "propertyNames": {
+            "type": "string",
+            "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "references": {
+      "type": "object",
+      "required": ["recommended_party_level", "enemies"],
+      "properties": {
+        "recommended_party_level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "recommended_party_size": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "vessel": {
+          "enum": ["aboard_moving", "boarding"]
+        },
+        "enemies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/enemy"
+          },
+          "minItems": 1
+        },
+        "witness": {
+          "type": "string",
+          "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+        },
+        "accused": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+          },
+          "minItems": 1
+        }
+      },
+      "dependentRequired": {
+        "witness": ["accused"],
+        "accused": ["witness"]
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "#/$defs/references"
+    }
+  ]
+}

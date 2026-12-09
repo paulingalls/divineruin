@@ -41,7 +41,7 @@ async def test_optional_recommended_levels_on_cold_and_cached_reads(reset_db_poo
 
 @pytest.mark.parametrize("cached", [False, True])
 @pytest.mark.parametrize("read_all", [False, True])
-async def test_rejects_corrupt_recommendations_on_each_read_path(reset_db_pool, monkeypatch, cached, read_all):
+async def test_rejects_schema_invalid_rows_on_each_read_path(reset_db_pool, monkeypatch, cached, read_all):
     prefix = f"recommendation_{uuid4().hex}:"
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", prefix)
     pool = await db.get_pool()
@@ -50,8 +50,10 @@ async def test_rejects_corrupt_recommendations_on_each_read_path(reset_db_pool, 
     async with pool.acquire() as conn, conn.transaction():
         original = json.loads(await conn.fetchval("SELECT data FROM locations WHERE id=$1", FRONT))
         try:
-            for value in values:
-                row = dict(original, recommended_level=value)
+            for field, row in [
+                ("name", {key: value for key, value in original.items() if key != "name"}),
+                *(("recommended_level", dict(original, recommended_level=value)) for value in values),
+            ]:
                 if cached:
                     await db._cache_set(key, json.dumps({FRONT: row} if read_all else row))
                     assert await db._cache_get(key) is not None
@@ -63,8 +65,10 @@ async def test_rejects_corrupt_recommendations_on_each_read_path(reset_db_pool, 
                     else patch.object(db, "get_pool", return_value=conn)
                 )
                 with pool_result:
-                    with pytest.raises(ValueError, match=rf"{FRONT}.*recommended_level"):
+                    with pytest.raises(ValueError, match=rf"{FRONT}.*/{field}"):
                         await (get_all_locations() if read_all else get_location(FRONT))
+                if not cached:
+                    assert await db._cache_get(key) is None
         finally:
             if not cached:
                 await conn.execute("UPDATE locations SET data=$2::jsonb WHERE id=$1", FRONT, json.dumps(original))

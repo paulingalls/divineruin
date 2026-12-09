@@ -118,7 +118,8 @@ def silence_state():
 
 
 def test_typed_silence_survives_real_spatial_boundaries():
-    from combat_spatial import facts, validate_scene
+    from combat_spatial import facts
+    from encounter_scene import validate_scene
     from session_data import CombatState
 
     state = silence_state()

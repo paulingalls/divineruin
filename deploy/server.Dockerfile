@@ -17,6 +17,7 @@ COPY apps/server/src ./apps/server/src
 COPY packages/shared/src ./packages/shared/src
 COPY packages/shared/package.json ./packages/shared/package.json
 COPY content/loot_tables.json content/gods.json content/archetypes.json content/engine_implementations.json content/world_clock.json ./content/
+COPY content/schema/ ./content/schema/
 COPY assets/images/ ./assets/images/
 RUN groupadd --gid 10001 media && useradd --uid 10001 --gid media --create-home media \
     && mkdir -p /var/lib/divineruin/media/audio /var/lib/divineruin/media/portraits \

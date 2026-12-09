@@ -111,7 +111,7 @@
     ]
   },
   "bun-server": {
-    "run": "bun --env-file=../../.env test --cwd apps/server --path-ignore-patterns='**/{db,rate-limit.integration,rate-limit-failure,rate-limit-atomicity,signin-allowlist.integration,purification.integration,inventory-taint.integration,terrain-startup.integration,locations-load.integration,session-rooms.integration,session-recap.integration,invite-store}.test.ts'",
+    "run": "bun --env-file=../../.env test --cwd apps/server --path-ignore-patterns='**/{db,rate-limit.integration,rate-limit-failure,rate-limit-atomicity,signin-allowlist.integration,purification.integration,inventory-taint.integration,locations-load.integration,session-rooms.integration,session-recap.integration,invite-store}.test.ts'",
     "sets": ["commit", "land"],
     "links": ["node_modules", ".env"],
     "inputs": [
@@ -346,24 +346,6 @@
       "apps/server/bunfig.toml",
       {
         "imports-of": "apps/server/src/locations-load.integration.test.ts"
-      },
-      "$seeded-data",
-      "$stack",
-      "scripts/proof-db-clone.ts"
-    ],
-    "needs": ["bun-stack"]
-  },
-  "server-terrain-startup": {
-    "run": "bun scripts/proof-db-clone.ts REQUIRE_DB=1 bun --env-file=../../.env test --cwd apps/server src/terrain-startup.integration.test.ts",
-    "sets": ["commit", "land"],
-    "links": ["node_modules", ".env"],
-    "inputs": [
-      "$bun-config",
-      "apps/server/package.json",
-      "apps/server/tsconfig.json",
-      "apps/server/bunfig.toml",
-      {
-        "imports-of": "apps/server/src/terrain-startup.integration.test.ts"
       },
       "$seeded-data",
       "$stack",

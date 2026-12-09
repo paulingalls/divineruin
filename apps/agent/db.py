@@ -174,12 +174,7 @@ async def _cache_set(key: str, value: str) -> None:
 
 def extract_exit_connections(exits: dict) -> list[str]:
     """Extract destination IDs from a location's exits dict."""
-    connections = []
-    for exit_data in exits.values():
-        dest = exit_data.get("destination", "") if isinstance(exit_data, dict) else str(exit_data)
-        if dest:
-            connections.append(dest)
-    return connections
+    return [exit_data["destination"] for exit_data in exits.values()]
 
 
 def resolve_player_companion_id(player: dict | None) -> str | None:

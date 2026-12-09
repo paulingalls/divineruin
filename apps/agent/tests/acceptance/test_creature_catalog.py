@@ -220,7 +220,10 @@ async def test_public_catalog_refuses_unknown_location_or_region(reset_db_pool, 
         await h.prepare(location=location_id)
         if exists:
             await h.pool.execute(
-                "INSERT INTO locations (id,data) VALUES ($1,$2::jsonb)",
+                """
+                INSERT INTO locations (id, data)
+                SELECT $1, data || $2::jsonb FROM locations WHERE id = 'accord_market_square'
+                """,
                 location_id,
                 json.dumps({"id": location_id, "region": region}),
             )

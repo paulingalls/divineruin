@@ -1,5 +1,4 @@
 import asyncio
-import importlib
 import json
 import shutil
 from pathlib import Path
@@ -16,8 +15,7 @@ import traveling_merchant
 from aethos_clock import aethos_dawn
 
 
-@pytest.mark.parametrize("gate", ["python", "typescript"])
-def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd, gate):
+def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
@@ -26,15 +24,6 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
     before = asyncio.run(rows(fresh_migrated_db))
     capfd.readouterr()
 
-    validators = importlib.import_module("seed_catalogs")
-    if gate == "python":
-
-        async def accept_typescript(_snapshot: dict) -> None:
-            return None
-
-        monkeypatch.setattr(validators, "_validate_typescript", accept_typescript)
-    else:
-        monkeypatch.setattr(validators, "_validate_python", lambda _snapshot: None)
     path = tmp_path / "npcs.json"
     catalog = json.loads(path.read_text())
     traveler = next(row for row in catalog if row["id"] == TRAVELER)
@@ -96,23 +85,18 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
     for field, value, expected in [
         *itineraries,
         *(
-            (field, {**route, **value} if field == "itinerary" and isinstance(value, dict) else value, "itinerary")
+            (field, {**route, **value} if field == "itinerary" and isinstance(value, dict) else value, field)
             for field, value in cases
         ),
     ]:
         invalid = {**traveler, field: value, "speech_style": "She whispers."}
         path.write_text(json.dumps([invalid if row is traveler else row for row in catalog]))
-        refusal = None
-        try:
+        with pytest.raises(SystemExit) as refusal:
             asyncio.run(seed_content.main())
-        except ValueError as error:
-            refusal = error
-        assert asyncio.run(rows(fresh_migrated_db)) == before, (gate, field, value)
-        diagnostics = f"{refusal}\n{capfd.readouterr().err}"
-        assert any(
-            TRAVELER in line and "itinerary" in line and expected in line for line in diagnostics.splitlines()
-        ), diagnostics
-        assert ("TypeScript runtime catalog validation failed" in str(refusal)) == (gate == "typescript")
+        assert refusal.value.code == 1
+        assert asyncio.run(rows(fresh_migrated_db)) == before, (field, value)
+        output = capfd.readouterr().out
+        assert any(TRAVELER in line and expected in line for line in output.splitlines()), output
 
 
 async def test_reseed_preserves_depleted_exotic_cart(

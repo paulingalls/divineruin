@@ -2,11 +2,10 @@
 
 from copy import deepcopy
 
-from combat_spatial import number, validate_scene, validate_spatial
+from combat_spatial import number, validate_spatial
 
 
-def build_spatial(encounter, players, enemies, companion=None):
-    scene = validate_scene(encounter)
+def build_spatial(scene, players, enemies, companion=None):
     positions = deepcopy(scene["actors"])
     speeds = {enemy["id"]: number(enemy.get("speed"), "creature speed", nonnegative=True) for enemy in enemies}
     for actor_id, row in players:
