@@ -11,6 +11,7 @@ from creature_combat_helpers import validate_creature_stat_block
 from db_reset import reset_db_globals
 from test_creature_spec_pins_encounter_authored import SIGNATURE_PINS
 
+import culture_affinities
 import db
 import world_regions
 from creature_catalog import CreatureNotFoundError, query_creature_by_id, query_creatures_by_region
@@ -245,6 +246,8 @@ def test_seed_admits_world_rows(fresh_migrated_db, tmp_path, monkeypatch):
     shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     region = {"id": "test_frontier", "name": "Test Frontier", "gathering_dc": 17}
     culture = {"id": "test_frontier_folk", "starting_location": "accord_guild_hall"}
+    affinities = {"races": {"human"}, "categories": {"martial"}, "deities": {"none"}, "weight": 0}
+    monkeypatch.setitem(culture_affinities.CULTURE_MAP, culture["id"], affinities)
     for catalog, row in (("regions", region), ("cultures", culture)):
         path = tmp_path / f"{catalog}.json"
         authored = json.loads(path.read_text()) if path.exists() else []
