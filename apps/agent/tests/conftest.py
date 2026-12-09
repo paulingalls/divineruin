@@ -1,8 +1,9 @@
 """Shared test fixtures — auto-mock agent factories, seed training config."""
 
 import asyncio
+import json
 import os
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
@@ -25,6 +26,7 @@ from catalog_fixtures import (
     seed_catalogs as seed_catalogs,
 )
 from db_reset import reset_db_globals
+from pack_files import pack_file
 
 import db
 from dice import scripted_rolls
@@ -213,6 +215,18 @@ def stub_creation_portrait_generation():
     same reason as stub_creation_companion_grant: the hazard is silent, so an opt-in is forgotten.
     """
     with patch("creation_tools.generate_player_portrait", new_callable=AsyncMock):
+        yield
+
+
+@pytest.fixture
+def stub_crafting_worker_io() -> Iterator[None]:
+    items = {row["id"]: row for row in json.loads(pack_file("items.json").read_text())}
+    pricing = next(row for row in json.loads(pack_file("pricing.json").read_text()) if row["id"] == "economy")
+    with (
+        patch("crafting_resolution.get_item", new_callable=AsyncMock, side_effect=items.get),
+        patch("crafting_resolution.get_economy_pricing", new_callable=AsyncMock, return_value=pricing),
+        patch("async_worker.db_mutations.increment_crafting_skill_counter", new_callable=AsyncMock),
+    ):
         yield
 
 

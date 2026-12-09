@@ -1,17 +1,7 @@
-"""repair_item agent tool — NPC-blacksmith item repair (story-004, M5.4).
+"""Blacksmith repair through the registered voice tool.
 
-The deterministic price (rarity sp via durability.calculate_repair_cost, adjusted by
-the blacksmith's disposition via workspace.compute_rental_price) is identical to the
-REST quote (apps/server/src/repair.ts) so the voice charge == the client quote — no
-Python/REST asymmetry (cf. risk b335bb95acbd). This tool is the *execution* surface:
-it gates on the player's Crafting skill tier vs the item's durability-repair tier
-(durability.repair_skill_tier), restores current_hits to the tier max, and debits gold.
-
-Errors raise LiveKit ToolError (ADR 0002). The `_*_impl` helper exposes `*_mod=` keyword
-seams for TEST-ONLY injection (mirrors crafting_tools). Registered in BLACKSMITH_TOOLS,
-reached via the enter_mode(mode="blacksmith") handoff from a region agent (story-009;
-M5 fold). The
-pricing values come from the DB-loaded SSOT (pricing_queries) shared with the REST quote.
+Repairs use base prices from the economy row and share disposition-adjusted
+whole-silver pricing with workspace rentals.
 """
 
 import json

@@ -24,6 +24,8 @@ async function schema(kind: string): Promise<ValidateFunction> {
   return validate;
 }
 
+export class ContentRowError extends Error {}
+
 function diagnostic(error: ErrorObject): string {
   const { missingProperty, additionalProperty } = error.params as {
     missingProperty?: string;
@@ -43,7 +45,7 @@ export async function validateContentRow<T>(
 ): Promise<T> {
   const validate = await schema(kind);
   if (!validate(row)) {
-    throw new Error(
+    throw new ContentRowError(
       validate.errors!.map((error) => `${filename}: ${id}: ${diagnostic(error)}`).join("; "),
     );
   }

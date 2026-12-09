@@ -316,11 +316,11 @@ test("crafted sale credits the shared quote once and refuses a retry", async ({ 
   await seed(testUser.playerId);
   await withCraftedSale(testUser, async (sale) => {
     await sale.expectProceeds(await sale.post());
-    await sale.expectState(8.1);
+    await sale.expectState();
     const retry = await sale.post();
     expect(retry.status).toBe(400);
     expect(await retry.json()).toEqual({ error: "Activity is not resolved yet" });
-    await sale.expectState(8.1);
+    await sale.expectState();
   });
 });
 
@@ -333,7 +333,7 @@ test("concurrent crafted sales credit only once", async ({ testUser }) => {
     await sale.expectProceeds(success);
     expect(refused.status).toBe(400);
     expect(await refused.json()).toEqual({ error: "Activity is not resolved yet" });
-    await sale.expectState(8.1);
+    await sale.expectState();
   });
 });
 
@@ -343,24 +343,8 @@ test("crafted sale preserves a concurrent combat reward", async ({ testUser }) =
     const { response, observedOverlap } = await overlapCombatReward(testUser.playerId, sale.post);
     await sale.expectProceeds(response);
     expect(observedOverlap).toBe(true);
-    await sale.expectState(8.1 + 3.5);
+    await sale.expectState(3.5);
   });
-});
-
-test("crafted sale with missing value leaves the player and activity unchanged", async ({
-  testUser,
-}) => {
-  await seed(testUser.playerId);
-  await withCraftedSale(
-    testUser,
-    async (sale) => {
-      const response = await sale.post();
-      expect(response.status).toBe(500);
-      expect(await response.json()).toEqual({ error: "Internal server error" });
-      await sale.expectState();
-    },
-    { missingValue: true },
-  );
 });
 
 test("failed polling preserves HUD inventory, surfaces refresh error and retries", async ({

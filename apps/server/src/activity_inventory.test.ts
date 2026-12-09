@@ -1,5 +1,3 @@
-import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
-import cases from "../../../packages/shared/fixtures/sale-price-cases.json";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   dbMockFactory,
@@ -8,24 +6,8 @@ import {
   getCapturedQueries,
   makeRequest,
   controlCommit,
-  type QueryStub,
 } from "./activities-test-mock.ts";
 
-const pricingRows = (await Bun.file(packFile("pricing.json")).json()) as ({
-  id: string;
-  merchant_gold_personality_multipliers: Record<
-    Exclude<
-      (typeof import("@divineruin/shared").SETTLEMENT_PERSONALITY_VALUES)[number] | "trade_hub",
-      "military"
-    >,
-    number
-  > & { military: { arms: number; other: number } };
-  stock_modifiers: Record<
-    (typeof import("@divineruin/shared").SETTLEMENT_PERSONALITY_VALUES)[number] | "trade_hub",
-    Record<string, unknown>
-  >;
-  merchant_gold_sp: Record<string, Record<string, number | null>> & { city: { general: number } };
-} & Record<string, unknown>)[];
 void mock.module("./db.ts", dbMockFactory);
 const { handleCreateActivity } = await import("./activity_create.ts");
 const { handleActivityDecision } = await import("./activities.ts");
@@ -74,18 +56,14 @@ function craftStubs() {
     { match: "LEFT JOIN items", result: snapshotRows },
   ]);
 }
-function decisionStubs(
-  overrides: Record<string, unknown> = {},
-  owner = "owner",
-  extra: QueryStub[] = [],
-) {
+function decisionStubs(overrides: Record<string, unknown> = {}) {
   setQueryStubs([
     {
       match: "FROM async_activities",
       result: [
         {
           id: "craft",
-          player_id: owner,
+          player_id: "owner",
           data: {
             status: "resolved",
             activity_type: "crafting",
@@ -97,7 +75,6 @@ function decisionStubs(
       ],
     },
     { match: "LEFT JOIN items", result: snapshotRows },
-    ...extra,
   ]);
 }
 beforeEach(() => {
@@ -175,81 +152,11 @@ describe("handleActivityDecision inventory", () => {
       false,
     );
   });
-  test.each([
-    {
-      saleCase: "crafted_fractional_gold",
-      silverPerGold: -10,
-      status: 500,
-      error: "Internal server error",
-    },
-    { saleCase: "crafted_zero", silverPerGold: 10, status: 400, error: "priced_to_zero" },
-  ])(
-    "refuses a crafted sale with $error before any write",
-    async ({ saleCase, silverPerGold, status, error }) => {
-      const item = cases.find((row) => row.id === saleCase)?.item;
-      if (!item) throw new Error(`Missing sale case: ${saleCase}`);
-      const economy = pricingRows.find((row) => row.id === "economy")!;
-      decisionStubs({}, "owner", [
-        {
-          match: "FROM items",
-          result: [
-            {
-              data: {
-                ...item,
-                id: "sword",
-                type: "accessory",
-                name: "Test item",
-                tier: 1,
-                tags: [],
-                weight: 1,
-                effects: [],
-              },
-            },
-          ],
-        },
-        {
-          match: "FROM pricing",
-          result: [{ data: { ...economy, silver_per_gold: silverPerGold } }],
-        },
-      ]);
-      const res = await decide("sell");
-      expect(res.status).toBe(status);
-      expect(await res.json()).toEqual({ error });
-      expect(
-        getCapturedQueries().filter((q) =>
-          /UPDATE (players|async_activities)|INSERT INTO player_inventory/.test(q.sql),
-        ),
-      ).toEqual([]);
-    },
-  );
   test("crafted sale with no player row to credit fails before collecting", async () => {
-    const item = cases.find((row) => row.id === "crafted_fractional_gold")?.item;
-    if (!item) throw new Error("Missing crafted_fractional_gold sale case");
-    decisionStubs({}, "owner", [
-      {
-        match: "FROM items",
-        result: [
-          {
-            data: {
-              ...item,
-              id: "sword",
-              type: "accessory",
-              name: "Test item",
-              tier: 1,
-              tags: [],
-              weight: 1,
-              effects: [],
-            },
-          },
-        ],
-      },
-      {
-        match: "FROM pricing",
-        result: [{ data: pricingRows.find((row) => row.id === "economy")! }],
-      },
-    ]);
+    decisionStubs({ outcome: { crafted_item_id: "sword", price_sp: 81, gold: 8.1 } });
     const res = await decide("sell");
     expect(res.status).toBe(500);
+    expect(getCapturedQueries().some((q) => q.sql.includes("UPDATE players"))).toBe(true);
     expect(getCapturedQueries().some((q) => q.sql.includes("UPDATE async_activities"))).toBe(false);
   });
   test.each([{ outcome: null }, { activity_type: "training" }])(

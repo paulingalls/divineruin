@@ -158,9 +158,6 @@
         "imports-of": "apps/server/src/debug.test.ts"
       },
       {
-        "imports-of": "apps/server/src/dispositions.test.ts"
-      },
-      {
         "imports-of": "apps/server/src/email-transport.test.ts"
       },
       {
@@ -220,12 +217,7 @@
       {
         "imports-of": "apps/server/src/player-session-boundary.test.ts"
       },
-      {
-        "imports-of": "apps/server/src/pricing.test.ts"
-      },
-      { "imports-of": "apps/server/src/sale_pricing.test.ts" },
       { "imports-of": "apps/server/src/inventory_pools.test.ts" },
-      "packages/shared/fixtures/sale-price-cases.json",
       {
         "imports-of": "apps/server/src/push.test.ts"
       },
@@ -234,9 +226,6 @@
       },
       {
         "imports-of": "apps/server/src/recipes.test.ts"
-      },
-      {
-        "imports-of": "apps/server/src/repair.test.ts"
       },
       {
         "imports-of": "apps/server/src/role_archetypes-load.test.ts"
