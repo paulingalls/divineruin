@@ -10,6 +10,7 @@ from uuid import uuid4
 import asyncpg
 import pytest
 
+from aethos_clock import load_world_clock
 from db_content_queries import (
     get_errand_template,
     get_item,
@@ -206,5 +207,7 @@ async def corrupt_row(
             yield connection
         finally:
             await connection.execute(f"UPDATE {table} SET data = $2 WHERE {pk} = $1", row_id, original)
+            if table == "world_clock":
+                await load_world_clock()
     finally:
         await connection.close()
