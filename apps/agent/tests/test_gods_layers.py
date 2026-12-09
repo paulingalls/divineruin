@@ -318,7 +318,10 @@ def test_invalid_catalog_shape(shape, read_catalog):
 def test_invalid_catalog_identity(defect, read_catalog):
     rows = copy.deepcopy(CATALOG)
     if defect == "duplicate_patron":
-        rows.append(copy.deepcopy(rows[0]))
+        duplicate = copy.deepcopy(rows[0])
+        for tier, ability in duplicate["layer_3_tier_abilities"].items():
+            ability["id"] = f"veythar_duplicate_{tier}"
+        rows.append(duplicate)
         field = "veythar.god_id"
     elif defect == "duplicate_ability":
         tiers = rows[0]["layer_3_tier_abilities"]
@@ -326,10 +329,11 @@ def test_invalid_catalog_identity(defect, read_catalog):
         field = "veythar.layer_3_tier_abilities.devoted.id"
     elif defect == "cross_catalog_ability":
         rows[0]["layer_3_tier_abilities"]["acknowledged"]["id"] = "veythar_fixture_shared"
-        rows[1] = copy.deepcopy(rows[0])
-        rows[1]["god_id"] = "veythar_fixture"
+        duplicate = copy.deepcopy(rows[0])
+        duplicate["god_id"] = "veythar_fixture"
         for tier in ("devoted", "exalted"):
-            rows[1]["layer_3_tier_abilities"][tier]["id"] = f"veythar_fixture_{tier}"
+            duplicate["layer_3_tier_abilities"][tier]["id"] = f"veythar_fixture_{tier}"
+        rows.append(duplicate)
         field = "veythar_fixture.layer_3_tier_abilities.acknowledged.id: duplicate ability id"
     else:
         rows[0]["god_id"] = {"missing_id": None, "blank_id": " ", "numeric_id": 2}[defect]
