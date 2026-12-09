@@ -79,7 +79,7 @@ PK_COLUMN = {
     "voice_registry": "character_id",
 }
 
-MUTABLE_SEED_TABLES = frozenset({"players", "npc_state", "god_agent_state", "player_map_progress"})
+MUTABLE_SEED_TABLES = frozenset({"players", "npc_state", "player_map_progress"})
 GATHERING_STATE_KEYS = ("quantity", "discovered")
 
 REPLACE_SEED_TABLES = frozenset({"action_sounds", "combat_sounds", "regions", "cultures"})
