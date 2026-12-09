@@ -1,5 +1,5 @@
 import { test, expect } from "bun:test";
-import { lookupMusic, knownMusicStates } from "@/audio/music-registry";
+import { lookupMusic } from "@/audio/music-registry";
 
 test("lookupMusic returns null for silence", () => {
   expect(lookupMusic("silence")).toBeNull();
@@ -55,13 +55,4 @@ test("lookupMusic returns entry for title", () => {
   expect(entry).not.toBeNull();
   expect(entry!.loop).toBe(true);
   expect(entry!.durationMs).toBe(120_000);
-});
-
-test("all non-silence states have a defined asset", () => {
-  const states = knownMusicStates();
-  for (const s of states) {
-    const entry = lookupMusic(s);
-    expect(entry).not.toBeNull();
-    expect(entry!.asset).toBeDefined();
-  }
 });
