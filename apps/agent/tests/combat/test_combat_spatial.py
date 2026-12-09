@@ -221,11 +221,11 @@ async def test_spatial_ids_and_spoken_distances_are_advertised():
 
 
 def test_actual_speed_sources():
+    from creature_combat_helpers import translate_creature
     from sample_fixtures import CONTENT_ROOT
 
     from combat_spatial_entry import build_spatial
     from companion_profiles import get_companion_profile
-    from creature_combat import translate_creature
 
     templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
     creatures = json.loads((CONTENT_ROOT / "content/creatures.json").read_text())

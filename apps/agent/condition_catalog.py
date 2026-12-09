@@ -2,8 +2,6 @@
 
 from dataclasses import dataclass, field
 
-from _gods_content import load_gods
-
 
 @dataclass(frozen=True)
 class ConditionSpec:
@@ -102,12 +100,6 @@ CONDITION_CATALOG: dict[str, ConditionSpec] = {
         restrictions=("incoming_disadvantage", "ignores_structures"),
     ),
     MARK_OF_JUSTICE: ConditionSpec(clearance="end_of_combat_or_dismissed"),
-    "iron_resolve": ConditionSpec(
-        clearance="end_of_next_turn",
-        check_modifier=next(row for row in load_gods() if row["god_id"] == "kaelen")["layer_1_gift"]["mechanics"][
-            "amount"
-        ],
-    ),
     "battle_cry": ConditionSpec(clearance="duration", bonus_die="1d4", bonus_die_scopes=("attack",)),
     WAR_CRY_RALLY: ConditionSpec(clearance="duration"),
     TAUNTED: ConditionSpec(clearance="duration", restrictions=("must_target_source",)),
@@ -262,3 +254,8 @@ CONDITION_CATALOG: dict[str, ConditionSpec] = {
         immunities=("charmed", "frightened", "poisoned"),
     ),
 }
+
+
+def iron_resolve_spec(gods: list[dict]) -> ConditionSpec:
+    kaelen = next(row for row in gods if row["god_id"] == "kaelen")
+    return ConditionSpec(clearance="end_of_next_turn", check_modifier=kaelen["layer_1_gift"]["mechanics"]["amount"])

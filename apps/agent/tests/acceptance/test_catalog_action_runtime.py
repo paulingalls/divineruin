@@ -38,7 +38,7 @@ async def runtime(reset_db_pool):
         await seed_player(pool, player_id=player_id, class_="warrior")
         from copy import deepcopy
 
-        from creature_schema import validate_creature_stat_block
+        from creature_combat_helpers import validate_creature_stat_block
 
         catalog_row = deepcopy(row)
         originals.setdefault(species, deepcopy(row))

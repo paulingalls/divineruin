@@ -4,6 +4,7 @@ import asyncio
 import importlib
 import logging
 import os
+import sys
 from contextlib import nullcontext
 
 import db
@@ -14,6 +15,12 @@ CATALOGS = (
     ("world_regions", "load_regions"),
     ("world_cultures", "load_cultures"),
     ("archetypes", "load_archetypes"),
+    ("_gods_content", "load_god_catalog"),
+    ("aethos_clock", "load_world_clock"),
+    ("combat_sound_content", "load_combat_sounds"),
+    ("action_sound_content", "load_action_sounds"),
+    ("creature_loot_catalog", "load_loot_ids"),
+    ("unbound_autonomy", "load_unbound_catalog"),
     ("spells", "load_spells"),
     ("racial_resonance", "load_racial_resonance"),
     ("abilities", "load_abilities"),
@@ -60,25 +67,25 @@ async def load_catalogs(command: str, *, require_nonempty: bool = False) -> None
             row for row in catalogs if row[0] != "settlement_templates"
         ]
     for name, loader in catalogs:
-        try:
-            module = importlib.import_module(name)
-            async with asyncio.timeout(DEADLINE) if require_nonempty else nullcontext():
-                await getattr(module, loader)()
-            if require_nonempty:
-                loaded = bool(module.TRAINING_ACTIVITY_CONFIG) if name == "training_rules" else module.is_loaded()
-                if not loaded:
-                    raise ValueError("required catalog is empty")
-        except Exception as exc:
-            raise PreflightError(f"Content preflight failed: {name}") from exc
+        await load_catalog(name, loader, require_nonempty=require_nonempty)
     if require_nonempty:
-        from _gods_content import load_gods
-        from action_sound_content import _load_action_sounds
-        from combat_sound_content import _load_combat_sounds
-
-        load_gods()
-        _load_combat_sounds()
-        _load_action_sounds()
         logger.info("Preflight content validated: %s", command)
+
+
+async def load_catalog(name: str, loader: str, *, require_nonempty: bool) -> None:
+    try:
+        module = importlib.import_module(name)
+        async with asyncio.timeout(DEADLINE) if require_nonempty else nullcontext():
+            await getattr(module, loader)()
+        if require_nonempty:
+            loaded = bool(module.TRAINING_ACTIVITY_CONFIG) if name == "training_rules" else module.is_loaded()
+            if not loaded:
+                raise ValueError("required catalog is empty")
+    except Exception as exc:
+        if isinstance(exc, PreflightError):
+            raise
+        catalog = getattr(sys.modules.get(name), "CATALOG_TABLE", name)
+        raise PreflightError(f"Content preflight failed: {catalog}") from exc
 
 
 async def production_preflight(command: str) -> None:

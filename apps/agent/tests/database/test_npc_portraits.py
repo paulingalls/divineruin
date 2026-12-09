@@ -8,6 +8,7 @@ from npcs_config_fixture import load_fixture_config
 
 import db
 import npcs
+from aethos_clock import world_clock
 
 
 def test_parse_npc_row_rejects_a_non_string_portrait():
@@ -16,7 +17,7 @@ def test_parse_npc_row_rejects_a_non_string_portrait():
     malformed["portrait"] = 42
 
     with pytest.raises(ValueError, match=rf"{npc_id}.*/portrait"):
-        npcs.parse_npc_row(npc_id, malformed)
+        npcs.parse_npc_row(npc_id, malformed, day_start_hour=world_clock().day_start_hour)
 
 
 def test_parse_npc_row_accepts_an_absent_portrait():
@@ -24,7 +25,7 @@ def test_parse_npc_row_accepts_an_absent_portrait():
     without_portrait = deepcopy(row)
     without_portrait.pop("portrait", None)
 
-    assert "portrait" not in npcs.parse_npc_row(npc_id, without_portrait)
+    assert "portrait" not in npcs.parse_npc_row(npc_id, without_portrait, day_start_hour=world_clock().day_start_hour)
 
 
 def test_all_npcs_fails_loud_when_the_catalog_is_empty():

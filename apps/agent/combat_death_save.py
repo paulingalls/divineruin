@@ -17,6 +17,7 @@ import oath_timed
 import zhael_fate
 from combat_down import revive, sync_companion_consciousness
 from combat_participant import CombatParticipant
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_sound_events import publish_combat_sounds as _publish_sounds
 from combat_support import _require_combat
 from condition_restrictions import saving_throw_advantage
@@ -26,13 +27,6 @@ from dice_roll_payloads import build_death_save_dice_roll_payload
 from game_events import publish_game_event
 from patron_synergy_combat import MORTAEN_HOLD_THE_CROSSING, marshal_death_save_bonus
 from session_data import CombatState, SessionData
-from tool_support import (
-    SOUND_DEATH_SAVE_CRITICAL,
-    SOUND_DEATH_SAVE_FAIL,
-    SOUND_DEATH_SAVE_SUCCESS,
-    SOUND_PLAYER_DEATH,
-    SOUND_PLAYER_STABILIZED,
-)
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -244,15 +238,15 @@ async def _request_death_save_locked(
         # writing here would have restored the PLAYER's HP for a companion's lucky roll.
         if working.type == "player":
             revive_player_id = working.id
-        sounds.append(SOUND_DEATH_SAVE_CRITICAL)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_DEATH_SAVE_CRITICAL"])
     elif result.stabilized:
-        sounds.append(SOUND_PLAYER_STABILIZED)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_PLAYER_STABILIZED"])
     elif result.dead:
-        sounds.append(SOUND_PLAYER_DEATH)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_PLAYER_DEATH"])
     elif result.success:
-        sounds.append(SOUND_DEATH_SAVE_SUCCESS)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_DEATH_SAVE_SUCCESS"])
     else:
-        sounds.append(SOUND_DEATH_SAVE_FAIL)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_DEATH_SAVE_FAIL"])
 
     # ONE transaction spans both writes: split apart, a crash between them left players.data holding
     # a live 1-HP character that the combat_instances SSOT still called fallen, and the DM went on

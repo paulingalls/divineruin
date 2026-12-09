@@ -159,6 +159,12 @@ def get_archetype_chassis(archetype_id: str) -> Chassis:
     return _archetypes[archetype_id]
 
 
+def archetype_ids() -> frozenset[str]:
+    if not _archetypes:
+        raise RuntimeError("archetypes catalog is not loaded")
+    return frozenset(_archetypes)
+
+
 def is_known(archetype_id: str) -> bool:
     """True if ``archetype_id`` is a chassis the loaded registry can actually build from.
 

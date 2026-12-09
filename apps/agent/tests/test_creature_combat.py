@@ -4,13 +4,12 @@ import math
 import random
 
 import pytest
-from creature_combat_helpers import ATTRIBUTES, ROOT, catalog, participant, row, selected
+from creature_combat_helpers import ATTRIBUTES, ROOT, catalog, participant, row, selected, translate_creature
 
 import dice
 from check_resolution_attack import resolve_attack
 from combat_state import CombatState
 from combat_support import _participant_roster
-from creature_combat import translate_creature
 from encounter_loot import calculate_currency_drop, generate_loot
 from rules_engine import SKILLS, SkillTier
 
@@ -306,7 +305,7 @@ RIDER = {"save": "CON", "dc": 13, "dice": "1d4", "target": "selected_player_held
 
 
 def test_maw_durability_contract_survives_translation():
-    from creature_schema import validate_creature_stat_block
+    from creature_combat_helpers import validate_creature_stat_block
 
     source = row("hollow_mawling")
     assert validate_creature_stat_block(source) == []
@@ -329,7 +328,7 @@ def test_maw_durability_contract_survives_translation():
     ],
 )
 def test_maw_rejects_invalid_durability_contract(rider):
-    from creature_schema import validate_creature_stat_block
+    from creature_combat_helpers import validate_creature_stat_block
 
     source = copy.deepcopy(row("hollow_mawling"))
     source["attacks"][1]["durability_rider"] = rider
@@ -337,7 +336,7 @@ def test_maw_rejects_invalid_durability_contract(rider):
 
 
 def test_maw_rejects_rider_on_nonattack():
-    from creature_schema import validate_creature_stat_block
+    from creature_combat_helpers import validate_creature_stat_block
 
     source = copy.deepcopy(row("hollow_mawling"))
     source["actives"][0] = {
@@ -356,7 +355,7 @@ def test_maw_rejects_rider_on_nonattack():
 
 @pytest.mark.parametrize("name", ["Memory Scream", "Dissonant Chord"])
 def test_rider_rejected_on_save_resolved_attack(name):
-    from creature_schema import validate_creature_stat_block
+    from creature_combat_helpers import validate_creature_stat_block
 
     source = next(r for r in catalog() if r["id"] == "hollow_choir")
     next(a for a in source["attacks"] if a["name"] == name)["durability_rider"] = RIDER

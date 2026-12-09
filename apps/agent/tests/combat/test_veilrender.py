@@ -5,13 +5,12 @@ from unittest.mock import patch
 import pytest
 from combat._catalog_fixtures import deps, setup
 from combat._helpers import save_result
-from creature_combat_helpers import catalog, participant
+from creature_combat_helpers import catalog, participant, translate_creature
 from sample_fixtures import make_context
 from voice_condition_fixtures import spatial_record
 
 from combat_packet import _resolve_one_packet
 from combat_state import CombatState
-from creature_combat import translate_creature
 from declarations import Declaration, DeclarationType
 
 

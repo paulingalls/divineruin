@@ -1,28 +1,23 @@
-import json
 import logging
-from pathlib import Path
 from types import MappingProxyType
+from typing import TYPE_CHECKING
 
-import event_types as E
-from combat_sound_content import COMBAT_SOUND_IDS
-from game_events import publish_game_event
-from session_data import SessionData
+from combat_sound_content import COMBAT_SOUND_IDS, bundled_sound_assets
+
+if TYPE_CHECKING:
+    from session_data import SessionData
 
 logger = logging.getLogger("divineruin.action_sound_content")
 
-_ROOT = Path(__file__).resolve().parents[2]
-_CONTENT_PATH = _ROOT / "content" / "action_sounds.json"
-_ASSETS = _ROOT / "apps" / "mobile" / "assets" / "sounds"
+
+CATALOG_TABLE = "action_sounds"
 
 
-def _load_action_sounds(rows: object | None = None) -> dict[str, str]:
-    if rows is None:
-        rows = json.loads(_CONTENT_PATH.read_text())
+def parse_action_sounds(rows: object, combat_ids: set[str], base_ids: set[str], assets: set[str]) -> dict[str, str]:
     if not isinstance(rows, list) or not rows:
         raise ValueError("action sound content must be a nonempty list")
     exports: dict[str, str] = {}
     ids: set[str] = set()
-    base_ids = {path.stem for path in _ASSETS.glob("*.mp3")}
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError("action sound rows must be objects")
@@ -36,20 +31,45 @@ def _load_action_sounds(rows: object | None = None) -> dict[str, str]:
             or not asset
         ):
             raise ValueError("action sound export, id, and asset must be nonempty strings")
-        if export in exports or sound_id in ids or sound_id in base_ids or sound_id in COMBAT_SOUND_IDS:
+        if export in exports or sound_id in ids or sound_id in base_ids or sound_id in combat_ids:
             raise ValueError(f"duplicate action sound row: {export}/{sound_id}")
-        if not ((_ASSETS / f"{asset}.mp3").is_file() or (_ASSETS / "textures" / f"{asset}.mp3").is_file()):
+        if asset not in assets:
             raise ValueError(f"unmapped action sound asset: {asset}")
         exports[export] = sound_id
         ids.add(sound_id)
     return exports
 
 
-ACTION_SOUND_EXPORTS = MappingProxyType(_load_action_sounds())
-ACTION_SOUND_IDS = frozenset(ACTION_SOUND_EXPORTS.values())
+_exports: dict[str, str] = {}
+ACTION_SOUND_EXPORTS = MappingProxyType(_exports)
+ACTION_SOUND_IDS: set[str] = set()
 
 
-async def publish_action_sound(session: SessionData, sound_id: str) -> None:
+def is_loaded() -> bool:
+    return bool(ACTION_SOUND_EXPORTS)
+
+
+def install_action_sounds(rows: object, base_ids: set[str], assets: set[str]) -> None:
+    exports = parse_action_sounds(rows, COMBAT_SOUND_IDS, base_ids, assets)
+    _exports.clear()
+    _exports.update(exports)
+    ACTION_SOUND_IDS.clear()
+    ACTION_SOUND_IDS.update(exports.values())
+
+
+async def load_action_sounds() -> None:
+    from db import fetch_catalog
+
+    rows = await fetch_catalog("SELECT id, data FROM action_sounds")
+    install_action_sounds(list(rows.values()), *bundled_sound_assets())
+
+
+async def publish_action_sound(session: "SessionData", sound_id: str) -> None:
+    import event_types as E
+    from game_events import publish_game_event
+
+    if not is_loaded():
+        raise RuntimeError("action_sounds catalog is not loaded")
     if sound_id not in ACTION_SOUND_IDS:
         raise ValueError(f"unknown action sound: {sound_id}")
     try:

@@ -27,7 +27,7 @@ These milestones define the deep game mechanics implementation, building on the 
 | 14 · Engine Completeness | [14_engine_completeness.md](14_engine_completeness.md) | 🟡 Partial | 34/118 ACs | Base mechanics, gameplay systems, audio and HUD, multiplayer and social, and platform. |
 | 15 · Content Coverage | [15_content_coverage.md](15_content_coverage.md) | ⬜ Open | 1/11 ACs | Authored world and story data, from quest hints and encounters to Sessions 4–5. |
 | 16 · One Owner per Rule | [16_one_owner_per_rule.md](16_one_owner_per_rule.md) | 🟡 Partial | 5/61 ACs | Rules, content loaders, enum lists and wire contracts written in both Python and TypeScript. |
-| 17 · Live World | [17_live_world.md](17_live_world.md) | ⬜ Open | 3/58 ACs | Content releases, sound and voice as content, the play ledger, operator commands, staging and the content workbench. Adopted 2026-11-29. |
+| 17 · Live World | [17_live_world.md](17_live_world.md) | ⬜ Open | 4/58 ACs | Content releases, sound and voice as content, the play ledger, operator commands, staging and the content workbench. Adopted 2026-11-29. |
 
 > **† Veil Ward.** M24 shipped the location/encounter-scoped, party-wide, duration-bound, multi-source ward model in sprint-040 (`057_veil_ward_scope.sql`), including the Phase 3 source durations and Phase 5 Artificer Veil Anchor recipe. Phase 10 M10.2 ships the Druid terrain gate and ancient-forest discount; Phase 11 owns ambient and Sacred-site world wards.
 

@@ -3,9 +3,9 @@ import json
 from pathlib import Path
 
 import pytest
+from creature_combat_helpers import validate_creature_stat_block
 
 from conditions import CONDITION_CATALOG
-from creature_schema import validate_creature_stat_block
 from encounter_actions import ACTION_KINDS
 from social_resolution import RESISTANCE_TAGS
 

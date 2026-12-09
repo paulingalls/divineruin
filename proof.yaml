@@ -45,6 +45,7 @@
     ],
     "seeded-data": [
       "scripts/content_check.py",
+      "scripts/content_agent_catalogs.py",
       "scripts/content_audio.py",
       "scripts/content_world_rows.py",
       "scripts/world_content_references.py",
@@ -63,6 +64,10 @@
       ".python-version",
       "scripts/.python-version",
       "apps/agent/_gods_content.py",
+      "apps/agent/action_sound_content.py",
+      "apps/agent/combat_sound_content.py",
+      "apps/agent/favor_rules.py",
+      "apps/agent/unbound_autonomy.py",
       "apps/agent/aethos_clock.py",
       "apps/agent/action_contracts.py",
       "apps/agent/action_contracts_still.py",
@@ -116,6 +121,7 @@
     ],
     "stack-shared": [
       "scripts/content_check.py",
+      "scripts/content_agent_catalogs.py",
       "scripts/content_audio.py",
       "apps/agent/voices.py",
       "apps/mobile/assets/sounds/**",

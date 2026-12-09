@@ -183,9 +183,7 @@ async def test_area_save_spell_holds_each_recipient_in_order(world, reload):
 
 @pytest.mark.parametrize("reload", [False, True])
 async def test_corruption_field_turn_start_save_is_held(world, reload):
-    from creature_combat_helpers import catalog, participant
-
-    from creature_combat import translate_creature
+    from creature_combat_helpers import catalog, participant, translate_creature
 
     await seat_follower(world)
     pid = world.ids[0]

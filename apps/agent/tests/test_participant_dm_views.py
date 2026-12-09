@@ -4,11 +4,11 @@ from dataclasses import asdict, fields, replace
 from pathlib import Path
 
 import pytest
+from creature_combat_helpers import translate_creature
 
 import combat_support
 from combat_participant import CombatParticipant
 from conditions import apply_condition
-from creature_combat import translate_creature
 from wild_shape import WildShapeState
 
 

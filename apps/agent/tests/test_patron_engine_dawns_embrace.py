@@ -14,11 +14,11 @@ from test_patron_engine_death_ward import WARD, hit, resolve_until, saved_target
 import db_mutations
 from activate_tools import activate
 from combat_end import end_combat
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_turn import declare_phase, resolve_phase
 from mode_tools import enter_mode
 from session_data import CompanionState
 from session_hydration import hydrate_patron_ability_session
-from tool_support import SOUND_PLAYER_FALLEN
 
 
 async def caught(world, target_id, receipt, hp, donor_index=1):
@@ -56,7 +56,7 @@ async def registered_damage_catches_ally(world, inner):
         assert (await row(world))["hp"] == donor_before["hp"]
         assert active(world).get_participant(world.ids[1]).hp_current == 7
         assert "Dawn's Resilience" not in str(receipt)
-        assert not any(e.get("sound_name") == SOUND_PLAYER_FALLEN for e in events(world))
+        assert not any(e.get("sound_name") == COMBAT_SOUND_EXPORTS["SOUND_PLAYER_FALLEN"] for e in events(world))
         published = world.ctx.userdata.room.local_participant.publish_data
         assert not any(
             kwargs.get("destination_identities") == [world.ids[1]] and json.loads(args[0])["type"] == "hp_changed"
@@ -80,7 +80,7 @@ async def companion_caught(world, maximum, expected):
         receipt = await damage_ally(world, call, target_id=companion.id)
         await caught(world, companion.id, receipt, expected)
         assert session.companion.is_conscious and not session.companion.session_memories
-        assert not any(e.get("sound_name") == SOUND_PLAYER_FALLEN for e in events(world))
+        assert not any(e.get("sound_name") == COMBAT_SOUND_EXPORTS["SOUND_PLAYER_FALLEN"] for e in events(world))
 
 
 async def draining_hit(world):

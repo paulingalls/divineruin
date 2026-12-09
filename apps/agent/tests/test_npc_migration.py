@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from aethos_clock import world_clock
 from npcs import get_npc_sync, parse_npc_row
 from role_archetypes import get_role_archetype
 from tool_support import filter_knowledge
@@ -24,7 +25,7 @@ def _rows() -> list[dict]:
 
 
 def _parsed() -> dict[str, dict]:
-    return {row["id"]: parse_npc_row(row["id"], row) for row in _rows()}
+    return {row["id"]: parse_npc_row(row["id"], row, day_start_hour=world_clock().day_start_hour) for row in _rows()}
 
 
 def test_every_npc_parses_fail_loud():

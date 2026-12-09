@@ -7,10 +7,20 @@ import socket
 import subprocess
 import time
 
+from deploy_smoke_agent import content_receipts, image_checks
 from deploy_smoke_images import image_sources
 from deploy_smoke_server import fixture
 
 SERVICES = ("server", "agent", "worker")
+
+
+def revise_unbound(row):
+    next(action for action in row["autonomy_actions"] if action["action"] == "won_alone")["amount"] = 9
+    row["tiers"][1] = "Deployment smoke authored tier"
+
+
+def revise_sound(rows, export):
+    next(row for row in rows if row["export"] == export)["id"] += "_smoke"
 
 
 def run(h, override):
@@ -22,6 +32,16 @@ def run(h, override):
     )
     corpus = h.tmp / "content"
     shutil.copytree(h.root / "content", corpus)
+    for name, edit in (
+        ("world_clock", lambda row: row.update(epoch="2026-01-03T00:00:00-05:00", day_start_hour=5)),
+        ("unbound", revise_unbound),
+        ("action_sounds", lambda rows: revise_sound(rows, "ACTION_TRAVEL")),
+        ("combat_sounds", lambda rows: revise_sound(rows, "SOUND_COMBAT_START")),
+    ):
+        path = corpus / f"{name}.json"
+        rows = json.loads(path.read_text())
+        edit(rows)
+        path.write_text(json.dumps(rows))
     nodes_path = corpus / "gathering_nodes.json"
     valid_nodes = nodes_path.read_text()
     override["services"]["migrate"] = {"volumes": [str(corpus) + ":/app/content:ro"]}
@@ -176,7 +196,7 @@ await s.close();
         for filename, table in tables.items():
             if table == "players":
                 continue
-            authored = json.loads((h.root / "content" / filename).read_text())
+            authored = json.loads((corpus / filename).read_text())
             actual = [r["row"]["data"] for r in state[table]]
             if isinstance(authored, dict):
                 assert state[table] == [{"row": {"id": filename.removesuffix(".json"), "data": authored}}], table
@@ -253,6 +273,12 @@ await s.close();
             else:
                 raise AssertionError(service + " startup marker missing")
         baseline = assert_content()
+        agent_image = state["agent"][1]
+        agent_uid = h.command(["docker", "run", "--rm", "--entrypoint", "id", agent_image, "-u"], capture=True)
+        assert agent_uid.isdigit() and int(agent_uid) > 0
+        image_checks(h, agent_image, agent_uid)
+        print(f"runtime images {state['server'][1]} and {agent_image}", flush=True)
+        content_receipts(h, corpus, revised=True)
         migrate_image = h.inspect(h.project + "-migrate")["Id"]
         _, output = deploy(True)
         assert "No new migrations to apply." in output

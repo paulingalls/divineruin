@@ -22,6 +22,7 @@ from acceptance._catalog_cutover_helpers import (
 from acceptance._catalog_cutover_helpers import cold_catalog_reads as cold_catalog_reads
 from acceptance._catalog_cutover_helpers import started as started
 from acceptance.seeds import seed_player
+from creature_combat_helpers import translate_creature
 from livekit.agents.llm import ToolError
 from sample_fixtures import CONTENT_ROOT, make_context, make_mock_room
 
@@ -33,7 +34,6 @@ import event_types as E
 from companion_profiles import get_companion_profile
 from creation_rules import build_character_data
 from creature_catalog import query_creature_by_id
-from creature_combat import translate_creature
 from hp_scaling import calculate_max_hp
 from rules_engine import attribute_modifier
 from session_data import CombatState

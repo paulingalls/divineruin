@@ -90,17 +90,18 @@ class ContextSynergyReceipt(TypedDict):
     automatic_discovery: NotRequired[dict]
 
 
-CONTEXT_TAGS = frozenset(
-    clause["synergy_context"]
-    for god in load_gods()
-    for row in god["layer_4_synergy_matrix"].values()
-    for clause in row["clauses"]
-    if clause.get("kind") == "context_check"
-) | {"none"}
+def context_tags() -> frozenset[str]:
+    return frozenset(
+        clause["synergy_context"]
+        for god in load_gods()
+        for row in god["layer_4_synergy_matrix"].values()
+        for clause in row["clauses"]
+        if clause.get("kind") == "context_check"
+    ) | {"none"}
 
 
 def validate_synergy_context(tag: str) -> str:
-    if not isinstance(tag, str) or tag not in CONTEXT_TAGS:
+    if not isinstance(tag, str) or tag not in context_tags():
         raise ValueError(f"Unknown synergy_context: {tag!r}")
     return tag
 

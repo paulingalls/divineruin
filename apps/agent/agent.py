@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import json
 import logging
 import os
@@ -22,7 +23,7 @@ from gameplay_llm import gameplay_llm_api_key
 from leave_request_handler import LeaveRequestHandler
 from media_dir import validate_media_dir
 from participant_lifecycle import _setup_reconnection
-from production_preflight import is_production, production_preflight, validate_production_env
+from production_preflight import CATALOGS, is_production, load_catalog, production_preflight, validate_production_env
 from region_types import REGION_CITY
 from session_data import CreationState, SessionData
 from session_startup import _make_agent_session, start_gameplay_session, start_session
@@ -207,98 +208,10 @@ async def dm_session(ctx: agents.JobContext) -> None:
 
 
 async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
-    # Load the archetype chassis once per agent process. The XP Resolve / update_quest
-    # call calculate_max_hp -> get_archetype_chassis, which needs the chassis
-    # populated (M2.1 folded the old module-level HP/resource constants into the
-    # DB-loaded SSOT). The async worker loads it separately at its own startup.
-    from archetypes import is_loaded, load_archetypes
-
-    if not is_loaded():
-        await load_archetypes()
-
-    # Load the spell catalog once per agent process (M3.3 casting SSOT). activate (spell
-    # path) / get_spell_info read it, and spell-backed caster CORE abilities compose their
-    # cast DATA from it (Try 2) — so it MUST load before abilities below.
-    from spells import is_loaded as spells_is_loaded
-    from spells import load_spells
-
-    if not spells_is_loaded():
-        await load_spells()
-
-    # Load the racial Resonance bonus table once per agent process (M3.4 — story-001).
-    # The M3.4 racial cast-time wiring reads it via get_racial_resonance_modifier.
-    from racial_resonance import is_loaded as racial_resonance_is_loaded
-    from racial_resonance import load_racial_resonance
-
-    if not racial_resonance_is_loaded():
-        await load_racial_resonance()
-
-    # Load the archetype abilities once per agent process (M2.2). The DM voices
-    # ability activations via activate (ability path), which reads this map.
-    from abilities import is_loaded as abilities_is_loaded
-    from abilities import load_abilities
-
-    if not abilities_is_loaded():
-        await load_abilities()
-
-    # Load the archetype milestones once per agent process (M2.3). The XP Resolve's
-    # auto-grant loop and the `select` verb both read this map.
-    from milestones import is_loaded as milestones_is_loaded
-    from milestones import load_milestones
-
-    if not milestones_is_loaded():
-        await load_milestones()
-
-    # Load the mentor variant catalog once per agent process (M9). activate() resolves a
-    # variant id against this map, so an unloaded catalog makes every variant unroutable.
-    from mentor_variants import is_loaded as mentor_variants_is_loaded
-    from mentor_variants import load_mentor_variants
-
-    if not mentor_variants_is_loaded():
-        await load_mentor_variants()
-
-    # Load the role archetype catalog once per agent process (M6.1). NPC stat-block
-    # templates (services, combat stats, disposition baselines) consumed by
-    # create_npc_from_archetype and settlement generation (M6.2).
-    from role_archetypes import is_loaded as role_archetypes_is_loaded
-    from role_archetypes import load_role_archetypes
-
-    if not role_archetypes_is_loaded():
-        await load_role_archetypes()
-
-    # Settlement population templates (content/settlement_templates.json) — per-tier role
-    # counts + personality modifiers consumed by settlement NPC generation (M6.2, story-003).
-    # Guarded so the seed_settlement_templates test fixture skips the DB fetch.
-    from settlement_templates import is_loaded as settlement_templates_is_loaded
-    from settlement_templates import load_settlement_templates
-
-    if not settlement_templates_is_loaded():
-        await load_settlement_templates()
-
-    # Authored NPC catalog (content/npcs.json) for synchronous narration consumers —
-    # activity_templates derives crafting/training personas from it (story-004 shim
-    # consolidation). Guarded so the seed_npcs test fixture skips the DB fetch.
-    from npcs import is_loaded as npcs_is_loaded
-    from npcs import load_npcs
-
-    if not npcs_is_loaded():
-        await load_npcs()
-
-    # Companion catalog (content/companions.json) — typed combat profiles + scaling_rules for
-    # the 4 companions. Guarded so the seed_companion_profiles test fixture skips the DB fetch.
-    from companion_profiles import is_loaded as companion_profiles_is_loaded
-    from companion_profiles import load_companion_profiles
-
-    if not companion_profiles_is_loaded():
-        await load_companion_profiles()
-
-    import world_cultures
-    import world_regions
-
-    if not world_cultures.is_loaded():
-        await world_cultures.load_cultures()
-    if not world_regions.is_loaded():
-        await world_regions.load_regions()
+    for name, loader in CATALOGS:
+        catalog = importlib.import_module(name)
+        if not catalog.is_loaded():
+            await load_catalog(name, loader, require_nonempty=is_production())
 
     # Determine session type: new player (creation) vs returning
     player = None

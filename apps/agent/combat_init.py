@@ -31,6 +31,7 @@ from combat_init_participants import class_reaction_ids as class_reaction_ids
 from combat_init_validation import validate_enemy_action_shapes as validate_enemy_action_shapes
 from combat_init_validation import validate_enemy_resistance_tags as validate_enemy_resistance_tags
 from combat_round_checkpoint import ENTRY_RESET_FLAGS
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_sound_events import publish_combat_sounds as _publish_sounds
 from combat_support import _participant_roster
 from combat_ui_update import build_combat_ui_update
@@ -40,7 +41,6 @@ from encounter_stance import resolve_encounter_stance
 from game_events import publish_game_event
 from region_types import REGION_CITY
 from session_data import CombatState, SessionData
-from tool_support import SOUND_COMBAT_START
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -279,7 +279,7 @@ async def _start_combat_locked(
         build_combat_ui_update(combat_state),
         event_bus=session.event_bus,
     )
-    await _publish_sounds(session, [SOUND_COMBAT_START])
+    await _publish_sounds(session, [COMBAT_SOUND_EXPORTS["SOUND_COMBAT_START"]])
 
     session.record_event(f"Combat started: {encounter.get('name', encounter_id)}")
 

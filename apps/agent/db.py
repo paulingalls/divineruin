@@ -1,6 +1,7 @@
 """Database and Redis connection layer with cached entity queries."""
 
 import asyncio
+import json
 import logging
 import os
 from collections.abc import AsyncIterator
@@ -223,3 +224,10 @@ def _build_portraits(companion_id: str | None) -> dict:
         "npcs": npc_portraits,
         "companion": companion_portrait,
     }
+
+
+async def fetch_catalog(query: str) -> dict[str, dict]:
+    """Fetch catalog rows from a fixed SQL query that projects id and data."""
+    pool = await get_pool()
+    rows = await pool.fetch(query)
+    return {row["id"]: json.loads(row["data"]) for row in rows}

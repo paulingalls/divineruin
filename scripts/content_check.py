@@ -14,10 +14,12 @@ from content_audio import AUDIO_CATALOGS, check_ambience, validate_audio
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
 
+from content_agent_catalogs import check_catalog_parsers
 from content_world_rows import world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import itinerary_errors
 
+from aethos_clock import parse_world_clock
 from creature_schema import validate_creature_stat_block
 from encounter_references import encounter_reference_errors
 from encounter_scene import validate_scene
@@ -282,6 +284,11 @@ class ReferenceCheck:
                     )
 
     def itineraries(self) -> None:
+        try:
+            clock = parse_world_clock(self.rows.get("world_clock.json"))
+        except ValueError as error:
+            self.error("world_clock", "<file>", "data", str(error))
+            return
         pools = self.rows.get("inventory_pools.json")
         for entity, row in self.entities("npcs").items():
             if "itinerary" in row:
@@ -292,6 +299,7 @@ class ReferenceCheck:
                     self.indexes["items"],
                     self.indexes["quests"],
                     pools,
+                    day_start_hour=clock.day_start_hour,
                 ):
                     self.error("npcs", entity, field, message)
 
@@ -384,6 +392,7 @@ class ReferenceCheck:
 def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = True) -> tuple[list[str], list[str]]:
     check = ReferenceCheck(rows)
     if check_assets:
+        check_catalog_parsers(rows, root, check.error)
         validate_audio(
             root,
             check.indexes["audio_manifest"],

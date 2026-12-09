@@ -5,9 +5,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
-
-from creature_schema import validate_creature_stat_block
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))

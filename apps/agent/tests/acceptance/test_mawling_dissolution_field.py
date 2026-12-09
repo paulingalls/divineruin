@@ -7,9 +7,9 @@ from unittest.mock import patch
 import pytest
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_mawling_multiattack import catalog
+from creature_combat_helpers import validate_creature_stat_block
 
 import db_queries
-from creature_schema import validate_creature_stat_block
 
 FIELD = {"trigger": "grappled_by_source", "damage": "1d6", "damage_type": "necrotic"}
 INVALID = [
@@ -175,7 +175,7 @@ async def test_snapshot_field_and_deferred_inventory(maw):
         names = {e["name"] for e in source.deferred_effects}
         assert "Dissolution Field" not in names
         assert {"Scatter", "Unsettling Silence", "Adaptive Learning"} <= names
-    from creature_combat import translate_creature
+    from creature_combat_helpers import translate_creature
 
     row = next(r for r in catalog() if r["id"] == "hollow_mawling")
     assert next(p for p in row["passives"] if p["name"] == "Dissolution Field")["turn_start_damage"] == FIELD

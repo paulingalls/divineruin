@@ -5,6 +5,7 @@ import re
 import sys
 from pathlib import Path
 
+from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
 
 # Re-exported so pytest collects them: the pins module's name does not match test_*.py.
@@ -23,8 +24,6 @@ from creature_spec_pins_underground_multi_region import LOOT as FINAL_LOOT
 from creature_spec_pins_underground_multi_region import MULTIATTACK as FINAL_MULTIATTACK
 from creature_spec_pins_underground_multi_region import SPEC as FINAL_SPEC
 from test_creature_distribution import FACTION_ENCOUNTER_IDS
-
-from creature_schema import validate_creature_stat_block
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))

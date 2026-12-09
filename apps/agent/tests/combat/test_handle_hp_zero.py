@@ -8,9 +8,9 @@ from voice_condition_fixtures import place_actors
 
 import conditions
 from combat_enemy_active import heal
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_zero_hp import _handle_hp_zero
 from session_data import CombatParticipant, CombatState, CompanionState
-from tool_support import SOUND_HOLLOW_RISE, SOUND_PLAYER_FALLEN
 
 _AGENT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -192,7 +192,7 @@ class TestHandleHpZero:
         assert target.is_dead is False
         assert rose is False
         assert released == []
-        assert SOUND_PLAYER_FALLEN in sounds
+        assert COMBAT_SOUND_EXPORTS["SOUND_PLAYER_FALLEN"] in sounds
         assert hp_status == "defeated"
 
     def test_instant_death_when_overkill_ge_hp_max(self):
@@ -245,7 +245,7 @@ class TestHandleHpZero:
         assert target.is_fallen is False
         assert rose is True
         assert released == []
-        assert SOUND_HOLLOW_RISE in sounds
+        assert COMBAT_SOUND_EXPORTS["SOUND_HOLLOW_RISE"] in sounds
         assert hp_status != "defeated"
 
     def test_companion_ko_marks_unconscious_and_records_memory(self):

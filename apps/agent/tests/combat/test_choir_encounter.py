@@ -256,10 +256,9 @@ async def test_named_entry_rejects_unsupported_before_effects(role, mock_combat_
     from copy import deepcopy
     from unittest.mock import MagicMock
 
+    from creature_combat_helpers import translate_creature
     from livekit.agents.llm import ToolError
     from sample_fixtures import TEST_CREATURES
-
-    from creature_combat import translate_creature
 
     species = "custom_named"
     row = deepcopy(TEST_CREATURES["hollow_choir"])

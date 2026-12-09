@@ -89,7 +89,7 @@ async def test_pending_and_always_on_refuse_without_writes(dev_db_pool, monkeypa
 
     import patron_ability_tools
     import query_patron
-    from _gods_content import _validate_gods
+    from _gods_content import archetype_ids, engine_implementations, parse_gods
 
     async with AbilityWalk(dev_db_pool) as w:
         await w.patch(divine_favor={"patron": "veythar", "level": 100, "max": 100})
@@ -97,7 +97,7 @@ async def test_pending_and_always_on_refuse_without_writes(dev_db_pool, monkeypa
         rows = copy.deepcopy(load_gods())
         library = rows[0]["layer_3_tier_abilities"]["devoted"]
         library["status"] = "pending"
-        _validate_gods(rows)
+        parse_gods(rows, archetype_ids(), engine_implementations())
         monkeypatch.setattr(patron_ability_tools, "load_gods", lambda: rows)
         monkeypatch.setattr(query_patron, "query_patron", partial(query_patron.query_patron, gods_loader=lambda: rows))
         assert "pending" in await w.use(LIBRARY, error=True)
@@ -105,13 +105,13 @@ async def test_pending_and_always_on_refuse_without_writes(dev_db_pool, monkeypa
         pending = next(a for a in await w.abilities() if a["id"] == LIBRARY)
         assert not pending["available"] and pending["state"] == "locked" and "pending" in pending["reason"]
         library.update(status="active", recharge="always")
-        _validate_gods(rows)
+        parse_gods(rows, archetype_ids(), engine_implementations())
         assert "always-on" in await w.use(LIBRARY, error=True)
         assert await w.state() == before
         ability = next(a for a in await w.abilities() if a["id"] == LIBRARY)
         assert ability["eligible"] and not ability["available"] and "always-on" in ability["reason"]
         library.update(status="active", recharge="long_rest", resolution="engine", implementation_id="zhael_lucky")
-        _validate_gods(rows)
+        parse_gods(rows, archetype_ids(), engine_implementations())
         assert "pending" in await w.use(LIBRARY, error=True)
         assert await w.state() == before
         ability = next(a for a in await w.abilities() if a["id"] == LIBRARY)

@@ -13,8 +13,10 @@ from catalog_parse import parse_str
 from condition_sources import DeliveryRefused
 from creature_catalog import query_creature_by_id
 from creature_combat import translate_creature
+from creature_loot_catalog import loot_ids
 from resource_costs import gate_pool
 from wild_shape_profile import PRIMAL_SPELL, WildShapeProfile, positive_int
+from world_regions import region_ids
 
 if TYPE_CHECKING:
     import asyncpg
@@ -143,7 +145,14 @@ async def prepare_form(form_id: str, conn: asyncpg.Connection) -> PreparedForm:
     ctx = f"Wild Shape creature {form_id!r}"
     if beast.get("category") != "beast":
         raise ValueError(f"{ctx} must be a beast")
-    translated = translate_creature(beast, encounter_id="wild_shape", enemy_id=form_id, role="standard")
+    translated = translate_creature(
+        beast,
+        encounter_id="wild_shape",
+        enemy_id=form_id,
+        role="standard",
+        loot_ids=loot_ids(),
+        regions_allowed=region_ids(),
+    )
     return PreparedForm(
         parse_str(beast.get("name"), f"{ctx}.name"),
         positive_int(beast.get("hp"), f"{ctx}.hp"),

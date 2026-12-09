@@ -6,9 +6,9 @@ import json
 import sys
 from pathlib import Path
 
+from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
 
-from creature_schema import validate_creature_stat_block
 from materials import parse_material_row
 
 ROOT = Path(__file__).resolve().parents[3]

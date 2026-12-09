@@ -78,6 +78,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     """
     global _started_db, _db_url
     load_world_row_fixtures()
+    load_runtime_catalog_fixtures()
     if _is_xdist_worker(session.config):
         return
     if os.environ.get("PROOF_AGENT_PROVIDER"):
@@ -375,6 +376,33 @@ def load_world_row_fixtures():
         catalog.replace({row["id"]: row for row in json.loads(file.read_text())})
         fixtures.append((catalog, catalog.rows))
     return fixtures
+
+
+@cache
+def load_runtime_catalog_fixtures() -> None:
+    from _gods_content import install_gods, parse_engine_implementations
+    from action_sound_content import install_action_sounds
+    from aethos_clock import install_world_clock
+    from combat_sound_content import bundled_sound_assets, install_combat_sounds
+    from creature_loot_catalog import install_loot_ids
+    from unbound_autonomy import install_unbound
+
+    content = Path(__file__).resolve().parents[3] / "content"
+
+    def read(name: str):
+        return json.loads((content / f"{name}.json").read_text())
+
+    install_gods(
+        read("gods"),
+        frozenset(row["id"] for row in read("archetypes")),
+        parse_engine_implementations(read("engine_implementations")),
+    )
+    base, assets = bundled_sound_assets()
+    install_combat_sounds(read("combat_sounds"), assets)
+    install_action_sounds(read("action_sounds"), base, assets)
+    install_world_clock(read("world_clock"))
+    install_unbound(read("unbound"))
+    install_loot_ids([row["id"] for row in read("loot_tables")])
 
 
 @pytest.fixture(autouse=True)

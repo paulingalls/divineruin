@@ -422,9 +422,8 @@ class TestStartCombat:
         mock_mutations, mock_queries, mock_content = _make_start_combat_mocks()
         from copy import deepcopy
 
+        from creature_combat_helpers import translate_creature
         from sample_fixtures import TEST_CREATURES
-
-        from creature_combat import translate_creature
 
         row = deepcopy(TEST_CREATURES["fixture_goblin"])
         if "action_pool" in defect:

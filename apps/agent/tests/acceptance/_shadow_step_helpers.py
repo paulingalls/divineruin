@@ -7,12 +7,12 @@ from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import WORKS, pos
 from acceptance.test_self_buff_electives import equip
 from creature_combat_helpers import participant as catalog_participant
+from creature_combat_helpers import translate_creature
 
 import combat_recharge
 import combat_spatial
 import reaction_spend
 from creature_catalog import query_creature_by_id
-from creature_combat import translate_creature
 
 STEP = "rogue_shadow_step"
 DESTINATION = pos(25)
