@@ -381,9 +381,8 @@ def load_world_row_fixtures():
 @cache
 def load_runtime_catalog_fixtures() -> None:
     from _gods_content import install_gods, parse_engine_implementations
-    from action_sound_content import install_action_sounds
+    from action_sound_content import install_sound_catalogs, parse_sound_catalogs
     from aethos_clock import install_world_clock
-    from combat_sound_content import bundled_sound_assets, install_combat_sounds
     from creature_loot_catalog import install_loot_ids
     from unbound_autonomy import install_unbound
 
@@ -397,9 +396,7 @@ def load_runtime_catalog_fixtures() -> None:
         frozenset(row["id"] for row in read("archetypes")),
         parse_engine_implementations(read("engine_implementations")),
     )
-    base, assets = bundled_sound_assets()
-    install_combat_sounds(read("combat_sounds"), assets)
-    install_action_sounds(read("action_sounds"), base, assets)
+    install_sound_catalogs(*parse_sound_catalogs(read("combat_sounds"), read("action_sounds")))
     install_world_clock(read("world_clock"))
     install_unbound(read("unbound"))
     install_loot_ids([row["id"] for row in read("loot_tables")])

@@ -1,14 +1,11 @@
 from pathlib import Path
 from types import MappingProxyType
 
-CATALOG_TABLE = "combat_sounds"
-
-
 _ROOT = Path(__file__).resolve().parents[2]
 
 
-def bundled_sound_assets(root: Path = _ROOT) -> tuple[set[str], set[str]]:
-    directory = root / "apps/mobile/assets/sounds"
+def bundled_sound_assets(root: Path | None = None) -> tuple[set[str], set[str]]:
+    directory = (root or _ROOT) / "apps/mobile/assets/sounds"
     base = {path.stem for path in directory.glob("*.mp3") if path.is_file()}
     return base, base | {path.stem for path in (directory / "textures").glob("*.mp3") if path.is_file()}
 
@@ -49,16 +46,8 @@ def is_loaded() -> bool:
     return bool(COMBAT_SOUND_EXPORTS)
 
 
-def install_combat_sounds(rows: object, assets: set[str]) -> None:
-    exports = parse_combat_sounds(rows, assets)
+def install_combat_sounds(exports: dict[str, str]) -> None:
     _exports.clear()
     _exports.update(exports)
     COMBAT_SOUND_IDS.clear()
     COMBAT_SOUND_IDS.update(exports.values())
-
-
-async def load_combat_sounds() -> None:
-    from db import fetch_catalog
-
-    rows = await fetch_catalog("SELECT id, data FROM combat_sounds")
-    install_combat_sounds(list(rows.values()), bundled_sound_assets()[1])

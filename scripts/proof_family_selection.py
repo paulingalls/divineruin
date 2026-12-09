@@ -36,7 +36,7 @@ ABSENT_IMPORTS = {"apps/agent/tests/acceptance/test_exploration_collapse.py"}
 # DB readers are explicit: importing db alone does not establish a catalog read.
 CONTENT_LOADERS = {
     "action_sounds": ("action_sound_content",),
-    "combat_sounds": ("combat_sound_content",),
+    "combat_sounds": ("action_sound_content", "combat_sound_content"),
     "archetype_abilities": ("abilities",),
     "archetype_milestones": ("milestones",),
     "archetypes": ("archetypes", "_gods_content"),

@@ -70,9 +70,8 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
 
 def _validate_python(snapshot: dict) -> None:
     from _gods_content import admit_gods, parse_engine_implementations
-    from action_sound_content import parse_action_sounds
+    from action_sound_content import parse_sound_catalogs
     from aethos_clock import parse_world_clock
-    from combat_sound_content import bundled_sound_assets, parse_combat_sounds
     from creature_schema import validate_creature_stat_block
     from economy_pricing import parse_economy_pricing
     from inventory_pools import bound_inventory_pools, parse_inventory_pools
@@ -101,13 +100,9 @@ def _validate_python(snapshot: dict) -> None:
         frozenset(row["id"] for row in snapshot["archetypes"]),
         registry,
     )
-    base, assets = bundled_sound_assets()
-    combat = parse_combat_sounds([row["data"] for row in snapshot["combat_sounds"]], assets)
-    parse_action_sounds(
+    parse_sound_catalogs(
+        [row["data"] for row in snapshot["combat_sounds"]],
         [row["data"] for row in snapshot["action_sounds"]],
-        set(combat.values()),
-        base,
-        assets,
     )
     loot_ids = {row["id"] for row in snapshot["loot_tables"]}
     region_ids = {row["id"] for row in snapshot["regions"]}

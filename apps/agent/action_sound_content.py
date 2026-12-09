@@ -1,8 +1,9 @@
 import logging
+from pathlib import Path
 from types import MappingProxyType
 from typing import TYPE_CHECKING
 
-from combat_sound_content import COMBAT_SOUND_IDS, bundled_sound_assets
+import combat_sound_content as combat
 
 if TYPE_CHECKING:
     from session_data import SessionData
@@ -49,19 +50,48 @@ def is_loaded() -> bool:
     return bool(ACTION_SOUND_EXPORTS)
 
 
-def install_action_sounds(rows: object, base_ids: set[str], assets: set[str]) -> None:
-    exports = parse_action_sounds(rows, COMBAT_SOUND_IDS, base_ids, assets)
+class SoundCatalogError(ValueError):
+    def __init__(self, catalog: str, error: ValueError) -> None:
+        super().__init__(str(error))
+        self.catalog = catalog
+
+
+def parse_sound_catalogs(
+    combat_rows: object, action_rows: object, root: Path | None = None
+) -> tuple[dict[str, str], dict[str, str]]:
+    base, assets = combat.bundled_sound_assets(root)
+    try:
+        combat_exports = combat.parse_combat_sounds(combat_rows, assets)
+    except ValueError as error:
+        raise SoundCatalogError("combat_sounds", error) from error
+    try:
+        action_exports = parse_action_sounds(action_rows, set(combat_exports.values()), base, assets)
+    except ValueError as error:
+        raise SoundCatalogError("action_sounds", error) from error
+    return combat_exports, action_exports
+
+
+def install_sound_catalogs(combat_exports: dict[str, str], action_exports: dict[str, str]) -> None:
+    combat.install_combat_sounds(combat_exports)
     _exports.clear()
-    _exports.update(exports)
+    _exports.update(action_exports)
     ACTION_SOUND_IDS.clear()
-    ACTION_SOUND_IDS.update(exports.values())
+    ACTION_SOUND_IDS.update(action_exports.values())
 
 
-async def load_action_sounds() -> None:
+async def load_sound_catalogs() -> None:
     from db import fetch_catalog
+    from production_preflight import PreflightError
 
-    rows = await fetch_catalog("SELECT id, data FROM action_sounds")
-    install_action_sounds(list(rows.values()), *bundled_sound_assets())
+    try:
+        combat_rows = await fetch_catalog("SELECT id, data FROM combat_sounds")
+    except Exception as error:
+        raise PreflightError("Content preflight failed: combat_sounds") from error
+    action_rows = await fetch_catalog("SELECT id, data FROM action_sounds")
+    try:
+        install_sound_catalogs(*parse_sound_catalogs(list(combat_rows.values()), list(action_rows.values())))
+    except SoundCatalogError as error:
+        raise PreflightError(f"Content preflight failed: {error.catalog}") from error
 
 
 async def publish_action_sound(session: "SessionData", sound_id: str) -> None:
