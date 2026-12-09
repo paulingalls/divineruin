@@ -5,49 +5,29 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
+from pack_files import pack_file
 from sample_fixtures import make_context, make_db_mod
 
 import conditions
 import spell_casting
 from spells import Spell, parse_spell_row
 
-# A divine_bless-shaped catalog row carrying the new structured producer field. Mirrors the
-# strict M3.3 row shape (resonance_by_source/audio_cue/concentration required).
-_BLESS_ROW = {
-    "id": "divine_bless",
-    "name": "Bless",
-    "source": "divine",
-    "spell_tier": "minor",
-    "verbal": True,
-    "hostile": False,
-    "combat_aid": True,
-    "healing": False,
-    "focus_cost": 2,
-    "mechanics": "An ally gains +1d4 on attacks and saves. Concentration.",
-    "narration_cue": "You speak their name and your patron hears — warmth settling into bones.",
-    "resonance_by_source": {"divine": 1},
-    "audio_cue": "",
-    "concentration": True,
-    "concentration_duration_seconds": 60,
-    "sound_id": "spell_radiant",
-}
+_CATALOG = {row["id"]: row for row in json.loads(pack_file("spells.json").read_text())}
 
 
 def test_parse_carries_applies_condition():
-    spell = parse_spell_row("divine_bless", {**_BLESS_ROW, "applies_condition": "blessed"})
+    spell = parse_spell_row("divine_bless", _CATALOG["divine_bless"])
     assert spell.applies_condition == "blessed"
 
 
 def test_parse_without_applies_condition_defaults_none():
-    spell = parse_spell_row(
-        "arcane_bolt", {**_BLESS_ROW, "id": "arcane_bolt", "source": "arcane", "resonance_by_source": {"arcane": 0}}
-    )
+    spell = parse_spell_row("arcane_bolt", _CATALOG["arcane_bolt"])
     assert spell.applies_condition is None
 
 
 def test_parse_unknown_applies_condition_fails_loud():
     with pytest.raises(ValueError, match="applies_condition"):
-        parse_spell_row("divine_bless", {**_BLESS_ROW, "applies_condition": "not_a_condition"})
+        parse_spell_row("divine_bless", {**_CATALOG["divine_bless"], "applies_condition": "not_a_condition"})
 
 
 def _bless_spell(applies_condition: str | None = "blessed", *, focus_cost: int = 0) -> Spell:
