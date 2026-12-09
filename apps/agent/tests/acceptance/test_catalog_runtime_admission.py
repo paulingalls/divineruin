@@ -70,6 +70,7 @@ MISSING = object()
         ("world_clock", "world_clock", -1, "/day_start_hour", None),
         ("world_clock", "world_clock", 24, "/day_start_hour", None),
         ("archetypes", "warrior", "schema_probe", "/hp/category", None),
+        ("archetypes", "warrior", "hide_armor", "/starting_kit/armor/item_id", None),
         ("archetype_abilities", "warrior_devastating_strike", 7, "/name", None),
         ("archetype_milestones", "warrior_identity", "false", "/patron_deferred", None),
         ("mentor_variants", "warrior_cleaving_blow_drathian", 7, "/cultural_attribution", None),
@@ -85,6 +86,11 @@ MISSING = object()
         ("archetype_milestones", "warrior_power", None, "/grant", None),
         ("archetype_milestones", "warrior_power", True, "/patron_deferred", None),
         ("spells", "arcane_frost_touch", 7, "/audio_cue", None),
+        ("spells", "arcane_frost_touch", MISSING, "/voice_class", None),
+        ("spells", "arcane_frost_touch", "targeted", "/voice_class", None),
+        ("archetype_abilities", "mage_arcane_bolt", MISSING, "/voice_class", None),
+        ("archetype_abilities", "mage_arcane_bolt", "both", "/voice_class", None),
+        ("archetype_abilities", "warrior_devastating_strike", "spell", "/voice_class", None),
         ("god_agent_state", "veythar", "schema_probe", "/layer_4_synergy_matrix/mage/clauses/0/status", None),
         ("engine_implementations", "engine_implementations", 7, "/kaelen_iron_resolve", None),
         ("unbound", "unbound", True, "/autonomy_actions/0/amount", None),
@@ -265,7 +271,7 @@ async def corrupt_row(
         for part in parents:
             target = target[int(part) if isinstance(target, list) else part]
         if patch is MISSING:
-            del cast(dict, target)[field]
+            cast(dict, target).pop(field, None)
         elif isinstance(target, list):
             target[int(field)] = patch
         else:
@@ -279,3 +285,64 @@ async def corrupt_row(
                 await load_world_clock()
     finally:
         await connection.close()
+
+
+async def test_loaded_voice_classes_change_combat_delivery(reset_db_pool: str) -> None:
+    from unittest.mock import AsyncMock, Mock
+
+    from combat.test_voice_condition_restrictions import charm_state
+    from livekit.agents.llm import ToolError
+    from sample_fixtures import make_context
+    from test_spoken_ability_packets import activate
+
+    import abilities
+    import ability_tools
+    import mentor_variants
+    import spells
+    from combat_turn import _declare_phase_impl
+
+    spell_id = "arcane_bolt"
+    ability_id = "guardian_fortify"
+    variant = mentor_variants.get_variants_for_ability(ability_id)[0]
+    declarations = {"player_1": {"type": "ability", "action": spell_id, "target_id": "other"}}
+    context = make_context()
+    context.userdata.combat_state = charm_state()
+    mutations = Mock(save_combat_state=AsyncMock())
+    assert await _declare_phase_impl(context, declarations, mutations=mutations)
+    with pytest.raises(ToolError, match=r"silenced|speak"):
+        await activate(
+            ability_id,
+            combat=True,
+            source_silent=True,
+            target_deaf=True,
+            variant=variant.id,
+            entry=ability_tools._request_ability_activation_unlocked,
+        )
+    try:
+        async with (
+            corrupt_row(reset_db_pool, "spells", spell_id, "/voice_class", "area"),
+            corrupt_row(reset_db_pool, "archetype_abilities", ability_id, "/voice_class", "neither"),
+        ):
+            await spells.load_spells()
+            await abilities.load_abilities()
+            for form in (None, variant):
+                packet, _, _ = await activate(
+                    ability_id,
+                    combat=True,
+                    source_silent=True,
+                    target_deaf=True,
+                    variant=form.id if form else None,
+                    entry=ability_tools._request_ability_activation_unlocked,
+                )
+                expected = form or abilities.get_ability(ability_id)
+                assert packet["effect"] == expected.effect
+                assert packet["deducted"] == {"stamina": expected.cost.stamina, "focus": expected.cost.focus}
+
+            context.userdata.combat_state = charm_state()
+            mutations.reset_mock()
+            with pytest.raises(ToolError, match=r"[Cc]harmed"):
+                await _declare_phase_impl(context, declarations, mutations=mutations)
+            mutations.save_combat_state.assert_not_awaited()
+    finally:
+        await spells.load_spells()
+        await abilities.load_abilities()

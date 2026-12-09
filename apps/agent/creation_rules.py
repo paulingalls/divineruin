@@ -8,14 +8,12 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from archetypes import get_archetype_chassis, is_known
-from creation_classes import CLASSES
 from creation_deities import get_deities
-from creation_races import RACES
-from culture_affinities import CULTURE_MAP
 from hp_scaling import calculate_max_hp
+from racial_resonance import get_race
 from rules_engine import attribute_modifier, calculate_max_pools
 from spells import get_spells_by_source
-from world_cultures import get_starting_location
+from world_cultures import culture_affinities, get_starting_location
 
 STANDARD_ARRAY = (16, 14, 13, 12, 10, 8)
 CATEGORY_ATTRIBUTE_ORDER = {
@@ -27,60 +25,37 @@ CATEGORY_ATTRIBUTE_ORDER = {
     "support": ("charisma", "dexterity", "wisdom", "constitution", "intelligence", "strength"),
 }
 
-# The 9 single-source casters the spec grants L1 elective spells (per-archetype L1
-# elective tables, game_mechanics_archetypes.md). Cross-source (Bard), hybrid (Whisper),
-# and social (Diplomat/Marshal) casters begin elective spells later, not at L1; pure
-# martials never. The full per-archetype progression table is future M8 scope.
-STARTING_ELECTIVE_ARCHETYPES = frozenset(
-    {
-        "mage",
-        "artificer",
-        "seeker",  # arcane
-        "cleric",
-        "paladin",
-        "oracle",  # divine
-        "druid",
-        "beastcaller",
-        "warden",  # primal
-    }
-)
 _SINGLE_SOURCES = frozenset({"arcane", "divine", "primal"})
 
 
 def select_starting_spells(archetype_id: str, magic_source: str | None) -> list[str]:
     """Return the starting elective spell ids for a new character (pre-game training).
 
-    A single cantrip + a single minor from the archetype's magic source, picked
-    deterministically (lowest spell id per tier) so creation is reproducible. Empty
-    for any archetype outside the 9 single-source casters or without a single source.
+    Pick the lowest spell ID per authored starting tier from the archetype's source.
     """
-    if archetype_id not in STARTING_ELECTIVE_ARCHETYPES or magic_source not in _SINGLE_SOURCES:
+    tiers = get_archetype_chassis(archetype_id).starting_spell_tiers
+    if not tiers or magic_source not in _SINGLE_SOURCES:
         return []
     by_source = get_spells_by_source(magic_source)
     chosen: list[str] = []
-    for tier in ("cantrip", "minor"):
+    for tier in tiers:
         ids = sorted(s.id for s in by_source if s.spell_tier == tier)
         if not ids:
-            # Fail loud: an eligible caster's source must carry both tiers (the catalog
-            # guarantees per-source per-tier coverage). A missing tier is a content
-            # regression, not a silently-degraded grant.
             raise ValueError(f"spell catalog has no {tier!r} spell for source {magic_source!r}")
         chosen.append(ids[0])
     return chosen
 
 
 def generate_attributes(race_id: str, class_id: str) -> dict[str, int]:
-    """Category-recommended standard array, then racial and Thessyn class-primary bonuses."""
-    cls = CLASSES[class_id]
-    race = RACES[race_id]
+    """Category-recommended standard array, then racial bonuses including any class-primary adjustment."""
+    cls = get_archetype_chassis(class_id)
+    race = get_race(race_id)
     attrs: dict[str, int] = dict(zip(CATEGORY_ATTRIBUTE_ORDER[cls.category], STANDARD_ARRAY, strict=True))
 
     for attr, bonus in race.attribute_bonuses.items():
-        if attr in attrs:
-            attrs[attr] += bonus
+        attrs[attr] += bonus
 
-    if race_id == "thessyn":
-        attrs[cls.primary_attribute] += 1
+    attrs[cls.primary_attribute] += race.class_primary_bonus
 
     return attrs
 
@@ -125,14 +100,6 @@ def calculate_ac(equipment: dict, dexterity: int) -> int:
     return base_ac
 
 
-def get_starting_equipment(class_id: str) -> dict:
-    """Returns {main_hand, armor, shield} matching player data shape."""
-    cls = CLASSES.get(class_id)
-    if cls is None:
-        return {"main_hand": None, "armor": None, "shield": None}
-    return dict(cls.starting_equipment)
-
-
 def get_skill_proficiencies(class_id: str, skill_choices: list[str] | None = None) -> list[str]:
     """Return skill proficiencies for a class.
 
@@ -159,13 +126,12 @@ def infer_culture(race_id: str, class_id: str, deity_id: str | None) -> list[str
 
     Scoring: +3 race match, +2 category match, +2 deity match, +weight.
     """
-    cls = CLASSES.get(class_id)
-    category = cls.category if cls else ""
+    category = get_archetype_chassis(class_id).category if is_known(class_id) else ""
     deity = deity_id or "none"
 
     scored: list[tuple[int, str]] = []
-    for culture_id, info in CULTURE_MAP.items():
-        score = info.get("weight", 0)
+    for culture_id, info in culture_affinities():
+        score = int(info["weight"])
         if race_id in info["races"]:
             score += 3
         if category in info["categories"]:
@@ -201,19 +167,16 @@ def build_character_data(
     """
     if created_at.tzinfo is None or created_at.utcoffset() is None:
         raise ValueError("created_at must have a timezone")
-    cls = CLASSES.get(class_id)
-    if cls is None:
-        raise ValueError(f"Unknown class: {class_id}")
-    if race_id not in RACES:
-        raise ValueError(f"Unknown race: {race_id}")
     if deity_id is not None and deity_id != "none" and deity_id not in get_deities():
         raise ValueError(f"Unknown deity: {deity_id}")
 
+    if not is_known(class_id):
+        raise ValueError(f"Unknown class: {class_id}")
     chassis = get_archetype_chassis(class_id)
 
     attributes = generate_attributes(race_id, class_id)
     hp = calculate_starting_hp(class_id, attributes["constitution"])
-    equipment = get_starting_equipment(class_id)
+    equipment = chassis.starting_equipment
     ac = calculate_ac(equipment, attributes["dexterity"])
     proficiencies = get_skill_proficiencies(class_id, skill_choices)
 
@@ -242,7 +205,7 @@ def build_character_data(
         "saving_throw_proficiencies": list(chassis.save_proficiencies),
         "equipment": equipment,
         "inventory": [],
-        "gold": cls.starting_gold,
+        "gold": chassis.starting_gold,
         "backstory": backstory,
         "deity": deity_id,
         "culture": cultures[0],

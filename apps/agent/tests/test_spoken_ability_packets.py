@@ -1,6 +1,5 @@
 import json
 from contextlib import nullcontext
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -12,27 +11,28 @@ from voice_condition_fixtures import participant, spatial_record
 
 import abilities
 import ability_tools
-import ability_voice_rules as voice
 import db_content_queries
 import infusion
 import mentor_variants
 import reaction_windows
 import wild_shape
+from archetypes import get_archetype_chassis
 from combat_ability_gate import MARSHAL_RALLY
 from combat_ability_save import requires_hostile_target
 from conditions import apply_condition
-from creation_classes import CLASSES
 
 CONTENT = pack_file("")
 ROWS = json.loads((CONTENT / "archetype_abilities.json").read_text())
-APPROVED = json.loads((Path(__file__).parent / "fixtures/approved_ability_delivery.json").read_text())
 SEPARATE_ENTRY_POINTS = {"bard_song_of_rest", MARSHAL_RALLY, wild_shape.DRUID_ABILITY}
-SPEAKERS = sorted(
-    key
-    for key in APPROVED.keys() - SEPARATE_ENTRY_POINTS
-    if APPROVED[key] in {"both", "source", "preparation", "spell"}
-)
-LISTENERS = sorted(key for key in APPROVED.keys() - SEPARATE_ENTRY_POINTS if APPROVED[key] in {"both", "hearing"})
+PACKET_ROWS = [row for row in ROWS if row["id"] not in SEPARATE_ENTRY_POINTS]
+
+
+def packet_ids(*classes: str) -> list[str]:
+    return sorted(row["id"] for row in PACKET_ROWS if row["voice_class"] in classes)
+
+
+SPEAKERS = packet_ids("both", "source", "preparation", "spell")
+LISTENERS = packet_ids("both", "hearing")
 
 
 async def activate(
@@ -56,7 +56,7 @@ async def activate(
     }
     lookup = nullcontext()
     if ability_id == infusion.ABILITY_ID:
-        rows["player_1"]["equipment"] = CLASSES["artificer"].starting_equipment
+        rows["player_1"]["equipment"] = get_archetype_chassis("artificer").starting_equipment
         warhammer = next(
             item for item in json.loads((CONTENT / "items.json").read_text()) if item["id"] == "warhammer_common"
         )
@@ -124,7 +124,7 @@ async def test_actual_ooc_packets_require_target_hearing_and_lock_target(ability
         await activate(ability_id, target_deaf=True)
 
 
-@pytest.mark.parametrize("ability_id", sorted(voice.POLICIES.keys() - SEPARATE_ENTRY_POINTS))
+@pytest.mark.parametrize("ability_id", sorted(row["id"] for row in PACKET_ROWS))
 @pytest.mark.asyncio
 async def test_existing_eligible_packets_preserve_authored_effect(ability_id):
     if requires_hostile_target(abilities.get_ability(ability_id)):
@@ -138,7 +138,7 @@ async def test_existing_eligible_packets_preserve_authored_effect(ability_id):
         assert queries.get_players_for_update.call_args.args[0] == ["player_1", "player_2"]
 
 
-@pytest.mark.parametrize("ability_id", sorted(voice.PREPARATION | voice.SOURCE))
+@pytest.mark.parametrize("ability_id", packet_ids("preparation", "source"))
 @pytest.mark.asyncio
 async def test_source_only_and_preparation_packets_do_not_invent_self_hearing(ability_id):
     result, _, _ = await activate(ability_id, source_deaf=True, target_deaf=True)

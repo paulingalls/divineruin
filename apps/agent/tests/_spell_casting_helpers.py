@@ -29,6 +29,7 @@ def _spell(
     concentration: bool = False,
 ) -> Spell:
     return Spell(
+        voice_class="non_area",
         verbal=True,
         hostile=True,
         id=spell_id,

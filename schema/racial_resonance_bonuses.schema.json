@@ -2,8 +2,20 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "creation_name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "card_description": { "type": "string", "minLength": 1 },
+    "class_primary_bonus": { "type": "integer" },
+    "attribute_bonuses": {
+      "type": "object",
+      "propertyNames": {
+        "enum": ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
+      },
+      "additionalProperties": { "type": "integer" }
+    },
     "id": {
-      "enum": ["human", "korath", "thessyn", "vaelti", "draethar", "elari"]
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
     },
     "name": {
       "type": "string"
@@ -12,7 +24,16 @@
       "type": "object"
     }
   },
-  "required": ["id", "name", "modifiers"],
+  "required": [
+    "creation_name",
+    "description",
+    "card_description",
+    "class_primary_bonus",
+    "attribute_bonuses",
+    "id",
+    "name",
+    "modifiers"
+  ],
   "allOf": [
     {
       "if": {

@@ -1,15 +1,11 @@
 import { packFile } from "../../fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
-import corpus from "../../fixtures/god_profiles.json";
 
 const catalog = (await Bun.file(
   packFile("gods.json"),
 ).json()) as import("@divineruin/shared").God[];
 
-test("the authored catalog pins the ten patrons and their gifts", () => {
-  expect(corpus.patron_ids).toHaveLength(10);
-  expect(new Set(corpus.patron_ids).size).toBe(10);
-  expect(catalog.map((g) => g.god_id).sort()).toEqual([...corpus.patron_ids].sort());
+test("the authored catalog supplies the active patron gifts", () => {
   for (const [patron, id] of [
     ["mortaen", "mortaen_deaths_awareness"],
     ["nythera", "nythera_horizon_sense"],

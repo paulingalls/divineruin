@@ -16,8 +16,8 @@ from acceptance.test_weapon_proficiency_equip import declare_weapon
 
 import db_queries
 from activate_tools import activate
+from archetypes import get_archetype_chassis
 from combat_spatial import require_spatial
-from creation_classes import CLASSES
 from inventory_tools import transact
 from rest_tools import rest
 from rules_engine import attribute_modifier, proficiency_bonus
@@ -39,7 +39,7 @@ class InfusionWalk(MawlingHarness):
         await seed_player_with_pools(self.pool, player_id=self.actor, class_="artificer", focus_current=focus)
         row = await self.row()
         row.update(level=level, location_id=INN, gold=0, focus={"current": focus, "max": 12})
-        row["equipment"] = CLASSES["artificer"].starting_equipment if starter else {}
+        row["equipment"] = get_archetype_chassis("artificer").starting_equipment if starter else {}
         await self.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", self.actor, json.dumps(row))
         self.encounter_id = f"knight_infusion_{uuid4().hex}"
         template = {

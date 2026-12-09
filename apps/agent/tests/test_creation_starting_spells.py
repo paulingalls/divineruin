@@ -54,6 +54,7 @@ class TestSelectStartingSpells:
             set_spells(
                 {
                     "arcane_only_cantrip": Spell(
+                        voice_class="non_area",
                         verbal=True,
                         hostile=True,
                         id="arcane_only_cantrip",
@@ -147,6 +148,14 @@ class TestFinalizeGrantsStartingSpells:
 
 _MAGE_ROW = {
     "id": "mage",
+    "name": "Mage",
+    "category": "arcane",
+    "description": "A test archetype.",
+    "card_description": "A test archetype.",
+    "primary_attribute": "intelligence",
+    "starting_gold": 0,
+    "starting_kit": {"main_hand": None, "armor": None, "shield": None},
+    "starting_spell_tiers": [],
     "hp": {"base": 8, "growth": 3, "category": "arcane_shadow"},
     "resource": {
         "pattern": "focus_only",

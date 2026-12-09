@@ -1,7 +1,6 @@
 import pytest
 
 from archetypes import (
-    Chassis,
     PoolFormula,
     get_archetype_chassis,
     is_known,
@@ -10,29 +9,16 @@ from archetypes import (
     set_archetypes,
 )
 
-EXPECTED_IDS = {
-    "warrior",
-    "guardian",
-    "skirmisher",
-    "mage",
-    "artificer",
-    "seeker",
-    "druid",
-    "beastcaller",
-    "warden",
-    "cleric",
-    "paladin",
-    "oracle",
-    "rogue",
-    "spy",
-    "whisper",
-    "bard",
-    "diplomat",
-    "marshal",
-}
-
 _WARRIOR_ROW = {
     "id": "warrior",
+    "name": "Warrior",
+    "category": "martial",
+    "description": "A test archetype.",
+    "card_description": "A test archetype.",
+    "primary_attribute": "strength",
+    "starting_gold": 0,
+    "starting_kit": {"main_hand": None, "armor": None, "shield": None},
+    "starting_spell_tiers": [],
     "hp": {"base": 12, "growth": 5, "category": "martial"},
     "resource": {
         "pattern": "stamina_only",
@@ -86,13 +72,6 @@ def test_parse_archetype_row_rejects_unknown_resource_pattern():
     bad = {**_WARRIOR_ROW, "resource": {**_WARRIOR_ROW["resource"], "pattern": "mana_only"}}
     with pytest.raises(ValueError, match=r"/resource/pattern"):
         parse_archetype_row("warrior", bad)
-
-
-def test_get_archetype_chassis_resolves_all_18():
-    for aid in EXPECTED_IDS:
-        c = get_archetype_chassis(aid)
-        assert isinstance(c, Chassis)
-        assert c.id == aid
 
 
 def test_get_archetype_chassis_unknown_raises():

@@ -166,12 +166,11 @@ async def test_public_activation_checks_delivery_independently_of_transaction_bo
 
 
 def test_unknown_delivery_id_is_loud_at_actual_offer_reader(monkeypatch):
-    import ability_voice_rules
 
     state = reaction_state("bard_countercharm")
     assert state.open_window is not None
-    monkeypatch.delitem(ability_voice_rules.POLICIES, "bard_countercharm")
-    with pytest.raises(ValueError, match="Unclassified"):
+    monkeypatch.delitem(abilities._abilities, "bard_countercharm")
+    with pytest.raises(ValueError, match="Unknown ability"):
         reaction_gate.offered_reactions(state)
 
 

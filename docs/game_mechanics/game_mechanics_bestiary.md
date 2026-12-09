@@ -1301,7 +1301,7 @@ of a budget band. It is a reference damage build, equally weighted over all 18
 archetypes, not a simulation of a particular player's equipment, prepared spells or
 remaining resources. Budget still uses the floor-mean player level independently.
 
-Reference builds start with their `creation_classes.CLASSES` primary score 16 (+3),
+Reference builds start with their archetype row `primary_attribute` score 16 (+3),
 all other scores 12 (+1). L4 and L8's two points raise only the primary modifier to
 +4 and +5. Weapons use the actual Strength/Dexterity selection in
 `check_resolution_attack.weapon_attribute_modifier`; Shillelagh uses Wisdom.
@@ -1310,7 +1310,7 @@ spells use Wisdom. Off-primary attacks retain +1. Use proficiency from
 `rules_engine.proficiency_bonus`: +1 through L6, +2 at L7, +3 at L14. Weapon enhancement
 by budget band is 0/0/+1/+1/+2 (Steel Longsword / Veil-Forged Weapon establish the
 crafting bonuses). Apply enhancement to attack and damage, retaining the starting
-weapon die from `creation_classes.CLASSES`. The 18 main hands are 1×1d12, 5×1d8,
+weapon die from the archetype row `starting_kit.main_hand`. The 18 main hands are 1×1d12, 5×1d8,
 9×1d6 and 3×1d4, mean 34/9; calculate archetypes separately before averaging.
 Opposing midpoint AC by band is 11.5/11.5/13.5/15.5/18, rounded up for d20 comparisons.
 Weapon attack modifier is its own attribute modifier + proficiency + enhancement; spells

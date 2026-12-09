@@ -20,6 +20,7 @@ from spells import Spell, SpellTier
 
 def _spell(spell_id: str, name: str, tier: SpellTier, focus: int) -> Spell:
     return Spell(
+        voice_class="non_area",
         verbal=True,
         hostile=True,
         id=spell_id,
@@ -34,6 +35,7 @@ def _spell(spell_id: str, name: str, tier: SpellTier, focus: int) -> Spell:
 
 def _core_ability(spell_id: str) -> Ability:
     return Ability(
+        voice_class="spell",
         id=f"mage_{spell_id}",
         archetype_id="mage",
         name="core",

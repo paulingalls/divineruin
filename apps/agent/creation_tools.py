@@ -26,14 +26,13 @@ from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from archetypes import get_archetype_chassis
 from asset_utils import slug_asset_url
 from companion_profiles import select_companion_for_archetype
-from creation_classes import CLASSES
 from creation_deities import get_deities
 from creation_portrait import generate_player_portrait
-from creation_races import RACES
 from creation_rules import build_character_data, infer_culture, select_starting_spells
 from creation_subset import ALLOWED_IDS, DEFAULT_PATRONS, DEFAULT_RACE, remaining_choices
 from game_events import publish_game_event
 from patron_passives import effective_hp
+from racial_resonance import get_race
 from session_data import SessionData
 
 logger = logging.getLogger("divineruin.creation")
@@ -71,20 +70,20 @@ def _build_cards_and_data(category: str) -> tuple[list[dict], list[dict]]:
     Returns (cards_for_client, full_data_for_llm).
     """
     if category == "race":
-        items = {key: RACES[key] for key in ALLOWED_IDS["race"]}
+        items = {key: get_race(key) for key in ALLOWED_IDS["race"]}
         cards = [
             {
-                "id": r.id,
-                "title": r.name,
+                "id": r.race,
+                "title": r.creation_name,
                 "description": r.card_description,
                 "category": "race",
-                "image_url": slug_asset_url(f"race_{r.id}"),
+                "image_url": slug_asset_url(f"race_{r.race}"),
             }
             for r in items.values()
         ]
-        full_data = [{"id": r.id, "name": r.name, "description": r.description} for r in items.values()]
+        full_data = [{"id": r.race, "name": r.creation_name, "description": r.description} for r in items.values()]
     elif category == "class":
-        items = {key: CLASSES[key] for key in ALLOWED_IDS["class"]}
+        items = {key: get_archetype_chassis(key) for key in ALLOWED_IDS["class"]}
         cards = [
             {
                 "id": c.id,
@@ -285,8 +284,8 @@ async def finalize_character(context: RunContext) -> str | tuple:
     # martials. Non-fatal — the character is already persisted; a grant hiccup must not
     # strand a created character, so it is logged rather than raised.
     steps_succeeded = True
+    chassis = get_archetype_chassis(cs.class_choice)
     try:
-        chassis = get_archetype_chassis(cs.class_choice)
         starting_spells = [spells.get_spell(i) for i in select_starting_spells(cs.class_choice, chassis.magic_source)]
         for spell in starting_spells:
             spell_knowledge.validate_spell_source(chassis.magic_source, spell.source)
@@ -329,8 +328,8 @@ async def finalize_character(context: RunContext) -> str | tuple:
     cultures = infer_culture(cs.race, cs.class_choice, deity_id)
     culture_name = cultures[0].replace("_", " ").title() if cultures else "unknown"
     deity_name = get_deities()[deity_id].name if deity_id and deity_id in get_deities() else "no patron"
-    race_name = RACES[cs.race].name if cs.race in RACES else cs.race
-    class_name = CLASSES[cs.class_choice].name if cs.class_choice in CLASSES else cs.class_choice
+    race_name = get_race(cs.race).creation_name
+    class_name = chassis.name
 
     summary = {
         "character": {

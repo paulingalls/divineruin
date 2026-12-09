@@ -16,6 +16,7 @@ from session_data import CombatParticipant, CombatState, SessionData
 
 _INSPIRE_ROW = {
     "id": "bard_inspire",
+    "voice_class": "both",
     "archetype_id": "bard",
     "name": "Inspire",
     "ability_type": "core",
@@ -44,6 +45,7 @@ def test_parse_unknown_applies_condition_fails_loud():
 def _inspire_ability(applies_condition: str | None = "inspired") -> Ability:
     """A bard_inspire Ability (focus 2, no stamina) carrying the producer field."""
     return Ability(
+        voice_class="neither",
         id="bard_inspire",
         archetype_id="bard",
         name="Inspire",
@@ -275,6 +277,7 @@ async def test_incombat_fallen_target_wastes_without_deducting():
 def _mass_inspire_ability(max_targets: int | None = 6) -> Ability:
     """A bard_mass_inspire Ability: party-wide Inspire, capped via the targeting SSOT."""
     return Ability(
+        voice_class="neither",
         id="bard_mass_inspire",
         archetype_id="bard",
         name="Mass Inspire",

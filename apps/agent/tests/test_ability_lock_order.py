@@ -149,6 +149,7 @@ def _bless_spell() -> Spell:
     and the union pre-lock covers {caster + targets}. Source/tier kept arcane-simple; the condition
     value is irrelevant here (the real producer is mocked out)."""
     return Spell(
+        voice_class="non_area",
         verbal=True,
         hostile=True,
         id="test_bless",

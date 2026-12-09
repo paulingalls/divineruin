@@ -5,10 +5,10 @@ import os
 
 import db_mutations
 import event_types as E
+from archetypes import get_archetype_chassis, is_known
 from asset_utils import slug_asset_url
-from creation_classes import CLASSES
-from creation_races import RACES
 from game_events import publish_game_event
+from racial_resonance import get_race, is_known_race
 from session_data import SessionData
 
 logger = logging.getLogger("divineruin.creation")
@@ -22,11 +22,11 @@ async def generate_player_portrait(sd: SessionData, cs: object) -> None:
 
         race_id = getattr(cs, "race", None)
         class_id = getattr(cs, "class_choice", None)
-        class_data = CLASSES.get(class_id) if class_id else None
+        class_data = get_archetype_chassis(class_id) if class_id and is_known(class_id) else None
         class_name = class_data.name if class_data else "Adventurer"
         class_fantasy = class_data.card_description if class_data else "A versatile wanderer."
-        race_data = RACES.get(race_id) if race_id else None
-        race_name = race_data.name if race_data else "Human"
+        race_data = get_race(race_id) if race_id and is_known_race(race_id) else None
+        race_name = race_data.creation_name if race_data else "Human"
         physical_features = race_data.card_description if race_data else "Adaptable and determined."
 
         template_vars = {

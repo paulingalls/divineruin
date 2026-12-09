@@ -42,6 +42,7 @@ ARCHETYPE_IDS = {
 
 _SMITE_ROW = {
     "id": "paladin_divine_smite",
+    "voice_class": "neither",
     "archetype_id": "paladin",
     "name": "Divine Smite",
     "ability_type": "core",
@@ -57,6 +58,7 @@ _SMITE_ROW = {
 
 _CLEAVE_ROW = {
     "id": "warrior_cleaving_blow",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Cleaving Blow",
     "ability_type": "elective",
@@ -80,6 +82,7 @@ def test_cost_roundtrip_preserves_scaling():
 
 _SPELL_BACKED_SEEKER_ROW = {
     "id": "seeker_arcane_bolt",
+    "voice_class": "spell",
     "archetype_id": "seeker",
     "name": "Arcane Bolt",
     "ability_type": "core",
@@ -105,6 +108,7 @@ def test_spell_backed_row_composes_focus_cost_from_catalog():
 
 _BRACE_ROW = {
     "id": "warrior_brace_for_impact",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Brace for Impact",
     "ability_type": "reaction",
@@ -195,6 +199,7 @@ async def test_load_abilities_malformed_row_does_not_wipe_loaded_map(monkeypatch
 def _ability(ability_type, archetype_id="warrior"):
     """A minimal Ability of a given type/archetype for the ownership predicate."""
     return Ability(
+        voice_class="neither",
         id=f"{archetype_id}_x",
         archetype_id=archetype_id,
         name="X",

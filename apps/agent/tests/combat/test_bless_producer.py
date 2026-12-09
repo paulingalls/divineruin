@@ -35,6 +35,7 @@ def _bless_spell(applies_condition: str | None = "blessed", *, focus_cost: int =
     with no side-effects but the producer hook — only applies_condition matters here. Bump
     focus_cost to exercise the affordability gate (Spell is frozen, so set it at construction)."""
     return Spell(
+        voice_class="non_area",
         verbal=True,
         hostile=False,
         id="divine_bless",

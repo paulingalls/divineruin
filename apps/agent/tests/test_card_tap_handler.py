@@ -4,8 +4,11 @@ from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
+from archetypes_config_fixture import load_archetype_rows
+from pack_files import pack_file
 from sample_fixtures import make_context
 
+from archetypes import get_archetype_chassis
 from card_tap_handler import (
     HINT_COOLDOWN_S,
     PLAYER_HINTS_TOPIC,
@@ -15,24 +18,27 @@ from card_tap_handler import (
     build_specialization_instruction,
     start_specialization_tap,
 )
-from creation_classes import CLASSES
 from creation_deities import DEITIES
-from creation_races import RACES
+from racial_resonance import get_race
 from session_data import CreationState, SessionData
 
 
+def load_race_rows() -> list[str]:
+    return [row["id"] for row in json.loads(pack_file("racial_resonance_bonuses.json").read_text())]
+
+
 class TestBuildHintInstruction:
-    @pytest.mark.parametrize("race_id", list(RACES.keys()))
+    @pytest.mark.parametrize("race_id", list(load_race_rows()))
     def test_all_races_produce_hints(self, race_id: str):
         result = build_hint_instruction(race_id, "race")
         assert result is not None
-        assert RACES[race_id].name in result
+        assert get_race(race_id).creation_name in result
 
-    @pytest.mark.parametrize("class_id", list(CLASSES.keys()))
+    @pytest.mark.parametrize("class_id", [row["id"] for row in load_archetype_rows()])
     def test_all_classes_produce_hints(self, class_id: str):
         result = build_hint_instruction(class_id, "class")
         assert result is not None
-        assert CLASSES[class_id].name in result
+        assert get_archetype_chassis(class_id).name in result
 
     @pytest.mark.parametrize("deity_id", [d for d in DEITIES if d != "none"])
     def test_all_deities_produce_hints(self, deity_id: str):
@@ -43,7 +49,7 @@ class TestBuildHintInstruction:
     def test_instruction_uses_full_description(self):
         result = build_hint_instruction("elari", "race")
         assert result is not None
-        assert RACES["elari"].description in result
+        assert get_race("elari").description in result
 
     def test_none_deity_special_case(self):
         result = build_hint_instruction("none", "deity")

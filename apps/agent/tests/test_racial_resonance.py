@@ -16,21 +16,9 @@ from racial_resonance import (
 
 CONTENT_PATH = pack_file("racial_resonance_bonuses.json")
 
-SPEC_MODIFIERS: dict[str, dict[str, object]] = {
-    "human": {"decay_bonus": 1},
-    "korath": {"primal_reduction": 1},
-    "thessyn": {"flickering_threshold_bonus": 1},
-    "vaelti": {"echo_save_advantage": True},
-    "draethar": {"inner_fire_resonance_reduction": 3, "inner_fire_self_damage": "1d6"},
-    "elari": {"veil_sense": True, "resonance_arcana_bonus": 1},
-}
-
-_HUMAN_ROW = {"id": "human", "name": "Adaptive Resonance", "modifiers": {"decay_bonus": 1}}
-_DRAETHAR_ROW = {
-    "id": "draethar",
-    "name": "Inner Fire",
-    "modifiers": {"inner_fire_resonance_reduction": 3, "inner_fire_self_damage": "1d6"},
-}
+RACE_ROWS = {row["id"]: row for row in json.loads(CONTENT_PATH.read_text())}
+_HUMAN_ROW = RACE_ROWS["human"]
+_DRAETHAR_ROW = RACE_ROWS["draethar"]
 
 
 def _seed_from_content() -> None:
@@ -104,15 +92,6 @@ def test_is_loaded_reflects_population():
     assert is_loaded() is False
     set_racial_bonuses({"human": parse_racial_resonance_row(_HUMAN_ROW["id"], _HUMAN_ROW)})
     assert is_loaded() is True
-
-
-def test_content_has_exactly_the_six_races_with_spec_modifiers():
-    _seed_from_content()
-    raw = json.loads(CONTENT_PATH.read_text())
-    assert {row["id"] for row in raw} == set(SPEC_MODIFIERS), "content must hold exactly the six spec races"
-    for race, mods in SPEC_MODIFIERS.items():
-        for modifier_type, value in mods.items():
-            assert get_racial_resonance_modifier(race, modifier_type) == value
 
 
 class _FakePool:

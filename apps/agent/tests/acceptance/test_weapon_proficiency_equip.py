@@ -4,7 +4,7 @@ import json
 from collections.abc import Iterator
 from dataclasses import replace
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import pytest
@@ -17,15 +17,17 @@ from acceptance.test_equip_and_electives import call, enter_fight
 from acceptance.test_martial_core_kit import adjacent_foe, declare, weapon_attack
 from acceptance.test_opportunity_strike import STRIKE, advance_to_departure, reconnect
 from acceptance.test_opportunity_strike import fight as fight
+from acceptance.test_rest_creation_pools import create_from_choices
 from acceptance.test_still_anchors import fresh_session
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import ability_persistence
 import archetypes
 import conditions
+import creation_tools
 import db
+import db_queries
 import event_types as E
-from creation_classes import CLASSES
 from inventory_tools import transact
 from mode_tools import enter_mode
 
@@ -48,14 +50,22 @@ async def equip(walk: IncreaseWalk, item: str) -> str:
 
 
 @pytest.mark.parametrize("archetype", ["mage", "warrior"])
-def test_equip_cue(harness: SimpleNamespace, archetype: str) -> None:
+def test_equip_cue(harness: SimpleNamespace, archetype: str, monkeypatch: pytest.MonkeyPatch) -> None:
     async def check() -> None:
-        cue = await equip(await setup(harness, archetype), GREATSWORD)
+        walk = await setup(harness, archetype)
+        creation = await create_from_choices("human", archetype, player_id=walk.player)
+        starter = "quarterstaff_oak" if archetype == "mage" else "greataxe_basic"
+        cue = await equip(walk, GREATSWORD)
+        assert (await walk.row())["ac"] == creation["player"]["ac"]
+        assert (await db_queries.get_inventory_item(walk.player, starter) or {}).get("quantity") == 1
+        await call(walk, "transact", action="equip", item_id=GREATSWORD, delta=0)
+        assert (await db_queries.get_inventory_item(walk.player, starter) or {}).get("quantity") == 1
         if archetype == "mage":
             assert "Tell the player" in cue and "not proficient" in cue and "disadvantage" in cue
         else:
             assert "proficient" not in cue and "disadvantage" not in cue
 
+    monkeypatch.setattr(creation_tools, "generate_player_portrait", AsyncMock())
     harness.run_sync(check())
 
 
@@ -109,7 +119,7 @@ def test_weapon_roll_and_reload(harness: SimpleNamespace, variant: str) -> None:
         row = await walk.row()
         weapon = row["equipment"]["main_hand"]
         if variant == "legacy-starter":
-            weapon = CLASSES["warrior"].starting_equipment["main_hand"]
+            weapon = archetypes.get_archetype_chassis("warrior").starting_equipment["main_hand"]
         if variant in {"legacy-id", "legacy-starter", "dagger"}:
             row["equipment"]["main_hand"] = {
                 key: value
@@ -202,7 +212,7 @@ def warrior_training(fight: MawlingHarness, request: pytest.FixtureRequest) -> I
     if request.param:
         yield True
         return
-    original = {archetype: archetypes.get_archetype_chassis(archetype) for archetype in CLASSES}
+    original = {archetype: archetypes.get_archetype_chassis(archetype) for archetype in archetypes.archetype_ids()}
     archetypes.set_archetypes({**original, "warrior": replace(original["warrior"], weapon_proficiencies=("simple",))})
     try:
         yield False
