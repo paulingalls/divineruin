@@ -147,18 +147,8 @@ def catalog_rows(snapshot: Snapshot, filename: str, table: str) -> list[tuple[st
     return rows
 
 
-def checked_snapshot(*, production: bool) -> Snapshot:
+def checked_snapshot() -> Snapshot:
     snapshot, errors, notices = check_tree(game_pack_dir())
-    fixtures = snapshot.get("players.json")
-    if production and (
-        not isinstance(fixtures, list)
-        or not fixtures
-        or any(
-            not isinstance(row, dict) or not isinstance(row.get("player_id"), str) or not row["player_id"].strip()
-            for row in fixtures
-        )
-    ):
-        errors.insert(0, "players.json: expected nonempty fixture corpus with valid player ids")
     for filename, table in TABLE_MAP.items():
         try:
             catalog_rows(snapshot, filename, table)
@@ -179,7 +169,7 @@ async def seed(
     snapshot: Snapshot | None = None,
 ) -> dict[str, int]:
     if snapshot is None:
-        snapshot = checked_snapshot(production=production)
+        snapshot = checked_snapshot()
     if production:
         fixtures = snapshot["players.json"]
         ids = [row["player_id"] for row in fixtures]
@@ -281,7 +271,7 @@ async def main() -> None:
         )
     print(f"Target database: {target}")
     try:
-        snapshot = checked_snapshot(production=production)
+        snapshot = checked_snapshot()
     except InvalidContent as error:
         print(f"Validation FAILED: {error}")
         sys.exit(1)

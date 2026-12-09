@@ -1,38 +1,13 @@
-"""Role archetypes — DB-loaded content config (Phase 6 / M6.1, story-002).
-
-role_archetypes.json is the single source of truth for NPC role-archetype
-templates: per-archetype combat stats (inlined; no CreatureStatBlock until Phase 7),
-services, inventory pool, knowledge domains, and disposition baseline. This module is
-the Python loader, an exact mirror of mentor_variants.py: frozen dataclasses, a module-
-global dict populated by load_role_archetypes() at startup (or set_role_archetypes() in
-tests), a fail-loud parse_role_archetype_row shared by the DB loader and the JSON test
-fixture, and sync accessors.
-
-create_npc_from_archetype(role, overrides) is the pure rules-engine instantiator: it
-merges an archetype's template defaults UNDER per-NPC overrides into an Npc-shaped stat
-block dict (combat_stats/services emitted as plain dicts via asdict so combat_init.py's
-.get() chain works). Consumed by M6.2's settlement generation.
-
-Generic field validation comes from the shared catalog_parse module; only the
-domain-specific parsers stay here. This preserves cross-language parity with the TS loader
-(apps/server/src/role_archetypes.ts, story-003) — the role_archetypes.json row IS the
-contract, and a malformed row must reject identically on both sides.
-"""
+"""Load NPC role templates and instantiate them with per-NPC overrides."""
 
 import json
 import logging
-import re
 from collections.abc import Collection
 from dataclasses import asdict, dataclass
 from typing import Literal
 
-from catalog_parse import (
-    parse_attributes,
-    parse_int,
-    parse_number,
-    parse_str,
-    parse_str_tuple,
-)
+from catalog_parse import ATTRIBUTE_KEYS
+from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.role_archetypes")
 
@@ -98,7 +73,6 @@ class RoleArchetype:
 
 _role_archetypes: dict[str, RoleArchetype] = {}
 
-_ROLE_TYPES = ("civilian", "military", "specialist")
 # Canonical 5-tier disposition ladder — the single Python SSOT (mirrors the TS
 # DISPOSITION_VALUES home in role_archetype.ts). npcs.py and tool_support.py import
 # this (ladder, index, and rank) so a tier or ranking change touches one place, not three.
@@ -145,155 +119,72 @@ def shift_disposition(base: str, delta: int, *, off_ladder: Literal["raise", "ne
     return DISPOSITIONS[max(0, min(len(DISPOSITIONS) - 1, idx + delta))]
 
 
-# --- domain-specific parse helpers (generic primitives come from catalog_parse) ---
-
-
-def _parse_action(raw: object, ctx: str) -> CombatAction:
-    if not isinstance(raw, dict):
-        raise ValueError(f"{ctx} is not an object")
-    effect = raw.get("effect")
+def _combat_action(raw: dict) -> CombatAction:
     return CombatAction(
-        name=parse_str(raw["name"], f"{ctx}.name"),
-        damage=parse_str(raw["damage"], f"{ctx}.damage"),
-        damage_type=parse_str(raw["damage_type"], f"{ctx}.damage_type"),
-        properties=parse_str_tuple(raw["properties"], f"{ctx}.properties"),
-        effect=None if effect is None else parse_str(effect, f"{ctx}.effect"),
+        name=raw["name"],
+        damage=raw["damage"],
+        damage_type=raw["damage_type"],
+        properties=tuple(raw["properties"]),
+        effect=raw.get("effect"),
     )
 
 
-def _parse_combat_stats(raw: object, ctx: str) -> CombatStats | None:
+def _combat_stats(raw: dict | None) -> CombatStats | None:
     if raw is None:
         return None
-    if not isinstance(raw, dict):
-        raise ValueError(f"{ctx} is not an object or null")
-    actions = raw["action_pool"]
-    if not isinstance(actions, list):
-        raise ValueError(f"{ctx}.action_pool is not a list")
     return CombatStats(
-        level=parse_int(raw["level"], f"{ctx}.level"),
-        hp=parse_int(raw["hp"], f"{ctx}.hp"),
-        ac=parse_int(raw["ac"], f"{ctx}.ac"),
-        attributes=parse_attributes(raw["attributes"], f"{ctx}.attributes"),
-        action_pool=tuple(_parse_action(a, f"{ctx}.action_pool[{i}]") for i, a in enumerate(actions)),
-        save_proficiencies=parse_str_tuple(raw.get("save_proficiencies", []), f"{ctx}.save_proficiencies"),
-        passives=parse_str_tuple(raw.get("passives", []), f"{ctx}.passives"),
-        actives=parse_str_tuple(raw.get("actives", []), f"{ctx}.actives"),
+        level=int(raw["level"]),
+        hp=int(raw["hp"]),
+        ac=int(raw["ac"]),
+        attributes={key: int(raw["attributes"][key]) for key in ATTRIBUTE_KEYS},
+        action_pool=tuple(_combat_action(action) for action in raw["action_pool"]),
+        save_proficiencies=tuple(raw.get("save_proficiencies", [])),
+        passives=tuple(raw.get("passives", [])),
+        actives=tuple(raw.get("actives", [])),
     )
 
 
-def _parse_variant(raw: object, ctx: str) -> CombatVariant:
-    if not isinstance(raw, dict):
-        raise ValueError(f"{ctx} is not an object")
-    actions = raw.get("action_pool", [])
-    if not isinstance(actions, list):
-        raise ValueError(f"{ctx}.action_pool is not a list")
-    notes = raw.get("notes")
+def _combat_variant(raw: dict) -> CombatVariant:
     return CombatVariant(
-        name=parse_str(raw["name"], f"{ctx}.name"),
-        level=parse_int(raw["level"], f"{ctx}.level"),
-        hp=None if raw.get("hp") is None else parse_int(raw["hp"], f"{ctx}.hp"),
-        ac=None if raw.get("ac") is None else parse_int(raw["ac"], f"{ctx}.ac"),
-        action_pool=tuple(_parse_action(a, f"{ctx}.action_pool[{i}]") for i, a in enumerate(actions)),
-        passives=parse_str_tuple(raw.get("passives", []), f"{ctx}.passives"),
-        actives=parse_str_tuple(raw.get("actives", []), f"{ctx}.actives"),
-        notes=None if notes is None else parse_str(notes, f"{ctx}.notes"),
+        name=raw["name"],
+        level=int(raw["level"]),
+        hp=None if raw.get("hp") is None else int(raw["hp"]),
+        ac=None if raw.get("ac") is None else int(raw["ac"]),
+        action_pool=tuple(_combat_action(action) for action in raw.get("action_pool", [])),
+        passives=tuple(raw.get("passives", [])),
+        actives=tuple(raw.get("actives", [])),
+        notes=raw.get("notes"),
     )
 
 
-def _parse_service(raw: object, ctx: str) -> ArchetypeService:
-    if not isinstance(raw, dict):
-        raise ValueError(f"{ctx} is not an object")
+def _service(raw: dict) -> ArchetypeService:
     cost = raw["cost"]
-    if isinstance(cost, dict):
-        cost = {
-            "min": parse_number(cost["min"], f"{ctx}.cost.min"),
-            "max": parse_number(cost["max"], f"{ctx}.cost.max"),
-        }
-    else:
-        cost = parse_number(cost, f"{ctx}.cost")
-    reqs = raw.get("requirements")
-    if reqs is not None and not isinstance(reqs, dict):
-        raise ValueError(f"{ctx}.requirements is not an object or null")
-    ttc = raw.get("time_to_complete")
-    desc = raw.get("description")
     return ArchetypeService(
-        name=parse_str(raw["name"], f"{ctx}.name"),
-        cost=cost,
-        cost_unit=parse_str(raw["cost_unit"], f"{ctx}.cost_unit"),
-        time_to_complete=None if ttc is None else parse_str(ttc, f"{ctx}.time_to_complete"),
-        requirements=reqs,
-        description=None if desc is None else parse_str(desc, f"{ctx}.description"),
+        name=raw["name"],
+        cost={"min": float(cost["min"]), "max": float(cost["max"])} if isinstance(cost, dict) else float(cost),
+        cost_unit=raw["cost_unit"],
+        time_to_complete=raw.get("time_to_complete"),
+        requirements=raw.get("requirements"),
+        description=raw.get("description"),
     )
-
-
-def _parse_personality_traits(raw: object, ctx: str) -> tuple[str, ...]:
-    traits = parse_str_tuple(raw, ctx)
-    if len(traits) < 8:
-        raise ValueError(f"{ctx} must contain at least 8 traits")
-    if any(not trait.strip() for trait in traits):
-        raise ValueError(f"{ctx} contains a blank trait")
-    if len(traits) != len(set(traits)):
-        raise ValueError(f"{ctx} contains duplicate traits")
-    return traits
-
-
-_VOICE_ID_RE = re.compile(r"^ROLE_[A-Z_]+$")
-
-
-def _parse_voice_id(raw: object, ctx: str) -> str:
-    """Validate the VOICES key shape only; test_role_archetypes.py pins the derivation.
-
-    Shape here rather than equality-with-ROLE_<id> so the field is real data both loaders
-    reject identically, not a tautology restating the row id.
-    """
-    voice_id = parse_str(raw, ctx)
-    if not _VOICE_ID_RE.match(voice_id):
-        raise ValueError(f"{ctx} {voice_id!r} is not a ROLE_<ID> voice key")
-    return voice_id
 
 
 def parse_role_archetype_row(archetype_id: str, data: dict) -> RoleArchetype:
-    """Parse a raw dict (JSON file or DB JSONB) into a RoleArchetype, fail-loud.
-
-    Shared by load_role_archetypes (DB) and the JSON test fixture. Wraps the
-    underlying error with the row id for context.
-    """
-    try:
-        role_type = parse_str(data["role_type"], f"{archetype_id}.role_type")
-        if role_type not in _ROLE_TYPES:
-            raise ValueError(f"{archetype_id}.role_type {role_type!r} not in {_ROLE_TYPES}")
-        disposition = parse_str(data["default_disposition"], f"{archetype_id}.default_disposition")
-        if disposition not in DISPOSITIONS:
-            raise ValueError(f"{archetype_id}.default_disposition {disposition!r} not in {DISPOSITIONS}")
-        inv = data["inventory_pool"]
-        if inv is not None and not isinstance(inv, str):
-            raise ValueError(f"{archetype_id}.inventory_pool is not a string or null")
-        services = data["services"]
-        if not isinstance(services, list):
-            raise ValueError(f"{archetype_id}.services is not a list")
-        variants = data.get("combat_variants", [])
-        if not isinstance(variants, list):
-            raise ValueError(f"{archetype_id}.combat_variants is not a list")
-        return RoleArchetype(
-            id=archetype_id,
-            name=parse_str(data["name"], f"{archetype_id}.name"),
-            voice_id=_parse_voice_id(data["voice_id"], f"{archetype_id}.voice_id"),
-            role_type=role_type,
-            default_disposition=disposition,
-            personality_traits=_parse_personality_traits(
-                data["personality_traits"], f"{archetype_id}.personality_traits"
-            ),
-            knowledge_domains=parse_str_tuple(data["knowledge_domains"], f"{archetype_id}.knowledge_domains"),
-            services=tuple(_parse_service(s, f"{archetype_id}.services[{i}]") for i, s in enumerate(services)),
-            inventory_pool=inv,
-            price_modifier=parse_number(data["price_modifier"], f"{archetype_id}.price_modifier"),
-            combat_stats=_parse_combat_stats(data["combat_stats"], f"{archetype_id}.combat_stats"),
-            combat_variants=tuple(
-                _parse_variant(v, f"{archetype_id}.combat_variants[{i}]") for i, v in enumerate(variants)
-            ),
-        )
-    except (KeyError, TypeError) as e:
-        raise ValueError(f"Malformed role_archetypes row {archetype_id!r}: {e}") from e
+    validate_world_row("role_archetypes", "role_archetypes.json", archetype_id, data)
+    return RoleArchetype(
+        id=archetype_id,
+        name=data["name"],
+        voice_id=data["voice_id"],
+        role_type=data["role_type"],
+        default_disposition=data["default_disposition"],
+        personality_traits=tuple(data["personality_traits"]),
+        knowledge_domains=tuple(data["knowledge_domains"]),
+        services=tuple(_service(service) for service in data["services"]),
+        inventory_pool=data["inventory_pool"],
+        price_modifier=float(data["price_modifier"]),
+        combat_stats=_combat_stats(data["combat_stats"]),
+        combat_variants=tuple(_combat_variant(variant) for variant in data.get("combat_variants", [])),
+    )
 
 
 def set_role_archetypes(config: dict[str, RoleArchetype]) -> None:
@@ -357,9 +248,9 @@ def create_npc_from_archetype(role: str, overrides: dict | None = None) -> dict:
     return _jsonable(stat_block)  # type: ignore[return-value]
 
 
-def validate_role_pool_binding(role: RoleArchetype, pool_ids: Collection[str]) -> None:
-    if role.inventory_pool is not None and role.inventory_pool not in pool_ids:
-        raise ValueError(f"role_archetypes[{role.id}].inventory_pool references unknown pool {role.inventory_pool!r}")
+def validate_role_pool_binding(role_id: str, inventory_pool: str | None, pool_ids: Collection[str]) -> None:
+    if inventory_pool is not None and inventory_pool not in pool_ids:
+        raise ValueError(f"role_archetypes[{role_id}].inventory_pool references unknown pool {inventory_pool!r}")
 
 
 async def load_role_archetypes() -> None:
@@ -383,7 +274,7 @@ async def load_role_archetypes() -> None:
     for row in rows:
         data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
         role = parse_role_archetype_row(row["id"], data)
-        validate_role_pool_binding(role, pool_ids)
+        validate_role_pool_binding(role.id, role.inventory_pool, pool_ids)
         loaded[role.id] = role
     _role_archetypes.clear()
     _role_archetypes.update(loaded)

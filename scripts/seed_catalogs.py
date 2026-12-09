@@ -140,7 +140,7 @@ def _validate_python(snapshot: dict) -> None:
         for row in snapshot[table]:
             parsed = getattr(module, parser)(row["id"], row["data"])
             if table == "role_archetypes":
-                validate_role_pool_binding(parsed, pools)
+                validate_role_pool_binding(parsed.id, parsed.inventory_pool, pools)
 
 
 async def _validate_typescript(snapshot: dict) -> None:

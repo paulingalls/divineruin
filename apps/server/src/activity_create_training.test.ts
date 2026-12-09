@@ -24,7 +24,7 @@ const slotsEmpty = { match: "data->>'slot'", result: [{ training: 0, crafting: 0
 const playerMage = { match: "FROM players", result: [{ class: "mage", level: "3" }] };
 const knownEmpty = { match: "FROM character_spells", result: [] };
 
-function setupCatalogs(): void {
+async function setupCatalogs(): Promise<void> {
   setSpells(
     new Map(
       spellRows.map((row) => {
@@ -35,10 +35,12 @@ function setupCatalogs(): void {
   );
   setArchetypes(
     new Map(
-      archetypeRows.map((row) => {
-        const id = row.id as string;
-        return [id, parseArchetypeRow(id, row)];
-      }),
+      await Promise.all(
+        archetypeRows.map(async (row) => {
+          const id = row.id as string;
+          return [id, await parseArchetypeRow(id, row)] as const;
+        }),
+      ),
     ),
   );
 }
@@ -49,10 +51,10 @@ function trainingInserts() {
   );
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   resetMockDb();
   setupTrainingConfigFixture();
-  setupCatalogs();
+  await setupCatalogs();
 });
 
 describe("handleCreateActivity training", () => {

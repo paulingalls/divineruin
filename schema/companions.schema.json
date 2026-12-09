@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "species",
+    "gender",
+    "speech_style",
+    "tactical_preference",
+    "voice_id",
+    "onboarding_meeting",
+    "personality",
+    "complements",
+    "knowledge",
+    "default_disposition",
+    "speed",
+    "base_attributes",
+    "save_proficiencies",
+    "scaling_rules",
+    "attacks",
+    "passives",
+    "actives",
+    "reactions",
+    "errand_injury_reduction"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string"
+    },
+    "species": {
+      "type": "string"
+    },
+    "gender": {
+      "type": "string"
+    },
+    "speech_style": {
+      "type": "string"
+    },
+    "tactical_preference": {
+      "enum": ["aggressive", "protective", "cautious", "observational", "opportunistic"]
+    },
+    "voice_id": {
+      "type": "string"
+    },
+    "onboarding_meeting": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "age": {
+      "type": ["string", "null"]
+    },
+    "appearance": {
+      "type": ["string", "null"]
+    },
+    "backstory_summary": {
+      "type": ["string", "null"]
+    },
+    "voice_notes": {
+      "type": ["string", "null"]
+    },
+    "personality": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "mannerisms": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "secrets": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "complements": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "portrait": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["primary", "alert"],
+          "properties": {
+            "primary": {
+              "type": "string"
+            },
+            "alert": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "knowledge": {
+      "$ref": "https://schemas.divineruin.invalid/npc.schema.json#/$defs/knowledge",
+      "required": ["free"]
+    },
+    "default_disposition": {
+      "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/disposition"
+    },
+    "disposition_modifiers": {
+      "anyOf": [
+        {
+          "$ref": "https://schemas.divineruin.invalid/npc.schema.json#/$defs/disposition_modifiers"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "speed": {
+      "type": "integer"
+    },
+    "base_attributes": {
+      "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attributes"
+    },
+    "save_proficiencies": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attribute_name"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "scaling_rules": {
+      "type": "object",
+      "required": ["hp_factor", "ac_thresholds", "attribute_scaling"],
+      "properties": {
+        "hp_factor": {
+          "type": "number"
+        },
+        "ac_thresholds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["min_level", "ac"],
+            "properties": {
+              "min_level": {
+                "type": "integer"
+              },
+              "ac": {
+                "type": "integer"
+              }
+            }
+          },
+          "minItems": 1
+        },
+        "attribute_scaling": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["level", "attribute", "amount"],
+            "properties": {
+              "level": {
+                "type": "integer"
+              },
+              "attribute": {
+                "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attribute_name"
+              },
+              "amount": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "attacks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "type", "reach", "hit", "damage", "damage_type"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "reach": {
+            "type": "string"
+          },
+          "hit": {
+            "type": "string"
+          },
+          "damage": {
+            "type": "string"
+          },
+          "damage_type": {
+            "type": "string"
+          },
+          "special": {
+            "type": ["string", "null"]
+          },
+          "scaling": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    },
+    "passives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unlock_level": {
+            "type": ["integer", "null"]
+          },
+          "scaling": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    },
+    "actives": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "frequency"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unlock_level": {
+            "type": ["integer", "null"]
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "cost": {
+            "type": ["string", "null"]
+          },
+          "scaling": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    },
+    "reactions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "frequency"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "unlock_level": {
+            "type": ["integer", "null"]
+          },
+          "frequency": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "progression": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["level", "gains"],
+        "properties": {
+          "level": {
+            "type": "integer"
+          },
+          "gains": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "relationship_unlocks": {
+      "type": ["object", "null"],
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "propertyNames": {
+        "enum": ["new", "warming", "trusted", "bonded", "legendary"]
+      }
+    },
+    "errand_injury_reduction": {
+      "type": "integer"
+    },
+    "non_verbal": {
+      "type": "boolean"
+    }
+  }
+}

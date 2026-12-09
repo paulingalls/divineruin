@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "ability_id",
+    "mentor_id",
+    "effect",
+    "narration_cue",
+    "cultural_attribution",
+    "cost"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "ability_id": {
+      "type": "string"
+    },
+    "mentor_id": {
+      "type": "string"
+    },
+    "effect": {
+      "type": "string"
+    },
+    "narration_cue": {
+      "type": "string"
+    },
+    "cultural_attribution": {
+      "type": "string"
+    },
+    "cost": {
+      "$ref": "https://schemas.divineruin.invalid/archetype_abilities.schema.json#/$defs/cost"
+    }
+  }
+}

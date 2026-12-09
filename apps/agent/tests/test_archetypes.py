@@ -3,7 +3,6 @@ import pytest
 from archetypes import (
     Chassis,
     PoolFormula,
-    ResourceConfig,
     get_archetype_chassis,
     is_known,
     is_loaded,
@@ -48,22 +47,6 @@ _WARRIOR_ROW = {
 }
 
 
-def test_parse_archetype_row_full_shape():
-    c = parse_archetype_row("warrior", _WARRIOR_ROW)
-    assert isinstance(c, Chassis)
-    assert (c.id, c.hp_base, c.hp_growth, c.hp_category) == ("warrior", 12, 5, "martial")
-    assert c.resource == ResourceConfig(
-        pattern="stamina_only",
-        stamina_formula=PoolFormula(base=8, attribute="constitution", level_divisor=1),
-        focus_formula=None,
-    )
-    assert c.save_proficiencies == ("strength", "constitution")
-    assert c.armor_proficiencies == ("heavy", "medium", "light", "shield")
-    assert c.weapon_proficiencies == ("martial", "simple")
-    assert c.skill_options == ("athletics", "perception", "survival")
-    assert c.num_skill_choices == 3
-
-
 def test_parse_archetype_row_focus_only_has_null_stamina():
     row = {
         **_WARRIOR_ROW,
@@ -99,15 +82,9 @@ def test_parse_archetype_row_fail_loud_names_the_row():
         parse_archetype_row("warrior", bad)
 
 
-def test_parse_archetype_row_rejects_unknown_hp_category():
-    bad = {**_WARRIOR_ROW, "hp": {**_WARRIOR_ROW["hp"], "category": "wizardly"}}
-    with pytest.raises(ValueError, match=r"hp\.category"):
-        parse_archetype_row("warrior", bad)
-
-
 def test_parse_archetype_row_rejects_unknown_resource_pattern():
     bad = {**_WARRIOR_ROW, "resource": {**_WARRIOR_ROW["resource"], "pattern": "mana_only"}}
-    with pytest.raises(ValueError, match=r"resource\.pattern"):
+    with pytest.raises(ValueError, match=r"/resource/pattern"):
         parse_archetype_row("warrior", bad)
 
 

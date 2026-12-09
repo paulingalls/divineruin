@@ -120,6 +120,7 @@
     "sets": ["commit", "land"],
     "links": ["node_modules", ".env"],
     "inputs": [
+      "schema/*.schema.json",
       "games/divineruin/content/{archetype_abilities.json,archetype_milestones.json,archetypes.json,companions.json,errand_templates.json,inventory_pools.json,items.json,locations.json,materials_catalog.json,mentor_variants.json,npcs.json,pricing.json,recipes.json,role_archetypes.json,spells.json,training_activity_types.json,training_programs.json}",
       "$bun-config",
       "apps/server/package.json",

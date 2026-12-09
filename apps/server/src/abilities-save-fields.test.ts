@@ -12,6 +12,7 @@ async function rows(): Promise<Record<string, unknown>[]> {
 
 function chargeRow(): Record<string, unknown> {
   return {
+    id: "test_charge",
     archetype_id: "warrior",
     name: "Test Charge",
     ability_type: "elective",
@@ -28,9 +29,11 @@ function chargeRow(): Record<string, unknown> {
 describe("ability save fields", () => {
   test("the real martial save abilities reach the runtime contract", async () => {
     const catalog = await rows();
-    const saveAbilities = catalog
-      .filter((row) => row.save !== undefined)
-      .map((row) => parseAbilityRow(row.id as string, row));
+    const saveAbilities = await Promise.all(
+      catalog
+        .filter((row) => row.save !== undefined)
+        .map((row) => parseAbilityRow(row.id as string, row)),
+    );
     const charge = saveAbilities.find((ability) => ability.id === "warrior_unstoppable_charge");
 
     const taunt = saveAbilities.find((ability) => ability.id === "warrior_taunt");
@@ -45,7 +48,7 @@ describe("ability save fields", () => {
 
     const warCryRow = catalog.find((row) => row.id === "warrior_war_cry");
     if (!warCryRow) throw new Error("Missing warrior_war_cry");
-    const warCry = parseAbilityRow("warrior_war_cry", warCryRow);
+    const warCry = await parseAbilityRow("warrior_war_cry", warCryRow);
     expect(warCry.applies_condition).toBe("frightened");
     expect(warCry.save).toBe("wisdom");
     expect(warCry.dc_attribute).toBe("strength");
@@ -53,7 +56,7 @@ describe("ability save fields", () => {
 
     const marshalRow = catalog.find((row) => row.id === "marshal_war_cry");
     if (!marshalRow) throw new Error("Missing marshal_war_cry");
-    const marshalWarCry = parseAbilityRow("marshal_war_cry", marshalRow);
+    const marshalWarCry = await parseAbilityRow("marshal_war_cry", marshalRow);
     expect(marshalWarCry.applies_condition).toBe("frightened");
     expect(marshalWarCry.save).toBe("wisdom");
     expect(marshalWarCry.dc_attribute).toBe("strength");
@@ -65,14 +68,16 @@ describe("ability save fields", () => {
     const { dc_attribute: _dc, ...saveOnly } = chargeRow();
     const { save: _save, ...attributeOnly } = chargeRow();
 
-    expect(() => parseAbilityRow("save_only", saveOnly)).toThrow(/save_only.*dc_attribute/);
-    expect(() => parseAbilityRow("attribute_only", attributeOnly)).toThrow(/attribute_only.*save/);
+    expect(parseAbilityRow("save_only", saveOnly)).rejects.toThrow(/save_only.*dc_attribute/);
+    expect(parseAbilityRow("attribute_only", attributeOnly)).rejects.toThrow(
+      /attribute_only.*save/,
+    );
   });
 
   test("save fields require a produced condition", () => {
     const { applies_condition: _condition, ...conditionless } = chargeRow();
 
-    expect(() => parseAbilityRow("conditionless", conditionless)).toThrow(
+    expect(parseAbilityRow("conditionless", conditionless)).rejects.toThrow(
       /conditionless.*applies_condition/,
     );
   });
@@ -81,6 +86,6 @@ describe("ability save fields", () => {
     ["bad_save", { ...chargeRow(), save: "might" }, /bad_save.*save/],
     ["bad_attribute", { ...chargeRow(), dc_attribute: "might" }, /bad_attribute.*dc_attribute/],
   ])("%s rejects a field the runtime cannot execute", (id, row, error) => {
-    expect(() => parseAbilityRow(id, row)).toThrow(error);
+    expect(parseAbilityRow(id, row)).rejects.toThrow(error);
   });
 });

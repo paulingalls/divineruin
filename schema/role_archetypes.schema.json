@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "voice_id",
+    "role_type",
+    "default_disposition",
+    "personality_traits",
+    "knowledge_domains",
+    "services",
+    "inventory_pool",
+    "price_modifier",
+    "combat_stats"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string"
+    },
+    "voice_id": {
+      "type": "string",
+      "pattern": "^ROLE_[A-Z_]+$"
+    },
+    "role_type": {
+      "enum": ["civilian", "military", "specialist"]
+    },
+    "default_disposition": {
+      "$ref": "#/$defs/disposition"
+    },
+    "personality_traits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      },
+      "minItems": 8,
+      "uniqueItems": true
+    },
+    "knowledge_domains": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "services": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "cost", "cost_unit"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "cost": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "object",
+                "required": ["min", "max"],
+                "properties": {
+                  "min": {
+                    "type": "number"
+                  },
+                  "max": {
+                    "type": "number"
+                  }
+                }
+              }
+            ]
+          },
+          "cost_unit": {
+            "enum": ["sp", "gp"]
+          },
+          "time_to_complete": {
+            "type": ["string", "null"]
+          },
+          "requirements": {
+            "type": ["object", "null"]
+          },
+          "description": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    },
+    "inventory_pool": {
+      "type": ["string", "null"]
+    },
+    "price_modifier": {
+      "type": "number"
+    },
+    "combat_stats": {
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["level", "hp", "ac", "attributes", "action_pool"],
+          "properties": {
+            "level": {
+              "type": "integer"
+            },
+            "hp": {
+              "type": "integer"
+            },
+            "ac": {
+              "type": "integer"
+            },
+            "attributes": {
+              "$ref": "#/$defs/attributes"
+            },
+            "action_pool": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["name", "damage", "damage_type", "properties"],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "damage": {
+                    "type": "string"
+                  },
+                  "damage_type": {
+                    "type": "string"
+                  },
+                  "properties": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "effect": {
+                    "type": ["string", "null"]
+                  }
+                }
+              }
+            },
+            "save_proficiencies": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "passives": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "actives": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "combat_variants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "level"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer"
+          },
+          "hp": {
+            "type": ["integer", "null"]
+          },
+          "ac": {
+            "type": ["integer", "null"]
+          },
+          "action_pool": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "damage", "damage_type", "properties"],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "damage": {
+                  "type": "string"
+                },
+                "damage_type": {
+                  "type": "string"
+                },
+                "properties": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "effect": {
+                  "type": ["string", "null"]
+                }
+              }
+            }
+          },
+          "passives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "attributes": {
+      "type": "object",
+      "required": ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"],
+      "properties": {
+        "strength": {
+          "type": "integer"
+        },
+        "dexterity": {
+          "type": "integer"
+        },
+        "constitution": {
+          "type": "integer"
+        },
+        "intelligence": {
+          "type": "integer"
+        },
+        "wisdom": {
+          "type": "integer"
+        },
+        "charisma": {
+          "type": "integer"
+        }
+      }
+    },
+    "disposition": {
+      "enum": ["hostile", "unfriendly", "neutral", "friendly", "trusted"]
+    },
+    "attribute_name": {
+      "enum": ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
+    }
+  }
+}

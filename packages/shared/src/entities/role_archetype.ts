@@ -21,8 +21,7 @@ export const DISPOSITION_VALUES = [
 ] as const;
 export type Disposition = (typeof DISPOSITION_VALUES)[number];
 
-export const ROLE_TYPE_VALUES = ["civilian", "military", "specialist"] as const;
-export type RoleType = (typeof ROLE_TYPE_VALUES)[number];
+export type RoleType = "civilian" | "military" | "specialist";
 
 export interface Attributes {
   strength: number;

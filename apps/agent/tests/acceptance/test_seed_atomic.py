@@ -310,7 +310,14 @@ def test_production_requires_fixture_inventory(fresh_migrated_db, tmp_path, monk
         (pack / "players.json").write_text(json.dumps(fixtures))
     with pytest.raises(SystemExit):
         asyncio.run(seed_content.main())
-    assert "players.json: expected nonempty fixture corpus with valid player ids" in capsys.readouterr().out
+    expected = (
+        "players.json: missing bound pack file"
+        if fixtures is None
+        else "players.json: <file>: /: expected nonempty world corpus"
+        if not fixtures
+        else "players.json: <row 0>: /player_id:"
+    )
+    assert expected in capsys.readouterr().out
     assert all(count == 0 for count in asyncio.run(row_counts(fresh_migrated_db)).values())
 
 
@@ -331,11 +338,9 @@ def test_invalid_weapon_catalog_rolls_back(fresh_migrated_db, tmp_path, monkeypa
 
         monkeypatch.setattr(seed_catalogs, "_validate_typescript", accept_typescript)
     elif gate == "typescript":
-        import archetypes
         import weapon_proficiency
 
         monkeypatch.setattr(weapon_proficiency, "validate_weapon_profile", lambda *_: None)
-        monkeypatch.setattr(archetypes, "parse_weapon_proficiencies", lambda *_: ())
 
     def check_refusal(file, item_id, mutation, field):
         path = pack / file
@@ -358,18 +363,12 @@ def test_invalid_weapon_catalog_rolls_back(fresh_migrated_db, tmp_path, monkeypa
         FIXTURE["malformed_weapons"]["weapon_range_unknown"],
         "weapon_range",
     )
-    invalid_archetype = (
-        "archetypes.json",
-        "warrior",
-        FIXTURE["malformed_proficiencies"]["valid_then_unknown"],
-        "weapon_proficiencies",
-    )
     invalid_bonus = ("items.json", "quality_longsword", {"set": {"damage_bonus": 0}, "delete": []}, "damage_bonus")
-    for args in (invalid_item, invalid_archetype, invalid_bonus):
+    for args in (invalid_item, invalid_bonus):
         check_refusal(*args)
         assert not any(asyncio.run(row_counts(fresh_migrated_db)).values())
     if gate == "python":
-        assert len(typescript_calls) == 3
+        assert len(typescript_calls) == 2
     if gate == "both" and mode == "":
         asyncio.run(seed_content.main())
         before = asyncio.run(rows(fresh_migrated_db))
@@ -377,6 +376,22 @@ def test_invalid_weapon_catalog_rolls_back(fresh_migrated_db, tmp_path, monkeypa
         for args in (invalid_item, invalid_bonus):
             check_refusal(*args)
             assert asyncio.run(rows(fresh_migrated_db)) == before
+
+
+def test_seed_refuses_unknown_archetype_weapon_token(fresh_migrated_db, tmp_path, monkeypatch, capsys):
+    pack = scratch_pack(tmp_path, monkeypatch)
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    path = pack / "archetypes.json"
+    catalog = json.loads(path.read_text())
+    warrior = next(row for row in catalog if row["id"] == "warrior")
+    warrior["weapon_proficiencies"].append("unknown_weapon")
+    path.write_text(json.dumps(catalog))
+
+    with pytest.raises(SystemExit):
+        asyncio.run(seed_content.main())
+
+    assert "archetypes.json: warrior: /weapon_proficiencies:" in capsys.readouterr().out
+    assert not any(asyncio.run(row_counts(fresh_migrated_db)).values())
 
 
 @pytest.mark.parametrize("gate", ["python", "typescript"])

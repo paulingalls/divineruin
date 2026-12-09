@@ -125,3 +125,50 @@ describe.skipIf(!hasDb)("server patron catalog", () => {
     }
   });
 });
+
+describe.skipIf(!hasDb)("server character catalog startup", () => {
+  test.each([
+    [
+      "archetypes",
+      "warrior",
+      { hp: { base: 12, growth: 5, category: "schema_probe" } },
+      "/hp/category",
+    ],
+    ["archetype_abilities", "warrior_devastating_strike", { name: 7 }, "/name"],
+    ["archetype_abilities", "warrior_devastating_strike", { schema_typo: true }, "/schema_typo"],
+    ["archetype_milestones", "warrior_identity", { patron_deferred: "false" }, "/patron_deferred"],
+    [
+      "mentor_variants",
+      "warrior_cleaving_blow_drathian",
+      { cultural_attribution: 7 },
+      "/cultural_attribution",
+    ],
+    ["role_archetypes", "merchant_general_goods", { voice_id: "ROLE_?" }, "/voice_id"],
+  ] as const)("rejects malformed %s row %s", async (table, id, patch, pointer) => {
+    const [row] = await sql<{ data: Record<string, unknown> }[]>`
+      SELECT data FROM ${sql(table)} WHERE id = ${id}
+    `;
+    if (!row) throw new Error(`Missing seeded row ${table}/${id}`);
+    const originalPort = process.env.PORT;
+    const originalHost = process.env.SERVER_HOST;
+    process.env.PORT = "0";
+    process.env.SERVER_HOST = "127.0.0.1";
+    try {
+      await sql`UPDATE ${sql(table)} SET data = ${{ ...row.data, ...patch }} WHERE id = ${id}`;
+      const error = await startServer().then(
+        async (server) => {
+          await server.stop(true);
+          return null;
+        },
+        (reason: unknown) => reason,
+      );
+      expect(String(error)).toContain(`${table}.json: ${id}: ${pointer}:`);
+    } finally {
+      await sql`UPDATE ${sql(table)} SET data = ${row.data} WHERE id = ${id}`;
+      if (originalPort === undefined) delete process.env.PORT;
+      else process.env.PORT = originalPort;
+      if (originalHost === undefined) delete process.env.SERVER_HOST;
+      else process.env.SERVER_HOST = originalHost;
+    }
+  });
+});
