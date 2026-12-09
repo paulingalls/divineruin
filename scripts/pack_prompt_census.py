@@ -29,6 +29,11 @@ def authored_terms():
     world = read("prompt_world.json")
     for key in ("title", "short_title"):
         yield world[key], f"prompt_world.json: {key}"
+    title_parts = world["title"].split(":")
+    if len(title_parts) > 1:
+        for part in title_parts:
+            if term := re.sub(r"^the\s+", "", part.strip(), flags=re.IGNORECASE):
+                yield term, "prompt_world.json: title"
     voices = {row["character_id"] for row in read("voice_registry.json")}
     for speaker in sorted(voices):
         yield speaker, f"voice_registry.json: {speaker}"
@@ -38,7 +43,7 @@ def authored_terms():
             raise ValueError(f"gods.json: {row['god_id']}: unknown speaker {speaker}")
         for term in (row["name"], row["short_name"]):
             yield term, f"gods.json: {row['god_id']}"
-    for filename in ("npcs.json", "locations.json", "quests.json"):
+    for filename in ("npcs.json", "companions.json", "locations.json", "regions.json", "quests.json"):
         for row in read(filename):
             yield row["id"], f"{filename}: {row['id']}"
             if filename != "quests.json":

@@ -145,17 +145,19 @@ def content_check_task(checker, *, pack=None):
 
 
 def content_validation_tasks(checker):
+    prompt_inputs = [
+        "scripts/pack_prompt_census.py",
+        "scripts/game_pack.py",
+        *(f"apps/agent/{module}.py" for module in PROMPT_MODULES),
+        pack_input("*.json"),
+    ]
     return {
         "content-check": content_check_task(checker),
         "content-check-fixture": content_check_task(checker, pack="games/fixture"),
         "pack-prompt-census": {
             "run": "python3 scripts/pack_prompt_census.py --expect 0",
             "sets": ["commit", "land", "super"],
-            "inputs": [
-                "scripts/pack_prompt_census.py",
-                "scripts/game_pack.py",
-                *(f"apps/agent/{module}.py" for module in PROMPT_MODULES),
-                pack_input("*.json"),
-            ],
+            "inputs": prompt_inputs,
+            "keyed": prompt_inputs,
         },
     }
