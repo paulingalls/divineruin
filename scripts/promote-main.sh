@@ -21,5 +21,5 @@ git merge-base --is-ancestor "$sha" origin/develop ||
 git merge-base --is-ancestor origin/main "$sha" ||
   { echo "refused: origin/main is not an ancestor of $1 (it is older than live, or main has a hotfix not yet merged into develop)" >&2; exit 1; }
 
-git push "${dry_run[@]}" origin "$sha:refs/heads/main"
+git push ${dry_run[@]+"${dry_run[@]}"} origin "$sha:refs/heads/main"
 echo "main -> $sha${dry_run:+ (dry run)}"
