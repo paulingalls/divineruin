@@ -54,7 +54,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [ ] Still actions: H/action_contracts_still.ts ↔ A/action_contracts_still.py. 2/1/1.
 - [x] Encounter references. `schema/encounter_template.schema.json` owns reference shape. Python combat entry and the seed checker enforce referenced identities and Named solitude.
 - [ ] Encounter actions, roles and resistance tags: H/encounter.ts ↔ A/encounter_actions.py, A/combat_init_validation.py, A/encounter_roles.py. 52/12/9.
-- [ ] Weapon proficiency: packages/shared/src/weapon-proficiency.ts ↔ A/weapon_proficiency.py. 1/2/1.
+- [x] Weapon proficiency. `apps/agent/weapon_proficiency.py` owns token membership. TypeScript projects the row shape. The archetype and item catalog tests cover their respective readers.
 - [x] Gods and synergy clauses. The checker, agent loader and server startup validate against `schema/gods.schema.json`. Python owns archetype and engine references and patron ability identities. `god-synergy-context-rows.ts` supplies authored fidelity pins.
 - [x] Companions. `schema/companions.schema.json` owns row admission.
 - [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.

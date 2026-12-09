@@ -1,4 +1,3 @@
-import type { WeaponProficiency } from "../weapon-proficiency";
 // Runtime archetype chassis with normalized magic source.
 
 import type { SpellTier } from "./spell";
@@ -40,7 +39,7 @@ export interface Archetype {
   resource: ArchetypeResource;
   save_proficiencies: string[];
   armor_proficiencies: string[];
-  weapon_proficiencies: WeaponProficiency[];
+  weapon_proficiencies: string[];
   starting_skills: StartingSkills;
   magic_source: MagicSource | null; // M8; null for pure martials (no magic)
   spell_tier_min_levels: Partial<Record<SpellTier, number>>;
