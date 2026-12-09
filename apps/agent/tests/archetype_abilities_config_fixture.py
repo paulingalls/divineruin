@@ -11,12 +11,10 @@ from pack_files import pack_file
 
 from abilities import parse_ability_row, set_abilities
 
-_CONTENT_PATH = pack_file("archetype_abilities.json")
-
 
 def load_fixture_config() -> dict:
     """Read archetype_abilities.json and return the typed ability dict."""
-    raw = json.loads(_CONTENT_PATH.read_text())
+    raw = json.loads(pack_file("archetype_abilities.json").read_text())
     return {entry["id"]: parse_ability_row(entry["id"], entry) for entry in raw}
 
 

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "technique_base",
+    "first_half_min_seconds": 14400,
+    "first_half_max_seconds": 21600,
+    "second_half_min_seconds": 10800,
+    "second_half_max_seconds": 18000,
+    "midpoint_decision": {
+      "prompt": "Your mentor demonstrates two stances. The aggressive one or the defensive one?",
+      "options": [
+        {
+          "id": "aggressive",
+          "label": "The aggressive stance",
+          "micro_bonus": {
+            "type": "damage_bonus",
+            "value": 1
+          }
+        },
+        {
+          "id": "defensive",
+          "label": "The defensive stance",
+          "micro_bonus": {
+            "type": "ac_bonus",
+            "value": 1
+          }
+        }
+      ]
+    }
+  }
+]

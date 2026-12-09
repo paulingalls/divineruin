@@ -1,0 +1,9 @@
+[
+  {
+    "id": "fixture_bell_history",
+    "title": "The Ferry Signal",
+    "category": "history",
+    "tags": ["bell"],
+    "content": "One bell means wait. Two knocks mean the ferry heard you."
+  }
+]

@@ -1,11 +1,9 @@
-import { packFile } from "../../fixtures/pack-file.ts";
+import { fixturePackFile } from "../../fixtures/pack-file.ts";
 import { validateEncounterActionShape } from "./encounter";
 import { test, expect, describe } from "bun:test";
 import type { Ability, Cost, AbilityType } from "./ability";
 
-const rows = (await Bun.file(
-  packFile("archetype_abilities.json"),
-).json()) as import("./ability").Ability[];
+const rows = (await Bun.file(fixturePackFile("archetype_abilities.json")).json()) as Ability[];
 
 const devastatingStrike: Ability = {
   id: "warrior_devastating_strike",
@@ -66,6 +64,7 @@ describe("Ability — archetype_abilities.json row shape (8 fields, all required
 });
 
 test("authored Precise Strike condition is accepted by the encounter validator", () => {
-  const row = rows.find((ability) => ability.id === "rogue_precise_strike")!;
+  const row = rows.find((ability) => ability.id === "rogue_precise_strike");
+  expect(row?.applies_condition).toBe("precise_strike");
   validateEncounterActionShape({ ...row, save: "dex", dc: 10 });
 });

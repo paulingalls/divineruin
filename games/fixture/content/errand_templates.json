@@ -1,0 +1,10 @@
+[
+  {
+    "id": "fixture_fetch_cord",
+    "name": "Fetch Cord",
+    "duration_min_seconds": 14400,
+    "duration_max_seconds": 28800,
+    "valid_destinations": ["fixture_quay"],
+    "blocked_companions": []
+  }
+]

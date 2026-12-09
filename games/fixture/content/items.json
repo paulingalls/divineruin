@@ -1,0 +1,214 @@
+[
+  {
+    "id": "chain_shirt",
+    "name": "Chain Shirt",
+    "tier": 2,
+    "type": "armor",
+    "rarity": "common",
+    "description": "Interlocking metal rings woven into a shirt. Heavier than leather, quieter than plate. Grimjaw's work — each link is even and tight.",
+    "tags": ["armor", "medium", "metal"],
+    "weight": 20.0,
+    "effects": [
+      {
+        "type": "armor",
+        "properties": ["medium"]
+      }
+    ],
+    "value_base": 350,
+    "value_modifiers": {},
+    "lore": "Grimjaw's chain work. He considers it beneath him but it pays the bills.",
+    "found_in": [],
+    "art_template": {
+      "asset_id": "item_chain_shirt",
+      "template_id": "item_quest",
+      "vars": {
+        "item_description": "a shirt of interlocking metal chain rings",
+        "item_features": "the tight even links, metal sheen, and compact folded form"
+      }
+    },
+    "ac": 13,
+    "armor_properties": ["medium"],
+    "durability_tier": "standard",
+    "crafting_use": "trade"
+  },
+  {
+    "id": "club_wooden",
+    "name": "Wooden Club",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "melee",
+    "weapon_kind": "club",
+    "rarity": "common",
+    "description": "A length of seasoned hardwood, knotted at the grip. Crude, heavy, honest.",
+    "tags": ["weapon", "melee"],
+    "weight": 3.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "bludgeoning",
+        "properties": ["light"]
+      }
+    ],
+    "value_base": 5,
+    "audio_cue": "A dull wooden thud.",
+    "damage_dice": "1d4",
+    "properties": ["light"],
+    "durability_tier": "fragile",
+    "found_in": []
+  },
+  {
+    "id": "dagger_bone",
+    "name": "Bone Dagger",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "melee",
+    "weapon_kind": "dagger",
+    "rarity": "common",
+    "description": "A blade ground from a long bone, edge polished to a pale gleam. Light and quick.",
+    "tags": ["weapon", "melee"],
+    "weight": 1.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": ["finesse", "light", "thrown"]
+      }
+    ],
+    "value_base": 10,
+    "audio_cue": "A thin, dry scrape when drawn.",
+    "damage_dice": "1d4",
+    "properties": ["finesse", "light", "thrown"],
+    "durability_tier": "fragile",
+    "found_in": []
+  },
+  {
+    "id": "greataxe_basic",
+    "name": "Greataxe",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "greataxe",
+    "rarity": "common",
+    "description": "A broad crescent of iron on a long haft. It comes down with a whistle and a meaty crunch, asking for both hands and a wide stance.",
+    "tags": ["weapon", "melee"],
+    "weight": 7,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "slashing",
+        "properties": ["heavy", "two-handed"]
+      }
+    ],
+    "value_base": 20,
+    "damage_dice": "1d12",
+    "properties": ["heavy", "two-handed"],
+    "durability_tier": "standard",
+    "found_in": []
+  },
+  {
+    "id": "leather_armor_basic",
+    "name": "Leather Armor",
+    "tier": 2,
+    "type": "armor",
+    "rarity": "common",
+    "description": "Cured leather, stiffened and shaped to cover the torso. Smells of tanning oil and honest work. Won't stop a heavy blow, but it's quiet and doesn't slow you down.",
+    "tags": ["armor", "light", "basic"],
+    "weight": 10.0,
+    "effects": [
+      {
+        "type": "armor",
+        "properties": ["light"]
+      }
+    ],
+    "value_base": 150,
+    "value_modifiers": {},
+    "lore": "Standard light armor. Preferred by scouts, rogues, and anyone who values mobility.",
+    "found_in": [],
+    "art_template": {
+      "asset_id": "item_leather_armor",
+      "template_id": "item_quest",
+      "vars": {
+        "item_description": "a suit of cured leather armor",
+        "item_features": "the stiffened leather panels, stitching, and oil-darkened surface"
+      }
+    },
+    "ac": 11,
+    "armor_properties": ["light"],
+    "durability_tier": "standard",
+    "crafting_use": "trade"
+  },
+  {
+    "id": "quarterstaff_oak",
+    "name": "Oak Quarterstaff",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "melee",
+    "weapon_kind": "quarterstaff",
+    "rarity": "common",
+    "description": "A length of seasoned oak, iron-shod at both ends. Simple. Effective. The weapon of someone who learned to fight before they learned to kill.",
+    "tags": ["weapon", "melee", "caster", "basic"],
+    "weight": 4.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "bludgeoning",
+        "properties": ["versatile"],
+        "versatile_damage": "1d8"
+      }
+    ],
+    "value_base": 20,
+    "value_modifiers": {},
+    "lore": "The oldest weapon. Druids, wanderers, and anyone too poor for steel. Don't underestimate it.",
+    "found_in": [],
+    "art_template": {
+      "asset_id": "item_oak_quarterstaff",
+      "template_id": "item_weapon",
+      "vars": {
+        "weapon_type": "iron-shod oak quarterstaff"
+      }
+    },
+    "damage_dice": "1d6",
+    "properties": ["versatile"],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "robes_common",
+    "name": "Robes",
+    "tier": 1,
+    "type": "armor",
+    "rarity": "common",
+    "description": "Layered cloth robes that whisper when you move. Warm, light, and no help against a blade.",
+    "tags": ["armor", "light", "basic"],
+    "weight": 4,
+    "effects": [
+      {
+        "type": "armor",
+        "properties": ["light"]
+      }
+    ],
+    "value_base": 5,
+    "ac": 10,
+    "armor_properties": ["light"],
+    "durability_tier": "standard",
+    "found_in": []
+  },
+  {
+    "id": "rope_hemp",
+    "name": "Hemp Rope",
+    "tier": 2,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "Fifty feet of coiled hemp rope. Smells of tar and the harbor.",
+    "tags": ["equipment", "utility", "basic"],
+    "weight": 5.0,
+    "effects": [],
+    "value_base": 10,
+    "value_modifiers": {},
+    "lore": "Always carry rope. Everyone who forgot wishes they hadn't.",
+    "found_in": []
+  }
+]

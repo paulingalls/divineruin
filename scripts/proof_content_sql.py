@@ -7,6 +7,7 @@ from functools import cache
 from pathlib import Path
 
 from game_pack import pack_input
+from pack_prompt_census import PROMPT_MODULES
 from proof_source_cache import source_ast, source_text
 
 SOUND_ASSET_KEYS = f"{{{pack_input('audio_manifest.json')},apps/mobile/assets/sounds/**}}"
@@ -117,17 +118,44 @@ def sql_reads(path, content):
     }
 
 
-def content_check_task(checker):
+def content_check_task(checker, *, pack=None):
     # The lexical closure follows gameplay-only imports. The seed provider
     # audits the imports actually loaded by the validator against seeded-data.
     audit = set(json.loads(source_text("proof.yaml"))["inputs"]["seeded-data"])
     if missing := set(checker["direct"]) - audit:
         raise ValueError(f"content checker imports missing from seeded-data: {sorted(missing)}")
     sources = sorted(audit.intersection(checker["closure"]))
+    run = "uv run --frozen --project scripts python scripts/content_check.py"
+    if pack:
+        run = f"GAME_PACK_DIR={pack} {run}"
     return {
-        "run": "uv run --frozen --project scripts python scripts/content_check.py",
+        "run": run,
         "sets": ["commit", "land", "super"],
         "links": ["scripts/.venv"],
-        "inputs": ["$content-check", *sources],
-        "keyed": [pack_input("*.json"), SOUND_ASSET_KEYS, *sources],
+        "inputs": [
+            f"{pack}/content/**" if pack else pack_input("**"),
+            "$content-check",
+            *sources,
+        ],
+        "keyed": [
+            *(["apps/mobile/assets/sounds/**"] if pack else [pack_input("*.json"), SOUND_ASSET_KEYS]),
+            *sources,
+        ],
+    }
+
+
+def content_validation_tasks(checker):
+    return {
+        "content-check": content_check_task(checker),
+        "content-check-fixture": content_check_task(checker, pack="games/fixture"),
+        "pack-prompt-census": {
+            "run": "python3 scripts/pack_prompt_census.py --expect 0",
+            "sets": ["commit", "land", "super"],
+            "inputs": [
+                "scripts/pack_prompt_census.py",
+                "scripts/game_pack.py",
+                *(f"apps/agent/{module}.py" for module in PROMPT_MODULES),
+                pack_input("*.json"),
+            ],
+        },
     }

@@ -1,0 +1,39 @@
+[
+  {
+    "id": "arcane_bolt",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "resolution": "attack",
+      "components": [
+        {
+          "dice": "1d6",
+          "damage_type": "force"
+        }
+      ],
+      "attribute": "intelligence",
+      "damage_attribute": true,
+      "ranged": true,
+      "scaling": [
+        [5, 2],
+        [11, 3],
+        [17, 4]
+      ]
+    },
+    "name": "Arcane Bolt",
+    "source": "arcane",
+    "spell_tier": "cantrip",
+    "focus_cost": 0,
+    "mechanics": "Ranged spell attack. 1d6 force + INT mod. Scales: 2d6 at L5, 3d6 at L11, 4d6 at L17.",
+    "narration_cue": "A streak of raw arcane energy — crackling, colorless, fast.",
+    "resonance_by_source": {
+      "arcane": 0
+    },
+    "audio_cue": "CMB-008",
+    "concentration": false,
+    "sound_id": "spell_arcane_force",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  }
+]

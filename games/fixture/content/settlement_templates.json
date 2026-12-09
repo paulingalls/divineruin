@@ -1,0 +1,12 @@
+[
+  {
+    "id": "hamlet",
+    "kind": "tier",
+    "role_counts": {
+      "fixture_quay_vendor": {
+        "min": 1,
+        "max": 1
+      }
+    }
+  }
+]

@@ -147,6 +147,7 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "test_seed_atomic.py",
                 ACCEPTANCE + "test_pack_voice_session.py",
                 ACCEPTANCE + "test_creature_catalog.py",
+                ACCEPTANCE + "test_fixture_pack.py",
                 ACCEPTANCE + "test_seed_content_cache.py",
                 ACCEPTANCE + "test_traveling_merchant_seed.py",
             }
@@ -205,7 +206,7 @@ def runtime_inputs(inventory, runtime):
 def assign_runtime(tasks, inventory, runtime):
     readers = runtime_inputs(inventory, runtime)
     reached = set().union(*({m["path"]} | m["closure"] for m in inventory.values()))
-    for path, modules in readers.items():
+    for path, modules in sorted(readers.items()):
         if stale := modules - reached:
             raise ValueError(f"{path}: named reader reaches no task: {sorted(stale)}")
         direct = {t for t, m in inventory.items() if m["path"] in modules}

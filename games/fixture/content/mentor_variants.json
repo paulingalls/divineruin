@@ -1,0 +1,15 @@
+[
+  {
+    "id": "fixture_wide_swing",
+    "ability_id": "warrior_cleaving_blow",
+    "mentor_id": "fixture_artisan",
+    "cost": {
+      "stamina": 5,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Sweep at up to two foes within main-hand melee reach. Roll two d20s once. Each foe uses the higher die with advantage, the lower with disadvantage, or the first otherwise. Roll damage for each hit.",
+    "narration_cue": "The axe whips through a wide arc.",
+    "cultural_attribution": "Spindle quay practice"
+  }
+]

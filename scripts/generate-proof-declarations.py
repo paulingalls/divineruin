@@ -8,8 +8,7 @@ import subprocess
 from pathlib import Path
 
 from game_pack import pack_input
-from pack_prompt_census import PROMPT_MODULES
-from proof_content_sql import content_check_task
+from proof_content_sql import content_validation_tasks
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
     E2E_PYTHON,
@@ -32,7 +31,13 @@ from proof_named_file_readers import (
     named_readers,
     select_named,
 )
-from proof_runtime_inputs import CONFIG, LAUNCHES, agent_environment, assign_runtime, calls
+from proof_runtime_inputs import (
+    CONFIG,
+    LAUNCHES,
+    agent_environment,
+    assign_runtime,
+    calls,
+)
 from proof_source_cache import source_ast, source_text
 
 ROOT = Path.cwd()
@@ -365,7 +370,10 @@ def main():
                 "keyed": [*task["keyed"], COLLECTOR],
             }
             acceptance[name] = path
-    for name, task in bun_tasks.items():  # Retain full Bun keys under the root unkeyed policy.
+    for (
+        name,
+        task,
+    ) in bun_tasks.items():  # Retain full Bun keys under the root unkeyed policy.
         tasks[name] = {**task, "keyed": [*sorted(restored), SHARED_KEY]}
         if "apps/agent/.venv" in task.get("links", []):
             prefix, separator, run = task["run"].partition(" && ")
@@ -454,6 +462,9 @@ def main():
         tasks[name]["keyed"] += sorted(selected)
         tasks[name]["inputs"] += sorted(selected)
     audit_content(tasks, inventory, families, content)
+    fixture_task = tasks["agent-acceptance:test_fixture_pack"]
+    fixture_reads = sorted(families["catalog-seeding"]["reads"] - content)
+    fixture_task["inputs"] += fixture_reads
     for name in tasks.keys() - inventory.keys():
         tasks[name]["keyed"] += sorted(content | SHARED_INPUTS)
     runtime_sources = assign_runtime(tasks, inventory, resolved["runtime"])
@@ -466,17 +477,7 @@ def main():
         json.loads(source_text("proof.yaml"))["inputs"],
         graph,
     )
-    tasks["content-check"] = content_check_task(graph["scripts/content_check.py"])
-    tasks["pack-prompt-census"] = {
-        "run": "python3 scripts/pack_prompt_census.py --expect 0",
-        "sets": ["commit", "land", "super"],
-        "inputs": [
-            "scripts/pack_prompt_census.py",
-            "scripts/game_pack.py",
-            *(f"apps/agent/{module}.py" for module in PROMPT_MODULES),
-            pack_input("*.json"),
-        ],
-    }
+    tasks.update(content_validation_tasks(graph["scripts/content_check.py"]))
     tasks["doc-index"] = {
         "run": "python3 scripts/doc_index.py",
         "sets": ["commit", "land", "super"],

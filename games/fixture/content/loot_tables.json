@@ -1,0 +1,14 @@
+[
+  {
+    "id": "fixture_bell_loot",
+    "description": "A little grit left on the cave floor.",
+    "hollow_residue": false,
+    "drops": [
+      {
+        "item_id": "rope_hemp",
+        "chance": 1,
+        "quantity": 1
+      }
+    ]
+  }
+]

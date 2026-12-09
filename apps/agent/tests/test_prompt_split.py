@@ -100,7 +100,7 @@ def test_prompts_match_reviewed_baseline():
 
 if __name__ == "__main__":
     # Run with PYTHONPATH=apps/agent from the repo root; review the resulting diff.
-    from conftest import load_runtime_catalog_fixtures
+    from catalog_fixtures import load_runtime_catalog_fixtures
 
     load_runtime_catalog_fixtures()
     BASELINE.write_text(json.dumps(render_prompts(), indent=2, ensure_ascii=False, sort_keys=True) + "\n")

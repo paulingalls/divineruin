@@ -1,0 +1,10 @@
+[
+  {
+    "id": "fixture_quay_training",
+    "name": "Quay Footwork",
+    "training_activity_type": "technique_base",
+    "stat": "strength",
+    "dc": 13,
+    "mentor_id": "fixture_artisan"
+  }
+]

@@ -1,0 +1,11 @@
+[
+  {
+    "id": "fixture_tidemenders",
+    "races": ["human"],
+    "categories": ["martial"],
+    "deities": ["kaelen"],
+    "weight": 1,
+    "tie_order": 0,
+    "starting_location": "fixture_quay"
+  }
+]

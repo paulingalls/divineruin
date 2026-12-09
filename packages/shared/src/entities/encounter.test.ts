@@ -1,174 +1,19 @@
-import { packFile } from "../../fixtures/pack-file.ts";
+import { fixturePackFile } from "../../fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import { TIER_LEVEL_RANGES, playerLevelRangeForTier, tierForPlayerLevel } from "./creature_tiers";
 import {
-  ENCOUNTER_ACTION_KIND_VALUES,
-  ENCOUNTER_ROLE_VALUES,
   encounterActionKind,
   validateEncounterActionShape,
   validateEncounterActionKind,
   validateEncounterEnemyTier,
-  type Encounter,
-  type EncounterAction,
 } from "./encounter";
 
 const actionShapes = (await Bun.file(
   new URL("../../fixtures/enemy_action_shapes.json", import.meta.url),
 ).json()) as Record<string, Record<string, unknown>>;
 
-const references = (await Bun.file(packFile("encounter_templates.json")).json()) as Encounter[];
-const catalog = (await Bun.file(packFile("creatures.json")).json()) as {
-  id: string;
-  name: string;
-  level: number;
-  tier: number;
-  ac: number;
-  hp: number;
-  xp_reward: number;
-  hollow: { corruption_aura: number } | null;
-  attributes: Record<string, number>;
-  signature_ability?: { name: string; description: string };
-  attacks: (Omit<EncounterAction, "properties"> & { type: string; properties?: string[] })[];
-  actives: (Omit<EncounterAction, "properties"> & { properties?: string[] })[];
-}[];
-const encounters = references.map((encounter) => ({
-  ...encounter,
-  enemies: encounter.enemies.map((reference) => {
-    const row = catalog.find((row) => row.id === reference.creature_id);
-    if (!row) throw new Error(reference.creature_id);
-    const actions = [
-      ...row.attacks,
-      ...row.actives.filter((a) => a.kind && a.kind !== "attack"),
-    ].map((a) => ({
-      ...a,
-      properties: [
-        ...(a.properties ?? []),
-        ...("type" in a && a.type === "ranged" ? ["ranged"] : []),
-      ],
-    }));
-    return {
-      ...row,
-      ...reference,
-      xp_value: row.xp_reward,
-      signature_ability: reference.role === "boss" ? row.signature_ability : undefined,
-      legendary_actions: reference.role === "boss" ? 1 : undefined,
-      action_pool:
-        reference.role === "minion"
-          ? actions.filter((a) => !("recharge" in a) && (!a.kind || a.kind === "attack"))
-          : actions,
-    };
-  }),
-}));
-
-describe("encounter_templates.json — encounter-role overlay", () => {
-  test("every enemy carries a valid EncounterRole and the required stat fields", () => {
-    for (const enc of encounters) {
-      expect(Array.isArray(enc.enemies)).toBe(true);
-      for (const enemy of enc.enemies) {
-        expect(enemy.role).toBeDefined(); // content tags every enemy explicitly
-        expect([...ENCOUNTER_ROLE_VALUES]).toContain(enemy.role);
-        expect(typeof enemy.id).toBe("string");
-        expect(typeof enemy.name).toBe("string");
-        expect(typeof enemy.level).toBe("number");
-        expect(typeof enemy.ac).toBe("number");
-        expect(typeof enemy.hp).toBe("number");
-        expect(typeof enemy.xp_value).toBe("number");
-        expect(Array.isArray(enemy.action_pool)).toBe(true);
-      }
-    }
-  });
-
-  test("Bosses retain catalog signatures and one legendary action", () => {
-    const bosses = encounters.flatMap((e) => e.enemies).filter((en) => en.role === "boss");
-    expect(bosses.length).toBeGreaterThan(0); // at least one Boss exists to overlay
-    expect(bosses.filter((boss) => boss.signature_ability)).toHaveLength(2);
-    for (const boss of bosses) {
-      const source = catalog.find((row) => row.id === boss.creature_id)!;
-      expect(boss.signature_ability).toEqual(source.signature_ability);
-      if (boss.signature_ability) {
-        expect(typeof boss.signature_ability.name).toBe("string");
-        expect(typeof boss.signature_ability.description).toBe("string");
-      }
-      expect(boss.legendary_actions).toBe(1);
-    }
-  });
-
-  test("non-Boss enemies carry no signature ability or legendary actions", () => {
-    for (const enemy of encounters.flatMap((e) => e.enemies)) {
-      if (enemy.role !== "boss") {
-        expect(enemy.signature_ability).toBeUndefined();
-        expect(enemy.legendary_actions).toBeUndefined();
-      }
-    }
-  });
-
-  test("no encounter is all-Minion — Minions always have a non-Minion anchor (budget rule)", () => {
-    for (const enc of encounters) {
-      const hasMinion = enc.enemies.some((en) => en.role === "minion");
-      if (hasMinion) {
-        expect(enc.enemies.some((en) => en.role !== "minion")).toBe(true);
-      }
-    }
-  });
-});
-
-describe("encounter_templates.json — enemy action kinds", () => {
-  const actions = encounters.flatMap((enc) =>
-    enc.enemies.flatMap((enemy) =>
-      enemy.action_pool.map((action) => ({ encounterId: enc.id, enemyId: enemy.id, action })),
-    ),
-  );
-
-  test("every action's kind is a known value", () => {
-    for (const { action } of actions) {
-      expect([...ENCOUNTER_ACTION_KIND_VALUES]).toContain(encounterActionKind(action));
-      expect(() => validateEncounterActionShape(action)).not.toThrow();
-    }
-  });
-
-  test("an unknown kind is refused", () => {
-    expect(() => encounterActionKind({ name: "Decree", kind: "decree" })).toThrow("unknown kind");
-  });
-
-  test("adult catalog Lunge authors escape DC 13", () => {
-    const adult = catalog.find((row) => row.id === "hollow_mawling");
-    expect(adult).toBeDefined();
-    const carriers = adult!.attacks
-      .filter((action) => action.properties?.includes("grapple"))
-      .map((action) => [action.name, "escape_dc" in action ? action.escape_dc : undefined]);
-    expect(carriers).toEqual([["Lunge", 13]]);
-  });
-
-  test("a mark action carries no damage, damage type or applied condition", () => {
-    const marks = actions.filter(({ action }) =>
-      ["command", "accusation"].includes(encounterActionKind(action)),
-    );
-    expect(marks.length).toBe(5);
-    for (const { action } of marks) {
-      expect(Object.keys(action)).not.toContain("damage");
-      expect(Object.keys(action)).not.toContain("damage_type");
-      expect(Object.keys(action)).not.toContain("applies_condition");
-    }
-  });
-
-  test("the four orders are the command carriers", () => {
-    const carriers = actions
-      .filter(({ action }) => encounterActionKind(action) === "command")
-      .map(({ encounterId, enemyId, action }) => `${encounterId}/${enemyId}/${action.name}`);
-    expect(carriers.sort()).toEqual([
-      "ashmark_patrol/ashmark_sergeant/Rally",
-      "cult_cell/cult_fanatic_1/Bless",
-      "hollow_corrupted_settlement/hollowed_knight/Command Lesser",
-      "hollow_knight_boss/hollowed_knight/Command Lesser",
-    ]);
-  });
-
-  test("the Ashmark Sergeant is the one accusation carrier", () => {
-    const carriers = actions
-      .filter(({ action }) => encounterActionKind(action) === "accusation")
-      .map(({ encounterId, enemyId, action }) => `${encounterId}/${enemyId}/${action.name}`);
-    expect(carriers).toEqual(["ashmark_patrol/ashmark_sergeant/Accusation"]);
-  });
+test("an unknown action kind is refused", () => {
+  expect(() => encounterActionKind({ name: "Decree", kind: "decree" })).toThrow("unknown kind");
 });
 
 describe("enemy action resolution shapes", () => {
@@ -218,25 +63,7 @@ describe("creature tier player bands", () => {
   });
 });
 
-describe("authored creature tiers", () => {
-  test("every content row has the expected tier", () => {
-    const rows = encounters.flatMap((enc) => enc.enemies.map((enemy) => [enc.id, enemy] as const));
-    expect(rows).toHaveLength(42);
-    const named: Record<string, number> = {
-      Shadeling: 1,
-      Mawling: 2,
-      "Hollowed Knight": 3,
-      "Cult Fanatic": 1,
-      "The Architect": 4,
-    };
-    for (const [encId, enemy] of rows) {
-      expect(() => validateEncounterEnemyTier(encId, enemy)).not.toThrow();
-      expect(enemy.tier).toBe(named[enemy.name] ?? tierForPlayerLevel(enemy.level));
-    }
-    for (const name of Object.keys(named)) {
-      expect(rows.filter(([, enemy]) => enemy.name === name).length).toBeGreaterThan(0);
-    }
-  });
+describe("encounter enemy tier validation", () => {
   test.each([undefined, 0, 5, 1.5, "2"])("rejects tier %p with row identity", (tier) => {
     expect(() => validateEncounterEnemyTier("bad_encounter", { id: "bad_enemy", tier })).toThrow(
       /bad_encounter.*bad_enemy/,
@@ -352,11 +179,16 @@ for (const row of namedCorpus)
     else expect(validate).toThrow();
   });
 
-test("Wave cone extension survives encounter validation and rejects malformed shapes", () => {
-  const wave = catalog
-    .find((r) => r.id === "hollow_veilrender")!
-    .attacks.find((a) => a.name === "Corruption Wave")!;
-  const action = { ...wave, properties: [] } as EncounterAction;
+test("Wave cone extension survives encounter validation and rejects malformed shapes", async () => {
+  const creatures = (await Bun.file(fixturePackFile("creatures.json")).json()) as {
+    id: string;
+    attacks: Record<string, unknown>[];
+  }[];
+  const wave = creatures
+    .find((row) => row.id === "hollow_veilrender")
+    ?.attacks.find((action) => action.name === "Corruption Wave");
+  if (!wave) throw new Error("Fixture lacks the Corruption Wave attack");
+  const action = { ...wave, properties: [] };
   expect(() => validateEncounterActionShape(action)).not.toThrow();
   for (const change of [{ shape: "sphere" }, { type: "melee" }, { reach: 0 }])
     expect(() => validateEncounterActionShape({ ...action, ...change })).toThrow("shape");

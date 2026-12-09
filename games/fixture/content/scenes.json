@@ -1,0 +1,10 @@
+[
+  {
+    "id": "fixture_bell_scene",
+    "name": "The Cave Bell",
+    "type": "event",
+    "region_type": "dungeon",
+    "instructions": "Let the party listen for the bell. Start combat if they approach its guard.",
+    "residue": "A thin bell note lingers."
+  }
+]
