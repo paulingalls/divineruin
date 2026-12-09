@@ -392,6 +392,9 @@ class ReferenceCheck:
 
 def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = True) -> tuple[list[str], list[str]]:
     check = ReferenceCheck(rows)
+    if unbound := rows.keys() - WORLD_SCHEMAS.keys():
+        check.errors.extend(f"unbound: {filename}" for filename in sorted(unbound))
+        return check.errors, check.notices
     check_economy_catalogs(check.indexes, check.error)
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)
@@ -416,7 +419,6 @@ def check_tree(pack_dir: Path) -> tuple[Snapshot, list[str], list[str]]:
     if not rows:
         load_errors.append(f"{pack_dir / 'content'}: no usable pack files")
     errors, notices = validate_rows(rows)
-    errors.extend(f"unbound: {filename}" for filename in sorted(rows.keys() - WORLD_SCHEMAS.keys()))
     return rows, [*load_errors, *errors], notices
 
 
