@@ -17,13 +17,6 @@ from encounter_builder import build_encounter
 
 _CONTENT = pack_file("")
 
-# The full classification of all 25 reaction rows. Every value is justified by the row's own
-# effect prose, quoted where the reason is not the window label.
-
-
-# The measured window census of the 25 rows. Pinned literally so a content edit that RE-LABELS a
-# row's window (rather than adding one) reds here instead of silently changing what is reachable.
-
 
 def _reaction_rows() -> list[dict]:
     rows = json.loads((_CONTENT / "archetype_abilities.json").read_text())
