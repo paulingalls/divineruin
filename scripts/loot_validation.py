@@ -12,14 +12,6 @@ class _MinimumRoll(random.Random):
         return a
 
 
-def validate_loot_table(table: dict, faction_ids: frozenset[str] = frozenset()) -> list[str]:
-    """Validate authored loot data. M34 harvesting enforces requirements; loot rolls do not.
-
-    An authored ``stolen_from`` is ``""`` (stolen, no faction) or a seeded faction id.
-    """
-    return [message for _, message in loot_table_errors(table, faction_ids)]
-
-
 def loot_table_errors(table: dict, faction_ids: Collection[str] | None) -> list[tuple[str, str]]:
     table_id = table.get("id", "?")
     errors: list[tuple[str, str]] = []

@@ -8,7 +8,7 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_ROOT / "scripts"))
 import seed_content  # type: ignore[import-not-found]  # noqa: E402
-from loot_validation import validate_loot_table  # type: ignore[import-not-found]  # noqa: E402
+from loot_validation import loot_table_errors  # type: ignore[import-not-found]  # noqa: E402
 
 
 def _table() -> dict:
@@ -22,7 +22,7 @@ def test_empty_or_missing_drops_are_refused(drops) -> None:
         del table["drops"]
     else:
         table["drops"] = drops
-    assert any("loot_probe" in error and "drops" in error for error in validate_loot_table(table))
+    assert any(field == "drops" and "loot_probe" in message for field, message in loot_table_errors(table, None))
 
 
 @pytest.mark.parametrize(
@@ -46,19 +46,19 @@ def test_empty_or_missing_drops_are_refused(drops) -> None:
 def test_bad_drop_is_refused_with_table_and_item(change: dict, fragment: str) -> None:
     table = _table()
     table["drops"][0].update(change)
-    errors = validate_loot_table(table)
-    assert any("loot_probe" in e and "probe_item" in e and fragment in e for e in errors), errors
+    errors = loot_table_errors(table, None)
+    assert any(fragment in field and "loot_probe" in msg and "probe_item" in msg for field, msg in errors), errors
 
 
 @pytest.mark.parametrize("mark", ["thornwach", "Thornwatch Guard", 3, None])
 def test_authored_stolen_mark_must_name_a_faction(mark) -> None:
     table = _table()
     table["drops"][0]["stolen_from"] = mark
-    errors = validate_loot_table(table, frozenset({"thornwatch"}))
-    assert any("probe_item" in e and "stolen_from" in e for e in errors), errors
+    errors = loot_table_errors(table, {"thornwatch"})
+    assert any(field == "drops[0].stolen_from" and "probe_item" in message for field, message in errors), errors
     for valid in ("", "thornwatch"):
         table["drops"][0]["stolen_from"] = valid
-        assert validate_loot_table(table, frozenset({"thornwatch"})) == []
+        assert loot_table_errors(table, {"thornwatch"}) == []
 
 
 def test_compound_requirement_and_dice_quantity_conform() -> None:
@@ -69,13 +69,15 @@ def test_compound_requirement_and_dice_quantity_conform() -> None:
             "requires": [{"skill": "crafting", "tier": "expert"}, {"skill": "arcana", "tier": "trained"}],
         }
     )
-    assert validate_loot_table(table) == []
+    assert loot_table_errors(table, None) == []
 
 
 def test_bad_hollow_residue_flag_is_refused() -> None:
     table = _table()
     table["hollow_residue"] = "true"
-    assert any("loot_probe" in e and "hollow_residue" in e for e in validate_loot_table(table))
+    assert any(
+        field == "hollow_residue" and "loot_probe" in message for field, message in loot_table_errors(table, None)
+    )
 
 
 def test_residue_tables_pin_authored_requirements() -> None:
