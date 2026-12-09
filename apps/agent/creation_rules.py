@@ -11,6 +11,7 @@ from archetypes import get_archetype_chassis, is_known
 from creation_classes import CLASSES
 from creation_deities import get_deities
 from creation_races import RACES
+from culture_affinities import CULTURE_MAP
 from hp_scaling import calculate_max_hp
 from rules_engine import attribute_modifier, calculate_max_pools
 from spells import get_spells_by_source
@@ -66,60 +67,6 @@ def select_starting_spells(archetype_id: str, magic_source: str | None) -> list[
             raise ValueError(f"spell catalog has no {tier!r} spell for source {magic_source!r}")
         chosen.append(ids[0])
     return chosen
-
-
-# Culture inference mapping: (race_affinity, class_category_affinity, deity_affinity) -> cultures
-# Each culture has a primary god and racial lean from the lore.
-CULTURE_MAP: dict[str, dict] = {
-    "sunward_accord": {
-        "races": {"human", "elari", "korath", "vaelti", "thessyn", "draethar"},
-        "categories": {"support", "arcane", "shadow"},
-        "deities": {"aelora", "none"},
-        "weight": 1,  # default fallback
-    },
-    "drathian_clans": {
-        "races": {"human", "draethar"},
-        "categories": {"martial"},
-        "deities": {"kaelen"},
-        "weight": 0,
-    },
-    "thornwardens": {
-        "races": {"elari", "vaelti"},
-        "categories": {"primal"},
-        "deities": {"thyra"},
-        "weight": 0,
-    },
-    "keldaran_holds": {
-        "races": {"korath", "human"},
-        "categories": {"martial", "arcane"},
-        "deities": {"aelora", "kaelen"},
-        "weight": 0,
-    },
-    "marsh_kindred": {
-        "races": {"vaelti", "thessyn"},
-        "categories": {"shadow"},
-        "deities": {"syrath"},
-        "weight": 0,
-    },
-    "dawnsworn": {
-        "races": {"human", "elari", "korath", "vaelti", "thessyn", "draethar"},
-        "categories": {"divine"},
-        "deities": {"orenthel"},
-        "weight": 0,
-    },
-    "tidecallers": {
-        "races": {"thessyn", "human"},
-        "categories": {"primal", "arcane"},
-        "deities": {"nythera"},
-        "weight": 0,
-    },
-    "aelindran_diaspora": {
-        "races": {"elari", "human"},
-        "categories": {"arcane"},
-        "deities": {"veythar"},
-        "weight": 0,
-    },
-}
 
 
 def generate_attributes(race_id: str, class_id: str) -> dict[str, int]:

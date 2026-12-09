@@ -21,6 +21,7 @@ from world_content_references import itinerary_errors
 
 from aethos_clock import parse_world_clock
 from creature_schema import validate_creature_stat_block
+from culture_affinities import CULTURE_MAP
 from encounter_references import encounter_reference_errors
 from encounter_scene import validate_scene
 from npcs import admit_npcs
@@ -176,7 +177,12 @@ class ReferenceCheck:
                         )
 
     def cultures(self) -> None:
-        for entity, row in self.entities("cultures").items():
+        cultures = self.entities("cultures")
+        for entity in sorted(CULTURE_MAP.keys() - cultures.keys()):
+            self.error("cultures", entity, "id", "missing culture used by character creation")
+        for entity in sorted(cultures.keys() - CULTURE_MAP.keys()):
+            self.error("cultures", entity, "id", "culture has no character creation affinities")
+        for entity, row in cultures.items():
             self.reference(
                 "cultures",
                 entity,
