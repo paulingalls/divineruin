@@ -15,6 +15,7 @@ from livekit import rtc
 from pack_files import scratch_pack
 
 import db
+import prompt_world
 from base_agent import _make_tts
 from exploration_agent import ExplorationAgent
 from voices import DEFAULT_VOICE, EMOTION_RATES, VOICES
@@ -88,6 +89,7 @@ async def test_seeded_speaker_is_advertised_and_heard(
         async for frame in tts_node(agent, observed(), settings):
             yield frame
 
+    monkeypatch.setattr(prompt_world, "_bundle", None)
     try:
         await seed_content.main()
         with patch.dict(VOICES, clear=True), patch.object(ExplorationAgent, "tts_node", observe_tts_input):

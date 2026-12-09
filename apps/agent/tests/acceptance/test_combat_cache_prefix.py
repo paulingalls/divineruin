@@ -25,8 +25,8 @@ from sample_fixtures import make_mock_room
 
 import db
 from combat_agent import create_combat_agent
+from prompt_world import prompts
 from session_data import SessionData
-from system_prompts import COMBAT_SYSTEM_PROMPT
 from token_tracker import TokenTracker
 from warm_prompts import build_full_prompt, format_combat_hot_line
 
@@ -71,7 +71,7 @@ async def _drive_fight(rounds: int, *, rewrite_system_prompt: bool) -> tuple[Tok
                 # The regression, restored on purpose: the warm layer carrying the fight.
                 warm = format_combat_hot_line(sd.combat_state)
                 assert warm is not None
-                await agent.update_instructions(build_full_prompt(COMBAT_SYSTEM_PROMPT, warm))
+                await agent.update_instructions(build_full_prompt(prompts().combat, warm))
 
             # The production turn shape. `session.run()` cannot drive this measurement: it
             # goes generate_reply -> _generate_reply -> _pipeline_reply_task directly, and

@@ -11,7 +11,6 @@ from sample_fixtures import make_context
 from voice_condition_fixtures import place_actors
 
 import combat_conditions_persist
-import combat_prompts
 import combat_turn
 import conditions
 from check_resolution_attack import AttackResult
@@ -19,6 +18,7 @@ from combat_init import _start_combat_impl, validate_enemy_action_shapes
 from combat_support import _participant_summary
 from declaration_payloads import ManeuverDecl
 from declarations import ManeuverIntent
+from prompt_world import prompts
 from tests.combat.test_start_combat import _make_start_combat_mocks
 
 
@@ -236,7 +236,7 @@ async def test_grappled_is_not_persisted_after_combat(monkeypatch):
 def test_grapple_vocabulary_reaches_schema_and_combat_prompt():
     description = ManeuverDecl.model_json_schema()["properties"]["target_id"]["description"]
     assert "target your grappler to break free" in description
-    prompt = combat_prompts.COMBAT_PROMPT
+    prompt = prompts().combat_guidance
     assert "breaks free by declaring maneuver on their grappler" in prompt
     assert "cannot retreat" in prompt
     assert all(

@@ -21,14 +21,13 @@ from base_agent import BaseGameAgent
 from blacksmith_agent import BLACKSMITH_TOOLS
 from combat_agent import COMBAT_AGENT_TOOLS, CombatAgent
 from creation_agent import CREATION_TOOLS
-from creation_prompts import CREATION_SYSTEM_PROMPT
 from dispatch_agent import DISPATCH_TOOLS
 from exploration_agent import EXPLORATION_TOOLS, ExplorationAgent
 from gameplay_llm import LUNA_MODEL, create_gameplay_llm, is_luna
-from mode_prompts import BLACKSMITH_SYSTEM_PROMPT, DISPATCH_SYSTEM_PROMPT
 from onboarding_agent import ONBOARDING_TOOLS, OnboardingAgent
 from onboarding_prompt import build_onboarding_instructions
-from system_prompts import COMBAT_SYSTEM_PROMPT, build_system_prompt
+from prompt_world import prompts
+from system_prompts import build_system_prompt
 from voices import EMOTION_RATES, VOICES
 
 REPORT_PATH = Path(gettempdir()) / f"divineruin_strict_luna_gameplay-{uuid4().hex}.jsonl"
@@ -42,11 +41,11 @@ OUTPUT_PER_MILLION = 0.50
 def _profile(case, sd) -> tuple[str, list]:
     profiles = {
         "exploration": (build_system_prompt(sd.location_id), EXPLORATION_TOOLS),
-        "combat": (COMBAT_SYSTEM_PROMPT, COMBAT_AGENT_TOOLS),
-        "dispatch": (DISPATCH_SYSTEM_PROMPT, DISPATCH_TOOLS),
+        "combat": (prompts().combat, COMBAT_AGENT_TOOLS),
+        "dispatch": (prompts().dispatch, DISPATCH_TOOLS),
         "onboarding": (build_onboarding_instructions(sd.onboarding_beat or 1, None), ONBOARDING_TOOLS),
-        "blacksmith": (BLACKSMITH_SYSTEM_PROMPT, BLACKSMITH_TOOLS),
-        "creation": (CREATION_SYSTEM_PROMPT, CREATION_TOOLS),
+        "blacksmith": (prompts().blacksmith, BLACKSMITH_TOOLS),
+        "creation": (prompts().creation, CREATION_TOOLS),
     }
     return profiles[case.profile]
 

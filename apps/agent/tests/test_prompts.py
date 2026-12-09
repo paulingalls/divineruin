@@ -4,7 +4,8 @@ from unittest.mock import AsyncMock, patch
 from prompt_fixtures import SAMPLE_LOCATION, SAMPLE_NPC_RAW, SAMPLE_QUEST
 
 from mode_prompts import DISPATCH_MODE_PROMPT
-from system_prompts import SYSTEM_PROMPT, build_system_prompt
+from prompt_world import prompts
+from system_prompts import build_system_prompt
 from training_rules import get_midpoint_decision, resolve_midpoint_decision
 from warm_prompts import build_warm_layer, format_training_section
 
@@ -223,9 +224,9 @@ class TestRoleVoicesAreNotEnumerated:
     """Resolve voice ids through the registered producer, not a guessed role name."""
 
     def test_each_prompt_names_the_producer_once(self):
-        for prompt in (SYSTEM_PROMPT,):
+        for prompt in (prompts().exploration,):
             assert prompt.count('kind="settlement_population"') == 1
 
     def test_available_characters_appears_exactly_once(self):
-        assert SYSTEM_PROMPT.count("Available characters:") == 1
-        assert SYSTEM_PROMPT.count("Emotions:") == 1
+        assert prompts().exploration.count("Available characters:") == 1
+        assert prompts().exploration.count("Emotions:") == 1

@@ -1,12 +1,14 @@
 """Three onboarding beats with the assigned companion's authored meeting."""
 
 from companion_profiles import get_companion_profile
-from system_prompts import VOICE_STYLE_PROMPT, render_voice_roster
+from system_prompts import VOICE_STYLE_PROMPT
 
-ONBOARDING_SYSTEM_PROMPT_TEMPLATE = f"""\
+
+def render_onboarding(title: str) -> str:
+    return f"""\
 {VOICE_STYLE_PROMPT}
 
-You are the Dungeon Master for Divine Ruin. Guide a brand-new player through a
+You are the Dungeon Master for {title}. Guide a brand-new player through a
 natural sequence of three beats at their starting location. Your goal:
 the player gets oriented and meets a potential companion, then begins open-world play.
 
@@ -26,7 +28,10 @@ The player explores their surroundings. Respond to what they do and use the
 people, sounds, and smells of the location. Keep the exchanges short.
 **Complete when:** 2-3 player exchanges have happened. Call advance_onboarding_beat.
 
-{{companion_span}}
+"""
+
+
+_ONBOARDING_RULES = """
 
 ## Rules
 - Keep descriptions to 2-3 sentences max.
@@ -75,7 +80,7 @@ the name yet; the scene reveals it.
 
 
 def build_onboarding_instructions(beat: int, companion_id: str | None) -> str:
-    body = render_voice_roster(
-        ONBOARDING_SYSTEM_PROMPT_TEMPLATE.format(companion_span=render_companion_span(companion_id))
-    )
+    from prompt_world import prompts
+
+    body = prompts().onboarding + render_companion_span(companion_id) + _ONBOARDING_RULES
     return f"{body}\n\n## Current State\nYou are on Beat {beat}. Focus on this beat's objectives."

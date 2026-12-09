@@ -6,8 +6,9 @@ from prompt_fixtures import sample_combat_state
 
 from base_agent import BaseGameAgent
 from caster_state import ConcentrationState, ResonanceTrack
-from combat_agent import COMBAT_AGENT_TOOLS, COMBAT_SYSTEM_PROMPT, CombatAgent
+from combat_agent import COMBAT_AGENT_TOOLS, CombatAgent
 from party_state import PartyMember
+from prompt_world import prompts
 from session_data import SessionData
 from speaker_context import build_speaker_context
 
@@ -69,27 +70,27 @@ class TestCombatAgentConfig:
 
 class TestCombatSystemPrompt:
     def test_contains_combat_narration_style(self):
-        assert "staccato" in COMBAT_SYSTEM_PROMPT
+        assert "staccato" in prompts().combat
 
     def test_contains_initiative_flow(self):
-        assert "initiative" in COMBAT_SYSTEM_PROMPT.lower()
+        assert "initiative" in prompts().combat.lower()
 
     def test_contains_hp_status_guidance(self):
-        assert "hp_status" in COMBAT_SYSTEM_PROMPT or "bloodied" in COMBAT_SYSTEM_PROMPT
+        assert "hp_status" in prompts().combat or "bloodied" in prompts().combat
 
     def test_contains_voice_style_rules(self):
-        assert "spoken aloud" in COMBAT_SYSTEM_PROMPT or "write for the ear" in COMBAT_SYSTEM_PROMPT.lower()
+        assert "spoken aloud" in prompts().combat or "write for the ear" in prompts().combat.lower()
 
     def test_contains_character_tag_format(self):
-        assert "[CHARACTER_NAME" in COMBAT_SYSTEM_PROMPT or "COMPANION_KAEL" in COMBAT_SYSTEM_PROMPT
+        assert "[CHARACTER_NAME" in prompts().combat or "COMPANION_KAEL" in prompts().combat
 
     def test_contains_companion_combat_instructions(self):
-        assert "companion" in COMBAT_SYSTEM_PROMPT.lower()
+        assert "companion" in prompts().combat.lower()
 
 
 class TestCombatBeatContract:
     def test_names_four_beats_in_order(self):
-        p = COMBAT_SYSTEM_PROMPT.lower()
+        p = prompts().combat.lower()
         # Anchor on a unique body phrase from EACH beat (not the single overview line),
         # so deleting or reordering a beat body — not just its header — fails the test.
         bodies = [
@@ -103,7 +104,7 @@ class TestCombatBeatContract:
             assert beat in p, f"missing beat name: {beat}"
 
     def test_declaration_hesitation_falls_back_to_defend(self):
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         assert "freeze" in low or "hesitat" in low
         # A bare `"defend" in low` is vacuous now that defend is one of the declaration kinds
         # the prompt lists: pin the FALLBACK, i.e. that the hesitation instruction is what
@@ -112,13 +113,13 @@ class TestCombatBeatContract:
         assert "defend" in low[start : start + 200], "hesitation instruction does not fall back to defend"
 
     def test_resolution_is_silent_before_narration(self):
-        p = COMBAT_SYSTEM_PROMPT.lower()
+        p = prompts().combat.lower()
         assert "silent" in p
         assert p.index("silent") < p.index("now narrate")
 
     def test_beat3_teaches_the_dm_to_read_next_rather_than_guess_a_window(self):
         """The prompt must surface reaction windows instead of requiring the DM to guess."""
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         assert "do not open an undeclared reaction window" not in low, "the reversed model is back"
         assert "next.waiting_on" in low
         assert "window_id" in low and "never invent one" in low
@@ -130,7 +131,7 @@ class TestCombatBeatContract:
 
     def test_next_verbs_is_taught_as_the_advance_verb_not_a_whitelist(self):
         """The next-step affordance must include death saves, not only ordinary phase verbs."""
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         assert "not a whitelist" in low
         assert "which verb advances the beat" in low
         assert "still call request_death_save when death_saves_due names someone" in low
@@ -139,22 +140,22 @@ class TestCombatBeatContract:
         assert "call consume_legendary_action" in low
 
     def test_beat2_holds_ordinary_enemy_actions_and_surfaces_opportunity_attacks(self):
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         assert "holds ordinary enemy actions back for beat 3" in low
         assert "next.waiting_on.opportunity_attack is true" in low
 
     def test_the_prompt_warns_that_end_combat_is_refused_mid_beat(self):
         """The DM needs the refusal state before attempting another declaration."""
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         assert "refuse while enemy actions are still held" in low
 
     def test_honors_dramatic_pause(self):
         # "pause" alone leaks from VOICE_STYLE ("Use pauses") and the Beat-4 death-save
         # line; anchor on the unique Beat-3 phrase so deleting it actually fails.
-        assert "pause for the dramatic dice" in COMBAT_SYSTEM_PROMPT.lower()
+        assert "pause for the dramatic dice" in prompts().combat.lower()
 
     def test_attack_names_come_from_the_combat_rosters(self):
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         attack_kind = low[low.index("attack — action is") : low.index("ability — action is")]
         assert "exact name" in attack_kind and "equipped weapon" in attack_kind
         assert "combatants[].actions" in attack_kind
@@ -164,7 +165,7 @@ class TestCombatBeatContract:
         assert "start_combat's participants" not in low and "from their action_pool" not in low
 
     def test_in_combat_ability_is_a_declaration_not_activate(self):
-        prompt = COMBAT_SYSTEM_PROMPT
+        prompt = prompts().combat
         assert "ability — action is the EXACT id of a spell" in prompt
         assert "activate" in prompt
         assert "ordinary spell or ability" in prompt
@@ -172,7 +173,7 @@ class TestCombatBeatContract:
 
     def test_declare_phase_offers_no_reaction_kind_to_the_dm(self):
         """A removed reaction must not remain a prompt affordance."""
-        prompt = COMBAT_SYSTEM_PROMPT
+        prompt = prompts().combat
         low = prompt.lower()
         assert "Supported declarations:" in prompt
         assert "maneuver — target_id names who is moved" in prompt
@@ -182,7 +183,7 @@ class TestCombatBeatContract:
 
     def test_the_dm_activates_a_reaction_at_an_open_window(self):
         """Expose producer ids so the DM can invoke the available windows."""
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         pause = low.index("the pause is the mechanic")
         teaching = low[pause : low.index("when you close a window", pause)]
         assert "activate" in teaching
@@ -192,17 +193,17 @@ class TestCombatBeatContract:
         assert "no pre-declaration" in teaching
 
     def test_the_prompt_says_to_declare_the_active_variant_id(self):
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         assert "active_variant_id" in low
         assert "declare that exact variant id" in low
 
     def test_no_reaction_packet_narration_advice_survives(self):
-        assert "narrate a reaction packet as successful" not in COMBAT_SYSTEM_PROMPT.lower()
+        assert "narrate a reaction packet as successful" not in prompts().combat.lower()
 
     def test_the_dm_is_told_what_a_reaction_packet_reports(self):
         """A mechanical reaction cue must not claim an unresolved outcome.
         Sidestep and Retaliating Shield distinguish activation from the eventual blow."""
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         assert "mechanical_effect" in low
         effect = low.index("mechanical_effect")
         teaching = low[effect : low.index("next.verbs", effect)]
@@ -214,13 +215,13 @@ class TestCombatBeatContract:
         assert "not a report" in teaching
 
     def test_combat_only_capabilities_still_use_activate(self):
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         assert "draethar_inner_fire" in low
         assert "veil_ward" in low
 
     def test_the_never_activate_rule_carves_out_reactions(self):
         """The narration prohibition must apply alongside its explicit carve-out."""
-        low = COMBAT_SYSTEM_PROMPT.lower()
+        low = prompts().combat.lower()
         prohibition = low.index("never a free cast via activate")
         carve_out = low[prohibition : prohibition + 400]
         assert "reaction" in carve_out

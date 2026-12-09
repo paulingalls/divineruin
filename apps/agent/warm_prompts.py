@@ -163,12 +163,6 @@ REGION_REGISTER: dict[str, str] = {
         "\n"
         "A present companion who can speak keeps to short, alert whispers."
     ),
-    REGION_CITY: (
-        "When the player asks about learning, training, improving a skill, or finding a "
-        "mentor, point them toward the settlement's training hall and lead them there "
-        "(move_player). The mentor and the actual training happen once they arrive — "
-        "don't promise specific programs before they're in front of the trainer."
-    ),
 }
 
 
@@ -242,20 +236,29 @@ async def build_warm_layer(
     import db_queries
     from errand_risk import numeric_to_danger
     from npc_presence import reinvitation_facts
-    from quest_world_effects import COMPANION_SHARE, quests_for_player
+    from prompt_world import prompts
+    from quest_world_effects import quests_for_player
     from tool_support import _location_for_narration, _npc_summary, _resolve_ambient_sounds, apply_time_conditions
 
     sections: list[str] = []
     for quest_id, decisions in (quest_decisions or {}).items():
+        quest = await db_content_queries.get_quest(quest_id)
+        if quest is None:
+            raise ValueError(f"Remembered decision references missing quest {quest_id!r}")
+        conditions = [stage.get("completion_conditions", {}) for stage in quest["stages"]]
+        options = {
+            condition["decision"]: condition["options"]
+            for condition in conditions
+            if condition.get("type") == "decision_made"
+        }
         for decision, option in decisions.items():
             fact = f"REMEMBERED DECISION — {quest_id}.{decision} = {option}"
-            if quest_id == "greyvale_anomaly" and decision == "artifact_choice":
-                if option == "keep_artifact":
-                    fact += (
-                        ". The companion does not know about the artifact; do not disclose it through companion speech."
-                    )
-                elif option == COMPANION_SHARE:
-                    fact += ". The companion knows about the artifact."
+            try:
+                selected = options[decision][option]
+            except KeyError as exc:
+                raise ValueError(f"Unknown {fact}") from exc
+            if knowledge := selected.get("companion_knowledge"):
+                fact += f". {knowledge}"
             sections.append(fact)
 
     if location is None or npcs_raw is None:
@@ -289,7 +292,7 @@ async def build_warm_layer(
         # (below) is quest-specific and refines it, so it lands after — the more-specific
         # guidance reads as the final word.
         region = location.get("region_type", REGION_CITY)
-        region_register = REGION_REGISTER.get(region)
+        region_register = prompts().city_training if region == REGION_CITY else REGION_REGISTER.get(region)
         if region_register:
             sections.append(f"REGISTER — Region: {region.capitalize()}\n{region_register}")
 
@@ -362,7 +365,7 @@ async def build_warm_layer(
 
         check_targets = [str(f) for f in narr.get("key_features", [])]
         # Locked exits surface as check targets, but NOT their raw `requires` — that string
-        # names flags and undiscovered hidden-element ids (e.g. veythar_seal_mark.discovered),
+        # names flags and undiscovered hidden-element ids,
         # which §7 keeps out of the DM-facing layer (same rule as _location_for_narration's
         # hidden-element exclusion). Use the exit's DM-safe blocked_hint when content provides
         # one, else a bare "(locked)".

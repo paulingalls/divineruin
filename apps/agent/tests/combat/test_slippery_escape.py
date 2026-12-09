@@ -9,11 +9,11 @@ from combat._helpers import _activate, _ctx_at_resolution, _resolve_deps
 from combat._reaction_helpers import _drain, _pause_at, _reaction_packet
 from voice_condition_fixtures import place_actors
 
-import combat_prompts
 import combat_reaction_effect
 import conditions
 import reaction_spend
 import reaction_windows
+from prompt_world import prompts
 from session_data import CombatParticipant
 
 _CATALOG = [adult_encounter()]
@@ -156,7 +156,7 @@ async def test_slippery_on_a_sourceless_grapple_is_loud_but_does_not_wedge_comba
 
 
 def test_combat_prompt_explains_slippery_still_held_packet():
-    prompt = combat_prompts.COMBAT_PROMPT
+    prompt = prompts().combat_guidance
     assert '"grapple_blocked_still_held"' in prompt
     assert '"grappler_id" names the ' in prompt and "prior grappler who still holds the reactor" in prompt
     assert "never say the reactor escaped that holder" in prompt

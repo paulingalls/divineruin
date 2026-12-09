@@ -1,7 +1,8 @@
 """The customer chose a separate BlacksmithAgent over adding repair to DispatchAgent."""
 
 from base_agent import BaseGameAgent
-from blacksmith_agent import BLACKSMITH_SYSTEM_PROMPT, BLACKSMITH_TOOLS, BlacksmithAgent
+from blacksmith_agent import BLACKSMITH_TOOLS, BlacksmithAgent
+from prompt_world import prompts
 
 
 class TestBlacksmithAgentConfig:
@@ -37,15 +38,15 @@ class TestBlacksmithAgentConfig:
 
 class TestBlacksmithSystemPrompt:
     def test_contains_forge_or_repair_narration(self):
-        low = BLACKSMITH_SYSTEM_PROMPT.lower()
+        low = prompts().blacksmith.lower()
         assert "forge" in low or "repair" in low
 
     def test_contains_voice_style_rules(self):
-        low = BLACKSMITH_SYSTEM_PROMPT.lower()
-        assert "spoken aloud" in BLACKSMITH_SYSTEM_PROMPT or "write for the ear" in low
+        low = prompts().blacksmith.lower()
+        assert "spoken aloud" in prompts().blacksmith or "write for the ear" in low
 
     def test_contains_character_tag_format(self):
-        assert "[CHARACTER_NAME" in BLACKSMITH_SYSTEM_PROMPT
+        assert "[CHARACTER_NAME" in prompts().blacksmith
 
     def test_instructs_conclude_as_the_exit(self):
-        assert "conclude_blacksmith" in BLACKSMITH_SYSTEM_PROMPT
+        assert "conclude_blacksmith" in prompts().blacksmith

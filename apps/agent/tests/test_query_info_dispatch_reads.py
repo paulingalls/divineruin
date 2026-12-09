@@ -7,9 +7,10 @@ from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
 
 from mode_prompts import DISPATCH_MODE_PROMPT
+from prompt_world import prompts
 from query_tools import _query_info_impl
 from session_data import SessionData
-from system_prompts import COMBAT_SYSTEM_PROMPT, build_system_prompt
+from system_prompts import build_system_prompt
 
 
 @pytest.fixture
@@ -156,7 +157,7 @@ def test_training_prompt_names_spell_id_producer():
 
 def test_prompts_name_ability_id_producer():
     exploration = build_system_prompt("accord_guild_hall")
-    for prompt in (exploration, COMBAT_SYSTEM_PROMPT):
+    for prompt in (exploration, prompts().combat):
         assert 'query_info(kind="abilities")' in prompt
         assert "window" in prompt
         assert "spell id" in prompt.lower()
@@ -167,10 +168,10 @@ def test_prompts_name_ability_id_producer():
     activate_bullet = next(line for line in exploration.split("- ") if line.startswith("activate:"))
     assert "active_variant_id" in activate_bullet
 
-    assert "variant" in COMBAT_SYSTEM_PROMPT.lower()
-    assert "active_variant_id" in COMBAT_SYSTEM_PROMPT
-    assert "spell_id" in COMBAT_SYSTEM_PROMPT
-    assert "combat: false" in COMBAT_SYSTEM_PROMPT
+    assert "variant" in prompts().combat.lower()
+    assert "active_variant_id" in prompts().combat
+    assert "spell_id" in prompts().combat
+    assert "combat: false" in prompts().combat
 
 
 class TestQueryInfoE2E:

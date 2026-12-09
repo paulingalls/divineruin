@@ -10,9 +10,9 @@ from sample_fixtures import catalog_encounters
 
 import reaction_windows
 from check_resolution_save import resolve_saving_throw
-from combat_prompts import COMBAT_PROMPT
 from conditions import apply_condition
 from dice import roll as roll_dice
+from prompt_world import prompts
 
 _CONTENT = pack_file("")
 _ENCOUNTERS = catalog_encounters()
@@ -164,4 +164,4 @@ def test_condition_action_inventory_stays_explicit():
 
 
 def test_combat_prompt_names_the_save_advantage_effect():
-    assert '"save_advantage"' in COMBAT_PROMPT
+    assert '"save_advantage"' in prompts().combat_guidance

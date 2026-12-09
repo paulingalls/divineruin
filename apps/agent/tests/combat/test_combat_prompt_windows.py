@@ -1,5 +1,4 @@
-from combat_prompts import COMBAT_PROMPT
-from system_prompts import COMBAT_SYSTEM_PROMPT
+from prompt_world import prompts
 
 
 def _window_guidance(prompt: str) -> str:
@@ -8,10 +7,10 @@ def _window_guidance(prompt: str) -> str:
 
 
 def test_every_window_guides_the_dm_to_a_listed_reaction():
-    guidance = _window_guidance(COMBAT_PROMPT).lower()
+    guidance = _window_guidance(prompts().combat_guidance).lower()
     assert "lists at least one reaction" in guidance
     assert "exactly as listed" in guidance
 
 
 def test_the_offer_rule_reaches_the_assembled_system_prompt():
-    assert "lists at least one reaction" in COMBAT_SYSTEM_PROMPT.lower()
+    assert "lists at least one reaction" in prompts().combat.lower()

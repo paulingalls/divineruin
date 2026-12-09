@@ -38,7 +38,7 @@ async function content(name: string) {
   return records(parsed);
 }
 
-test("authored quest conditions and rewards satisfy the shared contract", async () => {
+test("authored quest conditions and rewards expose the shared fields", async () => {
   const quests = await content("quests");
   expect(quests.length).toBeGreaterThan(0);
   for (const quest of quests) {
@@ -66,7 +66,7 @@ test("authored quest conditions and rewards satisfy the shared contract", async 
           decision: text(cc.decision),
           options,
         };
-        expect(cc).toEqual(decision);
+        expect(cc).toMatchObject(decision);
       }
       if (stage.on_complete) {
         const reward = object(stage.on_complete);

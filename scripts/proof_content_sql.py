@@ -59,6 +59,7 @@ CONTENT_LOADERS = {
     "spells": ("spells",),
     "training_activity_types": ("training_rules", "purification_tools"),
     "world_clock": ("aethos_clock",),
+    "prompt_world": ("prompt_world",),
     "events": (),
     "inventory_pools": (),
     "level_progression": (),
