@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.106.0
+
+Python owns weapon kinds and proficiency tokens across the game’s catalogs.
+
+Release steps: none.
+
+The unused repair quote endpoint was removed. Players still repair gear by speaking to the blacksmith, who calculates and charges the repair price.
+
+Release steps: none.
+
+Removed the redundant TypeScript creature-tier rules so the Python agent owns the player-level bands.
+
+Release steps: none.
+
+Selling a crafted item through the app or by voice pays the quote set when the craft finished, even if prices have since changed.
+
+Release steps: none.
+
+Python is now the only owner of five rules the server also computed: crafted sale pricing, whole-silver rounding, repair quotes, creature tiers and weapon vocabulary. A crafted sale pays the same stored quote by voice or through the app. The unused repair quote endpoint is gone.
+
+Release steps: none.
+
 ## 0.105.1
 
 Move Marshal orders into their own module so the nightly coverage map refresh can select representatives within its per-module cap.
