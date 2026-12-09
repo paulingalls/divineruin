@@ -1,5 +1,5 @@
 import { mediaDir } from "./media-dir.ts";
-import { validateContentRow } from "./content-schema.ts";
+import { ContentRowError, validateContentRow } from "./content-schema.ts";
 import { inventorySnapshot } from "./inventory_snapshot.ts";
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
@@ -164,6 +164,7 @@ export async function handleActivityDecision(
               outcome,
             );
           } catch (err) {
+            if (!(err instanceof ContentRowError)) throw err;
             logError("[activities] invalid crafted sale quote:", err);
             return { error: "invalid_crafted_sale_quote", httpStatus: 409 } as const;
           }
