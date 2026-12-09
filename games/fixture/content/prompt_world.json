@@ -2,9 +2,9 @@
   "title": "The Bell of Spindle Isle",
   "short_title": "Spindle Isle",
   "example_beat": "[FIXTURE_GUIDE, calm]: \"Follow the bell.\"",
-  "navigation_exit_example": "The bell hums east, up the path.",
-  "navigation_blocked_example": "The tide is too high to pass under the quay.",
-  "travel_example": "Boots scuff dry stalks. The bell grows louder.",
+  "navigation_exit_example": "Say \"The bell hums east, up the path.\"",
+  "navigation_blocked_example": "Say \"The tide is too high to pass under the quay.\"",
+  "travel_example": "Example: the player asks to reach the cave from the quay. Call move_player to the path and say \"Boots scuff dry stalks. The bell grows louder.\" Then call move_player to the cave and narrate the arrival.",
   "combat_named_guidance": "Give the cave guard a dry scrape before it moves.",
   "city_training_guidance": "Ollo can teach the wide swing at the quay."
 }

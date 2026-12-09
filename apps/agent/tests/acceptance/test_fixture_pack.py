@@ -23,6 +23,9 @@ def test_selected_pack_reaches_runtime_catalogs(fixture_pack: object) -> None:
     exploration = prompt_world.prompts().exploration
     assert "The Bell of Spindle Isle" in exploration
     assert "[FIXTURE_BRINDLE, divine]" in exploration
+    assert "describe the exits naturally in your DM voice." in exploration
+    assert "When move_player returns blocked: true, narrate the obstruction dramatically." in exploration
+    assert "call move_player for each step. Compress intermediate locations" in exploration
 
 
 async def test_selected_pack_seeds_location_reader(
