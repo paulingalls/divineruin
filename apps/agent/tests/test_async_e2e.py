@@ -9,9 +9,7 @@ from async_rules import resolve_crafting
 from async_worker import _resolve_single_activity, resolve_due_activities
 from dialogue_parser import Segment
 
-# The companion-errand pipeline drives async_worker -> companion_relationship_queries
-# cached_effective_rank/apply_errand_affinity (DB). Opt into the narrow stub (story-007).
-pytestmark = pytest.mark.usefixtures("stub_companion_errand_affinity_io")
+pytestmark = pytest.mark.usefixtures("stub_companion_errand_affinity_io", "stub_crafting_worker_io")
 
 SAMPLE_PLAYER = {
     "divine_favor": {"patron": "valdris", "level": 0, "max": 100},
@@ -41,28 +39,6 @@ SAMPLE_PLAYER = {
         },
     },
 }
-
-
-@pytest.fixture(autouse=True)
-def _stub_crafting_pool_reads():
-    """Keep these pipeline tests off the real pool (db.get_pool needs DATABASE_URL).
-    A random-roll Failure writes the story-006 counter, covered by
-    test_crafting_skill_counter.py. A Success reads the catalog to decide whether
-    to offer `sell`, covered by test_common_bond_crafting.py."""
-    with (
-        patch("async_worker.db_mutations.increment_crafting_skill_counter", new_callable=AsyncMock),
-        patch(
-            "crafting_resolution.get_item",
-            new_callable=AsyncMock,
-            return_value={"type": "weapon", "rarity": "common", "value_base": 13},
-        ),
-        patch(
-            "crafting_resolution.get_economy_pricing",
-            new_callable=AsyncMock,
-            return_value={"crafted_sale_rate": 0.8, "silver_per_gold": 10},
-        ),
-    ):
-        yield
 
 
 class TestFullPipeline:
