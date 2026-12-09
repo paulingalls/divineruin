@@ -12,6 +12,8 @@ export default tseslint.config(
       "**/android/",
       "**/ios/",
       "**/metro.config.js",
+      // CommonJS so Metro's config can require it; typed rules do not apply.
+      "scripts/game-pack.cjs",
       "apps/agent/",
       "e2e/",
       ".claude/worktrees/",
