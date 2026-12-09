@@ -21,5 +21,6 @@ def test_aethos_day_accepts_an_aware_instant_with_an_offset() -> None:
 
 
 def test_world_clock_refuses_timezone_less_epoch() -> None:
+    # A naive epoch would shift every dawn by the host's timezone without an error.
     with pytest.raises(ValueError, match="expected timezone"):
         parse_world_clock({"epoch": "2026-01-01T00:00:00", "day_start_hour": 6})

@@ -17,6 +17,8 @@ config.cacheStores = [new FileStore({ root: path.join(__dirname, '.expo', 'metro
 // auto-discovered — a new workspace (e.g. apps/audio) that mobile starts
 // importing from must be added here.
 const repoRoot = path.resolve(__dirname, '../..');
+// Watchman also needs to see the pack. Keep its directory out of the root
+// .watchmanconfig ignore_dirs or Metro's watchFolders entry cannot find it.
 const pack = realpathSync(gamePackDir());
 config.watchFolders = [
   __dirname,
