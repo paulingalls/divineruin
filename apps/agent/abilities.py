@@ -3,33 +3,23 @@
 import json
 import logging
 from dataclasses import dataclass
-from typing import Literal, get_args
+from typing import Literal
 
 import conditions
 import spells
-from world_schema import validate_world_row
+from world_schema import schema_enum, validate_world_row
 
 logger = logging.getLogger("divineruin.abilities")
 
 AbilityType = Literal["core", "reaction", "elective"]
 
-# Closed vocabulary for a reaction ability's trigger window (story-001), derived from the
-# trigger event each reaction row already names in its `effect` prose. Public because it is one
-# half of a two-sided contract: reaction_windows mints the triggers a held enemy action offers,
-# and validate_reaction_activation matches a reaction's `window` against them, so a member here
-# with no producer is a reaction nobody can spend (tests/combat/test_reaction_resolution.py).
-ReactionWindow = Literal[
-    "on_hit",
-    "on_ally_hit",
-    "on_targeted",
-    "on_ally_targeted",
-    "on_enemy_miss",
-    "on_enemy_move",
-    "on_condition_imposed",
-    "on_spell_cast",
-    "on_enemy_action",
-]
-REACTION_WINDOWS = frozenset(get_args(ReactionWindow))
+# Closed vocabulary for a reaction ability's trigger window (story-001), owned by the ability
+# schema's `window` enum. Public because it is one half of a two-sided contract:
+# reaction_windows mints the triggers a held enemy action offers, and
+# validate_reaction_activation matches a reaction's `window` against them, so a member here
+# with no producer is a reaction nobody can spend (tests/combat/test_reaction_window_census.py).
+ReactionWindow = str
+REACTION_WINDOWS = frozenset(schema_enum("archetype_abilities.schema.json", "properties", "window"))
 
 
 @dataclass(frozen=True)

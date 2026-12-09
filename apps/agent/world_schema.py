@@ -35,6 +35,14 @@ def _retrieve_schema(uri: str) -> Resource:
     return DRAFT202012.create_resource(_read_schema(filename))
 
 
+def schema_enum(filename: str, *path: str) -> tuple[str, ...]:
+    """Read a closed vocabulary the engine schema owns, in authored order."""
+    node = _read_schema(filename)
+    for key in path:
+        node = node[key]
+    return tuple(node["enum"])
+
+
 _SCHEMA_REGISTRY = Registry(retrieve=_retrieve_schema)
 
 
