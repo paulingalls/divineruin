@@ -1,4 +1,12 @@
 {
+  "apps/agent/tests/pack_files.py": [
+    {
+      "call": "importlib.util.spec_from_file_location('game_pack', Path(__file__).resolve().parents[3] / 'scripts/game_pack.py')",
+      "roots": [],
+      "reason": "The Python dependency inventory classifies this path-loaded resolver.",
+      "bindings": []
+    }
+  ],
   "apps/agent/tests/acceptance/test_greyvale_arc_walk.py": [
     {
       "call": "asyncio.create_subprocess_exec('bun', 'test', './src/__tests__/use-game-events.panel.test.ts', '--test-name-pattern', 'seeded map packets', cwd=MOBILE, env={**os.environ, 'DATA_CHANNEL_MAP_PACKETS': json.dumps([initial, arrived, quest_update])}, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
@@ -146,7 +154,12 @@
   "apps/agent/tests/acceptance/test_m22_audio_completeness_capstone.py": [
     {
       "call": "subprocess.run([bun, 'scripts/emit-audio-registry-keys.ts'], cwd=_MOBILE_DIR, capture_output=True, text=True, timeout=180)",
-      "roots": ["apps/mobile/scripts/emit-audio-registry-keys.ts"],
+      "roots": [
+        "apps/mobile/scripts/emit-audio-registry-keys.ts",
+        "apps/mobile/pack-preload.ts",
+        "games/divineruin/content/action_sounds.json",
+        "games/divineruin/content/combat_sounds.json"
+      ],
       "reason": "Runtime import closure.",
       "bindings": [
         "_APPS_DIR = Path(__file__).resolve().parents[3]",

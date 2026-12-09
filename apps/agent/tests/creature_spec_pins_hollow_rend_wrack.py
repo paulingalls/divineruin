@@ -8,6 +8,7 @@ from pathlib import Path
 
 from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
+from pack_files import pack_file
 
 from materials import parse_material_row
 
@@ -142,7 +143,7 @@ LOOT = {
 
 
 def rows(name):
-    return json.loads((ROOT / "content" / name).read_text())
+    return json.loads((pack_file(name)).read_text())
 
 
 def test_spec_stats_hollow_and_attacks():

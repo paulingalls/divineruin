@@ -13,17 +13,16 @@ import asyncpg
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from content_check import (
-    ROOT,
     WORLD_CATALOGS,
     Snapshot,
     check_tree,
     load_tree,
     validate_rows,
 )
+from content_world_rows import WORLD_SCHEMAS
+from game_pack import game_pack_dir
 
 from merchant_stock_reseed import drop_stale_merchant_stock
-
-CONTENT_DIR = ROOT / "content"
 
 TABLE_MAP = {
     "world_clock.json": "world_clock",
@@ -70,13 +69,14 @@ TABLE_MAP = {
     "creatures.json": "creatures",
 }
 
-OBJECT_CATALOGS = frozenset({"engine_implementations.json", "world_clock.json", "unbound.json"})
-
+UNSEEDED = frozenset({"audio_manifest.json"})
+OBJECT_CATALOGS = frozenset(
+    filename for filename, (_, identity) in WORLD_SCHEMAS.items() if filename in TABLE_MAP and identity is None
+)
 PK_COLUMN = {
-    "players": "player_id",
-    "npc_state": "npc_id",
-    "god_agent_state": "god_id",
-    "voice_registry": "character_id",
+    TABLE_MAP[filename]: identity
+    for filename, (_, identity) in WORLD_SCHEMAS.items()
+    if filename in TABLE_MAP and identity not in (None, "id")
 }
 
 MUTABLE_SEED_TABLES = frozenset({"players", "npc_state", "player_map_progress"})
@@ -149,18 +149,10 @@ def catalog_rows(snapshot: Snapshot, filename: str, table: str) -> list[tuple[st
     return rows
 
 
-def checked_snapshot(*, production: bool) -> Snapshot:
-    snapshot, errors, notices = check_tree(CONTENT_DIR)
-    fixtures = snapshot.get("players.json")
-    if production and (
-        not isinstance(fixtures, list)
-        or not fixtures
-        or any(
-            not isinstance(row, dict) or not isinstance(row.get("player_id"), str) or not row["player_id"].strip()
-            for row in fixtures
-        )
-    ):
-        errors.insert(0, "players.json: expected nonempty fixture corpus with valid player ids")
+def checked_snapshot() -> Snapshot:
+    snapshot, errors, notices = check_tree(game_pack_dir())
+    if missing := WORLD_SCHEMAS.keys() - TABLE_MAP.keys() - UNSEEDED:
+        errors.append(f"Bound pack files without a seed table: {', '.join(sorted(missing))}")
     for filename, table in TABLE_MAP.items():
         try:
             catalog_rows(snapshot, filename, table)
@@ -181,7 +173,7 @@ async def seed(
     snapshot: Snapshot | None = None,
 ) -> dict[str, int]:
     if snapshot is None:
-        snapshot = checked_snapshot(production=production)
+        snapshot = checked_snapshot()
     if production:
         fixtures = snapshot["players.json"]
         ids = [row["player_id"] for row in fixtures]
@@ -221,7 +213,7 @@ async def seed(
 
 async def validate(conn: asyncpg.Connection, snapshot: Snapshot | None = None) -> list[str]:
     if snapshot is None:
-        snapshot, errors = load_tree(CONTENT_DIR)
+        snapshot, errors = load_tree(game_pack_dir() / "content")
         if errors:
             return errors
     merged = dict(snapshot)
@@ -283,7 +275,7 @@ async def main() -> None:
         )
     print(f"Target database: {target}")
     try:
-        snapshot = checked_snapshot(production=production)
+        snapshot = checked_snapshot()
     except InvalidContent as error:
         print(f"Validation FAILED: {error}")
         sys.exit(1)

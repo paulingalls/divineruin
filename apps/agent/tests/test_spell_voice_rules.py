@@ -1,12 +1,12 @@
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from spell_voice_rules import AREA_SPELLS, NON_AREA_SPELLS, is_area_spell
 from spells import parse_spell_row
 
-CONTENT = Path(__file__).resolve().parents[3] / "content" / "spells.json"
+CONTENT = pack_file("spells.json")
 
 EXPECTED_HOSTILE = frozenset(
     {

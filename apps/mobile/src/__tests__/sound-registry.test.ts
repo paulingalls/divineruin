@@ -1,8 +1,13 @@
+import actionSounds from "@game-pack/action_sounds.json";
+import combatSounds from "@game-pack/combat_sounds.json";
+import { packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { test, expect } from "bun:test";
 import { lookupSound, knownSoundNames, mergeSoundRows } from "@/audio/sound-registry";
-import combatSounds from "../../../../content/combat_sounds.json";
-import actionSounds from "../../../../content/action_sounds.json";
-import spells from "../../../../content/spells.json";
+
+const spells = (await Bun.file(packFile("spells.json")).json()) as {
+  sound_id: string;
+  id: string;
+}[];
 
 const preservedCombatIds = new Set([
   "combat_start_stinger",
@@ -59,18 +64,10 @@ test("action catalog exactly matches the fixed rows and resolves", () => {
   }
 });
 
-test("action merge rejects duplicates, collisions, missing assets, and empty rows", () => {
-  const assets = { footstep_stone: 1, spell_cast: 2 };
-  const first = { export: "FIRST", id: "action_travel", asset: "footstep_stone" };
-  for (const rows of [
-    [first, first],
-    [{ ...first, id: "dice_roll" }],
-    [{ ...first, id: "weapon_hit" }],
-    [{ ...first, asset: "missing_action_asset" }],
-    [],
-  ]) {
-    expect(() => mergeSoundRows({ dice_roll: 3, weapon_hit: 4 }, rows, assets, "action")).toThrow();
-  }
+test("action merge rejects an unmapped asset", () => {
+  expect(() =>
+    mergeSoundRows({}, [{ id: "action_travel", asset: "missing_action_asset" }], {}, "action"),
+  ).toThrow("Unmapped action sound asset: missing_action_asset");
 });
 
 test("action merge treats Object.prototype names as ordinary keys", () => {
@@ -154,7 +151,7 @@ test("every shared combat sound resolves in the client registry", () => {
   }
 });
 
-test("every content/spells.json sound_id resolves in the client registry", () => {
+test("every spells.json sound_id resolves in the client registry", () => {
   // Cross-language guard (story-003): the Python catalog and the mobile registry
   // are validated independently (no shared code) — this is the E2E check that
   // every spell's playable sound_id actually resolves to a bundled asset.

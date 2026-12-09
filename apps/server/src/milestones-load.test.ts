@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe, afterAll } from "bun:test";
 import {
   parseMilestoneRow,
@@ -7,44 +8,28 @@ import {
 } from "./milestones.ts";
 import type { Milestone } from "@divineruin/shared";
 
-const MILESTONES_PATH = new URL("../../../content/archetype_milestones.json", import.meta.url);
+const MILESTONES_PATH = packFile("archetype_milestones.json");
 
 const MILESTONE_COUNT = 72;
 const ARCHETYPE_COUNT = 18;
 
 async function loadMilestonesJson(): Promise<Record<string, unknown>[]> {
   const raw: unknown = await Bun.file(MILESTONES_PATH).json();
-  if (!Array.isArray(raw)) throw new Error("content/archetype_milestones.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("archetype_milestones.json is not an array");
   return raw as Record<string, unknown>[];
 }
 
-describe("content/archetype_milestones.json — parseMilestoneRow conformance", () => {
-  test(`exactly ${MILESTONE_COUNT} entries, each parses via the production parseMilestoneRow loader`, async () => {
+describe("archetype_milestones.json — parseMilestoneRow conformance", () => {
+  test(`exactly ${MILESTONE_COUNT} entries`, async () => {
     const rows = await loadMilestonesJson();
     expect(rows).toHaveLength(MILESTONE_COUNT);
-    for (const row of rows) {
-      const id = typeof row.id === "string" ? row.id : "<no-id>";
-      expect(() => parseMilestoneRow(id, row)).not.toThrow();
-    }
-  });
-
-  test("a specialization-fork row round-trips its 2 options and null grant", async () => {
-    const rows = await loadMilestonesJson();
-    const fork = rows.find((r) => r.id === "warrior_identity");
-    expect(fork).toBeDefined();
-    const parsed = parseMilestoneRow("warrior_identity", fork!);
-    expect(parsed.archetype_id).toBe("warrior");
-    expect(parsed.tier).toBe("identity");
-    expect(parsed.level).toBe(5);
-    expect(parsed.kind).toBe("specialization_fork");
-    expect(parsed.patron_deferred).toBe(false);
-    expect(parsed.specialization_options).toHaveLength(2);
-    expect(parsed.grant).toBeNull();
   });
 
   test("L10 auto-grants give Extra Attack to the four eligible archetypes", async () => {
     const rows = await loadMilestonesJson();
-    const milestones = rows.map((row) => parseMilestoneRow(row.id as string, row));
+    const milestones = await Promise.all(
+      rows.map((row) => parseMilestoneRow(row.id as string, row)),
+    );
     const guardian = milestones.find((row) => row.id === "guardian_power");
     expect(guardian?.kind).toBe("auto_grant");
     expect(guardian?.specialization_options).toHaveLength(0);
@@ -61,23 +46,14 @@ describe("content/archetype_milestones.json — parseMilestoneRow conformance", 
         .sort(),
     ).toEqual(["guardian", "paladin", "skirmisher", "warrior"]);
   });
-
-  test("a patron-deferred L5 stub has no options and a null grant", async () => {
-    const rows = await loadMilestonesJson();
-    const cleric = rows.find((r) => r.id === "cleric_identity");
-    expect(cleric).toBeDefined();
-    const parsed = parseMilestoneRow("cleric_identity", cleric!);
-    expect(parsed.patron_deferred).toBe(true);
-    expect(parsed.specialization_options).toHaveLength(0);
-    expect(parsed.grant).toBeNull();
-  });
 });
 
 describe("milestones accessors — loadMilestones consumer chain", () => {
   async function loadParsedMap(): Promise<Map<string, Milestone>> {
     const rows = await loadMilestonesJson();
     const map = new Map<string, Milestone>();
-    for (const row of rows) map.set(row.id as string, parseMilestoneRow(row.id as string, row));
+    for (const row of rows)
+      map.set(row.id as string, await parseMilestoneRow(row.id as string, row));
     return map;
   }
 
@@ -130,54 +106,44 @@ describe("parseMilestoneRow — fail-loud validation", () => {
     narration_cue: "A thing happens.",
   };
 
-  test("accepts a valid row", () => {
-    expect(() => parseMilestoneRow("test_milestone", base)).not.toThrow();
-  });
-
   test("rejects a non-object row", () => {
-    expect(() => parseMilestoneRow("x", null)).toThrow(/milestones\[x\]/);
-    expect(() => parseMilestoneRow("x", [])).toThrow(/milestones\[x\]/);
+    expect(parseMilestoneRow("x", null)).rejects.toThrow(/archetype_milestones\.json: x: \/:/);
+    expect(parseMilestoneRow("x", [])).rejects.toThrow(/archetype_milestones\.json: x: \/:/);
   });
 
   test("rejects a tier outside the closed set", () => {
-    expect(() => parseMilestoneRow("x", { ...base, tier: "ascension" })).toThrow(
-      /milestones\[x\]\.tier/,
+    expect(parseMilestoneRow("x", { ...base, tier: "ascension" })).rejects.toThrow(
+      /archetype_milestones\.json: x: \/tier/,
     );
   });
 
   test("rejects a kind outside the closed set", () => {
-    expect(() => parseMilestoneRow("x", { ...base, kind: "passive_grant" })).toThrow(
-      /milestones\[x\]\.kind/,
+    expect(parseMilestoneRow("x", { ...base, kind: "passive_grant" })).rejects.toThrow(
+      /archetype_milestones\.json: x: \/kind/,
     );
   });
 
   test("rejects a non-integer level (parity with the Python int requirement)", () => {
-    expect(() => parseMilestoneRow("x", { ...base, level: 10.5 })).toThrow(
-      /milestones\[x\]\.level/,
-    );
-  });
-
-  test("rejects a non-boolean patron_deferred", () => {
-    expect(() => parseMilestoneRow("x", { ...base, patron_deferred: "yes" })).toThrow(
-      /milestones\[x\]\.patron_deferred/,
+    expect(parseMilestoneRow("x", { ...base, level: 10.5 })).rejects.toThrow(
+      /archetype_milestones\.json: x: \/level/,
     );
   });
 
   test("rejects a malformed grant (missing effect)", () => {
-    expect(() => parseMilestoneRow("x", { ...base, grant: { name: "X", flag: null } })).toThrow(
-      /milestones\[x\]\.grant/,
+    expect(parseMilestoneRow("x", { ...base, grant: { name: "X", flag: null } })).rejects.toThrow(
+      /archetype_milestones\.json: x: \/grant/,
     );
   });
 
   test("rejects a grant.flag that is neither string nor null", () => {
-    expect(() =>
+    expect(
       parseMilestoneRow("x", { ...base, grant: { name: "X", effect: "Y", flag: 7 } }),
-    ).toThrow(/milestones\[x\]\.grant\.flag/);
+    ).rejects.toThrow(/archetype_milestones\.json: x: \/grant\/flag/);
   });
 
   test("rejects a non-array specialization_options", () => {
-    expect(() => parseMilestoneRow("x", { ...base, specialization_options: {} })).toThrow(
-      /milestones\[x\]\.specialization_options/,
+    expect(parseMilestoneRow("x", { ...base, specialization_options: {} })).rejects.toThrow(
+      /archetype_milestones\.json: x: \/specialization_options/,
     );
   });
 
@@ -190,6 +156,8 @@ describe("parseMilestoneRow — fail-loud validation", () => {
       grant: null,
       specialization_options: [{ id: "x_opt", name: "Opt" }],
     };
-    expect(() => parseMilestoneRow("x", bad)).toThrow(/milestones\[x\]\.specialization_options/);
+    expect(parseMilestoneRow("x", bad)).rejects.toThrow(
+      /archetype_milestones\.json: x: \/specialization_options/,
+    );
   });
 });

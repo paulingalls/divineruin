@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -11,6 +10,7 @@ from acceptance.synergy_discovery import RECEIPT, assert_unchanged, catalog_clau
 from acceptance.test_still_anchors import declare, destroy, enter, fresh_session, search_round, spell, strike
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_still_anchors import still as still
+from pack_files import pack_file
 from sample_fixtures import published_payloads
 
 import db_mutations
@@ -307,11 +307,7 @@ async def test_spell_paths_arm_the_resolved_anchor_and_use_typed_and_divine_vuln
             for damage in recipients:
                 assert damage["damage"] == (2 if damage["save"]["success"] else 6)
 
-    raw = next(
-        row
-        for row in json.loads((Path(__file__).resolve().parents[4] / "content/spells.json").read_text())
-        if row["id"] == flame
-    )
+    raw = next(row for row in json.loads((pack_file("spells.json")).read_text()) if row["id"] == flame)
     base = await _flame_damage(still, flame, anchors[3])
     raw["combat_damage"]["components"][0]["damage_type"] = "force"
     with monkeypatch.context() as catalog:

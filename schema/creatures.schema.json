@@ -1,0 +1,468 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string"
+    },
+    "category": {
+      "enum": ["hollow", "beast", "humanoid", "construct", "undead", "elemental"]
+    },
+    "tier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4
+    },
+    "home_region": {
+      "type": "string"
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "terrains": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "level": {
+      "type": "integer"
+    },
+    "hp": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ac": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "speed": {
+      "type": "integer"
+    },
+    "attributes": {
+      "type": "object",
+      "properties": {
+        "STR": {
+          "type": "integer"
+        },
+        "DEX": {
+          "type": "integer"
+        },
+        "CON": {
+          "type": "integer"
+        },
+        "INT": {
+          "type": "integer"
+        },
+        "WIS": {
+          "type": "integer"
+        },
+        "CHA": {
+          "type": "integer"
+        }
+      },
+      "required": ["STR", "DEX", "CON", "INT", "WIS", "CHA"],
+      "additionalProperties": false
+    },
+    "save_proficiencies": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "attacks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/attack"
+      }
+    },
+    "multiattack": {
+      "type": ["string", "null"]
+    },
+    "passives": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/ability"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "flyby": {
+                "const": true
+              }
+            }
+          }
+        ]
+      }
+    },
+    "actives": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "#/$defs/noFlybyAbility"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "properties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "reactions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/noFlybyAbility"
+      }
+    },
+    "hollow": {
+      "type": ["object", "null"]
+    },
+    "behavior": {
+      "type": "object",
+      "properties": {
+        "tactics": {
+          "type": "string"
+        },
+        "morale": {
+          "type": "string"
+        },
+        "group_size": {
+          "type": "string"
+        },
+        "environment": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["tactics", "morale", "group_size", "environment"]
+    },
+    "narration": {
+      "type": "object",
+      "properties": {
+        "first_sighting": {
+          "type": "string"
+        },
+        "attack_cue": {
+          "type": "string"
+        },
+        "wounded_cue": {
+          "type": "string"
+        },
+        "death_cue": {
+          "type": "string"
+        },
+        "ambient_cue": {
+          "type": "string"
+        }
+      },
+      "required": ["first_sighting", "attack_cue", "wounded_cue", "death_cue", "ambient_cue"]
+    },
+    "audio": {
+      "type": "object",
+      "properties": {
+        "ambient": {
+          "type": "string"
+        },
+        "attack": {
+          "type": "string"
+        },
+        "hit": {
+          "type": "string"
+        },
+        "death": {
+          "type": "string"
+        },
+        "special": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["ambient", "attack", "hit", "death", "special"]
+    },
+    "loot_table_id": {
+      "type": "string"
+    },
+    "xp_reward": {
+      "type": "integer"
+    },
+    "legendary": {},
+    "damage_affinities": {},
+    "resist_nonmagical_physical": {},
+    "unholy_fortitude": {},
+    "corruption_field": {},
+    "regeneration": {},
+    "tags": {},
+    "resistance_tags": {
+      "type": "array"
+    },
+    "fly_speed": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "multiattack_sequence": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "attacks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "attacks_by_role": {
+          "type": "object",
+          "properties": {
+            "elite": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            },
+            "boss": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["name", "attacks"]
+    },
+    "signature_ability": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "narration_cue": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      },
+      "required": ["name", "description", "narration_cue"]
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "category",
+    "tier",
+    "home_region",
+    "regions",
+    "terrains",
+    "description",
+    "level",
+    "hp",
+    "ac",
+    "speed",
+    "attributes",
+    "save_proficiencies",
+    "attacks",
+    "multiattack",
+    "passives",
+    "actives",
+    "reactions",
+    "hollow",
+    "behavior",
+    "narration",
+    "audio",
+    "loot_table_id",
+    "xp_reward"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "category": {
+            "const": "hollow"
+          }
+        },
+        "required": ["category"]
+      },
+      "then": {
+        "properties": {
+          "hollow": {
+            "$ref": "#/$defs/hollow"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["passives"],
+        "properties": {
+          "passives": {
+            "contains": {
+              "type": "object",
+              "properties": {
+                "flyby": {
+                  "const": true
+                }
+              },
+              "required": ["flyby"]
+            }
+          }
+        }
+      },
+      "then": {
+        "required": ["fly_speed"]
+      }
+    }
+  ],
+  "$defs": {
+    "attack": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "enum": ["melee", "ranged", "area"]
+        },
+        "reach": {
+          "type": "integer"
+        },
+        "to_hit": {
+          "type": "integer"
+        },
+        "damage": {
+          "type": "string"
+        },
+        "damage_type": {
+          "type": "string"
+        },
+        "special": {
+          "type": ["string", "null"]
+        },
+        "audio": {
+          "type": "string"
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "applies_condition": {
+          "type": "string"
+        },
+        "save": {
+          "type": "string"
+        },
+        "dc": {
+          "type": "integer"
+        },
+        "half_on_success": {
+          "type": "boolean"
+        },
+        "escape_dc": {
+          "type": "integer"
+        },
+        "kind": {
+          "const": "attack"
+        }
+      },
+      "required": ["name", "type", "reach", "to_hit", "damage", "damage_type", "special", "audio"]
+    },
+    "ability": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "narration_cue": {
+          "type": "string"
+        },
+        "audio": {
+          "type": ["string", "null"]
+        }
+      },
+      "required": ["name", "description", "narration_cue", "audio"]
+    },
+    "noFlybyAbility": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/ability"
+        },
+        {
+          "type": "object",
+          "properties": {
+            "flyby": {
+              "not": {}
+            }
+          }
+        }
+      ]
+    },
+    "hollow": {
+      "type": "object",
+      "properties": {
+        "class": {
+          "enum": ["drift", "rend", "wrack", "named"]
+        },
+        "corruption_aura": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "resonance_on_death": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "veil_effect": {
+          "type": "string"
+        },
+        "vulnerable_to": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["class", "corruption_aura", "resonance_on_death", "veil_effect", "vulnerable_to"]
+    }
+  }
+}

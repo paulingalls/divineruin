@@ -37,17 +37,22 @@ async def test_catalog(reset_db_pool: str) -> None:
     original = await pool.fetchval("SELECT data FROM spells WHERE id=$1", SPELL)
     registry = spells._spells.copy()
     original_data = json.loads(original)
+
+    def wild_shape_row(form: dict | None) -> dict:
+        return dict(original_data, wild_shape={"stamina_cost": 3, "forms": [form] if form else []})
+
+    # Form references are Python-owned legality (ruling 5); the server admits them by shape.
+    reference_rows = [
+        (wild_shape_row({"creature_id": "missing_beast", "min_level": 5}), "missing_beast"),
+        (wild_shape_row({"creature_id": "bandit", "min_level": 5}), "bandit"),
+    ]
     bad_rows = []
     for form, diagnostic in [
-        ({"creature_id": "missing_beast", "min_level": 5}, "missing_beast"),
-        ({"creature_id": "bandit", "min_level": 5}, "bandit"),
         ({"creature_id": "grey_wolf", "min_level": 0}, "min_level"),
         ({"creature_id": "grey_wolf", "min_level": 5.5}, "min_level"),
         (None, "forms"),
     ]:
-        bad_rows.append(
-            (dict(original_data, wild_shape={"stamina_cost": 3, "forms": [form] if form else []}), diagnostic)
-        )
+        bad_rows.append((wild_shape_row(form), diagnostic))
     bad_rows.append((dict(original_data, wild_shape={"stamina_cost": 3}), "forms"))
     missing = deepcopy(original_data)
     missing.pop("wild_shape", None)
@@ -58,7 +63,7 @@ async def test_catalog(reset_db_pool: str) -> None:
         for form in PROFILE["forms"]:
             raw = await pool.fetchval("SELECT data FROM creatures WHERE id=$1", form["creature_id"])
             assert json.loads(raw)["category"] == "beast"
-        for malformed, diagnostic in bad_rows:
+        for malformed, diagnostic in reference_rows + bad_rows:
             await pool.execute("UPDATE spells SET data=$2 WHERE id=$1", SPELL, json.dumps(malformed))
             with pytest.raises(ValueError, match=f"{SPELL}.*{diagnostic}"):
                 await spells.load_spells()

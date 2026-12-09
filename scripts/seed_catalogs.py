@@ -1,32 +1,15 @@
 """Validate transactional rows with the same parsers used at process startup."""
 
 import asyncio
-import importlib
 import json
 from pathlib import Path
 
-PYTHON_CATALOGS = (
-    ("items", "weapon_proficiency", "validate_weapon_profile"),
-    ("archetypes", "archetypes", "parse_archetype_row"),
-    ("racial_resonance_bonuses", "racial_resonance", "parse_racial_resonance_row"),
-    ("archetype_abilities", "abilities", "parse_ability_row"),
-    ("archetype_milestones", "milestones", "parse_milestone_row"),
-    ("mentor_variants", "mentor_variants", "parse_mentor_variant_row"),
-    ("role_archetypes", "role_archetypes", "parse_role_archetype_row"),
-    ("settlement_templates", "settlement_templates", "parse_settlement_template_row"),
-    ("companions", "companion_profiles", "parse_companion_row"),
-    ("training_activity_types", "training_rules", "parse_activity_type_row"),
-    (
-        "hollowed_hallucinations",
-        "hollowed_hallucinations",
-        "parse_hollowed_hallucination_row",
-    ),
-)
+from content_agent_catalogs import PYTHON_CATALOGS, economy_references, validate_pricing_pool_ids
+
 SERVER_TABLES = (
     "locations",
     "npcs",
     "spells",
-    "creatures",
     "training_activity_types",
     "training_programs",
     "errand_templates",
@@ -34,7 +17,6 @@ SERVER_TABLES = (
     "items",
     "archetypes",
     "god_agent_state",
-    "engine_implementations",
     "archetype_abilities",
     "mentor_variants",
     "role_archetypes",
@@ -47,12 +29,14 @@ SERVER_TABLES = (
 async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
     tables = (
         set(SERVER_TABLES)
-        | {row[0] for row in PYTHON_CATALOGS}
+        | set(PYTHON_CATALOGS)
         | {
             "regions",
             "cultures",
             "world_clock",
             "unbound",
+            "engine_implementations",
+            "creatures",
             "action_sounds",
             "combat_sounds",
             "loot_tables",
@@ -69,6 +53,7 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
 
 
 def _validate_python(snapshot: dict) -> None:
+    import spells
     from _gods_content import admit_gods, parse_engine_implementations
     from action_sound_content import parse_sound_catalogs
     from aethos_clock import parse_world_clock
@@ -95,14 +80,16 @@ def _validate_python(snapshot: dict) -> None:
     clock = parse_world_clock(singleton("world_clock"))
     parse_unbound(singleton("unbound"))
     registry = parse_engine_implementations(singleton("engine_implementations"))
+    god_rows = snapshot["god_agent_state"]
     admit_gods(
-        [row["data"] for row in snapshot["god_agent_state"]],
+        [row["data"] for row in god_rows],
         frozenset(row["id"] for row in snapshot["archetypes"]),
         registry,
+        row_ids=[row["id"] for row in god_rows],
     )
     parse_sound_catalogs(
-        [row["data"] for row in snapshot["combat_sounds"]],
-        [row["data"] for row in snapshot["action_sounds"]],
+        {row["id"]: row["data"] for row in snapshot["combat_sounds"]},
+        {row["id"]: row["data"] for row in snapshot["action_sounds"]},
     )
     loot_ids = {row["id"] for row in snapshot["loot_tables"]}
     region_ids = {row["id"] for row in snapshot["regions"]}
@@ -116,10 +103,14 @@ def _validate_python(snapshot: dict) -> None:
     if economy is None:
         raise ValueError("pricing: no 'economy' row")
     pricing = parse_economy_pricing(economy)
-    if pricing["stock_modifiers"]["military"]["quantity_multiplier"].keys() != pools.keys():
-        raise ValueError(
-            "pricing[economy].stock_modifiers.military.quantity_multiplier must match the inventory pool ids"
-        )
+    validate_pricing_pool_ids(pricing, pools)
+    reference_errors: list[str] = []
+    economy_references(
+        {kind: {row["id"]: row["data"] for row in rows} for kind, rows in snapshot.items()},
+        lambda kind, identity, field, message: reference_errors.append(f"{kind}.json: {identity}: {field}: {message}"),
+    )
+    if reference_errors:
+        raise ValueError("; ".join(reference_errors))
     locations = {row["id"]: row["data"] for row in snapshot["locations"]}
     admit_npcs(
         {row["id"]: row["data"] for row in snapshot["npcs"]},
@@ -132,15 +123,13 @@ def _validate_python(snapshot: dict) -> None:
             pool = merchant_pools[binding]
             for location_id in set(npc["data"]["schedule"].values()):
                 merchant_gold_allocation(pool, locations.get(location_id), pricing, location_id=location_id)
-    spells = importlib.import_module("spells")
     creatures = [{"id": row["id"], "category": row["data"]["category"]} for row in snapshot["creatures"]]
     spells.set_spells(spells.parse_spell_catalog(snapshot["spells"], creatures))
-    for table, name, parser in PYTHON_CATALOGS:
-        module = importlib.import_module(name)
+    for table, parser in PYTHON_CATALOGS.items():
         for row in snapshot[table]:
-            parsed = getattr(module, parser)(row["id"], row["data"])
+            parser(row["id"], row["data"])
             if table == "role_archetypes":
-                validate_role_pool_binding(parsed, pools)
+                validate_role_pool_binding(row["id"], row["data"]["inventory_pool"], pools)
 
 
 async def _validate_typescript(snapshot: dict) -> None:

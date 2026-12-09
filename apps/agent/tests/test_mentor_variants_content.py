@@ -4,11 +4,13 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from pack_files import pack_file
+
 from mentor_variants import parse_mentor_variant_row
 from npcs import get_npc_sync
 
 _ROOT = Path(__file__).resolve().parents[3]
-_CONTENT = _ROOT / "content"
+_CONTENT = pack_file("")
 
 _VARIANT_COUNT = 88
 _MARTIAL_ARCHETYPES = {"warrior", "guardian", "skirmisher", "rogue", "spy", "bard"}
@@ -22,11 +24,9 @@ def _variants() -> list[dict]:
     return _load("mentor_variants.json")
 
 
-def test_exact_entry_count_and_every_row_parses():
+def test_exact_entry_count():
     rows = _variants()
     assert len(rows) == _VARIANT_COUNT
-    for row in rows:
-        parse_mentor_variant_row(row["id"], row)  # raises on any malformed row
 
 
 def test_ids_are_unique():

@@ -129,7 +129,7 @@ restriction is Phase 10 (see §7).
 
 ### The Artificer's two anchors
 
-`content/items.json` authors two anchors, and they are deliberately different:
+`games/divineruin/content/items.json` authors two anchors, and they are deliberately different:
 
 - `veil_ward_anchor_small` — tier 3, "Creates a 15 ft Veil Ward for 1 hour; consumed on
   use." Deploys a `location` ward with `expires_at = NOW() + 1 hour`, consuming the item.
@@ -180,7 +180,7 @@ this model.
 
 **Phase 10 — Druid terrain gate** (`10_terrain.md` §M10.2). Gates the `druid` source on
 `is_natural(terrain)` and grants an `ancient_forest` bonus, against *this* reworked
-activation path. `content/locations.json` carries `terrain` and `region_type` but no
+activation path. `games/divineruin/content/locations.json` carries `terrain` and `region_type` but no
 `is_natural`; Phase 10 adds it. M24 leaves the `druid` source ungated.
 
 **Phase 11 — world-sim wards** (`11_world_loop.md` §Layer 3). Ambient territory

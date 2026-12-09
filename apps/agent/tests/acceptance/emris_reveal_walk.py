@@ -6,7 +6,7 @@ from unittest.mock import patch
 from acceptance.greyvale_arc_walk_harness import QUEST
 from acceptance.greyvale_finish_line import assert_finish
 from acceptance.quest_decision_walk import command, decision_walk
-from sample_fixtures import CONTENT_ROOT
+from pack_files import pack_file
 
 import bg_event_handlers
 import db_content_queries
@@ -103,7 +103,7 @@ async def completed(arc):
             assert f"[{profile.voice_character}, {profile.voice_emotion}]" in whisper.instructions
             assert whisper.stinger_sound == profile.stinger_sound and whisper.recipient_id == arc.player
     authored = next(
-        s for s in json.loads((CONTENT_ROOT / "content/scenes.json").read_text()) if s["id"] == "scene_return_to_accord"
+        s for s in json.loads((pack_file("scenes.json")).read_text()) if s["id"] == "scene_return_to_accord"
     )
     seeded = json.loads(await arc.pool.fetchval("SELECT data FROM scenes WHERE id=$1", authored["id"]))
     assert seeded == authored
@@ -130,7 +130,7 @@ async def close_walk(arc, harness):
     arc.quest = QUEST
     quest = await db_content_queries.get_quest(QUEST)
     assert quest is not None
-    authored = next(q for q in json.loads((CONTENT_ROOT / "content/quests.json").read_text()) if q["id"] == QUEST)
+    authored = next(q for q in json.loads((pack_file("quests.json")).read_text()) if q["id"] == QUEST)
     assert quest == authored and len(quest["stages"]) == 8
     ledger = set()
     assert await db_queries.get_npc_disposition("guildmaster_torin", arc.player) == "friendly"

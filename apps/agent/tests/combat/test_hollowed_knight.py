@@ -2,7 +2,6 @@
 
 import copy
 import json
-from pathlib import Path
 
 import pytest
 from combat.test_damage_affinity import catalog_fight as catalog_fight
@@ -10,10 +9,11 @@ from combat.test_damage_affinity import declare_weapon, resolve
 from combat.test_damage_affinity import spell_fight as spell_fight
 from combat.test_spell_damage_lands import load_combat
 from creature_combat_helpers import translate_creature, validate_creature_stat_block
+from pack_files import pack_file
 from voice_condition_fixtures import participant
 from weapon_fixtures import DAGGER
 
-CATALOG = Path(__file__).parents[4] / "content/creatures.json"
+CATALOG = pack_file("creatures.json")
 
 
 def knight():

@@ -1,3 +1,4 @@
+import { packFile } from "../../../../packages/shared/fixtures/pack-file.ts";
 /**
  * The authored archetype corpus, with the floor constraint 12 demands on it.
  *
@@ -10,22 +11,23 @@
 import type { Archetype } from "@divineruin/shared";
 import { parseArchetypeRow } from "../archetypes.ts";
 
-const PATH = new URL("../../../../content/archetypes.json", import.meta.url);
+const PATH = packFile("archetypes.json");
 
 const raw: unknown = await Bun.file(PATH).json();
 if (!Array.isArray(raw) || raw.length === 0) {
-  throw new Error("content/archetypes.json came back empty");
+  throw new Error("archetypes.json came back empty");
 }
 export const archetypeRows = raw as Record<string, unknown>[];
 
-export function parseArchetypeCorpus(): Map<string, Archetype> {
+export async function parseArchetypeCorpus(): Promise<Map<string, Archetype>> {
   const parsed = new Map(
-    archetypeRows.map((row) => {
-      if (typeof row.id !== "string") throw new Error("archetype row id is not a string");
-      return [row.id, parseArchetypeRow(row.id, row)] as const;
-    }),
+    await Promise.all(
+      archetypeRows.map(async (row) => {
+        if (typeof row.id !== "string") throw new Error("archetype row id is not a string");
+        return [row.id, await parseArchetypeRow(row.id, row)] as const;
+      }),
+    ),
   );
-  if (parsed.size !== archetypeRows.length)
-    throw new Error("content/archetypes.json has duplicate ids");
+  if (parsed.size !== archetypeRows.length) throw new Error("archetypes.json has duplicate ids");
   return parsed;
 }

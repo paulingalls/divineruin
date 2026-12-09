@@ -4,13 +4,15 @@ import json
 import sys
 from pathlib import Path
 
+from pack_files import pack_file
+
 _SCRIPTS_DIR = Path(__file__).resolve().parents[3] / "scripts"
 if str(_SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS_DIR))
 
 import seed_content  # type: ignore[import-not-found]  # noqa: E402
 
-CONTENT = _SCRIPTS_DIR.parent / "content"
+CONTENT = pack_file("")
 
 
 def catalog_rows(name: str) -> list[dict]:

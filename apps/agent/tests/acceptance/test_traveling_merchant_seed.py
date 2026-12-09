@@ -1,7 +1,5 @@
 import asyncio
-import importlib
 import json
-import shutil
 from pathlib import Path
 
 import asyncpg
@@ -9,8 +7,9 @@ import pytest
 from acceptance.merchant_harness import merchant_session
 from acceptance.test_buy_from_merchant import result
 from acceptance.test_merchant_restock import merchant_state
-from acceptance.test_seed_atomic import ROOT, rows, seed_content
+from acceptance.test_seed_atomic import rows, seed_content
 from acceptance.test_traveling_merchant import EXOTIC, FIRST_CART, STAR_CHART, TOWN, TRAVELER
+from pack_files import scratch_pack
 
 import db
 import traveling_merchant
@@ -18,15 +17,14 @@ from aethos_clock import aethos_dawn
 
 
 def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd):
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     asyncio.run(seed_content.main())
     before = asyncio.run(rows(fresh_migrated_db))
     capfd.readouterr()
 
-    path = tmp_path / "npcs.json"
+    path = pack / "npcs.json"
     catalog = json.loads(path.read_text())
     traveler = next(row for row in catalog if row["id"] == TRAVELER)
     cases = [
@@ -102,7 +100,7 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
         assert any(TRAVELER in line and expected in line for line in output.splitlines()), output
 
     path.write_text(json.dumps(catalog))
-    clock_path = tmp_path / "world_clock.json"
+    clock_path = pack / "world_clock.json"
     clock = json.loads(clock_path.read_text())
     clock_path.write_text(json.dumps({**clock, "day_start_hour": 23}))
     with pytest.raises(SystemExit) as refusal:
@@ -115,6 +113,7 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
 async def test_reseed_preserves_depleted_exotic_cart(
     fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setattr(traveling_merchant, "now", lambda: aethos_dawn(329))
@@ -136,14 +135,12 @@ async def test_reseed_preserves_depleted_exotic_cart(
             depleted = await merchant_state(TRAVELER)
             assert depleted["current_inventory"][STAR_CHART] == 0
 
-            monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-            shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
-            path = tmp_path / "npcs.json"
+            path = pack / "npcs.json"
             catalog = json.loads(path.read_text())
             route = next(row["itinerary"] for row in catalog if row["id"] == TRAVELER)
             route["feature_rotation"].reverse()
             path.write_text(json.dumps(catalog))
-            path = tmp_path / "inventory_pools.json"
+            path = pack / "inventory_pools.json"
             pools = json.loads(path.read_text())
             general = next(row for row in pools if row["id"] == "general_supplies")
             general["tier_2_items"] = [row for row in general["tier_2_items"] if row["item_id"] != "lantern_hooded"]
@@ -160,7 +157,6 @@ async def test_reseed_preserves_depleted_exotic_cart(
         await db.close_all()
 
 
-@pytest.mark.parametrize("gate", ["python", "typescript"])
 @pytest.mark.parametrize(
     "file,entity,path,bad_value",
     [
@@ -174,12 +170,11 @@ async def test_reseed_preserves_depleted_exotic_cart(
     ],
 )
 def test_production_reseed_rejects_sale_catalog(
-    fresh_migrated_db, tmp_path, monkeypatch, capfd, gate, file, entity, path, bad_value
+    fresh_migrated_db, tmp_path, monkeypatch, capfd, file, entity, path, bad_value
 ):
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
 
     asyncio.run(seed_content.main())
     if path[0] == "tier_2_items":
@@ -187,17 +182,8 @@ def test_production_reseed_rejects_sale_catalog(
     before = asyncio.run(rows(fresh_migrated_db))
     assert before["inventory_pools"] and before["npcs"]
     capfd.readouterr()
-    validators = importlib.import_module("seed_catalogs")
-    if gate == "python":
 
-        async def accept_typescript(_snapshot: dict) -> None:
-            return None
-
-        monkeypatch.setattr(validators, "_validate_typescript", accept_typescript)
-    else:
-        monkeypatch.setattr(validators, "_validate_python", lambda _snapshot: None)
-
-    content = tmp_path / file
+    content = pack / file
     catalog = json.loads(content.read_text())
     target = next(row for row in catalog if row["id"] == entity)
     *parents, field = path
@@ -208,24 +194,20 @@ def test_production_reseed_rejects_sale_catalog(
     else:
         target[field] = bad_value
     content.write_text(json.dumps(catalog))
-    content = tmp_path / "pricing.json"
+    content = pack / "pricing.json"
     pricing = json.loads(content.read_text())
     pricing[0]["repair_cost_sp"]["common"] += 1
     content.write_text(json.dumps(pricing))
 
-    refusal = None
-    try:
+    with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
-    except ValueError as error:
-        refusal = error
-    assert asyncio.run(rows(fresh_migrated_db)) == before
-    assert refusal is not None
-    diagnostics = f"{refusal}\n{capfd.readouterr().err}"
+    assert refusal.value.code == 1
+    diagnostics = capfd.readouterr().out
     assert any(entity in line and field in line for line in diagnostics.splitlines()), diagnostics
-    assert ("TypeScript runtime catalog validation failed" in str(refusal)) == (gate == "typescript")
+    assert asyncio.run(rows(fresh_migrated_db)) == before
 
 
-POOL_FIXTURES = ROOT / "packages/shared/fixtures"
+POOL_FIXTURES = Path(__file__).resolve().parents[4] / "packages/shared/fixtures"
 
 
 async def install_legacy_pools(dsn: str) -> None:

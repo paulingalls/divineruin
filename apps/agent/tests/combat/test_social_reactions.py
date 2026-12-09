@@ -1,8 +1,8 @@
 import json
-from pathlib import Path
 
 import pytest
 from combat._helpers import _ac_sensitive_resolver, _damage_resolver, _resolve_deps
+from pack_files import pack_file
 from sample_fixtures import catalog_encounters, make_context
 from voice_condition_fixtures import place_actors
 
@@ -14,7 +14,7 @@ from combat_prompts import COMBAT_PROMPT
 from encounter_actions import validate_encounter_actions
 from session_data import CombatParticipant, CombatState
 
-_CONTENT = Path(__file__).resolve().parents[4] / "content" / "encounter_templates.json"
+_CONTENT = pack_file("encounter_templates.json")
 _ENCOUNTERS = catalog_encounters()
 
 

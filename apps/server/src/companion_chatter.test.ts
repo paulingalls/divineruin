@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import {
   AMBIENT_IDLE_CHATTER,
@@ -7,9 +8,7 @@ import {
 } from "./companion_chatter.ts";
 import type { Companion } from "@divineruin/shared";
 
-const companions = (await Bun.file(
-  new URL("../../../content/companions.json", import.meta.url),
-).json()) as Companion[];
+const companions = (await Bun.file(packFile("companions.json")).json()) as Companion[];
 
 // Same map, same carve-out, and the same two authoring rules as the Python half
 // (apps/agent/tests/test_companion_vignette_content.py — read its docstring). A text guard
@@ -65,7 +64,7 @@ describe("the four chatter sets", () => {
   });
 });
 
-describe("AC4 — pronouns agree with content/companions.json", () => {
+describe("AC4 — pronouns agree with companions.json", () => {
   test("no pool carries a gendered pronoun from another bucket", () => {
     for (const c of companions) {
       const text = chatterPool(c.id).join(" ");

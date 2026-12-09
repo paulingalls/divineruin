@@ -11,6 +11,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 # tests/acceptance/<this file> -> parents[3] is the repo's apps/ dir.
 _APPS_DIR = Path(__file__).resolve().parents[3]
@@ -18,8 +19,8 @@ _REPO_ROOT = _APPS_DIR.parents[0]
 _SOUNDS_DIR = _APPS_DIR / "mobile" / "assets" / "sounds"
 _MOBILE_DIR = _APPS_DIR / "mobile"
 _GENERATOR_PATH = _REPO_ROOT / "scripts" / "audio" / "generate_spell_sfx.py"
-_COMBAT_SOUNDS_PATH = _REPO_ROOT / "content" / "combat_sounds.json"
-_ACTION_SOUNDS_PATH = _REPO_ROOT / "content" / "action_sounds.json"
+_COMBAT_SOUNDS_PATH = pack_file("combat_sounds.json")
+_ACTION_SOUNDS_PATH = pack_file("action_sounds.json")
 
 # Emitter family key -> bundled subdir ("." = the flat root).
 _FAMILIES = (

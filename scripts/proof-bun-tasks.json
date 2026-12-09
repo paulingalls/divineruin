@@ -19,10 +19,12 @@
     "needs": ["bun-stack"]
   },
   "bun-shared": {
-    "run": "bun test --cwd packages/shared",
+    "run": "GAME_PACK_DIR= bun test --cwd packages/shared",
     "sets": ["commit", "land"],
     "links": ["node_modules", ".env"],
     "inputs": [
+      "games/divineruin/content/{archetype_abilities,archetypes,companions,creatures,encounter_templates,engine_implementations,gods,locations,loot_tables,npcs,quests,regions,role_archetypes}.json",
+      "schema/**",
       "$bun-config",
       "packages/shared/package.json",
       "packages/shared/tsconfig.json",
@@ -48,9 +50,6 @@
         "imports-of": "packages/shared/src/entities/god.test.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/god-catalog-facts.test.ts"
-      },
-      {
         "imports-of": "packages/shared/src/entities/god-synergy.test.ts"
       },
       {
@@ -66,27 +65,15 @@
         "imports-of": "packages/shared/src/entities/npc.test.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/recipe.test.ts"
-      },
-      {
         "imports-of": "packages/shared/src/entities/role_archetype.test.ts"
-      },
-      {
-        "imports-of": "packages/shared/src/entities/spell.test.ts"
       },
       {
         "imports-of": "packages/shared/src/entities/terrain.test.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/veilrender.test.ts"
-      },
-      {
-        "imports-of": "packages/shared/src/entities/creature-terrains.test.ts"
-      },
-      {
         "imports-of": "packages/shared/src/entities/quest.test.ts"
       },
-      "content/{companions,npcs,role_archetypes,locations,encounter_templates,creatures,loot_tables,gods,archetypes,engine_implementations,quests,scenes}.json",
+      "games/divineruin/content/{companions,npcs,role_archetypes,locations,encounter_templates,creatures,loot_tables,gods,archetypes,engine_implementations,quests,scenes}.json",
       "packages/shared/fixtures/**",
       "assets/images/{companion,npc}_*.png",
       "apps/agent/terrain.py",
@@ -114,10 +101,12 @@
     ]
   },
   "bun-server": {
-    "run": "bun --env-file=../../.env test --cwd apps/server --path-ignore-patterns='**/{db,rate-limit.integration,rate-limit-failure,rate-limit-atomicity,signin-allowlist.integration,purification.integration,inventory-taint.integration,locations-load.integration,session-rooms.integration,session-recap.integration,invite-store}.test.ts'",
+    "run": "GAME_PACK_DIR= bun --env-file=../../.env test --cwd apps/server --path-ignore-patterns='**/{db,rate-limit.integration,rate-limit-failure,rate-limit-atomicity,signin-allowlist.integration,purification.integration,inventory-taint.integration,locations-load.integration,session-rooms.integration,session-recap.integration,invite-store}.test.ts'",
     "sets": ["commit", "land"],
     "links": ["node_modules", ".env"],
     "inputs": [
+      "schema/*.schema.json",
+      "games/divineruin/content/{archetype_abilities.json,archetype_milestones.json,archetypes.json,companions.json,errand_templates.json,inventory_pools.json,items.json,locations.json,materials_catalog.json,mentor_variants.json,npcs.json,pricing.json,recipes.json,role_archetypes.json,spells.json,training_activity_types.json,training_programs.json}",
       "$bun-config",
       "apps/server/package.json",
       "apps/server/tsconfig.json",
@@ -245,16 +234,12 @@
         "imports-of": "apps/server/src/milestones-load.test.ts"
       },
       {
-        "imports-of": "apps/server/src/parse-helpers.test.ts"
-      },
-      {
         "imports-of": "apps/server/src/player-session-boundary.test.ts"
       },
       {
         "imports-of": "apps/server/src/pricing.test.ts"
       },
       { "imports-of": "apps/server/src/sale_pricing.test.ts" },
-      { "imports-of": "apps/server/src/stock_pricing.test.ts" },
       { "imports-of": "apps/server/src/inventory_pools.test.ts" },
       "packages/shared/fixtures/sale-price-cases.json",
       {
@@ -296,7 +281,7 @@
       {
         "imports-of": "apps/server/src/workspace.test.ts"
       },
-      "content/*.json",
+      "games/divineruin/content/*.json",
       "apps/server/src/**/!(*.test).ts",
       "assets/images/**",
       { "imports-of": "apps/server/src/config.test.ts" }
@@ -371,10 +356,14 @@
     "needs": ["bun-stack"]
   },
   "bun-mobile": {
-    "run": "bun test --cwd apps/mobile",
+    "run": "GAME_PACK_DIR= bun test --cwd apps/mobile",
     "sets": ["commit", "land"],
     "links": ["node_modules", ".env"],
     "inputs": [
+      "apps/mobile/pack-preload.ts",
+      "scripts/game-pack.cjs",
+      "games/divineruin/content/{action_sounds,audio_manifest,combat_sounds,gods,spells}.json",
+      "schema/*.schema.json",
       "$bun-config",
       "apps/mobile/package.json",
       "apps/mobile/tsconfig.json",
@@ -462,6 +451,9 @@
       },
       {
         "imports-of": "apps/mobile/src/__tests__/session-store.test.ts"
+      },
+      {
+        "imports-of": "apps/mobile/src/__tests__/sound-catalog-schema.test.ts"
       },
       {
         "imports-of": "apps/mobile/src/__tests__/sound-registry.test.ts"
@@ -827,6 +819,7 @@
     "links": ["node_modules"],
     "artifacts": ["test-results/native-maestro/**"],
     "inputs": [
+      "scripts/game-pack.cjs",
       "$bun-config",
       "$stack",
       "$seeded-data",

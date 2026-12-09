@@ -1,6 +1,6 @@
 import type { ActivityType } from "@divineruin/shared";
 import { sql } from "./db.ts";
-import type { ActivityTypeConfig } from "./training_state_machine.ts";
+import { validateContentRow } from "./content-schema.ts";
 
 export interface ActivityTemplate {
   id: string;
@@ -43,64 +43,30 @@ export function setTrainingPrograms(map: ReadonlyMap<string, TrainingProgramConf
   trainingPrograms = map;
 }
 
-function parseProgramRow(
-  id: string,
-  raw: unknown,
-  activityTypes: ReadonlyMap<string, ActivityTypeConfig>,
-): TrainingProgramConfig {
-  if (!raw || typeof raw !== "object") {
-    throw new Error(`training_programs[${id}].data is not an object`);
-  }
-  const data = raw as Record<string, unknown>;
-  const ctx = `training_programs[${id}]`;
-  const name = data.name;
-  const trainingActivityType = data.training_activity_type;
-  const stat = data.stat;
-  const dc = data.dc;
-  const mentorId = data.mentor_id;
-  if (typeof name !== "string") throw new Error(`${ctx}.name is not a string`);
-  if (typeof trainingActivityType !== "string")
-    throw new Error(`${ctx}.training_activity_type is not a string`);
-  if (!activityTypes.has(trainingActivityType)) {
-    throw new Error(
-      `${ctx}.training_activity_type does not name an authored activity type: ${JSON.stringify(trainingActivityType)}`,
-    );
-  }
-  if (typeof stat !== "string") throw new Error(`${ctx}.stat is not a string`);
-  if (typeof dc !== "number") throw new Error(`${ctx}.dc is not a number`);
-  if (typeof mentorId !== "string") throw new Error(`${ctx}.mentor_id is not a string`);
-  return {
-    id,
-    name,
-    training_activity_type: trainingActivityType as TrainingProgramConfig["training_activity_type"],
-    stat,
-    skill: typeof data.skill === "string" ? data.skill : undefined,
-    dc,
-    mentor_id: mentorId,
-  };
-}
-
-export function parseProgramRows(
+export async function parseProgramRows(
   rows: readonly { id: string; data: unknown }[],
-  activityTypes: ReadonlyMap<string, ActivityTypeConfig>,
-): ReadonlyMap<string, TrainingProgramConfig> {
+): Promise<ReadonlyMap<string, TrainingProgramConfig>> {
   if (rows.length === 0) throw new Error("training_programs produced no rows");
-  if (activityTypes.size === 0) throw new Error("training_activity_types produced no rows");
   const map = new Map<string, TrainingProgramConfig>();
-  for (const row of rows) {
-    if (map.has(row.id)) throw new Error(`duplicate training_programs row ${row.id}`);
-    map.set(row.id, parseProgramRow(row.id, row.data, activityTypes));
+  for (const { id, data } of rows) {
+    if (map.has(id)) throw new Error(`duplicate training_programs row ${id}`);
+    const { name, training_activity_type, stat, skill, dc, mentor_id } =
+      await validateContentRow<TrainingProgramConfig>(
+        "training_programs",
+        "training_programs.json",
+        id,
+        data,
+      );
+    map.set(id, { id, name, training_activity_type, stat, skill, dc, mentor_id });
   }
   return map;
 }
 
-export async function loadTrainingPrograms(
-  activityTypes: ReadonlyMap<string, ActivityTypeConfig>,
-): Promise<void> {
+export async function loadTrainingPrograms(): Promise<void> {
   const rows = await sql<{ id: string; data: unknown }[]>`
     SELECT id, data FROM training_programs
   `;
-  const map = parseProgramRows(rows, activityTypes);
+  const map = await parseProgramRows(rows);
   trainingPrograms = map;
   console.log(`Loaded ${map.size} training programs`);
 }
@@ -120,35 +86,28 @@ export function setErrandTemplates(map: ReadonlyMap<string, ErrandTemplate>): vo
   errandTemplates = map;
 }
 
-export function parseErrandRow(id: string, raw: unknown): ErrandTemplate {
-  if (!raw || typeof raw !== "object") {
-    throw new Error(`errand_templates[${id}].data is not an object`);
-  }
-  const data = raw as Record<string, unknown>;
-  const ctx = `errand_templates[${id}]`;
-  const name = data.name;
-  const durationMin = data.duration_min_seconds;
-  const durationMax = data.duration_max_seconds;
-  const validDestinations = data.valid_destinations;
-  const blockedCompanions = data.blocked_companions;
-  if (typeof name !== "string") throw new Error(`${ctx}.name is not a string`);
-  if (typeof durationMin !== "number")
-    throw new Error(`${ctx}.duration_min_seconds is not a number`);
-  if (typeof durationMax !== "number")
-    throw new Error(`${ctx}.duration_max_seconds is not a number`);
-  if (!Array.isArray(validDestinations))
-    throw new Error(`${ctx}.valid_destinations is not an array`);
-  if (!Array.isArray(blockedCompanions))
-    throw new Error(`${ctx}.blocked_companions is not an array`);
+export async function parseErrandRow(id: string, raw: unknown): Promise<ErrandTemplate> {
+  const {
+    name,
+    duration_min_seconds,
+    duration_max_seconds,
+    valid_destinations,
+    blocked_companions,
+  } = await validateContentRow<ErrandTemplate>(
+    "errand_templates",
+    "errand_templates.json",
+    id,
+    raw,
+  );
   return {
     id,
     name,
+    duration_min_seconds,
+    duration_max_seconds,
+    valid_destinations,
+    blocked_companions,
     activity_type: "companion_errand",
-    duration_min_seconds: durationMin,
-    duration_max_seconds: durationMax,
     required_params: ["destination"],
-    valid_destinations: validDestinations as string[],
-    blocked_companions: blockedCompanions as string[],
   };
 }
 
@@ -158,7 +117,7 @@ export async function loadErrandTemplates(): Promise<void> {
   `;
   const map = new Map<string, ErrandTemplate>();
   for (const row of rows) {
-    map.set(row.id, parseErrandRow(row.id, row.data));
+    map.set(row.id, await parseErrandRow(row.id, row.data));
   }
   errandTemplates = map;
   console.log(`Loaded ${map.size} errand templates`);

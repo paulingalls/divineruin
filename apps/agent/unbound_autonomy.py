@@ -1,42 +1,22 @@
 """Authored autonomy awards and high-water tiers for the Unbound."""
 
 from dataclasses import dataclass
+from typing import cast
 
 from favor_rules import apply_favor_delta
 from patron_favor import tier_index
+from world_schema import validate_world_row
 
 _unbound: tuple[dict[str, int], tuple[str, ...]] | None = None
-_KINDS = {"won_alone", "succeeded_alone", "channeled_raw"}
 
 
 CATALOG_TABLE = "unbound"
 
 
 def parse_unbound(data: object) -> tuple[dict[str, int], tuple[str, ...]]:
-    if not isinstance(data, dict):
-        raise ValueError("unbound: expected object")
-    rows = data.get("autonomy_actions")
-    if not isinstance(rows, list) or len(rows) != len(_KINDS):
-        raise ValueError("autonomy_actions: expected all three action kinds")
-    actions = {}
-    for row in rows:
-        if not isinstance(row, dict) or row.get("action") not in _KINDS:
-            raise ValueError("autonomy_actions.action: unknown kind")
-        kind, amount = row["action"], row.get("amount")
-        if kind in actions:
-            raise ValueError(f"autonomy_actions.action: duplicate {kind}")
-        if type(amount) is not int or amount <= 0:
-            raise ValueError(f"autonomy_actions.{kind}.amount: expected positive integer")
-        actions[kind] = amount
-    tiers = data.get("tiers")
-    if (
-        not isinstance(tiers, list)
-        or len(tiers) != 3
-        or any(not isinstance(t, str) or not t.strip() for t in tiers)
-        or len(set(tiers)) != 3
-    ):
-        raise ValueError("tiers: expected three distinct nonblank names")
-    return actions, tuple(tiers)
+    validate_world_row("unbound", "unbound.json", "unbound", data)
+    row = cast(dict, data)
+    return {action["action"]: int(action["amount"]) for action in row["autonomy_actions"]}, tuple(row["tiers"])
 
 
 def is_loaded() -> bool:

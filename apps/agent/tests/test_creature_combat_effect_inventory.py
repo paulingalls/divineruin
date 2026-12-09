@@ -2,12 +2,13 @@ import json
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 ROOT = Path(__file__).resolve().parents[3]
 
 
 def catalog():
-    return json.loads((ROOT / "content/creatures.json").read_text())
+    return json.loads((pack_file("creatures.json")).read_text())
 
 
 def test_hollow_metadata_retains_only_unimplemented_claims():
@@ -66,7 +67,7 @@ def test_hollow_snapshot_is_independent_of_catalog_mutation():
 def test_choir_metadata_retains_only_unimplemented_guidance():
     from creature_combat_effects import deferred_effects
 
-    rows = json.loads((ROOT / "content/creatures.json").read_text())
+    rows = json.loads((pack_file("creatures.json")).read_text())
     choir = next(row for row in rows if row["id"] == "hollow_choir")
     effects = deferred_effects(choir)
     names = {effect["name"] for effect in effects}

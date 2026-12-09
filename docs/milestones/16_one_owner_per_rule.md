@@ -2,7 +2,7 @@
 
 **Source:** Constraint 8 (rewritten by the human on 2026-11-28): a rule, price, schema or kind list lives in one language. The other side reads its result from the database, or validates against the one schema file. This inventory comes from a read-only sweep of develop at 5a15cd1b on 2026-11-28. It matched files by name, shared literals, content parsers, wire payloads and git co-change.
 
-A box is checked when the pair has one owner. The reader side is then deleted, reads a database row or view the owner writes, or validates against a shared schema file under `content/schema/`. The checking card names the kept owner and the reader's test on the owner's real output (Constraint 8). The owner given here is a recommendation. A card may choose the other side, and records why.
+A box is checked when the pair has one owner. The reader side is then deleted, reads a database row or view the owner writes, or validates against a shared schema file under `schema/`. The checking card names the kept owner and the reader's test on the owner's real output (Constraint 8). The owner given here is a recommendation. A card may choose the other side, and records why.
 
 Co-change is counted as TS commits / Python commits / commits touching both. Prefixes: **S** `apps/server/src/`, **H** `packages/shared/src/entities/`, **M** `apps/mobile/src/`, **A** `apps/agent/`.
 
@@ -12,7 +12,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 
 **Acceptance criteria:**
 - [x] Image asset id (free-item-image-ids, #879). The item catalog owns the slug. Catalog checks verify tracked PNGs, and the HTTP inventory, Python snapshot and room packets use the catalog slug.
-- [ ] Sale quote: S/sale_pricing.ts `quoteSale`, `merchantGoldAllocation` ↔ A/sale_pricing.py. REST crafted sales run the TS copy live. Owner: Py. 6/9/6.
+- [ ] Sale quote: S/sale_pricing.ts `quoteSale` ↔ A/sale_pricing.py. REST crafted sales run the TS copy live. Owner: Py. 6/9/6.
 - [ ] Whole-silver rounding: S/pricing.ts `wholeSilver` ↔ A/workspace.py `whole_silver`. Owner: Py.
 - [ ] Repair quote vs charge: S/repair.ts `repairQuote`, `resolveDisposition` ↔ A/repair_item.py, A/workspace.py `compute_rental_price`, A/disposition.py. Owner: Py, which charges. 8/35/2.
 - [x] Aethos day: A/aethos_clock.py owns the calculation. story-no-disk-readers-server removed the unused TypeScript copy and its tests.
@@ -32,44 +32,44 @@ Fix these first. When one of them drifts, a player gets a different result throu
 
 ### Milestone 16.2 — Content loaders and validators (27)
 
-The engine/content seam. Both sides strictly parse the same `content/*.json`. One schema file per catalog replaces both copies' shape checks. Each side keeps only the typed reads it uses.
+The engine uses one schema per pack file. The checker applies every binding in `games/divineruin/content/` and reports zero unbound catalog kinds.
 
 **Acceptance criteria:**
-- [ ] Abilities: S/abilities.ts, H/ability.ts ↔ A/abilities.py. 9/13/4.
-- [ ] Archetypes: S/archetypes.ts, H/archetype.ts ↔ A/archetypes.py. 5/10/3.
-- [ ] Milestones: S/milestones.ts, H/milestone.ts ↔ A/milestones.py. 2/8/0.
-- [ ] Mentor variants: S/mentor_variants.ts, H/mentor_variant.ts ↔ A/mentor_variants.py. 2/4/2.
-- [ ] Role archetypes: S/role_archetypes.ts, H/role_archetype.ts ↔ A/role_archetypes.py. 7/9/4.
-- [ ] Spells: S/spells.ts, H/spell.ts ↔ A/spells.py. 15/28/11.
-- [ ] Recipes and quality bands: S/recipes.ts, H/recipe.ts ↔ A/recipes.py, A/quality_outcomes.py. 6/5/1.
-- [ ] Inventory pools: S/inventory_pools.ts, H/inventory_pool.ts ↔ A/inventory_pools.py. TS is seed-only. 2/2/1.
-- [x] Traveling merchant itinerary. `content/schema/npc.schema.json` owns itinerary shape. The Python catalog and seed checker enforce calendar, stock and quest references.
-- [ ] Economy pricing row: S/pricing.ts ↔ A/economy_pricing.py, A/pricing_queries.py. 10/12/9.
-- [ ] Training activity types: S/training_state_machine.ts ↔ A/training_rules.py. 7/6/2.
-- [ ] Creature stat blocks: H/creature_validation.ts, H/creature.ts ↔ A/creature_schema.py. The TS validator is test-only. 29/18/17.
+- [x] Abilities. `schema/archetype_abilities.schema.json` owns row admission.
+- [x] Archetypes. `schema/archetypes.schema.json` owns row admission.
+- [x] Milestones. `schema/archetype_milestones.schema.json` owns row admission.
+- [x] Mentor variants. `schema/mentor_variants.schema.json` owns row admission.
+- [x] Role archetypes. `schema/role_archetypes.schema.json` owns row admission.
+- [x] Spells. The checker, agent loader and server startup validate against `schema/spells.schema.json`. Python owns the condition, creature and scaling-order checks.
+- [x] Recipes and quality bands. Recipe rows and quality tables use shared schemas. Python owns cross-catalog recipe references and quality selection.
+- [x] Inventory pools. The pool schema serves the checker, Python runtime reads and the TypeScript transactional seed gate. Python owns stock references, duplicate stock identities and ordered ranges.
+- [x] Traveling merchant itinerary. `schema/npc.schema.json` owns itinerary shape. The Python catalog and seed checker enforce calendar, stock and quest references.
+- [x] Economy pricing row. The pricing schema serves the checker and both readers. Python owns basis-point precision, composed-rate admission and military pool references.
+- [x] Training activity types. The training-type schema serves the checker, server startup and worker preflight. Python checks duration ordering.
+- [x] Creature stat blocks. `schema/creatures.schema.json` owns the row shape. The checker and Python catalog readers validate it, and Python owns executable legality. TypeScript retains the interface.
 - [ ] Creature turn traits: H/creature_turn_traits.ts ↔ A/creature_turn_traits.py. 1/1/1.
-- [ ] Damage types and affinity: H/creature_damage_affinity.ts ↔ A/combat_damage_affinity.py. Python holds a second copy in combat_spell_profile. 2/12/2.
+- [ ] Damage types and affinity: H/creature_damage_affinity.ts ↔ A/combat_damage_affinity.py. Python reads the damage type vocabulary from `schema/spell_damage.schema.json`. 2/12/2.
 - [ ] Legendary block: H/legendary_contracts.ts ↔ A/creature_schema.py `legendary_problems`, A/combat_legendary.py. 1/20/1.
 - [ ] Action extensions: H/action_contracts.ts ↔ A/action_contracts.py. 14/14/14.
 - [ ] Still actions: H/action_contracts_still.ts ↔ A/action_contracts_still.py. 2/1/1.
-- [x] Encounter references. `content/schema/encounter_template.schema.json` owns reference shape. Python combat entry and the seed checker enforce referenced identities and Named solitude.
+- [x] Encounter references. `schema/encounter_template.schema.json` owns reference shape. Python combat entry and the seed checker enforce referenced identities and Named solitude.
 - [ ] Encounter actions, roles and resistance tags: H/encounter.ts ↔ A/encounter_actions.py, A/combat_init_validation.py, A/encounter_roles.py. 52/12/9.
 - [ ] Weapon proficiency: packages/shared/src/weapon-proficiency.ts ↔ A/weapon_proficiency.py. 1/2/1.
-- [ ] Gods and synergy clauses: H/god.ts, H/god-synergy-context-rows.ts ↔ A/_gods_content.py. 10/11/8.
-- [ ] Companions: H/companion.ts ↔ A/companion_profiles.py, A/companion_relationship.py. 7/11/6.
-- [x] Locations and the exit grammar. `content/schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
-- [ ] Items: S/items.ts, H/item.ts ↔ A/item_effects.py, A/class_groups.py. 19/9/9.
-- [ ] Sound catalogs: M/audio/sound-registry.ts ↔ A/combat_sound_content.py, A/action_sound_content.py. 15/4/2.
+- [x] Gods and synergy clauses. The checker, agent loader and server startup validate against `schema/gods.schema.json`. Python owns archetype and engine references and patron ability identities. `god-synergy-context-rows.ts` supplies authored fidelity pins.
+- [x] Companions. `schema/companions.schema.json` owns row admission.
+- [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
+- [x] Items. The item schema serves server startup and Python database and inventory reads. Python owns weapon token membership and heal and protective effect policy.
+- [x] Sound catalogs. The checker, agent preflight and mobile Ajv test use the combat and action sound schemas. Python owns catalog collisions. Metro resolves each sound through its bundled asset map.
 - [ ] Seeding: scripts/seed_catalogs.ts ↔ scripts/seed_catalogs.py, which each run their side's full parser set. 10/12/9. Sprint escalating-guidance added the quest `global_hints` shape rule (keyed by stage id, three non-blank lines) to both validators, plus a tuple type in packages/shared/src/entities/quest.ts. Its only runtime reader is A/guidance_ladder.py.
-- [ ] Activity templates: S/activity_templates.ts (training programs, errand templates) ↔ A/db_content_queries.py raw reads. 11/15/1.
+- [x] Activity templates. Shared schemas admit training programs and errand templates for the checker, server startup and Python readers. Python checks program references.
 
 ### Milestone 16.3 — Shared enums and kind lists (7)
 
 **Acceptance criteria:**
 - [ ] Condition names: A/condition_catalog.py ↔ H/encounter.ts `CONDITION_NAMES`, M/components/hud/condition-display.ts. The 45 names live in 3 places. 55/36/20.
 - [ ] Terrain table: H/terrain.ts ↔ A/terrain.py. 1/2/1.
-- [x] Region ids: content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
-- [ ] Settlement sizes and traits: H/location.ts, S/economy-settlement.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
+- [x] Region ids: games/divineruin/content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
+- [ ] Settlement sizes and traits: H/location.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
 - [ ] Disposition ladder: H/role_archetype.ts, S/dispositions.ts, S/pricing.ts ↔ A/role_archetypes.py, A/sale_pricing.py.
 - [ ] Resonance states and Hollow Echo bands: M/stores/hud-store.ts, M/audio/game-event-parsing.ts ↔ A/resonance.py, A/hollow_echo.py. The labels differ in case. 20/9/0.
 - [ ] Music states: M/audio/music-registry.ts ↔ A/creation_tools.py `VALID_MUSIC_STATES`.

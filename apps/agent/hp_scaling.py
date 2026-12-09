@@ -1,6 +1,6 @@
 """HP scaling — archetype-based HP formula. Zero IO, zero async.
 
-HP base/growth per archetype now live in the chassis SSOT (content/archetypes.json,
+HP base/growth per archetype now live in the chassis SSOT (archetypes.json,
 loaded via archetypes.get_archetype_chassis) — this module owns only the math.
 """
 

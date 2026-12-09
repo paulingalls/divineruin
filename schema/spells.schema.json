@@ -1,0 +1,393 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string"
+    },
+    "source": {
+      "enum": ["arcane", "divine", "primal"]
+    },
+    "spell_tier": {
+      "enum": ["cantrip", "minor", "standard", "major", "supreme"]
+    },
+    "focus_cost": {
+      "type": "integer"
+    },
+    "mechanics": {
+      "type": "string"
+    },
+    "narration_cue": {
+      "type": "string"
+    },
+    "verbal": {
+      "type": "boolean"
+    },
+    "hostile": {
+      "type": "boolean"
+    },
+    "combat_aid": {
+      "type": "boolean"
+    },
+    "healing": {
+      "type": "boolean"
+    },
+    "concentration": {
+      "type": "boolean"
+    },
+    "resonance_by_source": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      }
+    },
+    "audio_cue": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "sound_id": {
+      "enum": [
+        "spell_fire",
+        "spell_ice",
+        "spell_arcane_force",
+        "spell_heal",
+        "spell_radiant",
+        "spell_nature",
+        "spell_generic"
+      ]
+    },
+    "applies_condition": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "string"
+        }
+      ]
+    },
+    "max_targets": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "integer",
+          "minimum": 1
+        }
+      ]
+    },
+    "reaction_window": {
+      "$ref": "https://schemas.divineruin.invalid/archetype_abilities.schema.json#/properties/window"
+    },
+    "combat_damage": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "https://schemas.divineruin.invalid/spell_damage.schema.json"
+        }
+      ]
+    },
+    "heal": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/heal"
+        }
+      ]
+    },
+    "creates_item": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/item_creation"
+        }
+      ]
+    },
+    "save_condition": {
+      "$ref": "#/$defs/save_condition"
+    },
+    "wild_shape": {
+      "$ref": "#/$defs/wild_shape"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "source",
+    "spell_tier",
+    "focus_cost",
+    "mechanics",
+    "narration_cue",
+    "verbal",
+    "hostile",
+    "combat_aid",
+    "healing",
+    "concentration",
+    "resonance_by_source",
+    "audio_cue",
+    "sound_id"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "required": ["concentration"],
+        "properties": {
+          "concentration": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "required": ["concentration_duration_seconds"],
+        "properties": {
+          "concentration_duration_seconds": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["id"],
+        "properties": {
+          "id": {
+            "const": "primal_wild_shape"
+          }
+        }
+      },
+      "then": {
+        "required": ["wild_shape"]
+      }
+    },
+    {
+      "if": {
+        "required": ["heal"],
+        "properties": {
+          "heal": {
+            "type": "object",
+            "properties": {
+              "recipients": {
+                "const": "selected"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "required": ["max_targets"],
+        "properties": {
+          "max_targets": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["heal"],
+        "properties": {
+          "heal": {
+            "type": "object",
+            "properties": {
+              "recipients": {
+                "enum": ["single", "all_allies"]
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "max_targets": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["healing"],
+        "properties": {
+          "healing": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "anyOf": [
+          {
+            "required": ["heal"],
+            "properties": {
+              "heal": {
+                "$ref": "#/$defs/heal"
+              }
+            }
+          },
+          {
+            "required": ["id"],
+            "properties": {
+              "id": {
+                "enum": ["divine_revivify", "divine_resurrection"]
+              }
+            }
+          },
+          {
+            "required": ["id", "creates_item"],
+            "properties": {
+              "id": {
+                "const": "primal_goodberry"
+              },
+              "creates_item": {
+                "$ref": "#/$defs/item_creation"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "heal": {
+      "type": "object",
+      "properties": {
+        "dice": {
+          "$ref": "https://schemas.divineruin.invalid/spell_damage.schema.json#/$defs/dice"
+        },
+        "recipients": {
+          "enum": ["single", "selected", "all_allies"]
+        },
+        "attribute": {
+          "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attribute_name"
+        },
+        "out_of_combat_only": {
+          "type": "boolean"
+        },
+        "regeneration_rounds": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["dice", "recipients"],
+      "additionalProperties": false
+    },
+    "item_creation": {
+      "type": "object",
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["item_id", "quantity"],
+      "additionalProperties": false
+    },
+    "save_condition": {
+      "type": "object",
+      "properties": {
+        "save": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attribute_name"
+            }
+          ]
+        },
+        "resave": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attribute_name"
+            }
+          ]
+        },
+        "condition": {
+          "type": "string"
+        },
+        "attribute": {
+          "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attribute_name"
+        },
+        "target_category": {
+          "type": "string"
+        },
+        "hp_ceiling": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "recipients": {
+          "$ref": "https://schemas.divineruin.invalid/spell_damage.schema.json#/$defs/cube"
+        }
+      },
+      "required": ["save", "resave", "condition"],
+      "additionalProperties": false,
+      "if": {
+        "required": ["save"],
+        "properties": {
+          "save": {
+            "type": "null"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": ["attribute"]
+            }
+          ]
+        }
+      },
+      "else": {
+        "required": ["attribute"]
+      }
+    },
+    "wild_shape": {
+      "type": "object",
+      "properties": {
+        "stamina_cost": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "forms": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "creature_id": {
+                "type": "string",
+                "pattern": "\\S"
+              },
+              "min_level": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": ["creature_id", "min_level"]
+          }
+        }
+      },
+      "required": ["stamina_cost", "forms"]
+    }
+  }
+}

@@ -1,10 +1,25 @@
+import { packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { test, expect, beforeEach, jest, mock, spyOn } from "bun:test";
 import * as Haptics from "expo-haptics";
-import combatSounds from "../../../../content/combat_sounds.json";
-import actionSounds from "../../../../content/action_sounds.json";
 import wireFixture from "../../../../packages/shared/fixtures/event_wire.json";
-import gods from "../../../../content/gods.json";
-import spells from "../../../../content/spells.json";
+
+const combatSounds = (await Bun.file(packFile("combat_sounds.json")).json()) as {
+  id: string;
+  asset: string;
+  export: string;
+}[];
+const actionSounds = (await Bun.file(packFile("action_sounds.json")).json()) as {
+  id: string;
+  asset: string;
+  export: string;
+}[];
+const gods = (await Bun.file(packFile("gods.json")).json()) as {
+  whisper_profile: { stinger_sound: string };
+}[];
+const spells = (await Bun.file(packFile("spells.json")).json()) as {
+  sound_id: string;
+  id: string;
+}[];
 
 type MockPlayer = {
   source: number;

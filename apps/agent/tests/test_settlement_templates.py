@@ -1,8 +1,8 @@
 import json
 import re
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 from settlement_templates_config_fixture import load_fixture_config
 
 import settlement_templates
@@ -16,10 +16,10 @@ from settlement_templates import (
 )
 from voices import ROLE_VOICE_KEYS
 
-_CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "settlement_templates.json"
+_CONTENT_PATH = pack_file("settlement_templates.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
-_ARCHETYPE_PATH = Path(__file__).resolve().parents[3] / "content" / "role_archetypes.json"
+_ARCHETYPE_PATH = pack_file("role_archetypes.json")
 _ARCHETYPE_IDS = {e["id"] for e in json.loads(_ARCHETYPE_PATH.read_text())}
 
 _CONTENT_DIR = _CONTENT_PATH.parent
@@ -91,22 +91,6 @@ class TestCardinality:
 
 
 class TestParse:
-    def test_all_rows_parse(self):
-        parsed = [parse_settlement_template_row(e["id"], e) for e in _RAW]
-        assert len(parsed) == 13
-
-    @pytest.mark.parametrize("field", ["names", "surnames"])
-    @pytest.mark.parametrize("values", [[], ["Alden", "Alden"], ["Alden", ""]])
-    def test_name_pool_rejects_empty_duplicate_or_blank_names(self, field, values):
-        with pytest.raises(ValueError, match=f"default_names.{field}"):
-            parse_settlement_template_row("default_names", {**_row("default_names"), field: values})
-
-    @pytest.mark.parametrize("field", ["names", "surnames"])
-    def test_name_pool_missing_field_fails_loud(self, field):
-        bad = {k: v for k, v in _row("default_names").items() if k != field}
-        with pytest.raises(ValueError, match="default_names"):
-            parse_settlement_template_row("default_names", bad)
-
     def test_name_pool_never_collides_with_an_authored_character(self):
         pool = _row("default_names")
         for generated in (*pool["names"], *pool["surnames"]):
@@ -142,28 +126,8 @@ class TestParse:
         assert corrupt["role_frequency_modifiers"]["merchant_black_market"] >= 1
         assert corrupt["disposition_modifiers"]["guard"] == -1
 
-    def test_unknown_kind_fails_loud(self):
-        bad = {"id": "weird", "kind": "metropolis", "role_counts": {}}
-        with pytest.raises(ValueError, match="weird"):
-            parse_settlement_template_row("weird", bad)
-
     def test_tier_max_below_min_fails_loud(self):
         bad = {**_row("village"), "role_counts": {"guard": {"min": 4, "max": 2}}}
-        with pytest.raises(ValueError, match="village"):
-            parse_settlement_template_row("village", bad)
-
-    def test_tier_missing_role_counts_fails_loud(self):
-        bad = {k: v for k, v in _row("village").items() if k != "role_counts"}
-        with pytest.raises(ValueError, match="village"):
-            parse_settlement_template_row("village", bad)
-
-    def test_personality_missing_field_fails_loud(self):
-        bad = {k: v for k, v in _row("corrupt").items() if k != "price_modifier"}
-        with pytest.raises(ValueError, match="corrupt"):
-            parse_settlement_template_row("corrupt", bad)
-
-    def test_non_int_count_fails_loud(self):
-        bad = {**_row("village"), "role_counts": {"guard": {"min": "two", "max": 4}}}
         with pytest.raises(ValueError, match="village"):
             parse_settlement_template_row("village", bad)
 
@@ -171,11 +135,6 @@ class TestParse:
         assert parse_settlement_template_row("prosperous", _row("prosperous"))["inventory_modifier"] > 1.0
         assert parse_settlement_template_row("struggling", _row("struggling"))["inventory_modifier"] < 1.0
         assert parse_settlement_template_row("military", _row("military"))["inventory_modifier"] == 1.0
-
-    def test_personality_missing_inventory_modifier_fails_loud(self):
-        bad = {k: v for k, v in _row("corrupt").items() if k != "inventory_modifier"}
-        with pytest.raises(ValueError, match="corrupt"):
-            parse_settlement_template_row("corrupt", bad)
 
 
 class TestAccessors:

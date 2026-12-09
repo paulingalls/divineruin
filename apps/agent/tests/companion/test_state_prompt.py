@@ -2,10 +2,10 @@
 
 import json
 from dataclasses import asdict
-from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from pack_files import pack_file
 
 from session_data import (
     MAX_COMPANION_MEMORIES,
@@ -73,7 +73,7 @@ class TestKaelEntity:
     def test_kael_entity_valid_schema(self):
         # Kael is a dedicated Companion in companions.json (story-004 moved him out of npcs.json).
         # parents[4] = repo root (this file is nested under tests/companion/).
-        companions_path = Path(__file__).resolve().parents[4] / "content" / "companions.json"
+        companions_path = pack_file("companions.json")
         with open(companions_path) as f:
             companions = json.load(f)
         kael = next(c for c in companions if c["id"] == "companion_kael")

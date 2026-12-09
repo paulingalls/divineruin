@@ -4,14 +4,16 @@ from pathlib import Path
 
 import pytest
 from creature_combat_helpers import validate_creature_stat_block
+from pack_files import pack_file
 
 from conditions import CONDITION_CATALOG
+from creature_schema import validate_creature_stat_block as validate_with_facts
 from encounter_actions import ACTION_KINDS
 from social_resolution import RESISTANCE_TAGS
 
 ROOT = Path(__file__).resolve().parents[3]
 CORPUS = ROOT / "packages/shared/fixtures/creature_blocks.json"
-CATALOG = ROOT / "content/loot_tables.json"
+CATALOG = pack_file("loot_tables.json")
 
 
 def test_shared_creature_corpus():
@@ -34,13 +36,19 @@ def test_shared_creature_corpus():
         assert validate_creature_stat_block(case["block"]) == case["expected"], case["name"]
 
 
+def test_creature_references_admit_an_alternate_pack():
+    block = next(row for row in catalog() if row["id"] == "bandit")
+    block.update(home_region="frontier", regions=["frontier"], loot_table_id="loot_frontier")
+    assert validate_with_facts(block, loot_ids={"loot_frontier"}, regions_allowed={"frontier"}) == []
+
+
 def test_hollow_exemplar_fixtures_match_catalog() -> None:
     exemplar_ids = {"hollow_shadeling", "hollow_hollowmoth"}
     corpus = json.loads(CORPUS.read_text())
     exemplar_names = {"spec_shadeling", "spec_hollowmoth"}
     exemplars = [case for case in corpus["valid"] if case["name"] in exemplar_names]
     assert {case["block"]["id"] for case in exemplars} == exemplar_ids
-    catalog = {row["id"]: row for row in json.loads((ROOT / "content/creatures.json").read_text())}
+    catalog = {row["id"]: row for row in json.loads((pack_file("creatures.json")).read_text())}
     for case in exemplars:
         assert case["block"] == catalog[case["block"]["id"]]
 
@@ -74,7 +82,12 @@ def test_every_spec_field_is_required():
                 parent = parent[part]
             del parent[path[-1]]
             name = field_name(path)
-            assert validate_creature_stat_block(block) == [f"{name}: required"], case["name"]
+            diagnostic = (
+                f"{name}: required"
+                if path[-1] == "recharge"
+                else f"/{'/'.join(map(str, path))}: required property is missing"
+            )
+            assert validate_creature_stat_block(block) == [diagnostic], case["name"]
 
 
 @pytest.mark.parametrize("field,value", [("attack_source", "bad"), ("self_heal", "raw_damage")])
@@ -88,7 +101,7 @@ def test_catalog_runtime_extensions_use_creature_public_boundary(field, value):
 
 
 def catalog():
-    return json.loads((ROOT / "content/creatures.json").read_text())
+    return json.loads((pack_file("creatures.json")).read_text())
 
 
 @pytest.mark.parametrize(
@@ -136,17 +149,26 @@ def test_authored_mawling_sequence_validates():
     [
         ({"elite": ["claw", "CLAW"], "boss": ["Claw"]}, None),
         ({}, None),
-        *[({role: ["Claw"]}, f".{role}: unknown role") for role in ("bogus", "minion", "standard", "named")],
-        *[(value, ": expected object") for value in (None, [], "elite")],
-        *[({"elite": value}, ".elite: expected array") for value in (None, "Claw")],
-        ({"elite": []}, ".elite: expected non-empty array"),
-        *[({"elite": [ref]}, ".elite: expected unambiguous attack reference") for ref in (3, "unknown", "Scatter")],
+        *[({role: ["Claw"]}, f"/{role}: unknown property") for role in ("bogus", "minion", "standard", "named")],
+        *[(value, f": {value!r} is not of type 'object'") for value in (None, [], "elite")],
+        *[({"elite": value}, f"/elite: {value!r} is not of type 'array'") for value in (None, "Claw")],
+        ({"elite": []}, "/elite: [] should be non-empty"),
+        ({"elite": [3]}, "/elite/0: 3 is not of type 'string'"),
+        *[({"elite": [ref]}, ".elite: expected unambiguous attack reference") for ref in ("unknown", "Scatter")],
     ],
 )
 def test_role_sequence_schema(overrides, diagnostic):
     row = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_mawling"))
     row["multiattack_sequence"]["attacks_by_role"] = overrides
-    expected = [] if diagnostic is None else ["multiattack_sequence.attacks_by_role" + diagnostic]
+    if diagnostic is None:
+        expected = []
+    else:
+        path = (
+            "multiattack_sequence.attacks_by_role"
+            if diagnostic.startswith(".")
+            else "/multiattack_sequence/attacks_by_role"
+        )
+        expected = [path + diagnostic]
     assert validate_creature_stat_block(row) == expected
 
 

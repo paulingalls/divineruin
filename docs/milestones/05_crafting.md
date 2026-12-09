@@ -21,7 +21,7 @@ Implements the full crafting pipeline from recipe acquisition through workspace 
   - Discovery: immediate acquisition from finding a schematic item in the world
 - Recipe slot limits by skill tier (Untrained: 0, Trained: limited, Expert: expanded, Master: full)
 - DB migration: `recipes` table (full recipe schema), `recipe_slots` table (`character_id` → recipe IDs by tier), `player_known_recipes` table, `materials_catalog` table
-- Content: `content/recipes.json` with 70+ entries across all categories and tiers
+- Content: `games/divineruin/content/recipes.json` with 70+ entries across all categories and tiers
 - Former agent tool: `learn_recipe(character_id, recipe_id, acquisition_method)` → adds recipe to known list, validates slot capacity The current DM verb is `learn`.
 - Former agent tool: `query_recipe_requirements(recipe_id)` → returns materials, workspace, DC, and time requirements The current DM verb is `query_info`.
 - Pure function: `validate_recipe_slot_capacity(character_skills, known_recipes, new_recipe)` → bool
@@ -36,7 +36,7 @@ Implements the full crafting pipeline from recipe acquisition through workspace 
 - [x] `validate_recipe_slot_capacity` correctly enforces limits per skill tier
 - [x] `check_material_requirements` identifies met/unmet materials and suggests valid substitutions
 - [x] DB migrations create all four tables with correct schemas
-- [x] `content/recipes.json` contains 70+ recipes across categories
+- [x] `games/divineruin/content/recipes.json` contains 70+ recipes across categories
 - [x] Tests cover all three acquisition tracks, slot limits at every skill tier, and material substitution logic
 
 **Key references:**
@@ -48,15 +48,15 @@ Implements the full crafting pipeline from recipe acquisition through workspace 
 
 <!-- see audit/phase-5-recipes-resolution.md -->
 
-**Status: DEFERRED / NOT_STARTED.** Full M5.1 pipeline (recipe slots, three-track acquisition, materials catalog) is unshipped. What exists: a 4-recipe TS-source-of-truth map in `apps/server/src/activity_templates.ts:94-130` (`iron_sword`, `healing_poultice`, `ward_stone`, `reinforced_shield`) with a minimal `CraftingRecipe` interface missing 11 of 13 spec fields; bare item-id string-arrays for materials; zero crafting-related DB migrations; no `content/recipes.json` (4 of 70+ target entries ≈ 5%); 1 of ~40 spec material types present in `content/items.json`.
+**Status: DEFERRED / NOT_STARTED.** Full M5.1 pipeline (recipe slots, three-track acquisition, materials catalog) is unshipped. What exists: a 4-recipe TS-source-of-truth map in `apps/server/src/activity_templates.ts:94-130` (`iron_sword`, `healing_poultice`, `ward_stone`, `reinforced_shield`) with a minimal `CraftingRecipe` interface missing 11 of 13 spec fields; bare item-id string-arrays for materials; zero crafting-related DB migrations; no `games/divineruin/content/recipes.json` (4 of 70+ target entries ≈ 5%); 1 of ~40 spec material types present in `games/divineruin/content/items.json`.
 
 | Section | BUILT | DESIGNED | NOT_SHIPPED |
 | --- | --- | --- | --- |
 | M5.1 — Recipe & Material System (10) | 0 | 2 | 8 |
 
 **Material gaps:**
-- `content/recipes.json` does not exist; 4 server-side recipes ≈ 5% of 70+ target.
-- `content/materials_catalog.json` (or migration-seeded table) does not exist; 1 of ~40 spec material types present in `content/items.json`.
+- `games/divineruin/content/recipes.json` does not exist; 4 server-side recipes ≈ 5% of 70+ target.
+- `games/divineruin/content/materials_catalog.json` (or migration-seeded table) does not exist; 1 of ~40 spec material types present in `games/divineruin/content/items.json`.
 - `recipe_slots`, `player_known_recipes`, `materials_catalog` tables — none of 17 migrations create them.
 - No schematic item type (`type: "schematic"` count = 0); Discovery acquisition track cannot fire.
 
@@ -247,7 +247,7 @@ See `audit/phase-5-quality.md` for the full coverage matrix.
 
 **Status: SHIPPED.** All 10 M5.3 acceptance criteria are met end-to-end.
 
-- **Story chain:** story-001 (recorded the 5 binding conflict decisions — spec bands `exceptional/success/partial/failure` as SSOT, all-materials-consumed on Failure, Exceptional at DC+10, hidden skill counter scoped as story-006, `quality_outcomes` DB-loaded Python-only) → 002 (`content/quality_outcomes.json` + migration 024 `quality_outcomes` table + pure band-keyed `apply_quality_outcome`) → 003 (rewrote `resolve_crafting` to the pure-margin 4-band model — Exceptional DC+10 / Success / Partial DC-5..-1 / Failure <DC-5, no nat-1/20 special-casing, all materials consumed on Failure; extracted `crafting_resolution.py` orchestrator joining the resolver to the DB quality tables) → 004 (`experiment_with_materials` immediate tool at DC+4, `resolve_experimentation`, `player_failed_experiments` migration 025 with no-match-only dedup) → 006 (hidden Crafting skill counter, +1 on Failure — migration 026 `player_crafting_skill_counter`, atomic-UPSERT increment, async-worker failure hook; en route, touch-split `async_worker.py`→`async_worker_training.py` and `db_mutations.py`→`db_mutations_divine.py`, resolving file-size debts `f3194b59b4ab` + `1f235ab5066a`) → **005 (this capstone)**. The current DM verb is `begin_activity`.
+- **Story chain:** story-001 (recorded the 5 binding conflict decisions — spec bands `exceptional/success/partial/failure` as SSOT, all-materials-consumed on Failure, Exceptional at DC+10, hidden skill counter scoped as story-006, `quality_outcomes` DB-loaded Python-only) → 002 (`games/divineruin/content/quality_outcomes.json` + migration 024 `quality_outcomes` table + pure band-keyed `apply_quality_outcome`) → 003 (rewrote `resolve_crafting` to the pure-margin 4-band model — Exceptional DC+10 / Success / Partial DC-5..-1 / Failure <DC-5, no nat-1/20 special-casing, all materials consumed on Failure; extracted `crafting_resolution.py` orchestrator joining the resolver to the DB quality tables) → 004 (`experiment_with_materials` immediate tool at DC+4, `resolve_experimentation`, `player_failed_experiments` migration 025 with no-match-only dedup) → 006 (hidden Crafting skill counter, +1 on Failure — migration 026 `player_crafting_skill_counter`, atomic-UPSERT increment, async-worker failure hook; en route, touch-split `async_worker.py`→`async_worker_training.py` and `db_mutations.py`→`db_mutations_divine.py`, resolving file-size debts `f3194b59b4ab` + `1f235ab5066a`) → **005 (this capstone)**. The current DM verb is `begin_activity`.
 - **Capstone proof:** `apps/agent/tests/acceptance/test_m53_quality_outcomes_capstone.py` proves M5.3's surfaces compose against one seeded testcontainer. Part A — all four bands resolve through the production `crafting_resolution.resolve_crafting_outcome`, which fetches the recipe category + that category's `quality_outcomes` row from the DB and threads it into the resolver; Exceptional draws a `bonus_property` and Partial a `flaw` that are members of the DB-loaded weapon table (story-002 ⨯ story-003). Part B — a crafting Failure resolves end-to-end through the real async worker (only the LLM/TTS boundary mocked) and the hidden Crafting skill counter reads +1, asserting `gate=="tainted_expert"` so the workspace gate can't mask it (story-003 ⨯ story-006; this fulfills the deferred story-006 AC#4, decision `crafting-counter-ac4-deferred`). Part C — experimentation (story-004, the message_event surface): a no-match consumes materials and records `player_failed_experiments` with no-match-only dedup (row count stays 1 on retry), and a discoverable recipe is learned on success. 4/4 green via `bun run test:acceptance`.
 - **Verified-at:** capstone proof `5822526`; final close SHA recorded at sprint-close.
 
@@ -278,7 +278,7 @@ See `audit/phase-5-quality.md` for the full coverage matrix.
   - Enchantments: magical properties applied to base items
 - Magic item tiers: Rare (requires tier 3 crafting), Legendary (requires tier 4 crafting)
 - DB migration: `items_catalog` table updated with durability fields, full item type coverage
-- Content: `content/items.json` expanded with all item types, stats, and crafting-system properties
+- Content: `games/divineruin/content/items.json` expanded with all item types, stats, and crafting-system properties
 - Pure function: `apply_durability_damage(item_state, damage_amount, is_hollow_zone)` → updated item state
 - Pure function: `check_item_condition(item_state)` → condition label (pristine, worn, damaged, broken)
 - Pure function: `calculate_repair_cost(item_state, durability_tier)` → gold cost
@@ -293,8 +293,8 @@ See `audit/phase-5-quality.md` for the full coverage matrix.
 - [x] Item catalog includes consumables (potions, poisons, ammunition) with `effects`
 - [x] Item catalog includes tools (9 entries) — **caveat:** skill is expressed in `effects`/`tags` prose, not a structured `skill` field (minor catalog gap)
 - [x] Magic items correctly gated by crafting tier (Rare → Expert recipe-tier, Legendary → Master; `validate_magic_item_craft_tier`, enforced as a content invariant)
-- [x] `content/items.json` expanded with full crafting-system item entries (121 items)
-- [x] Item catalog ships durability + expanded type fields — **different-means:** via `content/items.json` → the `items` table + loader (DB-loaded content SSOT), not a separate `items_catalog` migration (assumption `14de9e3b95ee`)
+- [x] `games/divineruin/content/items.json` expanded with full crafting-system item entries (121 items)
+- [x] Item catalog ships durability + expanded type fields — **different-means:** via `games/divineruin/content/items.json` → the `items` table + loader (DB-loaded content SSOT), not a separate `items_catalog` migration (assumption `14de9e3b95ee`)
 - [x] All durability functions are pure with no side effects (`durability.py`)
 - [x] Tests cover all durability tiers, Hollow corrosion, repair costs, and item condition labels (unit tests + the capstone E2E below)
 
@@ -307,7 +307,7 @@ See `audit/phase-5-quality.md` for the full coverage matrix.
 
 <!-- see audit/phase-5-durability.md -->
 
-**Status: DEFERRED / NOT_STARTED.** The durability system (4 tiers, hit-depletion, Hollow double-corrosion, repair pricing) is entirely unshipped. No `Durability` enum, no `apply_durability_damage` / `check_item_condition` / `calculate_repair_cost` functions, no `durability` column on items, no per-item HP tracking. The `Item` interface at `packages/shared/src/entities/item.ts:9-25` carries 13 fields but is **missing** damage_dice, AC, properties, durability, attunement, audio_cue, and magic-item-tier gating. `content/items.json` covers ~34% of the spec catalog by count (29 / 85) and ~0% by structured-field coverage (0 entries with durability / AC / damage_dice / properties array). No `items_catalog` migration.
+**Status: DEFERRED / NOT_STARTED.** The durability system (4 tiers, hit-depletion, Hollow double-corrosion, repair pricing) is entirely unshipped. No `Durability` enum, no `apply_durability_damage` / `check_item_condition` / `calculate_repair_cost` functions, no `durability` column on items, no per-item HP tracking. The `Item` interface at `packages/shared/src/entities/item.ts:9-25` carries 13 fields but is **missing** damage_dice, AC, properties, durability, attunement, audio_cue, and magic-item-tier gating. `games/divineruin/content/items.json` covers ~34% of the spec catalog by count (29 / 85) and ~0% by structured-field coverage (0 entries with durability / AC / damage_dice / properties array). No `items_catalog` migration.
 
 | Section | BUILT | DESIGNED | NOT_SHIPPED |
 | --- | --- | --- | --- |
@@ -343,7 +343,7 @@ Both tracked in `audit/README.md` Sprint-spec-cleanup.
 
 - **Story chain:** story-001 (durability pure fns — 4 tiers, `apply_durability_damage` Hollow-2×, `check_item_condition`, `calculate_repair_cost`) → 002 (item-catalog expansion + magic-item craft-tier gate `validate_magic_item_craft_tier`) → 003 (combat durability hit emission, persisted by `_accrue_durability`) → 004 (repair flow: REST quote `GET /api/repair/:itemId` + the `repair_item` agent tool) → 006 (Python↔REST Artificer + pricing convergence) → 008 (item loader / content SSOT) → 009 (BlacksmithAgent + repair handoff) → 010 (9 magic-item recipes + items + attunement resolver) → 011 (repair-pricing SSOT content→DB) → 014 (errand wait-with-retry) → 017 (container-infra reconciliation + parallel gate) → **005 (this capstone)**.
 - **Capstone proof:** `apps/agent/tests/acceptance/test_durability_e2e.py` proves the durability surfaces compose across both surfaces against one seeded testcontainer — **message_event** (4-tier accrual + Hollow-2× via `session.corruption_level` persisted through `_accrue_durability`; the `repair_item` blacksmith tool restoring durability to tier-max + debiting gold at the rarity price; the magic craft-tier content invariant over the seeded items↔recipes join) and **http_websocket** (Bun `GET /api/repair/:itemId?npc=` quote — rarity tier load-bearing, `rare > common`, and priced identically to the agent tool, proving one rarity SSOT). 5/5 green via `uv run pytest -m acceptance`.
-- **Different-means resolutions:** repair cost keys on **item rarity** (`calculate_repair_cost(rarity)` + disposition multiplier), not durability-tier/damage-level — the spec-cleanup axis decision; the catalog shipped as `content/items.json` → the `items` table + loader (no separate `items_catalog` migration); tools carry `effects` + `tags` (skill in prose, no structured `skill` field).
+- **Different-means resolutions:** repair cost keys on **item rarity** (`calculate_repair_cost(rarity)` + disposition multiplier), not durability-tier/damage-level — the spec-cleanup axis decision; the catalog shipped as `games/divineruin/content/items.json` → the `items` table + loader (no separate `items_catalog` migration); tools carry `effects` + `tags` (skill in prose, no structured `skill` field).
 - **Verified-at:** this capstone commit (`test_durability_e2e.py`, 5/5 acceptance green); final close SHA recorded at sprint-close.
 
 **Open follow-ups:**

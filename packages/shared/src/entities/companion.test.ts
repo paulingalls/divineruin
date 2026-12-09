@@ -1,3 +1,4 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import {
   TACTICAL_PREFERENCE_VALUES,
@@ -5,24 +6,13 @@ import {
   ATTACK_TYPE_VALUES,
   type Companion,
 } from "./companion";
-import { DISPOSITION_VALUES, type Attributes } from "./role_archetype";
 import type { Npc } from "./npc";
 
-const companions = (await Bun.file(
-  new URL("../../../../content/companions.json", import.meta.url),
-).json()) as Companion[];
+const companions = (await Bun.file(packFile("companions.json")).json()) as Companion[];
 
 const byId = new Map(companions.map((c) => [c.id, c]));
 
 const COMPANION_IDS = ["companion_kael", "companion_lira", "companion_tam", "companion_sable"];
-const ATTRIBUTE_KEYS: (keyof Attributes)[] = [
-  "strength",
-  "dexterity",
-  "constitution",
-  "intelligence",
-  "wisdom",
-  "charisma",
-];
 
 describe("companions.json — cardinality", () => {
   test("exactly 4 companions", () => {
@@ -60,37 +50,9 @@ describe("companions.json — cardinality", () => {
 });
 
 describe("companions.json — row shape", () => {
-  test("every companion has the required narrative + combat-identity fields", () => {
-    for (const c of companions) {
-      expect(typeof c.id).toBe("string");
-      expect(typeof c.name).toBe("string");
-      expect(typeof c.species).toBe("string");
-      expect(Array.isArray(c.personality)).toBe(true);
-      expect(c.personality.length).toBeGreaterThan(0);
-      expect(typeof c.speech_style).toBe("string");
-      expect(Array.isArray(c.knowledge.free)).toBe(true);
-      expect(DISPOSITION_VALUES).toContain(c.default_disposition);
-      expect(TACTICAL_PREFERENCE_VALUES).toContain(c.tactical_preference);
-      expect(typeof c.speed).toBe("number");
-      expect(Array.isArray(c.complements)).toBe(true);
-      expect(c.complements.length).toBeGreaterThan(0);
-      expect(typeof c.voice_id).toBe("string");
-      expect(c.save_proficiencies.length).toBe(2);
-      for (const s of c.save_proficiencies) expect(ATTRIBUTE_KEYS).toContain(s as keyof Attributes);
-      for (const k of ATTRIBUTE_KEYS) expect(typeof c.base_attributes[k]).toBe("number");
-    }
-  });
-
   test("every companion declares a gender the pronoun map knows", () => {
     for (const c of companions) {
       expect(["male", "female", "nonbinary"]).toContain(c.gender);
-    }
-  });
-
-  test("every companion declares an onboarding meeting", () => {
-    for (const c of companions) {
-      expect(typeof c.onboarding_meeting).toBe("string");
-      expect(c.onboarding_meeting.length).toBeGreaterThan(0);
     }
   });
 
@@ -111,32 +73,19 @@ describe("companions.json — row shape", () => {
 });
 
 describe("companions.json — scaling contract (story-002 reads these)", () => {
-  test("hp_factor is a number; Kael/Lira/Tam = 0.75, Sable = 0.50", () => {
-    for (const c of companions) expect(typeof c.scaling_rules.hp_factor).toBe("number");
+  test("hp_factor for Kael/Lira/Tam = 0.75, Sable = 0.50", () => {
     expect(byId.get("companion_kael")!.scaling_rules.hp_factor).toBe(0.75);
     expect(byId.get("companion_lira")!.scaling_rules.hp_factor).toBe(0.75);
     expect(byId.get("companion_tam")!.scaling_rules.hp_factor).toBe(0.75);
     expect(byId.get("companion_sable")!.scaling_rules.hp_factor).toBe(0.5);
   });
 
-  test("ac_thresholds are non-empty and ascending by min_level", () => {
+  test("ac_thresholds start at level 1 and ascend", () => {
     for (const c of companions) {
       const t = c.scaling_rules.ac_thresholds;
-      expect(t.length).toBeGreaterThan(0);
       expect(t[0]!.min_level).toBe(1); // a base (L1) threshold always exists
       for (let i = 1; i < t.length; i++) {
         expect(t[i]!.min_level).toBeGreaterThan(t[i - 1]!.min_level);
-      }
-      for (const row of t) expect(typeof row.ac).toBe("number");
-    }
-  });
-
-  test("attribute_scaling steps reference valid attributes", () => {
-    for (const c of companions) {
-      for (const step of c.scaling_rules.attribute_scaling) {
-        expect(ATTRIBUTE_KEYS).toContain(step.attribute);
-        expect(typeof step.level).toBe("number");
-        expect(typeof step.amount).toBe("number");
       }
     }
   });
@@ -212,9 +161,7 @@ describe("companions.json — Kael fidelity (copied from npcs.json)", () => {
   });
 
   test("companion_kael migrated out of npcs.json (story-004)", async () => {
-    const npcs = (await Bun.file(
-      new URL("../../../../content/npcs.json", import.meta.url),
-    ).json()) as Npc[];
+    const npcs = (await Bun.file(packFile("npcs.json")).json()) as Npc[];
     expect(npcs.some((n) => n.id === "companion_kael")).toBe(false);
   });
 });

@@ -20,13 +20,13 @@ correct text.
 import json
 import re
 from collections.abc import Sequence
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from companion_profiles import parse_companion_row
 
-_CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "companions.json"
+_CONTENT_PATH = pack_file("companions.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
 VIGNETTE_FIELDS = ("onboarding_meeting",)
@@ -95,11 +95,6 @@ def _present(words: Sequence[str], text: str) -> list[str]:
 
 
 class TestVignetteFieldsExist:
-    def test_every_row_declares_a_meeting(self):
-        for row in _RAW:
-            for field in VIGNETTE_FIELDS:
-                assert isinstance(row.get(field), str) and row[field].strip(), f"{row['id']}.{field}"
-
     @pytest.mark.parametrize("field", VIGNETTE_FIELDS)
     def test_a_row_missing_a_vignette_field_is_rejected(self, field):
         row = {k: v for k, v in _RAW[0].items() if k != field}

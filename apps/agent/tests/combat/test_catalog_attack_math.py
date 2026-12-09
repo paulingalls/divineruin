@@ -1,6 +1,7 @@
 import random
 
 import pytest
+from pack_files import pack_file
 
 from check_resolution_attack import resolve_attack
 from dice import roll
@@ -113,13 +114,12 @@ async def test_catalog_math_and_mark_modifier_survive_held_replay(held):
 
 def test_companion_producer_keeps_attribute_damage():
     import json
-    from pathlib import Path
 
     from check_resolution_attack import weapon_attribute_modifier
     from companion_profiles import parse_companion_row
     from companion_scaling import companion_attacks_to_action_pool
 
-    rows = json.loads((Path(__file__).resolve().parents[4] / "content/companions.json").read_text())
+    rows = json.loads((pack_file("companions.json")).read_text())
     assert rows
     for row in rows:
         profile = parse_companion_row(row["id"], row)

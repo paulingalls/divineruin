@@ -15,7 +15,7 @@ recordings. This doc decides *how* spell SFX get generated and freezes the
 `sound_id` keying scheme that story-002 (asset filenames) and story-003 (registry +
 per-spell key assignment) both consume.
 
-Out of scope for this doc: writing `content/spells.json`, the registry, or any
+Out of scope for this doc: writing `games/divineruin/content/spells.json`, the registry, or any
 code. Purely research + contract.
 
 ## 2. Service Evaluation
@@ -40,7 +40,7 @@ Sources: `elevenlabs.io/pricing/api`, `elevenlabs.io/sound-effects`, `stability.
 `~/src/clones/stable-audio-tools/` (a clone of Stability's `stable-audio-tools`
 with a custom Divine Ruin asset harness). This supersedes the theoretical
 service evaluation above: we don't need to *choose* a service — we already have a
-working one, keyed to the exact same `CMB-###` ids that `content/spells.json`'s
+working one, keyed to the exact same `CMB-###` ids that `games/divineruin/content/spells.json`'s
 `audio_cue` fields use, with spell-cast assets already generated.
 
 **Model: Stable Audio Open 1.0** — `stabilityai/stable-audio-open-1.0`
@@ -524,10 +524,10 @@ produces `.wav`. Both drop straight into `apps/mobile/assets/sounds/` as-is.
   reconcile both lists when it adds the 7 new `spell_*` keys, not just append to
   one side.
 - **`sound_id` is additive JSONB** (per the seeding note below) — adding it to
-  `content/spells.json` needs no SQL migration, only a re-seed.
+  `games/divineruin/content/spells.json` needs no SQL migration, only a re-seed.
 - **No migration needed:** seeding is JSONB-based
   (`scripts/seed_content.py` + `scripts/migrations/032_spells.sql`), so adding the
-  new `sound_id` field to `content/spells.json` requires editing the JSON and
+  new `sound_id` field to `games/divineruin/content/spells.json` requires editing the JSON and
   re-seeding — no schema migration.
 
 ### Family Coverage Matrix (story-006)

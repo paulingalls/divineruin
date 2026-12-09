@@ -6,6 +6,8 @@ import asyncpg
 
 import db
 from asset_utils import compute_item_image_url
+from item_effects import parse_item_row
+from world_schema import validate_world_row
 
 
 def project_inventory(rows) -> list[dict]:
@@ -14,9 +16,10 @@ def project_inventory(rows) -> list[dict]:
         if row["item_id"] is None:
             continue
         if row["item_data"] is not None:
-            item = json.loads(row["item_data"])
+            item = parse_item_row(row["item_id"], json.loads(row["item_data"]))
         elif row["material_data"] is not None:
             item = json.loads(row["material_data"])
+            validate_world_row("materials_catalog", "materials_catalog.json", row["item_id"], item)
             item["type"] = "material"
         else:
             raise ValueError(f"Inventory id {row['item_id']!r} has no item or material catalog entry")

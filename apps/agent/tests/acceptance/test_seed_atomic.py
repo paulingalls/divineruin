@@ -1,12 +1,12 @@
 import asyncio
-import importlib
 import json
-import shutil
+import re
 import uuid
 
 import asyncpg
 import pytest
-from acceptance.test_creature_catalog import ROOT, seed_content
+from acceptance.test_creature_catalog import seed_content
+from pack_files import pack_file, scratch_pack
 
 
 async def row_counts(dsn):
@@ -18,27 +18,56 @@ async def row_counts(dsn):
         await conn.close()
 
 
-@pytest.mark.parametrize("kind", ["creature", "gathering_node", "location_terrain", "production", "ambience"])
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "creature",
+        "unbound_pack_file",
+        "gathering_node",
+        "location_terrain",
+        "production",
+        "ambience",
+        "recipe_material",
+        "training_first_half",
+        "training_second_half",
+    ],
+)
 def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, monkeypatch, capsys, kind):
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     if kind == "production":
         monkeypatch.setenv("SEED_PRODUCTION", "1")
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     if kind == "creature":
-        path = tmp_path / "creatures.json"
+        path = pack / "creatures.json"
         rows = json.loads(path.read_text())
-        rows[0]["level"] = 8.0
+        rows[0]["level"] = "8"
         path.write_text(json.dumps(rows))
-        expected = "hollow_shadeling: level: expected integer"
+        expected = "hollow_shadeling: /level:"
+    elif kind == "unbound_pack_file":
+        (pack / "schema_probe.json").write_text(json.dumps([{"id": "probe"}]))
+        expected = "unbound: schema_probe.json"
     elif kind == "ambience":
-        path = tmp_path / "locations.json"
+        path = pack / "locations.json"
         rows = json.loads(path.read_text())
         rows[0]["ambient_sounds"] = "missing_seed_ambience"
         path.write_text(json.dumps(rows))
         expected = f"{rows[0]['id']}: ambient_sounds: unknown soundscape"
+    elif kind == "recipe_material":
+        path = pack / "recipes.json"
+        rows = json.loads(path.read_text())
+        rows[0]["materials"][0]["material_id"] = "missing_material"
+        path.write_text(json.dumps(rows))
+        expected = f"recipes.json: {rows[0]['id']}: /materials/0/material_id: unknown materials_catalog reference"
+    elif kind.startswith("training_"):
+        path = pack / "training_activity_types.json"
+        rows = json.loads(path.read_text())
+        half = kind.removeprefix("training_").removesuffix("_half")
+        row = next(row for row in rows if row["id"] == "technique_base")
+        row[f"{half}_half_min_seconds"] = row[f"{half}_half_max_seconds"] + 1
+        path.write_text(json.dumps(rows))
+        expected = "training_activity_types[technique_base] minimum duration exceeds maximum"
     elif kind == "location_terrain":
-        path = tmp_path / "locations.json"
+        path = pack / "locations.json"
         rows = json.loads(path.read_text())
         invalid_rows = [row for row in rows if row["region_type"] == "city"][:5]
         invalid_rows[0].pop("terrain", None)
@@ -47,7 +76,7 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         path.write_text(json.dumps(rows))
         expected = invalid_rows[0]["id"]
     else:
-        path = tmp_path / "gathering_nodes.json"
+        path = pack / "gathering_nodes.json"
         rows = json.loads(path.read_text())
         rows[0]["location_id"] = "missing_location"
         path.write_text(json.dumps(rows))
@@ -120,18 +149,39 @@ def test_reseed_rolls_back_on_invalid_persisted_row(
     assert asyncio.run(rows(fresh_migrated_db)) == before
 
 
+def test_reseed_rolls_back_when_typescript_refuses_persisted_pool(fresh_migrated_db, monkeypatch, capfd):
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    asyncio.run(seed_content.main())
+    before = asyncio.run(
+        rows(
+            fresh_migrated_db,
+            """
+            INSERT INTO inventory_pools (id, data)
+            SELECT 'persisted_pool', data || '{"id":"persisted_pool","tier_1_items":false}'::jsonb
+            FROM inventory_pools WHERE id = 'general_supplies';
+            UPDATE locations SET data = data || '{"description":"before reseed"}'
+            WHERE id = 'accord_market_square';
+            """,
+        )
+    )
+    with pytest.raises(ValueError, match="TypeScript runtime catalog validation failed"):
+        asyncio.run(seed_content.main())
+    assert "inventory_pools.json: persisted_pool: /tier_1_items:" in capfd.readouterr().err
+    assert asyncio.run(rows(fresh_migrated_db)) == before
+
+
 def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, capsys):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     asyncio.run(seed_content.main())
     assert "default (fixtures enabled)" in capsys.readouterr().out
     snapshot = asyncio.run(rows(fresh_migrated_db))
-    fixtures = json.loads((ROOT / "content/players.json").read_text())
+    fixtures = json.loads((pack_file("players.json")).read_text())
     assert {r["player_id"] for r in snapshot["players"]} == {p["player_id"] for p in fixtures}
     assert {(r["player_id"], r["location_id"]) for r in snapshot["player_map_progress"]} == {
         (p["player_id"], p["location_id"]) for p in fixtures
     }
     counts = asyncio.run(row_counts(fresh_migrated_db))
-    assert counts["creatures"] == len(json.loads((ROOT / "content/creatures.json").read_text()))
+    assert counts["creatures"] == len(json.loads((pack_file("creatures.json")).read_text()))
 
     async def seeded_creature_ids():
         conn = await asyncpg.connect(fresh_migrated_db)
@@ -162,7 +212,7 @@ def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, ca
         finally:
             await conn.close()
 
-    expected = {row["id"]: row["terrain"] for row in json.loads((ROOT / "content/locations.json").read_text())}
+    expected = {row["id"]: row["terrain"] for row in json.loads((pack_file("locations.json")).read_text())}
     assert asyncio.run(seeded_locations()) == expected
     before = asyncio.run(rows(fresh_migrated_db))
     asyncio.run(seed_content.main())
@@ -206,12 +256,11 @@ async def rows(dsn, sql=None):
 
 
 def test_reseed_replaces_a_renamed_action_sound(fresh_migrated_db, tmp_path, monkeypatch):
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
     asyncio.run(seed_content.main())
 
-    path = tmp_path / "action_sounds.json"
+    path = pack / "action_sounds.json"
     sounds = json.loads(path.read_text())
     original = next(row for row in sounds if row["export"] == "ACTION_TRAVEL")
     old_id = original["id"]
@@ -275,12 +324,11 @@ def test_production_reseed_preserves_rows_and_deploys_authored_edits(fresh_migra
 
 @pytest.mark.parametrize("contamination", ["players", "progress"])
 def test_production_refuses_named_fixtures_atomically(fresh_migrated_db, tmp_path, monkeypatch, capsys, contamination):
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
-    fixtures = json.loads((tmp_path / "players.json").read_text())
+    fixtures = json.loads((pack / "players.json").read_text())
     fixtures.append(dict(fixtures[0], player_id="second_fixture"))
-    (tmp_path / "players.json").write_text(json.dumps(fixtures))
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
+    (pack / "players.json").write_text(json.dumps(fixtures))
     asyncio.run(seed_content.main())
     if contamination == "progress":
         asyncio.run(
@@ -306,114 +354,95 @@ def test_production_refuses_named_fixtures_atomically(fresh_migrated_db, tmp_pat
 
 @pytest.mark.parametrize("fixtures", [None, [], [{"player_id": ""}]])
 def test_production_requires_fixture_inventory(fresh_migrated_db, tmp_path, monkeypatch, capsys, fixtures):
+    pack = scratch_pack(tmp_path, monkeypatch, copy=False)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
     if fixtures is not None:
-        (tmp_path / "players.json").write_text(json.dumps(fixtures))
+        (pack / "players.json").write_text(json.dumps(fixtures))
     with pytest.raises(SystemExit):
         asyncio.run(seed_content.main())
-    assert "players.json: expected nonempty fixture corpus with valid player ids" in capsys.readouterr().out
+    expected = (
+        "players.json: missing bound pack file"
+        if fixtures is None
+        else "players.json: <file>: /: expected nonempty world corpus"
+        if not fixtures
+        else "players.json: <row 0>: /player_id:"
+    )
+    assert expected in capsys.readouterr().out
     assert all(count == 0 for count in asyncio.run(row_counts(fresh_migrated_db)).values())
 
 
-@pytest.mark.parametrize("mode,gate", [("", "both"), ("1", "both"), ("", "python"), ("", "typescript")])
-def test_invalid_weapon_catalog_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd, mode, gate):
+@pytest.mark.parametrize("mode", ["", "1"])
+def test_invalid_weapon_catalog_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd, mode):
+    pack = scratch_pack(tmp_path, monkeypatch)
     from test_weapon_proficiency import FIXTURE, mutate
 
-    seed_catalogs = importlib.import_module("seed_catalogs")
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", mode)
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    asyncio.run(seed_content.main())
+    before = asyncio.run(rows(fresh_migrated_db))
+    path = pack / "items.json"
+    original = path.read_text()
+    catalog = json.loads(original)
+    invalid_bonus = {"set": {"damage_bonus": 0}, "delete": []}
+    invalid_range = FIXTURE["malformed_weapons"]["weapon_range_unknown"]
 
-    typescript_calls = []
-    if gate == "python":
-
-        async def accept_typescript(snapshot):
-            typescript_calls.append(snapshot)
-
-        monkeypatch.setattr(seed_catalogs, "_validate_typescript", accept_typescript)
-    elif gate == "typescript":
-        import archetypes
-        import weapon_proficiency
-
-        monkeypatch.setattr(weapon_proficiency, "validate_weapon_profile", lambda *_: None)
-        monkeypatch.setattr(archetypes, "parse_weapon_proficiencies", lambda *_: ())
-
-    def check_refusal(file, item_id, mutation, field):
-        path = tmp_path / file
-        original = path.read_text()
-        catalog = json.loads(original)
-        path.write_text(json.dumps([mutate(row, mutation) if row["id"] == item_id else row for row in catalog]))
-        try:
-            with pytest.raises(ValueError) as error:
-                asyncio.run(seed_content.main())
-            capture = capfd.readouterr()
-            diagnostic = f"{error.value}\n{capture.out}\n{capture.err}"
-            assert any(item_id in line and field in line for line in diagnostic.splitlines()), diagnostic
-            assert ("TypeScript runtime catalog validation failed" in str(error.value)) == (gate != "python")
-        finally:
-            path.write_text(original)
-
-    invalid_item = (
-        "items.json",
-        "dagger_balanced",
-        FIXTURE["malformed_weapons"]["weapon_range_unknown"],
-        "weapon_range",
+    path.write_text(
+        json.dumps([mutate(row, invalid_bonus) if row["id"] == "quality_longsword" else row for row in catalog])
     )
-    invalid_archetype = (
-        "archetypes.json",
-        "warrior",
-        FIXTURE["malformed_proficiencies"]["valid_then_unknown"],
-        "weapon_proficiencies",
-    )
-    invalid_bonus = ("items.json", "quality_longsword", {"set": {"damage_bonus": 0}, "delete": []}, "damage_bonus")
-    for args in (invalid_item, invalid_archetype, invalid_bonus):
-        check_refusal(*args)
-        assert not any(asyncio.run(row_counts(fresh_migrated_db)).values())
-    if gate == "python":
-        assert len(typescript_calls) == 3
-    if gate == "both" and mode == "":
+    with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
-        before = asyncio.run(rows(fresh_migrated_db))
-        assert before["items"] and before["archetypes"]
-        for args in (invalid_item, invalid_bonus):
-            check_refusal(*args)
-            assert asyncio.run(rows(fresh_migrated_db)) == before
+    assert refusal.value.code == 1
+    assert "items.json: quality_longsword: /damage_bonus:" in capfd.readouterr().out
+    assert asyncio.run(rows(fresh_migrated_db)) == before
+
+    path.write_text(
+        json.dumps([mutate(row, invalid_range) if row["id"] == "dagger_balanced" else row for row in catalog])
+    )
+    with pytest.raises(SystemExit) as refusal:
+        asyncio.run(seed_content.main())
+    assert refusal.value.code == 1
+    assert re.search(r"items\.json: dagger_balanced: .*weapon_range", capfd.readouterr().out)
+    assert asyncio.run(rows(fresh_migrated_db)) == before
 
 
-@pytest.mark.parametrize("gate", ["python", "typescript"])
-def test_seed_rejects_unknown_wild_shape_creature(fresh_migrated_db, tmp_path, monkeypatch, capfd, gate):
-    seed_catalogs = importlib.import_module("seed_catalogs")
+def test_seed_refuses_unknown_archetype_weapon_token(fresh_migrated_db, tmp_path, monkeypatch, capsys):
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
-    path = tmp_path / "spells.json"
+    path = pack / "archetypes.json"
+    catalog = json.loads(path.read_text())
+    warrior = next(row for row in catalog if row["id"] == "warrior")
+    warrior["weapon_proficiencies"].append("unknown_weapon")
+    path.write_text(json.dumps(catalog))
+
+    with pytest.raises(SystemExit):
+        asyncio.run(seed_content.main())
+
+    assert "archetypes.json: warrior: /weapon_proficiencies:" in capsys.readouterr().out
+    assert not any(asyncio.run(row_counts(fresh_migrated_db)).values())
+
+
+def test_seed_rejects_unknown_wild_shape_creature(fresh_migrated_db, tmp_path, monkeypatch, capfd):
+    pack = scratch_pack(tmp_path, monkeypatch)
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    path = pack / "spells.json"
     catalog = json.loads(path.read_text())
     spell = next(row for row in catalog if row["id"] == "primal_wild_shape")
     spell["wild_shape"]["forms"][0]["creature_id"] = "missing_beast"
     path.write_text(json.dumps(catalog))
-    if gate == "python":
 
-        async def accept_typescript(_snapshot: dict) -> None:
-            return None
-
-        monkeypatch.setattr(seed_catalogs, "_validate_typescript", accept_typescript)
-
-    with pytest.raises(ValueError) as refusal:
+    with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
-    captured = capfd.readouterr()
-    diagnostics = f"{refusal.value}\n{captured.err}"
-    assert any("primal_wild_shape" in line and "missing_beast" in line for line in diagnostics.splitlines())
-    assert ("TypeScript runtime catalog validation failed" in str(refusal.value)) == (gate == "typescript")
+    assert refusal.value.code == 1
+    output = capfd.readouterr().out
+    assert "Validation FAILED: spells.json" in output
+    assert any("primal_wild_shape" in line and "missing_beast" in line for line in output.splitlines())
 
 
 def test_seed_refreshes_implementation_registry(fresh_migrated_db, tmp_path, monkeypatch, capfd):
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
-    path = tmp_path / "engine_implementations.json"
+    path = pack / "engine_implementations.json"
     authored = json.loads(path.read_text())
 
     async def persisted():

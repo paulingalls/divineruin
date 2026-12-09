@@ -1,7 +1,8 @@
 import json
-from pathlib import Path
 
-CONTENT_DIR = Path(__file__).resolve().parents[3] / "content"
+from pack_files import pack_file
+
+CONTENT_DIR = pack_file("")
 
 EXPECTED_ACTIVITY_TYPES = {
     "spell_cantrip",
@@ -37,31 +38,9 @@ class TestTrainingActivityTypesContent:
         ids = {entry["id"] for entry in data}
         assert ids == EXPECTED_ACTIVITY_TYPES
 
-    def test_each_entry_has_duration_ranges(self):
-        data = _load_json("training_activity_types.json")
-        for entry in data:
-            assert "first_half_min_seconds" in entry
-            assert "first_half_max_seconds" in entry
-            assert "second_half_min_seconds" in entry
-            assert "second_half_max_seconds" in entry
-            assert entry["first_half_min_seconds"] > 0
-            assert entry["first_half_max_seconds"] >= entry["first_half_min_seconds"]
-            assert entry["second_half_min_seconds"] > 0
-            assert entry["second_half_max_seconds"] >= entry["second_half_min_seconds"]
-
-    def test_each_entry_has_midpoint_decision_with_two_options(self):
-        data = _load_json("training_activity_types.json")
-        for entry in data:
-            decision = entry["midpoint_decision"]
-            assert "prompt" in decision
-            assert isinstance(decision["prompt"], str)
-            assert len(decision["prompt"]) > 10
-            options = decision["options"]
-            assert len(options) == 2
-            for opt in options:
-                assert "id" in opt
-                assert "label" in opt
-                assert "micro_bonus" in opt
+    def test_midpoint_prompts_have_authored_text(self):
+        for entry in _load_json("training_activity_types.json"):
+            assert len(entry["midpoint_decision"]["prompt"]) > 10
 
     def test_matches_python_training_activity_config(self):
         from training_rules import TRAINING_ACTIVITY_CONFIG
@@ -88,23 +67,3 @@ class TestTrainingProgramsContent:
         data = _load_json("training_programs.json")
         ids = {entry["id"] for entry in data}
         assert ids == EXPECTED_PROGRAMS
-
-    def test_each_program_references_valid_activity_type(self):
-        activity_types = _load_json("training_activity_types.json")
-        known_types = {e["id"] for e in activity_types}
-
-        programs = _load_json("training_programs.json")
-        for prog in programs:
-            assert prog["training_activity_type"] in known_types, (
-                f"Program {prog['id']} references unknown activity type {prog['training_activity_type']}"
-            )
-
-    def test_each_program_has_required_fields(self):
-        data = _load_json("training_programs.json")
-        for entry in data:
-            assert "id" in entry
-            assert "name" in entry
-            assert "training_activity_type" in entry
-            assert "stat" in entry
-            assert "dc" in entry
-            assert "mentor_id" in entry

@@ -1,19 +1,8 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
-import { DISPOSITION_VALUES, ROLE_TYPE_VALUES, type RoleArchetype } from "./role_archetype";
+import { DISPOSITION_VALUES, type RoleArchetype } from "./role_archetype";
 
-// Conformance test for the content/role_archetypes.json catalog (Phase 6 M6.1 / story-001).
-// The JSON row IS the cross-language contract the story-002 (Python) and story-003 (server)
-// loaders parse fail-loud; this test guards the catalog's shape + cardinality independent of
-// either loader. It also serves as the compile-time shape check for the RoleArchetype type:
-// rows are cast to RoleArchetype, so interface drift breaks `tsc --noEmit` / `bun test`.
-//
-// Catalog shape (decision, this session): each of the 7 Merchant subtypes is its own row;
-// combat variants (Elite Guard, Sergeant, etc.) nest under combat_variants[] on their base
-// archetype. 19 rows total = 12 base archetypes (incl. Shipwright) + 7 merchant_* subtypes.
-
-const catalog = (await Bun.file(
-  new URL("../../../../content/role_archetypes.json", import.meta.url),
-).json()) as RoleArchetype[];
+const catalog = (await Bun.file(packFile("role_archetypes.json")).json()) as RoleArchetype[];
 
 const byId = new Map(catalog.map((a) => [a.id, a]));
 
@@ -79,48 +68,13 @@ describe("role_archetypes.json — catalog cardinality", () => {
 });
 
 describe("role_archetypes.json — row shape", () => {
-  test("every row has the required typed fields", () => {
-    for (const a of catalog) {
-      expect(typeof a.id).toBe("string");
-      expect(typeof a.name).toBe("string");
-      expect(ROLE_TYPE_VALUES).toContain(a.role_type);
-      expect(DISPOSITION_VALUES).toContain(a.default_disposition);
-      expect(Array.isArray(a.knowledge_domains)).toBe(true);
-      expect(Array.isArray(a.personality_traits)).toBe(true);
-      expect(a.personality_traits.length).toBeGreaterThanOrEqual(8);
-      expect(new Set(a.personality_traits).size).toBe(a.personality_traits.length);
-      for (const trait of a.personality_traits) expect(trait.trim().length).toBeGreaterThan(0);
-      expect(Array.isArray(a.services)).toBe(true);
-      expect(typeof a.price_modifier).toBe("number");
-      expect(a.inventory_pool === null || typeof a.inventory_pool === "string").toBe(true);
-      expect(a.combat_stats === null || typeof a.combat_stats === "object").toBe(true);
-    }
-  });
-
   // story-014: the VOICES key the DM tags a generated townsfolk's dialogue with. Derived
   // from the row id, so a typo the loaders' shape check accepts still reds here.
   test("every row carries its derived ROLE_<ID> voice_id, all distinct", () => {
     for (const a of catalog) {
-      expect(typeof a.voice_id).toBe("string");
-      expect(a.voice_id).toMatch(/^ROLE_[A-Z_]+$/);
       expect(a.voice_id).toBe(`ROLE_${a.id.toUpperCase()}`);
     }
     expect(new Set(catalog.map((a) => a.voice_id)).size).toBe(catalog.length);
-  });
-
-  test("services carry a numeric-or-range cost with a sp/gp unit", () => {
-    for (const a of catalog) {
-      for (const s of a.services) {
-        expect(typeof s.name).toBe("string");
-        expect(["sp", "gp"]).toContain(s.cost_unit);
-        const ok =
-          typeof s.cost === "number" ||
-          (typeof s.cost === "object" &&
-            typeof s.cost.min === "number" &&
-            typeof s.cost.max === "number");
-        expect(ok).toBe(true);
-      }
-    }
   });
 });
 

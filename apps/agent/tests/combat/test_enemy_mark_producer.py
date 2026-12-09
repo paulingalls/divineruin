@@ -1,16 +1,16 @@
 import json
 from copy import deepcopy
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from pack_files import pack_file
 from sample_fixtures import catalog_encounters, load_test_creature, make_context
 
 from combat_init import _start_combat_impl
 from combat_prompts import COMBAT_PROMPT
 from tests.combat.test_start_combat import _THORNWATCH, SAMPLE_PLAYER
 
-_CONTENT = Path(__file__).resolve().parents[4] / "content"
+_CONTENT = pack_file("")
 _ENCOUNTERS = json.loads((_CONTENT / "encounter_templates.json").read_text())
 _NPCS = {row["id"]: row for row in json.loads((_CONTENT / "npcs.json").read_text())}
 

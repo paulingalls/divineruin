@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect } from "bun:test";
 import { resolvePrompt, PROMPT_TEMPLATES } from "./image-prompt-templates.ts";
 
@@ -9,9 +10,7 @@ interface CompanionPromptVars {
   age: string;
 }
 
-const companions = (await Bun.file(
-  new URL("../../../content/companions.json", import.meta.url),
-).json()) as CompanionPromptVars[];
+const companions = (await Bun.file(packFile("companions.json")).json()) as CompanionPromptVars[];
 
 test("resolvePrompt substitutes variables correctly", () => {
   const { prompt } = resolvePrompt("npc_portrait", {

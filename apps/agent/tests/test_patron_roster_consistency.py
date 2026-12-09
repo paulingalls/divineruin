@@ -1,4 +1,4 @@
-"""content/gods.json is the patron roster authority (ADR 0001)."""
+"""gods.json is the patron roster authority (ADR 0001)."""
 
 from __future__ import annotations
 
@@ -73,7 +73,7 @@ def test_personality_prompt_embeds_canonical_short_name_and_title():
 
 def test_gods_json_does_not_contain_unbound_entry():
     """An unbound player must not acquire god-agent state."""
-    assert "none" not in GODS_BY_ID, "content/gods.json must not contain god_id='none' — see ADR 0001"
+    assert "none" not in GODS_BY_ID, "gods.json must not contain god_id='none' — see ADR 0001"
 
 
 def test_load_deities_rejects_none_god_id_in_gods_json():

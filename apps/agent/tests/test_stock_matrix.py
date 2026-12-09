@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from economy_pricing import parse_economy_pricing
 from inventory_pools import InventoryPoolTier2, InventoryPoolTier3, parse_inventory_pools
@@ -17,14 +18,14 @@ FIXED: InventoryPoolTier2 = {
 
 @pytest.fixture(scope="module")
 def economy() -> dict:
-    return parse_economy_pricing(json.loads((ROOT / "content/pricing.json").read_text())[0])
+    return parse_economy_pricing(json.loads((pack_file("pricing.json")).read_text())[0])
 
 
 @pytest.fixture(scope="module")
 def pools() -> dict:
     return parse_inventory_pools(
         *(
-            [{"id": row["id"], "data": row} for row in json.loads((ROOT / f"content/{table}.json").read_text())]
+            [{"id": row["id"], "data": row} for row in json.loads((pack_file(f"{table}.json")).read_text())]
             for table in ("inventory_pools", "items")
         )
     )

@@ -25,7 +25,8 @@ COPY scripts/migrate.ts scripts/seed_catalogs.ts scripts/seed_cache.ts ./scripts
 COPY apps/server/src/ ./apps/server/src/
 COPY scripts/migrations/ ./scripts/migrations/
 COPY apps/agent/*.py ./apps/agent/
-COPY content/ ./content/
+COPY schema/ ./schema/
+COPY games/divineruin/content/ ./games/divineruin/content/
 COPY apps/mobile/assets/sounds/ ./apps/mobile/assets/sounds/
 RUN scripts/.venv/bin/python scripts/content_check.py
 ENV PYTHONUNBUFFERED=1

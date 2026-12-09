@@ -2,9 +2,9 @@
 
 import json
 from copy import deepcopy
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 import db
 from companion_profiles import parse_companion_row, set_companion_profiles
@@ -16,7 +16,7 @@ EXPECTED_PORTRAITS = {
     "companion_sable": ("companion_sable_primary", "companion_sable_alert"),
 }
 
-CONTENT_PATH = Path(__file__).resolve().parents[4] / "content" / "companions.json"
+CONTENT_PATH = pack_file("companions.json")
 
 
 def _raw_rows() -> list[dict]:

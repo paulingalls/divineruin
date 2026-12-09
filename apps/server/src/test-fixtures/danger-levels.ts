@@ -1,7 +1,7 @@
 /**
  * Shared test fixture for destination danger levels.
  *
- * Mirrors the data backfilled in content/locations.json so unit tests can
+ * Mirrors the data backfilled in locations.json so unit tests can
  * exercise the validation/risk paths without going through the DB loader.
  */
 

@@ -23,11 +23,11 @@ Material changes publish immediate owner-scoped agent snapshots after commit. HT
 
 **Remaining mechanics and integration:**
 - **M7.1 schema and combat translation:** Encounter references and runtime overlays carry combat roles. Creature catalogs carry typed optional `signature_ability` and `legendary` in Python and TypeScript. Combat translation applies the encounter role and the creature's legendary action budget and list.
-- **M7.2 region-count gap (capstone decision `m7-2-creature-count-gap`):** the earlier milestone count claimed "38+ natural creatures" and named Ashmark Soldier and Cult Acolyte. The spec authors **19 natural creatures** (4 Greyvale + 2 Thornveld + 2 Drathian Steppe + 3 Keldaran + 2 Sunward + 2 Underground + 4 Multi-Region). The milestone count now matches the spec. Ashmark Soldier and Ashmark Sergeant ship in `content/encounter_templates.json` (`ashmark_patrol`); Cultist, Cult Fanatic, and Cult Leader ship there in `cult_cell`. Those five and three Hollow encounter enemies now have spec blocks and catalog rows, and their encounter entries now reference those catalog rows. Cult Acolyte still has no block because no encounter uses it. All 19 natural rows ship in the Phase-7 catalog; generated combat now uses these rows through the shared entry path.
+- **M7.2 region-count gap (capstone decision `m7-2-creature-count-gap`):** the earlier milestone count claimed "38+ natural creatures" and named Ashmark Soldier and Cult Acolyte. The spec authors **19 natural creatures** (4 Greyvale + 2 Thornveld + 2 Drathian Steppe + 3 Keldaran + 2 Sunward + 2 Underground + 4 Multi-Region). The milestone count now matches the spec. Ashmark Soldier and Ashmark Sergeant ship in `games/divineruin/content/encounter_templates.json` (`ashmark_patrol`); Cultist, Cult Fanatic, and Cult Leader ship there in `cult_cell`. Those five and three Hollow encounter enemies now have spec blocks and catalog rows, and their encounter entries now reference those catalog rows. Cult Acolyte still has no block because no encounter uses it. All 19 natural rows ship in the Phase-7 catalog; generated combat now uses these rows through the shared entry path.
 - **M7.3 combat evidence:** cast-time Hollow auras and death Resonance execute, and the Choir adds turn-start concentration saves. Mawling standard two-strike and elite/boss three-strike multiattack, Dissolution Maw item wear, and source-owned grapple turn-start damage also execute. Fallen damage adds one death-save failure through the shared damage path; a landed melee attack within 5 ft adds two, including queued strikes after an ally falls. Players cap at three failures; companions stabilize at phase wrap. `test_fallen_melee_failures.py` covers persisted distance boundaries, the Hollowed echo, other damage modes and companion stabilization. Troop and Tier 3 prose limits are listed in the Combat Effect Inventory.
 - **M7.4 pure builder API:** `build_encounter(catalog, tier, party, environment, difficulty, rng)` selects catalog references with profile-weighted budget and expected-round bounds. Players supply levels; companions supply owner IDs and profile HP factors; environment is already resolved. `enter_mode` resolves location region/terrain and player levels, uses active companion profile factors, and persists the expanded generated combat. Omitted tier uses the floor-mean player level; location tier is unrelated. Expected-round windows are HP/DPR bounds, not measured combat-duration certification.
 
-**encounter_roles cross-ref:** Phase 04 is primary owner per `04_combat.md` Sprint-003 status. Phase 07 cross-refs Role Definitions (creature roles in bestiary) and Worked Example stat blocks. The encounter_templates.json `role` strings on NPCs (`content/npcs.json`) are narrative-only ("guild hall master") and do NOT carry the M4.7 EncounterRole enum.
+**encounter_roles cross-ref:** Phase 04 is primary owner per `04_combat.md` Sprint-003 status. Phase 07 cross-refs Role Definitions (creature roles in bestiary) and Worked Example stat blocks. The encounter_templates.json `role` strings on NPCs (`games/divineruin/content/npcs.json`) are narrative-only ("guild hall master") and do NOT carry the M4.7 EncounterRole enum.
 
 See `audit/phase-7-bestiary.md` for the full 41-item coverage matrix.
 
@@ -45,7 +45,7 @@ See `audit/phase-7-bestiary.md` for the full 41-item coverage matrix.
 - Behavior fields: aggression pattern, retreat threshold, group tactics
 - Narration fields: appearance_cue, combat_cue, death_cue (audio-first descriptions for DM)
 - Audio fields: ambient_sound, attack_sound, death_sound
-- Loot schema: `loot_table_id` referencing `content/loot_tables.json`; its drops carry chance and quantity, and the table carries `hollow_residue`
+- Loot schema: `loot_table_id` referencing `games/divineruin/content/loot_tables.json`; its drops carry chance and quantity, and the table carries `hollow_residue`
 - XP reward per creature
 - Tier system constants: Tier 1 (player L1-4), Tier 2 (L5-8), Tier 3 (L9-14), Tier 4 (L15-20)
 - DB migration: `creatures` table with full stat block schema and JSONB fields for nested data
@@ -87,7 +87,7 @@ See `audit/phase-7-bestiary.md` for the full 41-item coverage matrix.
   - Multi-region: Dire Bear, Troll, Bandit Captain, Thunderbird (Tier 2-3)
 - Each creature: full stat block, 1-3 attacks, behavior pattern (aggressive/defensive/pack/ambush), retreat condition, narration cues, audio hints
 - Bandit and Bandit Captain use equipment attacks; Troll uses its specified natural attacks
-- Content: all creatures authored in `content/creatures.json` organized by region
+- Content: all creatures authored in `games/divineruin/content/creatures.json` organized by region
 - Internal function: `query_creatures_by_region(region_id, tier=None)` returning matching creatures
 - Internal function: `query_creature_by_id(creature_id)` returning full stat block
 
@@ -101,7 +101,7 @@ See `audit/phase-7-bestiary.md` for the full 41-item coverage matrix.
 - [x] Bandit and Bandit Captain have their specified equipment attacks; Troll has its specified Claw and Bite <!-- verified apps/agent/tests/test_creature_catalog_content.py::test_spec_stats_regions_and_behavior -->
 - [x] Internal function `query_creatures_by_region` filters correctly by region and tier <!-- verified apps/agent/tests/acceptance/test_creature_catalog.py::test_public_creature_queries -->
 - [x] Internal function `query_creature_by_id` raises on nonexistent IDs <!-- verified apps/agent/tests/acceptance/test_creature_catalog.py::test_public_creature_queries -->
-- [x] `content/creatures.json` passes schema validation for all entries <!-- verified packages/shared/src/entities/creature.test.ts::real_catalog_and_injected_invalid_entry; apps/agent/tests/acceptance/test_creature_catalog.py::test_catalog_columns_and_indexes -->
+- [x] `games/divineruin/content/creatures.json` passes schema validation for all entries <!-- verified packages/shared/src/entities/creature.test.ts::real_catalog_and_injected_invalid_entry; apps/agent/tests/acceptance/test_creature_catalog.py::test_catalog_columns_and_indexes -->
 - [x] Tests verify exact natural creature distribution, Greyvale home tiers, and Keldaran Tier 3 presence <!-- verified apps/agent/tests/test_creature_distribution.py::test_natural_creature_distribution -->
 
 All 19 spec-authored natural catalog rows ship, including the underground pair and four multi-region threats. Their linked loot tables retain every representable spec quantity and harvest requirement. Greyvale's four home-region rows are Tier 1; War Golem gives Keldaran a Tier 3 home row. Bandit and Bandit Captain use their spec equipment attacks; the Troll uses Claw and Bite. The Captain's catalog table uses chain shirt, quality longsword, and map or intel, and catalog-backed encounter captains use that table. Coin pouches and variable stolen goods are omitted because the item-drop schema cannot represent them.
@@ -137,7 +137,7 @@ The catalog includes all nine spec Hollow creatures, including the three Tier 4 
   - The Architect: reshapes terrain mid-combat, creates/destroys cover, alters movement paths
 - Rules engine: `apply_corruption_aura(creature, targets, distance)` returning corruption effects
 - Rules engine: `resolve_resonance_on_death(creature, nearby_casters)` returning Resonance deltas
-- Content: Hollow creatures in `content/creatures.json` with hollow-specific fields populated
+- Content: Hollow creatures in `games/divineruin/content/creatures.json` with hollow-specific fields populated
 
 **Acceptance criteria:**
 - [x] All 9 Hollow creatures have complete stat blocks with hollow nested fields populated <!-- verified apps/agent/tests/test_hollow_catalog.py::test_all_spec_hollow_ids_have_complete_blocks -->

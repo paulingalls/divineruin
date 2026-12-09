@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import json
-import pathlib
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from pack_files import pack_file
 from sample_fixtures import mock_txn
 
 from quest_tools import _update_quest_impl
@@ -153,7 +153,7 @@ class TestDetectSceneTransition:
         assert result is None
 
 
-CONTENT_DIR = pathlib.Path(__file__).resolve().parents[3] / "content"
+CONTENT_DIR = pack_file("")
 
 
 class TestScenesJson:

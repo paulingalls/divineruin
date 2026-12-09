@@ -1,9 +1,9 @@
 """This elective catalog is source-keyed; core spells stay archetype abilities. Tier access belongs to the archetype, not a spell row."""
 
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from leveling import is_spell_tier_unlocked, min_level_for_tier
 from spells import (
@@ -18,14 +18,14 @@ from spells import (
     validate_target_count,
 )
 
-CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "spells.json"
+CONTENT_PATH = pack_file("spells.json")
 
 SPELL_SOURCES = {"arcane", "divine", "primal"}
 SPELL_TIERS = {"cantrip", "minor", "standard", "major", "supreme"}
 
 # Representative full-caster archetype per spell source. The 87 content spells are all
 # full-caster-source (arcane/divine/primal), so each is gated by a full caster of its
-# source; the per-archetype floors live in content/archetypes.json.
+# source; the per-archetype floors live in archetypes.json.
 SOURCE_REPRESENTATIVE = {"arcane": "mage", "divine": "cleric", "primal": "druid"}
 
 _FIREBALL_ROW = {
@@ -59,7 +59,7 @@ _BLESS_ROW = {
     "mechanics": "Up to 3 allies gain +1d4 on attacks and saves. Concentration.",
     "narration_cue": "You speak their names and your patron hears — warmth settling into bones.",
     "resonance_by_source": {"divine": 1},
-    "audio_cue": "",
+    "audio_cue": "A low chord.",
     "concentration": True,
     "concentration_duration_seconds": 60,
     "sound_id": "spell_radiant",
@@ -73,15 +73,6 @@ _M33_FIELDS_WITH_SOUND_ID = (*_M33_FIELDS, "sound_id")
 def _seed_from_content() -> None:
     raw = json.loads(CONTENT_PATH.read_text())
     set_spells({row["id"]: parse_spell_row(row["id"], row) for row in raw})
-
-
-def test_parse_spell_row_full_shape():
-    s = parse_spell_row(_FIREBALL_ROW["id"], _FIREBALL_ROW)
-    assert isinstance(s, Spell)
-    assert (s.id, s.name, s.source) == ("arcane_fireball", "Fireball", "arcane")
-    assert s.spell_tier == "major"
-    assert s.focus_cost == 5
-    assert s.mechanics and s.narration_cue
 
 
 def test_parse_spell_row_exposes_m33_fields():
@@ -172,14 +163,6 @@ def test_parse_spell_row_strict_requires_each_m33_field(missing):
         parse_spell_row("arcane_fireball", bad)
 
 
-def test_parse_spell_row_accepts_each_palette_sound_id():
-    from spells import SPELL_SOUND_KEYS
-
-    for key in SPELL_SOUND_KEYS:
-        s = parse_spell_row(_FIREBALL_ROW["id"], {**_FIREBALL_ROW, "sound_id": key})
-        assert s.sound_id == key
-
-
 @pytest.mark.parametrize("field", ["resonance_by_source"])
 def test_parse_spell_row_rejects_non_dict_dict_fields(field):
     bad = {**_FIREBALL_ROW, field: ["not", "a", "dict"]}
@@ -264,7 +247,7 @@ def test_is_loaded_reflects_population():
 def test_content_every_row_parses_and_covers_each_source_and_tier():
     _seed_from_content()
     raw = json.loads(CONTENT_PATH.read_text())
-    assert raw, "content/spells.json is empty"
+    assert raw, "spells.json is empty"
     pairs = set()
     for row in raw:
         s = get_spell(row["id"])
@@ -273,7 +256,7 @@ def test_content_every_row_parses_and_covers_each_source_and_tier():
         pairs.add((s.source, s.spell_tier))
     for source in SPELL_SOURCES:
         for tier in SPELL_TIERS:
-            assert (source, tier) in pairs, f"missing {source}/{tier} in content/spells.json"
+            assert (source, tier) in pairs, f"missing {source}/{tier} in spells.json"
 
 
 def test_content_spell_tiers_are_gated_by_the_per_archetype_table():
@@ -474,7 +457,7 @@ def test_hostile_condition_spell_rejects_invalid_fields(field, value):
         {"shape": "radius", "radius_ft": 20, "placements": 1},
         {"shape": "cube", "side_ft": 0},
         {"shape": "cube", "side_ft": False},
-        {"shape": "cube", "side_ft": float("inf")},
+        {"shape": "cube", "side_ft": json.loads("1e400")},
         {"shape": "cube", "side_ft": 20, "placements": 2},
     ],
 )

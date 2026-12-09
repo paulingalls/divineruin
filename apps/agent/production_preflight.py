@@ -8,6 +8,7 @@ import sys
 from contextlib import nullcontext
 
 import db
+from world_schema import ContentSchemaError
 
 logger = logging.getLogger("divineruin.preflight")
 DEADLINE = 15
@@ -80,9 +81,11 @@ async def load_catalog(name: str, loader: str, *, require_nonempty: bool) -> Non
             loaded = bool(module.TRAINING_ACTIVITY_CONFIG) if name == "training_rules" else module.is_loaded()
             if not loaded:
                 raise ValueError("required catalog is empty")
+    except PreflightError:
+        raise
+    except ContentSchemaError as exc:
+        raise PreflightError(f"Content preflight failed: {exc}") from exc
     except Exception as exc:
-        if isinstance(exc, PreflightError):
-            raise
         catalog = getattr(sys.modules.get(name), "CATALOG_TABLE", name)
         raise PreflightError(f"Content preflight failed: {catalog}") from exc
 

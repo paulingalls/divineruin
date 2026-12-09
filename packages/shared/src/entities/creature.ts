@@ -19,9 +19,6 @@ import type {
   EncounterHealingAction,
   EncounterPrepareAttackAction,
 } from "./encounter";
-import { validateCreatureStatBlock } from "./creature_validation";
-
-export { validateCreatureStatBlock };
 
 // Encounter currency uses hollow_<class>; this base bestiary category is hollow. M7.2 (the regional
 // catalog) turns encounter enemies into catalog references and applies that mapping.
@@ -156,31 +153,4 @@ export interface Hollow {
   resonance_on_death: number;
   veil_effect: string;
   vulnerable_to: string[];
-}
-
-// JSON.parse reads 8.0 as 8, while Python's json keeps it a float that fails "expected integer".
-// The reviver's source text restores the difference; mapping any decimal or exponent literal to
-// NaN leaves string and object checks unchanged and fails every integer check at its own path.
-function decimalLiteralsAsNaN(
-  _key: string,
-  value: unknown,
-  context?: { source?: string },
-): unknown {
-  if (typeof value !== "number") return value;
-  if (context?.source === undefined) throw new Error("JSON.parse source text access is required");
-  return /[.eE]/.test(context.source) ? Number.NaN : value;
-}
-
-export function parseCreatureJson(raw: string): unknown {
-  return JSON.parse(raw, decimalLiteralsAsNaN);
-}
-export function validateCreatureJson(
-  raw: string,
-  regionIds: ReadonlySet<string>,
-  lootIds: ReadonlySet<string>,
-): string[] {
-  const parsed = parseCreatureJson(raw);
-  return Array.isArray(parsed)
-    ? parsed.flatMap((row) => validateCreatureStatBlock(row, regionIds, lootIds))
-    : validateCreatureStatBlock(parsed, regionIds, lootIds);
 }

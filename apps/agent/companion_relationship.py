@@ -5,12 +5,15 @@ The HYBRID model (decision companion-hybrid-tier-model): a companion-scoped, per
 (accumulated errand relationship_change, clamped >= 0) nudges the effective tier UP by at most
 one band, never below the floor. The 5 named tiers gate NARRATIVE only — never combat.
 
-Zero IO, zero async (mirrors companion_scaling.py / hp_scaling.py). The async DB read +
+Zero async (mirrors companion_scaling.py / hp_scaling.py); the tier names are read once from
+the companion schema, which owns them. The async DB read +
 persistence live in companion_relationship_queries.py; the catalog loader is companion_profiles.py.
 """
 
-# Rank = index + 1, so RELATIONSHIP_TIERS[rank - 1]. Low -> high.
-RELATIONSHIP_TIERS = ("new", "warming", "trusted", "bonded", "legendary")
+from world_schema import schema_enum
+
+# Rank = index + 1, so RELATIONSHIP_TIERS[rank - 1]. Low -> high, in the schema's authored order.
+RELATIONSHIP_TIERS = schema_enum("companions.schema.json", "properties", "relationship_unlocks", "propertyNames")
 
 # Net-positive affinity needed to nudge the effective tier one band above the session floor.
 # Matches the +1/0/-1 errand deltas (~3 great-successes earn the nudge).
@@ -59,7 +62,7 @@ def apply_relationship_change(affinity: int, delta: int) -> int:
 def unlocks_up_to(relationship_unlocks: dict[str, list[str]] | None, rank: int) -> list[str]:
     """Narrative reveals unlocked at or below `rank`, in tier order (combat is never gated).
 
-    Reads a companion's relationship_unlocks (content/companions.json, keyed by tier name).
+    Reads a companion's relationship_unlocks (companions.json, keyed by tier name).
     Returns the concatenation of every tier's reveals for tiers RELATIONSHIP_TIERS[:rank] that
     have an entry, lowest tier first. Empty when the companion has no reveals for those tiers.
     """

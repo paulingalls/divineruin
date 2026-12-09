@@ -1,12 +1,11 @@
 """Racial modifier rows are heterogeneous; callers forward each race-specific shape without coercion."""
 
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from racial_resonance import (
-    RacialResonance,
     compute_flickering_bonus,
     get_racial_resonance_modifier,
     is_loaded,
@@ -15,7 +14,7 @@ from racial_resonance import (
     set_racial_bonuses,
 )
 
-CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "racial_resonance_bonuses.json"
+CONTENT_PATH = pack_file("racial_resonance_bonuses.json")
 
 SPEC_MODIFIERS: dict[str, dict[str, object]] = {
     "human": {"decay_bonus": 1},
@@ -39,23 +38,10 @@ def _seed_from_content() -> None:
     set_racial_bonuses({row["id"]: parse_racial_resonance_row(row["id"], row) for row in raw})
 
 
-def test_parse_row_full_shape():
-    r = parse_racial_resonance_row(_HUMAN_ROW["id"], _HUMAN_ROW)
-    assert isinstance(r, RacialResonance)
-    assert (r.race, r.name) == ("human", "Adaptive Resonance")
-    assert r.modifiers == {"decay_bonus": 1}
-
-
 def test_parse_row_keeps_heterogeneous_value_types():
     r = parse_racial_resonance_row(_DRAETHAR_ROW["id"], _DRAETHAR_ROW)
     assert r.modifiers["inner_fire_resonance_reduction"] == 3
     assert r.modifiers["inner_fire_self_damage"] == "1d6"
-
-
-def test_parse_row_rejects_unknown_race():
-    bad = {"id": "orc", "name": "Bloodlust", "modifiers": {"decay_bonus": 1}}
-    with pytest.raises(ValueError, match="orc"):
-        parse_racial_resonance_row("orc", bad)
 
 
 def test_parse_row_fail_loud_names_the_row_on_missing_name():
@@ -88,27 +74,10 @@ def test_parse_row_rejects_wrong_value_type():
         parse_racial_resonance_row("human", bad)
 
 
-def test_parse_row_rejects_bool_for_int_modifier():
-    # bool is a subclass of int — an int modifier must reject True (parity with parse_int).
-    bad = {**_HUMAN_ROW, "modifiers": {"decay_bonus": True}}
-    with pytest.raises(ValueError, match="human"):
-        parse_racial_resonance_row("human", bad)
-
-
 @pytest.mark.parametrize("not_a_dict", [None, []])
 def test_parse_row_rejects_non_dict_row(not_a_dict):
     with pytest.raises(ValueError, match="human"):
         parse_racial_resonance_row("human", not_a_dict)
-
-
-def test_get_modifier_returns_spec_value_for_each_race():
-    _seed_from_content()
-    for race, mods in SPEC_MODIFIERS.items():
-        for modifier_type, value in mods.items():
-            got = get_racial_resonance_modifier(race, modifier_type)
-            assert got == value, f"{race}.{modifier_type} expected {value!r}, got {got!r}"
-            # bool/int are distinct in the contract — a True must not satisfy an int 1 and vice versa.
-            assert type(got) is type(value)
 
 
 def test_get_modifier_unknown_race_raises():

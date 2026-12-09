@@ -1,12 +1,9 @@
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from milestones import (
-    Grant,
-    Milestone,
-    SpecializationOption,
     get_archetype_milestones,
     get_milestone,
     get_milestone_by_level,
@@ -17,7 +14,7 @@ from milestones import (
     set_milestones,
 )
 
-CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "archetype_milestones.json"
+CONTENT_PATH = pack_file("archetype_milestones.json")
 
 ARCHETYPE_IDS = {
     "warrior",
@@ -85,34 +82,6 @@ def _seed_from_content() -> None:
     set_milestones({row["id"]: parse_milestone_row(row["id"], row) for row in raw})
 
 
-def test_parse_milestone_row_fork_shape():
-    m = parse_milestone_row(_FORK_ROW["id"], _FORK_ROW)
-    assert isinstance(m, Milestone)
-    assert (m.id, m.archetype_id, m.tier, m.level) == ("warrior_identity", "warrior", "identity", 5)
-    assert m.kind == "specialization_fork"
-    assert m.patron_deferred is False
-    assert m.grant is None
-    assert len(m.specialization_options) == 2
-    assert all(isinstance(o, SpecializationOption) for o in m.specialization_options)
-    assert m.specialization_options[0] == SpecializationOption(
-        id="warrior_battle_master", name="Battle Master", description="Tactical maneuvers."
-    )
-
-
-def test_parse_milestone_row_auto_grant_shape():
-    m = parse_milestone_row(_GRANT_ROW["id"], _GRANT_ROW)
-    assert m.kind == "auto_grant"
-    assert m.specialization_options == ()
-    assert m.grant == Grant(name="Extra Attack", effect="Make 2 attacks per round instead of 1.", flag="extra_attack")
-
-
-def test_parse_milestone_row_deferred_stub_has_no_options_or_grant():
-    m = parse_milestone_row(_DEFERRED_ROW["id"], _DEFERRED_ROW)
-    assert m.patron_deferred is True
-    assert m.specialization_options == ()
-    assert m.grant is None
-
-
 def test_parse_milestone_row_fail_loud_names_the_row():
     bad = {k: v for k, v in _GRANT_ROW.items() if k != "grant"}
     with pytest.raises(ValueError, match="warrior_power"):
@@ -155,12 +124,6 @@ def test_parse_milestone_row_rejects_nonstring_archetype_id():
         parse_milestone_row(_FORK_ROW["id"], bad)
 
 
-def test_parse_milestone_row_rejects_nonbool_patron_deferred():
-    bad = {**_FORK_ROW, "patron_deferred": "false"}
-    with pytest.raises(ValueError, match=r"patron_deferred"):
-        parse_milestone_row(_FORK_ROW["id"], bad)
-
-
 def test_parse_milestone_row_rejects_nonstring_narration_cue():
     bad = {**_FORK_ROW, "narration_cue": 42}
     with pytest.raises(ValueError, match=r"narration_cue"):
@@ -169,13 +132,13 @@ def test_parse_milestone_row_rejects_nonstring_narration_cue():
 
 def test_parse_milestone_row_rejects_nonstring_option_field():
     bad = {**_FORK_ROW, "specialization_options": [{"id": "x", "name": 5, "description": "d"}]}
-    with pytest.raises(ValueError, match=r"name is not a string"):
+    with pytest.raises(ValueError, match="/specialization_options/0/name"):
         parse_milestone_row(_FORK_ROW["id"], bad)
 
 
 def test_parse_milestone_row_rejects_nonstring_grant_field():
     bad = {**_GRANT_ROW, "grant": {"name": 7, "effect": "e", "flag": None}}
-    with pytest.raises(ValueError, match=r"name is not a string"):
+    with pytest.raises(ValueError, match="/grant/name"):
         parse_milestone_row(_GRANT_ROW["id"], bad)
 
 

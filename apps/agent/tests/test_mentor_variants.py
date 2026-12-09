@@ -10,6 +10,7 @@ from mentor_variants import (
 )
 
 _ROW = {
+    "id": "warrior_cleaving_blow_drathian",
     "ability_id": "warrior_cleaving_blow",
     "mentor_id": "guildmaster_torin",
     "cost": {"stamina": 3, "focus": 0, "scaling": None},
@@ -21,17 +22,6 @@ _ROW = {
 
 def _variant(variant_id: str, ability_id: str = "warrior_cleaving_blow") -> MentorVariant:
     return parse_mentor_variant_row(variant_id, {**_ROW, "ability_id": ability_id})
-
-
-def test_parse_valid_row_round_trips_fields():
-    variant = parse_mentor_variant_row("warrior_cleaving_blow_drathian", _ROW)
-    assert variant.id == "warrior_cleaving_blow_drathian"
-    assert variant.ability_id == "warrior_cleaving_blow"
-    assert variant.mentor_id == "guildmaster_torin"
-    assert variant.cost.stamina == 3
-    assert variant.cost.focus == 0
-    assert variant.cost.scaling is None
-    assert variant.cultural_attribution == "Drathian Clans technique"
 
 
 def test_parse_rejects_missing_cultural_attribution():
@@ -47,19 +37,19 @@ def test_parse_rejects_missing_ability_id():
 
 
 def test_parse_rejects_non_object_cost():
-    with pytest.raises(ValueError, match=r"x\.cost"):
+    with pytest.raises(ValueError, match=r"x: /cost"):
         parse_mentor_variant_row("x", {**_ROW, "cost": "free"})
 
 
 def test_parse_rejects_non_int_cost_stamina():
     # bool/float excluded for parity with the TS integer guard.
-    with pytest.raises(ValueError, match=r"x\.cost\.stamina"):
+    with pytest.raises(ValueError, match=r"x: /cost/stamina"):
         parse_mentor_variant_row("x", {**_ROW, "cost": {"stamina": 2.5, "focus": 0, "scaling": None}})
 
 
 def test_parse_rejects_non_string_ability_id():
     # parity with the TS typeof === "string" guard — a non-string field fails loud.
-    with pytest.raises(ValueError, match=r"x\.ability_id is not a string"):
+    with pytest.raises(ValueError, match=r"x: /ability_id"):
         parse_mentor_variant_row("x", {**_ROW, "ability_id": 123})
 
 

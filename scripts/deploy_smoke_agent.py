@@ -6,6 +6,8 @@ import re
 import tarfile
 import time
 
+from game_pack import pack_file
+
 from aethos_clock import parse_world_clock
 
 
@@ -88,7 +90,7 @@ def image_checks(h, image, uid):
         for pattern in (
             "apps/agent/*.py",
             "apps/agent/pyproject.toml",
-            "content/schema/**/*",
+            "schema/**/*",
             "apps/mobile/assets/sounds/*.mp3",
             "apps/mobile/assets/sounds/textures/*.mp3",
             "assets/audio/prologue.mp3",
@@ -105,7 +107,8 @@ def image_checks(h, image, uid):
     for path in (
         "app/apps/agent/agent.py",
         "app/apps/agent/async_worker.py",
-        "app/content/schema/npc.schema.json",
+        "app/schema/location.schema.json",
+        "app/schema/npc.schema.json",
         "app/assets/audio/prologue.mp3",
     ):
         assert path in paths, path
@@ -152,13 +155,28 @@ def content_receipts(h, corpus, *, revised=False):
         "first_dawn": parse_world_clock(read("world_clock")).first_dawn.isoformat(),
         "action_sound": sound("action_sounds", "ACTION_TRAVEL"),
         "combat_sound": sound("combat_sounds", "SOUND_COMBAT_START"),
-        "autonomy": {"level": 47 if revised else 42, "max": 100, "tier": read("unbound")["tiers"][1]},
+        "autonomy": {
+            "level": 47 if revised else 42,
+            "max": 100,
+            "tier": read("unbound")["tiers"][1],
+        },
     }
     probe = (h.root / "scripts/deploy_smoke_agent_content.py").read_text()
     for service in ("agent", "worker"):
         print(
             h.command(
-                [*h.compose, "run", "--rm", "-T", "--no-deps", service, "python", "-", service, json.dumps(expected)],
+                [
+                    *h.compose,
+                    "run",
+                    "--rm",
+                    "-T",
+                    "--no-deps",
+                    service,
+                    "python",
+                    "-",
+                    service,
+                    json.dumps(expected),
+                ],
                 input=probe,
                 capture=True,
             ),
@@ -208,7 +226,10 @@ def missing_catalogs(h):
                 )
                 assert "Content preflight failed: " + table in output, output
                 assert "preflight complete" not in output, output
-                print(f"{service} ({'absent' if absent else 'empty'}): Content preflight failed: {table}", flush=True)
+                print(
+                    f"{service} ({'absent' if absent else 'empty'}): Content preflight failed: {table}",
+                    flush=True,
+                )
         finally:
             restore = f"DROP TABLE IF EXISTS {table}; ALTER TABLE smoke_saved_catalog RENAME TO {table};"
             h.bun(
@@ -266,7 +287,7 @@ console.log(JSON.stringify(r)); await s.close();""")
             h.command([*h.compose, "logs", "--no-color", service])
             h.command([*h.compose, "rm", "-s", "-f", service])
 
-    content_receipts(h, h.root / "content")
+    content_receipts(h, pack_file(""))
     missing_catalogs(h)
     case("agent", "failed to connect to livekit")
     path = proxy + "/proxies/valkey"

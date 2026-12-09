@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from inventory_snapshot_fixture import snapshot_query
 from livekit.agents.llm import ToolError
+from pack_files import pack_file
 from sample_fixtures import (
     _WARRIOR_MILESTONES,
     GUILD_PLAYER,
@@ -205,10 +206,7 @@ async def test_stage_beyond_completion_rejected():
 
 
 def test_greyvale_completion_authors_accord_reputation():
-    import pathlib
-
-    root = pathlib.Path(__file__).resolve().parents[3]
-    quests = json.loads((root / "content" / "quests.json").read_text())
+    quests = json.loads((pack_file("quests.json")).read_text())
     greyvale = next(q for q in quests if q["id"] == "greyvale_anomaly")
     final = greyvale["stages"][-1]
     assert final["id"] == "stage_5_return"
@@ -216,10 +214,7 @@ def test_greyvale_completion_authors_accord_reputation():
 
 
 def test_greyvale_completion_authors_divine_favor():
-    import pathlib
-
-    root = pathlib.Path(__file__).resolve().parents[3]
-    quests = json.loads((root / "content" / "quests.json").read_text())
+    quests = json.loads((pack_file("quests.json")).read_text())
     greyvale = next(q for q in quests if q["id"] == "greyvale_anomaly")
     final = greyvale["stages"][-1]
     assert final["on_complete"]["favor"] == 5

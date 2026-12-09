@@ -1,32 +1,28 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import { parseMentorVariantRow } from "./mentor_variants.ts";
 
-const ROOT = new URL("../../../", import.meta.url);
-const VARIANTS_PATH = new URL("content/mentor_variants.json", ROOT);
-const ABILITIES_PATH = new URL("content/archetype_abilities.json", ROOT);
-const NPCS_PATH = new URL("content/npcs.json", ROOT);
+const VARIANTS_PATH = packFile("mentor_variants.json");
+const ABILITIES_PATH = packFile("archetype_abilities.json");
+const NPCS_PATH = packFile("npcs.json");
 
 const VARIANT_COUNT = 88;
 const MARTIAL_ARCHETYPES = new Set(["warrior", "guardian", "skirmisher", "rogue", "spy", "bard"]);
 
-async function loadJson<T>(url: URL): Promise<T> {
-  return (await Bun.file(url).json()) as T;
+async function loadJson<T>(path: string): Promise<T> {
+  return (await Bun.file(path).json()) as T;
 }
 
 async function loadVariants(): Promise<Record<string, unknown>[]> {
   const raw = await loadJson<unknown>(VARIANTS_PATH);
-  if (!Array.isArray(raw)) throw new Error("content/mentor_variants.json is not an array");
+  if (!Array.isArray(raw)) throw new Error("mentor_variants.json is not an array");
   return raw as Record<string, unknown>[];
 }
 
-describe("content/mentor_variants.json — parseMentorVariantRow conformance", () => {
-  test(`exactly ${VARIANT_COUNT} entries, each parses via the production loader`, async () => {
+describe("mentor_variants.json — parseMentorVariantRow conformance", () => {
+  test(`exactly ${VARIANT_COUNT} entries`, async () => {
     const rows = await loadVariants();
     expect(rows).toHaveLength(VARIANT_COUNT);
-    for (const row of rows) {
-      const id = typeof row.id === "string" ? row.id : "<no-id>";
-      expect(() => parseMentorVariantRow(id, row)).not.toThrow();
-    }
   });
 
   test("ids are unique", async () => {
@@ -46,7 +42,7 @@ describe("content/mentor_variants.json — parseMentorVariantRow conformance", (
         .map((a) => a.id),
     );
     for (const row of await loadVariants()) {
-      const variant = parseMentorVariantRow(String(row.id), row);
+      const variant = await parseMentorVariantRow(String(row.id), row);
       expect(
         martialElectives.has(variant.ability_id),
         `${variant.id} -> unknown elective ${variant.ability_id}`,
@@ -58,7 +54,7 @@ describe("content/mentor_variants.json — parseMentorVariantRow conformance", (
     const npcs = await loadJson<{ id: string }[]>(NPCS_PATH);
     const npcIds = new Set(npcs.map((n) => n.id));
     for (const row of await loadVariants()) {
-      const variant = parseMentorVariantRow(String(row.id), row);
+      const variant = await parseMentorVariantRow(String(row.id), row);
       expect(
         npcIds.has(variant.mentor_id),
         `${variant.id} -> unknown mentor ${variant.mentor_id}`,
@@ -69,7 +65,7 @@ describe("content/mentor_variants.json — parseMentorVariantRow conformance", (
   test("every martial elective has exactly 2 variants (the swap-rule guarantee)", async () => {
     const byAbility = new Map<string, number>();
     for (const row of await loadVariants()) {
-      const variant = parseMentorVariantRow(String(row.id), row);
+      const variant = await parseMentorVariantRow(String(row.id), row);
       byAbility.set(variant.ability_id, (byAbility.get(variant.ability_id) ?? 0) + 1);
     }
     expect(byAbility.size).toBe(44);

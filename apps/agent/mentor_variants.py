@@ -1,27 +1,11 @@
-"""Mentor variants — DB-loaded content config (M9 / story-001).
-
-content/mentor_variants.json is the single source of truth for martial style
-VARIANTS: a mentor-taught alternative to a base elective technique with its own
-cost/effect/narration and a cultural-attribution string for the DM voice. This
-module is the Python loader, an exact mirror of spells.py/abilities.py: a
-module-global dict populated by load_mentor_variants() at process startup (or
-set_mentor_variants() in tests), a fail-loud parse_mentor_variant_row shared by
-the DB loader and the JSON test fixture, and sync accessors.
-
-A variant is FULLY specified (decision m9 override shape): its cost is the same
-Cost{stamina, focus, scaling} object the abilities layer uses (reused from
-abilities, not redefined), so the activation path can select a variant's values
-in one step. Each variant keys to a base ability_id (a martial elective) and a
-teaching mentor NPC. Downstream: training unlock (story-002), explicit variant
-activation + cultural narration (story-004).
-"""
+"""Load mentor-taught replacements for an elective ability's cost, effect and narration."""
 
 import json
 import logging
 from dataclasses import dataclass
 
-from abilities import Cost
-from catalog_parse import parse_str
+from abilities import Cost, authored_cost
+from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.mentor_variants")
 
@@ -42,47 +26,17 @@ class MentorVariant:
 _mentor_variants: dict[str, MentorVariant] = {}
 
 
-def _parse_cost(raw: object, ctx: str) -> Cost:
-    """Parse the variant cost into the shared Cost shape, fail-loud.
-
-    Mirrors abilities._parse_cost — each loader owns its own fail-loud validation
-    for cross-language parity (the same discipline the abilities/spells loaders
-    follow), so this small parse is intentional symmetry, not duplication.
-    """
-    if not isinstance(raw, dict):
-        raise ValueError(f"{ctx} is not an object")
-    stamina = raw["stamina"]
-    focus = raw["focus"]
-    scaling = raw["scaling"]
-    # bool is a subclass of int — exclude it explicitly, parity with the TS guard.
-    if not isinstance(stamina, int) or isinstance(stamina, bool):
-        raise ValueError(f"{ctx}.stamina is not an int")
-    if not isinstance(focus, int) or isinstance(focus, bool):
-        raise ValueError(f"{ctx}.focus is not an int")
-    if scaling is not None and not isinstance(scaling, str):
-        raise ValueError(f"{ctx}.scaling is not a string or null")
-    return Cost(stamina=stamina, focus=focus, scaling=scaling)
-
-
 def parse_mentor_variant_row(variant_id: str, data: dict) -> MentorVariant:
-    """Parse a raw dict (from JSON file or DB JSONB) into a MentorVariant.
-
-    Shared by load_mentor_variants (DB) and the JSON test fixture. Raises
-    ValueError wrapping the underlying error with the row id for context; owns
-    fail-loud validation of the cost shape and the required string fields.
-    """
-    try:
-        return MentorVariant(
-            id=variant_id,
-            ability_id=parse_str(data["ability_id"], f"{variant_id}.ability_id"),
-            mentor_id=parse_str(data["mentor_id"], f"{variant_id}.mentor_id"),
-            cost=_parse_cost(data["cost"], f"{variant_id}.cost"),
-            effect=parse_str(data["effect"], f"{variant_id}.effect"),
-            narration_cue=parse_str(data["narration_cue"], f"{variant_id}.narration_cue"),
-            cultural_attribution=parse_str(data["cultural_attribution"], f"{variant_id}.cultural_attribution"),
-        )
-    except (KeyError, TypeError) as e:
-        raise ValueError(f"Malformed mentor_variants row {variant_id!r}: {e}") from e
+    validate_world_row("mentor_variants", "mentor_variants.json", variant_id, data)
+    return MentorVariant(
+        id=variant_id,
+        ability_id=data["ability_id"],
+        mentor_id=data["mentor_id"],
+        cost=authored_cost(data["cost"]),
+        effect=data["effect"],
+        narration_cue=data["narration_cue"],
+        cultural_attribution=data["cultural_attribution"],
+    )
 
 
 def set_mentor_variants(config: dict[str, MentorVariant]) -> None:

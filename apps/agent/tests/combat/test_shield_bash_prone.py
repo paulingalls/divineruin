@@ -1,10 +1,10 @@
 import json
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from combat._helpers import _resolve_deps, _resolve_round
+from pack_files import pack_file
 from sample_fixtures import catalog_encounters, make_context
 
 import conditions
@@ -13,7 +13,7 @@ from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_moc
 
 
 def _ashmark_patrol():
-    path = Path(__file__).resolve().parents[4] / "content" / "encounter_templates.json"
+    path = pack_file("encounter_templates.json")
     return next(row for row in json.loads(path.read_text()) if row["id"] == "ashmark_patrol")
 
 

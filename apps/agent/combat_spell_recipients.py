@@ -151,29 +151,3 @@ def select(state, caster, declaration, spell, *, require_live=False):
         if covered:
             selected.append({"target_id": target.id})
     return sorted(selected, key=lambda delivery: (delivery["target_id"] != (ids[0] if ids else None),))
-
-
-def validate_spec(spec):
-    fields = {
-        "radius": {"radius_ft", "placements"},
-        "cube": {"side_ft"},
-        "caster_radius": {"radius_ft"},
-        "line": {"length_ft", "width_ft"},
-        "cylinder": {"radius_ft", "height_ft", "placements"},
-        "chain": {"cap", "range_ft", "secondary_dice"},
-        "projectiles": set(),
-    }
-    if not isinstance(spec, dict) or not isinstance(spec.get("shape"), str) or spec["shape"] not in fields:
-        raise ValueError("invalid spell recipient shape")
-    required = fields[spec["shape"]]
-    if set(spec) != required | {"shape"}:
-        raise ValueError("invalid spell recipient fields")
-    for key in required - {"secondary_dice"}:
-        value = spatial.number(spec[key], key, nonnegative=True)
-        if value <= 0 or (key in {"placements", "cap"} and type(value) is not int):
-            raise ValueError("recipient dimensions and caps must be positive")
-    if "secondary_dice" in spec:
-        from combat_spell_profile import DICE
-
-        if not isinstance(spec["secondary_dice"], str) or not DICE.fullmatch(spec["secondary_dice"]):
-            raise ValueError("invalid secondary damage dice")

@@ -133,7 +133,7 @@ class TestQueryTrainingPrograms:
                 checked.add((archetype.id, tier))
 
         rows = load_archetype_rows()
-        assert catalog, "content/spells.json is empty"
+        assert catalog, "spells.json is empty"
         assert mismatches == []
         assert expect_studiable
         assert offered_choices == expect_studiable

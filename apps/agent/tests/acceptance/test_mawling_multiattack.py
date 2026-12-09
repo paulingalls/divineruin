@@ -1,13 +1,13 @@
 """The authored Mawling sequence reaches the DM through public commands."""
 
 import json
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
 from acceptance.mawling_harness import MawlingHarness
 from creature_combat_helpers import translate_creature
+from pack_files import pack_file
 
 import db_mutations
 import db_queries
@@ -64,7 +64,7 @@ async def test_catalog_composite_is_public_and_survives_reload(maw, names):
 
 
 def catalog():
-    return json.loads((Path(__file__).resolve().parents[4] / "content/creatures.json").read_text())
+    return json.loads((pack_file("creatures.json")).read_text())
 
 
 def test_other_multiattacks_remain_deferred():

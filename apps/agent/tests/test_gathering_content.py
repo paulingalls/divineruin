@@ -1,12 +1,14 @@
 import json
 from pathlib import Path
 
+from pack_files import pack_file
+
 import gathering
 
 _REPO_ROOT = Path(__file__).parent.parent.parent.parent
-_LOCATIONS = _REPO_ROOT / "content" / "locations.json"
-_MATERIALS = _REPO_ROOT / "content" / "materials_catalog.json"
-_NODES = _REPO_ROOT / "content" / "gathering_nodes.json"
+_LOCATIONS = pack_file("locations.json")
+_MATERIALS = pack_file("materials_catalog.json")
+_NODES = pack_file("gathering_nodes.json")
 
 # Canonical fixed-node types (spec §Gathering Nodes, L1024-1040). Full content-conformance vocab.
 # story-003's gathering.NODE_TYPE_SKILL is the runtime skill-routing SSOT — a *subset* (salvage_site

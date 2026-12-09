@@ -1,7 +1,6 @@
 import asyncio
 import importlib
 import json
-import shutil
 import sys
 from pathlib import Path
 
@@ -9,6 +8,7 @@ import asyncpg
 import pytest
 from creature_combat_helpers import validate_creature_stat_block
 from db_reset import reset_db_globals
+from pack_files import pack_file, scratch_pack
 from test_creature_spec_pins_encounter_authored import SIGNATURE_PINS
 
 import culture_affinities
@@ -42,7 +42,7 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
             definitions = "\n".join(row["indexdef"] for row in indexes)
             for column in ("category", "tier", "name"):
                 assert f"({column})" in definitions
-            authored = json.loads((ROOT / "content/creatures.json").read_text())
+            authored = json.loads((pack_file("creatures.json")).read_text())
             authored_ids = [row["id"] for row in authored]
             assert len(authored_ids) == len(set(authored_ids))
             await seed_content.seed(conn)
@@ -68,10 +68,9 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
                     payload = json.loads(matches[0]["data"])
                     payload["signature_ability"] = damaged_signature
                     await conn.execute("UPDATE creatures SET data = $2::jsonb WHERE id = $1", key, json.dumps(payload))
-                    assert (
-                        f"creatures.json: {key}: signature_ability.narration_cue: invalid"
-                        in await seed_content.validate(conn)
-                    )
+                    errors = await seed_content.validate(conn)
+                    expected = "required property is missing" if cue is None else "'' does not match '\\\\S'"
+                    assert f"creatures.json: {key}: /signature_ability/narration_cue: {expected}" in errors
                 await conn.execute("UPDATE creatures SET data = $2::jsonb WHERE id = $1", key, matches[0]["data"])
             for row in rows:
                 data = json.loads(row["data"])
@@ -91,7 +90,7 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
             derived = await conn.fetchrow("SELECT tier, level FROM creatures WHERE id = $1", rows[0]["id"])
             assert (derived["tier"], derived["level"]) == (3, 11)
             assert (
-                f"creatures.json: {rows[0]['id']}: attacks[0].damage: expected string"
+                f"creatures.json: {rows[0]['id']}: /attacks/0/damage: 4 is not of type 'string'"
                 in await seed_content.validate(conn)
             )
         finally:
@@ -241,22 +240,21 @@ async def test_public_catalog_refuses_unknown_location_or_region(reset_db_pool, 
 
 
 def test_seed_admits_world_rows(fresh_migrated_db, tmp_path, monkeypatch):
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     region = {"id": "test_frontier", "name": "Test Frontier", "gathering_dc": 17}
     culture = {"id": "test_frontier_folk", "starting_location": "accord_guild_hall"}
     affinities = {"races": {"human"}, "categories": {"martial"}, "deities": {"none"}, "weight": 0}
     monkeypatch.setitem(culture_affinities.CULTURE_MAP, culture["id"], affinities)
     for catalog, row in (("regions", region), ("cultures", culture)):
-        path = tmp_path / f"{catalog}.json"
+        path = pack / f"{catalog}.json"
         authored = json.loads(path.read_text()) if path.exists() else []
         path.write_text(json.dumps([*authored, row]))
-    path = tmp_path / "locations.json"
+    path = pack / "locations.json"
     locations = json.loads(path.read_text())
     locations[0]["region"] = region["id"]
     path.write_text(json.dumps(locations))
-    path = tmp_path / "creatures.json"
+    path = pack / "creatures.json"
     creatures = json.loads(path.read_text())
     creatures[0]["home_region"] = region["id"]
     creatures[0]["regions"] = [region["id"]]

@@ -1,12 +1,12 @@
+import { packFile } from "../../fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
-import catalog from "../../../../content/gods.json";
-import { validateGods as validateProfiles } from "./index";
-import { godTestFacts } from "../../fixtures/god-test-facts";
 
-const validateGods = (rows: unknown) => validateProfiles(rows, godTestFacts);
+const catalog = (await Bun.file(
+  packFile("gods.json"),
+).json()) as import("@divineruin/shared").God[];
 
 test("the authored critical synergies are active engine clauses", () => {
-  const gods = validateGods(catalog);
+  const gods = catalog;
   for (const [patron, archetype, type, implementation_id] of [
     ["zhael", "rogue", "divine", "zhael_bent_probability"],
     ["zhael", "mage", "divine", "zhael_bent_probability"],
@@ -22,7 +22,7 @@ test("the authored critical synergies are active engine clauses", () => {
 });
 
 test("Kaelen's Natural synergies have both active engine clauses", () => {
-  const kaelen = validateGods(catalog).find((god) => god.god_id === "kaelen");
+  const kaelen = catalog.find((god) => god.god_id === "kaelen");
   const natural = Object.entries(kaelen!.layer_4_synergy_matrix).filter(
     ([, row]) => row.type === "natural",
   );
@@ -44,7 +44,7 @@ test("Kaelen's Natural synergies have both active engine clauses", () => {
 });
 
 test("the authored spell synergies activate five engine clauses", () => {
-  const gods = validateGods(catalog);
+  const gods = catalog;
   for (const [patron, archetype, type, implementation_id] of [
     ["veythar", "mage", "natural", "veythar_simplest_mysteries"],
     ["veythar", "artificer", "natural", "veythar_simplest_mysteries"],
@@ -65,7 +65,7 @@ test("the authored spell synergies activate five engine clauses", () => {
 });
 
 test("Orenthel's Natural healing synergies are active engine clauses", () => {
-  const orenthel = validateGods(catalog).find((god) => god.god_id === "orenthel");
+  const orenthel = catalog.find((god) => god.god_id === "orenthel");
   for (const archetype of ["cleric", "paladin"] as const) {
     const row = orenthel?.layer_4_synergy_matrix[archetype];
     expect(row?.type).toBe("natural");
@@ -79,7 +79,7 @@ test("Orenthel's Natural healing synergies are active engine clauses", () => {
 });
 
 test("Mortaen's cleric and paladin healing clauses are active engine clauses", () => {
-  const mortaen = validateGods(catalog).find((god) => god.god_id === "mortaen");
+  const mortaen = catalog.find((god) => god.god_id === "mortaen");
   const cleric = mortaen?.layer_4_synergy_matrix.cleric;
   const paladin = mortaen?.layer_4_synergy_matrix.paladin;
   const active = { status: "active", resolution: "engine" } as const;
@@ -115,7 +115,7 @@ test.each([
     "nythera_travelers_blessing",
   ],
 ])("%s has an active engine clause for place-based cleric healing", (patron, name, effect, id) => {
-  const god = validateGods(catalog).find((god) => god.god_id === patron);
+  const god = catalog.find((god) => god.god_id === patron);
   expect(god?.layer_4_synergy_matrix.cleric).toEqual({
     type: "divine",
     name,
@@ -127,8 +127,7 @@ test.each([
   ["mortaen", "mortaen_last_vigil"],
   ["zhael", "zhael_threaded_blade"],
 ])("%s has an active engine clause for encounter damage", (patron, id) => {
-  const warrior = validateGods(catalog).find((god) => god.god_id === patron)?.layer_4_synergy_matrix
-    .warrior;
+  const warrior = catalog.find((god) => god.god_id === patron)?.layer_4_synergy_matrix.warrior;
   expect(warrior?.type).toBe("divine");
   expect(warrior?.clauses).toHaveLength(1);
   expect(warrior?.clauses[0]).toMatchObject({
@@ -139,7 +138,7 @@ test.each([
 });
 
 test("Kaelen's Oath of Valor is an active paladin engine clause", () => {
-  const kaelen = validateGods(catalog).find((god) => god.god_id === "kaelen");
+  const kaelen = catalog.find((god) => god.god_id === "kaelen");
   expect(kaelen?.layer_4_synergy_matrix.paladin).toEqual({
     type: "divine",
     name: "Oath of Valor",
@@ -155,7 +154,7 @@ test("Kaelen's Oath of Valor is an active paladin engine clause", () => {
 });
 
 test("Zhael's Second Before is an active guardian engine clause", () => {
-  const zhael = validateGods(catalog).find((god) => god.god_id === "zhael");
+  const zhael = catalog.find((god) => god.god_id === "zhael");
   expect(zhael?.layer_4_synergy_matrix.guardian).toEqual({
     type: "divine",
     name: "Second Before",
@@ -171,7 +170,7 @@ test("Zhael's Second Before is an active guardian engine clause", () => {
 });
 
 test("Zhael's Appointed Mercy is an active cleric engine clause", () => {
-  const zhael = validateGods(catalog).find((god) => god.god_id === "zhael");
+  const zhael = catalog.find((god) => god.god_id === "zhael");
   expect(zhael?.layer_4_synergy_matrix.cleric).toEqual({
     type: "divine",
     name: "Appointed Mercy",
@@ -190,8 +189,7 @@ test("Zhael's Appointed Mercy is an active cleric engine clause", () => {
 test.each(["druid", "warden"] as const)(
   "Mortaen's %s renews Focus through the engine",
   (archetype) => {
-    const row = validateGods(catalog).find((god) => god.god_id === "mortaen")
-      ?.layer_4_synergy_matrix[archetype];
+    const row = catalog.find((god) => god.god_id === "mortaen")?.layer_4_synergy_matrix[archetype];
     expect(row).toMatchObject({ type: "divine", name: "Death Feeds Renewal" });
     expect(row?.clauses).toHaveLength(1);
     expect(row?.clauses[0]).toMatchObject({
@@ -203,9 +201,7 @@ test.each(["druid", "warden"] as const)(
 );
 
 test("Zhael's oracle has both Woven Prophecy clauses", () => {
-  const matrix = validateGods(catalog).find(
-    (god) => god.god_id === "zhael",
-  )?.layer_4_synergy_matrix;
+  const matrix = catalog.find((god) => god.god_id === "zhael")?.layer_4_synergy_matrix;
   expect(matrix?.oracle).toEqual({
     type: "natural",
     name: "Woven Prophecy",
@@ -226,8 +222,7 @@ test("Zhael's oracle has both Woven Prophecy clauses", () => {
 });
 
 test("Zhael's marshal has the registered Moment to Rally clause", () => {
-  const marshal = validateGods(catalog).find((god) => god.god_id === "zhael")
-    ?.layer_4_synergy_matrix.marshal;
+  const marshal = catalog.find((god) => god.god_id === "zhael")?.layer_4_synergy_matrix.marshal;
   expect(marshal).toEqual({
     name: "Moment to Rally",
     type: "divine",
@@ -244,9 +239,7 @@ test("Zhael's marshal has the registered Moment to Rally clause", () => {
 });
 
 test("Zhael's bard and diplomat have the registered Foretold Words clause", () => {
-  const matrix = validateGods(catalog).find(
-    (god) => god.god_id === "zhael",
-  )?.layer_4_synergy_matrix;
+  const matrix = catalog.find((god) => god.god_id === "zhael")?.layer_4_synergy_matrix;
   for (const archetype of ["bard", "diplomat"] as const) {
     expect(matrix?.[archetype]).toEqual({
       name: "Foretold Words",
@@ -265,7 +258,7 @@ test("Zhael's bard and diplomat have the registered Foretold Words clause", () =
 });
 
 test("Thyra's Wild Kinship grants temporary HP to all three Wild Shape archetypes", () => {
-  const thyra = validateGods(catalog).find((god) => god.god_id === "thyra");
+  const thyra = catalog.find((god) => god.god_id === "thyra");
   for (const archetype of ["druid", "beastcaller", "warden"] as const) {
     const row = thyra?.layer_4_synergy_matrix[archetype];
     expect(row).toMatchObject({ type: "natural", name: "Wild Kinship" });

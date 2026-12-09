@@ -1,9 +1,9 @@
 """Heal profiles at the real catalog parsing boundary."""
 
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from spells import parse_spell_row
 
@@ -25,7 +25,7 @@ GOODBERRY = "primal_goodberry"
 
 @pytest.fixture(scope="module")
 def catalog():
-    path = Path(__file__).resolve().parents[3] / "content/spells.json"
+    path = pack_file("spells.json")
     return {row["id"]: row for row in json.loads(path.read_text())}
 
 
@@ -59,7 +59,7 @@ def test_entire_healing_inventory_has_authored_formulas_or_an_explicit_exception
 )
 def test_malformed_heal_names_the_spell(catalog, profile, cap):
     spell_id = "divine_heal_wounds"
-    with pytest.raises(ValueError, match=f"{spell_id}.*heal"):
+    with pytest.raises(ValueError, match=f"{spell_id}: /(?:heal|max_targets)"):
         parse_spell_row(spell_id, {**catalog[spell_id], "heal": profile, "max_targets": cap})
 
 
@@ -89,4 +89,12 @@ def test_regeneration_duration_requires_a_positive_integer(catalog, rounds):
 def test_an_ordinary_heal_cannot_use_an_item_profile_as_its_exception(catalog):
     row = {**catalog[GOODBERRY], "id": "renamed_heal"}
     with pytest.raises(ValueError, match=r"renamed_heal.*heal"):
+        parse_spell_row(row["id"], row)
+
+
+def test_selected_heal_cannot_omit_its_cap(catalog: dict) -> None:
+    row = dict(catalog["divine_prayer_of_healing"])
+    assert row["heal"]["recipients"] == "selected"
+    del row["max_targets"]
+    with pytest.raises(ValueError, match=r"divine_prayer_of_healing: /max_targets:"):
         parse_spell_row(row["id"], row)

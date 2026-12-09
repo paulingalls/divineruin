@@ -11,7 +11,8 @@ import pytest
 from acceptance._catalog_cutover_helpers import assert_strength
 from acceptance.mawling_harness import MawlingHarness
 from livekit.agents import Agent
-from sample_fixtures import CONTENT_ROOT, published_payloads
+from pack_files import pack_file
+from sample_fixtures import published_payloads
 
 import check_resolution_attack
 import check_resolution_save
@@ -42,12 +43,12 @@ class KnightFight(MawlingHarness):
     async def start_knight(self):
         self.template = next(
             r
-            for r in json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
+            for r in json.loads((pack_file("encounter_templates.json")).read_text())
             if r["id"] == "hollow_knight_boss"
         )
         level = self.template["recommended_party_level"]
         assert (level, self.template["difficulty"], self.template["recommended_party_size"]) == (14, "hard", 2)
-        catalog = {r["id"]: r for r in json.loads((CONTENT_ROOT / "content/creatures.json").read_text())}
+        catalog = {r["id"]: r for r in json.loads((pack_file("creatures.json")).read_text())}
         assert_strength(self.template, catalog)
         await self.prepare((level,) * 4, companion=None, tools=(transact,))
         self.location = "knight_fight_location"

@@ -2,6 +2,7 @@
 
 import json
 
+import pytest
 from acceptance.seeds import seed_player
 from sample_fixtures import make_context
 
@@ -10,6 +11,7 @@ import db
 import db_queries
 import db_session_queries
 from query_tools import _query_info_impl
+from world_schema import ContentSchemaError
 
 
 async def _seed_inventory(pool, player_id, entries):
@@ -64,3 +66,34 @@ async def test_material_does_not_enter_combat_traits(reset_db_pool):
     participant = next(p for p in context.userdata.combat_state.participants if p.id == player_id)
     assert participant.condition_immunities == {"charmed": "Stillheart"}
     assert participant.save_advantages == {"wisdom": "Stillheart"}
+
+
+@pytest.mark.parametrize(
+    "table, identity, path, value, pointer",
+    [
+        ("items", "hollow_edge_blade", ["effects", "0", "magical"], '"true"', "/effects/0/magical"),
+        ("materials_catalog", "wolf_pelt", ["tier"], "true", "/tier"),
+    ],
+)
+async def test_session_inventory_refuses_corrupt_catalog_row(
+    reset_db_pool: str, table: str, identity: str, path: list[str], value: str, pointer: str
+) -> None:
+    pool = await db.get_pool()
+    player_id = f"material_inventory_admission_{identity}"
+    await _seed_inventory(pool, player_id, {identity: {"quantity": 1}})
+    original = await pool.fetchval(f"SELECT data FROM {table} WHERE id = $1", identity)
+    assert original is not None
+    try:
+        await pool.execute(
+            f"UPDATE {table} SET data = jsonb_set(data, $2, $3::jsonb, false) WHERE id = $1",
+            identity,
+            path,
+            value,
+        )
+        context = make_context(player_id)
+        with pytest.raises(ContentSchemaError) as refusal:
+            await db_session_queries.get_session_init_payload(player_id, world_time=context.userdata.world_time)
+        assert f"{table}.json: {identity}: {pointer}:" in str(refusal.value)
+    finally:
+        await pool.execute(f"UPDATE {table} SET data = $2 WHERE id = $1", identity, original)
+        await pool.execute("DELETE FROM player_inventory WHERE player_id = $1", player_id)

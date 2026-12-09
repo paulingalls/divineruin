@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _resolve_round
+from acceptance._catalog_cutover_helpers import COMPANION_ROWS
 from acceptance._catalog_cutover_helpers import started as started
 from acceptance._choir_spell_helpers import (
     assert_core_defenses,
@@ -224,15 +225,12 @@ async def test_choir_scene_real_checks_use_disadvantage(started):
     assert json.loads(raw)["roll"] == 3
 
 
-COMPANIONS = json.loads(__import__("sample_fixtures").CONTENT_ROOT.joinpath("content/companions.json").read_text())
-
-
 def test_choir_diagnostic_companion_floor():
-    assert len(COMPANIONS) == 4
-    assert len({row["id"] for row in COMPANIONS}) == 4
+    assert len(COMPANION_ROWS) == 4
+    assert len({row["id"] for row in COMPANION_ROWS}) == 4
 
 
-@pytest.mark.parametrize("companion", [row["id"] for row in COMPANIONS])
+@pytest.mark.parametrize("companion", [row["id"] for row in COMPANION_ROWS])
 async def test_choir_level16_actual_companion_diagnostic(started, companion):
     import db_queries
     from companion_profiles import get_companion_profile
@@ -478,11 +476,11 @@ async def test_choir_audio_entry_and_reload_queries(started):
 
 
 async def test_choir_lethal_spell_preserves_later_companion_action(started):
-    ctx, _ = await started("hollow_choir", player_class="mage", companion=COMPANIONS[0]["id"])
+    ctx, _ = await started("hollow_choir", player_class="mage", companion=COMPANION_ROWS[0]["id"])
     await search(ctx)
     state = ctx.userdata.combat_state
     pid = ctx.userdata.player_id
-    ally = state.get_participant(COMPANIONS[0]["id"])
+    ally = state.get_participant(COMPANION_ROWS[0]["id"])
     state.get_participant(pid).initiative = ally.initiative + 1
     state.get_participant("choir_zone").hp_current = 1
     await db_mutations.save_combat_state(state.combat_id, state.to_dict())

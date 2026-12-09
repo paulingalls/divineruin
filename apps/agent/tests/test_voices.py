@@ -3,6 +3,8 @@ import re
 from pathlib import Path
 from unittest.mock import patch
 
+from pack_files import pack_file
+
 import voices
 from voices import (
     EMOTION_RATES,
@@ -105,7 +107,7 @@ def test_apply_markup_empty_passthrough():
 def test_role_voice_keys_mirror_the_archetype_catalog():
     """Import-time voice configuration cannot read the startup-loaded archetype catalog.
     Compare keys because CI and local configured values differ."""
-    raw = json.loads((_ROOT / "content" / "role_archetypes.json").read_text())
+    raw = json.loads((pack_file("role_archetypes.json")).read_text())
     assert set(ROLE_VOICE_KEYS) == {f"ROLE_{e['id'].upper()}" for e in raw}
     assert set(ROLE_VOICE_KEYS) <= set(VOICES)
 

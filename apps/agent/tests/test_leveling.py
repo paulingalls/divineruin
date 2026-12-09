@@ -1,7 +1,7 @@
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from dice import roll
 from leveling import (
@@ -150,7 +150,7 @@ class TestLevelUpE2E:
         payload = build_level_up_payload_for_archetype(9, rewards, "guardian")
         (milestone,) = payload["milestones"]
         assert milestone["type"] == "archetype_milestone"
-        progression = Path(__file__).resolve().parents[3] / "content" / "level_progression.json"
+        progression = pack_file("level_progression.json")
         authored = next(row for row in json.loads(progression.read_text()) if row["id"] == "level_10")
         assert milestone["description"] == authored["milestone_description"]
         assert "Extra Attack for Warrior, Skirmisher, Paladin, Guardian." in milestone["description"]

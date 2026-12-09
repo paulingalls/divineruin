@@ -1,6 +1,6 @@
 """Cached economic-pricing lookup (the DB-loaded SSOT).
 
-content/pricing.json -> `pricing` table (id='economy'), seeded by
+pricing.json -> `pricing` table (id='economy'), seeded by
 scripts/seed_content.py and read by both TS (apps/server/src/pricing.ts) and here.
 Holds the cross-language economic constants — repair cost by rarity, disposition
 price multipliers, silver/gold — so they live in one place instead of being
@@ -32,7 +32,7 @@ async def get_economy_pricing(*, conn: asyncpg.Connection | None = None) -> dict
     cache_key = f"pricing:{_ECONOMY_ID}"
     cached = await db._cache_get(cache_key)
     if cached is not None:
-        return parse_economy_pricing(json.loads(cached))
+        return json.loads(cached)
 
     connection = conn or await db.get_pool()
     row = await connection.fetchrow("SELECT data FROM pricing WHERE id = $1", _ECONOMY_ID)

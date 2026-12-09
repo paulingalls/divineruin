@@ -1,8 +1,6 @@
 """Collect authored content reference failures without connecting to a database."""
 
-# ruff: noqa: E402
 # The standalone checker resolves agent modules from the repository root.
-import argparse
 import json
 import re
 import sys
@@ -10,12 +8,12 @@ from pathlib import Path
 from typing import Any
 
 from content_audio import AUDIO_CATALOGS, check_ambience, validate_audio
+from game_pack import ROOT, game_pack_dir
 
-ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
 
-from content_agent_catalogs import check_catalog_parsers
-from content_world_rows import world_indexes
+from content_agent_catalogs import check_catalog_parsers, check_economy_catalogs
+from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import itinerary_errors
 
@@ -43,7 +41,6 @@ WORLD_CATALOGS = (
     "gathering_nodes",
     "materials_catalog",
 )
-CONTENT_CATALOGS = (*WORLD_CATALOGS, *AUDIO_CATALOGS)
 Snapshot = dict[str, Any]
 EntityIndex = dict[str, dict[str, Any]]
 
@@ -68,29 +65,10 @@ class ReferenceCheck:
         self.errors: list[str] = []
         self.notices: list[str] = []
         self.indexes = world_indexes(rows, self.errors)
-        self.indexes.update(
-            (name, self.index(name, rows.get(f"{name}.json"))) for name in CONTENT_CATALOGS if name not in self.indexes
-        )
-        self.rows = rows
         self.aliases: dict[str, str] = {}
 
     def error(self, name: str, entity: str, field: str, message: str) -> None:
         self.errors.append(f"{name}.json: {entity}: {field}: {message}")
-
-    def index(self, name: str, rows: object) -> EntityIndex | None:
-        if not isinstance(rows, list) or not rows:
-            self.error(name, "<file>", "data", "expected nonempty reference corpus")
-            return None
-        result: EntityIndex = {}
-        for i, row in enumerate(rows):
-            entity = row.get("id") if isinstance(row, dict) else None
-            if not isinstance(entity, str) or not entity.strip():
-                self.error(name, f"<row {i}>", "id", "expected nonempty string")
-            elif entity in result:
-                self.error(name, entity, "id", f"duplicate id at row {i}")
-            else:
-                result[entity] = row
-        return result or None
 
     def entities(self, name: str) -> EntityIndex:
         return self.indexes[name] or {}
@@ -195,7 +173,7 @@ class ReferenceCheck:
     def npcs(self) -> None:
         name = "npcs"
         try:
-            clock = parse_world_clock(self.rows.get("world_clock.json"))
+            clock = parse_world_clock(self.entities("world_clock").get("world_clock"))
         except ValueError:
             pass
         else:
@@ -305,12 +283,14 @@ class ReferenceCheck:
                     )
 
     def itineraries(self) -> None:
+        if not self.entities("world_clock"):
+            return
         try:
-            clock = parse_world_clock(self.rows.get("world_clock.json"))
+            clock = parse_world_clock(self.entities("world_clock").get("world_clock"))
         except ValueError as error:
             self.error("world_clock", "<file>", "data", str(error))
             return
-        pools = self.rows.get("inventory_pools.json")
+        pools = list(self.entities("inventory_pools").values())
         for entity, row in self.entities("npcs").items():
             if "itinerary" in row:
                 for field, message in itinerary_errors(
@@ -377,10 +357,10 @@ class ReferenceCheck:
         for entity, row in self.entities("loot_tables").items():
             for field, problem in loot_table_errors(row, factions):
                 self.error("loot_tables", entity, field, problem)
-            if items is not None and materials is not None and isinstance(row.get("drops"), list):
+            if items is not None and materials is not None:
                 for i, drop in enumerate(row["drops"]):
-                    item = drop.get("item_id") if isinstance(drop, dict) else None
-                    owners = int(item in items) + int(item in materials) if isinstance(item, str) else 0
+                    item = drop["item_id"]
+                    owners = int(item in items) + int(item in materials)
                     if owners != 1:
                         issue = "unknown" if owners == 0 else "ambiguous"
                         self.error(
@@ -412,8 +392,12 @@ class ReferenceCheck:
 
 def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = True) -> tuple[list[str], list[str]]:
     check = ReferenceCheck(rows)
+    if unbound := rows.keys() - WORLD_SCHEMAS.keys():
+        check.errors.extend(f"unbound: {filename}" for filename in sorted(unbound))
+        return check.errors, check.notices
+    check_economy_catalogs(check.indexes, check.error)
     if check_assets:
-        check_catalog_parsers(rows, root, check.error)
+        check_catalog_parsers(rows, check.indexes, root, check.error)
         validate_audio(
             root,
             check.indexes["audio_manifest"],
@@ -430,17 +414,16 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
     return check.errors, check.notices
 
 
-def check_tree(directory: Path, *, root: Path = ROOT) -> tuple[Snapshot, list[str], list[str]]:
-    rows, load_errors = load_tree(directory)
-    errors, notices = validate_rows(rows, root=root)
+def check_tree(pack_dir: Path) -> tuple[Snapshot, list[str], list[str]]:
+    rows, load_errors = load_tree(pack_dir / "content")
+    if not rows:
+        load_errors.append(f"{pack_dir / 'content'}: no usable pack files")
+    errors, notices = validate_rows(rows)
     return rows, [*load_errors, *errors], notices
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=ROOT)
-    root = parser.parse_args().root.resolve()
-    _, errors, notices = check_tree(root / "content", root=root)
+    _, errors, notices = check_tree(game_pack_dir())
     for notice in notices:
         print(notice)
     for error in errors:

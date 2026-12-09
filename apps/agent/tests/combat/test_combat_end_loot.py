@@ -56,7 +56,16 @@ async def _seed_material(pool) -> None:
     await pool.execute(
         "INSERT INTO materials_catalog (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO UPDATE SET data = $2::jsonb",
         _MATERIAL_ID,
-        json.dumps({"id": _MATERIAL_ID, "name": "Raw Ore", "description": "Heavy ore.", "rarity": "rare"}),
+        json.dumps(
+            {
+                "id": _MATERIAL_ID,
+                "name": "Raw Ore",
+                "description": "Heavy ore.",
+                "rarity": "rare",
+                "category": "metal",
+                "tier": 3,
+            }
+        ),
     )
 
 

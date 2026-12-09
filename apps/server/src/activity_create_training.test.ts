@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   dbMockFactory,
@@ -7,15 +8,15 @@ import {
   setQueryStubs,
 } from "./activities-test-mock.ts";
 import { parseArchetypeRow, setArchetypes } from "./archetypes.ts";
-import { parseSpellRow, setSpells } from "./spells.ts";
+import { parseSpellCatalog, setSpells } from "./spells.ts";
 
 void mock.module("./db.ts", dbMockFactory);
 
 const { handleCreateActivity } = await import("./activity_create.ts");
 const { setupTrainingConfigFixture } = await import("./test-fixtures/training-config.ts");
 
-const spellsPath = new URL("../../../content/spells.json", import.meta.url);
-const archetypesPath = new URL("../../../content/archetypes.json", import.meta.url);
+const spellsPath = packFile("spells.json");
+const archetypesPath = packFile("archetypes.json");
 const spellRows = (await Bun.file(spellsPath).json()) as Record<string, unknown>[];
 const archetypeRows = (await Bun.file(archetypesPath).json()) as Record<string, unknown>[];
 
@@ -23,21 +24,16 @@ const slotsEmpty = { match: "data->>'slot'", result: [{ training: 0, crafting: 0
 const playerMage = { match: "FROM players", result: [{ class: "mage", level: "3" }] };
 const knownEmpty = { match: "FROM character_spells", result: [] };
 
-function setupCatalogs(): void {
-  setSpells(
-    new Map(
-      spellRows.map((row) => {
-        const id = row.id as string;
-        return [id, parseSpellRow(id, row)];
-      }),
-    ),
-  );
+async function setupCatalogs(): Promise<void> {
+  setSpells(await parseSpellCatalog(spellRows.map((data) => ({ id: String(data.id), data }))));
   setArchetypes(
     new Map(
-      archetypeRows.map((row) => {
-        const id = row.id as string;
-        return [id, parseArchetypeRow(id, row)];
-      }),
+      await Promise.all(
+        archetypeRows.map(async (row) => {
+          const id = row.id as string;
+          return [id, await parseArchetypeRow(id, row)] as const;
+        }),
+      ),
     ),
   );
 }
@@ -48,10 +44,10 @@ function trainingInserts() {
   );
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   resetMockDb();
   setupTrainingConfigFixture();
-  setupCatalogs();
+  await setupCatalogs();
 });
 
 describe("handleCreateActivity training", () => {

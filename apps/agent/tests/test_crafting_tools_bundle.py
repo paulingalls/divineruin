@@ -1,11 +1,11 @@
 """Persist the bundle as two workspace rows: the server accepts only individual workspace types."""
 
 import json
-from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
+from pack_files import pack_file
 from sample_fixtures import make_context, make_db_mod
 from test_crafting_tools_workspaces import _content, _pricing, _queries
 
@@ -155,7 +155,7 @@ class TestBundleLocationGate:
         content.get_location.assert_not_awaited()
 
     def test_accord_forge_authors_both_bundle_workspace_tags(self):
-        locations = json.loads((Path(__file__).parents[3] / "content" / "locations.json").read_text())
+        locations = json.loads((pack_file("locations.json")).read_text())
         accord_forge = next(location for location in locations if location["id"] == "accord_forge")
         assert {ws.WorkspaceType.FORGE.value, ws.WorkspaceType.LABORATORY.value} <= set(accord_forge["tags"])
 

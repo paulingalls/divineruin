@@ -39,9 +39,9 @@ Sprint-002 reconciled this milestone against `game_mechanics_patrons.md` (366L) 
 
 ### Material gaps
 
-- **`content/gods.json` has 10 of 10 patrons** with narrative data and favor actions. All four mechanical layer fields remain null for each patron; those layers still need implementation. <!-- see audit/phase-8-patrons.md -->
+- **`games/divineruin/content/gods.json` has 10 of 10 patrons** with narrative data and favor actions. All four mechanical layer fields remain null for each patron; those layers still need implementation. <!-- see audit/phase-8-patrons.md -->
 - **Favor model is single-integer, not tiered.** `players.data->'divine_favor'.level` is 0-100. Spec needs Acknowledged/Devoted/Exalted tier thresholds + bidirectional transitions + decay. As of M28 story-003 the `award_divine_favor` tool no longer exists; favor accrues only through the quest-completion Resolve (`_award_divine_favor_core`), which accepts positive deltas and clamps at the patron max. No decay coroutine exists. The tiering and decay design below still stands — it now has to land on the Resolve, not on a tool. <!-- see audit/phase-8-patrons.md -->
-- **Alignment evaluation is LLM-driven, not rules-engine-driven.** Spec promises `evaluate_patron_alignment(player_actions, patron_values) -> favor_delta` as deterministic. Historically the LLM called `award_divine_favor(amount, reason)` with a freeform judgement; M28 story-003 removed that tool, so favor is already off LLM judgement — but it is driven by authored quest content, not yet by a deterministic alignment evaluation. `content/gods.json` already encodes `favor_actions.positive[]` and `favor_actions.negative[]` per patron — currently unused. <!-- see audit/phase-8-patrons.md -->
+- **Alignment evaluation is LLM-driven, not rules-engine-driven.** Spec promises `evaluate_patron_alignment(player_actions, patron_values) -> favor_delta` as deterministic. Historically the LLM called `award_divine_favor(amount, reason)` with a freeform judgement; M28 story-003 removed that tool, so favor is already off LLM judgement — but it is driven by authored quest content, not yet by a deterministic alignment evaluation. `games/divineruin/content/gods.json` already encodes `favor_actions.positive[]` and `favor_actions.negative[]` per patron — currently unused. <!-- see audit/phase-8-patrons.md -->
 - **No 15-30 minute simulation heartbeat for favor.** `apps/agent/async_worker.py:400` `check_god_whisper_triggers` polls FAVOR_WHISPER threshold for whispers — that's not patron alignment evaluation.
 - **Layer 4 synergy is too coarse.** `creation_deities.DeityData.synergy_classes` is a flat tuple per deity (e.g., `kaelen → (warrior, guardian, skirmisher, paladin)`) — no Natural/Divine/Unexpected categorisation, no per-pairing mechanical bonus. Needs an (11 × 18) archetype × patron matrix.
 - **Unbound Path mechanics implemented.** Selectable, Veil Clarity, Raw Channeling and universal Layer 4 +1 when alone ship (sprints patron-favor-mini and archetype-synergies). Persisted autonomy and all three deed producers ship; Self-Reliant grants a durable save choice, Self-Forged grants long-rest Divine Immunity (narrated resolution only), and Sovereign gates once-per-session Veil Mastery (sprint unbound-self-reliance). Evidence: `test_unbound_autonomy.py`, `test_deed_producers.py`, `test_unbound_milestones.py` and `test_unbound_path.py`.
@@ -60,7 +60,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_patrons.md` (366L) 
 
 **Goal:** Define the 10 divine patron profiles with their 4-layer mechanical architecture and implement the divine favor tracking system that evaluates player behavior against patron values on a simulation heartbeat.
 
-**Inputs:** Phase 1 (Core Systems — attribute model, leveling), Phase 2 (Archetypes — class definitions for synergy hooks), Phase 3 (Magic — Resonance system for Layer 2 modifiers), existing `content/gods.json`.
+**Inputs:** Phase 1 (Core Systems — attribute model, leveling), Phase 2 (Archetypes — class definitions for synergy hooks), Phase 3 (Magic — Resonance system for Layer 2 modifiers), existing `games/divineruin/content/gods.json`.
 
 **Deliverables:**
 - 10 divine patron profiles, each with 4 mechanical layers:
@@ -73,14 +73,14 @@ Sprint-002 reconciled this milestone against `game_mechanics_patrons.md` (366L) 
 - Favor value: numeric score that accumulates/decays based on alignment evaluation
 - Unbound Path definition: no-patron option with perfect Resonance visibility, voluntary +3 Resonance push, Veil Mastery ability
 - DB migration: `player_patron` table (player_id, patron_id, selected_at), `patron_favor_state` table (player_id, patron_id, tier, favor_value, last_eval_timestamp)
-- Content: `content/gods.json` expanded with all 10 patron mechanical profiles (layers 1-4)
+- Content: `games/divineruin/content/gods.json` expanded with all 10 patron mechanical profiles (layers 1-4)
 - Rules engine: `evaluate_patron_alignment(player_actions, patron_values)` returning favor_delta
 - Rules engine: `get_patron_tier(favor_value)` returning current tier based on thresholds
 - Background process hook: periodic favor evaluation on simulation heartbeat
 
 **Acceptance criteria:**
 - [x] All 10 patron profiles have Layer 1 (passive), Layer 2 (Resonance modifier), and Layer 3 (ability tiers) defined (sprint patron-favor-mini)
-  <!-- Evidence (sprint patron-favor-mini): content/gods.json carries Layer 2 modifiers and three Layer 3 tiers for all 10 patrons; test_gods_layers.py and packages/shared/src/entities/god.test.ts validate them against one shared fixture corpus. -->
+  <!-- Evidence (sprint patron-favor-mini): games/divineruin/content/gods.json carries Layer 2 modifiers and three Layer 3 tiers for all 10 patrons; test_gods_layers.py and packages/shared/src/entities/god.test.ts validate them against one shared fixture corpus. -->
 - [x] Each patron's Layer 1 passive is mechanically distinct and always active
   <!-- Evidence: test_dawns_resilience.py and test_dawns_resilience_atomicity.py drive Orenthel's gift through registered exploration and combat tools. Existing gift coverage includes test_veythar_gift.py, test_syrath_gift.py, test_kaelen_gift_tools.py, test_aelora_gift.py, test_thyra_gift.py, test_patron_abilities.py (Valdris), test_patron_senses.py (Mortaen and Nythera), and test_zhael_fate.py. test_patron_gift_content.py, test_gods_layers.py and god.test.ts validate the authored gifts. -->
 - [x] Layer 2 Resonance modifiers integrate with Phase 3 Magic Resonance calculations (sprint patron-favor-mini)
@@ -92,7 +92,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_patrons.md` (366L) 
   <!-- Evidence: test_favor_decay_hydration.py checks fresh-session persistence, event delivery, join, and handback; use-game-events.character.test.ts checks the shared event fixture on the client. -->
 - [x] Unbound Path is selectable and grants Resonance visibility, +3 voluntary Resonance push, and Veil Mastery (sprint patron-favor-mini)
   <!-- Evidence (sprint patron-favor-mini): test_unbound_path.py and test_unbound_commit_integrity.py cover exact Resonance in query_info, the once-per-encounter Raw Channeling push via activate, and once-per-session Veil Mastery. Sovereign gating now ships in M8.3, covered by test_unbound_milestones.py::test_pre_sovereign_echo_is_real_for_acting_member. -->
-- [x] `content/gods.json` validates with all 10 complete patron profiles (sprint patron-favor-mini)
+- [x] `games/divineruin/content/gods.json` validates with all 10 complete patron profiles (sprint patron-favor-mini)
   <!-- Evidence (sprint patron-favor-mini): the Python loader and the TS validateGods fail loudly on the shared invalid corpus; Layer 4 stays reserved null until M8.3. -->
 - [x] Background process calls `evaluate_patron_alignment` on 15-30 minute heartbeat
   <!-- Evidence: test_patron_alignment_session.py exercises the real BackgroundProcess at 1199/1200 seconds, post-commit publication, pause/resume, transient rollback/retry, persisted re-entry/current patron, present-party filtering and host handoff. Decay remains hydration-only. -->

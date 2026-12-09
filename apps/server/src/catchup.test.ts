@@ -1,3 +1,4 @@
+import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe, mock, beforeEach } from "bun:test";
 import type { Companion } from "@divineruin/shared";
 
@@ -23,9 +24,7 @@ void mock.module("./db.ts", () => {
 const { handleGetCatchUpFeed } = await import("./catchup.ts");
 const { chatterPool } = await import("./companion_chatter.ts");
 
-const companions = (await Bun.file(
-  new URL("../../../content/companions.json", import.meta.url),
-).json()) as Companion[];
+const companions = (await Bun.file(packFile("companions.json")).json()) as Companion[];
 const { setupTrainingConfigFixture } = await import("./test-fixtures/training-config.ts");
 
 function makeRequest(method: string, path: string): Request {

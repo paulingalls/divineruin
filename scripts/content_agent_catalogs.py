@@ -3,32 +3,173 @@
 from collections.abc import Callable
 from pathlib import Path
 
-from _gods_content import admit_gods, parse_engine_implementations
+import spells
+from _gods_content import admit_gods
+from abilities import parse_ability_row
 from action_sound_content import SoundCatalogError, parse_sound_catalogs
-from unbound_autonomy import parse_unbound
+from archetypes import parse_archetype_row
+from companion_profiles import parse_companion_row
+from economy_pricing import parse_economy_pricing
+from hollowed_hallucinations import parse_hollowed_hallucination_row
+from inventory_pools import bound_inventory_pools, parse_inventory_pools
+from item_effects import parse_item_row
+from materials import parse_material_row
+from mentor_variants import parse_mentor_variant_row
+from milestones import parse_milestone_row
+from quality_outcomes import parse_quality_outcome_row
+from racial_resonance import parse_racial_resonance_row
+from recipes import parse_recipe_row
+from role_archetypes import parse_role_archetype_row, validate_role_pool_binding
+from settlement_templates import parse_settlement_template_row
+from training_rules import parse_activity_type_row
+
+PYTHON_CATALOGS = {
+    "items": parse_item_row,
+    "recipes": parse_recipe_row,
+    "quality_outcomes": parse_quality_outcome_row,
+    "materials_catalog": parse_material_row,
+    "archetypes": parse_archetype_row,
+    "racial_resonance_bonuses": parse_racial_resonance_row,
+    "archetype_abilities": parse_ability_row,
+    "archetype_milestones": parse_milestone_row,
+    "mentor_variants": parse_mentor_variant_row,
+    "role_archetypes": parse_role_archetype_row,
+    "settlement_templates": parse_settlement_template_row,
+    "companions": parse_companion_row,
+    "training_activity_types": parse_activity_type_row,
+    "hollowed_hallucinations": parse_hollowed_hallucination_row,
+}
 
 
-def check_catalog_parsers(rows: dict, root: Path, report: Callable[[str, str, str, str], None]) -> None:
-    try:
-        parse_sound_catalogs(rows.get("combat_sounds.json"), rows.get("action_sounds.json"), root)
-    except SoundCatalogError as error:
-        report(error.catalog, "<file>", "data", str(error))
-    try:
-        parse_unbound(rows.get("unbound.json"))
-    except ValueError as error:
-        report("unbound", "<file>", "data", str(error))
+def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callable[[str, str, str, str], None]) -> None:
+    archetypes = indexes["archetypes"] or {}
+    for identity, role in (indexes["role_archetypes"] or {}).items():
+        try:
+            validate_role_pool_binding(identity, role["inventory_pool"], indexes["inventory_pools"] or {})
+        except ValueError as error:
+            report("role_archetypes", identity, "/inventory_pool", str(error))
 
-    try:
-        registry = parse_engine_implementations(rows.get("engine_implementations.json"))
-    except ValueError as error:
-        report("engine_implementations", "<file>", "data", str(error))
-        return
-    try:
-        archetypes = rows.get("archetypes.json")
-        if not isinstance(archetypes, list) or any(
-            not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in archetypes
+    combat, action = indexes["combat_sounds"], indexes["action_sounds"]
+    if (
+        combat
+        and action
+        and len(combat) == len(rows["combat_sounds.json"])
+        and len(action) == len(rows["action_sounds.json"])
+    ):
+        try:
+            parse_sound_catalogs(combat, action, root)
+        except SoundCatalogError as error:
+            report(error.catalog, "<file>", "data", str(error))
+    parsed_spells = None
+    if spell_rows := indexes["spells"]:
+        try:
+            parsed_spells = spells.parse_spell_catalog(
+                ({"id": identity, "data": row} for identity, row in spell_rows.items()),
+                (
+                    {"id": identity, "category": row.get("category")}
+                    for identity, row in (indexes["creatures"] or {}).items()
+                ),
+            )
+        except ValueError as error:
+            report("spells", "<file>", "data", str(error))
+    if parsed_spells is not None:
+        spells.set_spells(parsed_spells)
+    for kind, parser in PYTHON_CATALOGS.items():
+        for identity, row in (indexes[kind] or {}).items():
+            if kind == "archetype_abilities" and row.get("spell_id") and parsed_spells is None:
+                continue
+            try:
+                parser(identity, row)
+            except ValueError as error:
+                field = "/weapon_proficiencies" if kind == "archetypes" else "/"
+                report(kind, identity, field, str(error))
+
+    gods = indexes["gods"]
+    engine = indexes["engine_implementations"]
+    if (
+        gods
+        and len(gods) == len(rows["gods.json"])
+        and engine
+        and archetypes
+        and len(archetypes) == len(rows["archetypes.json"])
+    ):
+        try:
+            admit_gods(
+                list(gods.values()),
+                frozenset(archetypes),
+                engine["engine_implementations"],
+            )
+        except ValueError as error:
+            report("gods", "<file>", "data", str(error))
+
+
+def economy_references(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+    def reference(kind: str, identity: str, field: str, target: str, value: str) -> None:
+        if indexes.get(target) is not None and value not in indexes[target]:
+            report(kind, identity, field, f"unknown {target} reference {value!r}")
+
+    for identity, row in (indexes["recipes"] or {}).items():
+        reference("recipes", identity, "/output_item", "items", row["output_item"])
+        for field in ("materials", "optional_materials"):
+            for index, material in enumerate(row[field]):
+                reference(
+                    "recipes",
+                    identity,
+                    f"/{field}/{index}/material_id",
+                    "materials_catalog",
+                    material["material_id"],
+                )
+
+    for identity, row in (indexes["training_programs"] or {}).items():
+        reference(
+            "training_programs",
+            identity,
+            "/training_activity_type",
+            "training_activity_types",
+            row["training_activity_type"],
+        )
+
+    for identity, row in (indexes["settlement_templates"] or {}).items():
+        for field in (
+            "role_counts",
+            "role_frequency_modifiers",
+            "disposition_modifiers",
         ):
-            raise ValueError("archetypes.json: expected archetype rows with string IDs")
-        admit_gods(rows.get("gods.json"), frozenset(row["id"] for row in archetypes), registry)
-    except ValueError as error:
-        report("gods", "<file>", "data", str(error))
+            for role in row.get(field, {}):
+                reference(
+                    "settlement_templates",
+                    identity,
+                    f"/{field}/{role}",
+                    "role_archetypes",
+                    role,
+                )
+
+
+def check_economy_catalogs(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+    economy_references(indexes, report)
+    pools, items = indexes["inventory_pools"], indexes["items"]
+    if pools and items:
+
+        def rows(kind: str) -> list[dict]:
+            return [{"id": identity, "data": row} for identity, row in (indexes[kind] or {}).items()]
+
+        try:
+            admitted = parse_inventory_pools(rows("inventory_pools"), rows("items"))
+            bound_inventory_pools(rows("npcs"), admitted)
+        except ValueError as error:
+            report("inventory_pools", "<catalog>", "/", str(error))
+
+    if economy := (indexes["pricing"] or {}).get("economy"):
+        try:
+            parse_economy_pricing(economy)
+            if pools:
+                validate_pricing_pool_ids(economy, pools)
+        except ValueError as error:
+            report("pricing", "economy", "/", str(error))
+
+
+def validate_pricing_pool_ids(pricing: dict, pools: dict) -> None:
+    if pricing["stock_modifiers"]["military"]["quantity_multiplier"].keys() != pools.keys():
+        raise ValueError(
+            "pricing[economy].stock_modifiers.military.quantity_multiplier must match the inventory pool ids"
+        )

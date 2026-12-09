@@ -2,11 +2,11 @@
 
 import json
 import re
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
-ABILITIES_JSON = Path(__file__).resolve().parents[3] / "content" / "archetype_abilities.json"
+ABILITIES_JSON = pack_file("archetype_abilities.json")
 
 ARCHETYPE_IDS = {
     "warrior",
@@ -32,38 +32,7 @@ ARCHETYPE_IDS = {
 POOLS_L4_AND_L8 = {"warrior", "guardian", "skirmisher", "rogue", "spy", "diplomat", "marshal"}
 POOLS_L4_ONLY = {"bard", "paladin"}
 
-ABILITY_TYPES = {"core", "reaction", "elective"}
-
-REACTION_WINDOWS = {
-    "on_hit",
-    "on_ally_hit",
-    "on_targeted",
-    "on_ally_targeted",
-    "on_enemy_miss",
-    "on_enemy_move",
-    "on_condition_imposed",
-    "on_spell_cast",
-    "on_enemy_action",
-}
-
-REQUIRED_KEYS = {
-    "id",
-    "archetype_id",
-    "name",
-    "ability_type",
-    "level_requirement",
-    "cost",
-    "effect",
-    "narration_cue",
-}
-
-SPELL_BACKED_KEYS = (REQUIRED_KEYS - {"cost"}) | {"spell_id"}
-
-REACTION_KEYS = REQUIRED_KEYS | {"window"}
-
-OPTIONAL_KEYS = {"applies_condition", "max_targets", "save", "dc_attribute"}
-
-SPELLS_JSON = Path(__file__).resolve().parents[3] / "content" / "spells.json"
+SPELLS_JSON = pack_file("spells.json")
 
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 
@@ -116,43 +85,9 @@ def test_elective_pool_sizes(rows):
         )
 
 
-def test_each_row_required_keys_and_enums(rows):
+def test_abilities_reference_known_archetypes(rows):
     for row in rows:
-        rid = row.get("id", "<no id>")
-        keys = set(row) - OPTIONAL_KEYS
-        if _is_spell_backed(row):
-            assert keys == SPELL_BACKED_KEYS, (
-                f"{rid} spell-backed key mismatch: missing {SPELL_BACKED_KEYS - keys}, extra {keys - SPELL_BACKED_KEYS}"
-            )
-            assert row["ability_type"] == "core", f"{rid} spell-backed rows must be ability_type=core"
-            assert isinstance(row["spell_id"], str) and ID_RE.match(row["spell_id"]), (
-                f"{rid} spell_id {row['spell_id']!r} must be a well-formed catalog spell id"
-            )
-        elif row["ability_type"] == "reaction":
-            assert keys == REACTION_KEYS, (
-                f"{rid} reaction key mismatch: missing {REACTION_KEYS - keys}, extra {keys - REACTION_KEYS}"
-            )
-            assert row["window"] in REACTION_WINDOWS, (
-                f"{rid} window {row['window']!r} not in {sorted(REACTION_WINDOWS)}"
-            )
-        else:
-            assert keys == REQUIRED_KEYS, (
-                f"{rid} key mismatch: missing {REQUIRED_KEYS - keys}, extra {keys - REQUIRED_KEYS}"
-            )
-        assert isinstance(row["level_requirement"], int) and row["level_requirement"] >= 1, (
-            f"{rid} level_requirement must be a positive int"
-        )
-        assert isinstance(row["effect"], str) and row["effect"], f"{rid} effect must be a non-empty string"
-        assert row["ability_type"] in ABILITY_TYPES, (
-            f"{rid} ability_type {row['ability_type']!r} not in {sorted(ABILITY_TYPES)}"
-        )
-        assert row["archetype_id"] in ARCHETYPE_IDS, (
-            f"{rid} archetype_id {row['archetype_id']!r} is not a known chassis id"
-        )
-        assert isinstance(row["name"], str) and row["name"], f"{rid} name must be a non-empty string"
-        assert isinstance(row["narration_cue"], str) and row["narration_cue"], (
-            f"{rid} narration_cue must be a non-empty string"
-        )
+        assert row["archetype_id"] in ARCHETYPE_IDS, row["id"]
 
 
 def test_spell_backed_rows_reference_a_real_catalog_spell(rows):
@@ -173,30 +108,8 @@ def test_spell_backed_rows_reference_a_real_catalog_spell(rows):
     for row in rows:
         if _is_spell_backed(row):
             assert row["spell_id"] in catalog_ids, (
-                f"{row['id']} references spell_id {row['spell_id']!r} not in content/spells.json"
+                f"{row['id']} references spell_id {row['spell_id']!r} not in spells.json"
             )
-
-
-def test_cost_shape(rows):
-    for row in rows:
-        rid = row.get("id", "<no id>")
-        if _is_spell_backed(row):
-            continue  # cost is composed from the catalog, not authored on the row
-        cost = row["cost"]
-        assert isinstance(cost, dict), f"{rid} cost must be an object"
-        assert set(cost) == {"stamina", "focus", "scaling"}, (
-            f"{rid} cost keys {sorted(cost)} != ['focus', 'scaling', 'stamina']"
-        )
-        # bool is a subclass of int — exclude it explicitly.
-        assert isinstance(cost["stamina"], int) and not isinstance(cost["stamina"], bool) and cost["stamina"] >= 0, (
-            f"{rid} cost.stamina must be an int >= 0"
-        )
-        assert isinstance(cost["focus"], int) and not isinstance(cost["focus"], bool) and cost["focus"] >= 0, (
-            f"{rid} cost.focus must be an int >= 0"
-        )
-        assert cost["scaling"] is None or isinstance(cost["scaling"], str), (
-            f"{rid} cost.scaling must be a string or null"
-        )
 
 
 def test_ids_unique_and_well_formed(rows):

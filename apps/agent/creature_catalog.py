@@ -8,10 +8,17 @@ import asyncpg
 
 import db
 from world_regions import region_ids
+from world_schema import validate_world_row
 
 
 class CreatureNotFoundError(LookupError):
     """A requested creature id has no catalog row."""
+
+
+def _admit(row_id: str, payload: str) -> dict:
+    row = json.loads(payload)
+    validate_world_row("creatures", "creatures.json", row_id, row)
+    return row
 
 
 async def query_creature_by_id(creature_id: str, *, conn: asyncpg.Connection | None = None) -> dict:
@@ -19,7 +26,7 @@ async def query_creature_by_id(creature_id: str, *, conn: asyncpg.Connection | N
     row = await connection.fetchrow("SELECT data FROM creatures WHERE id = $1", creature_id)
     if row is None:
         raise CreatureNotFoundError(creature_id)
-    return json.loads(row["data"])
+    return _admit(creature_id, row["data"])
 
 
 async def query_creatures_by_region(region_id: str, tier: int | None = None) -> list[dict]:
@@ -27,12 +34,12 @@ async def query_creatures_by_region(region_id: str, tier: int | None = None) -> 
         raise ValueError(f"Unknown region: {region_id}")
     pool = await db.get_pool()
     rows = await pool.fetch(
-        "SELECT data FROM creatures WHERE data->'regions' @> $1::jsonb "
+        "SELECT id, data FROM creatures WHERE data->'regions' @> $1::jsonb "
         "AND ($2::integer IS NULL OR tier = $2) ORDER BY id",
         json.dumps([region_id]),
         tier,
     )
-    return [json.loads(row["data"]) for row in rows]
+    return [_admit(row["id"], row["data"]) for row in rows]
 
 
 def _scene_bindings(value) -> Iterator[str]:
@@ -77,7 +84,7 @@ async def encounter_template_summaries(location: dict, level: int) -> list[dict]
     templates = await pool.fetch("SELECT id, data FROM encounter_templates ORDER BY id")
     quests = await pool.fetch("SELECT data FROM quests")
     scenes = await pool.fetch("SELECT data FROM scenes")
-    catalog = {row["id"]: json.loads(row["data"]) for row in await pool.fetch("SELECT id, data FROM creatures")}
+    catalog = {row["id"]: _admit(row["id"], row["data"]) for row in await pool.fetch("SELECT id, data FROM creatures")}
     bound = {
         stage["completion_conditions"]["encounter"]
         for row in quests
@@ -96,10 +103,6 @@ async def encounter_template_summaries(location: dict, level: int) -> list[dict]
             species = [catalog[enemy["creature_id"]] for enemy in template["enemies"]]
             if not species:
                 raise ValueError("no enemy species")
-            for creature in species:
-                for field in ("regions", "terrains"):
-                    if not isinstance(creature[field], list) or not creature[field]:
-                        raise ValueError(f"invalid {field} for {creature['id']}")
             description = re.split(r"(?<=[.!?])\s+", species[0]["narration"]["first_sighting"].strip())[0]
             difficulty = template["difficulty"]
             if not description or not isinstance(difficulty, str) or not difficulty:

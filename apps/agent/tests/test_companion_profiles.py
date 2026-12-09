@@ -2,9 +2,9 @@
 
 import copy
 import json
-from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 import companion_profiles
 from companion_profiles import (
@@ -22,7 +22,7 @@ from companion_scaling import (
 )
 from hp_scaling import calculate_max_hp
 
-_CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "companions.json"
+_CONTENT_PATH = pack_file("companions.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
 _IDS = {"companion_kael", "companion_lira", "companion_tam", "companion_sable"}
@@ -33,18 +33,11 @@ def _row(rid: str) -> dict:
 
 
 class TestParse:
-    def test_all_4_rows_parse(self):
-        parsed = [parse_companion_row(e["id"], e) for e in _RAW]
-        assert len(parsed) == 4
-        assert all(isinstance(c, Companion) for c in parsed)
+    def test_exact_entry_count(self):
+        assert len(_RAW) == 4
 
     def test_ids(self):
         assert {e["id"] for e in _RAW} == _IDS
-
-    def test_save_proficiencies_exactly_two(self):
-        for e in _RAW:
-            c = parse_companion_row(e["id"], e)
-            assert len(c.save_proficiencies) == 2
 
     def test_ability_bucket_cardinality(self):
         for e in _RAW:
@@ -96,7 +89,7 @@ class TestParse:
     def test_wrong_save_count_raises(self):
         bad = copy.deepcopy(_row("companion_kael"))
         bad["save_proficiencies"] = ["strength"]
-        with pytest.raises(ValueError, match="exactly 2"):
+        with pytest.raises(ValueError, match="/save_proficiencies"):
             parse_companion_row("companion_kael", bad)
 
     def test_bad_attribute_scaling_target_raises(self):
@@ -296,7 +289,7 @@ class TestLoader:
         assert {c for c in _IDS} <= set(companion_profiles._companion_profiles.keys())
 
 
-_ARCHETYPES_PATH = Path(__file__).resolve().parents[3] / "content" / "archetypes.json"
+_ARCHETYPES_PATH = pack_file("archetypes.json")
 _ARCHETYPE_IDS = sorted(e["id"] for e in json.loads(_ARCHETYPES_PATH.read_text()))
 
 _EXPECTED = {a: e["id"] for e in _RAW for a in e["complements"]}

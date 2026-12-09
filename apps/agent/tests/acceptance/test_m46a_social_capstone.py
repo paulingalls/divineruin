@@ -18,7 +18,7 @@ from check_payloads import SocialCheck
 from combat_agent import COMBAT_AGENT_TOOLS
 from exploration_agent import EXPLORATION_TOOLS
 
-_NPC_ID = "guildmaster_torin"  # a real seeded NPC (content/npcs.json)
+_NPC_ID = "guildmaster_torin"  # a real seeded NPC (npcs.json)
 
 
 async def _raise_charisma(pool, player_id: str, score: int) -> None:

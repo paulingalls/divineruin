@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "archetype_id",
+    "name",
+    "ability_type",
+    "level_requirement",
+    "effect",
+    "narration_cue"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "archetype_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ability_type": {
+      "enum": ["core", "reaction", "elective"]
+    },
+    "level_requirement": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cost": {
+      "$ref": "#/$defs/cost"
+    },
+    "effect": {
+      "type": "string",
+      "minLength": 1
+    },
+    "narration_cue": {
+      "type": "string",
+      "minLength": 1
+    },
+    "spell_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "applies_condition": {
+      "type": ["string", "null"]
+    },
+    "save": {
+      "type": "string",
+      "pattern": "^(?:[sS][tT][rR][eE][nN][gG][tT][hH]|[dD][eE][xX][tT][eE][rR][iI][tT][yY]|[cC][oO][nN][sS][tT][iI][tT][uU][tT][iI][oO][nN]|[iI][nN][tT][eE][lL][lL][iI][gG][eE][nN][cC][eE]|[wW][iI][sS][dD][oO][mM]|[cC][hH][aA][rR][iI][sS][mM][aA]|[sS][tT][rR]|[dD][eE][xX]|[cC][oO][nN]|[iI][nN][tT]|[wW][iI][sS]|[cC][hH][aA])(?![\\s\\S])"
+    },
+    "dc_attribute": {
+      "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attribute_name"
+    },
+    "max_targets": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "window": {
+      "enum": [
+        "on_hit",
+        "on_ally_hit",
+        "on_targeted",
+        "on_ally_targeted",
+        "on_enemy_miss",
+        "on_enemy_move",
+        "on_condition_imposed",
+        "on_spell_cast",
+        "on_enemy_action"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "cost": {
+      "type": "object",
+      "required": ["stamina", "focus", "scaling"],
+      "properties": {
+        "stamina": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "focus": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scaling": {
+          "type": ["string", "null"]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["spell_id"]
+      },
+      "then": {
+        "properties": {
+          "ability_type": {
+            "const": "core"
+          },
+          "cost": {
+            "not": {}
+          }
+        },
+        "required": ["ability_type"]
+      },
+      "else": {
+        "required": ["cost"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "ability_type": {
+            "const": "reaction"
+          }
+        },
+        "required": ["ability_type"]
+      },
+      "then": {
+        "required": ["window"]
+      },
+      "else": {
+        "properties": {
+          "window": {
+            "not": {}
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["save"]
+      },
+      "then": {
+        "properties": {
+          "applies_condition": {
+            "type": "string"
+          }
+        },
+        "required": ["applies_condition", "dc_attribute"]
+      }
+    },
+    {
+      "if": {
+        "required": ["dc_attribute"]
+      },
+      "then": {
+        "required": ["save"]
+      }
+    }
+  ]
+}

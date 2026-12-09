@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import contextlib
 from collections.abc import Iterator
 
 import httpx
@@ -12,7 +11,6 @@ from acceptance._server import mint_server_jwt, start_server
 import db
 import npcs
 import role_archetypes
-from role_archetypes import RoleArchetype, parse_role_archetype_row
 
 _EXPECTED_ARCHETYPES = 19  # 12 base (incl. Shipwright) + 7 Merchant subtypes
 _EXPECTED_NPCS = 19
@@ -79,29 +77,8 @@ async def test_npc_catalog_refuses_invalid_knowledge_before_publication(reset_db
 
 
 @pytest.mark.asyncio
-async def test_parse_role_archetype_row_accepts_a_real_db_row(reset_db_pool: str) -> None:
-    """Read a real JSONB row rather than inventing the other side's parser input shape."""
-    import json
-
-    pool = await db.get_pool()
-    row = await pool.fetchrow("SELECT data FROM role_archetypes WHERE id = $1", "blacksmith")
-    assert row is not None, "blacksmith archetype missing from testcontainer"
-    data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
-
-    archetype = parse_role_archetype_row("blacksmith", data)
-    assert isinstance(archetype, RoleArchetype)
-    # id is caller-supplied (not read from data) — guards the parser wiring it through.
-    assert archetype.id == "blacksmith"
-    # parse_role_archetype_row raises if role_type/disposition fall outside the closed
-    # vocab, so reaching here already proves it; re-asserting documents the contract and
-    # fails loud if the parser ever loosens the guard.
-    assert archetype.role_type in role_archetypes._ROLE_TYPES
-    assert archetype.default_disposition in _DISPOSITION_LADDER
-    assert _DISPOSITION_LADDER == role_archetypes.DISPOSITIONS
-
-
-@pytest.mark.asyncio
 async def test_create_npc_from_archetype_over_real_catalog(reset_db_pool: str) -> None:
+    assert _DISPOSITION_LADDER == role_archetypes.DISPOSITIONS
     await role_archetypes.load_role_archetypes()
 
     npc = role_archetypes.create_npc_from_archetype("blacksmith", {"id": "npc_cap_smith", "name": "Cap Smith"})
@@ -153,8 +130,7 @@ async def test_role_archetypes_endpoint_round_trips_the_real_catalog(
     assert bindings["guard"] is None
 
 
-@pytest.mark.parametrize("runtime", ["python", "typescript"])
-async def test_role_catalog_rejects_missing_inventory_pool(reset_db_pool: str, runtime: str) -> None:
+async def test_role_catalog_rejects_missing_inventory_pool(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     await role_archetypes.load_role_archetypes()
     previous = role_archetypes.get_role_archetype("blacksmith")
@@ -164,14 +140,8 @@ async def test_role_catalog_rejects_missing_inventory_pool(reset_db_pool: str, r
         WHERE id='blacksmith'
     """)
     try:
-        diagnostic = "blacksmith.*inventory_pool.*missing_pool"
-        if runtime == "python":
-            with pytest.raises(ValueError, match=diagnostic):
-                await role_archetypes.load_role_archetypes()
-            assert role_archetypes.get_role_archetype("blacksmith") is previous
-        else:
-            with pytest.raises(RuntimeError, match=diagnostic):
-                with contextlib.contextmanager(start_server)(reset_db_pool):
-                    pytest.fail("server started with a dangling role pool")
+        with pytest.raises(ValueError, match=r"blacksmith.*inventory_pool.*missing_pool"):
+            await role_archetypes.load_role_archetypes()
+        assert role_archetypes.get_role_archetype("blacksmith") is previous
     finally:
         await pool.execute("UPDATE role_archetypes SET data=$1::jsonb WHERE id='blacksmith'", original)

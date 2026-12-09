@@ -9,17 +9,11 @@ import { parseItemRow } from "../apps/server/src/items.ts";
 import { parseArchetypeRow } from "../apps/server/src/archetypes.ts";
 import { parseAbilityRow } from "../apps/server/src/abilities.ts";
 import { parseMentorVariantRow } from "../apps/server/src/mentor_variants.ts";
-import {
-  parseRoleArchetypeRow,
-  validateRolePoolBinding,
-} from "../apps/server/src/role_archetypes.ts";
+import { parseRoleArchetypeRow } from "../apps/server/src/role_archetypes.ts";
 import { parseMilestoneRow } from "../apps/server/src/milestones.ts";
 import { parsePricingRow } from "../apps/server/src/pricing.ts";
 import { validateContentRow } from "../apps/server/src/content-schema.ts";
-import { merchantGoldAllocation } from "../apps/server/src/sale_pricing.ts";
-import { boundInventoryPools, parseInventoryPools } from "../apps/server/src/inventory_pools.ts";
-
-import { asRecord } from "../apps/server/src/parse-helpers.ts";
+import { validateInventoryPools } from "../apps/server/src/inventory_pools.ts";
 
 const snapshot = JSON.parse(await Bun.stdin.text()) as Record<
   string,
@@ -30,22 +24,10 @@ function rows(table: string) {
   if (!result?.length) throw new Error(`${table} produced no rows`);
   return result;
 }
-parseGodCatalog(
-  rows("god_agent_state"),
-  rows("archetypes").map(({ id }) => id),
-  rows("engine_implementations"),
-);
-setSpells(
-  parseSpellCatalog(
-    rows("spells"),
-    rows("creatures").map(({ id, data }) => ({
-      id,
-      category: asRecord(data, `creatures[${id}]`).category,
-    })),
-  ),
-);
-const types = parseActivityTypeRows(rows("training_activity_types"));
-parseProgramRows(rows("training_programs"), types);
+await parseGodCatalog(rows("god_agent_state"));
+setSpells(await parseSpellCatalog(rows("spells")));
+await parseActivityTypeRows(rows("training_activity_types"));
+await parseProgramRows(rows("training_programs"));
 for (const { id, data } of rows("locations")) {
   numericToDangerLevel((await parseLocationRow(id, data)).danger_level);
 }
@@ -57,35 +39,17 @@ const parsers: [string, (id: string, data: unknown) => unknown][] = [
   ["archetype_abilities", parseAbilityRow],
   ["mentor_variants", parseMentorVariantRow],
   ["archetype_milestones", parseMilestoneRow],
+  ["role_archetypes", parseRoleArchetypeRow],
 ];
 for (const [table, parse] of parsers) {
-  for (const { id, data } of rows(table)) parse(id, data);
+  for (const { id, data } of rows(table)) await parse(id, data);
 }
 
-const pools = parseInventoryPools(rows("inventory_pools"), rows("items"));
-const locations = new Map(rows("locations").map(({ id, data }) => [id, data]));
-type MerchantNpc = { inventory_pool?: string | null; schedule: Record<string, string> };
-const npcs = await Promise.all(
-  rows("npcs").map(async ({ id, data }) => ({
-    id,
-    data: await validateContentRow<MerchantNpc>("npc", "npcs.json", id, data),
-  })),
-);
-const merchantPools = boundInventoryPools(npcs, pools);
-const poolIds = new Set(pools.keys());
-for (const { id, data } of rows("role_archetypes")) {
-  validateRolePoolBinding(parseRoleArchetypeRow(id, data), poolIds);
+await validateInventoryPools(rows("inventory_pools"));
+for (const { id, data } of rows("npcs")) {
+  await validateContentRow("npc", "npcs.json", id, data);
 }
 
 const economy = rows("pricing").find(({ id }) => id === "economy");
 if (!economy) throw new Error("pricing: no 'economy' row");
-const pricing = parsePricingRow(economy.data, poolIds);
-for (const { data: npc } of npcs) {
-  const binding = npc.inventory_pool;
-  if (typeof binding === "string") {
-    const pool = merchantPools.get(binding)!;
-    for (const locationId of new Set(Object.values(npc.schedule))) {
-      merchantGoldAllocation(pool, locations.get(locationId), pricing, locationId);
-    }
-  }
-}
+await parsePricingRow(economy.data);

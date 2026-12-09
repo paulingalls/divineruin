@@ -3,7 +3,7 @@
 import json
 
 import first_blood_harness as harness
-from sample_fixtures import CONTENT_ROOT
+from pack_files import pack_file
 
 import db_content_queries
 from encounter_budget import calculate_encounter_budget
@@ -12,7 +12,7 @@ from encounter_budget import calculate_encounter_budget
 async def test_fragment_fight_balance(dev_db_pool, monkeypatch):
     authored = next(
         row
-        for row in json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
+        for row in json.loads((pack_file("encounter_templates.json")).read_text())
         if row["id"] == "fragment_shadeling"
     )
     template = await db_content_queries.get_encounter_template("fragment_shadeling")

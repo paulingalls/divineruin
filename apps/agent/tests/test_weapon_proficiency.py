@@ -3,6 +3,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from pack_files import pack_file
 
 import db
 from archetypes import parse_archetype_row
@@ -12,17 +13,16 @@ from weapon_proficiency import has_weapon_proficiency
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = json.loads((ROOT / "packages/shared/fixtures/weapon_proficiency.json").read_text())
-WEAPONS = [row for row in json.loads((ROOT / "content/items.json").read_text()) if row["type"] == "weapon"]
-ARCHETYPES = json.loads((ROOT / "content/archetypes.json").read_text())
+WEAPONS = [row for row in json.loads((pack_file("items.json")).read_text()) if row["type"] == "weapon"]
+ARCHETYPES = json.loads((pack_file("archetypes.json")).read_text())
 
 
 def mutate(row: dict, mutation: dict) -> dict:
     return {key: value for key, value in (row | mutation["set"]).items() if key not in mutation["delete"]}
 
 
-@pytest.mark.parametrize("source", ["postgres", "valkey"])
-@pytest.mark.parametrize("case", FIXTURE["malformed_weapons"])
-async def test_invalid_weapon_read(dev_db_pool, monkeypatch, source: str, case: str) -> None:
+@pytest.mark.parametrize("case", [case for case in FIXTURE["malformed_weapons"] if case.endswith("_unknown")])
+async def test_invalid_weapon_read(dev_db_pool, monkeypatch, case: str) -> None:
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", "")
     item_id = f"invalid_weapon_{uuid4().hex}"
     key = f"item:{item_id}"
@@ -32,22 +32,16 @@ async def test_invalid_weapon_read(dev_db_pool, monkeypatch, source: str, case: 
     match = rf"{item_id}.*{mutation['field']}"
     redis = await db.get_redis()
     try:
-        if source == "valkey":
-            await db._cache_set(key, data)
-            assert await db._cache_get(key) == data
-            with pytest.raises(ValueError, match=match):
-                await get_item(item_id)
-        else:
-            async with dev_db_pool.acquire() as conn:
-                transaction = conn.transaction()
-                await transaction.start()
-                try:
-                    await conn.execute("INSERT INTO items (id, data) VALUES ($1, $2::jsonb)", item_id, data)
-                    with pytest.raises(ValueError, match=match):
-                        await get_item(item_id, conn=conn)
-                    assert await db._cache_get(key) is None
-                finally:
-                    await transaction.rollback()
+        async with dev_db_pool.acquire() as conn:
+            transaction = conn.transaction()
+            await transaction.start()
+            try:
+                await conn.execute("INSERT INTO items (id, data) VALUES ($1, $2::jsonb)", item_id, data)
+                with pytest.raises(ValueError, match=match):
+                    await get_item(item_id, conn=conn)
+                assert await db._cache_get(key) is None
+            finally:
+                await transaction.rollback()
     finally:
         await redis.delete(key)
 

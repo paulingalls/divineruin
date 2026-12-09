@@ -99,7 +99,7 @@ def test_condition_broken_non_equippable_type_no_penalty():
     assert cond == {"broken": True, "penalty": {}}
 
 
-# cost_table is the rarity->sp map from the pricing SSOT (content/pricing.json's
+# cost_table is the rarity->sp map from the pricing SSOT (pricing.json's
 # economy row), injected so calculate_repair_cost stays a pure rules-engine fn.
 _COST_TABLE = {"common": 2, "uncommon": 10, "rare": 50, "legendary": 200}
 

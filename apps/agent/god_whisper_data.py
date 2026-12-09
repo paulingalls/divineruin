@@ -1,6 +1,6 @@
 """God whisper personality data, profiles, and favor thresholds.
 
-Profiles sourced from `content/gods.json` (`whisper_profile` block per patron)
+Profiles sourced from `gods.json` (`whisper_profile` block per patron)
 per ADR 0001. No IO, no async beyond a one-shot file read at module import.
 """
 
@@ -26,13 +26,6 @@ FAVOR_WHISPER_THRESHOLD = 25
 FAVOR_WHISPER_COOLDOWN = 25
 
 
-def _required_displeasure(entry: dict) -> str:
-    prompt = entry["whisper_profile"]["displeasure_prompt"]
-    if not isinstance(prompt, str) or not prompt.strip():
-        raise ValueError(f"{entry['god_id']} missing displeasure_prompt")
-    return prompt
-
-
 def parse_profiles(entries: list[dict]) -> dict[str, GodWhisperProfile]:
     return {
         entry["god_id"]: GodWhisperProfile(
@@ -44,7 +37,7 @@ def parse_profiles(entries: list[dict]) -> dict[str, GodWhisperProfile]:
             speaking_style=entry["whisper_profile"]["speaking_style"],
             stinger_sound=entry["whisper_profile"]["stinger_sound"],
             personality_prompt=entry["whisper_profile"]["personality_prompt"],
-            displeasure_prompt=_required_displeasure(entry),
+            displeasure_prompt=entry["whisper_profile"]["displeasure_prompt"],
         )
         for entry in entries
     }

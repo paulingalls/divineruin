@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from combat._reaction_helpers import _guarded_ally_state
 from livekit.agents.llm import ToolError
+from pack_files import pack_file
 from sample_fixtures import make_context, make_db_mod
 from voice_condition_fixtures import participant, spatial_record
 
@@ -22,7 +23,7 @@ from combat_ability_save import requires_hostile_target
 from conditions import apply_condition
 from creation_classes import CLASSES
 
-CONTENT = Path(__file__).resolve().parents[3] / "content"
+CONTENT = pack_file("")
 ROWS = json.loads((CONTENT / "archetype_abilities.json").read_text())
 APPROVED = json.loads((Path(__file__).parent / "fixtures/approved_ability_delivery.json").read_text())
 SEPARATE_ENTRY_POINTS = {"bard_song_of_rest", MARSHAL_RALLY, wild_shape.DRUID_ABILITY}

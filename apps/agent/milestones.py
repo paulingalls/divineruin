@@ -1,39 +1,16 @@
-"""Archetype milestones — DB-loaded content config (M2.3).
-
-content/archetype_milestones.json is the single source of truth for every
-archetype's four-tier milestone progression: the Identity (L5) specialization
-fork and the Power (L10) / Mastery (L15) / Legend (L20) auto-grants. This module
-is the Python loader, an exact mirror of abilities.py (M2.2): a module-global
-dict populated by load_milestones() at process startup (or set_milestones() in
-tests), a fail-loud parse_milestone_row shared by the DB loader and the JSON test
-fixture, and sync accessors.
-
-Records are self-contained (decision 4c0677dae1be): each embeds its granted
-ability text directly and does NOT FK into archetype_abilities — milestone grants
-are passive combat flags / markers, not the activatables that table holds.
-
-Accessor consumers, in production: ``get_milestone_by_level`` by the XP Resolve's auto-grant
-loop (``_award_xp_core``, which hands each auto_grant to milestone_tools and surfaces the L5
-fork), and ``get_milestone`` by the ``select`` verb (choice_tools), which persists the chosen
-specialization. ``get_archetype_milestones`` has no production caller — only tests. The
-resolve_milestone tool that once owned both paths was removed in M4 (story-004 deregistered
-the tool, story-006 deleted the impl).
-"""
+"""Load specialization forks and passive milestone grants for progression."""
 
 import json
 import logging
 from dataclasses import dataclass
-from typing import Literal, get_args
+from typing import Literal
+
+from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.milestones")
 
 MilestoneTier = Literal["identity", "power", "mastery", "legend"]
 MilestoneKind = Literal["specialization_fork", "auto_grant"]
-
-# Closed vocabularies — the loader owns fail-loud validation, mirroring
-# abilities.parse_ability_row's ability_type check.
-_TIERS = frozenset(get_args(MilestoneTier))
-_KINDS = frozenset(get_args(MilestoneKind))
 
 
 @dataclass(frozen=True)
@@ -68,87 +45,23 @@ class Milestone:
 _milestones: dict[str, Milestone] = {}
 
 
-def _parse_options(raw: object, ctx: str) -> tuple[SpecializationOption, ...]:
-    if not isinstance(raw, list):
-        raise ValueError(f"{ctx} is not a list")
-    out: list[SpecializationOption] = []
-    for i, opt in enumerate(raw):
-        if not isinstance(opt, dict):
-            raise ValueError(f"{ctx}[{i}] is not an object")
-        oid = opt["id"]
-        name = opt["name"]
-        description = opt["description"]
-        if not isinstance(oid, str):
-            raise ValueError(f"{ctx}[{i}].id is not a string")
-        if not isinstance(name, str):
-            raise ValueError(f"{ctx}[{i}].name is not a string")
-        if not isinstance(description, str):
-            raise ValueError(f"{ctx}[{i}].description is not a string")
-        out.append(SpecializationOption(id=oid, name=name, description=description))
-    return tuple(out)
-
-
-def _parse_grant(raw: object, ctx: str) -> Grant | None:
-    if raw is None:
-        return None
-    if not isinstance(raw, dict):
-        raise ValueError(f"{ctx} is not an object")
-    flag = raw["flag"]
-    if flag is not None and not isinstance(flag, str):
-        raise ValueError(f"{ctx}.flag is not a string or null")
-    name = raw["name"]
-    effect = raw["effect"]
-    if not isinstance(name, str):
-        raise ValueError(f"{ctx}.name is not a string")
-    if not isinstance(effect, str):
-        raise ValueError(f"{ctx}.effect is not a string")
-    return Grant(name=name, effect=effect, flag=flag)
-
-
 def parse_milestone_row(milestone_id: str, data: dict) -> Milestone:
-    """Parse a raw dict (from JSON file or DB JSONB) into a Milestone.
-
-    Shared by load_milestones (DB) and tests/archetype_milestones_config_fixture
-    (JSON). Raises ValueError wrapping the underlying error with the row id for
-    context; owns fail-loud validation of the tier/kind enums and the option/grant
-    shapes. Full content invariants (2-option forks, patron set, tier<->level) are
-    owned by story-001's content test, not duplicated here.
-    """
-    try:
-        tier = data["tier"]
-        if tier not in _TIERS:
-            raise ValueError(f"milestone {milestone_id!r} tier {tier!r} not in {sorted(_TIERS)}")
-        kind = data["kind"]
-        if kind not in _KINDS:
-            raise ValueError(f"milestone {milestone_id!r} kind {kind!r} not in {sorted(_KINDS)}")
-        level = data["level"]
-        # bool is a subclass of int — exclude it explicitly, mirroring abilities._parse_cost.
-        if not isinstance(level, int) or isinstance(level, bool):
-            raise ValueError(f"milestone {milestone_id!r} level is not an int")
-        archetype_id = data["archetype_id"]
-        if not isinstance(archetype_id, str):
-            raise ValueError(f"milestone {milestone_id!r} archetype_id is not a string")
-        patron_deferred = data["patron_deferred"]
-        if not isinstance(patron_deferred, bool):
-            raise ValueError(f"milestone {milestone_id!r} patron_deferred is not a bool")
-        narration_cue = data["narration_cue"]
-        if not isinstance(narration_cue, str):
-            raise ValueError(f"milestone {milestone_id!r} narration_cue is not a string")
-        return Milestone(
-            id=milestone_id,
-            archetype_id=archetype_id,
-            tier=tier,
-            level=level,
-            kind=kind,
-            patron_deferred=patron_deferred,
-            specialization_options=_parse_options(
-                data["specialization_options"], f"{milestone_id}.specialization_options"
-            ),
-            grant=_parse_grant(data["grant"], f"{milestone_id}.grant"),
-            narration_cue=narration_cue,
-        )
-    except (KeyError, TypeError) as e:
-        raise ValueError(f"Malformed archetype_milestones row {milestone_id!r}: {e}") from e
+    validate_world_row("archetype_milestones", "archetype_milestones.json", milestone_id, data)
+    grant = data["grant"]
+    return Milestone(
+        id=milestone_id,
+        archetype_id=data["archetype_id"],
+        tier=data["tier"],
+        level=int(data["level"]),
+        kind=data["kind"],
+        patron_deferred=data["patron_deferred"],
+        specialization_options=tuple(
+            SpecializationOption(id=option["id"], name=option["name"], description=option["description"])
+            for option in data["specialization_options"]
+        ),
+        grant=None if grant is None else Grant(name=grant["name"], effect=grant["effect"], flag=grant["flag"]),
+        narration_cue=data["narration_cue"],
+    )
 
 
 def set_milestones(config: dict[str, Milestone]) -> None:

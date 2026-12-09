@@ -1,6 +1,4 @@
 import type { InventoryPool } from "@divineruin/shared";
-import { ECONOMY_SIZES, ECONOMY_TRAITS } from "./economy-settlement.ts";
-import { asRecord } from "./parse-helpers.ts";
 import { type EconomyPricing, SALE_DISPOSITIONS, wholeSilver } from "./pricing.ts";
 
 interface SaleItem {
@@ -88,34 +86,4 @@ export function quoteSale(
   const price = wholeSilver(base, multiplier);
   if (price === 0) return refuse("priced_to_zero");
   return { available: true, price_sp: price, reason: "", merchant_kind: null };
-}
-
-export function merchantGoldAllocation(
-  pool: InventoryPool,
-  location: unknown,
-  pricing: EconomyPricing,
-  locationId: string,
-): number {
-  const ctx = `locations[${locationId}]`;
-  const data = asRecord(location, ctx);
-  const tier = ECONOMY_SIZES.find((value) => value === data.settlement_tier);
-  if (!tier)
-    throw new Error(`${ctx}.settlement_tier is unknown: ${JSON.stringify(data.settlement_tier)}`);
-  const traits: unknown[] = Array.isArray(data.personality) ? data.personality : [data.personality];
-  if (!traits.length) throw new Error(`${ctx}.personality must contain a trait`);
-  const militaryKind =
-    pool.buys !== "all" && (pool.buys.includes("weapon") || pool.buys.includes("armor"))
-      ? "arms"
-      : "other";
-  const [first, ...rest] = traits.map((raw) => {
-    const trait = ECONOMY_TRAITS.find((value) => value === raw);
-    if (!trait) throw new Error(`${ctx}.personality is unknown: ${JSON.stringify(raw)}`);
-    return trait === "military"
-      ? pricing.militaryMerchantGoldMultipliers[militaryKind]
-      : pricing.merchantGoldPersonalityMultipliers[trait]!;
-  });
-  const kind = pool.merchant_kind;
-  const base = pricing.merchantGoldSp[tier]![kind];
-  if (base == null) throw new Error(`merchant_gold_sp.${tier}.${kind} is unavailable`);
-  return wholeSilver(base, first!, ...rest);
 }

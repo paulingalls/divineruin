@@ -86,8 +86,6 @@ export type {
 } from "./milestone";
 
 export type { CreatureStatBlock, Attack, Hollow, Ability as CreatureAbility } from "./creature";
-export { CATEGORIES as CREATURE_CATEGORIES } from "./creature_validation";
-export { validateCreatureStatBlock } from "./creature";
 export { CONDITION_NAMES } from "./encounter";
 export type { RegionId } from "./region";
 
@@ -101,6 +99,4 @@ export type {
   GodSynergyType,
   GodSynergyRow,
   GodSynergyClause,
-  GodCatalogFacts,
 } from "./god";
-export { validateGod, validateGods } from "./god";

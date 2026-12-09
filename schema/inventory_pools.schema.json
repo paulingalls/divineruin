@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "merchant_kind": {
+      "$ref": "#/$defs/merchant_kind"
+    },
+    "sink_category": {
+      "enum": [
+        "maintenance",
+        "subsistence",
+        "combat",
+        "progression",
+        "crafting",
+        "service",
+        "lifestyle",
+        "endgame"
+      ]
+    },
+    "buys": {
+      "anyOf": [
+        {
+          "const": "all"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      ]
+    },
+    "buys_rarities": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "tier_1_items": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tier_2_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "quantity_by_settlement": {
+            "type": "object",
+            "properties": {
+              "hamlet": {
+                "$ref": "#/$defs/tier_2_range"
+              },
+              "village": {
+                "$ref": "#/$defs/tier_2_range"
+              },
+              "town": {
+                "$ref": "#/$defs/tier_2_range"
+              },
+              "city": {
+                "$ref": "#/$defs/tier_2_range"
+              }
+            },
+            "required": ["hamlet", "village", "town", "city"],
+            "additionalProperties": false
+          }
+        },
+        "required": ["item_id", "quantity_by_settlement"],
+        "additionalProperties": false
+      }
+    },
+    "tier_3_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string"
+          },
+          "settlements": {
+            "type": "array",
+            "items": {
+              "enum": ["hamlet", "village", "town", "city", "capital"]
+            },
+            "minItems": 1
+          },
+          "presence_chance": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1
+          },
+          "restock_check": {
+            "enum": ["daily", "weekly"]
+          },
+          "rotation_group": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "minItems": 2,
+            "maxItems": 2
+          }
+        },
+        "required": ["item_id", "settlements", "presence_chance", "restock_check"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "type",
+    "merchant_kind",
+    "sink_category",
+    "buys",
+    "buys_rarities",
+    "tier_1_items",
+    "tier_2_items",
+    "tier_3_items"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "merchant_kind": {
+      "enum": ["general", "specialist", "exotic", "black_market"]
+    },
+    "tier_2_range": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "minItems": 2,
+      "maxItems": 2
+    }
+  }
+}

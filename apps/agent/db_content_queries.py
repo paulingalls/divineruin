@@ -11,8 +11,7 @@ import asyncpg
 
 import db
 from creature_combat_loader import load_creature_enemy as load_creature_enemy
-from item_effects import heal_profile
-from weapon_proficiency import validate_weapon_profile
+from item_effects import parse_item_row
 from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.db")
@@ -117,19 +116,14 @@ async def get_item(item_id: str, *, conn: asyncpg.Connection | None = None) -> d
     cache_key = f"item:{item_id}"
     cached = await db._cache_get(cache_key)
     if cached is not None:
-        data = json.loads(cached)
-        validate_weapon_profile(item_id, data)
-        heal_profile(item_id, data)
-        return data
+        return json.loads(cached)
 
     connection = conn or await db.get_pool()
     row = await connection.fetchrow("SELECT data FROM items WHERE id = $1", item_id)
     if row is None:
         return None
 
-    data = json.loads(row["data"])
-    validate_weapon_profile(item_id, data)
-    heal_profile(item_id, data)
+    data = parse_item_row(item_id, json.loads(row["data"]))
     await db._cache_set(cache_key, json.dumps(data))
     return data
 
@@ -146,6 +140,7 @@ async def get_material_definition(material_id: str, *, conn: asyncpg.Connection 
         return None
 
     data = json.loads(row["data"])
+    validate_world_row("materials_catalog", "materials_catalog.json", material_id, data)
     await db._cache_set(cache_key, json.dumps(data))
     return data
 
@@ -244,16 +239,16 @@ async def get_loot_table(loot_table_id: str) -> dict | None:
     carried items. Returns None for an unknown id."""
     cache_key = f"loot_table:{loot_table_id}"
     cached = await db._cache_get(cache_key)
-    if cached is not None:
-        return json.loads(cached)
-
-    pool = await db.get_pool()
-    row = await pool.fetchrow("SELECT data FROM loot_tables WHERE id = $1", loot_table_id)
-    if row is None:
-        return None
-
-    data = json.loads(row["data"])
-    await db._cache_set(cache_key, json.dumps(data))
+    payload = cached
+    if payload is None:
+        pool = await db.get_pool()
+        payload = await pool.fetchval("SELECT data FROM loot_tables WHERE id = $1", loot_table_id)
+        if payload is None:
+            return None
+    data = json.loads(payload)
+    validate_world_row("loot_tables", "loot_tables.json", loot_table_id, data)
+    if cached is None:
+        await db._cache_set(cache_key, payload)
     return data
 
 
@@ -269,6 +264,7 @@ async def get_training_program(program_id: str) -> dict | None:
         return None
 
     data = json.loads(row["data"])
+    validate_world_row("training_programs", "training_programs.json", program_id, data)
     await db._cache_set(cache_key, json.dumps(data))
     return data
 
@@ -280,8 +276,12 @@ async def list_training_programs() -> list[dict]:
         return json.loads(cached)
 
     pool = await db.get_pool()
-    rows = await pool.fetch("SELECT data FROM training_programs ORDER BY id")
-    programs = [json.loads(r["data"]) for r in rows]
+    rows = await pool.fetch("SELECT id, data FROM training_programs ORDER BY id")
+    programs = []
+    for row in rows:
+        data = json.loads(row["data"])
+        validate_world_row("training_programs", "training_programs.json", row["id"], data)
+        programs.append(data)
     await db._cache_set(cache_key, json.dumps(programs))
     return programs
 
@@ -298,6 +298,7 @@ async def get_errand_template(errand_type: str) -> dict | None:
         return None
 
     data = json.loads(row["data"])
+    validate_world_row("errand_templates", "errand_templates.json", errand_type, data)
     await db._cache_set(cache_key, json.dumps(data))
     return data
 
@@ -309,8 +310,12 @@ async def list_errand_templates() -> list[dict]:
         return json.loads(cached)
 
     pool = await db.get_pool()
-    rows = await pool.fetch("SELECT data FROM errand_templates ORDER BY id")
-    templates = [json.loads(r["data"]) for r in rows]
+    rows = await pool.fetch("SELECT id, data FROM errand_templates ORDER BY id")
+    templates = []
+    for row in rows:
+        data = json.loads(row["data"])
+        validate_world_row("errand_templates", "errand_templates.json", row["id"], data)
+        templates.append(data)
     await db._cache_set(cache_key, json.dumps(templates))
     return templates
 

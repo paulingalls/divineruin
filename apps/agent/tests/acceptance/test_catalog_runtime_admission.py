@@ -1,0 +1,229 @@
+"""Post-seed corruption is rejected at the agent CLI preflight boundary."""
+
+import json
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from functools import partial
+from typing import cast
+from uuid import uuid4
+
+import asyncpg
+import pytest
+
+from aethos_clock import load_world_clock
+from creature_catalog import encounter_template_summaries, query_creature_by_id, query_creatures_by_region
+from db_content_queries import (
+    get_errand_template,
+    get_item,
+    get_loot_table,
+    get_material_definition,
+    get_training_program,
+    list_errand_templates,
+    list_training_programs,
+)
+from inventory_pools import get_inventory_pools
+from materials import get_material, list_materials
+from pricing_queries import get_economy_pricing
+from production_preflight import production_preflight
+from quality_outcomes import get_quality_outcomes
+from recipes import get_recipe, list_recipes
+from world_schema import ContentSchemaError
+
+MISSING = object()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "table, row_id, patch, pointer, diagnostic",
+    [
+        ("settlement_templates", "prosperous", "1.5", "/inventory_modifier", None),
+        ("settlement_templates", "hamlet", True, "/role_counts/guard/min", None),
+        ("settlement_templates", "default_names", " ", "/names/0", None),
+        ("training_activity_types", "technique_base", "bad", "/first_half_min_seconds", None),
+        ("settlement_templates", "default_names", ["Same", "Same"], "/surnames", None),
+        ("settlement_templates", "hamlet", -1, "/role_counts/guard/max", None),
+        ("settlement_templates", "hamlet", "other", "/kind", None),
+        ("training_activity_types", "skill_practice", True, "/second_half_min_seconds", None),
+        ("training_activity_types", "spell_minor", 0, "/cycles_required", None),
+        ("combat_sounds", "combat_start_stinger", True, "/schema_typo", None),
+        ("action_sounds", "action_travel", True, "/schema_typo", None),
+        ("world_clock", "world_clock", -1, "/day_start_hour", None),
+        ("world_clock", "world_clock", 24, "/day_start_hour", None),
+        ("archetypes", "warrior", "schema_probe", "/hp/category", None),
+        ("archetype_abilities", "warrior_devastating_strike", 7, "/name", None),
+        ("archetype_milestones", "warrior_identity", "false", "/patron_deferred", None),
+        ("mentor_variants", "warrior_cleaving_blow_drathian", 7, "/cultural_attribution", None),
+        ("role_archetypes", "merchant_general_goods", "ROLE_?", "/voice_id", None),
+        ("companions", "companion_kael", "false", "/non_verbal", None),
+        ("companions", "companion_kael", {"trustedd": ["A clue"]}, "/relationship_unlocks", None),
+        ("archetype_abilities", "mage_arcane_bolt", "elective", "/ability_type", None),
+        ("archetype_abilities", "mage_arcane_bolt", {"stamina": 1, "focus": 0, "scaling": None}, "/cost", None),
+        ("archetype_abilities", "warrior_unstoppable_charge", None, "/applies_condition", None),
+        ("archetype_milestones", "warrior_identity", 10, "/level", None),
+        ("archetype_milestones", "warrior_identity", [], "/specialization_options", None),
+        ("archetype_milestones", "cleric_identity", False, "/patron_deferred", "/specialization_options"),
+        ("archetype_milestones", "warrior_power", None, "/grant", None),
+        ("archetype_milestones", "warrior_power", True, "/patron_deferred", None),
+        ("spells", "arcane_frost_touch", 7, "/audio_cue", None),
+        ("god_agent_state", "veythar", "schema_probe", "/layer_4_synergy_matrix/mage/clauses/0/status", None),
+        ("engine_implementations", "engine_implementations", 7, "/kaelen_iron_resolve", None),
+        ("unbound", "unbound", True, "/autonomy_actions/0/amount", None),
+        ("racial_resonance_bonuses", "human", True, "/modifiers/decay_bonus", None),
+        ("god_agent_state", "veythar", " ", "/whisper_profile/displeasure_prompt", None),
+        ("spells", "arcane_frost_touch", "arcane_hold_person", "/id", None),
+        ("god_agent_state", "veythar", "another_god", "/god_id", None),
+        ("racial_resonance_bonuses", "human", "korath", "/id", None),
+    ],
+)
+async def test_agent_preflight_names_invalid_seeded_row(
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    table: str,
+    row_id: str,
+    patch: object,
+    pointer: str,
+    diagnostic: str | None,
+) -> None:
+    monkeypatch.delenv("AGENT_ENV", raising=False)
+    catalog = "gods" if table == "god_agent_state" else table
+    command = "worker" if table == "training_activity_types" else "agent"
+    async with corrupt_row(reset_db_pool, table, row_id, pointer, patch):
+        with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+            await production_preflight(command)
+        assert refusal.value.code == 1
+        assert f"Content preflight failed: {catalog}.json: {row_id}: {diagnostic or pointer}:" in caplog.text
+        assert "preflight complete" not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "table, row_id, pointer, patch, reader, takes_id",
+    [
+        ("creatures", "hollow_wisp", "/schema_typo", True, query_creature_by_id, True),
+        ("creatures", "hollow_wisp", "/schema_typo", True, partial(query_creatures_by_region, "greyvale"), False),
+        (
+            "creatures",
+            "hollow_wisp",
+            "/schema_typo",
+            True,
+            partial(encounter_template_summaries, {"region": "greyvale", "terrain": "forest"}, 3),
+            False,
+        ),
+        ("loot_tables", "loot_hollow_drift", "/schema_typo", True, get_loot_table, True),
+        ("items", "hollow_edge_blade", "/effects/0/magical", "true", get_item, True),
+        ("recipes", "wooden_club", "/materials/0/quantity", 1.5, get_recipe, True),
+        ("recipes", "wooden_club", "/materials/0/quantity", 1.5, list_recipes, False),
+        ("quality_outcomes", "weapon", "/bonus_properties/0/description", 7, get_quality_outcomes, True),
+        ("materials_catalog", "iron_ore", "/tier", True, get_material, True),
+        ("materials_catalog", "iron_ore", "/tier", True, get_material_definition, True),
+        ("materials_catalog", "iron_ore", "/tier", True, list_materials, False),
+        (
+            "inventory_pools",
+            "weapons_armor_basic",
+            "/tier_2_items/0/quantity_by_settlement/hamlet/0",
+            True,
+            get_inventory_pools,
+            False,
+        ),
+        ("inventory_pools", "weapons_armor_quality", "/tier_3_items/0/presence_chance", 0, get_inventory_pools, False),
+        (
+            "inventory_pools",
+            "weapons_armor_quality",
+            "/tier_3_items/0/presence_chance",
+            1.2,
+            get_inventory_pools,
+            False,
+        ),
+        ("inventory_pools", "black_market", "/tier_3_items/0/quantity/0", 0, get_inventory_pools, False),
+        (
+            "inventory_pools",
+            "general_supplies",
+            "/tier_2_items/0/quantity_by_settlement/hamlet/0",
+            -1,
+            get_inventory_pools,
+            False,
+        ),
+        (
+            "inventory_pools",
+            "general_supplies",
+            "/tier_2_items/0/quantity_by_settlement/hamlet",
+            MISSING,
+            get_inventory_pools,
+            False,
+        ),
+        (
+            "inventory_pools",
+            "general_supplies",
+            "/tier_2_items/0/quantity_by_settlement/capital",
+            [0, 0],
+            get_inventory_pools,
+            False,
+        ),
+        ("inventory_pools", "general_supplies", "/tier_2_items/0/price", 9, get_inventory_pools, False),
+        ("inventory_pools", "weapons_armor_quality", "/tier_3_items/0/price", 9, get_inventory_pools, False),
+        ("pricing", "economy", "/stock_modifiers/prosperous/tier_3_allowed", "false", get_economy_pricing, False),
+        ("training_programs", "perception_drills", "/skill", 7, get_training_program, True),
+        ("training_programs", "perception_drills", "/skill", 7, list_training_programs, False),
+        ("errand_templates", "scout", "/valid_destinations/0", 7, get_errand_template, True),
+        ("errand_templates", "scout", "/valid_destinations/0", 7, list_errand_templates, False),
+    ],
+)
+async def test_reader_names_invalid_seeded_row(
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+    table: str,
+    row_id: str,
+    pointer: str,
+    patch: object,
+    reader,
+    takes_id: bool,
+) -> None:
+    monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"economy-admission:{uuid4()}")
+    async with corrupt_row(reset_db_pool, table, row_id, pointer, patch) as connection:
+        with pytest.raises(ContentSchemaError) as refusal:
+            if reader is get_inventory_pools:
+                await reader(conn=connection)
+            elif takes_id:
+                await reader(row_id)
+            else:
+                await reader()
+    assert f"{table}.json: {row_id}: {pointer}:" in str(refusal.value)
+
+
+@asynccontextmanager
+async def corrupt_row(
+    url: str,
+    table: str,
+    row_id: str,
+    pointer: str,
+    patch: object,
+) -> AsyncIterator[asyncpg.Connection]:
+    pk = "god_id" if table == "god_agent_state" else "id"
+    connection = await asyncpg.connect(url)
+    try:
+        original = await connection.fetchval(f"SELECT data FROM {table} WHERE {pk} = $1", row_id)
+        assert original is not None
+        corrupt = json.loads(original)
+        if table == "racial_resonance_bonuses" and pointer == "/id":
+            corrupt["modifiers"] = {"primal_reduction": 1}
+        target = corrupt
+        *parents, field = pointer[1:].split("/")
+        for part in parents:
+            target = target[int(part) if isinstance(target, list) else part]
+        if patch is MISSING:
+            del cast(dict, target)[field]
+        elif isinstance(target, list):
+            target[int(field)] = patch
+        else:
+            target[field] = patch
+        try:
+            await connection.execute(f"UPDATE {table} SET data = $2 WHERE {pk} = $1", row_id, json.dumps(corrupt))
+            yield connection
+        finally:
+            await connection.execute(f"UPDATE {table} SET data = $2 WHERE {pk} = $1", row_id, original)
+            if table == "world_clock":
+                await load_world_clock()
+    finally:
+        await connection.close()

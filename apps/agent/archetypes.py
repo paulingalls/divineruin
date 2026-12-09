@@ -1,25 +1,12 @@
-"""Archetype chassis — DB-loaded content config (M2.1).
-
-content/archetypes.json is the single source of truth for the 18 archetype
-chassis (HP, resource formulas, save/armor/weapon proficiencies, starting
-skills), folding the previously scattered code constants. This is the
-foundational module: hp_scaling and rules_engine import FROM it (it imports
-nothing from them), so the HP/resource math derives from the loaded chassis
-with no import cycle.
-
-Mirrors training_rules.py: a plain module-global dict populated by
-load_archetypes() at worker startup (or set_archetypes() in tests), a fail-loud
-parse_archetype_row shared by the DB loader and the JSON test fixture, and a
-sync get_archetype_chassis accessor (pure math needs in-memory lookup, not the
-Redis-cached recipes.py idiom — only 18 static rows).
-"""
+"""Load the chassis used by HP, resource and character creation rules."""
 
 import json
 import logging
 from dataclasses import dataclass
-from typing import Literal, get_args
+from typing import Literal
 
 from weapon_proficiency import parse_weapon_proficiencies
+from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.archetypes")
 
@@ -30,13 +17,6 @@ ResourcePattern = Literal["stamina_only", "focus_only", "focus_primary", "split"
 # catalog's SpellSource intentionally differ — only single sources index the catalog.
 MagicSource = Literal["arcane", "divine", "primal", "cross"]
 SpellTier = Literal["cantrip", "minor", "standard", "major", "supreme"]
-
-# Closed vocabularies for the chassis enums — the loader owns fail-loud validation
-# (constraint chassis-row-shape-contract), mirroring the TS parseArchetypeRow.
-_HP_CATEGORIES = frozenset(get_args(HPCategory))
-_RESOURCE_PATTERNS = frozenset(get_args(ResourcePattern))
-_MAGIC_SOURCES = frozenset(get_args(MagicSource))
-_SPELL_TIERS = frozenset(get_args(SpellTier))
 
 
 @dataclass(frozen=True)
@@ -74,76 +54,35 @@ class Chassis:
 _archetypes: dict[str, Chassis] = {}
 
 
-def _parse_formula(raw: object, ctx: str) -> PoolFormula | None:
+def _pool_formula(raw: dict | None) -> PoolFormula | None:
     if raw is None:
         return None
-    if not isinstance(raw, dict):
-        raise ValueError(f"{ctx} is not an object or null")
-    return PoolFormula(
-        base=raw["base"],
-        attribute=raw["attribute"],
-        level_divisor=raw["level_divisor"],
-    )
+    return PoolFormula(base=int(raw["base"]), attribute=raw["attribute"], level_divisor=int(raw["level_divisor"]))
 
 
 def parse_archetype_row(archetype_id: str, data: dict) -> Chassis:
-    """Parse a raw dict (from JSON file or DB JSONB) into a Chassis.
-
-    Shared by load_archetypes (DB) and tests/archetypes_config_fixture (JSON).
-    Raises ValueError wrapping the underlying error with the row id for context.
-    """
-    try:
-        hp = data["hp"]
-        resource = data["resource"]
-        skills = data["starting_skills"]
-        if hp["category"] not in _HP_CATEGORIES:
-            raise ValueError(
-                f"archetype {archetype_id!r} hp.category {hp['category']!r} not in {sorted(_HP_CATEGORIES)}"
-            )
-        if resource["pattern"] not in _RESOURCE_PATTERNS:
-            raise ValueError(
-                f"archetype {archetype_id!r} resource.pattern {resource['pattern']!r} not in {sorted(_RESOURCE_PATTERNS)}"
-            )
-        # magic_source is optional (absent/null for pure martials); validate the vocab when present.
-        magic_source = data.get("magic_source")
-        if magic_source is not None and magic_source not in _MAGIC_SOURCES:
-            raise ValueError(
-                f"archetype {archetype_id!r} magic_source {magic_source!r} not in {sorted(_MAGIC_SOURCES)}"
-            )
-        raw_floors = data["spell_tier_min_levels"]
-        if not isinstance(raw_floors, dict):
-            raise ValueError(f"archetype {archetype_id!r} spell_tier_min_levels is not an object")
-        if magic_source is not None and not raw_floors:
-            raise ValueError(f"archetype {archetype_id!r} spell_tier_min_levels is empty for a caster")
-        if magic_source is None and raw_floors:
-            raise ValueError(f"archetype {archetype_id!r} spell_tier_min_levels must be empty for a martial")
-        spell_tier_min_levels: dict[str, int] = {}
-        for tier, floor in raw_floors.items():
-            if tier not in _SPELL_TIERS:
-                raise ValueError(f"archetype {archetype_id!r} spell_tier_min_levels tier {tier!r} is invalid")
-            if isinstance(floor, bool) or not isinstance(floor, int) or not 1 <= floor <= 20:
-                raise ValueError(f"archetype {archetype_id!r} spell_tier_min_levels[{tier!r}] must be an integer 1-20")
-            spell_tier_min_levels[tier] = floor
-        return Chassis(
-            id=archetype_id,
-            hp_base=hp["base"],
-            hp_growth=hp["growth"],
-            hp_category=hp["category"],
-            resource=ResourceConfig(
-                pattern=resource["pattern"],
-                stamina_formula=_parse_formula(resource["stamina_formula"], f"{archetype_id}.resource.stamina_formula"),
-                focus_formula=_parse_formula(resource["focus_formula"], f"{archetype_id}.resource.focus_formula"),
-            ),
-            save_proficiencies=tuple(data["save_proficiencies"]),
-            armor_proficiencies=tuple(data["armor_proficiencies"]),
-            weapon_proficiencies=parse_weapon_proficiencies(archetype_id, data.get("weapon_proficiencies")),
-            skill_options=tuple(skills["options"]),
-            num_skill_choices=skills["num_choices"],
-            magic_source=magic_source,
-            spell_tier_min_levels=spell_tier_min_levels,
-        )
-    except (KeyError, TypeError) as e:
-        raise ValueError(f"Malformed archetypes row {archetype_id!r}: {e}") from e
+    validate_world_row("archetypes", "archetypes.json", archetype_id, data)
+    hp = data["hp"]
+    resource = data["resource"]
+    skills = data["starting_skills"]
+    return Chassis(
+        id=archetype_id,
+        hp_base=int(hp["base"]),
+        hp_growth=int(hp["growth"]),
+        hp_category=hp["category"],
+        resource=ResourceConfig(
+            pattern=resource["pattern"],
+            stamina_formula=_pool_formula(resource["stamina_formula"]),
+            focus_formula=_pool_formula(resource["focus_formula"]),
+        ),
+        save_proficiencies=tuple(data["save_proficiencies"]),
+        armor_proficiencies=tuple(data["armor_proficiencies"]),
+        weapon_proficiencies=parse_weapon_proficiencies(archetype_id, data["weapon_proficiencies"]),
+        skill_options=tuple(skills["options"]),
+        num_skill_choices=int(skills["num_choices"]),
+        magic_source=data.get("magic_source"),
+        spell_tier_min_levels={tier: int(floor) for tier, floor in data["spell_tier_min_levels"].items()},
+    )
 
 
 def set_archetypes(config: dict[str, Chassis]) -> None:

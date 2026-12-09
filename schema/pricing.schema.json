@@ -1,0 +1,405 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "const": "economy"
+    },
+    "repair_cost_sp": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1.7976931348623157e308
+      }
+    },
+    "disposition_multipliers": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1e304
+      }
+    },
+    "silver_per_gold": {
+      "$ref": "#/$defs/positiveRate"
+    },
+    "sale_rate": {
+      "$ref": "#/$defs/positiveRate"
+    },
+    "crafted_sale_rate": {
+      "$ref": "#/$defs/positiveRate"
+    },
+    "sale_disposition_multipliers": {
+      "type": "object",
+      "properties": {
+        "unfriendly": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "neutral": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "friendly": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "trusted": {
+          "$ref": "#/$defs/positiveRate"
+        }
+      },
+      "required": ["unfriendly", "neutral", "friendly", "trusted"]
+    },
+    "purchase_disposition_multipliers": {
+      "type": "object",
+      "properties": {
+        "hostile": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "unfriendly": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "neutral": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "friendly": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "trusted": {
+          "$ref": "#/$defs/positiveRate"
+        }
+      },
+      "required": ["hostile", "unfriendly", "neutral", "friendly", "trusted"],
+      "additionalProperties": false
+    },
+    "purchase_frontier_multiplier": {
+      "$ref": "#/$defs/positiveRate"
+    },
+    "merchant_gold_sp": {
+      "type": "object",
+      "properties": {
+        "hamlet": {
+          "type": "object",
+          "properties": {
+            "general": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "specialist": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "exotic": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "black_market": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["general", "specialist", "exotic", "black_market"],
+          "additionalProperties": false
+        },
+        "village": {
+          "type": "object",
+          "properties": {
+            "general": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "specialist": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "exotic": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "black_market": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["general", "specialist", "exotic", "black_market"],
+          "additionalProperties": false
+        },
+        "town": {
+          "type": "object",
+          "properties": {
+            "general": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "specialist": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "exotic": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "black_market": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["general", "specialist", "exotic", "black_market"],
+          "additionalProperties": false
+        },
+        "city": {
+          "type": "object",
+          "properties": {
+            "general": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "specialist": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "exotic": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "black_market": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["general", "specialist", "exotic", "black_market"],
+          "additionalProperties": false
+        },
+        "capital": {
+          "type": "object",
+          "properties": {
+            "general": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "specialist": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "exotic": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "black_market": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["general", "specialist", "exotic", "black_market"],
+          "additionalProperties": false
+        },
+        "keldaran_hold": {
+          "type": "object",
+          "properties": {
+            "general": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "specialist": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "exotic": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "black_market": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": ["general", "specialist", "exotic", "black_market"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["hamlet", "village", "town", "city", "capital", "keldaran_hold"],
+      "additionalProperties": false
+    },
+    "merchant_gold_personality_multipliers": {
+      "type": "object",
+      "properties": {
+        "prosperous": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "struggling": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "military": {
+          "type": "object",
+          "properties": {
+            "arms": {
+              "$ref": "#/$defs/positiveRate"
+            },
+            "other": {
+              "$ref": "#/$defs/positiveRate"
+            }
+          },
+          "required": ["arms", "other"],
+          "additionalProperties": false
+        },
+        "scholarly": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "corrupt": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "devout": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "frontier": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "refuge": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "trade_hub": {
+          "$ref": "#/$defs/positiveRate"
+        }
+      },
+      "required": [
+        "prosperous",
+        "struggling",
+        "military",
+        "scholarly",
+        "corrupt",
+        "devout",
+        "frontier",
+        "refuge",
+        "trade_hub"
+      ],
+      "additionalProperties": false
+    },
+    "stock_modifiers": {
+      "type": "object",
+      "properties": {
+        "prosperous": {
+          "$ref": "#/$defs/stock"
+        },
+        "struggling": {
+          "$ref": "#/$defs/stock"
+        },
+        "military": {
+          "$ref": "#/$defs/militaryStock"
+        },
+        "trade_hub": {
+          "$ref": "#/$defs/stock"
+        },
+        "frontier": {
+          "$ref": "#/$defs/stock"
+        },
+        "corrupt": {
+          "$ref": "#/$defs/stock"
+        },
+        "scholarly": {
+          "$ref": "#/$defs/stock"
+        },
+        "devout": {
+          "$ref": "#/$defs/stock"
+        },
+        "refuge": {
+          "$ref": "#/$defs/stock"
+        }
+      },
+      "required": [
+        "prosperous",
+        "struggling",
+        "military",
+        "trade_hub",
+        "frontier",
+        "corrupt",
+        "scholarly",
+        "devout",
+        "refuge"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "id",
+    "repair_cost_sp",
+    "disposition_multipliers",
+    "silver_per_gold",
+    "sale_rate",
+    "crafted_sale_rate",
+    "sale_disposition_multipliers",
+    "purchase_disposition_multipliers",
+    "purchase_frontier_multiplier",
+    "merchant_gold_sp",
+    "merchant_gold_personality_multipliers",
+    "stock_modifiers"
+  ],
+  "$defs": {
+    "positiveRate": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1e304
+    },
+    "stock": {
+      "type": "object",
+      "properties": {
+        "quantity_multiplier": {
+          "$ref": "#/$defs/positiveRate"
+        },
+        "tier_3_allowed": {
+          "type": "boolean"
+        },
+        "tier_3_chance_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": ["quantity_multiplier", "tier_3_allowed", "tier_3_chance_bonus"],
+      "additionalProperties": false
+    },
+    "militaryStock": {
+      "type": "object",
+      "properties": {
+        "quantity_multiplier": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/positiveRate"
+          },
+          "minProperties": 1
+        },
+        "tier_3_allowed": {
+          "type": "boolean"
+        },
+        "tier_3_chance_bonus": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": ["quantity_multiplier", "tier_3_allowed", "tier_3_chance_bonus"],
+      "additionalProperties": false
+    }
+  }
+}

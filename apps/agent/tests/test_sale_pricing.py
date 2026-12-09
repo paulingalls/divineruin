@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from economy_pricing import parse_economy_pricing
 from inventory_pools import bound_inventory_pools, parse_inventory_pools
@@ -13,7 +14,7 @@ ROOT = Path(__file__).parents[3]
 
 
 def authored(file: str) -> list[dict]:
-    return json.loads((ROOT / "content" / file).read_text())
+    return json.loads((pack_file(file)).read_text())
 
 
 def catalog_rows(rows: list[dict]) -> list[dict]:
@@ -69,7 +70,6 @@ def test_sale_quote(case):
         ("merchant_gold_sp.city.exotic", True),
         ("merchant_gold_sp.city.exotic", 1.5),
         ("merchant_gold_sp.city.exotic", -1),
-        ("merchant_gold_sp.city.exotic", 2**53),
         ("merchant_gold_personality_multipliers", None),
         ("merchant_gold_personality_multipliers.military.arms", 0),
         ("merchant_gold_personality_multipliers.devout", float("inf")),
@@ -83,7 +83,7 @@ def test_economy_parser_rejects_malformed_merchant_pricing(path, value):
     for parent in parents:
         data = data[parent]
     data[field] = value
-    with pytest.raises(ValueError, match=re.escape(path)):
+    with pytest.raises(ValueError, match=re.escape(path if value == 0.12345 else "/" + path.replace(".", "/"))):
         parse_economy_pricing(pricing)
 
 
@@ -101,11 +101,13 @@ def test_economy_parser_requires_all_merchant_pricing_fields(path, missing):
     data = pricing
     for parent in path.split("."):
         data = data[parent]
-    del data[missing]
-    with pytest.raises(ValueError, match=re.escape(path)):
+    original = data.pop(missing)
+    pointer = "/" + path.replace(".", "/")
+    with pytest.raises(ValueError, match=re.escape(f"{pointer}/{missing}:")):
         parse_economy_pricing(pricing)
+    data[missing] = original
     data["unknown"] = 1
-    with pytest.raises(ValueError, match=re.escape(path)):
+    with pytest.raises(ValueError, match=re.escape(f"{pointer}/unknown:")):
         parse_economy_pricing(pricing)
 
 

@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal
 
+from world_schema import validate_world_row
+
 # ── Types ──────────────────────────────────────────────────────────────
 
 MicroBonus = dict[str, str | int | float | bool]
@@ -119,33 +121,24 @@ logger = logging.getLogger("divineruin.training")
 
 
 def parse_activity_type_row(activity_type_id: str, data: dict) -> ActivityTypeConfig:
-    """Parse a raw dict (from JSON file or DB JSONB) into the typed config.
-
-    Shared by load_training_activity_types (DB) and tests/training_config_fixture (JSON).
-    `cycles_required` is optional — multi-cycle tracks (spell tiers, mentor variants)
-    carry it; single-session types leave it None.
-    Raises ValueError wrapping the underlying error with the row id for context.
-    """
-    try:
-        dur = DurationRange(
-            first_half_min=data["first_half_min_seconds"],
-            first_half_max=data["first_half_max_seconds"],
-            second_half_min=data["second_half_min_seconds"],
-            second_half_max=data["second_half_max_seconds"],
-        )
-        decision_raw = data["midpoint_decision"]
-        options = [
-            DecisionOption(
-                id=o["id"],
-                label=o["label"],
-                micro_bonus=o.get("micro_bonus", {}),
-            )
-            for o in decision_raw["options"]
-        ]
-        decision = MidpointDecision(prompt=decision_raw["prompt"], options=options)
-    except (KeyError, TypeError) as e:
-        raise ValueError(f"Malformed training_activity_types row {activity_type_id!r}: {e}") from e
-    return ActivityTypeConfig(duration=dur, decision=decision, cycles_required=data.get("cycles_required"))
+    validate_world_row("training_activity_types", "training_activity_types.json", activity_type_id, data)
+    duration = DurationRange(
+        first_half_min=int(data["first_half_min_seconds"]),
+        first_half_max=int(data["first_half_max_seconds"]),
+        second_half_min=int(data["second_half_min_seconds"]),
+        second_half_max=int(data["second_half_max_seconds"]),
+    )
+    if duration.first_half_min > duration.first_half_max or duration.second_half_min > duration.second_half_max:
+        raise ValueError(f"training_activity_types[{activity_type_id}] minimum duration exceeds maximum")
+    decision = data["midpoint_decision"]
+    options = [
+        DecisionOption(id=option["id"], label=option["label"], micro_bonus=option["micro_bonus"])
+        for option in decision["options"]
+    ]
+    cycles = int(data["cycles_required"]) if "cycles_required" in data else None
+    return ActivityTypeConfig(
+        duration=duration, decision=MidpointDecision(prompt=decision["prompt"], options=options), cycles_required=cycles
+    )
 
 
 def set_training_activity_types(
@@ -171,7 +164,7 @@ def get_activity_type_config(
 def get_cycles_required(activity_type: str) -> int:
     """Training cycles needed to complete a multi-cycle training track (story-004).
 
-    Data-driven from content/training_activity_types.json: spell tiers (Cantrip 1 /
+    Data-driven from training_activity_types.json: spell tiers (Cantrip 1 /
     Minor 2 / Standard 3 / Major 5 / Supreme 8) and mentor variants
     (technique_mentor_variant 3). Fails loud on an unknown type or a type with no
     cycle count — single-session types do not carry one, and a multi-cycle caller
@@ -193,10 +186,11 @@ async def load_training_activity_types() -> None:
 
     pool = await db.get_pool()
     rows = await pool.fetch("SELECT id, data FROM training_activity_types")
-    _activity_types.clear()
+    config = {}
     for row in rows:
         data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
-        _activity_types[row["id"]] = parse_activity_type_row(row["id"], data)
+        config[row["id"]] = parse_activity_type_row(row["id"], data)
+    set_training_activity_types(config)
     logger.info("Loaded %d training activity types", len(_activity_types))
 
 

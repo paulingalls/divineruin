@@ -3,7 +3,8 @@ from unittest.mock import AsyncMock
 
 import pytest
 from combat._helpers import save_result
-from sample_fixtures import CONTENT_ROOT, load_test_creature, make_context, make_db_mod
+from pack_files import pack_file
+from sample_fixtures import load_test_creature, make_context, make_db_mod
 
 import combat_init
 from tests.combat.test_start_combat import _make_start_combat_mocks
@@ -18,7 +19,7 @@ async def start_choir():
     content.get_encounter_template = AsyncMock(
         return_value=next(
             row
-            for row in json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
+            for row in json.loads((pack_file("encounter_templates.json")).read_text())
             if row["id"] == "hollow_choir"
         )
     )
@@ -265,9 +266,7 @@ async def test_named_entry_rejects_unsupported_before_effects(role, mock_combat_
     row["id"] = species
     mutations, queries, content = _make_start_combat_mocks()
     template = next(
-        row
-        for row in json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
-        if row["id"] == "hollow_choir"
+        row for row in json.loads((pack_file("encounter_templates.json")).read_text()) if row["id"] == "hollow_choir"
     )
     template["enemies"][0].update(creature_id=species, role=role)
     content.get_location_terrain = AsyncMock(return_value="forest")

@@ -26,7 +26,7 @@ from ._end_multiplayer_helpers import (
     _restore_condition_module,  # noqa: F401
 )
 
-# A warrior ladder mirroring content/archetype_milestones.json: the L5 fork with options, and the
+# A warrior ladder mirroring archetype_milestones.json: the L5 fork with options, and the
 # L10 auto-grant whose extra_attack flag must be written inside the combat-end transaction.
 _WARRIOR_LADDER = {
     "warrior_identity": Milestone(

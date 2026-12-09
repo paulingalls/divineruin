@@ -1,48 +1,23 @@
-"""Cached materials-catalog accessor for the DM agent (M5.2 crafting).
-
-The Python agent reads the materials catalog from the DB (constraint 8508fdb1abc3,
-wisdom bb73edd9b94d) — content/materials_catalog.json -> materials_catalog table
-(migration 019), seeded by scripts/seed_content.py. Mirrors recipes.py: a fail-loud
-parse_material_row, cached get_material / list_materials accessors keyed
-material:<id> and materials:all.
-
-get_materials_catalog returns the {material_id: {id, category, tier}} map that the
-pre-flight pipeline's Check 4 (check_material_requirements) and the craft-consume
-allocator (recipe_validation.allocate_materials) take as their `catalog` arg.
-"""
+"""Cached material projections for crafting."""
 
 import json
+from typing import cast
 
-import db
-
-# Canonical material tier scale (1-4). Single source of truth for both a material's
-# own `tier` (here) and a recipe's MaterialReq.tier_minimum (recipes.py imports this),
-# so the scale can't drift between the two parsers (wisdom bb73edd9b94d).
-MATERIAL_TIERS = {1, 2, 3, 4}
+from world_schema import validate_world_row
 
 
 def parse_material_row(material_id: str, raw: object) -> dict:
-    """Validate one materials_catalog row's `data`, returning {id, category, tier}.
-
-    Fail-loud at the load boundary: a content typo (bad category/tier) raises here
-    rather than surfacing as a silent mis-gate in crafting. category is an open
-    content vocabulary (metal/wood/herb/...), so only non-emptiness is enforced;
-    tier is the closed 1-4 scale (bool rejected — a tier is never True/False)."""
-    if not isinstance(raw, dict):
-        raise ValueError(f"materials_catalog[{material_id}] data is not an object")
-    category = raw.get("category")
-    if not isinstance(category, str) or len(category) == 0:
-        raise ValueError(f"materials_catalog[{material_id}].category is not a non-empty string")
-    tier = raw.get("tier")
-    if isinstance(tier, bool) or not isinstance(tier, int) or tier not in MATERIAL_TIERS:
-        raise ValueError(f"materials_catalog[{material_id}].tier {tier!r} is not 1-4")
-    return {"id": material_id, "category": category, "tier": tier}
+    validate_world_row("materials_catalog", "materials_catalog.json", material_id, raw)
+    data = cast(dict, raw)
+    return {"id": material_id, "category": data["category"], "tier": int(data["tier"])}
 
 
 async def get_material(material_id: str) -> dict | None:
     """Return the parsed material for material_id, or None if unknown.
 
     Caches the PARSED dict (parse-once), mirroring recipes.get_recipe."""
+    import db
+
     cache_key = f"material:{material_id}"
     cached = await db._cache_get(cache_key)
     if cached is not None:
@@ -60,6 +35,8 @@ async def get_material(material_id: str) -> dict | None:
 
 async def list_materials() -> list[dict]:
     """Return all parsed materials, cached under materials:all."""
+    import db
+
     cache_key = "materials:all"
     cached = await db._cache_get(cache_key)
     if cached is not None:

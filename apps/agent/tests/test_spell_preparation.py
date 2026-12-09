@@ -1,11 +1,11 @@
 """Core spells are abilities and consume no elective slots; archetype tier access also subsumes hybrid caps."""
 
 import json
-from pathlib import Path
 from typing import get_args
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from pack_files import pack_file
 
 import archetypes
 import leveling
@@ -13,7 +13,7 @@ import rest_mechanics
 import spell_preparation
 from spells import SpellTier
 
-_ARCHETYPES_JSON = Path(__file__).resolve().parents[3] / "content" / "archetypes.json"
+_ARCHETYPES_JSON = pack_file("archetypes.json")
 
 
 def _archetypes_by_magic_source() -> dict[str | None, set[str]]:

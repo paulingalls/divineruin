@@ -155,7 +155,7 @@ def generate_loot(loot_table: dict, role: str, party_tiers: Mapping[str, SkillTi
         chance = _role_drop_chance(entry["chance"], role)
         if entry["chance"] >= 1 or rng.random() < chance:
             authored = entry["quantity"]
-            quantity = roll(authored, rng=rng).total if isinstance(authored, str) else authored
+            quantity = roll(authored, rng=rng).total if isinstance(authored, str) else int(authored)
             drop = {"item_id": entry["item_id"], "quantity": _role_quantity(quantity, role)}
             if "stolen_from" in entry:
                 drop["stolen_from"] = entry["stolen_from"]
