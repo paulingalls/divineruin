@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance.mawling_harness import MawlingHarness
+from acceptance.seeds import location_row
 from sample_fixtures import CONTENT_ROOT, published_payloads
 
 import db_content_queries
@@ -88,13 +89,14 @@ async def test_authored_inventory_and_bindings(reset_db_pool):
                 }
                 unbound = {t["id"] for t in templates} - bound
                 assert {"hollowmoth_swarm", "hollow_weaver_ambush", "hollow_mawling_pack"} <= unbound
-                for template in templates:
+                for index, template in enumerate(templates):
                     species = [creatures[e["creature_id"]] for e in template["enemies"]]
                     regions = set.intersection(*(set(c["regions"]) for c in species))
                     terrains = set.intersection(*(set(c["terrains"]) for c in species))
                     assert regions and terrains
                     loc = "surface_" + template["id"]
-                    await put(conn, "locations", loc, {"region": sorted(regions)[0], "terrain": sorted(terrains)[0]})
+                    row = location_row(loc, x=992, y=index, region=sorted(regions)[0], terrain=sorted(terrains)[0])
+                    await put(conn, "locations", loc, row)
                     h.sd.location_id = loc
                     await set_level(conn, h.players[0], template["recommended_party_level"])
                     entries = await listed(h)
@@ -251,7 +253,8 @@ async def test_authored_smoke_at_opportunity_interrupt(reset_db_pool: str, kind:
         command = {"mode": "combat", "encounter_id": h.encounter_id}
         if kind == "unknown":
             count = await h.pool.fetchval("SELECT count(*) FROM combat_instances")
-            assert "zone kind" in await h.command("enter_mode", command, error=True)
+            refusal = await h.command("enter_mode", command, error=True)
+            assert "/scene_placement/zones/cloud/kind" in refusal and "'unknown'" in refusal
             assert h.sd.combat_state is None
             assert await h.pool.fetchval("SELECT count(*) FROM combat_instances") == count
             assert all(event["type"] != E.COMBAT_STARTED for event in published_payloads(h.sd.room))

@@ -12,7 +12,6 @@ import { useStore } from "zustand";
 import { ThemedText } from "@/components/themed-text";
 import { panelStore } from "@/stores/panel-store";
 import { characterStore } from "@/stores/character-store";
-import { MAP_LAYOUT_BY_ID } from "@/data/map-layout";
 import { BrandColors, FontStyles, Spacing } from "@/constants/theme";
 
 const CONTAINER_SIZE = 300;
@@ -89,8 +88,11 @@ function QuestDiamond({ x, y }: { x: number; y: number }) {
   );
 }
 
-export function MapPanel() {
+export type MapNodeLayoutObserver = (locationId: string, x: number, y: number) => void;
+
+export function MapPanel({ onNodeLayout }: { onNodeLayout?: MapNodeLayoutObserver }) {
   const mapProgress = useStore(panelStore, (s) => s.mapProgress);
+  const mapLocations = useStore(panelStore, (s) => s.mapLocations);
   const quests = useStore(panelStore, (s) => s.quests);
   const currentLocationId = useStore(characterStore, (s) => s.character?.locationId);
 
@@ -114,10 +116,10 @@ export function MapPanel() {
 
   const questDiamondCoords = useMemo(() => {
     if (!questTargetLocationId) return null;
-    const layout = MAP_LAYOUT_BY_ID.get(questTargetLocationId);
+    const layout = mapLocations.get(questTargetLocationId);
     if (!layout) return null;
     return { x: scaleCoord(layout.x), y: scaleCoord(layout.y) };
-  }, [questTargetLocationId]);
+  }, [questTargetLocationId, mapLocations]);
 
   const visitedSet = useMemo(
     () => new Set(mapProgress.filter((n) => n.visited).map((n) => n.locationId)),
@@ -144,7 +146,7 @@ export function MapPanel() {
     const regions = new Map<string, { x: number; y: number; count: number }>();
     for (const node of mapProgress) {
       if (!node.visited) continue;
-      const layout = MAP_LAYOUT_BY_ID.get(node.locationId);
+      const layout = mapLocations.get(node.locationId);
       if (!layout) continue;
       const existing = regions.get(layout.region);
       if (existing) {
@@ -160,7 +162,7 @@ export function MapPanel() {
       x: scaleCoord(x / count),
       y: scaleCoord(y / count) - 20,
     }));
-  }, [mapProgress]);
+  }, [mapProgress, mapLocations]);
 
   const pinchGesture = Gesture.Pinch()
     .onStart(() => {
@@ -180,19 +182,16 @@ export function MapPanel() {
       translateY.value = savedTranslateY.current + e.translationY;
     });
 
+  const currentPosition = currentLocationId ? mapLocations.get(currentLocationId) : undefined;
+  const centerX = currentPosition ? scaleCoord(currentPosition.x) : undefined;
+  const centerY = currentPosition ? scaleCoord(currentPosition.y) : undefined;
   const doubleTapGesture = Gesture.Tap()
     .numberOfTaps(2)
     .onEnd(() => {
-      // Re-center on current location
-      if (currentLocationId) {
-        const layout = MAP_LAYOUT_BY_ID.get(currentLocationId);
-        if (layout) {
-          const cx = scaleCoord(layout.x);
-          const cy = scaleCoord(layout.y);
-          translateX.value = withTiming(CONTAINER_SIZE / 2 - cx, { duration: 300 });
-          translateY.value = withTiming(CONTAINER_SIZE / 2 - cy, { duration: 300 });
-          scale.value = withTiming(1.5, { duration: 300 });
-        }
+      if (centerX !== undefined && centerY !== undefined) {
+        translateX.value = withTiming(CONTAINER_SIZE / 2 - centerX, { duration: 300 });
+        translateY.value = withTiming(CONTAINER_SIZE / 2 - centerY, { duration: 300 });
+        scale.value = withTiming(1.5, { duration: 300 });
       }
     });
 
@@ -220,8 +219,8 @@ export function MapPanel() {
         <Animated.View testID="hud-map-canvas" style={[styles.mapCanvas, animatedContainerStyle]}>
           {/* Connection lines */}
           {connections.map(({ from, to }) => {
-            const fromLayout = MAP_LAYOUT_BY_ID.get(from);
-            const toLayout = MAP_LAYOUT_BY_ID.get(to);
+            const fromLayout = mapLocations.get(from);
+            const toLayout = mapLocations.get(to);
             if (!fromLayout || !toLayout) return null;
             const bothVisited = visitedSet.has(from) && visitedSet.has(to);
             return (
@@ -245,7 +244,7 @@ export function MapPanel() {
 
           {/* Nodes */}
           {mapProgress.map((node) => {
-            const layout = MAP_LAYOUT_BY_ID.get(node.locationId);
+            const layout = mapLocations.get(node.locationId);
             if (!layout) return null;
             const x = scaleCoord(layout.x);
             const y = scaleCoord(layout.y);
@@ -266,6 +265,12 @@ export function MapPanel() {
               return (
                 <View key={node.locationId}>
                   <View
+                    onLayout={
+                      onNodeLayout
+                        ? ({ nativeEvent: { layout } }) =>
+                            onNodeLayout(node.locationId, layout.x, layout.y)
+                        : undefined
+                    }
                     style={[styles.nodeBase, styles.visitedNode, { left: x - 10, top: y - 10 }]}
                   />
                   <ThemedText style={[styles.nodeLabel, { left: x - 30, top: y + 12 }]}>

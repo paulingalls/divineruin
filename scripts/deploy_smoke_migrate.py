@@ -7,9 +7,20 @@ import socket
 import subprocess
 import time
 
+from deploy_smoke_agent import content_receipts, image_checks
+from deploy_smoke_images import image_sources
 from deploy_smoke_server import fixture
 
 SERVICES = ("server", "agent", "worker")
+
+
+def revise_unbound(row):
+    next(action for action in row["autonomy_actions"] if action["action"] == "won_alone")["amount"] = 9
+    row["tiers"][1] = "Deployment smoke authored tier"
+
+
+def revise_sound(rows, export):
+    next(row for row in rows if row["export"] == export)["id"] += "_smoke"
 
 
 def run(h, override):
@@ -21,6 +32,16 @@ def run(h, override):
     )
     corpus = h.tmp / "content"
     shutil.copytree(h.root / "content", corpus)
+    for name, edit in (
+        ("world_clock", lambda row: row.update(epoch="2026-01-03T00:00:00-05:00", day_start_hour=5)),
+        ("unbound", revise_unbound),
+        ("action_sounds", lambda rows: revise_sound(rows, "ACTION_TRAVEL")),
+        ("combat_sounds", lambda rows: revise_sound(rows, "SOUND_COMBAT_START")),
+    ):
+        path = corpus / f"{name}.json"
+        rows = json.loads(path.read_text())
+        edit(rows)
+        path.write_text(json.dumps(rows))
     nodes_path = corpus / "gathering_nodes.json"
     valid_nodes = nodes_path.read_text()
     override["services"]["migrate"] = {"volumes": [str(corpus) + ":/app/content:ro"]}
@@ -175,8 +196,11 @@ await s.close();
         for filename, table in tables.items():
             if table == "players":
                 continue
-            authored = json.loads((h.root / "content" / filename).read_text())
+            authored = json.loads((corpus / filename).read_text())
             actual = [r["row"]["data"] for r in state[table]]
+            if isinstance(authored, dict):
+                assert state[table] == [{"row": {"id": filename.removesuffix(".json"), "data": authored}}], table
+                continue
             assert authored and len(authored) == len(actual) and all(row in actual for row in authored), table
         return state
 
@@ -188,8 +212,20 @@ await s.close();
             for s in SERVICES
         )
         no_listener()
-        invalid()
-        deploy(False)
+        locations_path = corpus / "locations.json"
+        valid_locations = locations_path.read_text()
+        malformed_locations = json.loads(valid_locations)
+        first_location = malformed_locations[0]
+        del first_location["name"]
+        locations_path.write_text(json.dumps(malformed_locations))
+        _, output = deploy(
+            False,
+            error=f"locations.json: {first_location['id']}: /name: required property is missing",
+        )
+        print(
+            next(line for line in output.splitlines() if f"{first_location['id']}: /name" in line),
+            flush=True,
+        )
         uid = h.command(
             [
                 "docker",
@@ -207,7 +243,7 @@ await s.close();
         no_listener()
         assert all(not rows for table, rows in snapshot().items() if table != "_migrations"), snapshot()
 
-        nodes_path.write_text(valid_nodes)
+        locations_path.write_text(valid_locations)
         job, _ = deploy(True)
         state = serving()
         assert set(state) == set(SERVICES)
@@ -222,6 +258,8 @@ await s.close();
         print("successful migrate die precedes all three serving starts", flush=True)
         h.ready(url)
         h.health(url)
+        image_sources(h, state["server"][1])
+        print("server image contains schemas and no content rows", flush=True)
         for service, marker in (
             ("agent", "failed to connect to livekit"),
             ("worker", "Polling pass complete"),
@@ -235,6 +273,12 @@ await s.close();
             else:
                 raise AssertionError(service + " startup marker missing")
         baseline = assert_content()
+        agent_image = state["agent"][1]
+        agent_uid = h.command(["docker", "run", "--rm", "--entrypoint", "id", agent_image, "-u"], capture=True)
+        assert agent_uid.isdigit() and int(agent_uid) > 0
+        image_checks(h, agent_image, agent_uid)
+        print(f"runtime images {state['server'][1]} and {agent_image}", flush=True)
+        content_receipts(h, corpus, revised=True)
         migrate_image = h.inspect(h.project + "-migrate")["Id"]
         _, output = deploy(True)
         assert "No new migrations to apply." in output
@@ -245,7 +289,10 @@ await s.close();
         assert all(refreshed[service][1] == state[service][1] for service in SERVICES)
         state = refreshed
         h.ready(url)
-        print("unchanged image: fresh job and readers; complete row snapshots unchanged", flush=True)
+        print(
+            "unchanged image: fresh job and readers; complete row snapshots unchanged",
+            flush=True,
+        )
 
         configure(changed=True)
         invalid()
@@ -283,7 +330,25 @@ await s.close();
         assert assert_content() == baseline
         account = fixture(h)
         status, auth, _ = h.http(url + "/api/auth/verify-code", {"email": account["email"], "code": "123456"})
-        assert status == 200, auth
+        assert status == 200 and auth["account_id"] == account["id"], auth
+        # Persisted mage from the Kaelen creation walk, immediately after finalize_character.
+        h.bun("""
+const s = new Bun.SQL(process.env.DATABASE_URL);
+const email = 'smoke-' + process.env.SMOKE_KEY.replaceAll(':', '-') + '@example.invalid';
+const character = {
+    name: "Vale",
+    class: "mage",
+    level: 1,
+    hp: { max: 10, current: 15 },
+    divine_favor: { patron: "kaelen" },
+};
+await s`UPDATE players SET data = ${character} FROM accounts
+        WHERE players.account_id = accounts.id AND accounts.email = ${email}`;
+await s.close();
+""")
+        status, body, _ = h.http(url + "/api/character/" + auth["player_id"], token=auth["token"])
+        assert status == 200 and (body["level"], body["hp_max"], body["hp_current"]) == (1, 15, 15), body
+        print("server image projects the seeded Kaelen HP bonus", flush=True)
         recipes_path = corpus / "recipes.json"
         recipes = json.loads(recipes_path.read_text())
         recipe = recipes[0]

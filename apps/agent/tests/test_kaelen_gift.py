@@ -1,15 +1,11 @@
-import json
-import subprocess
-import sys
 from copy import deepcopy
-from pathlib import Path
 
 import pytest
 from sample_fixtures import make_context
 
 import _gods_content
 from kaelen_gift import trigger_iron_resolve
-from session_data import CombatParticipant, CombatState
+from session_data import CombatParticipant
 
 
 def player(pid="player_1", hp=4, kind="player"):
@@ -66,65 +62,31 @@ def test_missing_player_member_fails_loud():
 
 
 @pytest.mark.parametrize("amount", [2, 3])
-def test_attack_and_save_use_authored_amount(amount, tmp_path, monkeypatch):
-    rows = deepcopy(_gods_content.load_gods())
+def test_attack_and_save_use_authored_amount(amount, rolls):
+    from dataclasses import asdict
+
+    from check_resolution_attack import resolve_attack
+    from check_resolution_save import resolve_saving_throw
+
+    original = _gods_content.load_gods()
+    rows = deepcopy(original)
+    roster = _gods_content.archetype_ids()
+    registry = _gods_content.engine_implementations()
     next(row for row in rows if row["god_id"] == "kaelen")["layer_1_gift"]["mechanics"]["amount"] = amount
-    path = tmp_path / "gods.json"
-    path.write_text(json.dumps(rows))
-    script = """
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path.cwd() / "tests"))
-import _gods_content
-_gods_content._GODS_JSON_PATH = Path(sys.argv[1])
-import random
-from dataclasses import asdict
-from test_kaelen_gift import player, setup
-from kaelen_gift import trigger_iron_resolve
-from check_resolution_attack import resolve_attack
-from check_resolution_save import resolve_saving_throw
-target = player()
-assert trigger_iron_resolve(setup(), target, 10, {"class": "bard", "divine_favor": {"patron": "kaelen"}}) == "Iron Resolve"
-boosted = asdict(target)
-clean = {**boosted, "conditions": []}
-weapon = {"name": "Sword", "damage": "1d8", "damage_type": "slashing", "properties": []}
-a = resolve_attack(clean, weapon, 5, 100, rng=random.Random(10))
-b = resolve_attack(boosted, weapon, 5, 100, rng=random.Random(10))
-assert b.attack_total - a.attack_total == int(sys.argv[2])
-assert b.damage == a.damage
-a = resolve_saving_throw(clean, "wisdom", 12, "fear", rng=random.Random(10))
-b = resolve_saving_throw(boosted, "wisdom", 12, "fear", rng=random.Random(10))
-assert b.total - a.total == int(sys.argv[2])
-"""
-    result = subprocess.run(
-        [sys.executable, "-c", script, str(path), str(amount)],
-        cwd=Path(__file__).resolve().parents[1],
-        capture_output=True,
-        text=True,
-    )
-    assert result.returncode == 0, result.stderr
-
-
-def test_latch_serialization_and_legacy_default():
-    target = player()
-    assert trigger_iron_resolve(setup(), target, 10, {"class": "bard", "divine_favor": {"patron": "kaelen"}})
-    state = CombatState(combat_id="test", participants=[target], initiative_order=[target.id])
-    raw = state.to_dict()
-    loaded = CombatState.from_dict(raw).get_participant(target.id)
-    assert loaded is not None
-    assert loaded.iron_resolve_spent
-    del raw["participants"][0]["iron_resolve_spent"]
-    legacy = CombatState.from_dict(raw).get_participant(target.id)
-    assert legacy is not None
-    assert not legacy.iron_resolve_spent
-
-
-def test_inactive_gift_refuses_without_spending(monkeypatch):
-    rows = deepcopy(_gods_content.load_gods())
-    next(row for row in rows if row["god_id"] == "kaelen")["layer_1_gift"]["status"] = "awaits_binding"
-    monkeypatch.setattr("kaelen_gift.load_gods", lambda: rows)
-    target = player()
-    with pytest.raises(ValueError, match="not active"):
-        trigger_iron_resolve(setup(), target, 10, {"class": "bard", "divine_favor": {"patron": "kaelen"}})
-    assert target.conditions == []
-    assert not target.iron_resolve_spent
+    _gods_content.install_gods(rows, roster, registry)
+    try:
+        target = player()
+        assert trigger_iron_resolve(setup(), target, 10, {"class": "bard", "divine_favor": {"patron": "kaelen"}})
+        boosted = asdict(target)
+        clean = {**boosted, "conditions": []}
+        weapon = {"name": "Sword", "damage": "1d8", "damage_type": "slashing", "properties": []}
+        with rolls({20: [10, 10, 10, 10], 8: 4}):
+            attack = resolve_attack(clean, weapon, 5, 100)
+            boosted_attack = resolve_attack(boosted, weapon, 5, 100)
+            save = resolve_saving_throw(clean, "wisdom", 12, "fear")
+            boosted_save = resolve_saving_throw(boosted, "wisdom", 12, "fear")
+        assert boosted_attack.attack_total - attack.attack_total == amount
+        assert boosted_attack.damage == attack.damage
+        assert boosted_save.total - save.total == amount
+    finally:
+        _gods_content.install_gods(original, roster, registry)

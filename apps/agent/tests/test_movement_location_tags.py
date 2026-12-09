@@ -2,6 +2,8 @@
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from sample_fixtures import fake_location_content
+
 import event_types as E
 import movement_tools
 from session_data import SessionData
@@ -19,12 +21,18 @@ def _db_mod():
 async def _arrive(session, destination_location):
     """Drive apply_arrival with the ward resolver stubbed to unwarded; return the publish mock."""
     resolver = AsyncMock(return_value=(None, None))
+    row = {"id": "greyvale_ruins", **destination_location}
     with (
         patch.object(movement_tools, "publish_game_event", AsyncMock()) as pub,
         patch.object(movement_tools.ward_resolution, "resolve_scope_ward_with_scope", resolver),
     ):
         await movement_tools.apply_arrival(
-            session, "greyvale_ruins", destination_location, db_mod=_db_mod(), mutations=AsyncMock()
+            session,
+            "greyvale_ruins",
+            {"corruption_level": 0, **row},
+            db_mod=_db_mod(),
+            mutations=AsyncMock(),
+            content=fake_location_content(row),
         )
     return pub
 
@@ -48,14 +56,6 @@ async def test_arrival_puts_destination_tags_on_location_changed():
 async def test_arrival_defaults_tags_to_empty_when_location_has_none():
     session = _session()
     pub = await _arrive(session, {"name": "Nowhere"})
-
-    payload = _location_changed_payload(pub)
-    assert payload["tags"] == []
-
-
-async def test_arrival_defaults_tags_to_empty_when_destination_location_missing():
-    session = _session()
-    pub = await _arrive(session, None)
 
     payload = _location_changed_payload(pub)
     assert payload["tags"] == []

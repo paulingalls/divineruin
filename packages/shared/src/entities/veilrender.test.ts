@@ -1,10 +1,17 @@
+import lootRows from "../../../../content/loot_tables.json";
+import regionRows from "../../../../content/regions.json";
 import { test, expect } from "bun:test";
 import creatures from "../../../../content/creatures.json";
 import { validateCreatureStatBlock } from "./creature";
 
+const lootIds = new Set(lootRows.map(({ id }) => id));
+const regionIds = new Set(regionRows.map(({ id }) => id));
+const validateCreatureStatBlockForPack = (value: unknown) =>
+  validateCreatureStatBlock(value, regionIds, lootIds);
+
 const row = creatures.find((r) => r.id === "hollow_veilrender")!;
 test("Veilrender catalog has literal standard-role mechanics", () => {
-  expect(validateCreatureStatBlock(row)).toEqual([]);
+  expect(validateCreatureStatBlockForPack(row)).toEqual([]);
   expect(row.corruption_field).toEqual({
     save: "CON",
     dc: 14,
@@ -33,7 +40,7 @@ for (const [key, field, value] of [
   test(`reject malformed ${key}.${field}=${JSON.stringify(value)}`, () => {
     const broken = structuredClone(row) as unknown as Record<string, Record<string, unknown>>;
     broken[key]![field] = value;
-    expect(validateCreatureStatBlock(broken).length).toBeGreaterThan(0);
+    expect(validateCreatureStatBlockForPack(broken).length).toBeGreaterThan(0);
   });
 test("every nested trait key is required", () => {
   for (const key of ["corruption_field", "regeneration"]) {
@@ -41,7 +48,7 @@ test("every nested trait key is required", () => {
     for (const field of Object.keys(base[key]!)) {
       const broken = structuredClone(base);
       delete broken[key]![field];
-      expect(validateCreatureStatBlock(broken).length).toBeGreaterThan(0);
+      expect(validateCreatureStatBlockForPack(broken).length).toBeGreaterThan(0);
     }
   }
 });
@@ -52,5 +59,5 @@ for (const stage of [null, true, 0, 2, 3])
       actives: { conditions_on_failure: { stage: unknown }[] }[];
     };
     broken.actives[1]!.conditions_on_failure[0]!.stage = stage;
-    expect(validateCreatureStatBlock(broken).length).toBeGreaterThan(0);
+    expect(validateCreatureStatBlockForPack(broken).length).toBeGreaterThan(0);
   });

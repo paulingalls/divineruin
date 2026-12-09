@@ -15,7 +15,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [ ] Sale quote: S/sale_pricing.ts `quoteSale`, `merchantGoldAllocation` ↔ A/sale_pricing.py. REST crafted sales run the TS copy live. Owner: Py. 6/9/6.
 - [ ] Whole-silver rounding: S/pricing.ts `wholeSilver` ↔ A/workspace.py `whole_silver`. Owner: Py.
 - [ ] Repair quote vs charge: S/repair.ts `repairQuote`, `resolveDisposition` ↔ A/repair_item.py, A/workspace.py `compute_rental_price`, A/disposition.py. Owner: Py, which charges. 8/35/2.
-- [ ] Aethos day: S/aethos_clock.ts ↔ A/aethos_clock.py. TS has no production caller. Owner: Py; delete TS. 1/2/1.
+- [x] Aethos day: A/aethos_clock.py owns the calculation. story-no-disk-readers-server removed the unused TypeScript copy and its tests.
 - [ ] Errand gate: S/errand_risk.ts and the errand branch of S/activity_create.ts ↔ A/errand_risk.py, A/errand_tools.py. Covers blocked danger combos, the danger mapping, valid destinations, blocked companions and duration. Owner: one gate. 9/2/0.
 - [ ] Slot model: S/slot_validation.ts ↔ A/crafting_tools.py `_resolve_crafting_slot`, A/errand_tools.py `_COMPANION_SLOT_CAP`. Covers 3 slots and the Portable-Lab borrow. 4/44/1.
 - [ ] Slot count and lock SQL: S/activity_create.ts `countActiveBySlot`, `lockPlayerSlotRows` ↔ A/db_activity_queries.py. Owner: one Postgres view or function. 15/9/0.
@@ -43,7 +43,7 @@ The engine/content seam. Both sides strictly parse the same `content/*.json`. On
 - [ ] Spells: S/spells.ts, H/spell.ts ↔ A/spells.py. 15/28/11.
 - [ ] Recipes and quality bands: S/recipes.ts, H/recipe.ts ↔ A/recipes.py, A/quality_outcomes.py. 6/5/1.
 - [ ] Inventory pools: S/inventory_pools.ts, H/inventory_pool.ts ↔ A/inventory_pools.py. TS is seed-only. 2/2/1.
-- [ ] Traveling merchant itinerary: S/traveling_merchant.ts ↔ A/traveling_merchant.py. TS is seed-only. 4/4/3.
+- [x] Traveling merchant itinerary. `content/schema/npc.schema.json` owns itinerary shape. The Python catalog and seed checker enforce calendar, stock and quest references.
 - [ ] Economy pricing row: S/pricing.ts ↔ A/economy_pricing.py, A/pricing_queries.py. 10/12/9.
 - [ ] Training activity types: S/training_state_machine.ts ↔ A/training_rules.py. 7/6/2.
 - [ ] Creature stat blocks: H/creature_validation.ts, H/creature.ts ↔ A/creature_schema.py. The TS validator is test-only. 29/18/17.
@@ -52,12 +52,12 @@ The engine/content seam. Both sides strictly parse the same `content/*.json`. On
 - [ ] Legendary block: H/legendary_contracts.ts ↔ A/creature_schema.py `legendary_problems`, A/combat_legendary.py. 1/20/1.
 - [ ] Action extensions: H/action_contracts.ts ↔ A/action_contracts.py. 14/14/14.
 - [ ] Still actions: H/action_contracts_still.ts ↔ A/action_contracts_still.py. 2/1/1.
-- [ ] Encounter references: H/encounter-references.ts ↔ A/encounter_references.py. 2/7/2.
+- [x] Encounter references. `content/schema/encounter_template.schema.json` owns reference shape. Python combat entry and the seed checker enforce referenced identities and Named solitude.
 - [ ] Encounter actions, roles and resistance tags: H/encounter.ts ↔ A/encounter_actions.py, A/combat_init_validation.py, A/encounter_roles.py. 52/12/9.
 - [ ] Weapon proficiency: packages/shared/src/weapon-proficiency.ts ↔ A/weapon_proficiency.py. 1/2/1.
 - [ ] Gods and synergy clauses: H/god.ts, H/god-synergy-context-rows.ts ↔ A/_gods_content.py. 10/11/8.
 - [ ] Companions: H/companion.ts ↔ A/companion_profiles.py, A/companion_relationship.py. 7/11/6.
-- [ ] Locations and the exit grammar: S/locations.ts ↔ A/db_content_queries.py `_validate_location`, A/movement_tools.py. 6/21/0.
+- [x] Locations and the exit grammar. `content/schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
 - [ ] Items: S/items.ts, H/item.ts ↔ A/item_effects.py, A/class_groups.py. 19/9/9.
 - [ ] Sound catalogs: M/audio/sound-registry.ts ↔ A/combat_sound_content.py, A/action_sound_content.py. 15/4/2.
 - [ ] Seeding: scripts/seed_catalogs.ts ↔ scripts/seed_catalogs.py, which each run their side's full parser set. 10/12/9. Sprint escalating-guidance added the quest `global_hints` shape rule (keyed by stage id, three non-blank lines) to both validators, plus a tuple type in packages/shared/src/entities/quest.ts. Its only runtime reader is A/guidance_ladder.py.
@@ -68,7 +68,7 @@ The engine/content seam. Both sides strictly parse the same `content/*.json`. On
 **Acceptance criteria:**
 - [ ] Condition names: A/condition_catalog.py ↔ H/encounter.ts `CONDITION_NAMES`, M/components/hud/condition-display.ts. The 45 names live in 3 places. 55/36/20.
 - [ ] Terrain table: H/terrain.ts ↔ A/terrain.py. 1/2/1.
-- [ ] Region ids: H/region.ts ↔ A/world_regions.py. 1/1/1.
+- [x] Region ids: content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
 - [ ] Settlement sizes and traits: H/location.ts, S/economy-settlement.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
 - [ ] Disposition ladder: H/role_archetype.ts, S/dispositions.ts, S/pricing.ts ↔ A/role_archetypes.py, A/sale_pricing.py.
 - [ ] Resonance states and Hollow Echo bands: M/stores/hud-store.ts, M/audio/game-event-parsing.ts ↔ A/resonance.py, A/hollow_echo.py. The labels differ in case. 20/9/0.

@@ -13,6 +13,7 @@
     "@divineruin/shared": "workspace:*",
     "@google/genai": "^2.32.0",
     "@livekit/protocol": "^1.54.1",
+    "ajv": "8.20.0",
     "jose": "^6.2.18",
     "livekit-server-sdk": "^2.20.1",
     "sharp": "^0.35.5"

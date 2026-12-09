@@ -1,10 +1,10 @@
 import json
 from pathlib import Path
 
+from aethos_clock import world_clock
 from npcs import get_npc_sync, parse_npc_row
 from role_archetypes import get_role_archetype
 from tool_support import filter_knowledge
-from voices import VOICES
 
 _CONTENT_PATH = Path(__file__).resolve().parents[3] / "content" / "npcs.json"
 
@@ -25,7 +25,7 @@ def _rows() -> list[dict]:
 
 
 def _parsed() -> dict[str, dict]:
-    return {row["id"]: parse_npc_row(row["id"], row) for row in _rows()}
+    return {row["id"]: parse_npc_row(row["id"], row, day_start_hour=world_clock().day_start_hour) for row in _rows()}
 
 
 def test_every_npc_parses_fail_loud():
@@ -98,11 +98,3 @@ def test_get_npc_sync_resolves_seeded_catalog():
     for npc_id in _parsed():
         assert get_npc_sync(npc_id) is not None, f"{npc_id} not in the seeded NPC catalog"
     assert get_npc_sync("does_not_exist") is None
-
-
-def test_every_voice_id_registered_in_voices():
-    """Registered empty voices intentionally use the narrator fallback."""
-    for npc_id, npc in _parsed().items():
-        assert npc["voice_id"] in VOICES, (
-            f"{npc_id} voice_id {npc['voice_id']!r} not in voices.VOICES -> would fall back to DM_NARRATOR"
-        )

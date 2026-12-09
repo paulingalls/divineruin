@@ -24,7 +24,6 @@ from companion_profiles import get_companion_profile
 from companion_scaling import companion_attacks_to_action_pool, scale_companion_stats_to_player_level
 from db_errors import validated_player_conditions
 from encounter_actions import validate_encounter_actions
-from encounter_references import validate_encounter_references
 from patron_location import is_sanctuary_location
 from patron_passives import effective_hp, orenthel_beacon, scholars_ward, tidewalker
 from patron_synergy_combat import (
@@ -111,7 +110,7 @@ def finalize_initiative(
 
 
 async def assemble_participants(
-    session, encounter, encounter_id, member_players, *, content, queries, character_spells_mod=character_spells
+    session, encounter, encounter_id, member_players, scene, *, content, queries, character_spells_mod=character_spells
 ):
     initiative_inputs: list[dict] = [
         {
@@ -124,7 +123,6 @@ async def assemble_participants(
 
     enemies = []
     try:
-        validate_encounter_references(encounter)
         for reference in encounter["enemies"]:
             enemies.append(
                 await content.load_creature_enemy(
@@ -172,7 +170,7 @@ async def assemble_participants(
 
     try:
         spatial = build_spatial(
-            encounter,
+            scene,
             member_players,
             enemies,
             (session.companion.id, profile.speed)

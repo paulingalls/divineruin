@@ -35,18 +35,10 @@ from session_hydration import apply_session_favor_decay
 
 
 async def run(args):
-    from abilities import load_abilities
-    from archetypes import load_archetypes
-    from companion_profiles import load_companion_profiles
-    from npcs import load_npcs
-    from spells import load_spells
+    from production_preflight import load_catalogs
 
     pool = await db.get_pool()
-    await load_archetypes()
-    await load_spells()
-    await load_abilities()
-    await load_npcs()
-    await load_companion_profiles()
+    await load_catalogs("agent")
     server = ensure_livekit_server()
     room_name = "patron-native-" + args.run_id
     primary, secondary = ("patron-native-" + args.run_id + suffix for suffix in ("-primary", "-secondary"))

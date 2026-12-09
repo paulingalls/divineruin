@@ -20,21 +20,27 @@ from __future__ import annotations
 
 from typing import Annotated, Literal, Union
 
-from pydantic import AfterValidator, BaseModel, Field, StrictBool, WithJsonSchema, model_validator
+from pydantic import AfterValidator, BaseModel, Field, StrictBool, model_validator
 
 from condition_voice_rules import validate_hearing_check
-from patron_synergy import CONTEXT_TAGS, validate_synergy_context
+from patron_synergy import context_tags, validate_synergy_context
 
 # "any" is the no-category member: gathering.gathering_skill takes None for general
 # foraging, and an optional field would cost a union slot (ADR 0008 rule 2).
 GatherCategory = Literal["metals", "stone", "gems", "wood", "plant", "herbs", "arcane_components", "any"]
 
 
+def _synergy_schema(schema: dict) -> None:
+    schema["enum"] = sorted(context_tags())
+
+
 SynergyContext = Annotated[
     str,
     AfterValidator(validate_synergy_context),
-    WithJsonSchema({"type": "string", "enum": sorted(CONTEXT_TAGS)}),
-    Field(description="An active tag from the patron query matching the narrated moment, or none."),
+    Field(
+        description="An active tag from the patron query matching the narrated moment, or none.",
+        json_schema_extra=_synergy_schema,
+    ),
 ]
 
 

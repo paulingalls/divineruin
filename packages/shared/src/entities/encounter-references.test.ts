@@ -3,46 +3,6 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, expect } from "bun:test";
-import { validateEncounterReferences, validateScenePlacement } from "./encounter";
-
-const corpus = (await Bun.file(
-  new URL("../../fixtures/encounter_references.json", import.meta.url),
-).json()) as {
-  invalid: { name: string; field: string; encounter: unknown }[];
-  valid: { recommended_party_level: number; vessel?: string }[];
-};
-const catalog = (await Bun.file(
-  new URL("../../../../content/creatures.json", import.meta.url),
-).json()) as { id: string }[];
-const ids = new Set<string>(catalog.map((row: { id: string }) => row.id));
-const npcCatalog = (await Bun.file(
-  new URL("../../../../content/npcs.json", import.meta.url),
-).json()) as { id: string }[];
-const npcIds = new Set(npcCatalog.map((row) => row.id));
-for (const row of corpus.invalid) {
-  test(`shared reference cases ${row.name}`, () => {
-    expect(() => validateEncounterReferences(row.encounter, ids)).toThrow(row.field);
-  });
-}
-for (const row of corpus.valid) {
-  test(`valid encounter references ${row.vessel ?? row.recommended_party_level}`, () => {
-    expect(() => validateEncounterReferences(row, ids)).not.toThrow();
-  });
-}
-for (const size of [0, -1, 1.5, true, "2", null]) {
-  test(`recommended party size rejects ${JSON.stringify(size)}`, () => {
-    expect(() =>
-      validateEncounterReferences({ ...corpus.valid[0], recommended_party_size: size }, ids),
-    ).toThrow("recommended_party_size");
-  });
-}
-for (const size of [1, 2]) {
-  test(`recommended party size accepts ${size}`, () => {
-    expect(() =>
-      validateEncounterReferences({ ...corpus.valid[0], recommended_party_size: size }, ids),
-    ).not.toThrow();
-  });
-}
 test("all twenty-one templates", async () => {
   const rows = (await Bun.file(
     new URL("../../../../content/encounter_templates.json", import.meta.url),
@@ -77,11 +37,6 @@ test("all twenty-one templates", async () => {
       "sunward_dock_boarding",
     ]),
   );
-  for (const row of rows) {
-    expect(row.enemies.length).toBeGreaterThan(0);
-    validateEncounterReferences(row, ids, npcIds);
-    validateScenePlacement(row);
-  }
   const architect = rows.find((row) => row.id === "hollow_architect");
   expect(architect?.enemies).toEqual([
     { id: "architect", creature_id: "hollow_architect", role: "named" },
@@ -153,15 +108,3 @@ test("Encounter compiler rejects malformed enemy references, missing levels and 
     rmSync(directory, { recursive: true, force: true });
   }
 }, 30_000);
-
-const testimonyCases = (await Bun.file(
-  new URL("../../fixtures/encounter_testimony.json", import.meta.url),
-).json()) as { name: string; fields: Record<string, unknown>; error?: string }[];
-for (const { name, fields, error } of testimonyCases) {
-  test(`encounter testimony ${name}`, () => {
-    const validate = () =>
-      validateEncounterReferences({ ...corpus.valid[0], ...fields }, ids, npcIds);
-    if (error) expect(validate).toThrow(error);
-    else expect(validate).not.toThrow();
-  });
-}

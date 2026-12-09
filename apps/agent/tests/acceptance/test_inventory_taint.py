@@ -216,11 +216,10 @@ async def test_repair_targets_clean_gear_only(reset_db_pool):
         await h.close()
 
 
-async def test_ordered_pool_keeps_same_id_provenance(reset_db_pool, tmp_path, monkeypatch):
-    import creature_schema
+async def test_ordered_pool_keeps_same_id_provenance(reset_db_pool):
+    from creature_loot_catalog import install_loot_ids, load_loot_ids, loot_ids
 
-    catalog = tmp_path / "loot_tables.json"
-    tables = json.loads(creature_schema.LOOT_CATALOG.read_text())
+    original_loot_ids = loot_ids()
     h = LootHarness()
     prefix = f"taint_loot_{uuid4().hex}"
     creatures = [f"{prefix}_{i}" for i in range(3)]
@@ -234,15 +233,13 @@ async def test_ordered_pool_keeps_same_id_provenance(reset_db_pool, tmp_path, mo
                 "hollow_residue": i == 1,
                 "drops": [{"item_id": "rend_shard", "chance": 1.0, "quantity": i + 1}],
             }
-            tables.append(table)
             await pool.execute("INSERT INTO loot_tables(id,data) VALUES($1,$2::jsonb)", creature, json.dumps(table))
             await pool.execute(
                 "INSERT INTO creatures(id,data) VALUES($1,$2::jsonb)",
                 creature,
                 json.dumps({**base, "id": creature, "loot_table_id": creature}),
             )
-        catalog.write_text(json.dumps(tables))
-        monkeypatch.setattr(creature_schema, "LOOT_CATALOG", catalog)
+        await load_loot_ids()
         await h.start_loot(creatures, [{}, {}], 3, random.Random(1))
         await h.victory(random.Random(1))
         for index, expected in enumerate([[(False, 4)], [(True, 2)]]):
@@ -250,6 +247,7 @@ async def test_ordered_pool_keeps_same_id_provenance(reset_db_pool, tmp_path, mo
             assert [(r["tainted"], json.loads(r["data"])["quantity"]) for r in actual] == expected
         await assert_published(h)
     finally:
+        install_loot_ids(original_loot_ids)
         if hasattr(h, "session"):
             await h.close()
         for creature in creatures:

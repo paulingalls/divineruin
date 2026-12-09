@@ -15,9 +15,12 @@ async def resolve_terrain(
     combat = combat_state or session.combat_state
     location_id = combat.location_id if combat is not None else session.location_id
     try:
-        value = combat.terrain if combat is not None else await content_mod.get_location_terrain(location_id)
-        if not isinstance(value, str) or not value:
-            raise ValueError("missing cached terrain" if combat is not None else "missing terrain")
+        if combat is None:
+            value = await content_mod.get_location_terrain(location_id)
+        else:
+            value = combat.terrain
+            if not isinstance(value, str) or not value:
+                raise ValueError("missing cached terrain")
         properties(value)
     except ValueError as error:
         raise ToolError(f"Location '{location_id}' has unresolvable terrain: {error}") from error

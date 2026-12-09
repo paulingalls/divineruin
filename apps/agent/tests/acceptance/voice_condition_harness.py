@@ -133,21 +133,29 @@ def assert_receipt_floor(model):
     assert all(output.output.strip() for output in model.receipts.values()), "empty tool result"
 
 
+_MECHANICAL_HUD_KEYS = frozenset(
+    {"x", "y", "z", "positions", "distances_ft", "resonance_generated", "resonance_current"}
+)
+# Authored world-map layout (location map_position, session/arrival map_locations) is
+# server-pushed HUD data; its x/y are map coordinates, not combat geometry. map_progress is not
+# exempt: it carries visit state only, and positions belong to the map_locations sidecar.
+_WORLD_MAP_KEYS = frozenset({"map_position", "map_locations"})
+
+
 def assert_hud_floor(events):
     assert events, "no received HUD events"
 
-    def walk(value):
+    def walk(value, world_map=False):
         if isinstance(value, dict):
-            assert not {"x", "y", "z", "positions", "distances_ft", "resonance_generated", "resonance_current"} & set(
-                value
-            ), "mechanical HUD payload"
+            banned = _MECHANICAL_HUD_KEYS - {"x", "y"} if world_map else _MECHANICAL_HUD_KEYS
+            assert not banned & set(value), "mechanical HUD payload"
             for key, item in value.items():
                 if key == "resonance":
                     assert not isinstance(item, (int, float)), "raw Resonance HUD payload"
-                walk(item)
+                walk(item, world_map or key in _WORLD_MAP_KEYS)
         elif isinstance(value, list):
             for item in value:
-                walk(item)
+                walk(item, world_map)
 
     for event in events:
         walk(event)

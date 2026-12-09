@@ -5,6 +5,7 @@ import re
 import sys
 from pathlib import Path
 
+from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
 
 # Re-exported so pytest collects them: the pins module's name does not match test_*.py.
@@ -23,8 +24,6 @@ from creature_spec_pins_underground_multi_region import LOOT as FINAL_LOOT
 from creature_spec_pins_underground_multi_region import MULTIATTACK as FINAL_MULTIATTACK
 from creature_spec_pins_underground_multi_region import SPEC as FINAL_SPEC
 from test_creature_distribution import FACTION_ENCOUNTER_IDS
-
-from creature_schema import validate_creature_stat_block
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -406,18 +405,13 @@ def drop_rows(table):
     )
 
 
-def test_spec_loot_and_owners():
+def test_spec_loot_drops():
     rows = named_rows(catalog("creatures.json"))
     tables = {row["id"]: row for row in catalog("loot_tables.json")}
-    items = {row["id"] for row in catalog("items.json")}
-    materials = {row["id"] for row in catalog("materials_catalog.json")}
-    assert items and materials
     for key, expected in LOOT.items():
         table = tables[rows[key]["loot_table_id"]]
         assert table["id"] == ("loot_bandit_captain_catalog" if key == "bandit_captain" else f"loot_{key}")
-        assert seed_content.validate_loot_table(table) == []
         assert drop_rows(table) == expected, key
-        assert all(int(drop["item_id"] in items) + int(drop["item_id"] in materials) == 1 for drop in table["drops"])
 
 
 def test_war_golem_four_spec_drops():

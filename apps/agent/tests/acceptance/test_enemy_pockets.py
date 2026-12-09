@@ -17,7 +17,6 @@ from sample_fixtures import published_payloads
 from weapon_fixtures import DAGGER
 
 import ability_persistence
-import creature_schema
 import db
 import db_content_queries
 import db_mutations
@@ -25,6 +24,7 @@ import db_queries
 import encounter_loot
 import event_types as E
 from caster_state import ConcentrationState, ResonanceTrack
+from creature_loot_catalog import install_loot_ids, load_loot_ids, loot_ids
 from party_state import PartyMember
 
 ROLES = ["standard", "standard", "standard", "elite"]
@@ -46,7 +46,7 @@ def mock_combat_agent_factory() -> None:
 
 
 @pytest.fixture(name="pocket_fight")
-async def fixture_pocket_fight(reset_db_pool, tmp_path, monkeypatch):
+async def fixture_pocket_fight(reset_db_pool):
     @asynccontextmanager
     async def open_fight(
         seats: int = 1, *, player_overrides: dict | None = None
@@ -54,9 +54,8 @@ async def fixture_pocket_fight(reset_db_pool, tmp_path, monkeypatch):
         h = LootHarness()
         pool = await db.get_pool()
         base = json.loads(await pool.fetchval("SELECT data FROM creatures WHERE id='bandit'"))
-        tables = json.loads(creature_schema.LOOT_CATALOG.read_text())
+        original_loot_ids = loot_ids()
         ids = [f"pocket_{uuid4().hex}" for _ in DROPS]
-        catalog = tmp_path / "loot_tables.json"
         for index, (table_id, drops) in enumerate(zip(ids, DROPS, strict=True)):
             entries = [{k: v for k, v in d.items() if k != "tainted"} | {"chance": 1.0} for d in drops]
             if index == 0:
@@ -71,16 +70,14 @@ async def fixture_pocket_fight(reset_db_pool, tmp_path, monkeypatch):
                 "hollow_residue": drops[0]["tainted"],
                 "drops": entries,
             }
-            tables.append(table)
             await pool.execute("INSERT INTO loot_tables(id,data) VALUES($1,$2)", table_id, json.dumps(table))
             await pool.execute(
                 "INSERT INTO creatures(id,data) VALUES($1,$2)",
                 table_id,
                 json.dumps({**base, "id": table_id, "loot_table_id": table_id}),
             )
-        catalog.write_text(json.dumps(tables))
-        monkeypatch.setattr(creature_schema, "LOOT_CATALOG", catalog)
         try:
+            await load_loot_ids()
             with patch("encounter_loot.generate_loot", wraps=encounter_loot.generate_loot) as generate:
                 patrol = await db_content_queries.get_encounter_template("ashmark_patrol")
                 assert patrol is not None
@@ -95,6 +92,7 @@ async def fixture_pocket_fight(reset_db_pool, tmp_path, monkeypatch):
                 )
                 yield h, ids, generate
         finally:
+            install_loot_ids(original_loot_ids)
             await h.close()
             for table_id in ids:
                 await pool.execute("DELETE FROM creatures WHERE id=$1", table_id)

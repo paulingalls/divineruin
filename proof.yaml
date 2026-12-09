@@ -35,14 +35,43 @@
       "bunfig.toml",
       "tsconfig.json"
     ],
+    "content-check": [
+      "content/**",
+      "apps/mobile/assets/sounds/**",
+      "scripts/pyproject.toml",
+      "scripts/uv.lock",
+      ".python-version",
+      "scripts/.python-version"
+    ],
     "seeded-data": [
+      "scripts/content_check.py",
+      "scripts/content_agent_catalogs.py",
+      "scripts/content_audio.py",
+      "scripts/content_world_rows.py",
+      "scripts/world_content_references.py",
+      "apps/agent/encounter_scene.py",
+      "apps/agent/world_schema.py",
+      "apps/agent/inventory_pools.py",
+      "apps/agent/sale_pricing.py",
+      "apps/agent/workspace.py",
+      "apps/agent/voices.py",
+      "apps/mobile/assets/sounds/**",
       "content/*.json",
+      "content/schema/*.json",
       "scripts/migrations/**",
       "scripts/pyproject.toml",
       "scripts/uv.lock",
       ".python-version",
       "scripts/.python-version",
       "apps/agent/_gods_content.py",
+      "apps/agent/creation_deities.py",
+      "apps/agent/culture_affinities.py",
+      "apps/agent/god_whisper_data.py",
+      "apps/agent/npcs.py",
+      "apps/agent/action_sound_content.py",
+      "apps/agent/combat_sound_content.py",
+      "apps/agent/favor_rules.py",
+      "apps/agent/unbound_autonomy.py",
       "apps/agent/aethos_clock.py",
       "apps/agent/action_contracts.py",
       "apps/agent/action_contracts_still.py",
@@ -88,11 +117,18 @@
       "apps/agent/weapon_proficiency.py",
       "apps/agent/world_effect_targets.py",
       "apps/agent/world_regions.py",
+      "apps/agent/world_cultures.py",
+      "apps/agent/world_row_catalog.py",
       "apps/agent/world_season.py",
       "scripts/loot_validation.py",
       "scripts/seed_content.py"
     ],
     "stack-shared": [
+      "scripts/content_check.py",
+      "scripts/content_agent_catalogs.py",
+      "scripts/content_audio.py",
+      "apps/agent/voices.py",
+      "apps/mobile/assets/sounds/**",
       "apps/agent/tests/acceptance/_livekit.py",
       "apps/agent/tests/acceptance/_postgres_fixtures.py",
       "apps/agent/tests/_db_lifecycle.py",
@@ -110,6 +146,7 @@
       "apps/agent/uv.lock",
       "apps/agent/.python-version",
       "content/*.json",
+      "content/schema/*.json",
       "scripts/migrations/**",
       "scripts/pyproject.toml",
       "scripts/uv.lock",
@@ -147,6 +184,7 @@
       "e2e/specs/*.e2e.ts",
       "scripts/proof-families.json",
       "content/*.json",
+      "content/schema/*.json",
       "e2e/fixtures/*.py",
       "e2e/fixtures/crafted-sale.ts",
       "apps/agent/tests/acceptance/**/*.feature",
@@ -162,18 +200,11 @@
       "apps/mobile/assets/sounds/**",
       "assets/images/**",
       "assets/audio/**",
-      {
-        "imports-of": "apps/mobile/scripts/emit-audio-registry-keys.ts"
-      },
-      {
-        "imports-of": "apps/mobile/src/__tests__/sound-registry.test.ts"
-      },
-      {
-        "imports-of": "apps/mobile/src/__tests__/use-game-events.parse.test.ts"
-      },
-      {
-        "imports-of": "apps/mobile/test-preload.ts"
-      },
+      "apps/mobile/scripts/emit-audio-registry-keys.ts",
+      "apps/mobile/test-preload.ts",
+      "apps/mobile/*.json",
+      "apps/mobile/src/**/*.{ts,tsx,css,json}",
+      "packages/design-tokens/**/*.{ts,tsx,json}",
       {
         "imports-of": "apps/server/src/index.ts"
       },
@@ -223,6 +254,7 @@
     "e2e": 1
   },
   "unkeyed": [
+    "{content/audio_manifest.json,apps/mobile/assets/sounds/**}",
     "packages/shared/**/*.{ts,tsx,json}"
   ]
 }

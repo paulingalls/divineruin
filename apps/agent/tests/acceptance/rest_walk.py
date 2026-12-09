@@ -197,7 +197,7 @@ class RestWalk(ArcWalk):
             reason = {
                 "combat": "combat",
                 "remote_actor": "no longer",
-                "null_danger": "dangerous",
+                "null_danger": "/danger_level",
                 "street": "no place",
                 "danger": "dangerous",
                 "tier": "settlement",

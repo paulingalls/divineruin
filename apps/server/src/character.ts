@@ -1,22 +1,19 @@
 import type { CharacterHpWire } from "@divineruin/shared";
-import gods from "../../../content/gods.json";
-import { validateGods } from "../../../packages/shared/src/entities/god.ts";
+import { getKaelen } from "./gods.ts";
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 import { logError } from "./env.ts";
 
-const kaelen = validateGods(gods).find((god) => god.god_id === "kaelen");
-if (!kaelen) throw new Error("Missing Kaelen in the gods catalog");
-
-const endurance = kaelen.layer_3_tier_abilities.acknowledged;
-const enduranceBonus =
-  endurance.id === "kaelen_warriors_endurance" &&
-  endurance.status === "active" &&
-  endurance.resolution === "engine" &&
-  endurance.implementation_id === endurance.id &&
-  endurance.recharge === "always"
+function kaelenEnduranceBonus(): number {
+  const endurance = getKaelen().layer_3_tier_abilities.acknowledged;
+  return endurance.id === "kaelen_warriors_endurance" &&
+    endurance.status === "active" &&
+    endurance.resolution === "engine" &&
+    endurance.implementation_id === endurance.id &&
+    endurance.recharge === "always"
     ? 5
     : 0;
+}
 
 interface CharacterRow {
   player_id: string;
@@ -69,7 +66,7 @@ export async function handleGetCharacter(_req: Request, playerId: string): Promi
             1,
             baseMax +
               (data.maxhp_override ?? 0) +
-              (data.divine_favor?.patron === "kaelen" ? enduranceBonus : 0),
+              (data.divine_favor?.patron === "kaelen" ? kaelenEnduranceBonus() : 0),
           );
     const current = hp.current ?? 0;
     const locationId = data.location_id ?? "unknown";

@@ -43,7 +43,7 @@ async def _run_dm_session(player: dict) -> tuple[MagicMock, AsyncMock, SessionDa
         patch(
             "agent.db_content_queries.get_location",
             new_callable=AsyncMock,
-            return_value={"region_type": "city"},
+            return_value={"region_type": "city", "corruption_level": 0},
         ),
         patch("session_hydration.hydrate_session_state", new_callable=AsyncMock),
         patch("agent._setup_reconnection"),

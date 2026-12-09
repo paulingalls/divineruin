@@ -3,7 +3,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from inventory_snapshot_fixture import snapshot_query
-from sample_fixtures import SAMPLE_ENCOUNTER, SAMPLE_PLAYER, load_test_creature, make_db_mod, mock_txn
+from sample_fixtures import (
+    SAMPLE_ENCOUNTER,
+    SAMPLE_PLAYER,
+    fake_location_content,
+    load_test_creature,
+    make_db_mod,
+    mock_txn,
+)
 
 from exploration_agent import ExplorationAgent
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
@@ -76,8 +83,7 @@ class TestNewPlayerHandoffChain:
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
         mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
-        mock_content = MagicMock()
-        mock_content.get_location = AsyncMock(side_effect=lambda loc_id: locations.get(loc_id))
+        mock_content = fake_location_content(*(dict(row, id=key) for key, row in locations.items()))
 
         agent = ExplorationAgent(initial_location="accord_market_square", region_type=REGION_CITY)
 
@@ -176,8 +182,7 @@ class TestNewPlayerHandoffChain:
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
         mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
-        mock_content = MagicMock()
-        mock_content.get_location = AsyncMock(side_effect=lambda loc_id: locations.get(loc_id))
+        mock_content = fake_location_content(*(dict(row, id=key) for key, row in locations.items()))
 
         agent = ExplorationAgent(initial_location="accord_market_square", region_type=REGION_CITY)
         ctx = _make_context("accord_market_square", companion=COMPANION)

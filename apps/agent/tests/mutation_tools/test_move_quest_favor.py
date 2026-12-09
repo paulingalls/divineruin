@@ -12,6 +12,7 @@ from sample_fixtures import (
 from sample_fixtures import (
     SAMPLE_DESTINATION,
     SAMPLE_LOCATION,
+    fake_location_content,
 )
 from sample_fixtures import (
     make_context as _make_context,
@@ -58,9 +59,7 @@ class TestMovePlayer:
         from db import extract_exit_connections
 
         mock_db.extract_exit_connections = extract_exit_connections
-        mock_content = MagicMock()
-        if locations is not None:
-            mock_content.get_location = AsyncMock(side_effect=locations)
+        mock_content = fake_location_content(*(row for row in locations or () if row is not None))
         mock_queries = MagicMock()
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
         mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
@@ -138,7 +137,7 @@ class TestMovePlayer:
     @pytest.mark.asyncio
     async def test_publishes_event(self):
         mock_db, mock_content, mock_queries, mock_mutations, _ = self._mocks(
-            locations=[SAMPLE_LOCATION, SAMPLE_DESTINATION]
+            locations=[SAMPLE_LOCATION, {**SAMPLE_DESTINATION, "region": "sunward_coast"}]
         )
         room = _make_mock_room()
         ctx = _make_context(room=room)
@@ -157,7 +156,7 @@ class TestMovePlayer:
         assert call_data["new_location"] == "accord_market_square"
         assert call_data["location_name"] == "Market Square"
         assert call_data["atmosphere"] == "noisy, chaotic"
-        assert call_data["region"] == ""
+        assert call_data["region"] == "sunward_coast"
         assert call_data["connections"] == ["accord_guild_hall"]
         assert call_data["ambient_sounds"] == "market_bustle"
 

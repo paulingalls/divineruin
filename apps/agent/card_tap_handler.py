@@ -21,7 +21,7 @@ from livekit.agents.llm import ToolError
 
 import event_types as E
 from creation_classes import CLASSES
-from creation_deities import DEITIES
+from creation_deities import get_deities
 from creation_races import RACES
 from session_data import SessionData
 from tool_support import _validate_id
@@ -80,8 +80,8 @@ def build_hint_instruction(card_id: str, category: str) -> str | None:
             f"Describe the {item.name} using this detail: {item.description} "
             f"Keep it to two vivid sentences. Then ask if this is their calling. {no_tools}"
         )
-    elif category == "deity" and card_id in DEITIES:
-        item = DEITIES[card_id]
+    elif category == "deity" and card_id in get_deities():
+        item = get_deities()[card_id]
         if card_id == "none":
             return (
                 "The player is considering walking without a patron. "

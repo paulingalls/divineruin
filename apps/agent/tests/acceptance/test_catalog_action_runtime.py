@@ -38,7 +38,7 @@ async def runtime(reset_db_pool):
         await seed_player(pool, player_id=player_id, class_="warrior")
         from copy import deepcopy
 
-        from creature_schema import validate_creature_stat_block
+        from creature_combat_helpers import validate_creature_stat_block
 
         catalog_row = deepcopy(row)
         originals.setdefault(species, deepcopy(row))
@@ -272,8 +272,7 @@ async def test_catalog_failed_commit_preserves_hp_availability_and_preparation(r
     await reload(ctx)
 
 
-@pytest.mark.parametrize("legacy", [False, True], ids=["authored", "pre_range_save"])
-async def test_captain_rally_heals_only_eligible_bandits_in_range_and_in_clear_line(runtime, legacy):
+async def test_captain_rally_heals_only_eligible_bandits_in_range_and_in_clear_line(runtime):
     ctx, pid, eid = await runtime("bandit_captain", None)
     state = ctx.userdata.combat_state
     captain = participant(state, eid)
@@ -299,12 +298,7 @@ async def test_captain_rally_heals_only_eligible_bandits_in_range_and_in_clear_l
         state.spatial["positions"][ally_id] = {"x": x, "y": 0, "z": 0}
         state.spatial["speeds"][ally_id] = 30
     add_wall(state, "wall", "Slate Wall", {"x": 0, "y": -5, "z": 0}, {"x": 0, "y": 5, "z": 0})
-    snapshot = state.to_dict()
-    if legacy:
-        saved_captain = next(p for p in snapshot["participants"] if p["id"] == eid)
-        saved_rally = next(action for action in saved_captain["action_pool"] if action["name"] == "Rally")
-        del saved_rally["reach"]
-    await db_mutations.save_combat_state(state.combat_id, snapshot)
+    await db_mutations.save_combat_state(state.combat_id, state.to_dict())
     await reload(ctx)
     player_hp = participant(state, pid).hp_current
     wall_hp = participant(state, "wall").hp_current

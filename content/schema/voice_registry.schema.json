@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["character_id", "name", "voice_provider", "voice_tier", "voice_id"],
+  "properties": {
+    "character_id": {
+      "type": "string",
+      "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+    },
+    "name": {
+      "type": "string"
+    },
+    "voice_provider": {
+      "type": "string"
+    },
+    "voice_tier": {
+      "type": "string"
+    },
+    "voice_id": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "non_verbal": {
+      "type": "boolean"
+    },
+    "voice_settings": {
+      "type": "object",
+      "required": ["base_speed", "base_temperature", "style"],
+      "properties": {
+        "base_speed": {
+          "type": "number"
+        },
+        "base_temperature": {
+          "type": "number"
+        },
+        "style": {
+          "type": "string"
+        }
+      }
+    },
+    "sound_palette": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

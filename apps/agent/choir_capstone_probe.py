@@ -18,13 +18,11 @@ from livekit.agents import utils
 import db
 import db_mutations
 import db_queries
-from archetypes import load_archetypes
 from game_events import publish_game_event
 from multiplayer_transcription import MultiParticipantTranscriber
 from native_transport.choir_turns import ChoirProbeTurns
 from native_transport.lifecycle import run_cancellable
 from native_transport_probe import SESSION_INIT_FIXTURE, ProbeState, run_probe
-from npcs import load_npcs
 
 
 async def receive_commands(
@@ -334,8 +332,9 @@ def main():
 
         transport_path = args.result.with_name("transport.json")
         try:
-            await load_archetypes()
-            await load_npcs()
+            from production_preflight import load_catalogs
+
+            await load_catalogs("agent")
             await run_probe(args.run_id, args.fault, args.control, transport_path, receiver)
         finally:
             await db.close_all()

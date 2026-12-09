@@ -62,7 +62,7 @@ async def test_location_move_emits_stage_audio_data(reset_db_pool: str) -> None:
     session = ctx.userdata
 
     db_mod = MagicMock()
-    conn = AsyncMock()
+    conn = await db.get_pool()
     db_mod.transaction.return_value.__aenter__ = AsyncMock(return_value=conn)
     db_mod.transaction.return_value.__aexit__ = AsyncMock(return_value=False)
     db_mod.extract_exit_connections = MagicMock(return_value={})

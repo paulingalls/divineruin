@@ -9,31 +9,13 @@ import re
 from livekit.agents.llm import ToolError
 
 import temp_hp
-from combat_sound_content import COMBAT_SOUND_EXPORTS
 from patron_passives import effective_hp
 from role_archetypes import DISPOSITION_INDEX, DISPOSITIONS, disposition_rank
 
 __all__ = [
     "DISPOSITION_ORDER",
     "DISPOSITION_TIERS",
-    "LOCATION_CORRUPTION",
     "MAX_STORY_MOMENTS_PER_PLAYER",
-    "SOUND_ATTACK_CRITICAL",
-    "SOUND_ATTACK_HIT",
-    "SOUND_ATTACK_MISS",
-    "SOUND_COMBAT_DEFEAT",
-    "SOUND_COMBAT_FLED",
-    "SOUND_COMBAT_START",
-    "SOUND_COMBAT_VICTORY",
-    "SOUND_DEATH_SAVE_CRITICAL",
-    "SOUND_DEATH_SAVE_FAIL",
-    "SOUND_DEATH_SAVE_SUCCESS",
-    "SOUND_HEARTBEAT",
-    "SOUND_HOLLOW_RISE",
-    "SOUND_PLAYER_DEATH",
-    "SOUND_PLAYER_FALLEN",
-    "SOUND_PLAYER_STABILIZED",
-    "SOUND_SAVE_DAMAGE",
     "STORY_MOMENTS",
     "_cap_str",
     "_disposition_rank",
@@ -82,13 +64,6 @@ def build_item_acquired_payload(
 
 
 _ID_RE = re.compile(r"^[a-zA-Z0-9_-]+$")
-
-LOCATION_CORRUPTION: dict[str, int] = {
-    "greyvale_wilderness_north": 1,
-    "hollow_incursion_site": 2,
-    "greyvale_ruins_entrance": 2,
-    "greyvale_ruins_inner": 3,
-}
 
 
 def _validate_id(value: str, label: str) -> None:
@@ -170,6 +145,7 @@ def _location_for_narration(location: dict) -> dict:
         "key_features": location.get("key_features", []),
         "exits": location.get("exits", {}),
         "tags": location.get("tags", []),
+        "corruption_level": location.get("corruption_level"),
     }
 
 
@@ -239,22 +215,6 @@ def _resolve_ambient_sounds(location: dict | None, world_time: str) -> str:
 
 # --- Combat sound constants ---
 
-SOUND_COMBAT_START = COMBAT_SOUND_EXPORTS["SOUND_COMBAT_START"]
-SOUND_COMBAT_VICTORY = COMBAT_SOUND_EXPORTS["SOUND_COMBAT_VICTORY"]
-SOUND_COMBAT_DEFEAT = COMBAT_SOUND_EXPORTS["SOUND_COMBAT_DEFEAT"]
-SOUND_COMBAT_FLED = COMBAT_SOUND_EXPORTS["SOUND_COMBAT_FLED"]
-SOUND_ATTACK_HIT = COMBAT_SOUND_EXPORTS["SOUND_ATTACK_HIT"]
-SOUND_ATTACK_MISS = COMBAT_SOUND_EXPORTS["SOUND_ATTACK_MISS"]
-SOUND_ATTACK_CRITICAL = COMBAT_SOUND_EXPORTS["SOUND_ATTACK_CRITICAL"]
-SOUND_HEARTBEAT = COMBAT_SOUND_EXPORTS["SOUND_HEARTBEAT"]
-SOUND_DEATH_SAVE_SUCCESS = COMBAT_SOUND_EXPORTS["SOUND_DEATH_SAVE_SUCCESS"]
-SOUND_DEATH_SAVE_FAIL = COMBAT_SOUND_EXPORTS["SOUND_DEATH_SAVE_FAIL"]
-SOUND_DEATH_SAVE_CRITICAL = COMBAT_SOUND_EXPORTS["SOUND_DEATH_SAVE_CRITICAL"]
-SOUND_PLAYER_FALLEN = COMBAT_SOUND_EXPORTS["SOUND_PLAYER_FALLEN"]
-SOUND_HOLLOW_RISE = COMBAT_SOUND_EXPORTS["SOUND_HOLLOW_RISE"]
-SOUND_PLAYER_DEATH = COMBAT_SOUND_EXPORTS["SOUND_PLAYER_DEATH"]
-SOUND_PLAYER_STABILIZED = COMBAT_SOUND_EXPORTS["SOUND_PLAYER_STABILIZED"]
-SOUND_SAVE_DAMAGE = COMBAT_SOUND_EXPORTS["SOUND_SAVE_DAMAGE"]
 
 # --- Story moment constants ---
 

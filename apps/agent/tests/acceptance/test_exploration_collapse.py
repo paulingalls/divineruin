@@ -169,9 +169,16 @@ async def m7_world(reset_db_pool: str) -> AsyncIterator[str]:
     await seed_player(pool, player_id=_PLAYER_ID, location_id=_CITY_ID)
     for loc in (_CITY, _WILD, _DUNGEON):
         await pool.execute(
-            "INSERT INTO locations (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO UPDATE SET data = $2::jsonb",
+            """
+            INSERT INTO locations (id, data)
+            SELECT $1, data || $2::jsonb FROM locations WHERE id = $3
+            ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data
+            """,
             loc["id"],
             json.dumps(loc),
+            {_CITY_ID: "accord_market_square", _WILD_ID: "greyvale_south_road", _DUNGEON_ID: "greyvale_ruins_inner"}[
+                loc["id"]
+            ],
         )
     await pool.execute(
         "INSERT INTO npcs (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO UPDATE SET data = $2::jsonb",

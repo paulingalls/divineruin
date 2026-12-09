@@ -12,7 +12,7 @@ import { useInventoryRefresh } from "@/hooks/use-inventory-refresh";
  * directly, bypassing voice/data channels. Guarded by __DEV__ — never ships.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Platform, StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { TopBar } from "@/components/hud/top-bar";
@@ -42,6 +42,11 @@ export default function SessionTestScreen() {
     disposed: false,
   });
   const [mic, setMic] = useState(true);
+  const [mapNodeLayout, setMapNodeLayout] = useState("");
+  const observeMapNode = useCallback((id: string, x: number, y: number) => {
+    if (id === "accord_market_square")
+      setMapNodeLayout(`Map node ${Math.round(x)}, ${Math.round(y)}`);
+  }, []);
   const release = useCallback(() => {
     transport.current.disposed = true;
   }, []);
@@ -88,6 +93,15 @@ export default function SessionTestScreen() {
       handleGameEvent({
         type: "session_init",
         map_progress: [{ location_id: "accord_market_square", connections: [] }],
+        map_locations: [
+          {
+            location_id: "accord_market_square",
+            x: 660,
+            y: 330,
+            label: "Market Square",
+            region: "Accord",
+          },
+        ],
       });
     }
   }, [gestureFixture]);
@@ -104,7 +118,12 @@ export default function SessionTestScreen() {
           <PersistentBar connectionState="connected" />
           <TranscriptView />
           <OverlayManager />
-          <PanelShell />
+          <PanelShell onMapNodeLayout={gestureFixture ? observeMapNode : undefined} />
+          {gestureFixture && mapNodeLayout ? (
+            <Text pointerEvents="none" style={styles.mapNodeLayout}>
+              {mapNodeLayout}
+            </Text>
+          ) : null}
           <SessionControls
             transport={{
               isMicrophoneEnabled: mic,
@@ -132,6 +151,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: BrandColors.void,
   },
+  mapNodeLayout: { position: "absolute", top: 40, right: 12, color: "white" },
   safeArea: {
     flex: 1,
     justifyContent: "center",

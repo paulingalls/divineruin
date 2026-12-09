@@ -64,18 +64,6 @@ describe.skipIf(!hasDatabase)("seeded content", () => {
     }
   });
 
-  test("all location exit destinations reference valid location IDs", async () => {
-    const rows: DataRow[] = await sql`SELECT id, data FROM locations`;
-    const locationIds = new Set(rows.map((r) => r.id));
-
-    for (const row of rows) {
-      const exits = (row.data.exits ?? {}) as Record<string, { destination: string }>;
-      for (const [_direction, exitInfo] of Object.entries(exits)) {
-        expect(locationIds.has(exitInfo.destination)).toBe(true);
-      }
-    }
-  });
-
   test("all 3 tier 1 NPCs exist with required fields", async () => {
     const npcIds = ["guildmaster_torin", "elder_yanna", "scholar_emris"];
     for (const id of npcIds) {

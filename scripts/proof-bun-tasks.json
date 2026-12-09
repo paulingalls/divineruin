@@ -48,6 +48,9 @@
         "imports-of": "packages/shared/src/entities/god.test.ts"
       },
       {
+        "imports-of": "packages/shared/src/entities/god-catalog-facts.test.ts"
+      },
+      {
         "imports-of": "packages/shared/src/entities/god-synergy.test.ts"
       },
       {
@@ -111,7 +114,7 @@
     ]
   },
   "bun-server": {
-    "run": "bun --env-file=../../.env test --cwd apps/server --path-ignore-patterns='**/{db,rate-limit.integration,rate-limit-failure,rate-limit-atomicity,signin-allowlist.integration,purification.integration,inventory-taint.integration,terrain-startup.integration,locations-load.integration,session-rooms.integration,session-recap.integration,invite-store}.test.ts'",
+    "run": "bun --env-file=../../.env test --cwd apps/server --path-ignore-patterns='**/{db,rate-limit.integration,rate-limit-failure,rate-limit-atomicity,signin-allowlist.integration,purification.integration,inventory-taint.integration,locations-load.integration,session-rooms.integration,session-recap.integration,invite-store}.test.ts'",
     "sets": ["commit", "land"],
     "links": ["node_modules", ".env"],
     "inputs": [
@@ -254,9 +257,6 @@
       { "imports-of": "apps/server/src/stock_pricing.test.ts" },
       { "imports-of": "apps/server/src/inventory_pools.test.ts" },
       "packages/shared/fixtures/sale-price-cases.json",
-      { "imports-of": "apps/server/src/aethos_clock.test.ts" },
-      { "imports-of": "apps/server/src/aethos_clock_guards.test.ts" },
-      "packages/shared/fixtures/aethos-day-cases.json",
       {
         "imports-of": "apps/server/src/push.test.ts"
       },
@@ -353,24 +353,6 @@
     ],
     "needs": ["bun-stack"]
   },
-  "server-terrain-startup": {
-    "run": "bun scripts/proof-db-clone.ts REQUIRE_DB=1 bun --env-file=../../.env test --cwd apps/server src/terrain-startup.integration.test.ts",
-    "sets": ["commit", "land"],
-    "links": ["node_modules", ".env"],
-    "inputs": [
-      "$bun-config",
-      "apps/server/package.json",
-      "apps/server/tsconfig.json",
-      "apps/server/bunfig.toml",
-      {
-        "imports-of": "apps/server/src/terrain-startup.integration.test.ts"
-      },
-      "$seeded-data",
-      "$stack",
-      "scripts/proof-db-clone.ts"
-    ],
-    "needs": ["bun-stack"]
-  },
   "server-invite-store": {
     "run": "bun scripts/proof-db-clone.ts REQUIRE_REDIS=1 bun --env-file=../../.env test --cwd apps/server src/invite-store.test.ts",
     "sets": ["commit", "land"],
@@ -397,6 +379,9 @@
       "apps/mobile/package.json",
       "apps/mobile/tsconfig.json",
       "apps/mobile/bunfig.toml",
+      {
+        "imports-of": "apps/mobile/src/audio/manifest-registry.test.ts"
+      },
       {
         "imports-of": "apps/mobile/scripts/ios-scene-manifest.test.ts"
       },
@@ -438,9 +423,6 @@
       },
       {
         "imports-of": "apps/mobile/src/__tests__/invite-link.test.ts"
-      },
-      {
-        "imports-of": "apps/mobile/src/__tests__/map-layout.test.ts"
       },
       {
         "imports-of": "apps/mobile/src/__tests__/music-player.test.ts"

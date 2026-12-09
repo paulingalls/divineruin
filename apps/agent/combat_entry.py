@@ -28,7 +28,10 @@ def validate_entry_form(encounter_id, difficulty, tier):
 
 
 async def generated_encounter(session, member_players, difficulty, tier, *, content):
-    location = await content.get_location(session.location_id)
+    try:
+        location = await content.get_location(session.location_id)
+    except ValueError as error:
+        raise ToolError(str(error)) from error
     if location is None:
         raise ToolError(f"Location '{session.location_id}' not found.")
     terrain = await resolve_terrain(session, content_mod=content)

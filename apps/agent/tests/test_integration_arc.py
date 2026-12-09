@@ -1,7 +1,6 @@
 import json
 
 from session_data import SessionData
-from tool_support import LOCATION_CORRUPTION
 
 
 def _make_session(**kwargs: object) -> SessionData:
@@ -30,11 +29,3 @@ class TestNavigationPath:
         ]
         for loc_id in path:
             assert loc_id in location_ids, f"Path location '{loc_id}' not found in content"
-
-    def test_corruption_levels_on_path(self):
-        assert LOCATION_CORRUPTION.get("accord_market_square", 0) == 0
-        assert LOCATION_CORRUPTION.get("millhaven", 0) == 0
-        assert LOCATION_CORRUPTION.get("greyvale_wilderness_north", 0) == 1
-        assert LOCATION_CORRUPTION.get("hollow_incursion_site", 0) == 2
-        assert LOCATION_CORRUPTION.get("greyvale_ruins_entrance", 0) == 2
-        assert LOCATION_CORRUPTION.get("greyvale_ruins_inner", 0) == 3

@@ -6,13 +6,14 @@ from contextlib import asynccontextmanager
 from copy import deepcopy
 from datetime import UTC, datetime
 from pathlib import Path
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import event_types as E
 from caster_state import ConcentrationState, ResonanceTrack
 from milestones import Grant, Milestone, SpecializationOption
 from party_state import PartyMember
 from session_data import CompanionState, SessionData
+from world_schema import validate_world_row
 
 FIXED_NOW = datetime(2026, 5, 19, 12, 0, 0, tzinfo=UTC)
 
@@ -41,6 +42,41 @@ def make_db_mod():
     mock_db = MagicMock()
     mock_db.transaction = lambda: mock_txn(mock_conn)
     return mock_db, mock_conn
+
+
+def fake_location_content(*overrides: dict) -> MagicMock:
+    rows = {}
+    for index, row in enumerate(overrides):
+        identity = row["id"]
+        name = row.get("name", identity)
+        region = row.get("region", "sunward_coast")
+        rows[identity] = {
+            "id": identity,
+            "name": name,
+            "tier": 1,
+            "district": "test",
+            "region": region,
+            "region_type": "city",
+            "terrain": "city",
+            "tags": [],
+            "atmosphere": "",
+            "exits": {},
+            "corruption_level": 0,
+            "map_position": {"x": index, "y": index, "label": name, "region": region},
+            **row,
+        }
+        validate_world_row("location", "locations.json", identity, rows[identity])
+    return MagicMock(
+        get_location=AsyncMock(side_effect=lambda identity, **_: rows.get(identity)),
+        get_all_locations=AsyncMock(return_value=rows),
+    )
+
+
+def patch_location_reads(*rows: dict):
+    content = fake_location_content(*rows)
+    return patch.multiple(
+        "db_content_queries", get_location=content.get_location, get_all_locations=content.get_all_locations
+    )
 
 
 def published_payloads(room):
@@ -209,6 +245,8 @@ SAMPLE_ITEM = {
 }
 
 SAMPLE_LOCATION = {
+    "corruption_level": 0,
+    "region_type": "city",
     "id": "accord_guild_hall",
     "name": "Guild Hall",
     "description": "Heavy oak doors open onto a hall.",
@@ -224,6 +262,8 @@ SAMPLE_LOCATION = {
 }
 
 SAMPLE_DESTINATION = {
+    "corruption_level": 0,
+    "region_type": "city",
     "id": "accord_market_square",
     "name": "Market Square",
     "description": "A bustling open-air market.",
@@ -311,7 +351,7 @@ TEST_CREATURES = {
 
 
 async def load_test_creature(creature_id, **kwargs):
-    from creature_combat import translate_creature
+    from creature_combat_helpers import translate_creature
 
     if creature_id not in TEST_CREATURES:
         raise ValueError(f"unknown creature_id {creature_id!r}")
@@ -319,7 +359,8 @@ async def load_test_creature(creature_id, **kwargs):
 
 
 def catalog_encounters():
-    from creature_combat import translate_creature
+    from creature_combat_helpers import translate_creature
+
     from encounter_references import validate_encounter_references
 
     templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())

@@ -36,12 +36,14 @@ ABSENT_IMPORTS = {"apps/agent/tests/acceptance/test_exploration_collapse.py"}
 # DB readers are explicit: importing db alone does not establish a catalog read.
 CONTENT_LOADERS = {
     "action_sounds": ("action_sound_content",),
-    "combat_sounds": ("combat_sound_content",),
+    "combat_sounds": ("action_sound_content", "combat_sound_content"),
     "archetype_abilities": ("abilities",),
     "archetype_milestones": ("milestones",),
     "archetypes": ("archetypes", "_gods_content"),
     "companions": ("companion_profiles",),
     "creatures": ("creature_catalog",),
+    "cultures": ("world_cultures",),
+    "regions": ("world_regions",),
     "encounter_templates": ("db_content_queries",),
     "errand_templates": ("db_content_queries",),
     "factions": ("db_content_queries",),
@@ -60,7 +62,7 @@ CONTENT_LOADERS = {
     "npcs": ("npcs", "db_content_queries", "db_queries"),
     "npc_state": ("db_queries",),
     "quests": ("db_content_queries", "db_queries"),
-    "loot_tables": ("db_content_queries", "creature_schema"),
+    "loot_tables": ("db_content_queries", "creature_loot_catalog"),
     "gods": ("_gods_content",),
     "unbound": ("unbound_autonomy",),
     "engine_implementations": ("_gods_content",),
@@ -84,10 +86,14 @@ CONTENT_LOADERS = {
     f"content/{name}.json": {f"apps/agent/{module}.py" for module in modules}
     for name, modules in CONTENT_LOADERS.items()
 }
+CONTENT_LOADERS["content/audio_manifest.json"] = {"scripts/content_check.py"}
+
 SERVER_CATALOGS = {
     f"content/{name}.json"
     for name in (
         "locations",
+        "gods",
+        "engine_implementations",
         "spells",
         "training_activity_types",
         "training_programs",
@@ -412,6 +418,8 @@ DIRECT_MARKERS = {
 
 
 def direct_readers(inventory, source):
+    if source in SERVER_CATALOGS:
+        return {"agent-acceptance:test_content_catalog_endpoint"}
     marker = DIRECT_MARKERS.get(source)
     if marker is None:
         return set()

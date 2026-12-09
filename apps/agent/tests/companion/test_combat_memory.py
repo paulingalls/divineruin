@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from acceptance._capstone_helpers import _d20
-from sample_fixtures import load_test_creature, make_db_mod, mock_txn
+from sample_fixtures import fake_location_content, load_test_creature, make_db_mod, mock_txn
 from voice_condition_fixtures import place_actors
 
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
@@ -227,28 +227,25 @@ class TestCompanionMemoryInTools:
         mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
-        mock_content = MagicMock()
-        mock_content.get_location = AsyncMock(
-            side_effect=[
-                {"id": "guild", "name": "Guild Hall", "exits": {"south": {"destination": "market"}}},
-                {
-                    "id": "market",
-                    "name": "Market Square",
-                    "description": "Busy market",
-                    "atmosphere": "lively",
-                    "exits": {},
-                },
-                {
-                    "id": "market",
-                    "name": "Market Square",
-                    "description": "Busy market",
-                    "atmosphere": "lively",
-                    "exits": {},
-                },
-            ]
+        mock_content = fake_location_content(
+            {
+                "id": "guild",
+                "name": "Guild Hall",
+                "region_type": "city",
+                "exits": {"south": {"destination": "market"}},
+            },
+            {
+                "id": "market",
+                "corruption_level": 0,
+                "name": "Market Square",
+                "region_type": "city",
+                "description": "Busy market",
+                "atmosphere": "lively",
+                "exits": {},
+            },
         )
 
-        ctx = _make_context()
+        ctx = _make_context(location_id="guild")
         ctx.userdata.companion = CompanionState(id="companion_kael", name="Kael")
 
         with patch("movement_tools.publish_game_event", new_callable=AsyncMock):

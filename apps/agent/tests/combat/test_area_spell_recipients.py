@@ -296,10 +296,8 @@ async def test_sacred_word_selects_only_nearby_undead_and_hollow(spell_fight):
 @pytest.mark.parametrize("spell_id", ["arcane_fireball", "arcane_magic_missile", "arcane_chain_lightning"])
 async def test_absorption_keeps_other_deliveries_without_refill(spell_fight, spell_id):
     from combat.test_spell_damage_lands import saved_player
-    from creature_combat_helpers import catalog
+    from creature_combat_helpers import catalog, translate_creature
     from creature_combat_helpers import participant as enemy_participant
-
-    from creature_combat import translate_creature
 
     ctx = spell_fight
     await prepare_spell(ctx, spell_id)
@@ -329,11 +327,10 @@ async def test_absorption_keeps_other_deliveries_without_refill(spell_fight, spe
 
 
 async def test_choir_redirect_does_not_recenter_the_blast(spell_fight):
-    from creature_combat_helpers import catalog
+    from creature_combat_helpers import catalog, translate_creature
     from creature_combat_helpers import participant as enemy_participant
 
     import check_resolution_save
-    from creature_combat import translate_creature
 
     ctx = spell_fight
     await prepare_spell(ctx, "arcane_fireball")

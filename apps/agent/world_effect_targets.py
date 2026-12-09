@@ -1,30 +1,21 @@
-"""The world-effect disposition target vocabulary, shared by the runtime and the validators.
+"""Resolve authored NPC aliases without depending on gameplay or storage."""
 
-One symbol, not three: the runtime, the seeder and the content guard each held their own
-copy of this map, so a change to the vocabulary meant a lockstep edit of three definitions
-of the same fact.
+from collections.abc import Collection, Mapping
 
-Deliberately a leaf: no livekit import, so scripts/seed_content.py can import it directly.
-"""
-
-# Authored shorthands for the recurring NPCs, resolved to their real ids.
-EFFECT_NPC_MAP: dict[str, str] = {
-    "torin": "guildmaster_torin",
-    "yanna": "elder_yanna",
-    "emris": "scholar_emris",
-}
-
-# Resolved per-player at runtime (the session's assigned companion), not through the map above.
 COMPANION_SHORTHAND = "companion"
 
 
-def is_valid_disposition_target(shorthand: str, npc_ids: set[str], companion_ids: set[str]) -> bool:
-    """Authoring-time check for a `<shorthand>_disposition <delta>` world effect.
-
-    `companion` names whichever companion the player was assigned, so at authoring time it is
-    not resolvable to an id at all: it is valid iff any companion exists. Set membership, not
-    identity.
-    """
-    if shorthand == COMPANION_SHORTHAND:
-        return bool(companion_ids)
-    return EFFECT_NPC_MAP.get(shorthand, shorthand) in (npc_ids | companion_ids)
+def disposition_aliases(npcs: Mapping[str, dict], companion_ids: Collection[str]) -> dict[str, str]:
+    aliases: dict[str, str] = {}
+    for npc_id, npc in npcs.items():
+        if "effect_shorthand" not in npc:
+            continue
+        alias = npc["effect_shorthand"]
+        if alias == COMPANION_SHORTHAND:
+            raise ValueError(f"{npc_id}: effect_shorthand {alias!r} is reserved")
+        if alias in aliases:
+            raise ValueError(f"{npc_id}: duplicate effect_shorthand {alias!r} on {aliases[alias]!r}")
+        if alias in companion_ids or (alias in npcs and alias != npc_id):
+            raise ValueError(f"{npc_id}: effect_shorthand {alias!r} collides with a direct target id")
+        aliases[alias] = npc_id
+    return aliases

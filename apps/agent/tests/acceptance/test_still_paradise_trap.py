@@ -51,7 +51,12 @@ async def paradise(reset_db_pool) -> AsyncIterator[tuple[MawlingHarness, str, st
                 exits={"east": {"destination": other}},
             )
             await walk.pool.execute(
-                "INSERT INTO locations (id, data) VALUES ($1, $2::jsonb)", location, json.dumps(data)
+                """
+                INSERT INTO locations (id, data)
+                SELECT $1, data || $2::jsonb FROM locations WHERE id = 'greyvale_south_road'
+                """,
+                location,
+                json.dumps(data),
             )
         for index, pid in enumerate(walk.players):
             row = await player_row(pid)

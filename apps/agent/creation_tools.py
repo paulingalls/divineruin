@@ -27,7 +27,7 @@ from archetypes import get_archetype_chassis
 from asset_utils import slug_asset_url
 from companion_profiles import select_companion_for_archetype
 from creation_classes import CLASSES
-from creation_deities import DEITIES
+from creation_deities import get_deities
 from creation_portrait import generate_player_portrait
 from creation_races import RACES
 from creation_rules import build_character_data, infer_culture, select_starting_spells
@@ -99,7 +99,7 @@ def _build_cards_and_data(category: str) -> tuple[list[dict], list[dict]]:
             {"id": c.id, "name": c.name, "category": c.category, "description": c.description} for c in items.values()
         ]
     elif category == "deity":
-        items = {key: DEITIES[key] for key in ALLOWED_IDS["deity"]}
+        items = {key: get_deities()[key] for key in ALLOWED_IDS["deity"]}
         cards = [
             {
                 "id": d.id,
@@ -188,8 +188,8 @@ async def set_creation_choice(
             raise ToolError(f"Unknown class: {_safe_id_snippet(value)}. Valid: {', '.join(ALLOWED_IDS['class'])}")
         cs.class_choice = value
     elif category == "deity":
-        if value not in DEITIES:
-            raise ToolError(f"Unknown deity: {_safe_id_snippet(value)}. Valid: {', '.join(DEITIES)}")
+        if value not in get_deities():
+            raise ToolError(f"Unknown deity: {_safe_id_snippet(value)}. Valid: {', '.join(get_deities())}")
         cs.deity = value
     elif category == "name":
         sanitized = _sanitize_name(value)
@@ -328,7 +328,7 @@ async def finalize_character(context: RunContext) -> str | tuple:
     # Build summary for DM narration
     cultures = infer_culture(cs.race, cs.class_choice, deity_id)
     culture_name = cultures[0].replace("_", " ").title() if cultures else "unknown"
-    deity_name = DEITIES[deity_id].name if deity_id and deity_id in DEITIES else "no patron"
+    deity_name = get_deities()[deity_id].name if deity_id and deity_id in get_deities() else "no patron"
     race_name = RACES[cs.race].name if cs.race in RACES else cs.race
     class_name = CLASSES[cs.class_choice].name if cs.class_choice in CLASSES else cs.class_choice
 

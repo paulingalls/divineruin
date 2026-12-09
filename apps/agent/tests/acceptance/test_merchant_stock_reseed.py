@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import shutil
 
 import asyncpg
 import pytest
@@ -82,10 +83,7 @@ def test_reseed_after_rebinding_keeps_new_pool_tier_3_stock(fresh_migrated_db, t
             {"temple_warden_selene": {"half_plate": 1}, "aelora_guildmaster_dara": {"healers_kit": 2}},
         )
     )
-    for name in seed_content.TABLE_MAP:
-        source = ROOT / "content" / name
-        if source.exists():
-            (tmp_path / name).write_bytes(source.read_bytes())
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     npcs = json.loads((tmp_path / "npcs.json").read_text())
     for npc in npcs:
         if npc["id"] in ("temple_warden_selene", "aelora_guildmaster_dara"):

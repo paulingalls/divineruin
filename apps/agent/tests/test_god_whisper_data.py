@@ -1,5 +1,3 @@
-from unittest.mock import patch
-
 import pytest
 
 from _gods_content import load_gods
@@ -7,8 +5,8 @@ from god_whisper_data import (
     FAVOR_WHISPER_COOLDOWN,
     FAVOR_WHISPER_THRESHOLD,
     GOD_WHISPER_PROFILES,
-    _load_profiles,
     get_god_profile,
+    parse_profiles,
 )
 
 
@@ -54,9 +52,8 @@ class TestGodWhisperProfiles:
             del entry["whisper_profile"]["displeasure_prompt"]
         else:
             entry["whisper_profile"]["displeasure_prompt"] = value
-        with patch("god_whisper_data.load_gods", return_value=[entry]):
-            with pytest.raises((KeyError, ValueError)):
-                _load_profiles()
+        with pytest.raises((KeyError, ValueError)):
+            parse_profiles([entry])
 
     def test_all_profiles_have_required_fields(self):
         for deity_id, profile in GOD_WHISPER_PROFILES.items():

@@ -61,7 +61,7 @@ async def _run_gameplay_greeting(last_summary, generate_reply, favor_loss=None, 
         patch(
             "agent.db_content_queries.get_location",
             new_callable=AsyncMock,
-            return_value={"region_type": "city"},
+            return_value={"region_type": "city", "corruption_level": 0},
         ),
         patch("session_hydration.hydrate_session_state", side_effect=hydrate),
         patch("gameplay_agent.create_gameplay_agent", return_value=MagicMock()),

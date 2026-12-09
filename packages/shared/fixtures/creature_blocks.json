@@ -38142,15 +38142,6 @@
       ]
     }
   ],
-  "region_ids": [
-    "greyvale",
-    "thornveld",
-    "drathian_steppe",
-    "sunward_coast",
-    "keldaran_mountains",
-    "ashmark",
-    "underground"
-  ],
   "condition_names": [
     "wounded",
     "outlined",

@@ -210,20 +210,11 @@ class TestLocationDefaultScenes:
     def setup_class(cls):
         with open(CONTENT_DIR / "locations.json") as f:
             cls.locations = json.load(f)
-        with open(CONTENT_DIR / "scenes.json") as f:
-            scenes = json.load(f)
-        cls.scene_ids = {s["id"] for s in scenes}
 
     def test_key_locations_have_default_scene(self):
         loc_map = {loc["id"]: loc for loc in self.locations}
         for loc_id in ["accord_market_square", "accord_guild_hall"]:
             assert "default_scene" in loc_map[loc_id], f"{loc_id} missing default_scene"
-
-    def test_default_scene_ids_are_valid(self):
-        for loc in self.locations:
-            default = loc.get("default_scene")
-            if default:
-                assert default in self.scene_ids, f"Location {loc['id']} references unknown scene: {default}"
 
 
 class TestGreyvaleSceneGraph:

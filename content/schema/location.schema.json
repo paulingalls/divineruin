@@ -1,0 +1,236 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "tier",
+    "district",
+    "region",
+    "region_type",
+    "terrain",
+    "tags",
+    "atmosphere",
+    "exits",
+    "corruption_level",
+    "map_position"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "[^\\u0009-\\u000D\\u001C-\\u0020\\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]"
+    },
+    "name": {
+      "type": "string"
+    },
+    "district": {
+      "type": "string"
+    },
+    "region": {
+      "type": "string"
+    },
+    "region_type": {
+      "type": "string"
+    },
+    "atmosphere": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "ambient_sounds": {
+      "type": "string"
+    },
+    "ambient_sounds_night": {
+      "type": "string"
+    },
+    "settlement_tier": {
+      "type": "string"
+    },
+    "personality": {
+      "type": "string"
+    },
+    "default_scene": {
+      "type": "string"
+    },
+    "agent_context": {
+      "type": "string"
+    },
+    "tier": {
+      "type": "integer",
+      "enum": [1, 2]
+    },
+    "terrain": {
+      "type": "string",
+      "minLength": 1
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "key_features": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "exits": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/exit"
+      }
+    },
+    "hidden_elements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/hiddenElement"
+      }
+    },
+    "conditions": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/condition"
+      }
+    },
+    "danger_level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "recommended_level": {
+      "type": "integer"
+    },
+    "navigation": {
+      "type": "string",
+      "minLength": 1
+    },
+    "resource_table": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "corruption_level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3
+    },
+    "map_position": {
+      "type": "object",
+      "required": ["x", "y", "label", "region"],
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "exit": {
+      "type": "object",
+      "required": ["destination"],
+      "properties": {
+        "destination": {
+          "type": "string"
+        },
+        "requires": {
+          "type": "string"
+        },
+        "blocked_hint": {
+          "type": "string"
+        },
+        "one_way": {
+          "type": "boolean"
+        }
+      }
+    },
+    "hiddenElement": {
+      "type": "object",
+      "required": ["id", "discover_skill", "dc", "description"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "discover_skill": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "attaches_to": {
+          "type": "string"
+        },
+        "dc": {
+          "type": "integer"
+        }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "properties": {
+        "description_override": {
+          "type": "string"
+        },
+        "atmosphere": {
+          "type": "string"
+        },
+        "atmosphere_add": {
+          "type": "string"
+        },
+        "npcs_remove": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "npcs_add": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "key_features_add": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "new_encounters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "danger_level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "danger_level_add": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

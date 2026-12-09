@@ -67,6 +67,8 @@ export interface QuestView {
   status: "active" | "completed" | "failed";
 }
 
+export type MapPosition = { x: number; y: number; label: string; region: string };
+
 export interface MapNode {
   locationId: string;
   visited: boolean;
@@ -91,6 +93,7 @@ interface PanelState {
   requestInventoryRefresh: () => void;
   quests: QuestView[];
   mapProgress: MapNode[];
+  mapLocations: ReadonlyMap<string, MapPosition>;
 
   openPanel: (tab?: PanelTab) => void;
   closePanel: () => void;
@@ -102,6 +105,8 @@ interface PanelState {
   advanceQuest: (questId: string, newStage: number) => void;
   completeQuest: (questId: string) => void;
   setMapProgress: (nodes: MapNode[]) => void;
+  setMapLocations: (positions: ReadonlyMap<string, MapPosition>) => void;
+  mergeMapLocations: (positions: ReadonlyMap<string, MapPosition>) => void;
   addVisitedLocation: (locationId: string, connections: string[]) => void;
 
   reset: () => void;
@@ -118,6 +123,7 @@ const INITIAL_STATE = {
   inventoryRefreshError: null,
   quests: [],
   mapProgress: [],
+  mapLocations: new Map<string, MapPosition>(),
 };
 
 export function createPanelStore() {
@@ -197,6 +203,9 @@ export function createPanelStore() {
       })),
 
     setMapProgress: (nodes) => set({ mapProgress: nodes }),
+    setMapLocations: (positions) => set({ mapLocations: positions }),
+    mergeMapLocations: (positions) =>
+      set((s) => ({ mapLocations: new Map([...s.mapLocations, ...positions]) })),
 
     addVisitedLocation: (locationId, connections) =>
       set((s) => {

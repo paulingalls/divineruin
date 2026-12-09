@@ -3,7 +3,8 @@ from copy import deepcopy
 
 import pytest
 
-from combat_spatial import distance, inside, point, position, validate_scene, validate_spatial
+from combat_spatial import distance, inside, point, position, validate_spatial
+from encounter_scene import validate_scene
 from session_data import CombatParticipant, CombatState
 
 
@@ -220,11 +221,11 @@ async def test_spatial_ids_and_spoken_distances_are_advertised():
 
 
 def test_actual_speed_sources():
+    from creature_combat_helpers import translate_creature
     from sample_fixtures import CONTENT_ROOT
 
     from combat_spatial_entry import build_spatial
     from companion_profiles import get_companion_profile
-    from creature_combat import translate_creature
 
     templates = json.loads((CONTENT_ROOT / "content/encounter_templates.json").read_text())
     creatures = json.loads((CONTENT_ROOT / "content/creatures.json").read_text())
@@ -247,7 +248,7 @@ def test_actual_speed_sources():
     assert {row["speed"] for row in companions} == {30, 35, 40}
     for row in companions:
         profile = get_companion_profile(row["id"])
-        result = build_spatial(template, [("a", {"speed": 30})], enemies, (profile.id, profile.speed))
+        result = build_spatial(validate_scene(template), [("a", {"speed": 30})], enemies, (profile.id, profile.speed))
         assert result["speeds"] == {"a": 30, profile.id: row["speed"], **{e["id"]: e["speed"] for e in enemies}}
 
 
@@ -317,24 +318,6 @@ def test_invalid_scene_guards(mutate):
     mutate(scene)
     with pytest.raises(ValueError):
         validate_scene(scene)
-
-
-def test_entry_builder_validates_authored_scene():
-    from combat_spatial_entry import build_spatial
-
-    scene = {
-        "enemies": [{"id": "b", "creature_id": "bandit", "role": "standard"}],
-        "scene_placement": {
-            "party_start": pos(),
-            "companion_start": pos(),
-            "actors": {"b": pos(20)},
-            "locations": {},
-            "zones": {},
-            "unrecognized": {},
-        },
-    }
-    with pytest.raises(ValueError):
-        build_spatial(scene, [("a", {"speed": 30})], [{"id": "b", "speed": 20}])
 
 
 async def test_unpositioned_acting_member_can_still_declare():

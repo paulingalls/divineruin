@@ -16,7 +16,7 @@ from encounter_loot import (
 from rules_engine import SKILLS, SkillTier
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
-validate_loot_table = importlib.import_module("seed_content").validate_loot_table
+loot_table_errors = importlib.import_module("loot_validation").loot_table_errors
 
 
 class FakeRng(random.Random):
@@ -200,7 +200,7 @@ def assert_rollable_tables(tables: list[dict]) -> None:
     assert tables
     for table in tables:
         assert table["drops"], table["id"]
-        assert validate_loot_table(table) == []
+        assert loot_table_errors(table, None) == []
         drops = generate_loot(table, "standard", PARTY_TIERS, random.Random(122))
         assert all(type(drop["quantity"]) is int and drop["quantity"] > 0 for drop in drops)
 

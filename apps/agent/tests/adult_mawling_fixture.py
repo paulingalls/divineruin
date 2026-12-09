@@ -3,9 +3,8 @@
 import json
 from copy import deepcopy
 
+from creature_combat_helpers import translate_creature
 from sample_fixtures import CONTENT_ROOT, TEST_CREATURES
-
-from creature_combat import translate_creature
 
 
 def adult_template(encounter_id="adult_mawling_pair", role="standard"):

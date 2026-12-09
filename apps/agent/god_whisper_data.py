@@ -8,8 +8,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from _gods_content import load_gods
-
 
 @dataclass(frozen=True)
 class GodWhisperProfile:
@@ -35,8 +33,7 @@ def _required_displeasure(entry: dict) -> str:
     return prompt
 
 
-def _load_profiles() -> dict[str, GodWhisperProfile]:
-    entries = load_gods()
+def parse_profiles(entries: list[dict]) -> dict[str, GodWhisperProfile]:
     return {
         entry["god_id"]: GodWhisperProfile(
             deity_id=entry["god_id"],
@@ -53,7 +50,8 @@ def _load_profiles() -> dict[str, GodWhisperProfile]:
     }
 
 
-GOD_WHISPER_PROFILES: dict[str, GodWhisperProfile] = _load_profiles()
+GOD_WHISPER_PROFILES: dict[str, GodWhisperProfile] = {}
+
 
 _DEFAULT_PROFILE = GodWhisperProfile(
     deity_id="unknown",
@@ -72,6 +70,8 @@ _DEFAULT_PROFILE = GodWhisperProfile(
 
 def get_god_profile(deity_id: str) -> GodWhisperProfile:
     """Return the whisper profile for a deity, or a default for unknown/none."""
+    if not GOD_WHISPER_PROFILES:
+        raise RuntimeError("god_agent_state catalog is not loaded")
     return GOD_WHISPER_PROFILES.get(deity_id, _DEFAULT_PROFILE)
 
 

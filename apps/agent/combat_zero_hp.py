@@ -7,10 +7,10 @@ import combat_resolution
 import conditions
 import encounter_facts
 from combat_fortitude import try_fortitude
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_sound_events import publish_combat_sounds as _publish_sounds
 from patron_combat_edges import reward_worthy_foe
 from session_data import CombatParticipant, CombatState, SessionData
-from tool_support import SOUND_HOLLOW_RISE, SOUND_PLAYER_FALLEN
 
 
 def _handle_hp_zero(
@@ -56,7 +56,7 @@ def _handle_hp_zero(
         target.hp_current = max(1, target.hp_max // 2)
         target.conditions = conditions.apply_condition(target.conditions, "temporary_hollowed")
         hp_status = combat_resolution.hp_threshold_status(target.hp_current, target.hp_max)
-        sounds.append(SOUND_HOLLOW_RISE)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_HOLLOW_RISE"])
         return hp_status, True, []
 
     if architect_zero_hp.collapse_structure(combat_state, target):
@@ -72,7 +72,7 @@ def _handle_hp_zero(
     # "damage while Fallen" failure mechanic.
     if destroy or (not was_fallen and overkill >= target.hp_max):
         target.is_dead = True
-    sounds.append(SOUND_PLAYER_FALLEN)
+    sounds.append(COMBAT_SOUND_EXPORTS["SOUND_PLAYER_FALLEN"])
     if target.type == "companion" and session.companion and target.id == session.companion.id:
         session.companion.is_conscious = False
         session.record_companion_memory(f"{target.name} was knocked unconscious in combat")

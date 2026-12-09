@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 from acceptance._capstone_helpers import _resolve_round
-from acceptance.seeds import seed_player_with_pools
+from acceptance.seeds import location_row, seed_player_with_pools
 from combat._helpers import _damage_resolver
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
@@ -22,17 +22,27 @@ import veil_ward_tools
 
 _WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 _SPELL_ID = "arcane_fireball"
-_HALL_LOCATION = {
-    "name": "Hall",
-    "terrain": "city",
-    "region_type": "city",
-    "tier": 1,
-    "district": "hall",
-    "region": "off_catalog",
-    "atmosphere": "Quiet hall.",
-    "tags": [],
-    "exits": {},
-}
+_HALLS = (
+    "cap_m24_ac1_hall",
+    "cap_m24_ac2_hall",
+    "cap_m24_ac3_hall",
+    "cap_m24_ac4_paladin_hall",
+    "cap_m24_ac4_anchor_hall",
+)
+
+
+def _hall(location_id: str) -> dict:
+    """A schema-valid off-catalog hall; each hall takes its own map position."""
+    return location_row(
+        location_id,
+        x=991,
+        y=_HALLS.index(location_id),
+        name="Hall",
+        terrain="city",
+        region_type="city",
+        district="hall",
+        atmosphere="Quiet hall.",
+    )
 
 
 def _ward_events(room) -> list[dict]:
@@ -76,7 +86,7 @@ async def test_ward_raised_by_one_member_halves_every_caster_in_the_encounter(re
     await pool.execute(
         "INSERT INTO locations (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING",
         location,
-        json.dumps({"id": location, **_HALL_LOCATION}),
+        json.dumps(_hall(location)),
     )
     await seed_player_with_pools(pool, player_id=a, class_="cleric", focus_current=20, known_spells=(_SPELL_ID,))
     await _bump_level(pool, a, 7)
@@ -149,7 +159,7 @@ async def test_encounter_ward_dies_with_the_combat_and_the_next_cast_is_unhalved
     await pool.execute(
         "INSERT INTO locations (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING",
         location,
-        json.dumps({"id": location, **_HALL_LOCATION}),
+        json.dumps(_hall(location)),
     )
     await seed_player_with_pools(
         pool, player_id=player_id, class_="cleric", focus_current=20, known_spells=(_SPELL_ID,)
@@ -203,7 +213,7 @@ async def test_no_player_row_carries_legacy_ward_state(reset_db_pool: str) -> No
     await pool.execute(
         "INSERT INTO locations (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING",
         location,
-        json.dumps({"id": location, **_HALL_LOCATION}),
+        json.dumps(_hall(location)),
     )
     await seed_player_with_pools(pool, player_id=player_id, class_="cleric", focus_current=20)
     await _bump_level(pool, player_id, 7)
@@ -231,7 +241,7 @@ async def test_paladin_rounds_ward_expires_on_the_third_wrap(reset_db_pool: str)
     await pool.execute(
         "INSERT INTO locations (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING",
         location,
-        json.dumps({"id": location, **_HALL_LOCATION}),
+        json.dumps(_hall(location)),
     )
     await seed_player_with_pools(
         pool, player_id=player_id, class_="paladin", focus_current=30, known_spells=(_SPELL_ID,)
@@ -288,7 +298,7 @@ async def test_anchor_survives_wrap_beats_and_expires_on_the_world_clock(reset_d
     await pool.execute(
         "INSERT INTO locations (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING",
         location,
-        json.dumps({"id": location, **_HALL_LOCATION}),
+        json.dumps(_hall(location)),
     )
     await seed_player_with_pools(pool, player_id=player_id, class_="mage", focus_current=20, known_spells=(_SPELL_ID,))
     await _equip_weapon(pool, player_id)

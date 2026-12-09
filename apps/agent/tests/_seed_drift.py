@@ -19,21 +19,15 @@ def _authored_catalogs() -> dict[str, str]:
     for filename, table in seed_content.TABLE_MAP.items():
         if table in seed_content.MUTABLE_SEED_TABLES:
             continue
-        pk_column = seed_content.PK_COLUMN.get(table, "id")
         try:
-            source = (seed_content.CONTENT_DIR / filename).read_text(encoding="utf-8")
-            rows = json.loads(source)
-        except (OSError, ValueError) as error:
+            source = json.loads((seed_content.CONTENT_DIR / filename).read_text(encoding="utf-8"))
+            rows = seed_content.catalog_rows({filename: source}, filename, table)
+        except (OSError, ValueError, seed_content.InvalidContent) as error:
             raise ValueError(f"{table} ({filename}): {error}") from error
-        if not isinstance(rows, list) or not rows:
-            raise ValueError(f"{table} ({filename}): expected a nonempty array")
-        ids: set[str] = set()
-        for index, row in enumerate(rows):
-            pk = row.get(pk_column) if isinstance(row, dict) else None
-            if not isinstance(pk, str) or not pk.strip() or pk in ids:
-                raise ValueError(f"{table} ({filename}): row {index} has an invalid or duplicate {pk_column!r}")
-            ids.add(pk)
-        catalogs[table] = source
+        ids = [pk for pk, _ in rows]
+        if not rows or len(set(ids)) != len(ids):
+            raise ValueError(f"{table} ({filename}): expected nonempty rows with unique ids")
+        catalogs[table] = json.dumps([{"id": pk, "data": data} for pk, data in rows])
     if not catalogs:
         raise ValueError("Seed catalog has no authored tables")
     return catalogs
@@ -49,13 +43,12 @@ async def _drifted_tables(conn: asyncpg.Connection, catalogs: dict[str, str]) ->
             differs = await conn.fetchval(
                 f"""
                 SELECT EXISTS (
-                    SELECT FROM jsonb_array_elements($1::jsonb) AS authored(data)
-                    LEFT JOIN {table} AS stored ON stored.{pk_column} = authored.data->>$2::text
-                    WHERE (stored.data - $3::text[]) IS DISTINCT FROM (authored.data - $3::text[])
+                    SELECT FROM jsonb_array_elements($1::jsonb) AS authored(entry)
+                    LEFT JOIN {table} AS stored ON stored.{pk_column} = authored.entry->>'id'
+                    WHERE (stored.data - $2::text[]) IS DISTINCT FROM ((authored.entry->'data') - $2::text[])
                 )
                 """,
                 source,
-                pk_column,
                 state_keys,
             )
         except asyncpg.PostgresError as error:

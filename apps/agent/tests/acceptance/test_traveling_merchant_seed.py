@@ -1,8 +1,10 @@
 import asyncio
 import importlib
 import json
+import shutil
 from pathlib import Path
 
+import asyncpg
 import pytest
 from acceptance.merchant_harness import merchant_session
 from acceptance.test_buy_from_merchant import result
@@ -15,26 +17,15 @@ import traveling_merchant
 from aethos_clock import aethos_dawn
 
 
-@pytest.mark.parametrize("gate", ["python", "typescript"])
-def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd, gate):
+def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    for name in seed_content.TABLE_MAP:
-        (tmp_path / name).write_bytes((ROOT / "content" / name).read_bytes())
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     asyncio.run(seed_content.main())
     before = asyncio.run(rows(fresh_migrated_db))
     capfd.readouterr()
 
-    validators = importlib.import_module("seed_catalogs")
-    if gate == "python":
-
-        async def accept_typescript(_snapshot: dict) -> None:
-            return None
-
-        monkeypatch.setattr(validators, "_validate_typescript", accept_typescript)
-    else:
-        monkeypatch.setattr(validators, "_validate_python", lambda _snapshot: None)
     path = tmp_path / "npcs.json"
     catalog = json.loads(path.read_text())
     traveler = next(row for row in catalog if row["id"] == TRAVELER)
@@ -57,7 +48,6 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
         ("schedule", {"05:59-20:00": TOWN}),
         ("schedule", {"20:00-06:00": TOWN}),
         ("schedule", {"06:00-24:01": TOWN}),
-        ("schedule", {"06:00-20:00": "unknown_settlement"}),
         ("schedule", {"06:00-20:00": "greyvale_south_road"}),
         ("inventory_pool", "weapons_armor_basic"),
         ("role_archetype", "merchant_general_goods"),
@@ -94,26 +84,32 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
     ):
         invalid = {**rumor, key: bad_id}
         itineraries.append(("itinerary", {**route, "rumors": [invalid]}, diagnostic))
+    itineraries.append(("itinerary", {**route, "rumors": [rumor, rumor]}, f"repeats item {rumor['item_id']!r}"))
     for field, value, expected in [
         *itineraries,
         *(
-            (field, {**route, **value} if field == "itinerary" and isinstance(value, dict) else value, "itinerary")
+            (field, {**route, **value} if field == "itinerary" and isinstance(value, dict) else value, field)
             for field, value in cases
         ),
     ]:
         invalid = {**traveler, field: value, "speech_style": "She whispers."}
         path.write_text(json.dumps([invalid if row is traveler else row for row in catalog]))
-        refusal = None
-        try:
+        with pytest.raises(SystemExit) as refusal:
             asyncio.run(seed_content.main())
-        except ValueError as error:
-            refusal = error
-        assert asyncio.run(rows(fresh_migrated_db)) == before, (gate, field, value)
-        diagnostics = f"{refusal}\n{capfd.readouterr().err}"
-        assert any(
-            TRAVELER in line and "itinerary" in line and expected in line for line in diagnostics.splitlines()
-        ), diagnostics
-        assert ("TypeScript runtime catalog validation failed" in str(refusal)) == (gate == "typescript")
+        assert refusal.value.code == 1
+        assert asyncio.run(rows(fresh_migrated_db)) == before, (field, value)
+        output = capfd.readouterr().out
+        assert any(TRAVELER in line and expected in line for line in output.splitlines()), output
+
+    path.write_text(json.dumps(catalog))
+    clock_path = tmp_path / "world_clock.json"
+    clock = json.loads(clock_path.read_text())
+    clock_path.write_text(json.dumps({**clock, "day_start_hour": 23}))
+    with pytest.raises(SystemExit) as refusal:
+        asyncio.run(seed_content.main())
+    assert refusal.value.code == 1
+    assert asyncio.run(rows(fresh_migrated_db)) == before
+    assert any(TRAVELER in line and "from dawn" in line for line in capfd.readouterr().out.splitlines())
 
 
 async def test_reseed_preserves_depleted_exotic_cart(
@@ -141,8 +137,7 @@ async def test_reseed_preserves_depleted_exotic_cart(
             assert depleted["current_inventory"][STAR_CHART] == 0
 
             monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-            for name in seed_content.TABLE_MAP:
-                (tmp_path / name).write_bytes((ROOT / "content" / name).read_bytes())
+            shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
             path = tmp_path / "npcs.json"
             catalog = json.loads(path.read_text())
             route = next(row["itinerary"] for row in catalog if row["id"] == TRAVELER)
@@ -163,3 +158,112 @@ async def test_reseed_preserves_depleted_exotic_cart(
             assert await merchant_state(TRAVELER) == depleted
     finally:
         await db.close_all()
+
+
+@pytest.mark.parametrize("gate", ["python", "typescript"])
+@pytest.mark.parametrize(
+    "file,entity,path,bad_value",
+    [
+        ("inventory_pools.json", "weapons_armor_basic", ("buys",), ["unknown_item_type"]),
+        ("inventory_pools.json", "weapons_armor_basic", ("tier_2_items", 0, "item_id"), "missing_item"),
+        ("role_archetypes.json", "blacksmith", ("inventory_pool",), "missing_pool"),
+        ("npcs.json", "grimjaw_blacksmith", ("inventory_pool",), "missing_pool"),
+        ("pricing.json", "economy", ("merchant_gold_sp",), "invalid"),
+        ("pricing.json", "economy", ("stock_modifiers", "trade_hub", "tier_3_allowed"), "yes"),
+        ("pricing.json", "economy", ("stock_modifiers", "military", "quantity_multiplier"), "missing_pool_key"),
+    ],
+)
+def test_production_reseed_rejects_sale_catalog(
+    fresh_migrated_db, tmp_path, monkeypatch, capfd, gate, file, entity, path, bad_value
+):
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+
+    asyncio.run(seed_content.main())
+    if path[0] == "tier_2_items":
+        asyncio.run(install_legacy_pools(fresh_migrated_db))
+    before = asyncio.run(rows(fresh_migrated_db))
+    assert before["inventory_pools"] and before["npcs"]
+    capfd.readouterr()
+    validators = importlib.import_module("seed_catalogs")
+    if gate == "python":
+
+        async def accept_typescript(_snapshot: dict) -> None:
+            return None
+
+        monkeypatch.setattr(validators, "_validate_typescript", accept_typescript)
+    else:
+        monkeypatch.setattr(validators, "_validate_python", lambda _snapshot: None)
+
+    content = tmp_path / file
+    catalog = json.loads(content.read_text())
+    target = next(row for row in catalog if row["id"] == entity)
+    *parents, field = path
+    for key in parents:
+        target = target[key]
+    if bad_value == "missing_pool_key":
+        del target[field]["black_market"]
+    else:
+        target[field] = bad_value
+    content.write_text(json.dumps(catalog))
+    content = tmp_path / "pricing.json"
+    pricing = json.loads(content.read_text())
+    pricing[0]["repair_cost_sp"]["common"] += 1
+    content.write_text(json.dumps(pricing))
+
+    refusal = None
+    try:
+        asyncio.run(seed_content.main())
+    except ValueError as error:
+        refusal = error
+    assert asyncio.run(rows(fresh_migrated_db)) == before
+    assert refusal is not None
+    diagnostics = f"{refusal}\n{capfd.readouterr().err}"
+    assert any(entity in line and field in line for line in diagnostics.splitlines()), diagnostics
+    assert ("TypeScript runtime catalog validation failed" in str(refusal)) == (gate == "typescript")
+
+
+POOL_FIXTURES = ROOT / "packages/shared/fixtures"
+
+
+async def install_legacy_pools(dsn: str) -> None:
+    legacy = json.loads((POOL_FIXTURES / "legacy-inventory-pools.json").read_text())
+    conn = await asyncpg.connect(dsn)
+    try:
+        async with conn.transaction():
+            await conn.execute("DELETE FROM inventory_pools")
+            await conn.executemany(
+                "INSERT INTO inventory_pools(id, data) VALUES ($1, $2::jsonb)",
+                [(row["id"], json.dumps(row)) for row in legacy["pools"]],
+            )
+            for table, bindings in (("npcs", legacy["npc_bindings"]), ("role_archetypes", legacy["role_bindings"])):
+                await conn.executemany(
+                    f"UPDATE {table} SET data=jsonb_set(data, '{{inventory_pool}}', $2::jsonb) WHERE id=$1",
+                    [(entity, json.dumps(binding)) for entity, binding in bindings.items()],
+                )
+    finally:
+        await conn.close()
+
+
+def test_production_reseed_upgrades_flat_inventory_pools(fresh_migrated_db, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    monkeypatch.setenv("SEED_PRODUCTION", "1")
+    asyncio.run(seed_content.main())
+    asyncio.run(install_legacy_pools(fresh_migrated_db))
+    asyncio.run(seed_content.main())
+
+    expected = json.loads((POOL_FIXTURES / "inventory-pool-cases.json").read_text())
+    after = asyncio.run(rows(fresh_migrated_db))
+    variant_ids = set(expected["masterwork_variants"].values())
+    assert {row["id"]: row["data"].get("damage_bonus") for row in after["items"] if row["id"] in variant_ids} == {
+        item_id: 1 for item_id in variant_ids
+    }
+    assert {row["id"]: row["data"] for row in after["inventory_pools"]} == {row["id"]: row for row in expected["pools"]}
+    assert {row["id"]: row["data"]["inventory_pool"] for row in after["npcs"] if row["data"]["inventory_pool"]} == (
+        expected["npc_bindings"]
+    )
+    assert {row["id"]: row["data"]["inventory_pool"] for row in after["role_archetypes"]} == expected["role_bindings"]
+    asyncio.run(seed_content.main())
+    assert asyncio.run(rows(fresh_migrated_db)) == after

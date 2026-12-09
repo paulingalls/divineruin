@@ -1,16 +1,20 @@
 import asyncio
 import importlib
 import json
+import shutil
 import sys
 from pathlib import Path
 
 import asyncpg
 import pytest
+from creature_combat_helpers import validate_creature_stat_block
+from db_reset import reset_db_globals
 from test_creature_spec_pins_encounter_authored import SIGNATURE_PINS
 
+import culture_affinities
 import db
+import world_regions
 from creature_catalog import CreatureNotFoundError, query_creature_by_id, query_creatures_by_region
-from creature_schema import validate_creature_stat_block
 from terrain import TerrainType
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -64,7 +68,10 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
                     payload = json.loads(matches[0]["data"])
                     payload["signature_ability"] = damaged_signature
                     await conn.execute("UPDATE creatures SET data = $2::jsonb WHERE id = $1", key, json.dumps(payload))
-                    assert f"{key}: signature_ability.narration_cue: invalid" in await seed_content.validate(conn)
+                    assert (
+                        f"creatures.json: {key}: signature_ability.narration_cue: invalid"
+                        in await seed_content.validate(conn)
+                    )
                 await conn.execute("UPDATE creatures SET data = $2::jsonb WHERE id = $1", key, matches[0]["data"])
             for row in rows:
                 data = json.loads(row["data"])
@@ -83,7 +90,10 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
             )
             derived = await conn.fetchrow("SELECT tier, level FROM creatures WHERE id = $1", rows[0]["id"])
             assert (derived["tier"], derived["level"]) == (3, 11)
-            assert f"{rows[0]['id']}: attacks[0].damage: expected string" in await seed_content.validate(conn)
+            assert (
+                f"creatures.json: {rows[0]['id']}: attacks[0].damage: expected string"
+                in await seed_content.validate(conn)
+            )
         finally:
             await conn.close()
 
@@ -214,7 +224,10 @@ async def test_public_catalog_refuses_unknown_location_or_region(reset_db_pool, 
         await h.prepare(location=location_id)
         if exists:
             await h.pool.execute(
-                "INSERT INTO locations (id,data) VALUES ($1,$2::jsonb)",
+                """
+                INSERT INTO locations (id, data)
+                SELECT $1, data || $2::jsonb FROM locations WHERE id = 'accord_market_square'
+                """,
                 location_id,
                 json.dumps({"id": location_id, "region": region}),
             )
@@ -225,3 +238,43 @@ async def test_public_catalog_refuses_unknown_location_or_region(reset_db_pool, 
     finally:
         await h.close()
         await h.pool.execute("DELETE FROM locations WHERE id=$1", location_id)
+
+
+def test_seed_admits_world_rows(fresh_migrated_db, tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    region = {"id": "test_frontier", "name": "Test Frontier", "gathering_dc": 17}
+    culture = {"id": "test_frontier_folk", "starting_location": "accord_guild_hall"}
+    affinities = {"races": {"human"}, "categories": {"martial"}, "deities": {"none"}, "weight": 0}
+    monkeypatch.setitem(culture_affinities.CULTURE_MAP, culture["id"], affinities)
+    for catalog, row in (("regions", region), ("cultures", culture)):
+        path = tmp_path / f"{catalog}.json"
+        authored = json.loads(path.read_text()) if path.exists() else []
+        path.write_text(json.dumps([*authored, row]))
+    path = tmp_path / "locations.json"
+    locations = json.loads(path.read_text())
+    locations[0]["region"] = region["id"]
+    path.write_text(json.dumps(locations))
+    path = tmp_path / "creatures.json"
+    creatures = json.loads(path.read_text())
+    creatures[0]["home_region"] = region["id"]
+    creatures[0]["regions"] = [region["id"]]
+    path.write_text(json.dumps(creatures))
+    monkeypatch.setenv("SEED_PRODUCTION", "0")
+    asyncio.run(seed_content.main())
+
+    async def check():
+        conn = await asyncpg.connect(fresh_migrated_db)
+        try:
+            assert json.loads(await conn.fetchval("SELECT data FROM regions WHERE id = $1", region["id"])) == region
+            assert json.loads(await conn.fetchval("SELECT data FROM cultures WHERE id = $1", culture["id"])) == culture
+            await world_regions.load_regions()
+            found = await query_creatures_by_region(region["id"])
+            assert [row["id"] for row in found] == [creatures[0]["id"]]
+            assert validate_creature_stat_block(found[0]) == []
+        finally:
+            await conn.close()
+            await reset_db_globals()
+
+    asyncio.run(check())

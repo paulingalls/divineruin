@@ -1,6 +1,7 @@
 from unittest.mock import AsyncMock
 
 import pytest
+from sample_fixtures import fake_location_content
 from test_wire_contract import FIXTURE
 
 import db_session_queries
@@ -16,9 +17,11 @@ async def test_session_init_projects_hp_and_the_stored_pool(monkeypatch, fixture
     stored = dict(expected)
     if legacy:
         del stored["temp_hp"]
+    locations = fake_location_content({"id": "accord"})
+    monkeypatch.setattr(db_session_queries.db_content_queries, "get_location", locations.get_location)
+    monkeypatch.setattr(db_session_queries.db_content_queries, "get_all_locations", locations.get_all_locations)
     for owner, name, result in [
         (db_session_queries.db_queries, "get_player_at_patron_revision", (stored, 0)),
-        (db_session_queries.db_content_queries, "get_location", {"id": "accord"}),
         (db_session_queries.db_queries, "get_inventory_snapshot", {}),
         (db_session_queries.db_queries, "get_active_player_quests", []),
         (db_session_queries.db_activity_queries, "get_player_map_progress", {}),

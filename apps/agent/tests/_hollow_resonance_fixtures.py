@@ -5,12 +5,12 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 from _spell_casting_helpers import _known, _player
+from creature_combat_helpers import translate_creature
 from sample_fixtures import make_context, make_db_mod
 from voice_condition_fixtures import place_actors
 
 from combat_participant import CombatParticipant
 from combat_state import CombatState
-from creature_combat import translate_creature
 from spell_casting import _resolve_cast
 
 

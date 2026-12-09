@@ -1,6 +1,5 @@
 """The starter tag is one authority for character creation and tier-4 resurrection; retagging must not leave a stale literal."""
 
-import creation_rules
 from resurrection import resolve_resurrection_anchor
 from starter_zone import STARTER_ZONE_ID, STARTER_ZONE_TAG, get_starter_zone_id
 
@@ -40,6 +39,3 @@ class TestStarterZoneSSOT:
 
     def test_helper_falls_back_when_untagged(self):
         assert get_starter_zone_id({"wild_r3": {"region": "r3"}}) == STARTER_ZONE_ID
-
-    def test_creation_default_start_location_crosslinks_to_ssot(self):
-        assert creation_rules.DEFAULT_START_LOCATION == STARTER_ZONE_ID

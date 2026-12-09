@@ -2,34 +2,55 @@
 
 from __future__ import annotations
 
-import functools
-import json
 import math
 import re
-from pathlib import Path
+from typing import TYPE_CHECKING
 
-_GODS_JSON_PATH = Path(__file__).resolve().parents[2] / "content" / "gods.json"
-_CONTENT = _GODS_JSON_PATH.parent
+if TYPE_CHECKING:
+    from condition_catalog import ConditionSpec
+    from creation_deities import DeityData
+    from god_whisper_data import GodWhisperProfile
+
+CATALOG_TABLE = "god_agent_state"
+
+_gods: list[dict] = []
+_roster: frozenset[str] = frozenset()
+_registry: dict[str, str] = {}
 
 
-@functools.cache
+def is_loaded() -> bool:
+    return bool(_gods)
+
+
 def archetype_ids() -> frozenset[str]:
-    rows = json.loads((_CONTENT / "archetypes.json").read_text())
-    ids = [_text(row.get("id"), f"archetypes[{i}].id") for i, row in enumerate(rows)]
-    if not ids or len(ids) != len(set(ids)):
-        _fail("archetypes", "expected nonempty unique roster")
-    return frozenset(ids)
+    load_gods()
+    return _roster
 
 
-@functools.cache
 def engine_implementations() -> dict[str, str]:
-    registry = _object(json.loads((_CONTENT / "engine_implementations.json").read_text()), "engine_implementations")
+    load_gods()
+    return _registry
+
+
+def parse_engine_implementations(value: object) -> dict[str, str]:
+    registry = _object(value, "engine_implementations")
     if not registry:
         _fail("engine_implementations", "expected nonempty registry")
     for key, target in registry.items():
         _text(key, "engine_implementations.id")
         _text(target, f"engine_implementations.{key}")
     return registry
+
+
+async def load_engine_implementations() -> dict[str, str]:
+    from db import fetch_catalog
+    from production_preflight import PreflightError
+
+    try:
+        rows = await fetch_catalog("SELECT id, data FROM engine_implementations")
+        return parse_engine_implementations(rows["engine_implementations"])
+    except Exception as exc:
+        raise PreflightError("Content preflight failed: engine_implementations") from exc
 
 
 _TIERS = {"acknowledged", "devoted", "exalted"}
@@ -98,13 +119,13 @@ def _modifier(value: object, path: str) -> None:
         _fail(f"{path}.value", f"expected {rule}")
 
 
-def _readiness(fields: dict, path: str) -> None:
+def _readiness(fields: dict, path: str, registry: dict[str, str]) -> None:
     if fields["status"] not in {"active", "pending"}:
         _fail(f"{path}.status", "unknown status")
-    _engine_resolution(fields, path)
+    _engine_resolution(fields, path, registry)
 
 
-def _engine_resolution(fields: dict, path: str) -> None:
+def _engine_resolution(fields: dict, path: str, registry: dict[str, str]) -> None:
     if "resolution" in fields and _text(fields["resolution"], f"{path}.resolution") not in {"narrated", "engine"}:
         _fail(f"{path}.resolution", "unknown resolution")
     if "implementation_id" in fields:
@@ -112,12 +133,12 @@ def _engine_resolution(fields: dict, path: str) -> None:
     if (
         fields["status"] == "active"
         and fields.get("resolution") == "engine"
-        and fields.get("implementation_id") not in engine_implementations()
+        and fields.get("implementation_id") not in registry
     ):
         _fail(f"{path}.implementation_id", "active engine effect requires a registered implementation")
 
 
-def _layer_1(value: object, path: str) -> None:
+def _layer_1(value: object, path: str, registry: dict[str, str]) -> None:
     gift = _object(value, path)
     for field in ("id", "name", "effect", "trigger", "recharge", "status"):
         if field not in gift:
@@ -127,7 +148,7 @@ def _layer_1(value: object, path: str) -> None:
         _fail(f"{path}.status", "unknown status")
     if gift["recharge"] not in {"always", "per_encounter", "short_rest", "long_rest"}:
         _fail(f"{path}.recharge", "unknown recharge")
-    _engine_resolution(gift, path)
+    _engine_resolution(gift, path, registry)
 
 
 def _context_clause(clause: dict, path: str) -> None:
@@ -141,15 +162,15 @@ def _context_clause(clause: dict, path: str) -> None:
         _fail(f"{path}.bonus", "expected positive integer")
 
 
-def _matrix(value: object, path: str) -> None:
+def _matrix(value: object, path: str, roster: frozenset[str], registry: dict[str, str]) -> None:
     matrix = _object(value, path)
-    if matrix.keys() != archetype_ids():
+    if matrix.keys() != roster:
         _fail(
             path,
             "expected exact archetype roster; missing="
-            + str(sorted(archetype_ids() - matrix.keys()))
+            + str(sorted(roster - matrix.keys()))
             + "; unknown="
-            + str(sorted(matrix.keys() - archetype_ids())),
+            + str(sorted(matrix.keys() - roster)),
         )
     for archetype, entry in matrix.items():
         row_path = f"{path}.{archetype}"
@@ -172,12 +193,10 @@ def _matrix(value: object, path: str) -> None:
             _text(clause["effect"], f"{clause_path}.effect")
             _text(clause["status"], f"{clause_path}.status")
             _text(clause["resolution"], f"{clause_path}.resolution")
-            _readiness(clause, clause_path)
+            _readiness(clause, clause_path, registry)
 
 
-def _validate_gods(entries: object) -> list[dict]:
-    archetype_ids()
-    engine_implementations()
+def parse_gods(entries: object, roster: frozenset[str], registry: dict[str, str]) -> list[dict]:
     if not isinstance(entries, list) or not entries:
         raise ValueError("gods: expected nonempty array")
     patrons: set[str] = set()
@@ -188,7 +207,7 @@ def _validate_gods(entries: object) -> list[dict]:
         if patron in patrons:
             _fail(f"{patron}.god_id", "duplicate patron")
         patrons.add(patron)
-        _layer_1(row.get("layer_1_gift"), f"{patron}.layer_1_gift")
+        _layer_1(row.get("layer_1_gift"), f"{patron}.layer_1_gift", registry)
         path = f"{patron}.layer_2_resonance"
         layer = _object(row.get("layer_2_resonance"), path, {"name", "effect", "modifiers"})
         for field in ("name", "effect"):
@@ -218,15 +237,55 @@ def _validate_gods(entries: object) -> list[dict]:
             ability_ids.add(ability_id)
             if fields["recharge"] not in {"always", "short_rest", "long_rest", "per_session"}:
                 _fail(f"{ability_path}.recharge", "unknown recharge")
-            _readiness(fields, ability_path)
+            _readiness(fields, ability_path, registry)
         path = f"{patron}.layer_4_synergy_matrix"
         if "layer_4_synergy_matrix" not in row:
             _fail(path, "required field")
-        _matrix(row["layer_4_synergy_matrix"], path)
+        _matrix(row["layer_4_synergy_matrix"], path, roster, registry)
     return entries
 
 
-@functools.cache
+def admit_gods(
+    entries: object, roster: frozenset[str], registry: dict[str, str]
+) -> tuple[list[dict], dict[str, DeityData], dict[str, GodWhisperProfile], ConditionSpec]:
+    from condition_catalog import iron_resolve_spec
+    from creation_deities import parse_deities
+    from god_whisper_data import parse_profiles
+
+    gods = parse_gods(entries, roster, registry)
+    try:
+        return gods, parse_deities(gods), parse_profiles(gods), iron_resolve_spec(gods)
+    except KeyError as error:
+        raise ValueError(f"missing required gods projection field {error}") from error
+    except StopIteration as error:
+        raise ValueError("missing Kaelen in the gods catalog") from error
+
+
+def install_gods(entries: object, roster: frozenset[str], registry: dict[str, str]) -> None:
+    from condition_catalog import CONDITION_CATALOG
+    from creation_deities import DEITIES
+    from god_whisper_data import GOD_WHISPER_PROFILES
+
+    gods, deities, profiles, iron_resolve = admit_gods(entries, roster, registry)
+    DEITIES.clear()
+    DEITIES.update(deities)
+    GOD_WHISPER_PROFILES.clear()
+    GOD_WHISPER_PROFILES.update(profiles)
+    CONDITION_CATALOG["iron_resolve"] = iron_resolve
+    global _gods, _roster, _registry
+    _gods, _roster, _registry = gods, roster, registry
+
+
+async def load_god_catalog() -> None:
+    from archetypes import archetype_ids as loaded_roster
+    from db import fetch_catalog
+
+    rows = await fetch_catalog("SELECT god_id AS id, data FROM god_agent_state")
+    install_gods(list(rows.values()), loaded_roster(), await load_engine_implementations())
+
+
 def load_gods() -> list[dict]:
-    """Return validated original dictionaries. Cached per process; do not mutate."""
-    return _validate_gods(json.loads(_GODS_JSON_PATH.read_text()))
+    """Return the validated patron rows for this process."""
+    if not is_loaded():
+        raise RuntimeError("god_agent_state catalog is not loaded")
+    return _gods

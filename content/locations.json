@@ -1,6 +1,8 @@
 [
   {
     "id": "accord_market_square",
+    "corruption_level": 0,
+    "map_position": {"label": "Market Square", "x": 500, "y": 400, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "Market Square",
@@ -65,6 +67,8 @@
   },
   {
     "id": "millhaven",
+    "corruption_level": 0,
+    "map_position": {"label": "Millhaven", "x": 400, "y": 770, "region": "Millhaven"},
     "navigation": "established_road",
     "settlement_tier": "village",
     "personality": "struggling",
@@ -121,6 +125,8 @@
   },
   {
     "id": "greyvale_ruins_entrance",
+    "corruption_level": 2,
+    "map_position": {"label": "Ruins Entrance", "x": 520, "y": 960, "region": "Greyvale"},
     "name": "Greyvale Ruins \u2014 Entrance Hall",
     "tier": 1,
     "danger_level": 2,
@@ -178,6 +184,8 @@
   },
   {
     "id": "hollow_incursion_site",
+    "corruption_level": 2,
+    "map_position": {"label": "Hollow Incursion", "x": 280, "y": 950, "region": "Greyvale"},
     "name": "The Hollow Breach",
     "tier": 1,
     "district": "greyvale_north",
@@ -210,6 +218,8 @@
   },
   {
     "id": "accord_guild_hall",
+    "corruption_level": 0,
+    "map_position": {"label": "Guild Hall", "x": 500, "y": 280, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "Guild Hall",
@@ -252,6 +262,8 @@
   },
   {
     "id": "accord_training_hall",
+    "corruption_level": 0,
+    "map_position": {"label": "Training Hall", "x": 500, "y": 140, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "Training Hall",
@@ -280,6 +292,8 @@
   },
   {
     "id": "accord_temple_row",
+    "corruption_level": 0,
+    "map_position": {"label": "Temple Row", "x": 650, "y": 400, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "Temple Row",
@@ -311,6 +325,8 @@
   },
   {
     "id": "accord_dockside",
+    "corruption_level": 0,
+    "map_position": {"label": "Dockside", "x": 500, "y": 520, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "Dockside Quarter",
@@ -350,6 +366,8 @@
   },
   {
     "id": "accord_hearthstone_tavern",
+    "corruption_level": 0,
+    "map_position": {"label": "Hearthstone Tavern", "x": 350, "y": 400, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "The Hearthstone Tavern",
@@ -381,6 +399,8 @@
   },
   {
     "id": "greyvale_ruins_exterior",
+    "corruption_level": 0,
+    "map_position": {"label": "Ruins Exterior", "x": 470, "y": 920, "region": "Greyvale"},
     "name": "Greyvale Ruins \u2014 Surface",
     "tier": 1,
     "district": "greyvale_ruins",
@@ -414,6 +434,8 @@
   },
   {
     "id": "greyvale_ruins_inner",
+    "corruption_level": 3,
+    "map_position": {"label": "Ruins Inner", "x": 570, "y": 1000, "region": "Greyvale"},
     "name": "Greyvale Ruins \u2014 Inner Chamber",
     "tier": 1,
     "district": "greyvale_ruins",
@@ -437,6 +459,8 @@
   },
   {
     "id": "greyvale_wilderness_north",
+    "corruption_level": 1,
+    "map_position": {"label": "Wilderness North", "x": 350, "y": 880, "region": "Greyvale"},
     "name": "Northern Greyvale",
     "tier": 2,
     "district": "greyvale_wilds",
@@ -476,6 +500,8 @@
   },
   {
     "id": "greyvale_south_road",
+    "corruption_level": 0,
+    "map_position": {"label": "South Road", "x": 500, "y": 650, "region": "Greyvale"},
     "name": "South Road",
     "tier": 2,
     "district": "greyvale_road",
@@ -507,6 +533,8 @@
   },
   {
     "id": "millhaven_inn",
+    "corruption_level": 0,
+    "map_position": {"label": "Millhaven Inn", "x": 500, "y": 830, "region": "Millhaven"},
     "settlement_tier": "village",
     "personality": "struggling",
     "name": "Millhaven Inn",
@@ -528,6 +556,8 @@
   },
   {
     "id": "torin_quarters",
+    "corruption_level": 0,
+    "map_position": {"label": "Torin's Quarters", "x": 430, "y": 200, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "Torin's Quarters",
@@ -548,6 +578,8 @@
   },
   {
     "id": "yanna_farmhouse",
+    "corruption_level": 0,
+    "map_position": {"label": "Yanna's Farm", "x": 310, "y": 830, "region": "Millhaven"},
     "settlement_tier": "village",
     "personality": "struggling",
     "name": "Yanna's Farmhouse",
@@ -568,6 +600,8 @@
   },
   {
     "id": "emris_study",
+    "corruption_level": 0,
+    "map_position": {"label": "Emris's Study", "x": 580, "y": 580, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "Emris's Study",
@@ -588,6 +622,8 @@
   },
   {
     "id": "accord_forge",
+    "corruption_level": 0,
+    "map_position": {"label": "Grimjaw's Forge", "x": 350, "y": 280, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "Grimjaw's Forge",
@@ -623,6 +659,8 @@
   },
   {
     "id": "grimjaw_quarters",
+    "corruption_level": 0,
+    "map_position": {"label": "Grimjaw's Quarters", "x": 250, "y": 200, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "Grimjaw's Quarters",
@@ -643,6 +681,8 @@
   },
   {
     "id": "thornveld_old_growth_grove",
+    "corruption_level": 0,
+    "map_position": {"label": "Old-Growth Grove", "x": 150, "y": 650, "region": "Thornveld"},
     "name": "The Old-Growth Grove",
     "tier": 1,
     "district": "thornveld_eaves",
@@ -713,6 +753,8 @@
   },
   {
     "id": "keldaran_southern_pass",
+    "corruption_level": 0,
+    "map_position": {"label": "Southern Pass", "x": 325, "y": 650, "region": "Keldaran"},
     "name": "Keldaran Southern Pass",
     "tier": 1,
     "district": "keldaran_south",
@@ -784,6 +826,8 @@
   },
   {
     "id": "sunward_tidal_shore",
+    "corruption_level": 0,
+    "map_position": {"label": "Tidal Shore", "x": 750, "y": 520, "region": "Sunward Coast"},
     "name": "The Tidal Shore",
     "tier": 1,
     "district": "sunward_shore",
@@ -851,6 +895,8 @@
   },
   {
     "id": "sunward_reed_marsh",
+    "corruption_level": 0,
+    "map_position": {"label": "Reed Marsh", "x": 850, "y": 380, "region": "Sunward Coast"},
     "name": "The Reed Marsh",
     "tier": 1,
     "district": "sunward_wetlands",
@@ -918,6 +964,8 @@
   },
   {
     "id": "accord_guild_infirmary",
+    "corruption_level": 0,
+    "map_position": {"label": "Infirmary", "x": 565, "y": 280, "region": "Accord"},
     "settlement_tier": "city",
     "personality": "prosperous",
     "name": "Guild Infirmary",
@@ -946,6 +994,8 @@
   },
   {
     "id": "ashmark_corrupted_front",
+    "corruption_level": 0,
+    "map_position": {"label": "Ashmark Front", "x": 170, "y": 920, "region": "Ashmark"},
     "name": "The Ashmark Front",
     "tier": 2,
     "district": "ashmark_front",
@@ -986,6 +1036,8 @@
   },
   {
     "id": "ashmark_lost_voices",
+    "corruption_level": 0,
+    "map_position": {"label": "The Lost Voices", "x": 215, "y": 880, "region": "Ashmark"},
     "name": "The Lost Voices",
     "tier": 2,
     "district": "ashmark_front",
@@ -1012,6 +1064,8 @@
   },
   {
     "id": "ashmark_still",
+    "corruption_level": 0,
+    "map_position": {"label": "The Still", "x": 125, "y": 880, "region": "Ashmark"},
     "name": "The Still",
     "tier": 2,
     "district": "ashmark_front",
@@ -1041,6 +1095,8 @@
   },
   {
     "id": "ashmark_architect_works",
+    "corruption_level": 0,
+    "map_position": {"label": "Architect's Works", "x": 75, "y": 840, "region": "Ashmark"},
     "name": "The Architect's Works",
     "tier": 2,
     "district": "ashmark_front",

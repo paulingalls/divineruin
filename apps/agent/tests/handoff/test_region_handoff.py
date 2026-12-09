@@ -10,7 +10,7 @@ in place via gameplay_agent.set_agent_region.
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from sample_fixtures import mock_txn
+from sample_fixtures import fake_location_content, mock_txn
 
 from exploration_agent import ExplorationAgent
 from session_data import CompanionState, SessionData
@@ -34,8 +34,7 @@ def _move_mocks(location_map: dict) -> dict:
     mock_queries.get_npc_dispositions = AsyncMock(return_value={})
     mock_queries.get_active_player_quests = AsyncMock(return_value=[])
     mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
-    mock_content = MagicMock()
-    mock_content.get_location = AsyncMock(side_effect=lambda loc_id: location_map.get(loc_id))
+    mock_content = fake_location_content(*(dict(row, id=key) for key, row in location_map.items()))
     return {"db_mod": mock_db, "mutations": mock_mutations, "queries": mock_queries, "content": mock_content}
 
 

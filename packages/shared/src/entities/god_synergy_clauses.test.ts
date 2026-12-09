@@ -1,6 +1,9 @@
 import { expect, test } from "bun:test";
 import catalog from "../../../../content/gods.json";
-import { validateGods } from "./index";
+import { validateGods as validateProfiles } from "./index";
+import { godTestFacts } from "../../fixtures/god-test-facts";
+
+const validateGods = (rows: unknown) => validateProfiles(rows, godTestFacts);
 
 test("the authored critical synergies are active engine clauses", () => {
   const gods = validateGods(catalog);

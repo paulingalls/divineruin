@@ -6,12 +6,17 @@ import re
 import tarfile
 import time
 
+from aethos_clock import parse_world_clock
+
 
 def configure(override, project):
     override["networks"]["isolated"] = {"internal": True}
     override["services"]["proxy"]["networks"].append("isolated")
     for service in ("agent", "worker"):
-        override["services"][service] = {"image": project + "-agent", "networks": ["isolated"]}
+        override["services"][service] = {
+            "image": project + "-agent",
+            "networks": ["isolated"],
+        }
 
 
 def environment():
@@ -45,7 +50,10 @@ def image_checks(h, image, uid):
         f"image architecture {architecture}, Docker server {server_architecture}"
     )
     for args, expected in [
-        (["python", "--version"], "Python " + pathlib.Path(".python-version").read_text().strip()),
+        (
+            ["python", "--version"],
+            "Python " + pathlib.Path(".python-version").read_text().strip(),
+        ),
         (["ffmpeg", "-version"], "n8.1.3-27-g8dca1586f4"),
     ]:
         output = h.command(["docker", "run", "--rm", image, *args], capture=True)
@@ -74,13 +82,13 @@ def image_checks(h, image, uid):
     with tarfile.open(archive) as tree:
         entries = tree.getmembers()
         paths = {entry.name.removeprefix("./") for entry in entries}
-        files = {entry.name.removeprefix("./") for entry in entries if entry.isfile() or entry.issym()}
+        files = {entry.name.removeprefix("./") for entry in entries if entry.isfile() or entry.issym() or entry.islnk()}
     allowed = {
         "app/" + str(path)
         for pattern in (
             "apps/agent/*.py",
             "apps/agent/pyproject.toml",
-            "content/**/*",
+            "content/schema/**/*",
             "apps/mobile/assets/sounds/*.mp3",
             "apps/mobile/assets/sounds/textures/*.mp3",
             "assets/audio/prologue.mp3",
@@ -97,7 +105,7 @@ def image_checks(h, image, uid):
     for path in (
         "app/apps/agent/agent.py",
         "app/apps/agent/async_worker.py",
-        "app/content/gods.json",
+        "app/content/schema/npc.schema.json",
         "app/assets/audio/prologue.mp3",
     ):
         assert path in paths, path
@@ -107,10 +115,105 @@ def image_checks(h, image, uid):
         parts = pathlib.PurePosixPath(path).parts
         assert not any(part == ".git" or part == ".env" or part.startswith(".env.") for part in parts), path
         if path.startswith("app/") and ".venv" not in parts:
-            assert not set(parts) & {"tests", "fixtures", "test-fixtures", "__tests__"}, path
+            assert not set(parts) & {
+                "tests",
+                "fixtures",
+                "test-fixtures",
+                "__tests__",
+            }, path
     archive.unlink()
     h.command(["docker", "rm", container])
     h.exports.remove(container)
+
+
+def content_receipts(h, corpus, *, revised=False):
+    def read(name):
+        return json.loads((corpus / (name + ".json")).read_text())
+
+    def sound(catalog, export):
+        return next(row["id"] for row in read(catalog) if row["export"] == export)
+
+    gods = read("gods")
+    kaelen = next(row for row in gods if row["god_id"] == "kaelen")
+    expected = {
+        "kaelen": kaelen["short_name"],
+        "displeasure": kaelen["whisper_profile"]["displeasure_prompt"],
+        "iron_resolve": kaelen["layer_1_gift"]["mechanics"]["amount"],
+        "tags": sorted(
+            {"none"}
+            | {
+                clause["synergy_context"]
+                for god in gods
+                for synergy in god["layer_4_synergy_matrix"].values()
+                for clause in synergy["clauses"]
+                if clause.get("kind") == "context_check"
+            }
+        ),
+        "first_dawn": parse_world_clock(read("world_clock")).first_dawn.isoformat(),
+        "action_sound": sound("action_sounds", "ACTION_TRAVEL"),
+        "combat_sound": sound("combat_sounds", "SOUND_COMBAT_START"),
+        "autonomy": {"level": 47 if revised else 42, "max": 100, "tier": read("unbound")["tiers"][1]},
+    }
+    probe = (h.root / "scripts/deploy_smoke_agent_content.py").read_text()
+    for service in ("agent", "worker"):
+        print(
+            h.command(
+                [*h.compose, "run", "--rm", "-T", "--no-deps", service, "python", "-", service, json.dumps(expected)],
+                input=probe,
+                capture=True,
+            ),
+            flush=True,
+        )
+
+
+def missing_catalogs(h):
+    tables = (
+        "world_clock",
+        "combat_sounds",
+        "action_sounds",
+        "unbound",
+        "god_agent_state",
+        "engine_implementations",
+        "loot_tables",
+    )
+    for table, absent in [(table, False) for table in tables] + [("world_clock", True)]:
+        rename = f"ALTER TABLE {table} RENAME TO smoke_saved_catalog;"
+        replacement = "" if absent else f"CREATE TABLE {table} (LIKE smoke_saved_catalog);"
+        h.bun(
+            "const s = new Bun.SQL(process.env.DATABASE_URL);"
+            f"await s.unsafe({json.dumps(rename + replacement)}); await s.close();"
+        )
+        try:
+            for service in ("agent",) if absent else ("agent", "worker"):
+                source = (
+                    "import asyncio; from production_preflight import production_preflight; "
+                    f"asyncio.run(production_preflight({service!r}))"
+                )
+                output = h.command(
+                    [
+                        *h.compose,
+                        "run",
+                        "--rm",
+                        "-T",
+                        "--no-deps",
+                        service,
+                        "sh",
+                        "-c",
+                        'python -c "$1"; status=$?; test "$status" = 1',
+                        "preflight",
+                        source,
+                    ],
+                    capture=True,
+                    merged=True,
+                )
+                assert "Content preflight failed: " + table in output, output
+                assert "preflight complete" not in output, output
+                print(f"{service} ({'absent' if absent else 'empty'}): Content preflight failed: {table}", flush=True)
+        finally:
+            restore = f"DROP TABLE IF EXISTS {table}; ALTER TABLE smoke_saved_catalog RENAME TO {table};"
+            h.bun(
+                f"const s = new Bun.SQL(process.env.DATABASE_URL); await s.unsafe({json.dumps(restore)}); await s.close();"
+            )
 
 
 def run(h, proxy, image):
@@ -163,6 +266,8 @@ console.log(JSON.stringify(r)); await s.close();""")
             h.command([*h.compose, "logs", "--no-color", service])
             h.command([*h.compose, "rm", "-s", "-f", service])
 
+    content_receipts(h, h.root / "content")
+    missing_catalogs(h)
     case("agent", "failed to connect to livekit")
     path = proxy + "/proxies/valkey"
     assert h.http(path, {"enabled": False})[0] == 200
@@ -175,3 +280,4 @@ console.log(JSON.stringify(r)); await s.close();""")
     assert h.http(path, {"enabled": True})[0] == 200
     h.bun("const s = new Bun.SQL(process.env.DATABASE_URL); await s`DELETE FROM npcs`; await s.close();")
     case("agent", "Content preflight failed: npcs", failure=True)
+    case("worker", "Content preflight failed: npcs", failure=True)

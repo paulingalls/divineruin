@@ -9,12 +9,13 @@ from datetime import UTC, datetime
 
 from archetypes import get_archetype_chassis, is_known
 from creation_classes import CLASSES
-from creation_deities import DEITIES
+from creation_deities import get_deities
 from creation_races import RACES
+from culture_affinities import CULTURE_MAP
 from hp_scaling import calculate_max_hp
 from rules_engine import attribute_modifier, calculate_max_pools
 from spells import get_spells_by_source
-from starter_zone import STARTER_ZONE_ID
+from world_cultures import get_starting_location
 
 STANDARD_ARRAY = (16, 14, 13, 12, 10, 8)
 CATEGORY_ATTRIBUTE_ORDER = {
@@ -66,76 +67,6 @@ def select_starting_spells(archetype_id: str, magic_source: str | None) -> list[
             raise ValueError(f"spell catalog has no {tier!r} spell for source {magic_source!r}")
         chosen.append(ids[0])
     return chosen
-
-
-# Culture inference mapping: (race_affinity, class_category_affinity, deity_affinity) -> cultures
-# Each culture has a primary god and racial lean from the lore.
-CULTURE_MAP: dict[str, dict] = {
-    "sunward_accord": {
-        "races": {"human", "elari", "korath", "vaelti", "thessyn", "draethar"},
-        "categories": {"support", "arcane", "shadow"},
-        "deities": {"aelora", "none"},
-        "weight": 1,  # default fallback
-    },
-    "drathian_clans": {
-        "races": {"human", "draethar"},
-        "categories": {"martial"},
-        "deities": {"kaelen"},
-        "weight": 0,
-    },
-    "thornwardens": {
-        "races": {"elari", "vaelti"},
-        "categories": {"primal"},
-        "deities": {"thyra"},
-        "weight": 0,
-    },
-    "keldaran_holds": {
-        "races": {"korath", "human"},
-        "categories": {"martial", "arcane"},
-        "deities": {"aelora", "kaelen"},
-        "weight": 0,
-    },
-    "marsh_kindred": {
-        "races": {"vaelti", "thessyn"},
-        "categories": {"shadow"},
-        "deities": {"syrath"},
-        "weight": 0,
-    },
-    "dawnsworn": {
-        "races": {"human", "elari", "korath", "vaelti", "thessyn", "draethar"},
-        "categories": {"divine"},
-        "deities": {"orenthel"},
-        "weight": 0,
-    },
-    "tidecallers": {
-        "races": {"thessyn", "human"},
-        "categories": {"primal", "arcane"},
-        "deities": {"nythera"},
-        "weight": 0,
-    },
-    "aelindran_diaspora": {
-        "races": {"elari", "human"},
-        "categories": {"arcane"},
-        "deities": {"veythar"},
-        "weight": 0,
-    },
-}
-
-# Starting locations per culture (all funnel to Greyvale arc for MVP)
-CULTURE_START_LOCATIONS: dict[str, str] = {
-    "sunward_accord": "accord_market_square",
-    "drathian_clans": "accord_market_square",
-    "thornwardens": "accord_market_square",
-    "keldaran_holds": "accord_market_square",
-    "marsh_kindred": "accord_market_square",
-    "dawnsworn": "accord_market_square",
-    "tidecallers": "accord_market_square",
-    "aelindran_diaspora": "accord_market_square",
-}
-
-# Cross-linked to the starter-zone SSOT (story-006): the character-creation default start and the
-# resurrection tier-4 fallback are ONE literal, so a retag can't make them diverge. See starter_zone.
-DEFAULT_START_LOCATION = STARTER_ZONE_ID
 
 
 def generate_attributes(race_id: str, class_id: str) -> dict[str, int]:
@@ -254,11 +185,6 @@ def infer_culture(race_id: str, class_id: str, deity_id: str | None) -> list[str
     return results
 
 
-def get_starting_location(culture_id: str) -> str:
-    """Map culture -> safe starting location_id."""
-    return CULTURE_START_LOCATIONS.get(culture_id, DEFAULT_START_LOCATION)
-
-
 def build_character_data(
     name: str,
     race_id: str,
@@ -280,7 +206,7 @@ def build_character_data(
         raise ValueError(f"Unknown class: {class_id}")
     if race_id not in RACES:
         raise ValueError(f"Unknown race: {race_id}")
-    if deity_id is not None and deity_id != "none" and deity_id not in DEITIES:
+    if deity_id is not None and deity_id != "none" and deity_id not in get_deities():
         raise ValueError(f"Unknown deity: {deity_id}")
 
     chassis = get_archetype_chassis(class_id)

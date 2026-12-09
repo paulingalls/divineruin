@@ -10,52 +10,43 @@ if str(_SCRIPTS_DIR) not in sys.path:
 
 import seed_content  # type: ignore[import-not-found]  # noqa: E402
 
+CONTENT = _SCRIPTS_DIR.parent / "content"
+
+
+def catalog_rows(name: str) -> list[dict]:
+    rows = json.loads((CONTENT / f"{name}.json").read_text())
+    return [{"id": row["id"], "data": json.dumps(row)} for row in rows]
+
 
 class _FakeConn:
-    """Dispatches fetch() by the table named in 'FROM <table>'; unconfigured tables return []."""
-
     def __init__(self, tables: dict[str, list[dict]]):
         self._tables = tables
 
     async def fetch(self, sql: str, *args):
-        for name, rows in self._tables.items():
-            if f"FROM {name}" in sql:
-                return rows
-        return []
+        table = sql.split("FROM ")[1]
+        return self._tables[table] if table in self._tables else catalog_rows(table)
 
 
 def _loc(loc_id: str, *, resource_table=None) -> dict:
-    data: dict = {"id": loc_id, "exits": {}, "region_type": "wilderness", "terrain": "forest"}
+    base = next(row for row in catalog_rows("locations") if row["id"] == "greyvale_wilderness_north")
+    data = dict(json.loads(base["data"]), id=loc_id, exits={})
+    data["map_position"].update(x=123, y=321)
     if resource_table is not None:
         data["resource_table"] = resource_table
     return {"id": loc_id, "data": json.dumps(data)}
 
 
 def _node(node_id: str, *, location_id: str, resource_type: str) -> dict:
+    base = json.loads(catalog_rows("gathering_nodes")[0]["data"])
     return {
         "id": node_id,
-        "data": json.dumps({"id": node_id, "location_id": location_id, "resource_type": resource_type}),
+        "data": json.dumps(dict(base, id=node_id, location_id=location_id, resource_type=resource_type)),
     }
 
 
 def _base_tables(nodes: list[dict], *, resource_table=None) -> dict[str, list[dict]]:
-    content = Path(__file__).resolve().parents[3] / "content"
-    encounter = json.loads((content / "encounter_templates.json").read_text())[0]
-    creature_ids = {enemy["creature_id"] for enemy in encounter["enemies"]}
-    creatures = [row for row in json.loads((content / "creatures.json").read_text()) if row["id"] in creature_ids]
-    loot_ids = {row["loot_table_id"] for row in creatures}
-    loot = [row for row in json.loads((content / "loot_tables.json").read_text()) if row["id"] in loot_ids]
-    drop_ids = {drop["item_id"] for row in loot for drop in row["drops"]}
-    items = json.loads((content / "items.json").read_text())
-    materials = json.loads((content / "materials_catalog.json").read_text())
     return {
-        "encounter_templates": [{"id": encounter["id"], "data": json.dumps(encounter)}],
-        "creatures": [{"id": row["id"], "data": json.dumps(row)} for row in creatures],
-        "loot_tables": [{"id": row["id"], "data": json.dumps(row)} for row in loot],
-        "items": [{"id": row["id"]} for row in items if row["id"] in drop_ids],
-        "locations": [_loc("greyvale_north", resource_table=resource_table)],
-        "materials_catalog": [{"id": "medicinal_herb"}, {"id": "iron_ore"}]
-        + [{"id": row["id"]} for row in materials if row["id"] in drop_ids],
+        "locations": [*catalog_rows("locations"), _loc("greyvale_north", resource_table=resource_table)],
         "gathering_nodes": nodes,
     }
 

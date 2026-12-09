@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from inventory_snapshot_fixture import snapshot_query
-from sample_fixtures import make_context, mock_txn
+from sample_fixtures import fake_location_content, make_context, mock_txn
 from session_lifecycle._helpers import _make_context
 
 from session_data import SessionData
@@ -46,6 +46,7 @@ SAMPLE_ITEM = {
 }
 
 SAMPLE_LOCATION = {
+    "region_type": "city",
     "id": "accord_guild_hall",
     "name": "Guild Hall",
     "description": "Heavy oak doors open onto a hall.",
@@ -60,6 +61,8 @@ SAMPLE_LOCATION = {
 }
 
 SAMPLE_DESTINATION = {
+    "corruption_level": 0,
+    "region_type": "city",
     "id": "accord_market_square",
     "name": "Market Square",
     "description": "A bustling open-air market.",
@@ -252,8 +255,7 @@ class TestMetricsAccumulation:
         mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
         mock_queries.get_npc_dispositions = AsyncMock(return_value={})
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
-        mock_content = MagicMock()
-        mock_content.get_location = AsyncMock(side_effect=[SAMPLE_LOCATION, SAMPLE_DESTINATION])
+        mock_content = fake_location_content(SAMPLE_LOCATION, SAMPLE_DESTINATION)
 
         ctx = _make_context()
         with patch("movement_tools.publish_game_event", new_callable=AsyncMock):

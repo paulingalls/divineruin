@@ -1,6 +1,7 @@
 """Database and Redis connection layer with cached entity queries."""
 
 import asyncio
+import json
 import logging
 import os
 from collections.abc import AsyncIterator
@@ -174,12 +175,7 @@ async def _cache_set(key: str, value: str) -> None:
 
 def extract_exit_connections(exits: dict) -> list[str]:
     """Extract destination IDs from a location's exits dict."""
-    connections = []
-    for exit_data in exits.values():
-        dest = exit_data.get("destination", "") if isinstance(exit_data, dict) else str(exit_data)
-        if dest:
-            connections.append(dest)
-    return connections
+    return [exit_data["destination"] for exit_data in exits.values()]
 
 
 def resolve_player_companion_id(player: dict | None) -> str | None:
@@ -228,3 +224,10 @@ def _build_portraits(companion_id: str | None) -> dict:
         "npcs": npc_portraits,
         "companion": companion_portrait,
     }
+
+
+async def fetch_catalog(query: str) -> dict[str, dict]:
+    """Fetch catalog rows from a fixed SQL query that projects id and data."""
+    pool = await get_pool()
+    rows = await pool.fetch(query)
+    return {row["id"]: json.loads(row["data"]) for row in rows}

@@ -5,8 +5,6 @@ import { validateCreatureTraits } from "./creature_damage_affinity";
 import { validateActionExtensions, validateRecharge } from "./action_contracts";
 import { EXECUTABLE_ACTIVE_KINDS, STILL_FIELDS } from "./action_contracts_still";
 import { TERRAIN_TYPE_VALUES } from "./terrain";
-import lootTables from "../../../../content/loot_tables.json";
-import { REGION_IDS } from "./region";
 import {
   RESISTANCE_TAG_VALUES,
   validateEncounterActionKind,
@@ -24,9 +22,12 @@ export const CATEGORIES: readonly CreatureStatBlock["category"][] = [
 const ATTACK_TYPES = ["melee", "ranged", "area"];
 const HOLLOW_CLASSES = ["drift", "rend", "wrack", "named"];
 const ATTRIBUTES = ["STR", "DEX", "CON", "INT", "WIS", "CHA"];
-const LOOT_IDS = new Set(lootTables.map((row) => row.id));
 type Kind = "string" | "integer" | "boolean" | "object" | "array";
-export function validateCreatureStatBlock(creature: unknown): string[] {
+export function validateCreatureStatBlock(
+  creature: unknown,
+  regionIds: ReadonlySet<string>,
+  lootIds: ReadonlySet<string>,
+): string[] {
   const problems: string[] = [];
   if (!isObject(creature)) return ["creature: expected object"];
 
@@ -91,17 +92,13 @@ export function validateCreatureStatBlock(creature: unknown): string[] {
   if (typeof tier === "number" && ![1, 2, 3, 4].includes(tier))
     problems.push("tier: expected integer 1-4");
   const homeRegion = field(creature, "home_region", "", "string");
-  if (
-    typeof homeRegion === "string" &&
-    homeRegion !== "multi_region" &&
-    !(REGION_IDS as readonly string[]).includes(homeRegion)
-  )
+  if (typeof homeRegion === "string" && homeRegion !== "multi_region" && !regionIds.has(homeRegion))
     problems.push("home_region: unknown region");
   const regions = field(creature, "regions", "", "array");
   if (Array.isArray(regions)) {
     if (regions.length === 0) problems.push("regions: expected non-empty array");
     regions.forEach((region, i) => {
-      if (!(REGION_IDS as readonly unknown[]).includes(region))
+      if (typeof region !== "string" || !regionIds.has(region))
         problems.push(`regions[${i}]: unknown region`);
     });
   }
@@ -337,8 +334,8 @@ export function validateCreatureStatBlock(creature: unknown): string[] {
   }
   const lootId = field(creature, "loot_table_id", "", "string");
   if (typeof lootId === "string") {
-    if (!LOOT_IDS.size) throw new Error("loot catalog is empty");
-    if (!LOOT_IDS.has(lootId)) problems.push("loot_table_id: unknown loot table");
+    if (!lootIds.size) throw new Error("loot catalog is empty");
+    if (!lootIds.has(lootId)) problems.push("loot_table_id: unknown loot table");
   }
   field(creature, "xp_reward", "", "integer");
   return problems.concat(

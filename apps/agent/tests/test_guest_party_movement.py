@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FixedRng, make_context, mock_txn, published_events
+from sample_fixtures import FixedRng, fake_location_content, make_context, mock_txn, published_events
 
 import conditions
 import event_types as E
@@ -36,22 +36,27 @@ def _mocks(*, navigation="established_road", requires=None, players=None):
     start = {
         "id": START,
         "name": "Guild Hall",
+        "region_type": "city",
         "exits": {"north": {"destination": DEST, **({"requires": requires} if requires else {})}},
     }
-    dest = {"id": DEST, "name": "Ruins", "navigation": navigation, "exits": {"south": START}}
-    locations = {START: start, DEST: dest}
+    dest = {
+        "id": DEST,
+        "corruption_level": 3,
+        "name": "Ruins",
+        "region_type": "city",
+        "navigation": navigation,
+        "exits": {"south": {"destination": START}},
+    }
     db_mod = MagicMock()
     conn = MagicMock()
     db_mod.transaction = lambda: mock_txn(conn)
-    db_mod.extract_exit_connections = lambda exits: [
-        entry if isinstance(entry, str) else entry["destination"] for entry in exits.values()
-    ]
+    db_mod.extract_exit_connections = lambda exits: [entry["destination"] for entry in exits.values()]
     mutations = SimpleNamespace(
         update_player_location=AsyncMock(), upsert_map_progress=AsyncMock(), record_departure=AsyncMock()
     )
     travel_mutations = SimpleNamespace(update_player_travel_state=AsyncMock(), add_travel_hours=AsyncMock())
     conditions_mutations = SimpleNamespace(save_player_conditions=AsyncMock())
-    content = SimpleNamespace(get_location=AsyncMock(side_effect=lambda loc: locations[loc]))
+    content = fake_location_content(start, dest)
     rows = players or {
         pid: {"player_id": pid, "name": pid, "conditions": [], "attributes": {"wisdom": 12}, "proficiencies": []}
         for pid in IDS
@@ -263,7 +268,10 @@ async def test_revoked_guest_cannot_move_party():
         nonlocal revoked
         if loc == DEST:
             revoked = True
-        return {START: {"id": START, "exits": {"north": DEST}}, DEST: {"id": DEST}}[loc]
+        return {
+            START: {"id": START, "region_type": "city", "exits": {"north": {"destination": DEST}}},
+            DEST: {"id": DEST, "region_type": "city", "exits": {}},
+        }[loc]
 
     def validate(*_):
         if revoked:

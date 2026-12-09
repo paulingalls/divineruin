@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FixedRng, mock_txn, published_events
+from sample_fixtures import FixedRng, fake_location_content, mock_txn, published_events
 
 import event_types as E
 from conditions import apply_condition
@@ -29,8 +29,7 @@ def _travel_mocks(player=None):
     travel_mutations = MagicMock()
     travel_mutations.update_player_travel_state = AsyncMock()
     travel_mutations.add_travel_hours = AsyncMock()
-    content = MagicMock()
-    content.get_location = AsyncMock(return_value=_location("known_trail"))
+    content = fake_location_content(_location("known_trail"))
     db_mod = MagicMock()
     db_mod.transaction = lambda: mock_txn(MagicMock())
     db_mod.extract_exit_connections = MagicMock(return_value=[])
@@ -45,7 +44,7 @@ def _travel_mocks(player=None):
 
 
 def _location(navigation: str):
-    return {"id": "dest", "name": "Destination", "navigation": navigation}
+    return {"id": "dest", "name": "Destination", "navigation": navigation, "corruption_level": 0}
 
 
 def _ctx_with_bus():
@@ -76,7 +75,7 @@ async def _run(ctx, m, *, destination_id="dest", mode="scenic", hours=4, forced_
 @pytest.mark.asyncio
 async def test_established_road_auto_arrives_and_clears_travel_state():
     m = _travel_mocks()
-    m.content.get_location = AsyncMock(return_value=_location("established_road"))
+    m.content = fake_location_content(_location("established_road"))
     ctx = _ctx_with_bus()
     result = await _run(ctx, m, mode="compressed", rng_val=1)  # roll ignored on auto-success
     assert result["outcome"] == "success"
@@ -92,7 +91,7 @@ async def test_established_road_auto_arrives_and_clears_travel_state():
 @pytest.mark.asyncio
 async def test_lost_failure_does_not_relocate_and_persists_wrong_area():
     m = _travel_mocks()
-    m.content.get_location = AsyncMock(return_value=_location("unmarked_wilderness"))  # DC 12
+    m.content = fake_location_content(_location("unmarked_wilderness"))  # DC 12
     ctx = _ctx_with_bus()
     result = await _run(ctx, m, mode="scenic", rng_val=1)  # nat-1 → fail
     assert result["outcome"] == "failure"
@@ -108,7 +107,7 @@ async def test_lost_failure_does_not_relocate_and_persists_wrong_area():
 @pytest.mark.asyncio
 async def test_forced_march_long_journey_applies_exhaustion():
     m = _travel_mocks()
-    m.content.get_location = AsyncMock(return_value=_location("known_trail"))  # DC 8
+    m.content = fake_location_content(_location("known_trail"))  # DC 8
     ctx = _ctx_with_bus()
     result = await _run(ctx, m, mode="dangerous", hours=12, forced_march=True, rng_val=20)
     assert result["exhaustion_gained"] == 1  # 1 stack per extra 4h beyond 8h
@@ -125,7 +124,7 @@ async def test_iron_constitution_caps_exhaustion_at_three():
         "conditions": [{"type": "exhausted", "duration": None, "source": "prior", "stacks": 3}],
     }
     m = _travel_mocks(player=iron_player)
-    m.content.get_location = AsyncMock(return_value=_location("underground"))  # DC 16, exhausts on lost
+    m.content = fake_location_content(_location("underground"))  # DC 16, exhausts on lost
     ctx = _ctx_with_bus()
     await _run(ctx, m, mode="dangerous", rng_val=1)  # lost underground → +1 exhaustion delta
     new_conditions = m.conditions_mutations.save_player_conditions.await_args.args[1]
@@ -136,7 +135,7 @@ async def test_iron_constitution_caps_exhaustion_at_three():
 @pytest.mark.asyncio
 async def test_clean_success_applies_no_exhaustion():
     m = _travel_mocks()
-    m.content.get_location = AsyncMock(return_value=_location("known_trail"))
+    m.content = fake_location_content(_location("known_trail"))
     ctx = _ctx_with_bus()
     await _run(ctx, m, mode="scenic", rng_val=20)  # success, no forced march
     m.conditions_mutations.save_player_conditions.assert_not_awaited()
@@ -145,7 +144,7 @@ async def test_clean_success_applies_no_exhaustion():
 @pytest.mark.asyncio
 async def test_inspired_nav_consumes_die_without_exhaustion():
     m = _travel_mocks(player=_INSPIRED_PLAYER)
-    m.content.get_location = AsyncMock(return_value=_location("dense_forest"))  # DC 14 -> a roll happens
+    m.content = fake_location_content(_location("dense_forest"))  # DC 14 -> a roll happens
     ctx = _ctx_with_bus()
     await _run(ctx, m, mode="scenic", rng_val=20)  # success, no forced march
     m.conditions_mutations.save_player_conditions.assert_awaited_once()
@@ -210,7 +209,7 @@ async def test_unknown_mode_raises_tool_error():
 @pytest.mark.asyncio
 async def test_destination_without_navigation_raises_tool_error():
     m = _travel_mocks()
-    m.content.get_location = AsyncMock(return_value={"id": "dest", "name": "No Navigation", "terrain": "dense_forest"})
+    m.content = fake_location_content({"id": "dest", "name": "No Navigation", "terrain": "dense_forest"})
     with pytest.raises(ToolError, match=r"^Destination 'dest' has no navigation — not a travel-reachable location\.$"):
         await _run(_ctx_with_bus(), m)
 
@@ -229,6 +228,6 @@ async def test_corrupt_conditions_fail_loud_as_toolerror():
     # on a corrupt stored type — validate up front so corruption is a DM-narratable ToolError (the
     # same pre-roll guard the peer check tools keep), not an unhandled stack.
     m = _travel_mocks(player={**SAMPLE_PLAYER, "conditions": [{"type": "bogus"}]})
-    m.content.get_location = AsyncMock(return_value=_location("dense_forest"))  # DC 14 -> a roll happens
+    m.content = fake_location_content(_location("dense_forest"))  # DC 14 -> a roll happens
     with pytest.raises(ToolError, match="corrupt stored conditions"):
         await _run(_ctx_with_bus(), m)

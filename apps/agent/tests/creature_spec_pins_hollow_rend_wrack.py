@@ -6,9 +6,9 @@ import json
 import sys
 from pathlib import Path
 
+from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
 
-from creature_schema import validate_creature_stat_block
 from materials import parse_material_row
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -228,21 +228,18 @@ def test_spec_mechanics():
 def test_spec_loot_and_seed():
     creatures = {row["id"]: row for row in rows("creatures.json")}
     tables = {row["id"]: row for row in rows("loot_tables.json")}
-    items = {row["id"] for row in rows("items.json")}
     materials = {row["id"]: row for row in rows("materials_catalog.json")}
-    assert tables and items and materials
+    assert tables and materials
     for key, (table_id, expected) in LOOT.items():
         assert creatures[key]["loot_table_id"] == table_id
         table = tables[table_id]
         assert table["hollow_residue"] is True
-        assert seed_content.validate_loot_table(table) == []
         actual = tuple(
             (d["item_id"], d["quantity"], d["chance"], tuple((r["skill"], r["tier"]) for r in d["requires"]))
             for d in table["drops"]
         )
         assert actual == expected
         for drop in table["drops"]:
-            assert int(drop["item_id"] in items) + int(drop["item_id"] in materials) == 1
             if drop["item_id"] in materials:
                 material = materials[drop["item_id"]]
                 assert all(

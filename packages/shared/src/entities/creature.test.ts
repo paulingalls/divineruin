@@ -1,8 +1,15 @@
+import lootRows from "../../../../content/loot_tables.json";
+import regionRows from "../../../../content/regions.json";
 import { expect, test } from "bun:test";
 import { parseCreatureJson, validateCreatureJson, validateCreatureStatBlock } from "./creature";
-import { TERRAIN_TYPE_VALUES } from "./terrain";
-import { REGION_IDS } from "./region";
 import { CONDITION_NAMES, RESISTANCE_TAG_VALUES, ENCOUNTER_ACTION_KIND_VALUES } from "./encounter";
+
+const lootIds = new Set(lootRows.map(({ id }) => id));
+const regionIds = new Set(regionRows.map(({ id }) => id));
+const validateCreatureStatBlockForPack = (value: unknown) =>
+  validateCreatureStatBlock(value, regionIds, lootIds);
+const validateCreatureJsonForPack = (value: string) =>
+  validateCreatureJson(value, regionIds, lootIds);
 
 type Case = {
   name: string;
@@ -16,20 +23,11 @@ const corpus = parseCreatureJson(
 ) as {
   valid: Case[];
   invalid: Case[];
-  region_ids: string[];
   condition_names: string[];
   resistance_tags: string[];
   action_kinds: string[];
 };
-const catalog = (await Bun.file(
-  new URL("../../../../content/loot_tables.json", import.meta.url),
-).json()) as { id: string }[];
 
-test("canonical region ids match the shared corpus", () => {
-  expect(corpus.region_ids.length).toBe(7);
-  expect(new Set(corpus.region_ids).size).toBe(7);
-  expect([...REGION_IDS] as string[]).toEqual(corpus.region_ids);
-});
 test("combat vocabularies match the Python corpus", () => {
   expect(corpus.action_kinds).toEqual([...ENCOUNTER_ACTION_KIND_VALUES]);
   expect(CONDITION_NAMES).toContain("mark_of_justice");
@@ -43,10 +41,10 @@ test("combat vocabularies match the Python corpus", () => {
 });
 
 function checkCorpus(valid: Case[]): void {
-  const ids = new Set(catalog.map((row) => row.id));
+  const ids = lootIds;
   for (const row of valid) {
     expect(ids.has(row.block.loot_table_id as string)).toBe(true);
-    expect(validateCreatureStatBlock(row.block)).toEqual([]);
+    expect(validateCreatureStatBlockForPack(row.block)).toEqual([]);
   }
 }
 
@@ -56,23 +54,14 @@ function assertCatalogEntries(entries: Record<string, unknown>[]): void {
   expect(new Set(ids).size).toBe(entries.length);
   for (const id of ["hollow_shadeling", "hollow_hollowmoth", "hollow_mawling_young"])
     expect(ids).toContain(id);
-  for (const entry of entries) expect(validateCreatureStatBlock(entry)).toEqual([]);
+  for (const entry of entries) expect(validateCreatureStatBlockForPack(entry)).toEqual([]);
 }
 
 test("real_catalog_and_injected_invalid_entry", async () => {
   const raw = await Bun.file(new URL("../../../../content/creatures.json", import.meta.url)).text();
   const entries = JSON.parse(raw) as Record<string, unknown>[];
   assertCatalogEntries(entries);
-  expect(validateCreatureJson(raw)).toEqual([]);
-  for (const entry of entries) {
-    expect(Array.isArray(entry.terrains)).toBe(true);
-    const terrains = entry.terrains as unknown[];
-    expect(terrains.length).toBeGreaterThan(0);
-    for (const terrain of terrains) {
-      expect(typeof terrain).toBe("string");
-      expect(TERRAIN_TYPE_VALUES).toContain(terrain as (typeof TERRAIN_TYPE_VALUES)[number]);
-    }
-  }
+  expect(validateCreatureJsonForPack(raw)).toEqual([]);
   for (const name of ["spec_shadeling", "spec_hollowmoth"]) {
     const fixture = corpus.valid.find((row) => row.name === name)!;
     expect(fixture.block).toEqual(entries.find((row) => row.id === fixture.block.id)!);
@@ -87,8 +76,8 @@ test("real_catalog_and_injected_invalid_entry", async () => {
       ...(injected.attacks as Record<string, unknown>[])[0],
       ...mutation,
     };
-    expect(validateCreatureStatBlock(injected).length).toBeGreaterThan(0);
-    expect(validateCreatureJson(JSON.stringify([injected])).length).toBeGreaterThan(0);
+    expect(validateCreatureStatBlockForPack(injected).length).toBeGreaterThan(0);
+    expect(validateCreatureJsonForPack(JSON.stringify([injected])).length).toBeGreaterThan(0);
   }
   const typedCommand = {
     name: "Rally",
@@ -99,14 +88,14 @@ test("real_catalog_and_injected_invalid_entry", async () => {
     recharge: { kind: "round", uses: 1 },
   } satisfies ActiveAbility;
   const command = structuredClone(entries.find((row) => row.id === "ashmark_sergeant")!);
-  expect(validateCreatureStatBlock({ ...command, actives: [typedCommand] })).toEqual([]);
+  expect(validateCreatureStatBlockForPack({ ...command, actives: [typedCommand] })).toEqual([]);
   (command.actives as Record<string, unknown>[])[0]!.recharge = { kind: "round", uses: 1 };
-  expect(validateCreatureStatBlock(command)).toEqual([]);
+  expect(validateCreatureStatBlockForPack(command)).toEqual([]);
   const narrative = structuredClone(command);
   delete (narrative.actives as Record<string, unknown>[])[0]!.kind;
-  expect(validateCreatureStatBlock(narrative).length).toBeGreaterThan(0);
+  expect(validateCreatureStatBlockForPack(narrative).length).toBeGreaterThan(0);
   (command.actives as Record<string, unknown>[])[0]!.recharge = { kind: "round", uses: 0 };
-  expect(validateCreatureStatBlock(command).length).toBeGreaterThan(0);
+  expect(validateCreatureStatBlockForPack(command).length).toBeGreaterThan(0);
   const ids = entries.map((row) => row.id);
   for (const id of [
     "grey_wolf",
@@ -117,15 +106,15 @@ test("real_catalog_and_injected_invalid_entry", async () => {
     "corrupted_treant",
   ])
     expect(ids).toContain(id);
-  expect(validateCreatureJson(raw)).toEqual([]);
+  expect(validateCreatureJsonForPack(raw)).toEqual([]);
   const invalid = {
     ...entries[0]!,
     attacks: [{ ...(entries[0]!.attacks as object[])[0], damage: 4 }],
   };
-  expect(validateCreatureJson(JSON.stringify([invalid, entries[1]]))).toContain(
+  expect(validateCreatureJsonForPack(JSON.stringify([invalid, entries[1]]))).toContain(
     "attacks[0].damage: expected string",
   );
-  expect(validateCreatureJson(raw.replace(/"level": 1/, '"level": 8.0'))).toContain(
+  expect(validateCreatureJsonForPack(raw.replace(/"level": 1/, '"level": 8.0'))).toContain(
     "level: expected integer",
   );
 });
@@ -158,7 +147,7 @@ test("every spec field is required", () => {
         parent = parent[part] as Record<string | number, unknown>;
       delete parent[path.at(-1)!];
       const name = fieldName(path);
-      expect([row.name, validateCreatureStatBlock(block)]).toEqual([
+      expect([row.name, validateCreatureStatBlockForPack(block)]).toEqual([
         row.name,
         [`${name}: required`],
       ]);
@@ -168,7 +157,7 @@ test("every spec field is required", () => {
 for (const row of corpus.invalid)
   test(`isolated_contract_guard ${row.name}`, () => {
     if (row.field) for (const reason of row.expected!) expect(reason).toContain(row.field);
-    expect(validateCreatureStatBlock(row.block)).toEqual(row.expected!);
+    expect(validateCreatureStatBlockForPack(row.block)).toEqual(row.expected!);
   });
 
 import type { ActiveAbility, CatalogSignatureAbility } from "./creature";
@@ -220,16 +209,16 @@ test("catalog runtime extensions use the public creature boundary", () => {
   const block = structuredClone(corpus.valid[0]!.block);
   const attack = (block.attacks as Record<string, unknown>[])[0]!;
   Object.assign(attack, { attack_source: "catalog", self_heal: "damage_dealt" });
-  expect(validateCreatureStatBlock(block)).toEqual([]);
+  expect(validateCreatureStatBlockForPack(block)).toEqual([]);
   for (const [field, value] of [
     ["attack_source", "bad"],
     ["self_heal", "raw_damage"],
   ]) {
     const invalid = structuredClone(block);
     (invalid.attacks as Record<string, unknown>[])[0]![field!] = value;
-    expect(validateCreatureStatBlock(invalid).some((problem) => problem.includes(field!))).toBe(
-      true,
-    );
+    expect(
+      validateCreatureStatBlockForPack(invalid).some((problem) => problem.includes(field!)),
+    ).toBe(true);
   }
 });
 
@@ -243,9 +232,9 @@ test("structured multiattack references are checked by both public validators", 
     attacks: ["Claw", "Dissolution Maw"],
     attacks_by_role: { elite: ["Claw", "Dissolution Maw", "Claw"], boss: ["Claw"] },
   } satisfies NonNullable<import("./creature").CreatureStatBlock["multiattack_sequence"]>;
-  expect(validateCreatureStatBlock({ ...maw, multiattack_sequence: typed })).toEqual([]);
+  expect(validateCreatureStatBlockForPack({ ...maw, multiattack_sequence: typed })).toEqual([]);
   expect(
-    validateCreatureStatBlock({
+    validateCreatureStatBlockForPack({
       ...maw,
       multiattack_sequence: { name: "Multiattack", attacks: ["claw", "CLAW"] },
     }),
@@ -263,8 +252,8 @@ test("structured multiattack references are checked by both public validators", 
     { name: "Multiattack", attacks: [3] },
   ]) {
     const bad = { ...maw, multiattack_sequence: sequence };
-    expect(validateCreatureStatBlock(bad).length).toBeGreaterThan(0);
-    expect(validateCreatureJson(JSON.stringify([bad])).length).toBeGreaterThan(0);
+    expect(validateCreatureStatBlockForPack(bad).length).toBeGreaterThan(0);
+    expect(validateCreatureJsonForPack(JSON.stringify([bad])).length).toBeGreaterThan(0);
   }
   const cases: [unknown, string | null][] = [
     [{ elite: ["claw", "CLAW"], boss: ["Claw"] }, null],
@@ -285,8 +274,8 @@ test("structured multiattack references are checked by both public validators", 
     const block = { ...maw, multiattack_sequence: { ...typed, attacks_by_role } };
     const expected =
       diagnostic === null ? [] : [`multiattack_sequence.attacks_by_role${diagnostic}`];
-    expect(validateCreatureStatBlock(block)).toEqual(expected);
-    expect(validateCreatureJson(JSON.stringify([block]))).toEqual(expected);
+    expect(validateCreatureStatBlockForPack(block)).toEqual(expected);
+    expect(validateCreatureJsonForPack(JSON.stringify([block]))).toEqual(expected);
   }
 });
 
@@ -305,8 +294,10 @@ test("case-insensitive ambiguous attack references are refused", async () => {
       multiattack_sequence,
       attacks: [...attacks, { ...attacks[0], name: "cLAW" }],
     };
-    expect(validateCreatureStatBlock(bad).length).toBeGreaterThan(0);
-    expect(validateCreatureJson(JSON.stringify([bad]))).toEqual(validateCreatureStatBlock(bad));
+    expect(validateCreatureStatBlockForPack(bad).length).toBeGreaterThan(0);
+    expect(validateCreatureJsonForPack(JSON.stringify([bad]))).toEqual(
+      validateCreatureStatBlockForPack(bad),
+    );
   }
 });
 
@@ -321,7 +312,7 @@ test("Maw durability rider is authored and validated", async () => {
   const maw = rows.find((r) => r.id === "hollow_mawling")!;
   const rider = { save: "CON", dc: 13, dice: "1d4", target: "selected_player_held_item" };
   expect(maw.attacks[1]!.durability_rider).toEqual(rider);
-  expect(validateCreatureStatBlock(maw)).toEqual([]);
+  expect(validateCreatureStatBlockForPack(maw)).toEqual([]);
   for (const bad of [
     null,
     {},
@@ -335,7 +326,7 @@ test("Maw durability rider is authored and validated", async () => {
   ]) {
     const source = structuredClone(maw);
     source.attacks[1]!.durability_rider = bad;
-    expect(validateCreatureStatBlock(source).length).toBeGreaterThan(0);
+    expect(validateCreatureStatBlockForPack(source).length).toBeGreaterThan(0);
   }
   const source = structuredClone(maw);
   source.actives[0] = {
@@ -347,14 +338,16 @@ test("Maw durability rider is authored and validated", async () => {
     advantage: true,
     on_hit: { applies_condition: "prone", duration: 1 },
   };
-  expect(validateCreatureStatBlock(source)).toEqual([]);
+  expect(validateCreatureStatBlockForPack(source)).toEqual([]);
   source.actives[0].durability_rider = rider;
-  expect(validateCreatureStatBlock(source).length).toBeGreaterThan(0);
+  expect(validateCreatureStatBlockForPack(source).length).toBeGreaterThan(0);
   const choir = rows.find((r) => r.id === "hollow_choir")!;
   for (const name of ["Memory Scream", "Dissonant Chord"]) {
     const saved = structuredClone(choir);
     saved.attacks.find((a) => a.name === name)!.durability_rider = rider;
-    expect(validateCreatureStatBlock(saved).some((e) => e.includes("durability_rider"))).toBe(true);
+    expect(
+      validateCreatureStatBlockForPack(saved).some((e) => e.includes("durability_rider")),
+    ).toBe(true);
   }
 });
 
@@ -385,12 +378,12 @@ test("Mawling field accepts only the authored automatic damage contract", async 
   for (const effect of invalid) {
     const modified = structuredClone(row);
     modified.passives[0]!.turn_start_damage = effect;
-    expect(validateCreatureStatBlock(modified).length).toBeGreaterThan(0);
+    expect(validateCreatureStatBlockForPack(modified).length).toBeGreaterThan(0);
   }
   expect(row.passives.find((p) => p.name === "Dissolution Field")!.turn_start_damage).toEqual(
     field,
   );
-  expect(validateCreatureStatBlock(row)).toEqual([]);
+  expect(validateCreatureStatBlockForPack(row)).toEqual([]);
 });
 
 import type { DamageAffinities } from "./creature_damage_affinity";
@@ -401,7 +394,7 @@ const typedTraits = {
 } satisfies DamageAffinities;
 test("typed damage traits", () => {
   expect(
-    validateCreatureStatBlock({
+    validateCreatureStatBlockForPack({
       ...corpus.valid[0]!.block,
       damage_affinities: typedTraits,
       tags: ["plant"],
@@ -426,7 +419,7 @@ test("Knight contracts and the three conditional resistance owners", async () =>
     applies_condition: "hollowed",
     stage: 1,
   });
-  expect(validateCreatureStatBlock(knight)).toEqual([]);
+  expect(validateCreatureStatBlockForPack(knight)).toEqual([]);
   expect(
     catalog
       .filter((r) => r.resist_nonmagical_physical)
@@ -441,7 +434,9 @@ test("Knight contracts and the three conditional resistance owners", async () =>
     ["unholy_fortitude", { dc: 10, increment: 5, narration_cue: "rise" }],
   ] as const) {
     expect(
-      validateCreatureStatBlock({ ...knight, [field]: value }).some((e) => e.includes(field)),
+      validateCreatureStatBlockForPack({ ...knight, [field]: value }).some((e) =>
+        e.includes(field),
+      ),
     ).toBe(true);
   }
 });
@@ -466,7 +461,7 @@ test("Knight nested riders reject malformed actual rows", async () => {
   ] as const) {
     const row = structuredClone(knight);
     (row.attacks as Record<string, unknown>[])[0]![field] = value;
-    expect(validateCreatureStatBlock(row).some((e) => e.includes(field))).toBe(true);
+    expect(validateCreatureStatBlockForPack(row).some((e) => e.includes(field))).toBe(true);
   }
   for (const on_hit of [
     { damage: "bad", damage_type: "necrotic", ignores_resistance: true },
@@ -479,7 +474,7 @@ test("Knight nested riders reject malformed actual rows", async () => {
     (row.actives as Record<string, unknown>[]).find(
       (a) => a.name === "Dissolution Strike",
     )!.on_hit = on_hit;
-    expect(validateCreatureStatBlock(row).some((e) => e.includes("on_hit"))).toBe(true);
+    expect(validateCreatureStatBlockForPack(row).some((e) => e.includes("on_hit"))).toBe(true);
   }
 });
 
@@ -488,13 +483,13 @@ test("Wave cone extension survives creature validation and rejects malformed sha
     new URL("../../../../content/creatures.json", import.meta.url),
   ).json()) as Record<string, unknown>[];
   const wave = rows.find((r) => r.id === "hollow_veilrender")!;
-  expect(validateCreatureStatBlock(wave)).toEqual([]);
+  expect(validateCreatureStatBlockForPack(wave)).toEqual([]);
   for (const change of [{ shape: "sphere" }, { type: "melee" }, { reach: 0 }]) {
     const invalid = structuredClone(wave);
     Object.assign(
       (invalid.attacks as Record<string, unknown>[]).find((a) => a.name === "Corruption Wave")!,
       change,
     );
-    expect(validateCreatureStatBlock(invalid).some((p) => p.includes("shape"))).toBe(true);
+    expect(validateCreatureStatBlockForPack(invalid).some((p) => p.includes("shape"))).toBe(true);
   }
 });

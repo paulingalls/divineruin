@@ -4,9 +4,9 @@ from copy import deepcopy
 
 import pytest
 from combat.test_veilrender import boss_state
+from creature_combat_helpers import validate_creature_stat_block
 
 from combat_state import CombatState
-from creature_schema import validate_creature_stat_block
 
 
 @pytest.mark.parametrize(

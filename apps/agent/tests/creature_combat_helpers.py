@@ -4,7 +4,10 @@ from dataclasses import fields
 from pathlib import Path
 
 from combat_participant import CombatParticipant
-from creature_schema import validate_creature_stat_block
+from creature_combat import translate_creature as translate_with_facts
+from creature_loot_catalog import loot_ids
+from creature_schema import validate_creature_stat_block as validate_with_facts
+from world_regions import region_ids
 
 ROOT = Path(__file__).resolve().parents[3]
 IDS = {
@@ -31,6 +34,16 @@ ATTRIBUTES = dict(
         strict=True,
     )
 )
+
+
+def validate_creature_stat_block(row):
+    return validate_with_facts(row, loot_ids=loot_ids(), regions_allowed=region_ids())
+
+
+def translate_creature(row, **kwargs):
+    kwargs.setdefault("loot_ids", loot_ids())
+    kwargs.setdefault("regions_allowed", region_ids())
+    return translate_with_facts(row, **kwargs)
 
 
 def catalog():

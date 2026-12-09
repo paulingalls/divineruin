@@ -27,6 +27,7 @@ from combat_events import emit_or_publish
 from combat_fate_rolls import packet_save
 from combat_fortitude import roll_fortitude
 from combat_reaction_defense import halve_psychic
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_sound_events import publish_combat_sounds as _publish_sounds
 from combat_ui_update import build_combat_ui_update
 from combat_zero_hp import _after_hp_change, _handle_hp_zero
@@ -34,13 +35,6 @@ from dice_roll_payloads import build_attack_dice_roll_payload
 from patron_combat_edges import reward_worthy_foe
 from patron_zero_hp import trigger_damage_gifts
 from session_data import CombatParticipant, SessionData
-from tool_support import (
-    SOUND_ATTACK_CRITICAL,
-    SOUND_ATTACK_HIT,
-    SOUND_ATTACK_MISS,
-    SOUND_HEARTBEAT,
-    SOUND_SAVE_DAMAGE,
-)
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -181,13 +175,13 @@ async def _apply_damage(
 
     sounds: list[str] = []
     if save_damage and attack_result.damage > 0:
-        sounds.append(SOUND_SAVE_DAMAGE)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_SAVE_DAMAGE"])
     elif not save_damage and attack_result.critical_success:
-        sounds.append(SOUND_ATTACK_CRITICAL)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_ATTACK_CRITICAL"])
     elif not save_damage and attack_result.hit:
-        sounds.append(SOUND_ATTACK_HIT)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_ATTACK_HIT"])
     elif not save_damage:
-        sounds.append(SOUND_ATTACK_MISS)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_ATTACK_MISS"])
 
     hp_status = combat_resolution.hp_threshold_status(target.hp_current, target.hp_max)
     rose_hollowed = False
@@ -209,7 +203,7 @@ async def _apply_damage(
         if hp_before > 0 and target.hp_current <= 0 and combat_state is not None:
             await reward_worthy_foe(combat_state, target, queries=queries, conn=conn)
     elif hp_status in ("bloodied", "critical") and (not save_damage or attack_result.damage > 0):
-        sounds.append(SOUND_HEARTBEAT)
+        sounds.append(COMBAT_SOUND_EXPORTS["SOUND_HEARTBEAT"])
 
     if isinstance(attack_result, check_resolution_attack.AttackResult) and attack_result.coordinated_rider is not None:
         assert combat_state is not None

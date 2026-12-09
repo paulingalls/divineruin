@@ -6,8 +6,8 @@ import pytest
 from sample_fixtures import make_context
 
 import event_types as E
-import tool_support
 from combat_events import EventSink
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_sound_events import publish_combat_sounds as _publish_sounds
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -55,8 +55,7 @@ def test_combat_sound_catalog_preserves_wire_ids_and_bundled_assets():
 
 def test_python_exports_match_shared_combat_sound_content():
     expected = {row["export"]: row["id"] for row in _catalog()}
-    actual = {name: value for name, value in vars(tool_support).items() if name.startswith("SOUND_")}
-    assert actual == expected
+    assert expected == COMBAT_SOUND_EXPORTS
 
 
 def test_every_combat_sound_producer_is_represented_in_shared_content():
@@ -71,7 +70,9 @@ def test_every_combat_sound_producer_is_represented_in_shared_content():
         ):
             continue
         referenced_exports.update(
-            node.id for node in ast.walk(tree) if isinstance(node, ast.Name) and node.id.startswith("SOUND_")
+            node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith("SOUND_")
         )
     assert referenced_exports == {row["export"] for row in _catalog()}
 

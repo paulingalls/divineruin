@@ -13,19 +13,6 @@ export interface SoundscapeEntry {
   textures?: TextureConfig[];
 }
 
-export type SoundscapeName =
-  | "market_bustle"
-  | "harbor_quiet"
-  | "rural_town_uneasy"
-  | "dungeon_ancient_hum"
-  | "hollow_wrongness"
-  | "guild_hall_bustle"
-  | "temple_row_chanting"
-  | "harbor_activity"
-  | "tavern_busy"
-  | "wind_ruins"
-  | "dungeon_resonance_deep";
-
 /* eslint-disable @typescript-eslint/no-unsafe-assignment -- RN require() returns any */
 const TEXTURE_ASSETS = {
   bird_call_01: require("@/assets/sounds/textures/bird_call_01.mp3") as SoundAsset,
@@ -41,7 +28,7 @@ const TEXTURE_ASSETS = {
   branch_crack: require("@/assets/sounds/textures/branch_crack.mp3") as SoundAsset,
 };
 
-const SOUNDSCAPES: Record<SoundscapeName, SoundscapeEntry> = {
+const SOUNDSCAPES = {
   market_bustle: {
     asset: require("@/assets/sounds/soundscapes/market_bustle.mp3"),
     textures: [
@@ -139,8 +126,10 @@ const SOUNDSCAPES: Record<SoundscapeName, SoundscapeEntry> = {
       { asset: TEXTURE_ASSETS.footstep_stone, minInterval: 20, maxInterval: 50, volumeScale: 0.7 },
     ],
   },
-};
+} satisfies Record<string, SoundscapeEntry>;
 /* eslint-enable @typescript-eslint/no-unsafe-assignment */
+
+export type SoundscapeName = keyof typeof SOUNDSCAPES;
 
 const SOUNDSCAPE_NAMES = Object.keys(SOUNDSCAPES) as SoundscapeName[];
 

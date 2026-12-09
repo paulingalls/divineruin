@@ -17,10 +17,10 @@ from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_
 from acceptance.test_spell_reaction_offers import resources
 from acceptance.test_still_anchors import strike
 from creature_combat_helpers import participant as catalog_participant
+from creature_combat_helpers import translate_creature
 
 from combat_spatial import require_spatial
 from creature_catalog import query_creature_by_id
-from creature_combat import translate_creature
 
 GRASP = "primal_natures_grasp"
 

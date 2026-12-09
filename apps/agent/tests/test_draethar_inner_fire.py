@@ -15,9 +15,9 @@ import combat_turn
 import conditions
 import event_types as E
 import resonance as resonance_mod
+from combat_sound_content import COMBAT_SOUND_EXPORTS
 from draethar_inner_fire import _inner_fire_impl
 from session_data import CombatParticipant, CombatState
-from tool_support import SOUND_HOLLOW_RISE, SOUND_PLAYER_FALLEN
 from warm_prompts import format_combat_hot_line
 
 
@@ -161,7 +161,7 @@ async def test_burn_to_zero_falls_and_is_death_save_eligible():
     p = session.combat_state.get_participant("player_1")
     assert p.is_fallen is True
     assert p.is_dead is False  # overkill 3 < hp_max 20 — a burn-out is not instant death
-    assert SOUND_PLAYER_FALLEN in _sounds(room)
+    assert COMBAT_SOUND_EXPORTS["SOUND_PLAYER_FALLEN"] in _sounds(room)
     assert "Varr(fallen)" in (format_combat_hot_line(session.combat_state) or "")
     assert combat_phase._wrap(session.combat_state).death_saves_due == ["player_1"]
     assert combat_death_save._resolve_faller(session.combat_state, None) is p
@@ -196,7 +196,7 @@ async def test_burn_to_zero_raises_a_stage2_hollowed_draethar():
     assert p.is_fallen is False
     assert result["rose_hollowed"] is True
     assert result["hp_remaining"] == 10  # the echo's HP, not the player's 0
-    assert SOUND_HOLLOW_RISE in _sounds(room)
+    assert COMBAT_SOUND_EXPORTS["SOUND_HOLLOW_RISE"] in _sounds(room)
     hp_mut.update_player_hp.assert_not_awaited()
     break_mod.break_concentration_on_damage.assert_not_awaited()
     assert hp_mut.save_combat_state.await_args.args[1]["participants"][0]["type"] == "temporary_hollowed"

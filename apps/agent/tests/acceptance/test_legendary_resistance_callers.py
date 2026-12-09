@@ -10,6 +10,7 @@ from acceptance.test_architect_entomb import fight as fight
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_architect_fight import pos
+from creature_combat_helpers import translate_creature
 
 import check_resolution_attack
 import concentration_break
@@ -22,7 +23,6 @@ from combat_packet import _resolve_one_packet
 from combat_participant import CombatParticipant
 from combat_phase import ResolutionPacket
 from conditions import apply_condition
-from creature_combat import translate_creature
 from declarations import Declaration, DeclarationType
 
 

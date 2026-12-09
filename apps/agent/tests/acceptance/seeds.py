@@ -12,6 +12,8 @@ from decimal import Decimal
 
 import asyncpg
 
+from world_schema import validate_world_row
+
 
 async def _set_race(pool, player_id: str, race: str) -> None:
     """Set players.data race the cast path reads (seed_player_with_pools leaves it unset)."""
@@ -67,6 +69,44 @@ async def seed_player(
     )
     await seed_known_spells(conn, player_id, known_spells)
     return player_id
+
+
+def location_row(location_id: str, *, x: int, y: int, **fields: object) -> dict:
+    """A schema-valid ad hoc location row at a map position no authored location uses.
+
+    Authored map positions stay below x=900; ad hoc rows take x >= 990 with a distinct y each.
+    `fields` override the defaults (region, terrain, name, ...)."""
+    row: dict = {
+        "id": location_id,
+        "name": "Wilds",
+        "tier": 1,
+        "district": "wilds",
+        "region": "off_catalog",
+        "region_type": "wilderness",
+        "terrain": "forest",
+        "tags": [],
+        "atmosphere": "Quiet trees.",
+        "exits": {},
+        "corruption_level": 0,
+        **fields,
+    }
+    row["map_position"] = {"x": x, "y": y, "label": row["name"], "region": row["region"]}
+    validate_world_row("location", "locations.json", location_id, row)
+    return row
+
+
+OFF_CATALOG_WILDS = location_row("off_catalog_wilds", x=990, y=0)
+
+
+async def seed_off_catalog_wilds(conn: asyncpg.Connection | asyncpg.Pool) -> str:
+    """Insert the terrain-only `off_catalog_wilds` location: no settlement and no authored region,
+    so a resurrection anchor resolved from it falls through to the tier-3/tier-4 fallbacks."""
+    await conn.execute(
+        "INSERT INTO locations (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO NOTHING",
+        OFF_CATALOG_WILDS["id"],
+        json.dumps(OFF_CATALOG_WILDS),
+    )
+    return OFF_CATALOG_WILDS["id"]
 
 
 async def seed_gold(conn: asyncpg.Connection | asyncpg.Pool, player_id: str, gold: Decimal | int | float) -> None:

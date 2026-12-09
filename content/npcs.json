@@ -1,6 +1,7 @@
 [
   {
     "id": "guildmaster_torin",
+    "effect_shorthand": "torin",
     "resistance_tags": ["pragmatic"],
     "name": "Guildmaster Torin",
     "tier": 1,
@@ -57,6 +58,7 @@
   },
   {
     "id": "elder_yanna",
+    "effect_shorthand": "yanna",
     "resistance_tags": ["suspicious"],
     "name": "Elder Yanna",
     "tier": 1,
@@ -109,6 +111,7 @@
   },
   {
     "id": "scholar_emris",
+    "effect_shorthand": "emris",
     "resistance_tags": ["pragmatic"],
     "name": "Emris of the Diaspora",
     "tier": 1,
@@ -1102,7 +1105,9 @@
     "backstory_summary": "Nella used to unload the night boats. Now crews bring her goods they can't sell openly.",
     "knowledge": {
       "free": ["buys stolen goods for immediate payment in silver"],
-      "disposition >= friendly": ["dock crews listen for two bells before they unload the night boats"]
+      "disposition >= friendly": [
+        "dock crews listen for two bells before they unload the night boats"
+      ]
     },
     "schedule": {
       "06:00-18:00": "accord_dockside",

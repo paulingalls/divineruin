@@ -141,47 +141,44 @@ async def test_rollback(player):
         *[{"tiers": value} for value in ([], ["a", "a", "c"], ["a", "", "c"], ["a", 2, "c"], None)],
     ],
 )
-async def test_invalid_authored_config_preserves_row(player, tmp_path, monkeypatch, change):
-    import unbound_autonomy as autonomy
+def test_invalid_authored_config(change):
+    from pathlib import Path
 
-    pool, pid = player
-    before = await prepare(player)
-    data = json.loads(autonomy._UNBOUND_JSON_PATH.read_text())
+    from unbound_autonomy import parse_unbound
+
+    data = json.loads((Path(__file__).resolve().parents[3] / "content/unbound.json").read_text())
     if "field" in change:
         data["autonomy_actions"][0][change["field"]] = change["value"]
     else:
         data.update(change)
-    path = tmp_path / "unbound.json"
-    path.write_text(json.dumps(data))
-    monkeypatch.setattr(autonomy, "_UNBOUND_JSON_PATH", path)
-    autonomy.load_unbound.cache_clear()
-    try:
-        with pytest.raises(ValueError, match=r"autonomy_actions|tiers"):
-            await judge(pool, pid)
-        assert await read(pool, pid) == before
-    finally:
-        autonomy.load_unbound.cache_clear()
+    with pytest.raises(ValueError, match=r"autonomy_actions|tiers"):
+        parse_unbound(data)
 
 
-async def test_authored_amounts_and_names(player, tmp_path, monkeypatch):
+async def test_authored_amounts_and_names(player, monkeypatch):
+    import db
     import unbound_autonomy as autonomy
 
     pool, pid = player
     await prepare(player, deeds={"won_alone": "pending"}, autonomy={"level": 38, "max": 100, "tier": "Self-Reliant"})
-    data = json.loads(autonomy._UNBOUND_JSON_PATH.read_text())
-    data["autonomy_actions"][0]["amount"] = 9
-    data["tiers"][1] = "Authored tier"
-    path = tmp_path / "unbound.json"
-    path.write_text(json.dumps(data))
-    monkeypatch.setattr(autonomy, "_UNBOUND_JSON_PATH", path)
-    autonomy.load_unbound.cache_clear()
-    try:
-        grant, _ = await judge(pool, pid)
+    monkeypatch.setattr(autonomy, "_unbound", autonomy.load_unbound())
+    async with pool.acquire() as conn, conn.transaction():
+        original = await conn.fetchval("SELECT data FROM unbound WHERE id = 'unbound'")
+        data = json.loads(original)
+        data["autonomy_actions"][0]["amount"] = 9
+        data["tiers"][1] = "Authored tier"
+        await conn.execute("UPDATE unbound SET data = $1 WHERE id = 'unbound'", json.dumps(data))
+
+        async def transaction_connection():
+            return conn
+
+        monkeypatch.setattr(db, "get_pool", transaction_connection)
+        await autonomy.load_unbound_catalog()
+        grant = await judge_pending_deeds(pid, conn=conn, pending_events=[])
         assert isinstance(grant, AutonomyGrant)
         assert (grant.new_level, grant.reached_tier) == (47, "Authored tier")
-        assert (await read(pool, pid))["unbound_autonomy"]["tier"] == "Authored tier"
-    finally:
-        autonomy.load_unbound.cache_clear()
+        assert (await read(conn, pid))["unbound_autonomy"]["tier"] == "Authored tier"
+        await conn.execute("UPDATE unbound SET data = $1 WHERE id = 'unbound'", original)
 
 
 @pytest.mark.parametrize(

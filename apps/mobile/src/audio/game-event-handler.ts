@@ -26,6 +26,7 @@ import {
 import type { DataChannelEvent } from "./game-event-parsing";
 import { applyInventorySnapshot } from "./inventory-refresh";
 import { handleCombatHud, handleHpChanged } from "./game-event-hp";
+import { parseMapLocations } from "./game-event-map";
 import { handleSessionInit } from "./game-event-session-init";
 import { handleTranscriptPortraits, showCompanionPortrait } from "./transcript-portrait-gate";
 
@@ -132,6 +133,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
         });
         characterStore.getState().updateLocation(event.new_location, locationName);
         const connections = Array.isArray(event.connections) ? (event.connections as string[]) : [];
+        panelStore.getState().mergeMapLocations(parseMapLocations(event.map_locations));
         panelStore.getState().addVisitedLocation(event.new_location, connections);
       }
       break;

@@ -212,35 +212,6 @@ class TestCachedContentQueries:
     """Test cached queries for static content (locations, NPCs, items, quests)."""
 
     @pytest.mark.asyncio
-    async def test_get_location_returns_cached_data(self):
-        """get_location should return cached location if available."""
-        cached_data = {"id": "tavern", "name": "The Rusty Sword"}
-
-        with patch("db._cache_get", new_callable=AsyncMock) as mock_cache_get:
-            mock_cache_get.return_value = json.dumps(cached_data)
-
-            result = await db_content_queries.get_location("tavern")
-
-        assert result == cached_data
-        mock_cache_get.assert_awaited_once_with("location:tavern")
-
-    @pytest.mark.asyncio
-    async def test_get_location_queries_db_on_cache_miss(self):
-        """get_location should query DB and cache result on miss."""
-        location_data = {"id": "tavern", "name": "The Rusty Sword"}
-        mock_pool = AsyncMock()
-        mock_pool.fetchrow = AsyncMock(return_value={"data": json.dumps(location_data)})
-
-        with patch("db._cache_get", new_callable=AsyncMock, return_value=None):
-            with patch("db._cache_set", new_callable=AsyncMock) as mock_cache_set:
-                with patch("db.get_pool", return_value=mock_pool):
-                    result = await db_content_queries.get_location("tavern")
-
-        assert result == location_data
-        mock_pool.fetchrow.assert_awaited_once_with("SELECT data FROM locations WHERE id = $1", "tavern")
-        mock_cache_set.assert_awaited_once_with("location:tavern", json.dumps(location_data))
-
-    @pytest.mark.asyncio
     async def test_get_location_returns_none_if_not_found(self):
         """get_location should return None if location doesn't exist."""
         mock_pool = AsyncMock()

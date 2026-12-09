@@ -5,8 +5,7 @@ from pathlib import Path
 
 import pytest
 
-import _gods_content
-from _gods_content import load_gods
+from _gods_content import archetype_ids, engine_implementations, load_gods, parse_gods
 
 ROOT = Path(__file__).resolve().parents[3]
 CORPUS = json.loads((ROOT / "packages/shared/fixtures/god_profiles.json").read_text())
@@ -265,17 +264,8 @@ def test_authored_layers_match_mechanics():
 
 
 @pytest.fixture
-def read_catalog(tmp_path, monkeypatch):
-    path = tmp_path / "gods.json"
-    monkeypatch.setattr(_gods_content, "_GODS_JSON_PATH", path)
-
-    def read(rows):
-        path.write_text(json.dumps(rows))
-        load_gods.cache_clear()
-        return load_gods()
-
-    yield read
-    load_gods.cache_clear()
+def read_catalog():
+    return lambda rows: parse_gods(rows, archetype_ids(), engine_implementations())
 
 
 def with_profile(profile):

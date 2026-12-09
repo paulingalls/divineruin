@@ -34,8 +34,6 @@ export type {
   QuestFailureCondition,
 } from "./quest";
 
-export type { GameEvent, EventTrigger, EventEffects, EventEscalation } from "./event";
-
 export type { Faction, ReputationTier } from "./faction";
 
 export type {
@@ -91,7 +89,6 @@ export type { CreatureStatBlock, Attack, Hollow, Ability as CreatureAbility } fr
 export { CATEGORIES as CREATURE_CATEGORIES } from "./creature_validation";
 export { validateCreatureStatBlock } from "./creature";
 export { CONDITION_NAMES } from "./encounter";
-export { REGION_IDS } from "./region";
 export type { RegionId } from "./region";
 
 export * from "./terrain";
@@ -104,5 +101,6 @@ export type {
   GodSynergyType,
   GodSynergyRow,
   GodSynergyClause,
+  GodCatalogFacts,
 } from "./god";
 export { validateGod, validateGods } from "./god";

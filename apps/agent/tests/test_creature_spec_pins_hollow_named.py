@@ -4,9 +4,9 @@ import json
 import sys
 from pathlib import Path
 
+from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
 
-from creature_schema import validate_creature_stat_block
 from materials import parse_material_row
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -236,7 +236,6 @@ def test_named_loot_materials_and_seed():
     for key in LOOT:
         table = tables[creatures[key]["loot_table_id"]]
         assert table["hollow_residue"] is True
-        assert seed_content.validate_loot_table(table) == []
         assert_loot(table, key)
         for drop in table["drops"]:
             parse_material_row(drop["item_id"], materials[drop["item_id"]])
