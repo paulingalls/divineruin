@@ -30,7 +30,7 @@
   },
   "else": {
     "properties": {
-      "asset": false
+      "asset": { "not": {} }
     }
   }
 }

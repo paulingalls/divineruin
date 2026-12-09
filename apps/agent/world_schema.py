@@ -37,16 +37,6 @@ def _diagnostics(error: ValidationError, prefix: tuple[str, ...]) -> list[str]:
         instance = cast(dict, error.instance)
         properties = cast(dict, error.schema).get("properties", {})
         return [f"{_pointer([*path, key])}: unknown property" for key in sorted(instance.keys() - properties.keys())]
-    if error.validator == "dependentRequired":
-        instance = cast(dict, error.instance)
-        dependencies = cast(dict[str, list[str]], error.validator_value)
-        return [
-            f"{_pointer([*path, key])}: required with {trigger!r}"
-            for trigger, required in dependencies.items()
-            if trigger in instance
-            for key in required
-            if key not in instance
-        ]
     if error.context:
         return [message for leaf in error.context for message in _diagnostics(leaf, prefix)]
     return [f"{_pointer(path)}: {error.message}"]
