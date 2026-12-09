@@ -149,7 +149,6 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     # Character-sheet spell list: core (archetype-fixed) + learned electives (story-007).
     spell_list = await _build_player_spells(player_id, player)
 
-    positions = map_locations(locations)
     return {
         "character": player,
         "abilities": patron_snapshot["abilities"],
@@ -157,8 +156,8 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
         "location": location if location_id else None,
         "quests": quests,
         **inventory,
-        "map_progress": [{**entry, **positions.get(entry["location_id"], {})} for entry in map_progress],
-        "map_locations": list(positions.values()),
+        "map_progress": map_progress,
+        "map_locations": list(map_locations(locations).values()),
         "world_state": {"time": world_time},
         "portraits": portraits,
         "spells": spell_list,
