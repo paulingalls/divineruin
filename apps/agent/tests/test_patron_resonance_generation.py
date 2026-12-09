@@ -273,8 +273,9 @@ async def test_nythera_arrival_revisit_and_member_history(dev_db_pool):
                     await movement_tools.apply_arrival(
                         ctx.userdata,
                         destination,
-                        {},
+                        {"corruption_level": 0},
                         db_mod=database,
+                        content=MagicMock(get_all_locations=AsyncMock(return_value={})),
                         mutations=mutations,
                         travel_mutations=MagicMock(update_player_travel_state=AsyncMock()),
                     )

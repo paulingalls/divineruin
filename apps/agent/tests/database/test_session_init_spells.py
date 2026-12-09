@@ -76,6 +76,7 @@ class TestSessionInitSpells:
         with (
             patch("db.get_pool", return_value=_mage_pool()),
             patch("db_content_queries.get_location", return_value={"id": "tavern"}),
+            patch("db_content_queries.get_all_locations", return_value={}),
             patch("character_spells.get_known", AsyncMock(return_value=known)),
             patch("abilities.get_archetype_abilities", return_value=(_core_ability("arcane_bolt"),)),
             patch("spells.get_spell", side_effect=lambda sid: _CATALOG[sid]),
@@ -112,6 +113,7 @@ class TestSessionInitSpells:
         with (
             patch("db.get_pool", return_value=_mage_pool()),
             patch("db_content_queries.get_location", return_value={"id": "tavern"}),
+            patch("db_content_queries.get_all_locations", return_value={}),
             patch("character_spells.get_known", AsyncMock(return_value=known)),
             patch("abilities.get_archetype_abilities", return_value=(_core_ability("arcane_bolt"),)),
             patch("spells.get_spell", side_effect=lambda sid: _CATALOG[sid]),
@@ -126,6 +128,7 @@ class TestSessionInitSpells:
         with (
             patch("db.get_pool", return_value=_mage_pool()),
             patch("db_content_queries.get_location", return_value={"id": "tavern"}),
+            patch("db_content_queries.get_all_locations", return_value={}),
             patch("character_spells.get_known", AsyncMock(return_value=[])),
             patch("abilities.get_archetype_abilities", return_value=()),
             patch("spells.get_spell", side_effect=lambda sid: _CATALOG[sid]),
@@ -156,6 +159,7 @@ class TestSessionInitSpells:
         with (
             patch("db.get_pool", return_value=_mage_pool()),
             patch("db_content_queries.get_location", return_value={"id": "tavern"}),
+            patch("db_content_queries.get_all_locations", return_value={}),
             patch("character_spells.get_known", AsyncMock(return_value=known)),
             patch("abilities.get_archetype_abilities", return_value=()),
             patch("spells.get_spell", side_effect=lookup),

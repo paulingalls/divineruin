@@ -220,7 +220,12 @@ async def test_other_skill_producers_get_advantage(world, producer):
         elif producer == "travel":
             mocks = _travel_mocks()
             mocks.queries.get_player.return_value = player
-            mocks.content.get_location.return_value = {"id": "dest", "navigation": "dense_forest", "terrain": "city"}
+            mocks.content.get_location.return_value = {
+                "id": "dest",
+                "navigation": "dense_forest",
+                "terrain": "city",
+                "corruption_level": 0,
+            }
             mocks.content.get_location_terrain = terrain_read
             result = await travel_run(ctx, mocks)
             terrain_read.assert_awaited_once_with("forest_here")

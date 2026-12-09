@@ -1,0 +1,37 @@
+[
+  {
+    "id": "greyvale",
+    "name": "Greyvale",
+    "gathering_dc": 10
+  },
+  {
+    "id": "thornveld",
+    "name": "Thornveld",
+    "gathering_dc": 12
+  },
+  {
+    "id": "drathian_steppe",
+    "name": "Drathian Steppe",
+    "gathering_dc": 12
+  },
+  {
+    "id": "sunward_coast",
+    "name": "Sunward Coast",
+    "gathering_dc": 12
+  },
+  {
+    "id": "keldaran_mountains",
+    "name": "Keldaran Mountains",
+    "gathering_dc": 14
+  },
+  {
+    "id": "ashmark",
+    "name": "Ashmark",
+    "gathering_dc": 16
+  },
+  {
+    "id": "underground",
+    "name": "Underground",
+    "gathering_dc": 16
+  }
+]

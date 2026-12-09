@@ -1,7 +1,7 @@
 """Collect authored content reference failures without connecting to a database."""
 
 # ruff: noqa: E402
-
+# The standalone checker resolves agent modules from the repository root.
 import argparse
 import json
 import re
@@ -23,8 +23,7 @@ from encounter_references import encounter_reference_errors
 from encounter_scene import validate_scene
 from terrain import region_type
 from voices import VOICES
-from world_effect_targets import is_valid_disposition_target
-from world_regions import REGION_IDS
+from world_effect_targets import COMPANION_SHORTHAND, disposition_aliases
 
 WORLD_CATALOGS = (
     "locations",
@@ -45,13 +44,17 @@ Snapshot = dict[str, Any]
 EntityIndex = dict[str, dict[str, Any]]
 
 
+def reject_json_constant(token: str) -> None:
+    raise ValueError(f"{token} is not a JSON number")
+
+
 def load_tree(directory: Path) -> tuple[Snapshot, list[str]]:
     rows: Snapshot = {}
     errors: list[str] = []
     for path in sorted(directory.glob("*.json")):
         try:
-            rows[path.name] = json.loads(path.read_text())
-        except (OSError, UnicodeError, json.JSONDecodeError) as error:
+            rows[path.name] = json.loads(path.read_text(), parse_constant=reject_json_constant)
+        except (OSError, ValueError) as error:
             errors.append(f"{path.name}: <file>: data: {error}")
     return rows, errors
 
@@ -65,6 +68,11 @@ class ReferenceCheck:
             (name, self.index(name, rows.get(f"{name}.json"))) for name in CONTENT_CATALOGS if name not in self.indexes
         )
         self.rows = rows
+        try:
+            self.aliases = disposition_aliases(self.entities("npcs"), self.entities("companions"))
+        except ValueError as exc:
+            self.errors.append(f"npcs.json: {exc}")
+            self.aliases = {}
 
     def error(self, name: str, entity: str, field: str, message: str) -> None:
         self.errors.append(f"{name}.json: {entity}: {field}: {message}")
@@ -99,6 +107,7 @@ class ReferenceCheck:
     def locations(self) -> None:
         name = "locations"
         locations = self.entities(name)
+        coordinates: dict[tuple[float, float], str] = {}
         for entity, row in locations.items():
 
             def error(field: str, message: str, entity: str = entity) -> None:
@@ -107,9 +116,12 @@ class ReferenceCheck:
             def notice(field: str, message: str, entity: str = entity) -> None:
                 self.notices.append(f"{name}.json: {entity}: {field}: {message}")
 
-            region = row["region"]
-            if region not in REGION_IDS:
-                error("region", f"unknown region {region!r}")
+            self.reference(name, entity, "region", row["region"], "regions", "region")
+            position = row["map_position"]
+            coordinates_key = (position["x"], position["y"])
+            previous = coordinates.setdefault(coordinates_key, entity)
+            if previous != entity:
+                error("map_position", f"coordinates already used by {previous!r}")
             terrain = row["terrain"]
             try:
                 owner = region_type(terrain)
@@ -163,6 +175,17 @@ class ReferenceCheck:
                             "items",
                             "item",
                         )
+
+    def cultures(self) -> None:
+        for entity, row in self.entities("cultures").items():
+            self.reference(
+                "cultures",
+                entity,
+                "starting_location",
+                row["starting_location"],
+                "locations",
+                "location",
+            )
 
     def npcs(self) -> None:
         name = "npcs"
@@ -272,6 +295,11 @@ class ReferenceCheck:
                 ):
                     self.error("npcs", entity, field, message)
 
+    def valid_disposition_target(self, target: str, npcs: EntityIndex, companions: EntityIndex) -> bool:
+        if target == COMPANION_SHORTHAND:
+            return bool(companions)
+        return target in self.aliases or target in npcs or target in companions
+
     def effects(self, entity: str, field: str, effects: list) -> None:
         npcs, companions = self.indexes["npcs"], self.indexes["companions"]
         for i, effect in enumerate(effects):
@@ -280,7 +308,7 @@ class ReferenceCheck:
                 target
                 and npcs is not None
                 and companions is not None
-                and not is_valid_disposition_target(target[1], npcs.keys(), companions.keys())
+                and not self.valid_disposition_target(target[1], npcs, companions)
             ):
                 self.error(
                     "quests",
@@ -308,7 +336,11 @@ class ReferenceCheck:
         loot_ids = self.indexes["loot_tables"]
         if loot_ids is not None:
             for entity, row in self.entities("creatures").items():
-                for problem in validate_creature_stat_block(row, loot_ids=loot_ids):
+                for problem in validate_creature_stat_block(
+                    row,
+                    loot_ids=loot_ids,
+                    regions_allowed=self.entities("regions").keys(),
+                ):
                     field, _, message = problem.partition(": ")
                     self.error("creatures", entity, field, message)
         items, materials = self.indexes["items"], self.indexes["materials_catalog"]
@@ -359,6 +391,7 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
             check.error,
         )
     check.locations()
+    check.cultures()
     check.npcs()
     check.quests()
     check.itineraries()

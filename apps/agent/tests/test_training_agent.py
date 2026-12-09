@@ -56,7 +56,8 @@ def _move_mocks(current_loc: dict, dest_loc: dict):
     mock_queries.get_npc_dispositions = AsyncMock(return_value={})
     mock_queries.get_targets_at_location = AsyncMock(return_value=[])
     mock_content = MagicMock()
-    mock_content.get_location = AsyncMock(side_effect=[current_loc, dest_loc])
+    mock_content.get_location = AsyncMock(side_effect=[current_loc, {"corruption_level": 0, **dest_loc}])
+    mock_content.get_all_locations = AsyncMock(return_value={})
     return mock_db, mock_mutations, mock_queries, mock_content
 
 

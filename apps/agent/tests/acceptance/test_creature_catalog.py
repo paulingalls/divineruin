@@ -1,14 +1,17 @@
 import asyncio
 import importlib
 import json
+import shutil
 import sys
 from pathlib import Path
 
 import asyncpg
 import pytest
+from db_reset import reset_db_globals
 from test_creature_spec_pins_encounter_authored import SIGNATURE_PINS
 
 import db
+import world_regions
 from creature_catalog import CreatureNotFoundError, query_creature_by_id, query_creatures_by_region
 from creature_schema import validate_creature_stat_block
 from terrain import TerrainType
@@ -234,3 +237,41 @@ async def test_public_catalog_refuses_unknown_location_or_region(reset_db_pool, 
     finally:
         await h.close()
         await h.pool.execute("DELETE FROM locations WHERE id=$1", location_id)
+
+
+def test_seed_admits_world_rows(fresh_migrated_db, tmp_path, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
+    region = {"id": "test_frontier", "name": "Test Frontier", "gathering_dc": 17}
+    culture = {"id": "test_frontier_folk", "starting_location": "accord_guild_hall"}
+    for catalog, row in (("regions", region), ("cultures", culture)):
+        path = tmp_path / f"{catalog}.json"
+        authored = json.loads(path.read_text()) if path.exists() else []
+        path.write_text(json.dumps([*authored, row]))
+    path = tmp_path / "locations.json"
+    locations = json.loads(path.read_text())
+    locations[0]["region"] = region["id"]
+    path.write_text(json.dumps(locations))
+    path = tmp_path / "creatures.json"
+    creatures = json.loads(path.read_text())
+    creatures[0]["home_region"] = region["id"]
+    creatures[0]["regions"] = [region["id"]]
+    path.write_text(json.dumps(creatures))
+    monkeypatch.setenv("SEED_PRODUCTION", "0")
+    asyncio.run(seed_content.main())
+
+    async def check():
+        conn = await asyncpg.connect(fresh_migrated_db)
+        try:
+            assert json.loads(await conn.fetchval("SELECT data FROM regions WHERE id = $1", region["id"])) == region
+            assert json.loads(await conn.fetchval("SELECT data FROM cultures WHERE id = $1", culture["id"])) == culture
+            await world_regions.load_regions()
+            found = await query_creatures_by_region(region["id"])
+            assert [row["id"] for row in found] == [creatures[0]["id"]]
+            assert validate_creature_stat_block(found[0]) == []
+        finally:
+            await conn.close()
+            await reset_db_globals()
+
+    asyncio.run(check())

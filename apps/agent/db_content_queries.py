@@ -48,16 +48,16 @@ async def get_location_terrain(location_id: str) -> str:
 
 
 async def get_all_locations(*, conn=None) -> dict[str, dict]:
-    """Return every location keyed by id ({id: data}). Used by the resurrection anchor resolver
-    (M4.4) which needs the catalog to find same-region settlements + the starter zone. Cache-backed
-    as a single blob; locations are static content so a whole-catalog read is cheap and rare."""
+    """Read the validated location catalog for map packets and resurrection anchors."""
     cache_key = "locations:all"
     cached = await db._cache_get(cache_key)
-    if cached is not None:
-        return {location_id: _validate_location(location_id, data) for location_id, data in json.loads(cached).items()}
+    if cached is not None and (locations := json.loads(cached)):
+        return {location_id: _validate_location(location_id, data) for location_id, data in locations.items()}
 
     connection = conn or await db.get_pool()
     rows = await connection.fetch("SELECT id, data FROM locations")
+    if not rows:
+        raise ValueError("Location catalog produced no rows")
     out = {row["id"]: _validate_location(row["id"], json.loads(row["data"])) for row in rows}
     await db._cache_set(cache_key, json.dumps(out))
     return out

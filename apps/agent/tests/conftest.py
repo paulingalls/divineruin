@@ -1,9 +1,12 @@
 """Shared test fixtures — auto-mock agent factories, seed training config."""
 
 import asyncio
+import json
 import os
 from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager
+from functools import cache
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import pytest
@@ -74,6 +77,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     so a worker that finishes early can't stop the DB while others still query.
     """
     global _started_db, _db_url
+    load_world_row_fixtures()
     if _is_xdist_worker(session.config):
         return
     if os.environ.get("PROOF_AGENT_PROVIDER"):
@@ -357,6 +361,26 @@ def seed_settlement_templates():
     """
     setup_settlement_templates_config_fixture()
     yield
+
+
+@cache
+def load_world_row_fixtures():
+    from world_cultures import catalog as cultures
+    from world_regions import catalog as regions
+
+    content = Path(__file__).resolve().parents[3] / "content"
+    fixtures = []
+    for catalog in (regions, cultures):
+        file = content / f"{catalog.table}.json"
+        catalog.replace({row["id"]: row for row in json.loads(file.read_text())})
+        fixtures.append((catalog, catalog.rows))
+    return fixtures
+
+
+@pytest.fixture(autouse=True)
+def seed_world_rows(monkeypatch):
+    for catalog, rows in load_world_row_fixtures():
+        monkeypatch.setattr(catalog, "rows", rows)
 
 
 @pytest.fixture(autouse=True)

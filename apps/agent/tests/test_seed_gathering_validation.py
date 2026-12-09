@@ -30,6 +30,7 @@ class _FakeConn:
 def _loc(loc_id: str, *, resource_table=None) -> dict:
     base = next(row for row in catalog_rows("locations") if row["id"] == "greyvale_wilderness_north")
     data = dict(json.loads(base["data"]), id=loc_id, exits={})
+    data["map_position"].update(x=123, y=321)
     if resource_table is not None:
         data["resource_table"] = resource_table
     return {"id": loc_id, "data": json.dumps(data)}

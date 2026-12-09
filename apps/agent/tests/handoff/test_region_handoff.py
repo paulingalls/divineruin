@@ -35,7 +35,9 @@ def _move_mocks(location_map: dict) -> dict:
     mock_queries.get_active_player_quests = AsyncMock(return_value=[])
     mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
     mock_content = MagicMock()
-    mock_content.get_location = AsyncMock(side_effect=lambda loc_id: location_map.get(loc_id))
+    locations = {key: {"corruption_level": 0, **row} for key, row in location_map.items()}
+    mock_content.get_location = AsyncMock(side_effect=locations.get)
+    mock_content.get_all_locations = AsyncMock(return_value={})
     return {"db_mod": mock_db, "mutations": mock_mutations, "queries": mock_queries, "content": mock_content}
 
 

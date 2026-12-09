@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 
 import pytest
-from acceptance._capstone_helpers import _d20
 from acceptance.seeds import seed_player
 from livekit.agents.llm import ToolError
 from sample_fixtures import FixedRng, make_context, make_mock_room, published_payloads
@@ -15,8 +14,10 @@ import db_mutations
 import db_queries
 import event_types as E
 import gathering_tools
+import world_regions
+from check_payloads import Gather
 from check_resolution import skill_modifier
-from check_tools import _check_impl
+from check_tools import check
 
 # Ambient stage: wilderness with a resource_table and NO fixed node (story-002 content).
 _AMBIENT = "greyvale_south_road"
@@ -53,9 +54,9 @@ async def _node_data(pool, node_id: str) -> dict:
     return json.loads(row["data"])
 
 
-@pytest.mark.parametrize(("face", "tier"), [(20, "rich_find"), (2, "partial")])
+@pytest.mark.parametrize(("face", "tier"), [(20, "rich_find"), (None, "partial")])
 async def test_m46c_ambient_forage_grants_materials_and_emits_dice_roll(
-    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, face: int, tier: str
+    reset_db_pool: str, rolls, face: int | None, tier: str
 ) -> None:
     pool = await db.get_pool()
     player_id = "cap_m46c_ambient"
@@ -66,9 +67,17 @@ async def test_m46c_ambient_forage_grants_materials_and_emits_dice_roll(
     player = await db_queries.get_player(player_id, conn=pool)
     assert player is not None
     modifier = skill_modifier(player, "survival", ally_present=ctx.userdata.allies_present_for(player_id)).value
-    monkeypatch.setattr("check_resolution.dice_roll", lambda *_args, **_kwargs: _d20(face))
-    result = json.loads(await _check_impl(ctx, "gather", target=""))
+    face = face if face is not None else 10 - modifier
+    original = await pool.fetchval("SELECT data FROM regions WHERE id = 'greyvale'")
+    await pool.execute("""UPDATE regions SET data = data || '{"gathering_dc":11}'::jsonb WHERE id = 'greyvale'""")
+    try:
+        await world_regions.load_regions()
+        with rolls({20: face}):
+            result = json.loads(await check(ctx, Gather(kind="gather", category="any")))
+    finally:
+        await pool.execute("UPDATE regions SET data = $1::jsonb WHERE id = 'greyvale'", original)
 
+    assert result["dc"] == 11
     assert result["outcome"] == "success" and result["result"] == tier
     assert result["node_revealed"] is None  # no fixed node at the ambient stage
     assert result["materials"]  # a passing forage yields material

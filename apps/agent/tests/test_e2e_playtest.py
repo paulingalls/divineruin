@@ -77,7 +77,9 @@ class TestNewPlayerHandoffChain:
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
         mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
         mock_content = MagicMock()
-        mock_content.get_location = AsyncMock(side_effect=lambda loc_id: locations.get(loc_id))
+        locations = {key: {"corruption_level": 0, **row} for key, row in locations.items()}
+        mock_content.get_location = AsyncMock(side_effect=locations.get)
+        mock_content.get_all_locations = AsyncMock(return_value={})
 
         agent = ExplorationAgent(initial_location="accord_market_square", region_type=REGION_CITY)
 
@@ -177,7 +179,9 @@ class TestNewPlayerHandoffChain:
         mock_queries.get_active_player_quests = AsyncMock(return_value=[])
         mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
         mock_content = MagicMock()
-        mock_content.get_location = AsyncMock(side_effect=lambda loc_id: locations.get(loc_id))
+        locations = {key: {"corruption_level": 0, **row} for key, row in locations.items()}
+        mock_content.get_location = AsyncMock(side_effect=locations.get)
+        mock_content.get_all_locations = AsyncMock(return_value={})
 
         agent = ExplorationAgent(initial_location="accord_market_square", region_type=REGION_CITY)
         ctx = _make_context("accord_market_square", companion=COMPANION)

@@ -61,6 +61,7 @@ SAMPLE_LOCATION = {
 }
 
 SAMPLE_DESTINATION = {
+    "corruption_level": 0,
     "region_type": "city",
     "id": "accord_market_square",
     "name": "Market Square",
@@ -256,6 +257,7 @@ class TestMetricsAccumulation:
         mock_queries.get_targets_at_location = AsyncMock(return_value=[])
         mock_content = MagicMock()
         mock_content.get_location = AsyncMock(side_effect=[SAMPLE_LOCATION, SAMPLE_DESTINATION])
+        mock_content.get_all_locations = AsyncMock(return_value={})
 
         ctx = _make_context()
         with patch("movement_tools.publish_game_event", new_callable=AsyncMock):

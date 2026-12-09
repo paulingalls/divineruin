@@ -187,6 +187,7 @@
       "apps/agent/(?:inventory[^/]*|craft[^/]*|recipe[^/]*|loot[^/]*|material[^/]*|gather[^/]*|workspace[^/]*|quality[^/]*|equipment[^/]*|item[^/]*|artificer[^/]*)\\.py"
     ],
     "reads": [
+      "content/regions.json",
       "content/archetype_abilities.json",
       "content/archetypes.json",
       "content/creatures.json",
@@ -228,6 +229,7 @@
       "apps/agent/(?:world[^/]*|region[^/]*|terrain[^/]*|explor[^/]*|settlement[^/]*|reputation[^/]*|npc[^/]*|location[^/]*|travel[^/]*|social[^/]*|lost_scout_[^/]*|check_discovery|choice_tools|combat_init|combat_resolve_phase|combat_end|movement_tools|query_tools|scene_tools)\\.py"
     ],
     "reads": [
+      "content/regions.json",
       "content/archetype_abilities.json",
       "content/archetypes.json",
       "content/companions.json",
@@ -273,6 +275,7 @@
       "apps/agent/(?:creation[^/]*|onboarding[^/]*|session[^/]*|participant[^/]*|rest[^/]*|hollowed_(?:hallucinations|progression)|first_episode[^/]*|character_creation[^/]*)\\.py"
     ],
     "reads": [
+      "content/cultures.json",
       "content/archetype_abilities.json",
       "content/archetype_milestones.json",
       "content/archetypes.json",
@@ -397,6 +400,8 @@
       "apps/agent/(?:catalog[^/]*|creature[^/]*|merchant_stock_reseed|production_preflight|_gods_content)\\.py"
     ],
     "reads": [
+      "content/cultures.json",
+      "content/regions.json",
       "content/audio_manifest.json",
       "content/archetype_abilities.json",
       "content/archetype_milestones.json",

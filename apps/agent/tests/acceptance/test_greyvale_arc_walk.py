@@ -1,6 +1,9 @@
 """Greyvale arc through the registered CLI agent tools and real reward authority."""
 
+import asyncio
 import json
+import os
+from pathlib import Path
 
 import pytest
 from acceptance.artifact_choice_steps import *  # noqa: F403
@@ -21,15 +24,17 @@ from acceptance.rest_walk import *  # noqa: F403
 from acceptance.ruins_fight_steps import *  # noqa: F403
 from pytest_bdd import given, parsers, scenarios, then, when
 
+import db_queries
+import event_types as E
 from background_process import BackgroundProcess
+
+MOBILE = Path(__file__).resolve().parents[4] / "apps/mobile"
 
 scenarios("features/greyvale_arc_walk.feature")
 
 
 @pytest.fixture(autouse=True)
 def current_arc_content(harness):
-    import os
-
     import db
 
     async def invalidate():
@@ -299,3 +304,120 @@ def walk_return(harness, return_key, source, outbound, destination):
         assert result["location"]["exits"][outbound]["destination"] == destination
 
     harness.run_sync(walk())
+
+
+@pytest.mark.parametrize("tool", ["move_player", "travel"])
+def test_arrival_uses_seeded_corruption_and_map_positions(harness, tool):
+    async def check():
+        import db
+        from participant_lifecycle import _publish_player_snapshot
+
+        arc = await ArcWalk().start(harness, tool)
+        original = await arc.pool.fetchval("SELECT data FROM locations WHERE id = $1", TOWN)
+        town = json.loads(original)
+        position = {**town["map_position"], "x": 711, "y": 622}
+        redis = await db.get_redis()
+        prefix = os.environ.get("CONTENT_CACHE_PREFIX", "")
+        cache_keys = (prefix + "location:" + TOWN, prefix + "locations:all")
+        await arc.pool.execute(
+            "UPDATE locations SET data = data || $2::jsonb WHERE id = $1",
+            TOWN,
+            json.dumps({"corruption_level": 2, "map_position": position}),
+        )
+        await redis.delete(*cache_keys)
+        try:
+            assert arc.sd.room is not None
+            await _publish_player_snapshot(arc.sd.room, arc.sd, arc.player)
+            initial = next(packet for packet in arc.events if packet["type"] == E.SESSION_INIT)
+            arrival_position = {**position, "x": 713}
+            await arc.pool.execute(
+                "UPDATE locations SET data = jsonb_set(data, '{map_position}', $2::jsonb) WHERE id = $1",
+                TOWN,
+                json.dumps(arrival_position),
+            )
+            await redis.delete(*cache_keys)
+            result = await arc.arrive()
+            assert arc.sd.corruption_level == 2
+            if tool == "move_player":
+                assert result["location"]["corruption_level"] == 2
+            [arrived] = [packet for packet in arc.events if packet["type"] == E.LOCATION_CHANGED]
+            for packet, expected in ((initial, position), (arrived, arrival_position)):
+                assert next(row for row in packet["map_locations"] if row["location_id"] == TOWN) == {
+                    "location_id": TOWN,
+                    **expected,
+                }
+                packet_size = len(json.dumps(packet).encode())
+                base_size = len(json.dumps({k: v for k, v in packet.items() if k != "map_locations"}).encode())
+                print(f"{packet['type']}: {packet_size} bytes, {base_size} without map_locations")
+            await arc.arrive(ROAD)
+            assert arc.sd.corruption_level == 0
+            assert [
+                (packet["location_id"], packet["previous"], packet["level"])
+                for packet in arc.events
+                if packet["type"] == E.HOLLOW_CORRUPTION_CHANGED
+            ] == [(TOWN, 0, 2), (ROAD, 2, 0)]
+            quest_update = next(packet for packet in arc.events if packet["type"] == E.QUEST_UPDATED)
+            assert arc.events.index(arrived) < arc.events.index(quest_update)
+            await assert_mobile_map_consumes_packets(initial, arrived, quest_update)
+        finally:
+            await arc.pool.execute("UPDATE locations SET data = $2::jsonb WHERE id = $1", TOWN, original)
+            await redis.delete(*cache_keys)
+
+    harness.run_sync(check())
+
+
+def test_road_quest_resolves_reassigned_npc_alias(harness):
+    async def check():
+        from npcs import load_npcs
+
+        arc = await ArcWalk().start(harness, "move_player")
+        bus = listen(arc.sd)
+        replacement = "temple_warden_selene"
+        originals = await arc.pool.fetch(
+            "SELECT id, data FROM npcs WHERE id = ANY($1::text[])", ["guildmaster_torin", replacement]
+        )
+        await arc.pool.execute("UPDATE npcs SET data = data - 'effect_shorthand' WHERE id = 'guildmaster_torin'")
+        await arc.pool.execute(
+            """UPDATE npcs SET data = data || '{"effect_shorthand":"torin"}'::jsonb WHERE id = $1""",
+            replacement,
+        )
+        try:
+            await load_npcs()
+            before = await db_queries.get_npc_disposition("guildmaster_torin", arc.player)
+            await arc.arrive()
+            assert await db_queries.get_npc_disposition("guildmaster_torin", arc.player) == before
+            assert await db_queries.get_npc_disposition(replacement, arc.player) == "friendly"
+            assert_named_disposition(
+                BackgroundProcess(arc.session, arc.sd),
+                bus,
+                arc.events,
+                npc_id=replacement,
+                npc_name="Warden Selene",
+                previous="neutral",
+                new="friendly",
+                reason="world_effect: torin_disposition +1",
+            )
+        finally:
+            await arc.pool.executemany(
+                "UPDATE npcs SET data = $2::jsonb WHERE id = $1",
+                [(row["id"], row["data"]) for row in originals],
+            )
+            await load_npcs()
+
+    harness.run_sync(check())
+
+
+async def assert_mobile_map_consumes_packets(initial: dict, arrived: dict, quest_update: dict) -> None:
+    process = await asyncio.create_subprocess_exec(
+        "bun",
+        "test",
+        "./src/__tests__/use-game-events.panel.test.ts",
+        "--test-name-pattern",
+        "seeded map packets",
+        cwd=MOBILE,
+        env={**os.environ, "DATA_CHANNEL_MAP_PACKETS": json.dumps([initial, arrived, quest_update])},
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    output, _ = await process.communicate()
+    assert process.returncode == 0, output.decode()

@@ -465,6 +465,7 @@ async def test_session_init_builder_publishes_shared_world_state(monkeypatch: py
     for owner, name, result in (
         (db_session_queries.db_queries, "get_player_at_patron_revision", (player, expected["patron_revision"])),
         (db_session_queries.db_content_queries, "get_location", expected["location"]),
+        (db_session_queries.db_content_queries, "get_all_locations", {}),
         (db_session_queries.db_queries, "get_inventory_snapshot", {}),
         (db_session_queries.db_queries, "get_active_player_quests", []),
         (db_session_queries.db_activity_queries, "get_player_map_progress", {}),

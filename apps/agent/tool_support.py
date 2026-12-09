@@ -16,7 +16,6 @@ from role_archetypes import DISPOSITION_INDEX, DISPOSITIONS, disposition_rank
 __all__ = [
     "DISPOSITION_ORDER",
     "DISPOSITION_TIERS",
-    "LOCATION_CORRUPTION",
     "MAX_STORY_MOMENTS_PER_PLAYER",
     "SOUND_ATTACK_CRITICAL",
     "SOUND_ATTACK_HIT",
@@ -82,13 +81,6 @@ def build_item_acquired_payload(
 
 
 _ID_RE = re.compile(r"^[a-zA-Z0-9_-]+$")
-
-LOCATION_CORRUPTION: dict[str, int] = {
-    "greyvale_wilderness_north": 1,
-    "hollow_incursion_site": 2,
-    "greyvale_ruins_entrance": 2,
-    "greyvale_ruins_inner": 3,
-}
 
 
 def _validate_id(value: str, label: str) -> None:
@@ -170,6 +162,7 @@ def _location_for_narration(location: dict) -> dict:
         "key_features": location.get("key_features", []),
         "exits": location.get("exits", {}),
         "tags": location.get("tags", []),
+        "corruption_level": location.get("corruption_level"),
     }
 
 

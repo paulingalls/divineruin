@@ -5,6 +5,8 @@ from typing import Any
 from world_schema import row_errors
 
 WORLD_SCHEMAS = {
+    "regions": ("region", "id"),
+    "cultures": ("culture", "id"),
     "locations": ("location", "id"),
     "npcs": ("npc", "id"),
     "npc_state": ("npc_state", "npc_id"),

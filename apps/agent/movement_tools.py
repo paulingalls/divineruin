@@ -23,7 +23,8 @@ from db_errors import db_tool
 from game_events import publish_game_event
 from region_types import REGION_CITY
 from session_data import SessionData
-from tool_support import LOCATION_CORRUPTION, _resolve_ambient_sounds, _validate_id
+from session_map import map_locations
+from tool_support import _resolve_ambient_sounds, _validate_id
 from veil_ward_events import veil_ward_payload
 
 logger = logging.getLogger("divineruin.tools")
@@ -94,6 +95,7 @@ async def apply_arrival(
     destination_id: str,
     destination_location: dict | None,
     *,
+    content=db_content_queries,
     queries=db_queries,
     db_mod=db,
     mutations=db_mutations,
@@ -120,6 +122,7 @@ async def apply_arrival(
             previous_location_id,
             member_ids,
             conn=conn,
+            content=content,
             queries=queries,
             db_mod=db_mod,
             mutations=mutations,
@@ -138,12 +141,17 @@ async def write_arrival(
     member_ids: tuple[str, ...],
     *,
     conn,
+    content=db_content_queries,
     queries=db_queries,
     db_mod=db,
     mutations=db_mutations,
     travel_mutations=db_mutations_travel,
 ):
-    destination_exits = destination_location.get("exits", {}) if destination_location else {}
+    if destination_location is None:
+        raise ToolError(f"Destination '{destination_id}' not found.")
+    new_corruption = destination_location["corruption_level"]
+    positions = map_locations(await content.get_all_locations(conn=conn))
+    destination_exits = destination_location.get("exits", {})
     exit_connections = db_mod.extract_exit_connections(destination_exits)
     pending_events: list[tuple[str, dict]] = []
 
@@ -185,14 +193,13 @@ async def write_arrival(
             {
                 "previous_location": previous_location_id,
                 "new_location": destination_id,
-                "location_name": destination_location.get("name", destination_id)
-                if destination_location
-                else destination_id,
-                "atmosphere": destination_location.get("atmosphere", "") if destination_location else "",
-                "region": destination_location.get("region", "") if destination_location else "",
+                "location_name": destination_location.get("name", destination_id),
+                "atmosphere": destination_location.get("atmosphere", ""),
+                "region": destination_location.get("region", ""),
                 "connections": exit_connections,
                 "ambient_sounds": _resolve_ambient_sounds(destination_location, session.world_time),
-                "tags": destination_location.get("tags", []) if destination_location else [],
+                "tags": destination_location.get("tags", []),
+                "map_locations": list(positions.values()),
                 "time_of_day": session.world_time,
             },
         )
@@ -203,7 +210,6 @@ async def write_arrival(
         session.location_id = destination_id
 
         # Corruption tracking — location-based, resets on safe areas.
-        new_corruption = LOCATION_CORRUPTION.get(destination_id, 0)
         for member_id in member_ids:
             previous_corruption = session.member_state(member_id).corruption_level
             session.member_state(member_id).corruption_level = new_corruption
@@ -331,6 +337,7 @@ async def _move_player_locked(
         mutations=mutations,
         travel_mutations=travel_mutations,
         check_departure=True,
+        content=content,
     )
     quest_updates = await quest_progress.advance_on_arrival(
         context, destination_id, db_mod=db_mod, mutations=mutations, queries=queries, content=content

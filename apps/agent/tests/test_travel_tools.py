@@ -31,6 +31,7 @@ def _travel_mocks(player=None):
     travel_mutations.add_travel_hours = AsyncMock()
     content = MagicMock()
     content.get_location = AsyncMock(return_value=_location("known_trail"))
+    content.get_all_locations = AsyncMock(return_value={})
     db_mod = MagicMock()
     db_mod.transaction = lambda: mock_txn(MagicMock())
     db_mod.extract_exit_connections = MagicMock(return_value=[])
@@ -45,7 +46,7 @@ def _travel_mocks(player=None):
 
 
 def _location(navigation: str):
-    return {"id": "dest", "name": "Destination", "navigation": navigation}
+    return {"id": "dest", "name": "Destination", "navigation": navigation, "corruption_level": 0}
 
 
 def _ctx_with_bus():

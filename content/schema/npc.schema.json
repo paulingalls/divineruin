@@ -191,6 +191,10 @@
     },
     "lost_scout_reports": {
       "$ref": "#/$defs/lostScoutReports"
+    },
+    "effect_shorthand": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_]+$"
     }
   },
   "$defs": {

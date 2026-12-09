@@ -13,10 +13,11 @@ import db_queries
 import event_types as E
 from companion_refusal import get_companion_refusal
 from disposition import build_disposition_changed_payload, resolve_disposition, resolve_disposition_target
+from npcs import disposition_npc_id
 from reputation import reputation_shift
 from role_archetypes import shift_disposition
 from session_data import SessionData
-from world_effect_targets import COMPANION_SHORTHAND, EFFECT_NPC_MAP
+from world_effect_targets import COMPANION_SHORTHAND
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -143,7 +144,7 @@ async def _apply_world_effects(
                 npc_id = session.companion.id
                 npc_name, default_disposition = session.companion.name, "neutral"
             else:
-                npc_id = EFFECT_NPC_MAP.get(shorthand, shorthand)
+                npc_id = disposition_npc_id(shorthand)
                 npc_name, default_disposition = await resolve_disposition_target(
                     npc_id, session.companion, content_mod=content
                 )

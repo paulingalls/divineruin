@@ -14,7 +14,7 @@ from creation_races import RACES
 from hp_scaling import calculate_max_hp
 from rules_engine import attribute_modifier, calculate_max_pools
 from spells import get_spells_by_source
-from starter_zone import STARTER_ZONE_ID
+from world_cultures import get_starting_location
 
 STANDARD_ARRAY = (16, 14, 13, 12, 10, 8)
 CATEGORY_ATTRIBUTE_ORDER = {
@@ -120,22 +120,6 @@ CULTURE_MAP: dict[str, dict] = {
         "weight": 0,
     },
 }
-
-# Starting locations per culture (all funnel to Greyvale arc for MVP)
-CULTURE_START_LOCATIONS: dict[str, str] = {
-    "sunward_accord": "accord_market_square",
-    "drathian_clans": "accord_market_square",
-    "thornwardens": "accord_market_square",
-    "keldaran_holds": "accord_market_square",
-    "marsh_kindred": "accord_market_square",
-    "dawnsworn": "accord_market_square",
-    "tidecallers": "accord_market_square",
-    "aelindran_diaspora": "accord_market_square",
-}
-
-# Cross-linked to the starter-zone SSOT (story-006): the character-creation default start and the
-# resurrection tier-4 fallback are ONE literal, so a retag can't make them diverge. See starter_zone.
-DEFAULT_START_LOCATION = STARTER_ZONE_ID
 
 
 def generate_attributes(race_id: str, class_id: str) -> dict[str, int]:
@@ -252,11 +236,6 @@ def infer_culture(race_id: str, class_id: str, deity_id: str | None) -> list[str
         if score >= top_score - 2:
             results.append(cid)
     return results
-
-
-def get_starting_location(culture_id: str) -> str:
-    """Map culture -> safe starting location_id."""
-    return CULTURE_START_LOCATIONS.get(culture_id, DEFAULT_START_LOCATION)
 
 
 def build_character_data(

@@ -24,7 +24,12 @@ async def _arrive(session, destination_location):
         patch.object(movement_tools.ward_resolution, "resolve_scope_ward_with_scope", resolver),
     ):
         await movement_tools.apply_arrival(
-            session, "greyvale_ruins", destination_location, db_mod=_db_mod(), mutations=AsyncMock()
+            session,
+            "greyvale_ruins",
+            {"corruption_level": 0, **destination_location},
+            db_mod=_db_mod(),
+            mutations=AsyncMock(),
+            content=MagicMock(get_all_locations=AsyncMock(return_value={})),
         )
     return pub
 
@@ -48,14 +53,6 @@ async def test_arrival_puts_destination_tags_on_location_changed():
 async def test_arrival_defaults_tags_to_empty_when_location_has_none():
     session = _session()
     pub = await _arrive(session, {"name": "Nowhere"})
-
-    payload = _location_changed_payload(pub)
-    assert payload["tags"] == []
-
-
-async def test_arrival_defaults_tags_to_empty_when_destination_location_missing():
-    session = _session()
-    pub = await _arrive(session, None)
 
     payload = _location_changed_payload(pub)
     assert payload["tags"] == []

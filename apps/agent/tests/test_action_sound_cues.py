@@ -76,8 +76,18 @@ def arrival_mocks(log, *, exit=True, requires=None, navigation="established_road
         "region_type": "city",
         "exits": {"north": {"destination": "dest", **({"requires": requires} if requires else {})}} if exit else {},
     }
-    dest = {"id": "dest", "name": "Destination", "region_type": "city", "navigation": navigation, "exits": {}}
-    content = MagicMock(get_location=AsyncMock(side_effect=lambda id: {"accord_guild_hall": start, "dest": dest}[id]))
+    dest = {
+        "id": "dest",
+        "name": "Destination",
+        "region_type": "city",
+        "navigation": navigation,
+        "exits": {},
+        "corruption_level": 0,
+    }
+    content = MagicMock(
+        get_location=AsyncMock(side_effect=lambda id: {"accord_guild_hall": start, "dest": dest}[id]),
+        get_all_locations=AsyncMock(return_value={}),
+    )
     mutations = MagicMock(
         update_player_location=AsyncMock(), upsert_map_progress=AsyncMock(), record_departure=AsyncMock()
     )

@@ -1,0 +1,34 @@
+[
+  {
+    "id": "sunward_accord",
+    "starting_location": "accord_market_square"
+  },
+  {
+    "id": "drathian_clans",
+    "starting_location": "accord_market_square"
+  },
+  {
+    "id": "thornwardens",
+    "starting_location": "accord_market_square"
+  },
+  {
+    "id": "keldaran_holds",
+    "starting_location": "accord_market_square"
+  },
+  {
+    "id": "marsh_kindred",
+    "starting_location": "accord_market_square"
+  },
+  {
+    "id": "dawnsworn",
+    "starting_location": "accord_market_square"
+  },
+  {
+    "id": "tidecallers",
+    "starting_location": "accord_market_square"
+  },
+  {
+    "id": "aelindran_diaspora",
+    "starting_location": "accord_market_square"
+  }
+]

@@ -41,6 +41,7 @@ def _mocks(*, navigation="established_road", requires=None, players=None):
     }
     dest = {
         "id": DEST,
+        "corruption_level": 3,
         "name": "Ruins",
         "region_type": "city",
         "navigation": navigation,
@@ -56,7 +57,10 @@ def _mocks(*, navigation="established_road", requires=None, players=None):
     )
     travel_mutations = SimpleNamespace(update_player_travel_state=AsyncMock(), add_travel_hours=AsyncMock())
     conditions_mutations = SimpleNamespace(save_player_conditions=AsyncMock())
-    content = SimpleNamespace(get_location=AsyncMock(side_effect=lambda loc: locations[loc]))
+    content = SimpleNamespace(
+        get_location=AsyncMock(side_effect=lambda loc: locations[loc]),
+        get_all_locations=AsyncMock(return_value={}),
+    )
     rows = players or {
         pid: {"player_id": pid, "name": pid, "conditions": [], "attributes": {"wisdom": 12}, "proficiencies": []}
         for pid in IDS

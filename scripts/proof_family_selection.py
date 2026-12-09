@@ -42,6 +42,8 @@ CONTENT_LOADERS = {
     "archetypes": ("archetypes", "_gods_content"),
     "companions": ("companion_profiles",),
     "creatures": ("creature_catalog",),
+    "cultures": ("world_cultures",),
+    "regions": ("world_regions",),
     "encounter_templates": ("db_content_queries",),
     "errand_templates": ("db_content_queries",),
     "factions": ("db_content_queries",),
