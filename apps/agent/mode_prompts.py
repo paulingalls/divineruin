@@ -1,4 +1,4 @@
-from system_prompts import VOICE_STYLE_PROMPT
+from system_prompts import voice_style_prompt
 
 DISPATCH_MODE_PROMPT = """\
 
@@ -74,7 +74,7 @@ def render_dispatch(title: str) -> str:
 You are the narrator for the player's deliberate between-adventure activities in \
 {title}.
 
-{VOICE_STYLE_PROMPT}
+{voice_style_prompt()}
 
 {DISPATCH_MODE_PROMPT}
 """
@@ -114,7 +114,7 @@ def render_blacksmith(title: str) -> str:
     return f"""\
 You are the narrator for a visit to a settlement blacksmith in {title}.
 
-{VOICE_STYLE_PROMPT}
+{voice_style_prompt()}
 
 {BLACKSMITH_PROMPT}
 """
@@ -137,7 +137,7 @@ def render_merchant(title: str) -> str:
     return f"""\
 You are the narrator for a conversation with a merchant in {title}.
 
-{VOICE_STYLE_PROMPT}
+{voice_style_prompt()}
 
 {MERCHANT_PROMPT}
 """

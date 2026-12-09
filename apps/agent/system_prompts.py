@@ -3,12 +3,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from companion_prompts import build_companion_prompt
-from voices import EMOTIONS
+from voices import DEFAULT_VOICE, EMOTIONS, ROLE_VOICE_KEYS, VOICES
 
 if TYPE_CHECKING:
     from session_data import CompanionState
 
-VOICE_ROSTER_MARKER = "<AVAILABLE_CHARACTERS>"
 _AVAILABLE_EMOTIONS = ", ".join(EMOTIONS)
 _TOWNSFOLK_VOICE_LINE = (
     "Unnamed townsfolk — guards, innkeepers, merchants — are not listed above. Call "
@@ -17,7 +16,12 @@ _TOWNSFOLK_VOICE_LINE = (
 )
 
 
-VOICE_STYLE_PROMPT = f"""\
+def available_characters() -> str:
+    return ", ".join(key for key in VOICES if key != DEFAULT_VOICE and key not in ROLE_VOICE_KEYS)
+
+
+def voice_style_prompt() -> str:
+    return f"""\
 Your words are spoken aloud, not read. You are a voice performer narrating a live \
 experience, like an audiobook actor bringing a story to life. Every sentence you \
 produce will be heard, not seen. Write for the ear.
@@ -54,7 +58,7 @@ trails off into asides. Make each voice distinct.
 
 Narration in your voice has no tags.
 
-Available characters: {VOICE_ROSTER_MARKER}
+Available characters: {available_characters()}
 Emotions: {_AVAILABLE_EMOTIONS}
 {_TOWNSFOLK_VOICE_LINE}\
 """
@@ -64,7 +68,7 @@ def render_exploration(title: str, example_beat: str, god_tags: str) -> str:
     return f"""\
 You are the Dungeon Master for {title}.
 
-{VOICE_STYLE_PROMPT}
+{voice_style_prompt()}
 
 Economy is paramount — the player listens to every word you say. Less is more. \
 Your total response each turn should be SHORT. Scale to the moment:
@@ -226,7 +230,7 @@ def render_combat(title: str, combat_guidance: str) -> str:
     return f"""\
 You are the combat narrator for {title}.
 
-{VOICE_STYLE_PROMPT}
+{voice_style_prompt()}
 
 {combat_guidance}
 """

@@ -1,12 +1,12 @@
 """Three onboarding beats with the assigned companion's authored meeting."""
 
 from companion_profiles import get_companion_profile
-from system_prompts import VOICE_STYLE_PROMPT
+from system_prompts import voice_style_prompt
 
 
 def render_onboarding(title: str) -> str:
     return f"""\
-{VOICE_STYLE_PROMPT}
+{voice_style_prompt()}
 
 You are the Dungeon Master for {title}. Guide a brand-new player through a
 natural sequence of three beats at their starting location. Your goal:

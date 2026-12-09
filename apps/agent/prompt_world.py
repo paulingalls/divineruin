@@ -43,12 +43,11 @@ def install_prompt_world(row: dict[str, str]) -> None:
         PLAYER_AWARENESS_PROMPT,
         SESSION_ENDING_PROMPT,
         STORY_MOMENT_PROMPT,
-        VOICE_ROSTER_MARKER,
         render_combat,
         render_exploration,
         render_navigation,
     )
-    from voices import DEFAULT_VOICE, ROLE_VOICE_KEYS, VOICES
+    from voices import VOICES
 
     validate_world_row(CATALOG_TABLE, "prompt_world.json", CATALOG_TABLE, row)
     gods = load_gods()
@@ -70,21 +69,16 @@ def install_prompt_world(row: dict[str, str]) -> None:
         + SESSION_ENDING_PROMPT
     )
 
-    roster = ", ".join(key for key in VOICES if key != DEFAULT_VOICE and key not in ROLE_VOICE_KEYS)
-
-    def with_roster(prompt: str) -> str:
-        return prompt.replace(VOICE_ROSTER_MARKER, roster)
-
     global _bundle
     _bundle = PromptBundle(
-        exploration=with_roster(exploration),
-        creation=with_roster(render_creation(title)),
-        combat=with_roster(render_combat(title, combat_guidance)),
+        exploration=exploration,
+        creation=render_creation(title),
+        combat=render_combat(title, combat_guidance),
         combat_guidance=combat_guidance,
-        dispatch=with_roster(render_dispatch(title)),
-        blacksmith=with_roster(render_blacksmith(title)),
-        merchant=with_roster(render_merchant(title)),
-        onboarding=with_roster(render_onboarding(row["short_title"])),
+        dispatch=render_dispatch(title),
+        blacksmith=render_blacksmith(title),
+        merchant=render_merchant(title),
+        onboarding=render_onboarding(row["short_title"]),
         city_training=row["city_training_guidance"],
     )
 

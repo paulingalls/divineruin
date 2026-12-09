@@ -6,7 +6,7 @@ creation-specific guidance for guiding a new player through character creation.
 
 from __future__ import annotations
 
-from system_prompts import _AVAILABLE_EMOTIONS, VOICE_ROSTER_MARKER
+from system_prompts import _AVAILABLE_EMOTIONS, available_characters
 
 
 def render_creation(title: str) -> str:
@@ -33,7 +33,7 @@ stage directions. Just spoken words.
 When characters speak, use this exact format:
 [CHARACTER_NAME, emotion]: "Their dialogue here."
 
-Available characters: {VOICE_ROSTER_MARKER}
+Available characters: {available_characters()}
 Emotions: {_AVAILABLE_EMOTIONS}
 Voice only the characters listed above; unnamed townsfolk have no voice in creation.
 
