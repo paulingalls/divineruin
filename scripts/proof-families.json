@@ -397,6 +397,7 @@
       "apps/agent/(?:catalog[^/]*|creature[^/]*|merchant_stock_reseed|production_preflight|_gods_content)\\.py"
     ],
     "reads": [
+      "content/audio_manifest.json",
       "content/archetype_abilities.json",
       "content/archetype_milestones.json",
       "content/archetypes.json",

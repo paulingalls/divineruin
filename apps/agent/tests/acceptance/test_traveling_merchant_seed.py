@@ -1,6 +1,7 @@
 import asyncio
 import importlib
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -20,8 +21,7 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    for name in seed_content.TABLE_MAP:
-        (tmp_path / name).write_bytes((ROOT / "content" / name).read_bytes())
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
     asyncio.run(seed_content.main())
     before = asyncio.run(rows(fresh_migrated_db))
     capfd.readouterr()
@@ -57,7 +57,6 @@ def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, 
         ("schedule", {"05:59-20:00": TOWN}),
         ("schedule", {"20:00-06:00": TOWN}),
         ("schedule", {"06:00-24:01": TOWN}),
-        ("schedule", {"06:00-20:00": "unknown_settlement"}),
         ("schedule", {"06:00-20:00": "greyvale_south_road"}),
         ("inventory_pool", "weapons_armor_basic"),
         ("role_archetype", "merchant_general_goods"),
@@ -141,8 +140,7 @@ async def test_reseed_preserves_depleted_exotic_cart(
             assert depleted["current_inventory"][STAR_CHART] == 0
 
             monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-            for name in seed_content.TABLE_MAP:
-                (tmp_path / name).write_bytes((ROOT / "content" / name).read_bytes())
+            shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
             path = tmp_path / "npcs.json"
             catalog = json.loads(path.read_text())
             route = next(row["itinerary"] for row in catalog if row["id"] == TRAVELER)

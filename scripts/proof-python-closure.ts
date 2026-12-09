@@ -55,11 +55,29 @@ const result = Object.fromEntries(
     ];
   }),
 );
+const unresolvedSounds = new Set<string>();
+let runtimeSource = source;
 const runtime = Object.fromEntries(
   launches.map((entry) => {
-    const found = closure(entry, source);
-    if (found.reason) throw new Error(`${entry}: ${found.reason}`);
-    return [entry, [...found.paths].sort()];
+    let found = closure(entry, runtimeSource);
+    while (found.reason) {
+      // Discover the remaining code dependencies so the commit checker can report the asset.
+      const match = /unresolved paths alias '@\/(assets\/sounds\/[\w/-]+\.mp3)'$/.exec(
+        found.reason,
+      );
+      const asset = match && `apps/mobile/${match[1]}`;
+      if (!asset || texts.has(asset) || unresolvedSounds.has(asset)) {
+        throw new Error(`${entry}: ${found.reason}`);
+      }
+      unresolvedSounds.add(asset);
+      runtimeSource = {
+        ...source,
+        paths: [...available, ...unresolvedSounds],
+        mode: (path) => (unresolvedSounds.has(path) ? "100644" : source.mode(path)),
+      };
+      found = closure(entry, runtimeSource);
+    }
+    return [entry, [...found.paths].filter((path) => !unresolvedSounds.has(path)).sort()];
   }),
 );
 await Bun.write(Bun.stdout, JSON.stringify({ graph: result, runtime }));

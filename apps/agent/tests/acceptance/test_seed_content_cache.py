@@ -25,7 +25,7 @@ def test_production_seed_retires_cached_content(fresh_migrated_db, tmp_path, mon
     shutil.copytree(ROOT / "content", tmp_path / "content")
     path = tmp_path / "content/locations.json"
     locations = json.loads(path.read_text())
-    location = dict(locations[0], id=location_id, description="Before deployment")
+    location = dict(locations[0], id=location_id, exits={}, description="Before deployment")
     locations.append(location)
     path.write_text(json.dumps(locations))
 

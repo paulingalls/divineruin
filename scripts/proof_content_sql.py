@@ -1,11 +1,14 @@
 """Discover content filenames and seeded catalog queries in Python source."""
 
 import ast
+import json
 import re
 from functools import cache
 from pathlib import Path
 
-from proof_source_cache import source_ast
+from proof_source_cache import source_ast, source_text
+
+SOUND_ASSET_KEYS = "{content/audio_manifest.json,apps/mobile/assets/sounds/**}"
 
 SQL_READ = re.compile(r"\b(?:FROM|JOIN)\s+([a-z_]+)", re.IGNORECASE)
 _TABLES = {}
@@ -53,4 +56,20 @@ def sql_reads(path, content):
         if not text.lstrip().upper().startswith(("INSERT", "DELETE"))
         for table in SQL_READ.findall(text)
         if table in files and files[table] in content
+    }
+
+
+def content_check_task(checker):
+    # The lexical closure follows gameplay-only imports. The seed provider
+    # audits the imports actually loaded by the validator against seeded-data.
+    audit = set(json.loads(source_text("proof.yaml"))["inputs"]["seeded-data"])
+    if missing := set(checker["direct"]) - audit:
+        raise ValueError(f"content checker imports missing from seeded-data: {sorted(missing)}")
+    sources = sorted(audit.intersection(checker["closure"]))
+    return {
+        "run": "uv run --frozen --project scripts python scripts/content_check.py",
+        "sets": ["commit", "land", "super"],
+        "links": ["scripts/.venv"],
+        "inputs": ["$content-check", *sources],
+        "keyed": ["content/*.json", SOUND_ASSET_KEYS, *sources],
     }

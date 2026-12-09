@@ -10,21 +10,21 @@ from urllib.parse import urlsplit
 
 import asyncpg
 
-# The world-effect target vocabulary is owned by the agent (apps/agent/world_effect_targets.py)
-# so the seeder's authoring-time check and the runtime resolution can never drift apart. This
-# script runs from scripts/ with only apps/agent as its uv project, not on sys.path.
-sys.path.insert(0, str(Path(__file__).parent.parent / "apps" / "agent"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from loot_validation import validate_loot_table
+from content_audio import AUDIO_CATALOGS
+from content_check import (
+    ROOT,
+    WORLD_CATALOGS,
+    Snapshot,
+    check_tree,
+    load_tree,
+    validate_rows,
+)
 
-from combat_spatial import validate_scene
-from creature_schema import validate_creature_stat_block
-from encounter_references import validate_encounter_references
 from merchant_stock_reseed import drop_stale_merchant_stock
-from terrain import region_type as terrain_region_type
-from world_effect_targets import is_valid_disposition_target
 
-CONTENT_DIR = Path(__file__).parent.parent / "content"
+CONTENT_DIR = ROOT / "content"
 
 TABLE_MAP = {
     "locations.json": "locations",
@@ -119,19 +119,48 @@ class InvalidContent(Exception):
     pass
 
 
-async def seed(conn: asyncpg.Connection, *, production: bool = False, catalog_only: bool = False) -> dict[str, int]:
+def checked_snapshot(*, production: bool) -> Snapshot:
+    snapshot, errors, notices = check_tree(CONTENT_DIR)
+    fixtures = snapshot.get("players.json")
+    if production and (
+        not isinstance(fixtures, list)
+        or not fixtures
+        or any(
+            not isinstance(row, dict) or not isinstance(row.get("player_id"), str) or not row["player_id"].strip()
+            for row in fixtures
+        )
+    ):
+        errors.insert(0, "players.json: expected nonempty fixture corpus with valid player ids")
+    for filename, table in TABLE_MAP.items():
+        if filename not in snapshot:
+            continue
+        entities = snapshot[filename]
+        if not isinstance(entities, list):
+            errors.append(f"{filename}: expected an array of entities")
+            continue
+        pk = PK_COLUMN.get(table, "id")
+        for i, row in enumerate(entities):
+            value = row.get(pk) if isinstance(row, dict) else None
+            if not isinstance(value, str) or not value.strip():
+                errors.append(f"{filename} row {i} has no {pk!r}")
+    for notice in notices:
+        print(notice)
+    if errors:
+        raise InvalidContent("\n".join(errors))
+    return snapshot
+
+
+async def seed(
+    conn: asyncpg.Connection,
+    *,
+    production: bool = False,
+    catalog_only: bool = False,
+    snapshot: Snapshot | None = None,
+) -> dict[str, int]:
+    if snapshot is None:
+        snapshot = checked_snapshot(production=production)
     if production:
-        path = CONTENT_DIR / "players.json"
-        fixtures = json.loads(path.read_text()) if path.exists() else []
-        if (
-            not isinstance(fixtures, list)
-            or not fixtures
-            or any(
-                not isinstance(row, dict) or not isinstance(row.get("player_id"), str) or not row["player_id"].strip()
-                for row in fixtures
-            )
-        ):
-            raise InvalidContent("players.json: expected nonempty fixture corpus with valid player ids")
+        fixtures = snapshot["players.json"]
         ids = [row["player_id"] for row in fixtures]
         offending = await conn.fetch(
             "SELECT player_id FROM players WHERE player_id = ANY($1::text[]) UNION "
@@ -141,45 +170,16 @@ async def seed(conn: asyncpg.Connection, *, production: bool = False, catalog_on
         if offending:
             raise InvalidContent("production fixture refusal: " + ", ".join(row["player_id"] for row in offending))
     counts: dict[str, int] = {}
-    reference_path = CONTENT_DIR / "encounter_templates.json"
-    catalog_path = CONTENT_DIR / "creatures.json"
-    for path in (reference_path, catalog_path):
-        if not path.exists() or not json.loads(path.read_text()):
-            raise InvalidContent(f"{path.name}: expected nonempty reference corpus")
-    catalog = {row["id"]: row for row in json.loads(catalog_path.read_text())}
-    npc_path = CONTENT_DIR / "npcs.json"
-    npc_ids = {row["id"] for row in json.loads(npc_path.read_text())} if npc_path.exists() else set()
     for filename, table in TABLE_MAP.items():
         if (production and table == "players") or (catalog_only and table in MUTABLE_SEED_TABLES):
             continue
-        filepath = CONTENT_DIR / filename
-        if not filepath.exists():
+        if filename not in snapshot:
             print(f"  skip: {filename} (not found)")
             continue
 
         pk_field = PK_COLUMN.get(table, "id")
         query = upsert_query(table, production or catalog_only)
-        entities = json.loads(filepath.read_text())
-        missing = [i for i, entity in enumerate(entities) if not entity.get(pk_field)]
-        if missing:
-            raise InvalidContent(f"{filename} row {missing[0]} has no {pk_field!r}")
-        # The generated tier/level columns cast data to integer, so a bad creature must be caught
-        # before insert or it aborts with a cast error instead of a field-named message.
-        if table == "creatures":
-            problems = [
-                f"{entity.get('id', '?')}: {error}"
-                for entity in entities
-                for error in validate_creature_stat_block(entity)
-            ]
-            if problems:
-                raise InvalidContent("\n".join(problems))
-        if table == "encounter_templates":
-            try:
-                for entity in entities:
-                    validate_encounter_references(entity, catalog, npc_ids=npc_ids)
-                    validate_scene(entity)
-            except ValueError as error:
-                raise InvalidContent(str(error)) from error
+        entities = snapshot[filename]
         for entity in entities:
             await conn.execute(query, entity[pk_field], json.dumps(entity))
         counts[table] = len(entities)
@@ -192,177 +192,26 @@ async def seed(conn: asyncpg.Connection, *, production: bool = False, catalog_on
     return counts
 
 
-async def validate(conn: asyncpg.Connection) -> list[str]:
-    errors: list[str] = []
-
-    creature_rows = await conn.fetch("SELECT id, data FROM creatures")
-    catalog = {row["id"]: json.loads(row["data"]) for row in creature_rows}
-    if not catalog:
-        errors.append("creatures: expected nonempty reference corpus")
-    for row in creature_rows:
-        errors.extend(f"{row['id']}: {error}" for error in validate_creature_stat_block(json.loads(row["data"])))
-
-    rows = await conn.fetch("SELECT id, data FROM locations")
-    location_ids = {row["id"] for row in rows}
-
-    for row in rows:
-        data = json.loads(row["data"])
-        terrain = data.get("terrain")
-        if not isinstance(terrain, str):
-            errors.append(f"Location '{row['id']}' terrain must be a string, got {terrain!r}")
-        else:
-            try:
-                owner = terrain_region_type(terrain)
-                if data.get("region_type") != owner:
-                    errors.append(
-                        f"Location '{row['id']}' terrain {terrain!r} requires region_type "
-                        f"{owner!r}, got {data.get('region_type')!r}"
-                    )
-            except ValueError as error:
-                errors.append(f"Location '{row['id']}': {error}")
-        exits = data.get("exits", {})
-        for direction, exit_info in exits.items():
-            dest = exit_info.get("destination") if isinstance(exit_info, dict) else exit_info
-            if dest not in location_ids:
-                errors.append(f"Location '{row['id']}' exit '{direction}' references unknown destination '{dest}'")
-
-    npc_rows = await conn.fetch("SELECT id, data FROM npcs")
-    for row in npc_rows:
-        data = json.loads(row["data"])
-        knowledge = data.get("knowledge", {})
-        tier_count = sum(1 for k in knowledge if k in ("free", "disposition >= friendly", "disposition >= trusted"))
-        if tier_count < 2:
-            errors.append(f"NPC '{row['id']}' has only {tier_count} knowledge tier(s), expected >= 2")
-
-    # Cross-reference: encounter IDs in quest completion_conditions
-    encounter_rows = await conn.fetch("SELECT id FROM encounter_templates")
-    encounter_ids = {row["id"] for row in encounter_rows}
-
-    item_rows = await conn.fetch("SELECT id FROM items")
-    item_ids = {row["id"] for row in item_rows}
-
-    npc_ids = {row["id"] for row in npc_rows}
-
-    # Companions are their own entity (companions.json), not npcs rows, so world-effect
-    # disposition targets validate against the npcs + companions id spaces.
-    companion_rows = await conn.fetch("SELECT id FROM companions")
-    companion_ids = {row["id"] for row in companion_rows}
-
-    quest_rows = await conn.fetch("SELECT id, data FROM quests")
-    for row in quest_rows:
-        data = json.loads(row["data"])
-        for stage in data.get("stages", []):
-            # Check encounter references
-            cc = stage.get("completion_conditions", {})
-            encounter_ref = cc.get("encounter")
-            if encounter_ref and encounter_ref not in encounter_ids:
-                errors.append(
-                    f"Quest '{row['id']}' stage '{stage.get('id', '?')}' references unknown encounter '{encounter_ref}'"
-                )
-
-            # Check item references in completion_conditions
-            for item_ref in cc.get("items", []):
-                if item_ref not in item_ids:
-                    errors.append(
-                        f"Quest '{row['id']}' stage '{stage.get('id', '?')}' references "
-                        f"unknown item '{item_ref}' in completion_conditions"
-                    )
-
-            # Check item references in rewards
-            on_complete = stage.get("on_complete", {})
-            for reward in on_complete.get("rewards", []):
-                reward_item = reward.get("item") or reward.get("item_id")
-                if reward_item and reward_item not in item_ids:
-                    errors.append(
-                        f"Quest '{row['id']}' stage '{stage.get('id', '?')}' references "
-                        f"unknown reward item '{reward_item}'"
-                    )
-
-            # Check NPC shorthand in world_effects
-            for effect in on_complete.get("world_effects", []):
-                m = re.match(r"^(\w+)_disposition\s*[+-]\d+$", effect)
-                if m:
-                    shorthand = m.group(1)
-                    if not is_valid_disposition_target(shorthand, npc_ids, companion_ids):
-                        errors.append(
-                            f"Quest '{row['id']}' world_effect '{effect}' references "
-                            f"unknown disposition target '{shorthand}'"
-                        )
-
-    material_rows = await conn.fetch("SELECT id FROM materials_catalog")
-    material_ids = {row["id"] for row in material_rows}
-
-    # Loot & currency (M4.7 story-002): every enemy must carry a category and a loot_table_id
-    # that resolves to a loot_tables row.
-    loot_rows = await conn.fetch("SELECT id, data FROM loot_tables")
-    loot_table_ids = {row["id"] for row in loot_rows}
-    faction_ids = frozenset(row["id"] for row in await conn.fetch("SELECT id FROM factions"))
-    for row in loot_rows:
-        data = json.loads(row["data"])
-        errors.extend(validate_loot_table(data, faction_ids))
-        for drop in data.get("drops", []):
-            item_ref = drop.get("item_id")
-            owners = int(item_ref in item_ids) + int(item_ref in material_ids)
-            if owners == 0:
-                errors.append(f"Loot table '{row['id']}' references unknown drop '{item_ref}'")
-            elif owners == 2:
-                errors.append(f"Loot table '{row['id']}' references ambiguous drop '{item_ref}'")
-
-    encounter_data_rows = await conn.fetch("SELECT id, data FROM encounter_templates")
-    if not encounter_data_rows:
-        errors.append("encounter_templates: expected nonempty reference corpus")
-    for row in encounter_data_rows:
-        data = json.loads(row["data"])
-        try:
-            validate_encounter_references(data, catalog, npc_ids=npc_ids)
-            validate_scene(data)
-        except ValueError as error:
-            errors.append(str(error))
-            continue
-        for reference in data["enemies"]:
-            enemy = catalog[reference["creature_id"]]
-            label = f"Encounter '{row['id']}' enemy '{reference['id']}' creature '{reference['creature_id']}'"
-            tier = enemy.get("tier")
-            if type(tier) is not int or not 1 <= tier <= 4:
-                errors.append(f"{label} has invalid tier {tier!r}")
-            if not enemy.get("category"):
-                errors.append(f"{label} is missing a 'category'")
-            loot_ref = enemy.get("loot_table_id")
-            if not loot_ref:
-                errors.append(f"{label} is missing a 'loot_table_id'")
-            elif loot_ref not in loot_table_ids:
-                errors.append(f"{label} references unknown loot_table_id '{loot_ref}'")
-
-    # Gathering (M4.8 story-015): every gathering_node's location_id must resolve to a locations row
-    # and its resource_type to a materials_catalog row; every location resource_table entry must also
-    # resolve to materials_catalog. Fail loud at seed (mirrors the loot_tables block) so a typo can't
-    # ship a node sitting nowhere or granting a nonexistent material.
-    node_rows = await conn.fetch("SELECT id, data FROM gathering_nodes")
-    for row in node_rows:
-        data = json.loads(row["data"])
-        loc_ref = data.get("location_id")
-        if loc_ref not in location_ids:
-            errors.append(f"Gathering node '{row['id']}' references unknown location_id '{loc_ref}'")
-        res_ref = data.get("resource_type")
-        if res_ref not in material_ids:
-            errors.append(f"Gathering node '{row['id']}' references unknown resource_type '{res_ref}'")
-
-    for row in rows:
-        data = json.loads(row["data"])
-        for rarity, material_refs in (data.get("resource_table") or {}).items():
-            for material_ref in material_refs:
-                if material_ref not in material_ids:
-                    errors.append(
-                        f"Location '{row['id']}' resource_table '{rarity}' references unknown material '{material_ref}'"
-                    )
-
+async def validate(conn: asyncpg.Connection, snapshot: Snapshot | None = None) -> list[str]:
+    if snapshot is None:
+        snapshot, errors = load_tree(CONTENT_DIR)
+        if errors:
+            return errors
+    merged = {f"{name}.json": snapshot.get(f"{name}.json") for name in AUDIO_CATALOGS}
+    for name in WORLD_CATALOGS:
+        filename = f"{name}.json"
+        merged[filename] = [
+            dict(json.loads(row["data"]), id=row["id"])
+            for row in await conn.fetch(f"SELECT id, data FROM {TABLE_MAP[filename]}")
+        ]
+    errors, _ = validate_rows(merged, check_assets=False)
     return errors
 
 
-async def seed_map_progress(conn: asyncpg.Connection) -> None:
+async def seed_map_progress(conn: asyncpg.Connection, snapshot: Snapshot) -> None:
     """Seed fixture starting locations and connections."""
-    players = json.loads((CONTENT_DIR / "players.json").read_text())
-    locations = json.loads((CONTENT_DIR / "locations.json").read_text())
+    players = snapshot["players.json"]
+    locations = snapshot["locations.json"]
     location_map = {loc["id"]: loc for loc in locations}
 
     for player in players:
@@ -408,23 +257,28 @@ async def main() -> None:
             f"Refusing to seed remote host {host} without SEED_PRODUCTION=1 (production) or SEED_PRODUCTION=0 (fixtures)"
         )
     print(f"Target database: {target}")
+    try:
+        snapshot = checked_snapshot(production=production)
+    except InvalidContent as error:
+        print(f"Validation FAILED: {error}")
+        sys.exit(1)
     conn = await asyncpg.connect(database_url)
 
     try:
         async with conn.transaction():
             print("Seeding content...")
             try:
-                counts = await seed(conn, production=True) if production else await seed(conn)
+                counts = await seed(conn, production=production, snapshot=snapshot)
             except InvalidContent as error:
                 print(f"Validation FAILED: {error}")
                 sys.exit(1)
 
             if not production:
                 print("\nSeeding map progress...")
-                await seed_map_progress(conn)
+                await seed_map_progress(conn, snapshot)
 
             print("\nValidating...")
-            errors = await validate(conn)
+            errors = await validate(conn, snapshot)
             if errors:
                 print(f"\nValidation FAILED ({len(errors)} error(s)):")
                 for err in errors:

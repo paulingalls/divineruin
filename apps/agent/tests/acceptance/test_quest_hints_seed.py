@@ -2,6 +2,7 @@ import asyncio
 import importlib
 import json
 import re
+import shutil
 import uuid
 from pathlib import Path
 
@@ -16,8 +17,7 @@ def test_quest_hints_commit_and_invalid_maps_roll_back(
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"quest-hints-{uuid.uuid4().hex}:")
     monkeypatch.setattr(seed_content, "CONTENT_DIR", tmp_path)
-    for name in seed_content.TABLE_MAP:
-        (tmp_path / name).write_bytes((ROOT / "content" / name).read_bytes())
+    shutil.copytree(ROOT / "content", tmp_path, dirs_exist_ok=True)
 
     quest_file = tmp_path / "quests.json"
     authored = json.loads(quest_file.read_text())

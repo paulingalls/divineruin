@@ -81,8 +81,8 @@ Each Measure is a proposal for `.xp/milestones.md`.
 **Goal:** One declared shape per content kind and one command that proves a content tree is whole.
 
 - [ ] Every content kind has one schema under `content/schema/` that Python and TypeScript both validate against (shared with Phase 16 M16.2).
-- [ ] `content check` validates every cross-reference: location → region, exit → location with a return exit, NPC → location, schedule and voice, quest → giver, scene and item, encounter → creature, ambience and sound ids → audio manifest. It names every broken reference in one run.
-- [ ] `content check` runs at commit in under ten seconds and at release build.
+- [x] `content check` validates every cross-reference: location → region, exit → location with a return exit, NPC → location, schedule and voice, quest → giver, scene and item, encounter → creature, ambience and sound ids → audio manifest. It names every broken reference in one run. Run `uv run --frozen --project scripts python scripts/content_check.py` to see the three owed ambience uses.
+- [x] `content check` runs at commit in under ten seconds and at release build. Proof task `content-check` runs the same checker as `deploy/migrate.Dockerfile`. The local CLI finished in 0.15 seconds, and the migrate image build reported zero errors.
 - [ ] No non-test code reads `content/*.json` from disk at runtime. Today 12 readers do.
 - [ ] No test pins the corpus by count or id list. Tests that need content use fixture packs.
 - [ ] Closed lists that name world content (`REGION_IDS` in two languages, `REGION_GATHERING_DC`, `LOCATION_CORRUPTION`, `CULTURE_START_LOCATIONS`, `EFFECT_NPC_MAP`, mobile `map-layout.ts`) are content rows.

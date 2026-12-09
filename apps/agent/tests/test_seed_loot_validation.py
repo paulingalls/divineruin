@@ -8,6 +8,7 @@ import pytest
 _ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_ROOT / "scripts"))
 import seed_content  # type: ignore[import-not-found]  # noqa: E402
+from loot_validation import validate_loot_table  # type: ignore[import-not-found]  # noqa: E402
 
 
 def _table() -> dict:
@@ -21,16 +22,7 @@ def test_empty_or_missing_drops_are_refused(drops) -> None:
         del table["drops"]
     else:
         table["drops"] = drops
-    assert any("loot_probe" in error and "drops" in error for error in seed_content.validate_loot_table(table))
-
-
-def test_authored_loot_corpus_conforms() -> None:
-    path = _ROOT / "content" / "loot_tables.json"
-    assert path.is_file(), path
-    tables = json.loads(path.read_text())
-    assert tables, "empty loot corpus"
-    assert all(table.get("drops") for table in tables), "empty loot table"
-    assert [error for table in tables for error in seed_content.validate_loot_table(table)] == []
+    assert any("loot_probe" in error and "drops" in error for error in validate_loot_table(table))
 
 
 @pytest.mark.parametrize(
@@ -54,7 +46,7 @@ def test_authored_loot_corpus_conforms() -> None:
 def test_bad_drop_is_refused_with_table_and_item(change: dict, fragment: str) -> None:
     table = _table()
     table["drops"][0].update(change)
-    errors = seed_content.validate_loot_table(table)
+    errors = validate_loot_table(table)
     assert any("loot_probe" in e and "probe_item" in e and fragment in e for e in errors), errors
 
 
@@ -62,11 +54,11 @@ def test_bad_drop_is_refused_with_table_and_item(change: dict, fragment: str) ->
 def test_authored_stolen_mark_must_name_a_faction(mark) -> None:
     table = _table()
     table["drops"][0]["stolen_from"] = mark
-    errors = seed_content.validate_loot_table(table, frozenset({"thornwatch"}))
+    errors = validate_loot_table(table, frozenset({"thornwatch"}))
     assert any("probe_item" in e and "stolen_from" in e for e in errors), errors
     for valid in ("", "thornwatch"):
         table["drops"][0]["stolen_from"] = valid
-        assert seed_content.validate_loot_table(table, frozenset({"thornwatch"})) == []
+        assert validate_loot_table(table, frozenset({"thornwatch"})) == []
 
 
 def test_compound_requirement_and_dice_quantity_conform() -> None:
@@ -77,13 +69,13 @@ def test_compound_requirement_and_dice_quantity_conform() -> None:
             "requires": [{"skill": "crafting", "tier": "expert"}, {"skill": "arcana", "tier": "trained"}],
         }
     )
-    assert seed_content.validate_loot_table(table) == []
+    assert validate_loot_table(table) == []
 
 
 def test_bad_hollow_residue_flag_is_refused() -> None:
     table = _table()
     table["hollow_residue"] = "true"
-    assert any("loot_probe" in e and "hollow_residue" in e for e in seed_content.validate_loot_table(table))
+    assert any("loot_probe" in e and "hollow_residue" in e for e in validate_loot_table(table))
 
 
 def test_residue_tables_pin_authored_requirements() -> None:
@@ -127,9 +119,11 @@ class _Connection:
         if "FROM loot_tables" in sql:
             return [{"id": self.table["id"], "data": json.dumps(self.table)}]
         if "FROM items" in sql:
-            return [{"id": "probe_item"}, {"id": "crystal_flask"}]
+            return [{"id": key, "data": "{}"} for key in ("probe_item", "crystal_flask")]
         if "FROM materials_catalog" in sql:
-            return [{"id": "iron_ore"}, {"id": "crystal_flask"}]
+            return [{"id": key, "data": "{}"} for key in ("iron_ore", "crystal_flask")]
+        if "FROM factions" in sql:
+            return [{"id": "thornwatch", "data": "{}"}]
         return []
 
 
@@ -141,7 +135,7 @@ async def test_seed_loot_drop_has_exactly_one_catalog(drop_id: str, expected: st
     table = _table()
     table["drops"][0]["item_id"] = drop_id
     errors = await seed_content.validate(_Connection(table))
-    loot_errors = [error for error in errors if "Loot table 'loot_probe'" in error]
+    loot_errors = [error for error in errors if error.startswith("loot_tables.json: loot_probe:")]
     if expected:
         assert any(drop_id in error and expected in error for error in loot_errors), loot_errors
     else:

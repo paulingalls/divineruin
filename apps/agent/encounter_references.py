@@ -1,6 +1,6 @@
 """Authored encounter references shared by seed preflight and combat entry."""
 
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 
 from encounter_testimony import Testimony
 
@@ -11,6 +11,33 @@ REFERENCE_ROLES = frozenset({"minion", "standard", "elite", "boss"})
 
 def validate_encounter_references(
     encounter: dict, creature_ids=None, *, npc_ids: Collection[str] | None = None
+) -> Testimony | None:
+    def reject(field: str, message: str) -> None:
+        raise ValueError(message)
+
+    return _validate(encounter, creature_ids, npc_ids, reject)
+
+
+def encounter_reference_errors(
+    encounter: dict, creature_ids: Collection[str] | None, *, npc_ids: Collection[str] | None
+) -> list[tuple[str, str]]:
+    errors: list[tuple[str, str]] = []
+
+    def record(field: str, message: str) -> None:
+        errors.append((field, message))
+
+    try:
+        _validate(encounter, creature_ids, npc_ids, record)
+    except ValueError as error:
+        errors.append(("definition", str(error)))
+    return errors
+
+
+def _validate(
+    encounter: dict,
+    creature_ids: Collection[str] | None,
+    npc_ids: Collection[str] | None,
+    reject: Callable[[str, str], None],
 ) -> Testimony | None:
     label = f"encounter {encounter.get('id')!r}"
     level = encounter.get("recommended_party_level")
@@ -45,15 +72,15 @@ def validate_encounter_references(
         ):
             raise ValueError(f"{context}: unsupported role {enemy['role']!r}")
         if creature_ids is not None and enemy["creature_id"] not in creature_ids:
-            raise ValueError(f"{context}: unknown creature_id {enemy['creature_id']!r}")
+            reject(f"enemies[{index}].creature_id", f"{context}: unknown creature_id {enemy['creature_id']!r}")
 
     testimony = Testimony.from_dict(encounter, label) if "witness" in encounter or "accused" in encounter else None
     if testimony is not None:
         if npc_ids is not None and testimony.witness not in npc_ids:
-            raise ValueError(f"{label}: unknown witness {testimony.witness!r}")
-        for enemy_id in testimony.accused:
+            reject("witness", f"{label}: unknown witness {testimony.witness!r}")
+        for index, enemy_id in enumerate(testimony.accused):
             if enemy_id not in seen:
-                raise ValueError(f"{label}: unknown accused enemy id {enemy_id!r}")
+                reject(f"accused[{index}]", f"{label}: unknown accused enemy id {enemy_id!r}")
 
     if any(enemy["creature_id"] in NAMED_INTEGRATIONS for enemy in enemies) and len(enemies) != 1:
         raise ValueError(f"{label}: a Named integration is solitary and must have one damage/reward owner")

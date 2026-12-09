@@ -398,6 +398,9 @@
       "apps/mobile/tsconfig.json",
       "apps/mobile/bunfig.toml",
       {
+        "imports-of": "apps/mobile/src/audio/manifest-registry.test.ts"
+      },
+      {
         "imports-of": "apps/mobile/scripts/ios-scene-manifest.test.ts"
       },
       {

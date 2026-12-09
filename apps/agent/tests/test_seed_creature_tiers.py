@@ -49,4 +49,4 @@ async def test_seed_rejects_invalid_enemy_tier(tier):
             return []
 
     errors = await validate(Connection())
-    assert any("bad_encounter" in error and "bad_enemy" in error and "tier" in error for error in errors)
+    assert any("creatures.json: fixture_goblin: tier:" in error for error in errors)

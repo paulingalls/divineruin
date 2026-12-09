@@ -7,6 +7,7 @@ from copy import deepcopy
 from functools import cache
 from pathlib import Path, PurePosixPath
 
+from proof_content_sql import SOUND_ASSET_KEYS
 from proof_family_selection import first_reader
 from proof_source_cache import source_ast, source_text
 
@@ -200,4 +201,7 @@ def assign_runtime(tasks, inventory, runtime):
         for task in selected:
             tasks[task]["keyed"].append(path)
             tasks[task]["inputs"].append(path)
+    for task, meta in inventory.items():
+        if meta["family"] == "catalog-seeding":
+            tasks[task]["keyed"].append(SOUND_ASSET_KEYS)
     return set(readers)
