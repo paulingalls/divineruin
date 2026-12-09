@@ -100,7 +100,7 @@ def guard_declaration(
                 elif base.id == MARSHAL_RALLY:
                     ability_voice_rules.require_ability_delivery(base.id, state, actor.id, [])
                 elif base.id in MARSHAL_ORDERS:
-                    from combat_martial import order_recipients
+                    from combat_orders import order_recipients
 
                     allies, foes = order_recipients(state, actor, decl, base)
                     ability_voice_rules.require_ability_delivery(base.id, state, actor.id, allies)

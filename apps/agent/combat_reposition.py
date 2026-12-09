@@ -3,6 +3,7 @@
 import abilities
 import combat_ally_pass
 import combat_martial
+import combat_orders
 import combat_spatial_declarations as moves
 from combat_ability_gate import REPOSITION_FEET, DeclaredAbility
 from combat_participant import CombatParticipant
@@ -15,7 +16,7 @@ from patron_synergy_combat import grant_marshal_rally
 def validate_route(
     state: CombatState, actor: CombatParticipant, decl: Declaration, ability: abilities.Ability
 ) -> tuple[CombatParticipant, Declaration]:
-    (ally_id,), _ = combat_martial.order_recipients(state, actor, decl, ability)
+    (ally_id,), _ = combat_orders.order_recipients(state, actor, decl, ability)
     ally = state.get_participant(ally_id)
     assert ally is not None
     if reason := moves.ineligible(ally):
@@ -32,7 +33,7 @@ async def resolve(
         ally, leg = validate_route(state, actor, decl, resolved[0])
     except (DeliveryRefused, moves.MovementRefused) as error:
         return {
-            **combat_martial.order_receipt(actor, decl, resolved, None, effect_resolution="engine"),
+            **combat_orders.order_receipt(actor, decl, resolved, None, effect_resolution="engine"),
             "resolved": False,
             "reason": str(error),
             "deducted": {"focus": 0, "stamina": 0},
@@ -54,7 +55,7 @@ async def resolve(
     if cancelled:
         cue += f" {ally.name}'s queued move is cancelled."
     return {
-        **combat_martial.order_receipt(actor, decl, resolved, grant, effect_resolution="engine"),
+        **combat_orders.order_receipt(actor, decl, resolved, grant, effect_resolution="engine"),
         "destination": destination,
         "moved_ft": movement["moved_ft"],
         "movement_spent_ft": movement["movement_spent_ft"],
