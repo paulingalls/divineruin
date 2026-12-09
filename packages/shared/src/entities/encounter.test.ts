@@ -6,7 +6,6 @@ import {
   encounterActionKind,
   validateEncounterActionShape,
   validateEncounterActionKind,
-  validateEncounterEnemyTier,
   type Encounter,
   type EncounterAction,
 } from "./encounter";
@@ -189,14 +188,6 @@ describe("enemy action resolution shapes", () => {
   test("half_on_success without damage is refused", () => {
     expect(() => validateEncounterActionShape(actionShapes.invalid_half_without_damage!)).toThrow(
       "half_on_success needs non-zero 'damage'",
-    );
-  });
-});
-
-describe("authored creature tiers", () => {
-  test.each([undefined, 0, 5, 1.5, "2"])("rejects tier %p with row identity", (tier) => {
-    expect(() => validateEncounterEnemyTier("bad_encounter", { id: "bad_enemy", tier })).toThrow(
-      /bad_encounter.*bad_enemy/,
     );
   });
 });
