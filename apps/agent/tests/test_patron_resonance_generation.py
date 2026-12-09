@@ -11,7 +11,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance.seeds import _DEFAULT_PLAYER
-from sample_fixtures import make_context, make_db_mod
+from sample_fixtures import fake_location_content, make_context, make_db_mod
 
 import spell_casting
 import spells
@@ -270,12 +270,13 @@ async def test_nythera_arrival_revisit_and_member_history(dev_db_pool):
                     "resolve_scope_ward_with_scope",
                     AsyncMock(return_value=(None, None)),
                 ):
+                    location = {"id": destination, "corruption_level": 0}
                     await movement_tools.apply_arrival(
                         ctx.userdata,
                         destination,
-                        {"corruption_level": 0},
+                        location,
                         db_mod=database,
-                        content=MagicMock(get_all_locations=AsyncMock(return_value={})),
+                        content=fake_location_content(location),
                         mutations=mutations,
                         travel_mutations=MagicMock(update_player_travel_state=AsyncMock()),
                     )

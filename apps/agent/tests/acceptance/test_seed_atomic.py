@@ -434,7 +434,10 @@ def test_seed_refreshes_implementation_registry(fresh_migrated_db, tmp_path, mon
 
     del revised["kaelen_warriors_endurance"]
     path.write_text(json.dumps(revised))
-    with pytest.raises(ValueError, match="TypeScript"):
+    with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
-    assert "kaelen.layer_3_tier_abilities.acknowledged.implementation_id" in capfd.readouterr().err
+    assert refusal.value.code == 1
+    output = capfd.readouterr().out
+    assert "Validation FAILED: gods.json" in output
+    assert "kaelen.layer_3_tier_abilities.acknowledged.implementation_id" in output
     assert asyncio.run(persisted()) == dict(revised, kaelen_warriors_endurance="revised.handler")

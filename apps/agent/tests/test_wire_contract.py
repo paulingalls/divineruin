@@ -9,7 +9,13 @@ from uuid import uuid4
 
 import asyncpg
 import pytest
-from sample_fixtures import _WARRIOR_MILESTONES, GUILD_PLAYER, _milestones_mod_for, make_mock_room
+from sample_fixtures import (
+    _WARRIOR_MILESTONES,
+    GUILD_PLAYER,
+    _milestones_mod_for,
+    fake_location_content,
+    make_mock_room,
+)
 
 import combat_events
 import combat_rewards
@@ -462,10 +468,12 @@ async def test_session_init_builder_publishes_shared_world_state(monkeypatch: py
     expected = FIXTURE["events"]["patron_session_init"]
     player = {**expected["character"], "class": "warrior"}
     player_id = player["player_id"]
+    locations = fake_location_content(expected["location"])
+    expected_location = locations.get_all_locations.return_value[expected["location"]["id"]]
+    monkeypatch.setattr(db_session_queries.db_content_queries, "get_location", locations.get_location)
+    monkeypatch.setattr(db_session_queries.db_content_queries, "get_all_locations", locations.get_all_locations)
     for owner, name, result in (
         (db_session_queries.db_queries, "get_player_at_patron_revision", (player, expected["patron_revision"])),
-        (db_session_queries.db_content_queries, "get_location", expected["location"]),
-        (db_session_queries.db_content_queries, "get_all_locations", {}),
         (db_session_queries.db_queries, "get_inventory_snapshot", {}),
         (db_session_queries.db_queries, "get_active_player_quests", []),
         (db_session_queries.db_activity_queries, "get_player_map_progress", {}),
@@ -484,6 +492,6 @@ async def test_session_init_builder_publishes_shared_world_state(monkeypatch: py
     wire = json.loads(publish.await_args.args[0])
     assert wire["type"] == expected["type"] == event_types.SESSION_INIT
     assert wire["world_state"] == expected["world_state"] == {"time": "morning"}
-    assert wire["location"] == expected["location"]
+    assert wire["location"] == expected_location
     assert wire["character"]["player_id"] == player_id
     assert publish.await_args.kwargs["destination_identities"] == [player_id]

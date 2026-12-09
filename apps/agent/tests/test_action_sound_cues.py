@@ -7,7 +7,7 @@ import pytest
 from combat._helpers import _make_combat_state
 from inventory_snapshot_fixture import snapshot_query
 from livekit.agents.llm import ToolError
-from sample_fixtures import FixedRng, make_context, published_events
+from sample_fixtures import FixedRng, fake_location_content, make_context, published_events
 
 import event_types as E
 import movement_tools
@@ -84,10 +84,7 @@ def arrival_mocks(log, *, exit=True, requires=None, navigation="established_road
         "exits": {},
         "corruption_level": 0,
     }
-    content = MagicMock(
-        get_location=AsyncMock(side_effect=lambda id: {"accord_guild_hall": start, "dest": dest}[id]),
-        get_all_locations=AsyncMock(return_value={}),
-    )
+    content = fake_location_content({**start, "id": "accord_guild_hall"}, {**dest, "id": "dest"})
     mutations = MagicMock(
         update_player_location=AsyncMock(), upsert_map_progress=AsyncMock(), record_departure=AsyncMock()
     )

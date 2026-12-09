@@ -3,6 +3,8 @@ Publish only after commit so rolled-back arrival cannot change the HUD."""
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from sample_fixtures import fake_location_content
+
 import event_types as E
 import movement_tools
 from session_data import SessionData
@@ -27,6 +29,7 @@ async def _arrive(session, *, resolved):
     """
     scope = WardScope.location("greyvale_ruins") if resolved is not None else None
     resolver = AsyncMock(return_value=(resolved, scope))
+    destination = {"id": "greyvale_ruins", "name": "Greyvale Ruins", "corruption_level": 0}
     with (
         patch.object(movement_tools, "publish_game_event", AsyncMock()) as pub,
         patch.object(movement_tools.ward_resolution, "resolve_scope_ward_with_scope", resolver),
@@ -34,10 +37,10 @@ async def _arrive(session, *, resolved):
         await movement_tools.apply_arrival(
             session,
             "greyvale_ruins",
-            {"name": "Greyvale Ruins", "corruption_level": 0},
+            destination,
             db_mod=_db_mod(),
             mutations=AsyncMock(),
-            content=MagicMock(get_all_locations=AsyncMock(return_value={})),
+            content=fake_location_content(destination),
         )
     return pub, resolver
 

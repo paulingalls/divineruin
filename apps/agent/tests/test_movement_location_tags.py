@@ -2,6 +2,8 @@
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from sample_fixtures import fake_location_content
+
 import event_types as E
 import movement_tools
 from session_data import SessionData
@@ -19,6 +21,7 @@ def _db_mod():
 async def _arrive(session, destination_location):
     """Drive apply_arrival with the ward resolver stubbed to unwarded; return the publish mock."""
     resolver = AsyncMock(return_value=(None, None))
+    row = {"id": "greyvale_ruins", **destination_location}
     with (
         patch.object(movement_tools, "publish_game_event", AsyncMock()) as pub,
         patch.object(movement_tools.ward_resolution, "resolve_scope_ward_with_scope", resolver),
@@ -26,10 +29,10 @@ async def _arrive(session, destination_location):
         await movement_tools.apply_arrival(
             session,
             "greyvale_ruins",
-            {"corruption_level": 0, **destination_location},
+            {"corruption_level": 0, **row},
             db_mod=_db_mod(),
             mutations=AsyncMock(),
-            content=MagicMock(get_all_locations=AsyncMock(return_value={})),
+            content=fake_location_content(row),
         )
     return pub
 

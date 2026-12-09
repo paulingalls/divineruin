@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FixedRng, make_context, mock_txn, published_events
+from sample_fixtures import FixedRng, fake_location_content, make_context, mock_txn, published_events
 
 import conditions
 import event_types as E
@@ -47,7 +47,6 @@ def _mocks(*, navigation="established_road", requires=None, players=None):
         "navigation": navigation,
         "exits": {"south": {"destination": START}},
     }
-    locations = {START: start, DEST: dest}
     db_mod = MagicMock()
     conn = MagicMock()
     db_mod.transaction = lambda: mock_txn(conn)
@@ -57,10 +56,7 @@ def _mocks(*, navigation="established_road", requires=None, players=None):
     )
     travel_mutations = SimpleNamespace(update_player_travel_state=AsyncMock(), add_travel_hours=AsyncMock())
     conditions_mutations = SimpleNamespace(save_player_conditions=AsyncMock())
-    content = SimpleNamespace(
-        get_location=AsyncMock(side_effect=lambda loc: locations[loc]),
-        get_all_locations=AsyncMock(return_value={}),
-    )
+    content = fake_location_content(start, dest)
     rows = players or {
         pid: {"player_id": pid, "name": pid, "conditions": [], "attributes": {"wisdom": 12}, "proficiencies": []}
         for pid in IDS

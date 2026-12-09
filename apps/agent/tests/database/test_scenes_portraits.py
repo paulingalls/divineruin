@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from npcs_config_fixture import load_fixture_config
+from sample_fixtures import patch_location_reads
 
 import db
 import db_content_queries
@@ -34,8 +35,7 @@ async def _session_init(player: dict) -> dict:
     )
     with patch("db.get_pool", return_value=mock_pool):
         with (
-            patch("db_content_queries.get_location", return_value={"id": "tavern", "name": "Tavern"}),
-            patch("db_content_queries.get_all_locations", return_value={}),
+            patch_location_reads({"id": "tavern", "name": "Tavern"}),
         ):
             return await db_session_queries.get_session_init_payload("p1", world_time="evening")
 
