@@ -68,7 +68,7 @@ async def test_all_companions_load_from_real_db(reset_db_pool: str) -> None:
 async def test_stats_scale_to_player_level_on_real_catalog(reset_db_pool: str) -> None:
     await companion_profiles.load_companion_profiles()
     # calculate_max_hp reads the player chassis from archetypes.get_archetype_chassis, which the
-    # autouse seed_archetypes fixture (tests/conftest.py) already populates from content.
+    # autouse seed_catalogs fixture (tests/catalog_fixtures.py) already populates from content.
 
     for cid in _COMPANION_IDS:
         profile = get_companion_profile(cid)

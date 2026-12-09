@@ -19,8 +19,8 @@ from settlement_generation import generate_settlement_npcs
 from tools._helpers import SAMPLE_LOCATION, _make_context
 from voices import VOICES
 
-# Reference data for assertions (the catalogs themselves are seeded globally by the autouse
-# seed_role_archetypes / seed_settlement_templates fixtures in tests/conftest.py).
+# Reference data for assertions (the catalogs themselves are installed by the autouse
+# seed_catalogs fixture in tests/catalog_fixtures.py).
 _CONTENT = pack_file("")
 _ARCHETYPE_IDS = {e["id"] for e in json.loads((_CONTENT / "role_archetypes.json").read_text())}
 _LOCATIONS = json.loads((_CONTENT / "locations.json").read_text())
