@@ -12,11 +12,11 @@ def test_seed_rejects_invalid_creature_terrains(fresh_migrated_db, tmp_path, mon
     pack = scratch_pack(tmp_path, monkeypatch)
     authored = json.loads((pack_file("creatures.json")).read_text())
     cases = [
-        (None, "terrains: required"),
-        ("forest", "terrains: expected array"),
-        ([], "terrains: expected non-empty array"),
+        (None, "/terrains: required property is missing"),
+        ("forest", "/terrains: 'forest' is not of type 'array'"),
+        ([], "/terrains: [] should be non-empty"),
         (["forest", "atlantis"], "terrains[1]: unknown terrain"),
-        ([{}], "terrains[0]: expected string"),
+        ([{}], "/terrains/0: {} is not of type 'string'"),
     ]
 
     async def check():
@@ -32,7 +32,7 @@ def test_seed_rejects_invalid_creature_terrains(fresh_migrated_db, tmp_path, mon
                 with pytest.raises(seed_content.InvalidContent) as error:
                     async with conn.transaction():
                         await seed_content.seed(conn)
-                assert str(error.value) == f"creatures.json: {rows[0]['id']}: {diagnostic}"
+                assert f"creatures.json: {rows[0]['id']}: {diagnostic}" in str(error.value).splitlines()
         finally:
             await conn.close()
 

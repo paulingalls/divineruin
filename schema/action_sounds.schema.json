@@ -1,0 +1,4 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "https://schemas.divineruin.invalid/combat_sounds.schema.json#/$defs/row"
+}

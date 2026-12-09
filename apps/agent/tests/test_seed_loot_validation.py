@@ -16,39 +16,57 @@ def _table() -> dict:
     return {"id": "loot_probe", "drops": [{"item_id": "probe_item", "chance": 1.0, "quantity": 1}]}
 
 
-@pytest.mark.parametrize("drops", [None, [], "missing"])
-def test_empty_or_missing_drops_are_refused(drops) -> None:
+@pytest.mark.parametrize(
+    "drops,diagnostic",
+    [
+        (None, "None is not of type 'array'"),
+        ([], "[] should be non-empty"),
+        ("missing", "required property is missing"),
+    ],
+)
+def test_empty_or_missing_drops_are_refused(drops, diagnostic):
     table = _table()
     if drops == "missing":
         del table["drops"]
     else:
         table["drops"] = drops
-    assert any(field == "drops" and "loot_probe" in message for field, message in loot_table_errors(table, None))
+    assert loot_table_errors(table, None) == [("/drops", diagnostic)]
+
+
+@pytest.mark.parametrize(
+    "change,pointer,diagnostic",
+    [
+        ({"requires": ["crafting:expert"]}, "/requires/0", "not of type 'object'"),
+        ({"requires": [{"skill": "crafting"}]}, "/requires/0/tier", "required property is missing"),
+        ({"requires": [{"skill": "crafting", "tier": "expert", "note": "x"}]}, "/requires/0/note", "unknown property"),
+        ({"chance": 1.5}, "/chance", "greater than the maximum"),
+        ({"chance": "0.5"}, "/chance", "not of type 'number'"),
+        ({"quantity": 0}, "/quantity", "less than the minimum"),
+        ({"quantity": True}, "/quantity", "not of type 'integer'"),
+    ],
+)
+def test_bad_drop_shape_names_field(change: dict, pointer: str, diagnostic: str) -> None:
+    table = _table()
+    table["drops"][0].update(change)
+    errors = loot_table_errors(table, None)
+    assert any(field == "/drops/0" + pointer and diagnostic in msg for field, msg in errors), errors
 
 
 @pytest.mark.parametrize(
     "change,fragment",
     [
-        ({"requires": "Crafting: Expert"}, "requires"),
         ({"requires": [{"skill": "alchemy", "tier": "expert"}]}, "skill"),
         ({"requires": [{"skill": "crafting", "tier": "legendary"}]}, "tier"),
         ({"requires": [{"skill": "Crafting", "tier": "expert"}]}, "skill"),
-        ({"requires": ["crafting:expert"]}, "requires"),
-        ({"requires": [{"skill": "crafting"}]}, "requires"),
-        ({"requires": [{"skill": "crafting", "tier": "expert", "note": "x"}]}, "requires"),
-        ({"chance": 1.5}, "chance"),
-        ({"chance": "0.5"}, "chance"),
-        ({"quantity": 0}, "quantity"),
-        ({"quantity": True}, "quantity"),
-        ({"quantity": "bad"}, "quantity"),
-        ({"quantity": "1d4-4"}, "quantity"),
+        ({"quantity": "bad"}, "valid dice notation"),
+        ({"quantity": "1d4-4"}, "positive minimum"),
     ],
 )
-def test_bad_drop_is_refused_with_table_and_item(change: dict, fragment: str) -> None:
+def test_bad_drop_names_table_and_item(change: dict, fragment: str) -> None:
     table = _table()
     table["drops"][0].update(change)
     errors = loot_table_errors(table, None)
-    assert any(fragment in field and "loot_probe" in msg and "probe_item" in msg for field, msg in errors), errors
+    assert any(fragment in f"{field}: {msg}" and "loot_probe" in msg and "probe_item" in msg for field, msg in errors)
 
 
 @pytest.mark.parametrize("mark", ["thornwach", "Thornwatch Guard", 3, None])
@@ -56,7 +74,11 @@ def test_authored_stolen_mark_must_name_a_faction(mark) -> None:
     table = _table()
     table["drops"][0]["stolen_from"] = mark
     errors = loot_table_errors(table, {"thornwatch"})
-    assert any(field == "drops[0].stolen_from" and "probe_item" in message for field, message in errors), errors
+    if isinstance(mark, str):
+        expected = "Loot table 'loot_probe' drop 'probe_item' stolen_from"
+        assert len(errors) == 1 and errors[0][0] == "drops[0].stolen_from" and errors[0][1].startswith(expected)
+    else:
+        assert errors == [("/drops/0/stolen_from", f"{mark!r} is not of type 'string'")]
     for valid in ("", "thornwatch"):
         table["drops"][0]["stolen_from"] = valid
         assert loot_table_errors(table, {"thornwatch"}) == []
@@ -76,9 +98,7 @@ def test_compound_requirement_and_dice_quantity_conform() -> None:
 def test_bad_hollow_residue_flag_is_refused() -> None:
     table = _table()
     table["hollow_residue"] = "true"
-    assert any(
-        field == "hollow_residue" and "loot_probe" in message for field, message in loot_table_errors(table, None)
-    )
+    assert loot_table_errors(table, None) == [("/hollow_residue", "'true' is not of type 'boolean'")]
 
 
 def test_residue_tables_pin_authored_requirements() -> None:
@@ -161,4 +181,7 @@ async def test_seed_refuses_bad_requirement(change: dict) -> None:
     table = copy.deepcopy(_table())
     table["drops"][0].update(change)
     errors = await seed_content.validate(_Connection(table))
-    assert any("loot_probe" in e and "probe_item" in e for e in errors), errors
+    if isinstance(change["requires"], str):
+        assert "loot_tables.json: loot_probe: /drops/0/requires: 'crafting:expert' is not of type 'array'" in errors
+    else:
+        assert any("loot_probe" in e and "probe_item" in e for e in errors), errors

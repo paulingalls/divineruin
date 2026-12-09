@@ -21,6 +21,7 @@ async def row_counts(dsn):
     "kind",
     [
         "creature",
+        "unbound_pack_file",
         "gathering_node",
         "location_terrain",
         "production",
@@ -38,9 +39,12 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
     if kind == "creature":
         path = pack / "creatures.json"
         rows = json.loads(path.read_text())
-        rows[0]["level"] = 8.0
+        rows[0]["level"] = "8"
         path.write_text(json.dumps(rows))
-        expected = "hollow_shadeling: level: expected integer"
+        expected = "hollow_shadeling: /level:"
+    elif kind == "unbound_pack_file":
+        (pack / "schema_probe.json").write_text(json.dumps([{"id": "probe"}]))
+        expected = "unbound: schema_probe.json"
     elif kind == "ambience":
         path = pack / "locations.json"
         rows = json.loads(path.read_text())

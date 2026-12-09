@@ -32,7 +32,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 
 ### Milestone 16.2 — Content loaders and validators (27)
 
-The engine/content seam. Both sides strictly parse the same `games/divineruin/content/*.json`. One schema file per catalog replaces both copies' shape checks. Each side keeps only the typed reads it uses. The checker reports four unbound kinds after the economy catalog cutover: creatures, loot tables, combat sounds and action sounds.
+The engine uses one schema per pack file. The checker applies every binding in `games/divineruin/content/` and reports zero unbound catalog kinds.
 
 **Acceptance criteria:**
 - [x] Abilities. `schema/archetype_abilities.schema.json` owns row admission.
@@ -46,7 +46,7 @@ The engine/content seam. Both sides strictly parse the same `games/divineruin/co
 - [x] Traveling merchant itinerary. `schema/npc.schema.json` owns itinerary shape. The Python catalog and seed checker enforce calendar, stock and quest references.
 - [x] Economy pricing row. The pricing schema serves the checker and both readers. Python owns basis-point precision, composed-rate admission and military pool references.
 - [x] Training activity types. The training-type schema serves the checker, server startup and worker preflight. Python checks duration ordering.
-- [ ] Creature stat blocks: H/creature_validation.ts, H/creature.ts ↔ A/creature_schema.py. The TS validator is test-only. 29/18/17.
+- [x] Creature stat blocks. `schema/creatures.schema.json` owns the row shape. The checker and Python catalog readers validate it, and Python owns executable legality. TypeScript retains the interface.
 - [ ] Creature turn traits: H/creature_turn_traits.ts ↔ A/creature_turn_traits.py. 1/1/1.
 - [ ] Damage types and affinity: H/creature_damage_affinity.ts ↔ A/combat_damage_affinity.py. Python reads the damage type vocabulary from `schema/spell_damage.schema.json`. 2/12/2.
 - [ ] Legendary block: H/legendary_contracts.ts ↔ A/creature_schema.py `legendary_problems`, A/combat_legendary.py. 1/20/1.
@@ -59,7 +59,7 @@ The engine/content seam. Both sides strictly parse the same `games/divineruin/co
 - [x] Companions. `schema/companions.schema.json` owns row admission.
 - [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
 - [x] Items. The item schema serves server startup and Python database and inventory reads. Python owns weapon token membership and heal and protective effect policy.
-- [ ] Sound catalogs: M/audio/sound-registry.ts ↔ A/combat_sound_content.py, A/action_sound_content.py. 15/4/2.
+- [x] Sound catalogs. The checker, agent preflight and mobile Ajv test use the combat and action sound schemas. Python owns catalog collisions. Metro resolves each sound through its bundled asset map.
 - [ ] Seeding: scripts/seed_catalogs.ts ↔ scripts/seed_catalogs.py, which each run their side's full parser set. 10/12/9. Sprint escalating-guidance added the quest `global_hints` shape rule (keyed by stage id, three non-blank lines) to both validators, plus a tuple type in packages/shared/src/entities/quest.ts. Its only runtime reader is A/guidance_ladder.py.
 - [x] Activity templates. Shared schemas admit training programs and errand templates for the checker, server startup and Python readers. Python checks program references.
 

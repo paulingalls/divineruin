@@ -71,12 +71,6 @@
         "imports-of": "packages/shared/src/entities/terrain.test.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/veilrender.test.ts"
-      },
-      {
-        "imports-of": "packages/shared/src/entities/creature-terrains.test.ts"
-      },
-      {
         "imports-of": "packages/shared/src/entities/quest.test.ts"
       },
       "games/divineruin/content/{companions,npcs,role_archetypes,locations,encounter_templates,creatures,loot_tables,gods,archetypes,engine_implementations,quests,scenes}.json",
@@ -456,6 +450,9 @@
       },
       {
         "imports-of": "apps/mobile/src/__tests__/session-store.test.ts"
+      },
+      {
+        "imports-of": "apps/mobile/src/__tests__/sound-catalog-schema.test.ts"
       },
       {
         "imports-of": "apps/mobile/src/__tests__/sound-registry.test.ts"

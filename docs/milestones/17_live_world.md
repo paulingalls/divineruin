@@ -80,7 +80,9 @@ Each Measure is a proposal for `.xp/milestones.md`.
 
 **Goal:** One declared shape per content kind and one command that proves a content tree is whole.
 
-- [ ] Every content kind has one schema under `schema/` that Python and TypeScript both validate against (shared with Phase 16 M16.2).
+- [x] Every content kind has one schema under `schema/` that Python and TypeScript both validate against (shared with Phase 16 M16.2).
+  Ruling 7 applies the shared schema wherever a language reads the rows. The checker and Python readers validate creatures and loot tables. TypeScript has no creature or loot row reader. Mobile validates the same sound catalogs it bundles using Ajv at build verification.
+  `uv run --frozen --project scripts python scripts/content_check.py` validates every JSON file in the pack and reports 0 errors, 3 ambience notices and 0 unbound catalogs.
 - [x] `content check` validates every cross-reference: location → region, exit → location with a return exit, NPC → location, schedule and voice, quest → giver, scene and item, encounter → creature, ambience and sound ids → audio manifest. It names every broken reference in one run. Run `uv run --frozen --project scripts python scripts/content_check.py` to see the three owed ambience uses.
 - [x] `content check` runs at commit in under ten seconds and at release build. Proof task `content-check` runs the same checker as `deploy/migrate.Dockerfile`. The local CLI finished in 0.15 seconds, and the migrate image build reported zero errors.
 - [x] No non-test code reads the game pack's `content/*.json` from disk at runtime. The migrate and agent deployment smokes inspect both runtime image payloads and exercise seeded startup. Mobile’s two bundled sound imports remain in M17.3.

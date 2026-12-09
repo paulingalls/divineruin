@@ -1,17 +1,9 @@
+import actionSounds from "@game-pack/action_sounds.json";
+import combatSounds from "@game-pack/combat_sounds.json";
 import { packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { test, expect } from "bun:test";
 import { lookupSound, knownSoundNames, mergeSoundRows } from "@/audio/sound-registry";
 
-const combatSounds = (await Bun.file(packFile("combat_sounds.json")).json()) as {
-  id: string;
-  asset: string;
-  export: string;
-}[];
-const actionSounds = (await Bun.file(packFile("action_sounds.json")).json()) as {
-  id: string;
-  asset: string;
-  export: string;
-}[];
 const spells = (await Bun.file(packFile("spells.json")).json()) as {
   sound_id: string;
   id: string;
@@ -72,18 +64,10 @@ test("action catalog exactly matches the fixed rows and resolves", () => {
   }
 });
 
-test("action merge rejects duplicates, collisions, missing assets, and empty rows", () => {
-  const assets = { footstep_stone: 1, spell_cast: 2 };
-  const first = { export: "FIRST", id: "action_travel", asset: "footstep_stone" };
-  for (const rows of [
-    [first, first],
-    [{ ...first, id: "dice_roll" }],
-    [{ ...first, id: "weapon_hit" }],
-    [{ ...first, asset: "missing_action_asset" }],
-    [],
-  ]) {
-    expect(() => mergeSoundRows({ dice_roll: 3, weapon_hit: 4 }, rows, assets, "action")).toThrow();
-  }
+test("action merge rejects an unmapped asset", () => {
+  expect(() =>
+    mergeSoundRows({}, [{ id: "action_travel", asset: "missing_action_asset" }], {}, "action"),
+  ).toThrow("Unmapped action sound asset: missing_action_asset");
 });
 
 test("action merge treats Object.prototype names as ordinary keys", () => {

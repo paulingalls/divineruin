@@ -5,6 +5,10 @@ from typing import Any
 from world_schema import schema_row_errors, schema_validator
 
 WORLD_SCHEMAS = {
+    "creatures.json": ("creatures.schema.json", "id"),
+    "loot_tables.json": ("loot_tables.schema.json", "id"),
+    "combat_sounds.json": ("combat_sounds.schema.json", "id"),
+    "action_sounds.json": ("action_sounds.schema.json", "id"),
     "items.json": ("items.schema.json", "id"),
     "recipes.json": ("recipes.schema.json", "id"),
     "quality_outcomes.json": ("quality_outcomes.schema.json", "id"),

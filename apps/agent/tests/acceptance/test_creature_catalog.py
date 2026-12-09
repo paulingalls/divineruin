@@ -68,10 +68,9 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
                     payload = json.loads(matches[0]["data"])
                     payload["signature_ability"] = damaged_signature
                     await conn.execute("UPDATE creatures SET data = $2::jsonb WHERE id = $1", key, json.dumps(payload))
-                    assert (
-                        f"creatures.json: {key}: signature_ability.narration_cue: invalid"
-                        in await seed_content.validate(conn)
-                    )
+                    errors = await seed_content.validate(conn)
+                    expected = "required property is missing" if cue is None else "'' does not match '\\\\S'"
+                    assert f"creatures.json: {key}: /signature_ability/narration_cue: {expected}" in errors
                 await conn.execute("UPDATE creatures SET data = $2::jsonb WHERE id = $1", key, matches[0]["data"])
             for row in rows:
                 data = json.loads(row["data"])
@@ -91,7 +90,7 @@ def test_catalog_columns_and_indexes(fresh_migrated_db):
             derived = await conn.fetchrow("SELECT tier, level FROM creatures WHERE id = $1", rows[0]["id"])
             assert (derived["tier"], derived["level"]) == (3, 11)
             assert (
-                f"creatures.json: {rows[0]['id']}: attacks[0].damage: expected string"
+                f"creatures.json: {rows[0]['id']}: /attacks/0/damage: 4 is not of type 'string'"
                 in await seed_content.validate(conn)
             )
         finally:

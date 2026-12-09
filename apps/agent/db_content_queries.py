@@ -239,16 +239,16 @@ async def get_loot_table(loot_table_id: str) -> dict | None:
     carried items. Returns None for an unknown id."""
     cache_key = f"loot_table:{loot_table_id}"
     cached = await db._cache_get(cache_key)
-    if cached is not None:
-        return json.loads(cached)
-
-    pool = await db.get_pool()
-    row = await pool.fetchrow("SELECT data FROM loot_tables WHERE id = $1", loot_table_id)
-    if row is None:
-        return None
-
-    data = json.loads(row["data"])
-    await db._cache_set(cache_key, json.dumps(data))
+    payload = cached
+    if payload is None:
+        pool = await db.get_pool()
+        payload = await pool.fetchval("SELECT data FROM loot_tables WHERE id = $1", loot_table_id)
+        if payload is None:
+            return None
+    data = json.loads(payload)
+    validate_world_row("loot_tables", "loot_tables.json", loot_table_id, data)
+    if cached is None:
+        await db._cache_set(cache_key, payload)
     return data
 
 

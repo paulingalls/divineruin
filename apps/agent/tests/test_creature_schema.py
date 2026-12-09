@@ -7,6 +7,7 @@ from creature_combat_helpers import validate_creature_stat_block
 from pack_files import pack_file
 
 from conditions import CONDITION_CATALOG
+from creature_schema import validate_creature_stat_block as validate_with_facts
 from encounter_actions import ACTION_KINDS
 from social_resolution import RESISTANCE_TAGS
 
@@ -33,6 +34,12 @@ def test_shared_creature_corpus():
         if "field" in case:
             assert all(case["field"] in reason for reason in case["expected"]), case["name"]
         assert validate_creature_stat_block(case["block"]) == case["expected"], case["name"]
+
+
+def test_creature_references_admit_an_alternate_pack():
+    block = next(row for row in catalog() if row["id"] == "bandit")
+    block.update(home_region="frontier", regions=["frontier"], loot_table_id="loot_frontier")
+    assert validate_with_facts(block, loot_ids={"loot_frontier"}, regions_allowed={"frontier"}) == []
 
 
 def test_hollow_exemplar_fixtures_match_catalog() -> None:
@@ -75,7 +82,12 @@ def test_every_spec_field_is_required():
                 parent = parent[part]
             del parent[path[-1]]
             name = field_name(path)
-            assert validate_creature_stat_block(block) == [f"{name}: required"], case["name"]
+            diagnostic = (
+                f"{name}: required"
+                if path[-1] == "recharge"
+                else f"/{'/'.join(map(str, path))}: required property is missing"
+            )
+            assert validate_creature_stat_block(block) == [diagnostic], case["name"]
 
 
 @pytest.mark.parametrize("field,value", [("attack_source", "bad"), ("self_heal", "raw_damage")])
@@ -137,17 +149,26 @@ def test_authored_mawling_sequence_validates():
     [
         ({"elite": ["claw", "CLAW"], "boss": ["Claw"]}, None),
         ({}, None),
-        *[({role: ["Claw"]}, f".{role}: unknown role") for role in ("bogus", "minion", "standard", "named")],
-        *[(value, ": expected object") for value in (None, [], "elite")],
-        *[({"elite": value}, ".elite: expected array") for value in (None, "Claw")],
-        ({"elite": []}, ".elite: expected non-empty array"),
-        *[({"elite": [ref]}, ".elite: expected unambiguous attack reference") for ref in (3, "unknown", "Scatter")],
+        *[({role: ["Claw"]}, f"/{role}: unknown property") for role in ("bogus", "minion", "standard", "named")],
+        *[(value, f": {value!r} is not of type 'object'") for value in (None, [], "elite")],
+        *[({"elite": value}, f"/elite: {value!r} is not of type 'array'") for value in (None, "Claw")],
+        ({"elite": []}, "/elite: [] should be non-empty"),
+        ({"elite": [3]}, "/elite/0: 3 is not of type 'string'"),
+        *[({"elite": [ref]}, ".elite: expected unambiguous attack reference") for ref in ("unknown", "Scatter")],
     ],
 )
 def test_role_sequence_schema(overrides, diagnostic):
     row = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_mawling"))
     row["multiattack_sequence"]["attacks_by_role"] = overrides
-    expected = [] if diagnostic is None else ["multiattack_sequence.attacks_by_role" + diagnostic]
+    if diagnostic is None:
+        expected = []
+    else:
+        path = (
+            "multiattack_sequence.attacks_by_role"
+            if diagnostic.startswith(".")
+            else "/multiattack_sequence/attacks_by_role"
+        )
+        expected = [path + diagnostic]
     assert validate_creature_stat_block(row) == expected
 
 
