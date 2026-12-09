@@ -26,6 +26,8 @@ async def row_counts(dsn):
         "production",
         "ambience",
         "recipe_material",
+        "training_first_half",
+        "training_second_half",
     ],
 )
 def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, monkeypatch, capsys, kind):
@@ -51,6 +53,14 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         rows[0]["materials"][0]["material_id"] = "missing_material"
         path.write_text(json.dumps(rows))
         expected = f"recipes.json: {rows[0]['id']}: /materials/0/material_id: unknown materials_catalog reference"
+    elif kind.startswith("training_"):
+        path = pack / "training_activity_types.json"
+        rows = json.loads(path.read_text())
+        half = kind.removeprefix("training_").removesuffix("_half")
+        row = next(row for row in rows if row["id"] == "technique_base")
+        row[f"{half}_half_min_seconds"] = row[f"{half}_half_max_seconds"] + 1
+        path.write_text(json.dumps(rows))
+        expected = "training_activity_types[technique_base] minimum duration exceeds maximum"
     elif kind == "location_terrain":
         path = pack / "locations.json"
         rows = json.loads(path.read_text())
