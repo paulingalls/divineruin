@@ -12,12 +12,10 @@ from pack_files import pack_file
 
 from companion_profiles import parse_companion_row, set_companion_profiles
 
-_CONTENT_PATH = pack_file("companions.json")
-
 
 def load_fixture_config() -> dict:
     """Read companions.json and return the typed companion dict."""
-    raw = json.loads(_CONTENT_PATH.read_text())
+    raw = json.loads(pack_file("companions.json").read_text())
     return {entry["id"]: parse_companion_row(entry["id"], entry) for entry in raw}
 
 

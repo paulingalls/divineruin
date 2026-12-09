@@ -1,0 +1,37 @@
+[
+  {
+    "id": "fixture_bell_encounter",
+    "name": "Bell Cave Guard",
+    "description": "A scrape circles the bell.",
+    "difficulty": "easy",
+    "enemies": [
+      {
+        "id": "fixture_bell_guard",
+        "creature_id": "hollow_shadeling",
+        "role": "standard"
+      }
+    ],
+    "recommended_party_level": 1,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "fixture_bell_guard": {
+          "x": 20,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {}
+    }
+  }
+]

@@ -16,46 +16,13 @@ from _paid_tests import (
 )
 from _repo_inventory import snapshot_repository
 from catalog_fixtures import (
-    load_runtime_catalog_fixtures as load_runtime_catalog_fixtures,
+    fixture_pack as fixture_pack,
 )
 from catalog_fixtures import (
-    load_world_row_fixtures as load_world_row_fixtures,
+    install_session_catalogs,
 )
 from catalog_fixtures import (
-    seed_abilities as seed_abilities,
-)
-from catalog_fixtures import (
-    seed_archetypes as seed_archetypes,
-)
-from catalog_fixtures import (
-    seed_companion_profiles as seed_companion_profiles,
-)
-from catalog_fixtures import (
-    seed_mentor_variants as seed_mentor_variants,
-)
-from catalog_fixtures import (
-    seed_milestones as seed_milestones,
-)
-from catalog_fixtures import (
-    seed_npcs as seed_npcs,
-)
-from catalog_fixtures import (
-    seed_racial_resonance as seed_racial_resonance,
-)
-from catalog_fixtures import (
-    seed_role_archetypes as seed_role_archetypes,
-)
-from catalog_fixtures import (
-    seed_settlement_templates as seed_settlement_templates,
-)
-from catalog_fixtures import (
-    seed_spells as seed_spells,
-)
-from catalog_fixtures import (
-    seed_training_config as seed_training_config,
-)
-from catalog_fixtures import (
-    seed_world_rows as seed_world_rows,
+    seed_catalogs as seed_catalogs,
 )
 from db_reset import reset_db_globals
 
@@ -105,8 +72,7 @@ def pytest_sessionstart(session: pytest.Session) -> None:
     so a worker that finishes early can't stop the DB while others still query.
     """
     global _started_db, _db_url
-    load_world_row_fixtures()
-    load_runtime_catalog_fixtures()
+    install_session_catalogs()
     if _is_xdist_worker(session.config):
         return
     if os.environ.get("PROOF_AGENT_PROVIDER"):

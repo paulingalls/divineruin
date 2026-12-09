@@ -1,0 +1,30 @@
+[
+  {
+    "id": "wooden_club",
+    "name": "Wooden Club",
+    "category": "weapon",
+    "tier": "basic",
+    "materials": [
+      {
+        "material_id": "oak_wood",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "field",
+    "crafting_dc": 8,
+    "time": "1 hour",
+    "async_cycles": 0,
+    "output_item": "club_wooden",
+    "output_quantity": 1,
+    "study_cost": 1,
+    "discovery_sources": ["experimentation", "field_craft"],
+    "narration_cues": {
+      "success": "A blunt heft of oak, balanced for a swing.",
+      "failure": "The grain splits and the haft snaps in two."
+    }
+  }
+]

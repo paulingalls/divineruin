@@ -1,0 +1,312 @@
+[
+  {
+    "terrains": [
+      "ancient_forest",
+      "forest",
+      "grassland",
+      "mountain",
+      "coast",
+      "wetland",
+      "underground",
+      "farmland",
+      "village",
+      "city"
+    ],
+    "id": "hollow_shadeling",
+    "name": "Shadeling",
+    "category": "hollow",
+    "tier": 1,
+    "description": "The smallest and most common Hollow expression. A smear of wrongness that drifts along the ground.",
+    "level": 1,
+    "hp": 8,
+    "ac": 10,
+    "speed": 20,
+    "attributes": {
+      "STR": 4,
+      "DEX": 12,
+      "CON": 8,
+      "INT": 1,
+      "WIS": 6,
+      "CHA": 1
+    },
+    "save_proficiencies": ["DEX"],
+    "attacks": [
+      {
+        "name": "Corrosive Touch",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 3,
+        "damage": "1d4+1",
+        "damage_type": "necrotic",
+        "special": "Organic materials (wood, leather) take double damage",
+        "audio": "hlw_corrosive_touch"
+      }
+    ],
+    "multiattack": null,
+    "passives": [
+      {
+        "name": "Amorphous",
+        "description": "Can move through spaces as narrow as 1 inch. Cannot be grappled or restrained.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Corruption Trail",
+        "description": "Organic surfaces crossed take 1 necrotic damage. Leaves visible marks.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Sunlight Sensitivity",
+        "description": "In direct sunlight: disadvantage on attacks and -2 AC.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "actives": [],
+    "reactions": [],
+    "hollow": {
+      "class": "drift",
+      "corruption_aura": 0,
+      "resonance_on_death": 0,
+      "veil_effect": "Ambient sounds thin in 10 ft radius. Birdsong stops.",
+      "vulnerable_to": ["radiant", "fire", "blessed_weapons"]
+    },
+    "behavior": {
+      "tactics": "No tactics. Drifts toward nearest life energy. Clusters naturally but does not coordinate.",
+      "morale": "fights_to_death",
+      "group_size": "swarm_6_20",
+      "environment": ["Bell Cave", "Spindle Isle"]
+    },
+    "narration": {
+      "first_sighting": "A wet hiss skims the ground. A shapeless smear of darkness trails withered grass.",
+      "attack_cue": "A static hiss presses close as its whole form reaches for you. Its touch burns cold.",
+      "wounded_cue": "A thin crackle breaks as the shadeling shudders and its edges dissolve.",
+      "death_cue": "A brief hiss escapes as it disperses into black mist. The ground beneath is grey and dead.",
+      "ambient_cue": "A low hum swallows birdsong beside a patch of moving shadow. The grass beneath it is dying."
+    },
+    "audio": {
+      "ambient": "HLW-001",
+      "attack": "wet static hiss",
+      "hit": "muffled impact on nothing solid",
+      "death": "brief static burst",
+      "special": {}
+    },
+    "loot_table_id": "fixture_bell_loot",
+    "xp_reward": 25,
+    "home_region": "fixture_isle",
+    "regions": ["fixture_isle"],
+    "damage_affinities": {
+      "resistant": [],
+      "immune": ["poison"],
+      "vulnerable": ["radiant", "fire"]
+    }
+  },
+  {
+    "terrains": [
+      "ancient_forest",
+      "forest",
+      "grassland",
+      "mountain",
+      "coast",
+      "wetland",
+      "underground",
+      "farmland",
+      "village",
+      "city"
+    ],
+    "id": "hollow_veilrender",
+    "name": "Veilrender",
+    "category": "hollow",
+    "tier": 3,
+    "description": "Advances 100 yards per day converting territory. In combat stands ground and uses area denial. Radiant damage or Veil Ward suppresses regeneration.",
+    "level": 10,
+    "hp": 120,
+    "ac": 14,
+    "speed": 10,
+    "attributes": {
+      "STR": 22,
+      "DEX": 4,
+      "CON": 20,
+      "INT": 3,
+      "WIS": 12,
+      "CHA": 1
+    },
+    "save_proficiencies": ["STR", "CON"],
+    "attacks": [
+      {
+        "name": "Crushing Mass",
+        "type": "melee",
+        "reach": 10,
+        "to_hit": 8,
+        "damage": "3d8+6",
+        "damage_type": "bludgeoning",
+        "special": "Push target 10 ft. Structures take double damage.",
+        "audio": "hlw_crushing_mass"
+      },
+      {
+        "name": "Corruption Wave",
+        "shape": "cone",
+        "duration": 1,
+        "type": "area",
+        "reach": 30,
+        "to_hit": 0,
+        "damage": "2d8",
+        "damage_type": "necrotic",
+        "special": "30 ft cone. Half damage on successful DC 16 CON save; failed save causes Poisoned for 1 round.",
+        "audio": "hlw_corruption_wave",
+        "applies_condition": "poisoned",
+        "save": "CON",
+        "dc": 16,
+        "half_on_success": true
+      }
+    ],
+    "multiattack": null,
+    "passives": [
+      {
+        "name": "Corruption Field",
+        "description": "Permanent 60 ft radius. Non-Hollow creatures starting their turn inside take 1d4 necrotic (CON save DC 14 negates). Organic matter degrades; plants die, water darkens, stone becomes brittle.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Regeneration",
+        "description": "Regains 10 HP at the start of each turn. Radiant damage suppresses its next turn only. Veil Ward suppresses every covered turn.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Siege Monster",
+        "description": "Deals double damage to structures and objects.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Massive",
+        "description": "Cannot be grappled, restrained, or knocked prone by anything smaller than Huge. Occupies 15 ft × 15 ft.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "actives": [
+      {
+        "name": "Reality Crush",
+        "description": "20 ft radius centered on veilrender: DEX save DC 16. Failure: 4d8 force and prone; success: half damage, not prone. Ground cracks and structures collapse.",
+        "narration_cue": "",
+        "recharge": {
+          "kind": "roll",
+          "die": 6,
+          "threshold": 5
+        },
+        "audio": null,
+        "kind": "attack",
+        "type": "area",
+        "resolution": "save",
+        "save_success_damage": "half",
+        "reach": 20,
+        "save": "DEX",
+        "dc": 16,
+        "damage": "4d8",
+        "damage_type": "force",
+        "conditions_on_failure": [
+          {
+            "applies_condition": "prone",
+            "duration": null
+          }
+        ],
+        "conditions_on_success": []
+      },
+      {
+        "name": "Corruption Pulse",
+        "description": "60 ft radius: CON save DC 16. Failure: 3d6 necrotic and Stage 1 Hollowed; success: half, no Hollowed.",
+        "narration_cue": "",
+        "recharge": {
+          "kind": "encounter",
+          "uses": 1
+        },
+        "audio": null,
+        "kind": "attack",
+        "type": "area",
+        "resolution": "save",
+        "save_success_damage": "half",
+        "reach": 60,
+        "save": "CON",
+        "dc": 16,
+        "damage": "3d6",
+        "damage_type": "necrotic",
+        "conditions_on_failure": [
+          {
+            "applies_condition": "hollowed",
+            "duration": null,
+            "stage": 1
+          }
+        ],
+        "conditions_on_success": []
+      }
+    ],
+    "reactions": [
+      {
+        "name": "Absorb Magic",
+        "description": "When targeted by a spell, absorb it: no effect, and regain HP equal to Focus cost × 3. Radiant spells bypass this.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "hollow": {
+      "class": "wrack",
+      "corruption_aura": 60,
+      "resonance_on_death": 3,
+      "veil_effect": "Sound doesn't travel correctly in 60 ft radius. Voices sound distant. Your own voice sounds muffled. Acoustic space is rewritten.",
+      "vulnerable_to": ["radiant", "divine_intervention", "veil_ward_artifacts"]
+    },
+    "behavior": {
+      "tactics": "Advances 100 yards per day converting territory. In combat stands ground and uses area denial. Radiant damage or Veil Ward suppresses regeneration.",
+      "morale": "fights_until_destroyed",
+      "group_size": "solitary_with_drift",
+      "environment": ["Bell Cave", "Spindle Isle"]
+    },
+    "narration": {
+      "first_sighting": "A subsonic hum builds over minutes until your own voice sounds far away. A building-sized mass advances through an area where every sound arrives wrong.",
+      "attack_cue": "A vast thud presses down as the mass falls forward. The air muffles your scream.",
+      "wounded_cue": "A crack snaps across its surface, followed by a low grinding sound as the gap seals again.",
+      "death_cue": "A deep groan swallows the field. Silence hangs over the hollow it leaves in the earth.",
+      "ambient_cue": "A low hum presses beneath conversation. Your companion’s voice sounds distant at arm’s length."
+    },
+    "audio": {
+      "ambient": "HLW-002 heavy subsonic drone and acoustic distortion",
+      "attack": "massive impact and corruption wave",
+      "hit": "dull thud on immense mass",
+      "death": "implosion, silence, then returning sound",
+      "special": {}
+    },
+    "loot_table_id": "fixture_bell_loot",
+    "xp_reward": 700,
+    "home_region": "fixture_isle",
+    "regions": ["fixture_isle"],
+    "damage_affinities": {
+      "resistant": [],
+      "immune": ["poison"],
+      "vulnerable": ["radiant"]
+    },
+    "corruption_field": {
+      "save": "CON",
+      "dc": 14,
+      "damage": "1d4",
+      "damage_type": "necrotic"
+    },
+    "regeneration": {
+      "hp": 10,
+      "narration_cue": "Grinding stone seals the wound. The mass knits itself whole.",
+      "suppressed_cue": "The grinding stops. Its wounds stay open.",
+      "resumed_cue": "The low grinding returns. Its wounds begin to close again."
+    }
+  }
+]

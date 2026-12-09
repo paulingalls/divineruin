@@ -1,0 +1,41 @@
+[
+  {
+    "player_id": "fixture_player",
+    "name": "Tern",
+    "class": "warrior",
+    "level": 1,
+    "xp": 0,
+    "location_id": "fixture_quay",
+    "attributes": {
+      "strength": 14,
+      "dexterity": 12,
+      "constitution": 13,
+      "intelligence": 10,
+      "wisdom": 11,
+      "charisma": 8
+    },
+    "hp": {
+      "current": 25,
+      "max": 25
+    },
+    "ac": 13,
+    "proficiencies": ["athletics", "stealth", "perception"],
+    "saving_throw_proficiencies": ["strength", "constitution"],
+    "equipment": {
+      "main_hand": {
+        "name": "Greataxe",
+        "damage": "1d12",
+        "damage_type": "slashing",
+        "properties": ["heavy", "two-handed"]
+      },
+      "armor": {
+        "name": "Chain Shirt",
+        "ac_bonus": 13
+      }
+    },
+    "inventory": [],
+    "gold": 15,
+    "backstory": "A ferryman looking for a missing bell.",
+    "speed": 30
+  }
+]

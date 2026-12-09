@@ -385,7 +385,7 @@ Additional topics: Transport (LiveKit): SFU model, room capacity, multiple agent
 | Authentication | 1228-1260 | Email + 6-digit verification code. No passwords, no OAuth. |
 | Infrastructure | 1261-1361 | MVP infrastructure, cloud platform, cost |
 | Development Priorities (Ordered by Dependency) | 1362-1384 | 18 ordered priorities |
-| Testing and Quality Strategy | 1385-1622 | Five tiers: Infrastructure, Rules Engine, DM Behavior, Experience, Content |
+| Testing and Quality Strategy | 1385-1622 | Five test tiers. Engine tests use fixture content via Python `fixture_pack` or TypeScript `fixturePackFile`. Shipped-pack acceptance may name real ids and checks row properties. `god_synergy_clauses.test.ts` is a shipped-pack acceptance test. |
 | Open Technical Questions | 1623-1649 | Questions resolved by LiveKit research and those still open |
 | Document Relationships | 1650-1667 | Table of the design documents, their purpose and status |
 

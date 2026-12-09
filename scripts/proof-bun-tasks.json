@@ -23,7 +23,8 @@
     "sets": ["commit", "land"],
     "links": ["node_modules", ".env"],
     "inputs": [
-      "games/divineruin/content/{archetype_abilities,archetypes,companions,creatures,encounter_templates,engine_implementations,gods,locations,loot_tables,npcs,quests,regions,role_archetypes}.json",
+      "games/divineruin/content/gods.json",
+      "games/fixture/content/{archetype_abilities,creatures,encounter_templates,quests}.json",
       "schema/**",
       "$bun-config",
       "packages/shared/package.json",
@@ -35,9 +36,6 @@
         "imports-of": "packages/shared/src/entities/archetype.test.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/companion.test.ts"
-      },
-      {
         "imports-of": "packages/shared/src/entities/creature.test.ts"
       },
       {
@@ -45,12 +43,6 @@
       },
       {
         "imports-of": "packages/shared/src/entities/encounter.test.ts"
-      },
-      {
-        "imports-of": "packages/shared/src/entities/god.test.ts"
-      },
-      {
-        "imports-of": "packages/shared/src/entities/god-synergy.test.ts"
       },
       {
         "imports-of": "packages/shared/src/entities/god_synergy_clauses.test.ts"
@@ -62,20 +54,12 @@
         "imports-of": "packages/shared/src/entities/location.test.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/npc.test.ts"
-      },
-      {
-        "imports-of": "packages/shared/src/entities/role_archetype.test.ts"
-      },
-      {
         "imports-of": "packages/shared/src/entities/terrain.test.ts"
       },
       {
         "imports-of": "packages/shared/src/entities/quest.test.ts"
       },
-      "games/divineruin/content/{companions,npcs,role_archetypes,locations,encounter_templates,creatures,loot_tables,gods,archetypes,engine_implementations,quests,scenes}.json",
       "packages/shared/fixtures/**",
-      "assets/images/{companion,npc}_*.png",
       "apps/agent/terrain.py",
       "scripts/pyproject.toml",
       "scripts/uv.lock",

@@ -117,17 +117,27 @@ def sql_reads(path, content):
     }
 
 
-def content_check_task(checker):
+def content_check_task(checker, *, pack=None):
     # The lexical closure follows gameplay-only imports. The seed provider
     # audits the imports actually loaded by the validator against seeded-data.
     audit = set(json.loads(source_text("proof.yaml"))["inputs"]["seeded-data"])
     if missing := set(checker["direct"]) - audit:
         raise ValueError(f"content checker imports missing from seeded-data: {sorted(missing)}")
     sources = sorted(audit.intersection(checker["closure"]))
+    run = "uv run --frozen --project scripts python scripts/content_check.py"
+    if pack:
+        run = f"GAME_PACK_DIR={pack} {run}"
     return {
-        "run": "uv run --frozen --project scripts python scripts/content_check.py",
+        "run": run,
         "sets": ["commit", "land", "super"],
         "links": ["scripts/.venv"],
-        "inputs": ["$content-check", *sources],
-        "keyed": [pack_input("*.json"), SOUND_ASSET_KEYS, *sources],
+        "inputs": [
+            f"{pack}/content/**" if pack else pack_input("**"),
+            "$content-check",
+            *sources,
+        ],
+        "keyed": [
+            *(["apps/mobile/assets/sounds/**"] if pack else [pack_input("*.json"), SOUND_ASSET_KEYS]),
+            *sources,
+        ],
     }

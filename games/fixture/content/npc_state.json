@@ -1,0 +1,13 @@
+[
+  {
+    "npc_id": "fixture_guide",
+    "name": "Neri",
+    "location": "fixture_quay",
+    "ac": 10,
+    "hp": {
+      "current": 10,
+      "max": 10
+    },
+    "description": "Neri listens to the tide."
+  }
+]

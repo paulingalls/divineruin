@@ -13,12 +13,10 @@ from pack_files import pack_file
 from aethos_clock import world_clock
 from npcs import parse_npc_row, set_npcs
 
-_CONTENT_PATH = pack_file("npcs.json")
-
 
 def load_fixture_config() -> dict:
     """Read npcs.json and return the validated NPC dict keyed by id."""
-    raw = json.loads(_CONTENT_PATH.read_text())
+    raw = json.loads(pack_file("npcs.json").read_text())
     return {
         entry["id"]: parse_npc_row(entry["id"], entry, day_start_hour=world_clock().day_start_hour) for entry in raw
     }

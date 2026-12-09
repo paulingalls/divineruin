@@ -77,6 +77,7 @@ def behavioral_closure(entry, graph, roots):
 
 
 def load_families(content):
+    known_reads = content | {p.as_posix() for p in Path("games/fixture/content").glob("*.json") if p.is_file()}
     path = "scripts/proof-families.json"
     rows = json.loads(source_text(path))
     if not isinstance(rows, list) or not rows:
@@ -100,7 +101,7 @@ def load_families(content):
             except re.error as error:
                 raise ValueError(f"family {name}: invalid {field} regex: {error}") from error
         reads = row["reads"]
-        if not isinstance(reads, list) or any(not isinstance(v, str) or v not in content for v in reads):
+        if not isinstance(reads, list) or any(not isinstance(v, str) or v not in known_reads for v in reads):
             raise ValueError(f"family {name}: reads must name existing content JSON paths: {reads!r}")
         if len(set(reads)) != len(reads) or SHARED_CONTENT.intersection(reads):
             raise ValueError(f"family {name}: duplicate or shared reads: {reads!r}")

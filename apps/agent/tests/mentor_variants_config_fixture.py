@@ -12,12 +12,10 @@ from pack_files import pack_file
 
 from mentor_variants import parse_mentor_variant_row, set_mentor_variants
 
-_CONTENT_PATH = pack_file("mentor_variants.json")
-
 
 def load_fixture_config() -> dict:
     """Read mentor_variants.json and return the typed variant dict."""
-    raw = json.loads(_CONTENT_PATH.read_text())
+    raw = json.loads(pack_file("mentor_variants.json").read_text())
     return {entry["id"]: parse_mentor_variant_row(entry["id"], entry) for entry in raw}
 
 

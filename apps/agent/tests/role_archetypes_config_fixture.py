@@ -12,12 +12,10 @@ from pack_files import pack_file
 
 from role_archetypes import parse_role_archetype_row, set_role_archetypes
 
-_CONTENT_PATH = pack_file("role_archetypes.json")
-
 
 def load_fixture_config() -> dict:
     """Read role_archetypes.json and return the typed archetype dict."""
-    raw = json.loads(_CONTENT_PATH.read_text())
+    raw = json.loads(pack_file("role_archetypes.json").read_text())
     return {entry["id"]: parse_role_archetype_row(entry["id"], entry) for entry in raw}
 
 

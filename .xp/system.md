@@ -154,6 +154,11 @@ without certifying paid speech-recognition accuracy.
 - `e2e/specs` — Playwright specs; `scripts/` — `migrate.ts`, `seed_content.py`
 
 **Conventions**:
+- Engine tests use `games/fixture` through Python's `fixture_pack` selector
+  or TypeScript's `fixturePackFile` helper. Shipped-pack acceptance may name
+  real ids and checks row properties instead of counts or full rosters.
+  `packages/shared/src/entities/god_synergy_clauses.test.ts` is a shipped-pack
+  acceptance test.
 - **spell-core-pilot — public core and IO shell.** For every card, choose the
   public behavioral boundary before replacing tests. Put deterministic
   decisions behind plain-data APIs that take loaded facts and explicit rolls.

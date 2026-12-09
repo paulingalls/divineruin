@@ -1,0 +1,134 @@
+[
+  {
+    "id": "critical_hit_sting",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/critical_hit_sting.mp3"
+  },
+  {
+    "id": "discovery_chime",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/discovery_chime.mp3"
+  },
+  {
+    "id": "door_creak",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/door_creak.mp3"
+  },
+  {
+    "id": "dungeon_ancient_hum",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/dungeon_ancient_hum.mp3"
+  },
+  {
+    "id": "fail_sting",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/fail_sting.mp3"
+  },
+  {
+    "id": "footstep_stone",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/textures/footstep_stone.mp3"
+  },
+  {
+    "id": "god_whisper_stinger",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/god_whisper_stinger.mp3"
+  },
+  {
+    "id": "harbor_quiet",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/harbor_quiet.mp3"
+  },
+  {
+    "id": "heartbeat_low_hp",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/heartbeat_low_hp.mp3"
+  },
+  {
+    "id": "hit_taken",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/hit_taken.mp3"
+  },
+  {
+    "id": "item_pickup",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/item_pickup.mp3"
+  },
+  {
+    "id": "level_up_sting",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/level_up_sting.mp3"
+  },
+  {
+    "id": "menu_close",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/menu_close.mp3"
+  },
+  {
+    "id": "notification",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/notification.mp3"
+  },
+  {
+    "id": "quest_sting",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/quest_sting.mp3"
+  },
+  {
+    "id": "shield_block",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/shield_block.mp3"
+  },
+  {
+    "id": "spell_arcane_force",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_arcane_force.mp3"
+  },
+  {
+    "id": "spell_cast",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_cast.mp3"
+  },
+  {
+    "id": "success_sting",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/success_sting.mp3"
+  },
+  {
+    "id": "sword_clash",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/sword_clash.mp3"
+  },
+  {
+    "id": "weapon_miss",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/weapon_miss.mp3"
+  },
+  {
+    "id": "wind_ruins",
+    "kind": "soundscape",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/soundscapes/wind_ruins.mp3"
+  }
+]

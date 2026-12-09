@@ -1,0 +1,31 @@
+[
+  {
+    "id": "fixture_quay_vendor",
+    "name": "Quay Vendor",
+    "voice_id": "ROLE_FIXTURE_QUAY_VENDOR",
+    "role_type": "civilian",
+    "default_disposition": "neutral",
+    "personality_traits": [
+      "patient",
+      "quiet",
+      "careful",
+      "tidy",
+      "curious",
+      "alert",
+      "punctual",
+      "plainspoken"
+    ],
+    "knowledge_domains": ["bell repair"],
+    "services": [
+      {
+        "name": "sell",
+        "cost": 0,
+        "cost_unit": "sp",
+        "description": "Sells rope."
+      }
+    ],
+    "inventory_pool": "fixture_quay_stock",
+    "price_modifier": 1,
+    "combat_stats": null
+  }
+]
