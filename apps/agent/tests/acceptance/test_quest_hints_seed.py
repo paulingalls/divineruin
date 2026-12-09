@@ -1,27 +1,23 @@
 import asyncio
 import json
 import re
-import shutil
 import uuid
 from pathlib import Path
 
 import pytest
 from acceptance.test_seed_atomic import rows, seed_content
-from pack_files import pack_file
+from pack_files import scratch_pack
 
 
 def test_quest_hints_commit_and_invalid_maps_roll_back(
     fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
-    tmp_path = tmp_path / "content"
-    tmp_path.mkdir()
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"quest-hints-{uuid.uuid4().hex}:")
-    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
-    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
 
-    quest_file = tmp_path / "quests.json"
+    quest_file = pack / "quests.json"
     authored = json.loads(quest_file.read_text())
     assert {quest["id"]: len(quest["stages"]) for quest in authored} == {
         "greyvale_anomaly": 8,

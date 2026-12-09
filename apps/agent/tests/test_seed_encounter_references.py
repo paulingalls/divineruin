@@ -1,11 +1,10 @@
 import importlib.util
 import json
-import shutil
 from unittest.mock import AsyncMock
 
 import pytest
 from acceptance._spatial_helpers import AREA_CASES, add_movement_areas
-from pack_files import pack_file
+from pack_files import pack_file, scratch_pack
 from test_encounter_references import CASES, ROOT, _placed
 
 spec = importlib.util.spec_from_file_location("seed_references", ROOT / "scripts/seed_content.py")
@@ -72,13 +71,10 @@ def movement_area_catalog(request: pytest.FixtureRequest) -> tuple[bool, StoredC
 
 
 async def test_movement_areas_seed(movement_area_catalog, tmp_path, monkeypatch):
-    tmp_path = tmp_path / "content"
-    tmp_path.mkdir()
+    pack = scratch_pack(tmp_path, monkeypatch)
     valid, stored = movement_area_catalog
-    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
-    (tmp_path / "encounter_templates.json").write_text(json.dumps(stored.encounters))
-    (tmp_path / "creatures.json").write_text(json.dumps(stored.creatures))
-    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
+    (pack / "encounter_templates.json").write_text(json.dumps(stored.encounters))
+    (pack / "creatures.json").write_text(json.dumps(stored.creatures))
     conn = AsyncMock()
     if valid:
         await seed_content.seed(conn)
@@ -106,12 +102,9 @@ async def test_seed_catalog_loot_and_tier_guards(field, value):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("corpus", ["encounters", "creatures"])
 async def test_seed_empty_reference_corpora(corpus, tmp_path, monkeypatch):
-    tmp_path = tmp_path / "content"
-    tmp_path.mkdir()
-    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
+    pack = scratch_pack(tmp_path, monkeypatch)
     filename = "encounter_templates" if corpus == "encounters" else "creatures"
-    (tmp_path / f"{filename}.json").write_text("[]")
-    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
+    (pack / f"{filename}.json").write_text("[]")
     with pytest.raises(seed_content.InvalidContent, match="nonempty"):
         await seed_content.seed(AsyncMock())
     conn = StoredConnection(**{corpus: []})
@@ -125,14 +118,11 @@ async def test_seed_empty_reference_corpora(corpus, tmp_path, monkeypatch):
     ids=lambda case: case["name"],
 )
 async def test_testimony_at_seed_boundary(case, tmp_path, monkeypatch):
-    tmp_path = tmp_path / "content"
-    tmp_path.mkdir()
+    pack = scratch_pack(tmp_path, monkeypatch)
     row = _placed({**CASES["valid"][0], **case["fields"]})
     stored = StoredConnection()
     stored.encounters.append(row)
-    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
-    (tmp_path / "encounter_templates.json").write_text(json.dumps(stored.encounters))
-    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
+    (pack / "encounter_templates.json").write_text(json.dumps(stored.encounters))
     conn = AsyncMock()
     error = case.get("error")
     if error:

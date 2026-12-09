@@ -2,13 +2,12 @@
 
 import asyncio
 import json
-import shutil
 
 import asyncpg
 import pytest
 from acceptance.merchant_harness import GRIMJAW, fund_merchant, merchant_row, merchant_session
 from acceptance.test_creature_catalog import seed_content
-from pack_files import pack_file
+from pack_files import scratch_pack
 
 import db
 import db_mutations_merchant
@@ -75,8 +74,7 @@ async def test_reseed_preserves_sold_out_stock_when_the_pool_drops_another_item(
 
 
 def test_reseed_after_rebinding_keeps_new_pool_tier_3_stock(fresh_migrated_db, tmp_path, monkeypatch):
-    tmp_path = tmp_path / "content"
-    tmp_path.mkdir()
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     asyncio.run(seed_content.main())
@@ -86,13 +84,11 @@ def test_reseed_after_rebinding_keeps_new_pool_tier_3_stock(fresh_migrated_db, t
             {"temple_warden_selene": {"half_plate": 1}, "aelora_guildmaster_dara": {"healers_kit": 2}},
         )
     )
-    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
-    npcs = json.loads((tmp_path / "npcs.json").read_text())
+    npcs = json.loads((pack / "npcs.json").read_text())
     for npc in npcs:
         if npc["id"] in ("temple_warden_selene", "aelora_guildmaster_dara"):
             npc["inventory_pool"] = "weapons_armor_quality"
-    (tmp_path / "npcs.json").write_text(json.dumps(npcs))
-    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
+    (pack / "npcs.json").write_text(json.dumps(npcs))
     asyncio.run(seed_content.main())
     after = asyncio.run(shelves(fresh_migrated_db))
     assert after["temple_warden_selene"]["current_inventory"] == {"half_plate": 1}

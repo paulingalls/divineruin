@@ -3,13 +3,12 @@
 import asyncio
 import json
 import os
-import shutil
 import uuid
 
 import redis.asyncio as aioredis
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
-from pack_files import pack_file
+from pack_files import pack_file, scratch_pack
 
 import db
 from db_content_queries import get_location
@@ -22,8 +21,7 @@ def test_production_seed_retires_cached_content(fresh_migrated_db, tmp_path, mon
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", "1")
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", prefix)
-    shutil.copytree(pack_file(""), tmp_path / "content")
-    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path))
+    scratch_pack(tmp_path, monkeypatch)
     path = pack_file("locations.json")
     locations = json.loads(path.read_text())
     location = dict(

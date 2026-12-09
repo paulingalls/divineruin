@@ -1,7 +1,6 @@
 import asyncio
 import importlib
 import json
-import shutil
 import sys
 from pathlib import Path
 
@@ -9,7 +8,7 @@ import asyncpg
 import pytest
 from creature_combat_helpers import validate_creature_stat_block
 from db_reset import reset_db_globals
-from pack_files import pack_file
+from pack_files import pack_file, scratch_pack
 from test_creature_spec_pins_encounter_authored import SIGNATURE_PINS
 
 import culture_affinities
@@ -242,24 +241,21 @@ async def test_public_catalog_refuses_unknown_location_or_region(reset_db_pool, 
 
 
 def test_seed_admits_world_rows(fresh_migrated_db, tmp_path, monkeypatch):
-    tmp_path = tmp_path / "content"
-    tmp_path.mkdir()
+    pack = scratch_pack(tmp_path, monkeypatch)
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
-    shutil.copytree(pack_file(""), tmp_path, dirs_exist_ok=True)
-    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path.parent))
     region = {"id": "test_frontier", "name": "Test Frontier", "gathering_dc": 17}
     culture = {"id": "test_frontier_folk", "starting_location": "accord_guild_hall"}
     affinities = {"races": {"human"}, "categories": {"martial"}, "deities": {"none"}, "weight": 0}
     monkeypatch.setitem(culture_affinities.CULTURE_MAP, culture["id"], affinities)
     for catalog, row in (("regions", region), ("cultures", culture)):
-        path = tmp_path / f"{catalog}.json"
+        path = pack / f"{catalog}.json"
         authored = json.loads(path.read_text()) if path.exists() else []
         path.write_text(json.dumps([*authored, row]))
-    path = tmp_path / "locations.json"
+    path = pack / "locations.json"
     locations = json.loads(path.read_text())
     locations[0]["region"] = region["id"]
     path.write_text(json.dumps(locations))
-    path = tmp_path / "creatures.json"
+    path = pack / "creatures.json"
     creatures = json.loads(path.read_text())
     creatures[0]["home_region"] = region["id"]
     creatures[0]["regions"] = [region["id"]]

@@ -1,6 +1,7 @@
 """Locate authored fixtures through the scripts project's pack resolver."""
 
 import importlib.util
+import shutil
 from pathlib import Path
 
 _spec = importlib.util.spec_from_file_location(
@@ -13,3 +14,18 @@ _spec.loader.exec_module(_pack)
 
 def pack_file(filename: str) -> Path:
     return _pack.pack_file(filename)
+
+
+def scratch_pack(tmp_path: Path, monkeypatch, *, copy: bool = True) -> Path:
+    """Select a scratch pack under tmp_path and return its content directory.
+
+    With copy, the scratch pack starts as a copy of the currently selected pack.
+    """
+    source = pack_file("")
+    monkeypatch.setenv("GAME_PACK_DIR", str(tmp_path))
+    content = pack_file("")
+    if copy:
+        shutil.copytree(source, content)
+    else:
+        content.mkdir(parents=True)
+    return content
