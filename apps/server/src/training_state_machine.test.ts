@@ -86,25 +86,13 @@ describe("training config seam", () => {
       unknown
     >[];
     const standard = rows.find((row) => row.id === "spell_standard")!;
-    expect(() => parseActivityTypeRow("spell_legendary", standard)).toThrow(
-      /spell_legendary.*legendary/,
-    );
-  });
-
-  test("the real authored catalog is non-empty and every row parses", async () => {
-    const rows = (await Bun.file(packFile("training_activity_types.json")).json()) as Record<
-      string,
-      unknown
-    >[];
-    const parsed = parseActivityTypeRows(
-      rows.map(({ id, ...data }) => ({ id: id as string, data })),
-    );
-    expect(rows.length).toBeGreaterThan(0);
-    expect(parsed.size).toBe(rows.length);
+    return expect(
+      parseActivityTypeRow("spell_legendary", { ...standard, id: "spell_legendary" }),
+    ).rejects.toThrow(/spell_legendary.*\/id/);
   });
 
   test("an empty authored catalog fails loud", () => {
-    expect(() => parseActivityTypeRows([])).toThrow(/produced no rows/);
+    return expect(parseActivityTypeRows([])).rejects.toThrow(/produced no rows/);
   });
 
   test("a duplicate row id fails loud", async () => {
@@ -112,9 +100,9 @@ describe("training config seam", () => {
       string,
       unknown
     >[];
-    const [{ id, ...data }] = rows as [Record<string, unknown>];
-    const row = { id: id as string, data };
-    expect(() => parseActivityTypeRows([row, row])).toThrow(/duplicate/);
+    const [data] = rows as [Record<string, unknown>];
+    const row = { id: data.id as string, data };
+    return expect(parseActivityTypeRows([row, row])).rejects.toThrow(/duplicate/);
   });
 
   test("setTrainingActivityTypes populates the runtime map", () => {

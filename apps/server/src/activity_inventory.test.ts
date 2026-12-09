@@ -193,6 +193,7 @@ describe("handleActivityDecision inventory", () => {
             {
               data: {
                 ...item,
+                id: "sword",
                 type: "accessory",
                 name: "Test item",
                 tier: 1,

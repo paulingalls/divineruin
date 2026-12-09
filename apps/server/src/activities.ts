@@ -178,8 +178,8 @@ export async function handleActivityDecision(
           `;
           if (!itemRow) throw new Error(`Crafted item ${craftedItemId} is missing`);
           if (!pricingRow) throw new Error("Economy pricing row is missing");
-          const item = parseItemRow(craftedItemId, parseJsonb(itemRow.data));
-          const pricing = parsePricingRow(parseJsonb(pricingRow.data));
+          const item = await parseItemRow(craftedItemId, parseJsonb(itemRow.data));
+          const pricing = await parsePricingRow(parseJsonb(pricingRow.data));
           const quote = quoteSale(item, pricing, { kind: "crafted" });
           if (!quote.available) return { error: quote.reason, httpStatus: 400 } as const;
 

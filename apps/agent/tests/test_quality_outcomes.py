@@ -10,6 +10,7 @@ from pack_files import pack_file
 import quality_outcomes
 
 VALID_DATA = {
+    "id": "weapon",
     "bonus_properties": [
         {"id": "keen_edge", "name": "Keen Edge", "description": "The blade hums when it cuts the air."},
         {"id": "true_temper", "name": "True Temper", "description": "It gives back not a single shiver."},
@@ -26,46 +27,7 @@ CONTENT_FILE = pack_file("quality_outcomes.json")
 
 
 def _parsed(category: str, data: dict) -> dict:
-    return {"id": category, **data}
-
-
-class TestParseQualityOutcomeRow:
-    def test_valid_row_round_trips(self):
-        result = quality_outcomes.parse_quality_outcome_row("weapon", VALID_DATA)
-        assert result == _parsed("weapon", VALID_DATA)
-
-    def test_rejects_non_object_data(self):
-        with pytest.raises(ValueError, match=r"quality_outcomes\[weapon\].data"):
-            quality_outcomes.parse_quality_outcome_row("weapon", ["not", "an", "object"])
-
-    def test_rejects_bad_category_id(self):
-        with pytest.raises(ValueError, match=r"quality_outcomes\[gizmo\]"):
-            quality_outcomes.parse_quality_outcome_row("gizmo", VALID_DATA)
-
-    def test_rejects_non_list_bonus_properties(self):
-        bad = {**VALID_DATA, "bonus_properties": {"id": "x"}}
-        with pytest.raises(ValueError, match=r"bonus_properties is not an array"):
-            quality_outcomes.parse_quality_outcome_row("weapon", bad)
-
-    def test_rejects_non_list_flaws(self):
-        bad = {**VALID_DATA, "flaws": "nope"}
-        with pytest.raises(ValueError, match=r"flaws is not an array"):
-            quality_outcomes.parse_quality_outcome_row("weapon", bad)
-
-    def test_rejects_empty_bonus_properties(self):
-        bad = {**VALID_DATA, "bonus_properties": []}
-        with pytest.raises(ValueError, match=r"bonus_properties is empty"):
-            quality_outcomes.parse_quality_outcome_row("weapon", bad)
-
-    def test_rejects_entry_missing_field(self):
-        bad = {**VALID_DATA, "bonus_properties": [{"id": "x", "name": "X"}]}
-        with pytest.raises(ValueError, match=r"bonus_properties\[0\].description"):
-            quality_outcomes.parse_quality_outcome_row("weapon", bad)
-
-    def test_rejects_entry_empty_string(self):
-        bad = {**VALID_DATA, "flaws": [{"id": "", "name": "X", "description": "y"}]}
-        with pytest.raises(ValueError, match=r"flaws\[0\].id is not a non-empty string"):
-            quality_outcomes.parse_quality_outcome_row("weapon", bad)
+    return {**data, "id": category}
 
 
 class TestApplyQualityOutcome:

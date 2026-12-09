@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "kind": {
+      "enum": ["tier", "personality", "name_pool"]
+    }
+  },
+  "required": ["id", "kind"],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "tier"
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "role_counts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "min": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": ["min", "max"]
+            }
+          }
+        },
+        "required": ["role_counts"]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "personality"
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "role_frequency_modifiers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "disposition_modifiers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "price_modifier": {
+            "type": "number"
+          },
+          "inventory_modifier": {
+            "type": "number"
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "role_frequency_modifiers",
+          "disposition_modifiers",
+          "price_modifier",
+          "inventory_modifier",
+          "description"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "name_pool"
+          }
+        }
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "surnames": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": ["names", "surnames"]
+      }
+    }
+  ]
+}

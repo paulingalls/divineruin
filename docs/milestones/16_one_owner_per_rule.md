@@ -32,7 +32,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 
 ### Milestone 16.2 — Content loaders and validators (27)
 
-The engine/content seam. Both sides strictly parse the same `games/divineruin/content/*.json`. One schema file per catalog replaces both copies' shape checks. Each side keeps only the typed reads it uses.
+The engine/content seam. Both sides strictly parse the same `games/divineruin/content/*.json`. One schema file per catalog replaces both copies' shape checks. Each side keeps only the typed reads it uses. The checker reports four unbound kinds after the economy catalog cutover: creatures, loot tables, combat sounds and action sounds.
 
 **Acceptance criteria:**
 - [x] Abilities. `schema/archetype_abilities.schema.json` owns row admission.
@@ -41,11 +41,11 @@ The engine/content seam. Both sides strictly parse the same `games/divineruin/co
 - [x] Mentor variants. `schema/mentor_variants.schema.json` owns row admission.
 - [x] Role archetypes. `schema/role_archetypes.schema.json` owns row admission.
 - [x] Spells. The checker, agent loader and server startup validate against `schema/spells.schema.json`. Python owns the condition, creature and scaling-order checks.
-- [ ] Recipes and quality bands: S/recipes.ts, H/recipe.ts ↔ A/recipes.py, A/quality_outcomes.py. 6/5/1.
-- [ ] Inventory pools: S/inventory_pools.ts, H/inventory_pool.ts ↔ A/inventory_pools.py. TS is seed-only. 2/2/1.
+- [x] Recipes and quality bands. Recipe rows and quality tables use shared schemas. Python owns cross-catalog recipe references and quality selection.
+- [x] Inventory pools. The pool schema serves the checker, Python runtime reads and the TypeScript transactional seed gate. Python owns stock references, duplicate stock identities and ordered ranges.
 - [x] Traveling merchant itinerary. `schema/npc.schema.json` owns itinerary shape. The Python catalog and seed checker enforce calendar, stock and quest references.
-- [ ] Economy pricing row: S/pricing.ts ↔ A/economy_pricing.py, A/pricing_queries.py. 10/12/9.
-- [ ] Training activity types: S/training_state_machine.ts ↔ A/training_rules.py. 7/6/2.
+- [x] Economy pricing row. The pricing schema serves the checker and both readers. Python owns basis-point precision, composed-rate admission and military pool references.
+- [x] Training activity types. The training-type schema serves the checker, server startup and worker preflight. Python checks duration ordering.
 - [ ] Creature stat blocks: H/creature_validation.ts, H/creature.ts ↔ A/creature_schema.py. The TS validator is test-only. 29/18/17.
 - [ ] Creature turn traits: H/creature_turn_traits.ts ↔ A/creature_turn_traits.py. 1/1/1.
 - [ ] Damage types and affinity: H/creature_damage_affinity.ts ↔ A/combat_damage_affinity.py. Python reads the damage type vocabulary from `schema/spell_damage.schema.json`. 2/12/2.
@@ -58,10 +58,10 @@ The engine/content seam. Both sides strictly parse the same `games/divineruin/co
 - [x] Gods and synergy clauses. The checker, agent loader and server startup validate against `schema/gods.schema.json`. Python owns archetype and engine references and patron ability identities. `god-synergy-context-rows.ts` supplies authored fidelity pins.
 - [x] Companions. `schema/companions.schema.json` owns row admission.
 - [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
-- [ ] Items: S/items.ts, H/item.ts ↔ A/item_effects.py, A/class_groups.py. 19/9/9.
+- [x] Items. The item schema serves server startup and Python database and inventory reads. Python owns weapon token membership and heal and protective effect policy.
 - [ ] Sound catalogs: M/audio/sound-registry.ts ↔ A/combat_sound_content.py, A/action_sound_content.py. 15/4/2.
 - [ ] Seeding: scripts/seed_catalogs.ts ↔ scripts/seed_catalogs.py, which each run their side's full parser set. 10/12/9. Sprint escalating-guidance added the quest `global_hints` shape rule (keyed by stage id, three non-blank lines) to both validators, plus a tuple type in packages/shared/src/entities/quest.ts. Its only runtime reader is A/guidance_ladder.py.
-- [ ] Activity templates: S/activity_templates.ts (training programs, errand templates) ↔ A/db_content_queries.py raw reads. 11/15/1.
+- [x] Activity templates. Shared schemas admit training programs and errand templates for the checker, server startup and Python readers. Python checks program references.
 
 ### Milestone 16.3 — Shared enums and kind lists (7)
 

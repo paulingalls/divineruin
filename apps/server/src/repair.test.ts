@@ -60,10 +60,10 @@ function repairReq(itemId: string, npc?: string): Request {
   return new Request(`http://localhost/api/repair/${itemId}${q}`);
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   setMockResults();
   mockItem = undefined;
-  setPricing(parsePricingRow(ECONOMY_ROW));
+  setPricing(await parsePricingRow(ECONOMY_ROW));
 });
 
 // repairQuote mirrors the Python durability.calculate_repair_cost +

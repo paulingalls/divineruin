@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 
 from check_resolution_save import VALID_SAVE_NAMES
 from combat_spell_profile import DICE, HealProfile
+from weapon_proficiency import validate_weapon_profile
+from world_schema import validate_world_row
 
 # What an item may declare condition_immunities AGAINST: the doc's 21 §Status Effects minus the four
 # BENEFICIAL ones (blessed, shielded, enraged, inspired) and the engine-internal temporary_hollowed.
@@ -40,34 +42,6 @@ BLOCKABLE_CONDITIONS = frozenset(
         "hollowed",
     }
 )
-_ADVANTAGE_VS = frozenset({"prone", "push"})
-EFFECT_KEYS = frozenset(
-    {
-        "advantage_vs",
-        "amount",
-        "magical",
-        "bonus",
-        "bonus_condition",
-        "bonus_damage",
-        "bonus_damage_type",
-        "condition_immunities",
-        "damage",
-        "damage_type",
-        "description",
-        "duration_minutes",
-        "properties",
-        "quantity",
-        "range",
-        "save",
-        "save_advantages",
-        "skill",
-        "target",
-        "trigger",
-        "type",
-        "value",
-        "versatile_damage",
-    }
-)
 
 
 @dataclass(frozen=True)
@@ -82,13 +56,9 @@ CONSUME_PREFIX = "consume:"
 
 def heal_profile(item_id: str, item: dict) -> HealProfile | None:
     effects = item.get("effects", [])
-    if not isinstance(effects, list):
-        raise ValueError(f"Item {item_id!r}.effects must be a list")
     profile = None
     for index, effect in enumerate(effects):
         field = f"Item {item_id!r}.effects[{index}]"
-        if not isinstance(effect, dict):
-            raise ValueError(f"{field} must be an object")
         if effect.get("type") != "heal":
             continue
         if profile is not None:
@@ -100,53 +70,35 @@ def heal_profile(item_id: str, item: dict) -> HealProfile | None:
     return profile
 
 
-def _tokens(effect: dict, field_name: str, allowed: frozenset[str] | set[str], context: str) -> list[str]:
-    value = effect.get(field_name)
-    if value is None:
-        return []
-    if not isinstance(value, list):
-        raise ValueError(f"{context}.{field_name} must be a list")
-    for index, token in enumerate(value):
-        if not isinstance(token, str):
-            raise ValueError(f"{context}.{field_name}[{index}] must be a string")
-        if token not in allowed:
-            raise ValueError(f"{context}.{field_name} has unknown token {token!r}")
-    return value
+def parse_item_row(item_id: str, data: dict) -> dict:
+    validate_world_row("items", "items.json", item_id, data)
+    validate_weapon_profile(item_id, data)
+    heal_profile(item_id, data)
+    for index, effect in enumerate(data["effects"]):
+        for field_name, allowed in (
+            ("condition_immunities", BLOCKABLE_CONDITIONS),
+            ("save_advantages", VALID_SAVE_NAMES),
+        ):
+            for token in effect.get(field_name, []):
+                if token not in allowed:
+                    raise ValueError(f"Item {item_id!r}.effects[{index}].{field_name} has unknown token {token!r}")
+
+    if "damage_bonus" in data:
+        return {**data, "damage_bonus": int(data["damage_bonus"])}
+    return data
 
 
 def combat_traits(inventory: list[dict]) -> CombatItemTraits:
-    if not isinstance(inventory, list):
-        raise ValueError("inventory must be a list")
     collected: dict[str, dict[str, set[str]]] = {
         "condition_immunities": {},
         "save_advantages": {},
         "advantage_vs": {},
     }
-    allowed = {
-        "condition_immunities": BLOCKABLE_CONDITIONS,
-        "save_advantages": VALID_SAVE_NAMES,
-        "advantage_vs": _ADVANTAGE_VS,
-    }
-    for item_index, item in enumerate(inventory):
-        if not isinstance(item, dict):
-            raise ValueError(f"inventory[{item_index}] must be an object")
-        name = item.get("name")
-        if not isinstance(name, str) or not name:
-            raise ValueError(f"inventory[{item_index}].name must be a non-empty string")
-        effects = item.get("effects")
-        if not isinstance(effects, list):
-            raise ValueError(f"inventory item {name!r}.effects must be a list")
-        for effect_index, effect in enumerate(effects):
-            context = f"inventory item {name!r}.effects[{effect_index}]"
-            if not isinstance(effect, dict):
-                raise ValueError(f"{context} must be an object")
-            if "magical" in effect and type(effect["magical"]) is not bool:
-                raise ValueError(f"{context}.magical must be a boolean")
-            if unknown := set(effect) - EFFECT_KEYS:
-                raise ValueError(f"{context} has unknown key {sorted(unknown)[0]!r}")
-            for field_name, valid_tokens in allowed.items():
-                for token in _tokens(effect, field_name, valid_tokens, context):
-                    collected[field_name].setdefault(token, set()).add(name)
+    for item in inventory:
+        for effect in item.get("effects", ()):
+            for field_name, values in collected.items():
+                for token in effect.get(field_name, ()):
+                    values.setdefault(token, set()).add(item["name"])
     return CombatItemTraits(
         **{
             field_name: {token: ", ".join(sorted(names)) for token, names in tokens.items()}

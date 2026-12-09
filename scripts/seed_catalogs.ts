@@ -13,8 +13,7 @@ import { parseRoleArchetypeRow } from "../apps/server/src/role_archetypes.ts";
 import { parseMilestoneRow } from "../apps/server/src/milestones.ts";
 import { parsePricingRow } from "../apps/server/src/pricing.ts";
 import { validateContentRow } from "../apps/server/src/content-schema.ts";
-import { merchantGoldAllocation } from "../apps/server/src/sale_pricing.ts";
-import { boundInventoryPools, parseInventoryPools } from "../apps/server/src/inventory_pools.ts";
+import { parseInventoryPools } from "../apps/server/src/inventory_pools.ts";
 
 const snapshot = JSON.parse(await Bun.stdin.text()) as Record<
   string,
@@ -27,8 +26,8 @@ function rows(table: string) {
 }
 await parseGodCatalog(rows("god_agent_state"));
 setSpells(await parseSpellCatalog(rows("spells")));
-const types = parseActivityTypeRows(rows("training_activity_types"));
-parseProgramRows(rows("training_programs"), types);
+await parseActivityTypeRows(rows("training_activity_types"));
+await parseProgramRows(rows("training_programs"));
 for (const { id, data } of rows("locations")) {
   numericToDangerLevel((await parseLocationRow(id, data)).danger_level);
 }
@@ -46,27 +45,11 @@ for (const [table, parse] of parsers) {
   for (const { id, data } of rows(table)) await parse(id, data);
 }
 
-const pools = parseInventoryPools(rows("inventory_pools"), rows("items"));
-const locations = new Map(rows("locations").map(({ id, data }) => [id, data]));
-type MerchantNpc = { inventory_pool?: string | null; schedule: Record<string, string> };
-const npcs = await Promise.all(
-  rows("npcs").map(async ({ id, data }) => ({
-    id,
-    data: await validateContentRow<MerchantNpc>("npc", "npcs.json", id, data),
-  })),
-);
-const merchantPools = boundInventoryPools(npcs, pools);
-const poolIds = new Set(pools.keys());
+await parseInventoryPools(rows("inventory_pools"));
+for (const { id, data } of rows("npcs")) {
+  await validateContentRow("npc", "npcs.json", id, data);
+}
 
 const economy = rows("pricing").find(({ id }) => id === "economy");
 if (!economy) throw new Error("pricing: no 'economy' row");
-const pricing = parsePricingRow(economy.data, poolIds);
-for (const { data: npc } of npcs) {
-  const binding = npc.inventory_pool;
-  if (typeof binding === "string") {
-    const pool = merchantPools.get(binding)!;
-    for (const locationId of new Set(Object.values(npc.schedule))) {
-      merchantGoldAllocation(pool, locations.get(locationId), pricing, locationId);
-    }
-  }
-}
+await parsePricingRow(economy.data);

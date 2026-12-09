@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "epoch": {
+      "type": "string"
+    },
+    "day_start_hour": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 23
+    }
+  },
+  "required": ["epoch", "day_start_hour"]
+}

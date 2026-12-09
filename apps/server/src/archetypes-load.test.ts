@@ -227,12 +227,14 @@ test("parsed archetypes and weapons match the complete proficiency table", async
   );
   const weaponIds = weapons.map((row) => row.id as string).toSorted();
   expect(weaponIds).toEqual(Object.keys(weaponFixture.profiles).toSorted());
-  const parsedWeapons = weapons.map(
-    (row) =>
-      [
-        row.id as keyof typeof weaponFixture.profiles,
-        weaponForProficiency(parseItemRow(row.id as string, row)),
-      ] as const,
+  const parsedWeapons = await Promise.all(
+    weapons.map(
+      async (row) =>
+        [
+          row.id as keyof typeof weaponFixture.profiles,
+          weaponForProficiency(await parseItemRow(row.id as string, row)),
+        ] as const,
+    ),
   );
   for (const row of rows) {
     const id = row.id as keyof typeof weaponFixture.proficiency;
@@ -255,7 +257,7 @@ test.each(weaponFixture.token_cases)(
       ...origin,
       weapon_proficiencies: [token],
     });
-    const item = parseItemRow("test_weapon", {
+    const item = await parseItemRow("test_weapon", {
       id: "test_weapon",
       name: "Test Weapon",
       type: "weapon",

@@ -1,5 +1,4 @@
 import asyncio
-import importlib
 import json
 import uuid
 
@@ -116,6 +115,27 @@ def test_reseed_rolls_back_on_invalid_persisted_row(
         asyncio.run(seed_content.main())
     assert refusal.value.code == 1
     assert f"{table}.json: persisted_orphan: {diagnostic}" in capsys.readouterr().out
+    assert asyncio.run(rows(fresh_migrated_db)) == before
+
+
+def test_reseed_rolls_back_when_typescript_refuses_persisted_pool(fresh_migrated_db, monkeypatch, capfd):
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    asyncio.run(seed_content.main())
+    before = asyncio.run(
+        rows(
+            fresh_migrated_db,
+            """
+            INSERT INTO inventory_pools (id, data)
+            SELECT 'persisted_pool', data || '{"id":"persisted_pool","tier_1_items":false}'::jsonb
+            FROM inventory_pools WHERE id = 'general_supplies';
+            UPDATE locations SET data = data || '{"description":"before reseed"}'
+            WHERE id = 'accord_market_square';
+            """,
+        )
+    )
+    with pytest.raises(ValueError, match="TypeScript runtime catalog validation failed"):
+        asyncio.run(seed_content.main())
+    assert "inventory_pools.json: persisted_pool: /tier_1_items:" in capfd.readouterr().err
     assert asyncio.run(rows(fresh_migrated_db)) == before
 
 
@@ -321,61 +341,36 @@ def test_production_requires_fixture_inventory(fresh_migrated_db, tmp_path, monk
     assert all(count == 0 for count in asyncio.run(row_counts(fresh_migrated_db)).values())
 
 
-@pytest.mark.parametrize("mode,gate", [("", "both"), ("1", "both"), ("", "python"), ("", "typescript")])
-def test_invalid_weapon_catalog_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd, mode, gate):
+@pytest.mark.parametrize("mode", ["", "1"])
+def test_invalid_weapon_catalog_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd, mode):
     pack = scratch_pack(tmp_path, monkeypatch)
     from test_weapon_proficiency import FIXTURE, mutate
 
-    seed_catalogs = importlib.import_module("seed_catalogs")
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     monkeypatch.setenv("SEED_PRODUCTION", mode)
+    asyncio.run(seed_content.main())
+    before = asyncio.run(rows(fresh_migrated_db))
+    path = pack / "items.json"
+    original = path.read_text()
+    catalog = json.loads(original)
+    invalid_bonus = {"set": {"damage_bonus": 0}, "delete": []}
+    invalid_range = FIXTURE["malformed_weapons"]["weapon_range_unknown"]
 
-    typescript_calls = []
-    if gate == "python":
-
-        async def accept_typescript(snapshot):
-            typescript_calls.append(snapshot)
-
-        monkeypatch.setattr(seed_catalogs, "_validate_typescript", accept_typescript)
-    elif gate == "typescript":
-        import weapon_proficiency
-
-        monkeypatch.setattr(weapon_proficiency, "validate_weapon_profile", lambda *_: None)
-
-    def check_refusal(file, item_id, mutation, field):
-        path = pack / file
-        original = path.read_text()
-        catalog = json.loads(original)
-        path.write_text(json.dumps([mutate(row, mutation) if row["id"] == item_id else row for row in catalog]))
-        try:
-            with pytest.raises(ValueError) as error:
-                asyncio.run(seed_content.main())
-            capture = capfd.readouterr()
-            diagnostic = f"{error.value}\n{capture.out}\n{capture.err}"
-            assert any(item_id in line and field in line for line in diagnostic.splitlines()), diagnostic
-            assert ("TypeScript runtime catalog validation failed" in str(error.value)) == (gate != "python")
-        finally:
-            path.write_text(original)
-
-    invalid_item = (
-        "items.json",
-        "dagger_balanced",
-        FIXTURE["malformed_weapons"]["weapon_range_unknown"],
-        "weapon_range",
+    path.write_text(
+        json.dumps([mutate(row, invalid_bonus) if row["id"] == "quality_longsword" else row for row in catalog])
     )
-    invalid_bonus = ("items.json", "quality_longsword", {"set": {"damage_bonus": 0}, "delete": []}, "damage_bonus")
-    for args in (invalid_item, invalid_bonus):
-        check_refusal(*args)
-        assert not any(asyncio.run(row_counts(fresh_migrated_db)).values())
-    if gate == "python":
-        assert len(typescript_calls) == 2
-    if gate == "both" and mode == "":
+    with pytest.raises(SystemExit) as refusal:
         asyncio.run(seed_content.main())
-        before = asyncio.run(rows(fresh_migrated_db))
-        assert before["items"] and before["archetypes"]
-        for args in (invalid_item, invalid_bonus):
-            check_refusal(*args)
-            assert asyncio.run(rows(fresh_migrated_db)) == before
+    assert refusal.value.code == 1
+    assert "items.json: quality_longsword: /damage_bonus:" in capfd.readouterr().out
+    assert asyncio.run(rows(fresh_migrated_db)) == before
+
+    path.write_text(
+        json.dumps([mutate(row, invalid_range) if row["id"] == "dagger_balanced" else row for row in catalog])
+    )
+    with pytest.raises(ValueError, match=r"dagger_balanced.*weapon_range"):
+        asyncio.run(seed_content.main())
+    assert asyncio.run(rows(fresh_migrated_db)) == before
 
 
 def test_seed_refuses_unknown_archetype_weapon_token(fresh_migrated_db, tmp_path, monkeypatch, capsys):

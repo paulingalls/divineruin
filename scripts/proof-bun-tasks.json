@@ -65,9 +65,6 @@
         "imports-of": "packages/shared/src/entities/npc.test.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/recipe.test.ts"
-      },
-      {
         "imports-of": "packages/shared/src/entities/role_archetype.test.ts"
       },
       {
@@ -252,7 +249,6 @@
         "imports-of": "apps/server/src/pricing.test.ts"
       },
       { "imports-of": "apps/server/src/sale_pricing.test.ts" },
-      { "imports-of": "apps/server/src/stock_pricing.test.ts" },
       { "imports-of": "apps/server/src/inventory_pools.test.ts" },
       "packages/shared/fixtures/sale-price-cases.json",
       {

@@ -5,12 +5,9 @@ import { MERCHANT_KIND_VALUES } from "@divineruin/shared";
 import cases from "../../../packages/shared/fixtures/sale-price-cases.json";
 import stockCases from "../../../packages/shared/fixtures/stock-matrix-cases.json";
 import { parsePricingRow } from "./pricing.ts";
-import { boundInventoryPools, parseInventoryPools } from "./inventory_pools.ts";
+import { parseInventoryPools } from "./inventory_pools.ts";
 import { merchantGoldAllocation, quoteSale } from "./sale_pricing.ts";
 
-const items = (await Bun.file(
-  packFile("items.json"),
-).json()) as import("@divineruin/shared").Item[];
 const inventoryPools = (await Bun.file(packFile("inventory_pools.json")).json()) as ({
   id: string;
 } & Record<string, unknown>)[];
@@ -31,16 +28,15 @@ const pricingRows = (await Bun.file(packFile("pricing.json")).json()) as ({
   merchant_gold_sp: Record<string, Record<string, number | null>> & { city: { general: number } };
 } & Record<string, unknown>)[];
 
-const itemRows = items.map((item) => ({ id: item.id, data: item }));
 const poolRows = inventoryPools.map((pool) => ({ id: pool.id, data: pool }));
 
 if (!cases.length || new Set(cases.map((row) => row.id)).size !== cases.length) {
   throw new Error("sale price cases must be nonempty with unique ids");
 }
 for (const row of cases) {
-  test(`sale quote: ${row.id}`, () => {
-    const pools = parseInventoryPools(poolRows, itemRows);
-    const pricing = parsePricingRow(pricingRows[0]);
+  test(`sale quote: ${row.id}`, async () => {
+    const pools = await parseInventoryPools(poolRows);
+    const pricing = await parsePricingRow(pricingRows[0]);
     if (row.npc) {
       const npc = npcs.find(({ id }) => id === row.npc)!;
       const pool = pools.get(npc.inventory_pool!)!;
@@ -73,10 +69,7 @@ for (const row of cases) {
         kind: row.kind,
         disposition: row.disposition,
         pool,
-        pools: boundInventoryPools(
-          npcs.map((npc) => ({ id: npc.id, data: npc })),
-          pools,
-        ),
+        pools: new Map([...pools].filter(([id]) => npcs.some((npc) => npc.inventory_pool === id))),
       }),
     ).toEqual(row.expected);
   });
@@ -109,9 +102,9 @@ const goldCases = [
 ];
 
 for (const { size, personality, general, arms } of goldCases) {
-  test(`merchant gold matrix: ${size} ${JSON.stringify(personality)}`, () => {
-    const pools = parseInventoryPools(poolRows, itemRows);
-    const pricing = parsePricingRow(pricingRows[0]);
+  test(`merchant gold matrix: ${size} ${JSON.stringify(personality)}`, async () => {
+    const pools = await parseInventoryPools(poolRows);
+    const pricing = await parsePricingRow(pricingRows[0]);
     const location = { settlement_tier: size, personality };
     expect(merchantGoldAllocation(pools.get("general_supplies")!, location, pricing, size)).toBe(
       general,
@@ -126,9 +119,9 @@ for (const { size, personality, general, arms } of goldCases) {
   });
 }
 
-test("neutral capital purses by merchant kind", () => {
-  const pools = parseInventoryPools(poolRows, itemRows);
-  const pricing = parsePricingRow(pricingRows[0]);
+test("neutral capital purses by merchant kind", async () => {
+  const pools = await parseInventoryPools(poolRows);
+  const pricing = await parsePricingRow(pricingRows[0]);
   const location = { settlement_tier: "capital", personality: "scholarly" };
   expect(merchantGoldAllocation(pools.get("general_supplies")!, location, pricing, "capital")).toBe(
     500,
@@ -144,22 +137,22 @@ test("neutral capital purses by merchant kind", () => {
   );
 });
 
-test("merchant gold composes without losing multiplier precision", () => {
-  const pools = parseInventoryPools(poolRows, itemRows);
+test("merchant gold composes without losing multiplier precision", async () => {
+  const pools = await parseInventoryPools(poolRows);
   const data = structuredClone(pricingRows[0]!);
   data.merchant_gold_sp.city.general = 100_000;
   data.merchant_gold_personality_multipliers.prosperous = 1.1111;
   data.merchant_gold_personality_multipliers.trade_hub = 1.1111;
-  const pricing = parsePricingRow(data);
+  const pricing = await parsePricingRow(data);
   const location = { settlement_tier: "city", personality: ["prosperous", "trade_hub"] };
   expect(merchantGoldAllocation(pools.get("general_supplies")!, location, pricing, "city")).toBe(
     123_454,
   );
 });
 
-test("keldaran hold purses match city for every merchant kind and personality", () => {
-  const pools = parseInventoryPools(poolRows, itemRows);
-  const pricing = parsePricingRow(pricingRows[0]);
+test("keldaran hold purses match city for every merchant kind and personality", async () => {
+  const pools = await parseInventoryPools(poolRows);
+  const pricing = await parsePricingRow(pricingRows[0]);
   for (const poolId of [
     "general_supplies",
     "weapons_armor_basic",

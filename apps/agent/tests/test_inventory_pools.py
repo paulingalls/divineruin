@@ -9,7 +9,6 @@ from inventory_pools import bound_inventory_pools, parse_inventory_pools
 from weapon_proficiency import validate_weapon_profile
 
 CASES = json.loads((ROOT / "packages/shared/fixtures/inventory-pool-cases.json").read_text())
-LEGACY = json.loads((ROOT / "packages/shared/fixtures/legacy-inventory-pools.json").read_text())
 
 
 def test_spec_pool_catalog():
@@ -67,7 +66,23 @@ def test_masterwork_rotation_matches_the_standard_weapons() -> None:
         assert variant["effects"] == base["effects"]
 
 
-@pytest.mark.parametrize("case", CASES["malformed"])
+@pytest.mark.parametrize(
+    "case",
+    [
+        case
+        for case in CASES["malformed"]
+        if case["value"]
+        in (
+            "missing_item",
+            "rations_basic",
+            "crystal_flask",
+            "healing_potion_minor",
+            [2, 1],
+            ["unknown_item_type"],
+            ["unknown_rarity"],
+        )
+    ],
+)
 def test_pool_parser_refuses_malformed_entry(case):
     pools = authored("inventory_pools.json")
     source = deepcopy(next(row for row in pools if row["id"] == case["pool"]))
@@ -82,12 +97,6 @@ def test_pool_parser_refuses_malformed_entry(case):
     diagnostic = f"inventory_pools[{source['id']}]{case['diagnostic']}"
     with pytest.raises(ValueError, match=re.escape(diagnostic)):
         parse_inventory_pools(catalog_rows([source]), catalog_rows(authored("items.json")))
-
-
-def test_pool_parser_refuses_flat_rows():
-    pool = LEGACY["pools"][0]
-    with pytest.raises(ValueError, match=rf"inventory_pools\[{pool['id']}\]\.(location|items|restock_interval_hours)"):
-        parse_inventory_pools(catalog_rows([pool]), catalog_rows(authored("items.json")))
 
 
 def test_pool_parser_refuses_empty_item_catalog():

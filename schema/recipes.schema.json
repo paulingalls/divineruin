@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "name": {
+      "type": "string"
+    },
+    "category": {
+      "$ref": "#/$defs/category"
+    },
+    "tier": {
+      "enum": ["basic", "trained", "expert", "master"]
+    },
+    "materials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "material_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tier_minimum": {
+            "$ref": "materials_catalog.schema.json#/$defs/tier"
+          },
+          "substitutable": {
+            "type": "boolean"
+          }
+        },
+        "required": ["material_id", "quantity", "tier_minimum", "substitutable"]
+      }
+    },
+    "optional_materials": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "material_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tier_minimum": {
+            "$ref": "materials_catalog.schema.json#/$defs/tier"
+          },
+          "substitutable": {
+            "type": "boolean"
+          }
+        },
+        "required": ["material_id", "quantity", "tier_minimum", "substitutable"]
+      }
+    },
+    "tainted_materials": {
+      "type": "boolean"
+    },
+    "workspace_required": {
+      "enum": ["field", "workshop", "forge", "laboratory"]
+    },
+    "crafting_dc": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "time": {
+      "type": "string"
+    },
+    "async_cycles": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "output_item": {
+      "type": "string",
+      "minLength": 1
+    },
+    "output_quantity": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "study_cost": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "discovery_sources": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "narration_cues": {
+      "type": "object",
+      "properties": {
+        "success": {
+          "type": "string"
+        },
+        "failure": {
+          "type": "string"
+        },
+        "partial": {
+          "type": "string"
+        },
+        "exceptional": {
+          "type": "string"
+        }
+      },
+      "required": ["success", "failure"],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "exceptional": ["partial"],
+        "partial": ["exceptional"]
+      }
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "category",
+    "tier",
+    "materials",
+    "optional_materials",
+    "tainted_materials",
+    "workspace_required",
+    "crafting_dc",
+    "time",
+    "async_cycles",
+    "output_item",
+    "output_quantity",
+    "study_cost",
+    "discovery_sources",
+    "narration_cues"
+  ],
+  "$defs": {
+    "category": {
+      "enum": ["weapon", "armor", "consumable", "tool", "enchantment", "ammunition"]
+    }
+  }
+}

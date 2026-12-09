@@ -122,9 +122,13 @@ class _Connection:
         if "FROM loot_tables" in sql:
             return [{"id": self.table["id"], "data": json.dumps(self.table)}]
         if "FROM items" in sql:
-            return [{"id": key, "data": "{}"} for key in ("probe_item", "crystal_flask")]
+            items = json.loads(pack_file("items.json").read_text())
+            flask = next(row for row in items if row["id"] == "crystal_flask")
+            return [{"id": key, "data": json.dumps(flask | {"id": key})} for key in ("probe_item", "crystal_flask")]
         if "FROM materials_catalog" in sql:
-            return [{"id": key, "data": "{}"} for key in ("iron_ore", "crystal_flask")]
+            materials = json.loads(pack_file("materials_catalog.json").read_text())
+            ore = next(row for row in materials if row["id"] == "iron_ore")
+            return [{"id": key, "data": json.dumps(ore | {"id": key})} for key in ("iron_ore", "crystal_flask")]
         if "FROM factions" in sql:
             return [{"id": "thornwatch", "data": "{}"}]
         return []

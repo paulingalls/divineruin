@@ -5,6 +5,17 @@ from typing import Any
 from world_schema import schema_row_errors, schema_validator
 
 WORLD_SCHEMAS = {
+    "items.json": ("items.schema.json", "id"),
+    "recipes.json": ("recipes.schema.json", "id"),
+    "quality_outcomes.json": ("quality_outcomes.schema.json", "id"),
+    "materials_catalog.json": ("materials_catalog.schema.json", "id"),
+    "inventory_pools.json": ("inventory_pools.schema.json", "id"),
+    "pricing.json": ("pricing.schema.json", "id"),
+    "settlement_templates.json": ("settlement_templates.schema.json", "id"),
+    "training_activity_types.json": ("training_activity_types.schema.json", "id"),
+    "training_programs.json": ("training_programs.schema.json", "id"),
+    "errand_templates.json": ("errand_templates.schema.json", "id"),
+    "world_clock.json": ("world_clock.schema.json", None),
     "regions.json": ("region.schema.json", "id"),
     "cultures.json": ("culture.schema.json", "id"),
     "locations.json": ("location.schema.json", "id"),

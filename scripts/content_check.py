@@ -12,7 +12,7 @@ from game_pack import ROOT, game_pack_dir
 
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
 
-from content_agent_catalogs import check_catalog_parsers
+from content_agent_catalogs import check_catalog_parsers, check_economy_catalogs
 from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import itinerary_errors
@@ -193,7 +193,7 @@ class ReferenceCheck:
     def npcs(self) -> None:
         name = "npcs"
         try:
-            clock = parse_world_clock(self.rows.get("world_clock.json"))
+            clock = parse_world_clock(self.entities("world_clock").get("world_clock"))
         except ValueError:
             pass
         else:
@@ -303,12 +303,14 @@ class ReferenceCheck:
                     )
 
     def itineraries(self) -> None:
+        if not self.entities("world_clock"):
+            return
         try:
-            clock = parse_world_clock(self.rows.get("world_clock.json"))
+            clock = parse_world_clock(self.entities("world_clock").get("world_clock"))
         except ValueError as error:
             self.error("world_clock", "<file>", "data", str(error))
             return
-        pools = self.rows.get("inventory_pools.json")
+        pools = list(self.entities("inventory_pools").values())
         for entity, row in self.entities("npcs").items():
             if "itinerary" in row:
                 for field, message in itinerary_errors(
@@ -410,6 +412,7 @@ class ReferenceCheck:
 
 def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = True) -> tuple[list[str], list[str]]:
     check = ReferenceCheck(rows)
+    check_economy_catalogs(check.indexes, check.error)
     if check_assets:
         check_catalog_parsers(rows, check.indexes, root, check.error)
         validate_audio(
