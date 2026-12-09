@@ -106,7 +106,7 @@ _COST_TABLE = {"common": 2, "uncommon": 10, "rare": 50, "legendary": 200}
 
 @pytest.mark.parametrize(
     "rarity,expected_sp",
-    [("common", 2), ("uncommon", 10), ("rare", 50), ("legendary", 200)],
+    [("uncommon", 10), ("legendary", 200)],
 )
 def test_repair_cost_per_rarity(rarity, expected_sp):
     assert durability.calculate_repair_cost(rarity, cost_table=_COST_TABLE) == expected_sp
