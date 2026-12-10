@@ -20,7 +20,7 @@
   {
     "name": "merchant-sales",
     "tests": [
-      "apps/agent/tests/acceptance/test_(?:buy_from_merchant|sell_to_merchant|fence_sale|shop_browse|merchant_purse|merchant_restock|consignment|traveling_merchant(?:_rumors)?)(?:_guards)?\\.py"
+      "apps/agent/tests/acceptance/test_(?:buy_from_merchant|sell_to_merchant|fence_sale(?:_synergy)?|shop_browse|merchant_purse|merchant_restock|consignment|traveling_merchant(?:_rumors)?)(?:_guards)?\\.py"
     ],
     "owns": [
       "apps/agent/(?:merchant_agent|merchant_tools|sale_pricing|sell_item|purchase_pricing|purchase_item|db_mutations_sink|merchant_purse|merchant_restock|db_mutations_merchant|consignment|traveling_merchant)\\.py"

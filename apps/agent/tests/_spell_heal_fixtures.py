@@ -27,9 +27,9 @@ class HealWalk(MilestoneWalk):
     async def patch_row(self, pid, **data):
         await self.pool.execute("UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", pid, json.dumps(data))
 
-    async def add_player(self, *, hp=3, maximum=20, location=LOCATION, party=True):
+    async def add_player(self, *, hp=3, maximum=20, location: str | None = None, party=True):
         pid = f"heal_{uuid4().hex}"
-        await seed_player(self.pool, player_id=pid, location_id=location)
+        await seed_player(self.pool, player_id=pid, location_id=location or self.location)
         self.stack.push_async_callback(self.pool.execute, "DELETE FROM players WHERE player_id=$1", pid)
         await self.patch_row(pid, hp={"current": hp, "max": maximum})
         if party:
@@ -59,7 +59,7 @@ class HealWalk(MilestoneWalk):
         if companion:
             state.participants.append(replace(_enemy("companion", 20), type="companion", hp_current=3))
             state.initiative_order.append("companion")
-        state.location_id = LOCATION
+        state.location_id = self.location
         state.terrain = "forest"
         place_actors(state)
         self.sd.combat_state = state
