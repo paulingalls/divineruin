@@ -3,11 +3,7 @@
 Risk is rolled once when the worker resolves an errand (async_worker.py), not at
 dispatch: nothing observes the outcome before resolution, so the timing is
 behaviorally identical, and keeping the roll here means it lives in exactly one
-place (ADR 0006). The TS server (apps/server/src/errand_risk.ts) keeps only the
-dispatch-time blocked-combo + danger-level gate and no longer rolls risk.
-
-Tables track game_mechanics_core.md §Companion Risk (L887-892); both languages
-conformance-pin BLOCKED_DANGER_COMBOS against that spec doc (the oracle).
+place (ADR 0006). Postgres admits errands using the authored template restrictions.
 """
 
 from __future__ import annotations
@@ -17,7 +13,7 @@ import random
 from companion_profiles import get_companion_profile
 
 # Spec matrix — game_mechanics_core.md §Companion Risk L887-892. Cells absent here
-# are N/A and blocked via BLOCKED_DANGER_COMBOS. Keyed "{danger}|{errand}".
+# are N/A and match each template's blocked_danger_levels.
 ERRAND_RISK_TABLE: dict[str, dict[str, int]] = {
     "safe|scout": {"injury_pct": 0, "emergency_pct": 0},
     "safe|social": {"injury_pct": 0, "emergency_pct": 0},
@@ -33,22 +29,7 @@ ERRAND_RISK_TABLE: dict[str, dict[str, int]] = {
     "extreme|scout": {"injury_pct": 40, "emergency_pct": 15},
 }
 
-# Blocked (danger_level, errand_type) combos — the spec's N/A cells (L887-892).
-BLOCKED_DANGER_COMBOS: frozenset[str] = frozenset(
-    {
-        "dangerous|relationship",
-        "extreme|relationship",
-        "extreme|social",
-        "extreme|acquire",
-    }
-)
-
 _NUMERIC_DANGER = {"0": "safe", "1": "moderate", "2": "dangerous", "3": "extreme"}
-
-
-def is_blocked_combo(danger_level: str, errand_type: str) -> bool:
-    """True when this (danger, errand) pair is a spec N/A cell."""
-    return f"{danger_level}|{errand_type}" in BLOCKED_DANGER_COMBOS
 
 
 def numeric_to_danger(raw: int | str | None) -> str:

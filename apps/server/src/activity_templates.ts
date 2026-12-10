@@ -25,7 +25,6 @@ export interface TrainingProgramConfig {
 export interface ErrandTemplate extends ActivityTemplate {
   activity_type: "companion_errand";
   valid_destinations: string[];
-  blocked_companions: string[];
 }
 
 // Runtime-loaded training programs (populated by loadTrainingPrograms at startup)
@@ -87,25 +86,14 @@ export function setErrandTemplates(map: ReadonlyMap<string, ErrandTemplate>): vo
 }
 
 export async function parseErrandRow(id: string, raw: unknown): Promise<ErrandTemplate> {
-  const {
-    name,
-    duration_min_seconds,
-    duration_max_seconds,
-    valid_destinations,
-    blocked_companions,
-  } = await validateContentRow<ErrandTemplate>(
-    "errand_templates",
-    "errand_templates.json",
-    id,
-    raw,
-  );
+  const { name, duration_min_seconds, duration_max_seconds, valid_destinations } =
+    await validateContentRow<ErrandTemplate>("errand_templates", "errand_templates.json", id, raw);
   return {
     id,
     name,
     duration_min_seconds,
     duration_max_seconds,
     valid_destinations,
-    blocked_companions,
     activity_type: "companion_errand",
     required_params: ["destination"],
   };

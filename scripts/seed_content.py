@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import asyncpg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps" / "agent"))
 
 from content_check import (
     WORLD_CATALOGS,
@@ -22,7 +23,9 @@ from content_check import (
 from content_world_rows import WORLD_SCHEMAS
 from game_pack import game_pack_dir
 
+from _gods_content import install_gods, parse_engine_implementations
 from merchant_stock_reseed import drop_stale_merchant_stock
+from player_hp_projection import player_write_transaction, stamp_effective_max
 from world_schema import ContentSchemaError
 
 TABLE_MAP = {
@@ -90,7 +93,7 @@ UPSERT_SQL = """
     INSERT INTO {table} ({pk_col}, data)
     VALUES ($1, $2::jsonb)
     ON CONFLICT ({pk_col}) DO UPDATE SET data = {data}
-    WHERE {table}.data IS DISTINCT FROM {data}
+    WHERE {stored} IS DISTINCT FROM {data}
 """
 
 
@@ -99,10 +102,13 @@ def upsert_query(table: str, production: bool = False) -> str:
         raise ValueError(f"Invalid table name: {table}")
     pk_col = PK_COLUMN.get(table, "id")
     data = "EXCLUDED.data"
+    stored = f"{table}.data"
+    if table == "players":
+        stored += " #- '{hp,effective_max}'"
     if production and table == "gathering_nodes":
         state = ", ".join(f"'{key}', gathering_nodes.data->'{key}'" for key in GATHERING_STATE_KEYS)
         data += f" || jsonb_build_object({state})"
-    return UPSERT_SQL.format(table=table, pk_col=pk_col, data=data)
+    return UPSERT_SQL.format(table=table, pk_col=pk_col, data=data, stored=stored)
 
 
 _MISPARSED_URL = "DATABASE_URL does not parse; percent-encode reserved characters in the password"
@@ -188,7 +194,7 @@ async def seed(
             raise InvalidContent("production fixture refusal: " + ", ".join(row["player_id"] for row in offending))
     counts: dict[str, int] = {}
     for filename, table in TABLE_MAP.items():
-        if (production and table == "players") or (catalog_only and table in MUTABLE_SEED_TABLES):
+        if table == "players" or (catalog_only and table in MUTABLE_SEED_TABLES):
             continue
         rows = catalog_rows(snapshot, filename, table)
         if filename not in snapshot:
@@ -211,6 +217,26 @@ async def seed(
         "DELETE FROM inventory_pools WHERE id IN ('market_general', 'grimjaw_weapons', 'millhaven_supplies')"
     )
     await drop_stale_merchant_stock(conn)
+    if not catalog_only:
+        install_gods(
+            snapshot["gods.json"],
+            frozenset(row["id"] for row in snapshot["archetypes.json"]),
+            parse_engine_implementations(snapshot["engine_implementations.json"]),
+        )
+        async with player_write_transaction(conn) as connection:
+            if not production and "players.json" in snapshot:
+                fixtures = catalog_rows(snapshot, "players.json", "players")
+                query = upsert_query("players")
+                for player_id, fixture in fixtures:
+                    await connection.execute(query, player_id, json.dumps(fixture))
+                counts["players"] = len(fixtures)
+                print(f"  players: {len(fixtures)} entities")
+
+            async for row in connection.cursor(
+                "SELECT player_id FROM players WHERE data->'hp' ? 'max' ORDER BY player_id FOR UPDATE"
+            ):
+                await stamp_effective_max(row["player_id"], conn=connection)
+
     return counts
 
 

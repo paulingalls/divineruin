@@ -12,6 +12,7 @@ import event_types as E
 from choice_tools import select
 from creation_rules import build_character_data
 from hp_scaling import calculate_max_hp
+from patron_passives import effective_hp
 from query_tools import query_info
 from quest_tools import update_quest
 from rest_tools import rest
@@ -63,7 +64,8 @@ class IncreaseWalk(ArcWalk):
             assert kwargs["destination_identities"] == [pid]
             row = await db_queries.get_player(pid)
             assert row is not None
-            for key in ("attributes", "hp", "ac", "stamina", "focus"):
+            assert event["character"]["hp"] == effective_hp(row)
+            for key in ("attributes", "ac", "stamina", "focus"):
                 if key in row:
                     assert event["character"][key] == row[key]
         self.events.append(event)

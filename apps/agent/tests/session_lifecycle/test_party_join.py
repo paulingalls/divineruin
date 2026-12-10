@@ -259,7 +259,7 @@ async def test_join_delivers_own_snapshot_after_entry_and_decay(isolated_join_sn
         patch("session_hydration.apply_session_favor_decay", new_callable=AsyncMock) as decay,
     ):
         entry.side_effect = lambda _, pid: order.append(("entry", pid))
-        decay.side_effect = lambda _, pid, row: order.append(("decay", pid))
+        decay.side_effect = lambda _, pid: order.append(("decay", pid))
         lifecycle = _setup_party_join(room, sd, queries=mods[0], resonance_mod=mods[1], concentration_mod=mods[2])
         try:
             assert await lifecycle.authorize("player_2") is not None

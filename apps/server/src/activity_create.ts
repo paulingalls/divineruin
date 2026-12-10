@@ -1,3 +1,4 @@
+import { SQL } from "bun";
 import { captureCraftBlessing } from "./activity_crafting_patron.ts";
 import { consumeMaterials } from "./inventory_allocation.ts";
 import { inventorySnapshot } from "./inventory_snapshot.ts";
@@ -8,63 +9,14 @@ import {
   getTrainingProgram,
   getErrandTemplate,
 } from "./activity_templates.ts";
-import { getRecipe, recipeMaterialIds, craftingDurationSeconds } from "./recipes.ts";
+import { getRecipe, recipeMaterialIds } from "./recipes.ts";
 import { isSpellTierUnlocked } from "@divineruin/shared";
-import { validateSlotAvailability, type SlotCounts } from "./slot_validation.ts";
-import { validateErrandDispatch } from "./errand_risk.ts";
 import { accessibleWorkspaceTier } from "./workspace.ts";
 import { startTrainingCycle } from "./training_state_machine.ts";
 import { resolveAssignedCompanion } from "./assigned_companion.ts";
 import { getSpell } from "./spells.ts";
 import { getArchetypeChassis } from "./archetypes.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
-
-async function countActiveBySlot(playerId: string, tx: typeof sql): Promise<SlotCounts> {
-  const rows: { training: number; crafting: number; companion: number }[] = await tx`
-    SELECT
-      COALESCE(SUM(CASE WHEN src = 'training' THEN 1 ELSE 0 END), 0)::int AS training,
-      COALESCE(SUM(CASE WHEN src = 'crafting' THEN 1 ELSE 0 END), 0)::int AS crafting,
-      COALESCE(SUM(CASE WHEN src IN ('companion', 'companion_errand') THEN 1 ELSE 0 END), 0)::int AS companion
-    FROM (
-      -- Bucket by the slot actually consumed. The Artificer Portable-Lab exception
-      -- stamps data.slot='training' on a craft that borrows the training slot, so it
-      -- must count toward training, not crafting (ADR 0005, debt 95de7fa141df).
-      -- COALESCE to activity_type keeps pre-stamp legacy rows behaving unchanged.
-      SELECT COALESCE(data->>'slot', data->>'activity_type') AS src
-      FROM async_activities
-      WHERE player_id = ${playerId} AND data->>'status' IN ('in_progress', 'resolving')
-      UNION ALL
-      SELECT 'training' AS src
-      FROM training_activities
-      WHERE player_id = ${playerId} AND state != 'complete'
-    ) combined
-  `;
-  const row = rows[0];
-  return {
-    training: row?.training ?? 0,
-    crafting: row?.crafting ?? 0,
-    companion: row?.companion ?? 0,
-  };
-}
-
-// Lock every slot-consuming row for this player before counting. The lock
-// predicate MUST match countActiveBySlot's status filter (in_progress +
-// resolving): a row flipping in_progress->resolving concurrently (the Python
-// worker's CAS claim) would otherwise be counted-but-unlocked, letting two
-// creates both pass the slot check (debt d80282969804). Kept adjacent to
-// countActiveBySlot so the two predicates can't silently drift apart.
-async function lockPlayerSlotRows(playerId: string, tx: typeof sql): Promise<void> {
-  await tx`
-    SELECT id FROM async_activities
-    WHERE player_id = ${playerId} AND data->>'status' IN ('in_progress', 'resolving')
-    FOR UPDATE
-  `;
-  await tx`
-    SELECT id FROM training_activities
-    WHERE player_id = ${playerId} AND state != 'complete'
-    FOR UPDATE
-  `;
-}
 
 function randomInt(min: number, max: number): number {
   return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -169,20 +121,16 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       }
 
       const txnResult = await sql.begin(async (tx) => {
-        await lockPlayerSlotRows(playerId, tx);
-        const slotCounts = await countActiveBySlot(playerId, tx);
-        // archetype/hasPortableLab intentionally omitted: the Artificer
-        // training-slot exception is deferred to Phase 5 (see ADR 0005).
-        const slotCheck = validateSlotAvailability(slotCounts, activityType);
-        if (!slotCheck.valid) {
-          return { error: slotCheck.error! } as const;
-        }
+        const [{ slot }] = await tx<[{ slot: string }]>`
+          SELECT claim_activity_slot(${playerId}, ${activityType}) AS slot
+        `;
 
         const now = new Date();
         const cycle = startTrainingCycle(program.training_activity_type, now);
         const activityId = makeActivityId("train");
 
         const data = {
+          slot,
           program_id: program.id,
           program_name: program.name,
           first_half_seconds: cycle.first_half_seconds,
@@ -201,10 +149,6 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
         return { activityId, state: cycle.state, transitionAt: cycle.transition_at } as const;
       });
 
-      if ("error" in txnResult) {
-        return Response.json({ error: txnResult.error }, { status: 400 });
-      }
-
       return Response.json({
         activity_id: txnResult.activityId,
         status: "in_progress",
@@ -218,11 +162,6 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
     let durationMax: number;
     let activityParams: Record<string, unknown>;
     let materialsToConsume: string[] = [];
-    // Slot-validation inputs for the Artificer exception (story-006); set in the
-    // crafting branch, read at the shared validateSlotAvailability call in the txn.
-    let archetype: string | undefined;
-    let hasPortableLab = false;
-
     if (body.type === "crafting") {
       const recipeId = params.recipe_id as string | undefined;
       if (!recipeId) {
@@ -233,7 +172,6 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
         return Response.json({ error: "Unknown recipe" }, { status: 400 });
       }
 
-      const duration = craftingDurationSeconds(recipe);
       materialsToConsume = recipeMaterialIds(recipe);
 
       // Capture the resolution gate inputs (story-005) so resolve_crafting can
@@ -245,37 +183,28 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       const playerRows = await sql<
         {
           location_id: string | null;
-          class: string | null;
           proficiencies: unknown;
           divine_favor: unknown;
+          has_portable_lab: boolean;
         }[]
       >`
-        SELECT data->>'location_id' AS location_id, data->>'class' AS class,
-               data->'proficiencies' AS proficiencies, data->'divine_favor' AS divine_favor
+        SELECT data->>'location_id' AS location_id,
+               data->'proficiencies' AS proficiencies, data->'divine_favor' AS divine_favor,
+               owns_portable_lab(player_id) AS has_portable_lab
         FROM players WHERE player_id = ${playerId}
       `;
-      archetype = playerRows[0]?.class ?? undefined;
       const blessing = captureCraftBlessing(playerRows[0]?.divine_favor);
       const durationMultiplier = blessing ? 0.75 : 1;
-      durationMin = duration.min * durationMultiplier;
-      durationMax = duration.max * durationMultiplier;
+      durationMin = recipe.duration_min_seconds * durationMultiplier;
+      durationMax = recipe.duration_max_seconds * durationMultiplier;
       const locationId = playerRows[0]?.location_id ?? "unknown";
       const parsedProficiencies = parseJsonb<unknown>(playerRows[0]?.proficiencies);
       const proficiencies = Array.isArray(parsedProficiencies) ? parsedProficiencies : [];
 
-      // Artificer Portable-Lab ownership (story-006): ONE inventory read, used for both
-      // the workspace grant (accessibleWorkspaceTier) and the slot exception
-      // (validateSlotAvailability). A real source — false until the lab becomes craftable
-      // (M5.4); honest wiring of ADR 0005's seam, not a hardcoded false.
-      const labRows = await sql<{ owned: number }[]>`
-        SELECT 1 AS owned FROM player_inventory
-        WHERE player_id = ${playerId} AND item_id = 'artificers_portable_lab' AND tainted = false
-          AND COALESCE((data->>'quantity')::int, 1) >= 1
-        LIMIT 1
-      `;
-      hasPortableLab = labRows.length > 0;
       const workspaceAccess = [
-        ...(await accessibleWorkspaceTier(playerId, locationId, { hasPortableLab })),
+        ...(await accessibleWorkspaceTier(playerId, locationId, {
+          hasPortableLab: playerRows[0]?.has_portable_lab,
+        })),
       ].sort();
 
       // Workspace gate (story-006, AC#3): reject before the txn — before any material
@@ -327,18 +256,10 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       if (!errandType) {
         return Response.json({ error: "errand_type is required" }, { status: 400 });
       }
-      const template = getErrandTemplate(errandType);
-      if (!template) {
-        return Response.json({ error: "Unknown errand type" }, { status: 400 });
-      }
       if (!destination) {
         return Response.json({ error: "destination is required" }, { status: 400 });
       }
-      if (!template.valid_destinations.includes(destination)) {
-        return Response.json({ error: "Invalid destination for errand type" }, { status: 400 });
-      }
 
-      // The blocked_companions gate is checked against the player's ASSIGNED companion.
       const assigned = await resolveAssignedCompanion(playerId, { requireMeeting: true });
       if (!assigned.ok) {
         return Response.json({ error: assigned.error }, { status: assigned.status });
@@ -353,9 +274,15 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
           { status: 400 },
         );
       }
-      const validation = validateErrandDispatch(errandType, destination, companionId);
-      if (!validation.valid) {
-        return Response.json({ error: validation.error }, { status: 400 });
+      const [{ refusal }] = await sql<[{ refusal: string | null }]>`
+        SELECT errand_dispatch_refusal(${errandType}, ${destination}, ${companionId}) AS refusal
+      `;
+      if (refusal !== null) {
+        return Response.json({ error: refusal }, { status: 400 });
+      }
+      const template = getErrandTemplate(errandType);
+      if (!template) {
+        throw new Error(`Admitted errand template is missing from the catalog: ${errandType}`);
       }
 
       durationMin = template.duration_min_seconds;
@@ -369,19 +296,9 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
 
     // Atomic transaction: check slot availability, verify+consume materials, insert activity
     const txnResult = await sql.begin(async (tx) => {
-      await lockPlayerSlotRows(playerId, tx);
-      const slotCounts = await countActiveBySlot(playerId, tx);
-      // Artificer Portable-Lab exception (story-006, ADR 0005): an Artificer who owns
-      // a Portable Lab may craft on the training slot when the crafting slot is full.
-      const slotCheck = validateSlotAvailability(
-        slotCounts,
-        activityType,
-        archetype,
-        hasPortableLab,
-      );
-      if (!slotCheck.valid) {
-        return { error: slotCheck.error! } as const;
-      }
+      const [{ slot }] = await tx<[{ slot: string }]>`
+        SELECT claim_activity_slot(${playerId}, ${activityType}) AS slot
+      `;
 
       // Verify and consume materials atomically for crafting. materialsToConsume
       // is the recipe's material-id list flattened by quantity, so tally it into
@@ -405,13 +322,7 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       const data = {
         status: "in_progress",
         activity_type: activityType,
-        // The slot actually consumed. Normally === activityType's natural slot, but
-        // the Artificer Portable-Lab exception borrows the training slot for a craft
-        // (slotCheck.slot === "training"). countActiveBySlot buckets by this field
-        // (COALESCE to activity_type for legacy rows) so a borrowed-slot craft
-        // consumes the training slot and blocks a later training activity (ADR 0005,
-        // debt 95de7fa141df).
-        slot: slotCheck.slot,
+        slot,
         start_time: now.toISOString(),
         duration_min_seconds: durationMin,
         duration_max_seconds: durationMax,
@@ -444,6 +355,9 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       ...txnResult.snapshot,
     });
   } catch (err) {
+    if (err instanceof SQL.PostgresError && err.errno === "P7501") {
+      return Response.json({ error: err.message }, { status: 400 });
+    }
     logError("[activities] create failed:", err);
     return Response.json({ error: "Internal server error" }, { status: 500 });
   }

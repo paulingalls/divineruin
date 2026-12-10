@@ -3,13 +3,7 @@
 import pytest
 from sample_fixtures import FixedRng
 
-from errand_risk import (
-    BLOCKED_DANGER_COMBOS,
-    ERRAND_RISK_TABLE,
-    is_blocked_combo,
-    numeric_to_danger,
-    roll_errand_risk,
-)
+from errand_risk import ERRAND_RISK_TABLE, numeric_to_danger, roll_errand_risk
 
 SPEC_CELLS = {
     "safe|scout": (0, 0),
@@ -26,35 +20,11 @@ SPEC_CELLS = {
     "extreme|scout": (40, 15),
 }
 
-SPEC_BLOCKED = {
-    "dangerous|relationship",
-    "extreme|relationship",
-    "extreme|social",
-    "extreme|acquire",
-}
-
 
 class TestRiskTableConformance:
     def test_table_matches_spec_cells(self):
         actual = {k: (v["injury_pct"], v["emergency_pct"]) for k, v in ERRAND_RISK_TABLE.items()}
         assert actual == SPEC_CELLS
-
-    def test_no_cells_beyond_spec(self):
-        assert set(ERRAND_RISK_TABLE.keys()) == set(SPEC_CELLS.keys())
-
-
-class TestBlockedCombosConformance:
-    def test_blocked_combos_match_spec_na_cells(self):
-        assert BLOCKED_DANGER_COMBOS == SPEC_BLOCKED
-
-    @pytest.mark.parametrize("combo", sorted(SPEC_BLOCKED))
-    def test_blocked_combo_rejected(self, combo):
-        danger, errand = combo.split("|")
-        assert is_blocked_combo(danger, errand) is True
-
-    def test_allowed_combo_not_blocked(self):
-        assert is_blocked_combo("dangerous", "scout") is False
-        assert is_blocked_combo("safe", "relationship") is False
 
 
 class TestNumericToDanger:

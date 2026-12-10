@@ -1,8 +1,7 @@
 """Pure-function async activity resolution. Zero IO, zero async.
 
 All resolution functions accept an optional `rng` for deterministic testing.
-Slot/dispatch validation lives in the TS server (apps/server/src/slot_validation.ts,
-errand_risk.ts). Errand risk is rolled at resolution by the async worker via
+Postgres owns admission through claim_activity_slot. The async worker rolls errand risk via
 errand_risk.py (ADR 0006); these functions compute the skill-check outcome only.
 """
 

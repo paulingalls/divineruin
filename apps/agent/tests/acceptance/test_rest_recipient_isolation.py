@@ -73,7 +73,8 @@ def test_rest_snapshots_are_private_to_each_owner(harness, livekit_server):
                         received.append(event)
                 snapshots = [event for event in received if event["type"] == E.SESSION_INIT]
                 assert [event["character"]["player_id"] for event in snapshots] == [pid]
-                assert snapshots[0]["character"]["hp"] == (await walk.row(pid))["hp"]
+                stored = (await walk.row(pid))["hp"]
+                assert snapshots[0]["character"]["hp"] == {"current": stored["current"], "max": stored["effective_max"]}
                 assert all(key in snapshots[0] for key in ("inventory", "quests", "spells", "map_progress"))
         finally:
             for unregister in unregisters:

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import cast
 from unittest.mock import MagicMock
 
+import asyncpg
 from acceptance.greyvale_arc_walk_harness import ArcWalk
 from acceptance.seeds import seed_player
 from pytest_bdd import given, parsers, then, when
@@ -16,6 +17,8 @@ import db_queries
 import event_types as E
 from combat_state import CombatState
 from participant_lifecycle import PartyLifecycle
+from patron_passives import effective_hp
+from player_hp_projection import stamp_effective_max
 from rest_mechanics import apply_long_rest, apply_short_rest
 from session_data import SessionData
 from session_startup import GameplayInputOwner
@@ -23,7 +26,6 @@ from session_startup import GameplayInputOwner
 
 class RestWalk(ArcWalk):
     resting = False
-    primary_hp_max: int | None = None
 
     async def setup(self, harness, location="millhaven_inn"):
         await self.start(harness, "rest", stage=None)
@@ -51,6 +53,9 @@ class RestWalk(ArcWalk):
                 pid,
                 json.dumps(patch),
             )
+            # The raw HP write above bypasses the product writers; stamp the ceiling they would.
+            async with self.pool.acquire() as conn, conn.transaction():
+                await stamp_effective_max(pid, conn=cast(asyncpg.Connection, conn))
             self.sd.member_state(pid).resonance.current = 7
             self.sd.member_state(pid).resonance.flickering_bonus = 1
         room = cast(MagicMock, self.sd.room)
@@ -98,8 +103,7 @@ class RestWalk(ArcWalk):
         if event["type"] == E.SESSION_INIT:
             character = event["character"]
             persisted = await self.row(character["player_id"])
-            if character["player_id"] == self.player and self.primary_hp_max is not None:
-                persisted["hp"]["max"] = self.primary_hp_max
+            persisted["hp"] = effective_hp(persisted)
             # session_init projects the pool, 0 for a row that never held one (temp_hp.from_player).
             persisted["temp_hp"] = persisted.get("temp_hp", 0)
             assert {k: v for k, v in character.items() if k != "player_id"} == persisted, (character, persisted)

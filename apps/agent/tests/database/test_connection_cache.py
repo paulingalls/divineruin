@@ -320,6 +320,7 @@ class TestCachedContentQueries:
             "duration_max_seconds": 28800,
             "valid_destinations": ["millhaven"],
             "blocked_companions": [],
+            "blocked_danger_levels": [],
         }
         mock_pool = AsyncMock()
         mock_pool.fetchrow = AsyncMock(return_value={"data": json.dumps(template)})

@@ -3,27 +3,125 @@ Rent a laboratory so workspace refusal cannot hide that gate. Call resolution di
 
 from __future__ import annotations
 
+import asyncio
 import json
 import random
 from collections.abc import Iterator
+from datetime import datetime
+from uuid import uuid4
 
+import asyncpg
 import httpx
 import pytest
+from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.seeds import seed_player
+from sample_fixtures import make_context
 
 import db
 import recipes
 from async_rules import resolve_crafting
+from db_mutations import add_inventory_item, add_player_known_recipe
+from dispatch_agent import DispatchAgent
 
 # A seeded TAINTED laboratory recipe. The player rents a laboratory so the story-006
 # workspace gate passes; being sub-Expert, the resolution tainted-Expert gate must fail.
 TAINTED_LAB_RECIPE = "ward_stone"
+CUSTOM_RECIPE = "wooden_club"
 
 
 @pytest.fixture(scope="module")
 def gate_server(migrated_db: str) -> Iterator[dict[str, str]]:
-    yield from start_server(migrated_db)
+    async def prepare() -> str:
+        conn = await asyncpg.connect(migrated_db)
+        try:
+            original = await conn.fetchval("SELECT data FROM recipes WHERE id = $1", CUSTOM_RECIPE)
+            data = json.loads(original)
+            data["duration_min_seconds"], data["duration_max_seconds"] = 7200, 18000
+            await conn.execute("UPDATE recipes SET data = $2 WHERE id = $1", CUSTOM_RECIPE, json.dumps(data))
+            return original
+        finally:
+            await conn.close()
+
+    async def restore(original: str) -> None:
+        conn = await asyncpg.connect(migrated_db)
+        try:
+            await conn.execute("UPDATE recipes SET data = $2 WHERE id = $1", CUSTOM_RECIPE, original)
+        finally:
+            await conn.close()
+
+    original = asyncio.run(prepare())
+    try:
+        yield from start_server(migrated_db)
+    finally:
+        asyncio.run(restore(original))
+
+
+@pytest.fixture(autouse=True)
+def content_cache_namespace(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"crafting_duration:{uuid4().hex}:")
+
+
+@pytest.mark.parametrize(
+    ("recipe_id", "bounds", "template_duration"),
+    [("healing_poultice", (900, 1800), "0-1h"), (CUSTOM_RECIPE, (7200, 18000), "2-5h")],
+)
+async def test_recipe_duration_reaches_both_surfaces(
+    gate_server: dict[str, str],
+    reset_db_pool: str,
+    recipe_id: str,
+    bounds: tuple[int, int],
+    template_duration: str,
+) -> None:
+    pool = await db.get_pool()
+    http_player, voice_player = "player_duration_http", "player_duration_voice"
+    player_ids = [http_player, voice_player]
+    raw = await pool.fetchval("SELECT data FROM recipes WHERE id = $1", recipe_id)
+    materials = json.loads(raw)["materials"]
+    location_id = "accord_guild_hall"
+    try:
+        for player_id in player_ids:
+            await seed_player(pool, player_id=player_id, location_id=location_id)
+            favor = await pool.fetchval("SELECT data->>'divine_favor' FROM players WHERE player_id = $1", player_id)
+            assert favor is None
+            await add_player_known_recipe(player_id, recipe_id, "field_craft", conn=pool)
+            for material in materials:
+                await add_inventory_item(
+                    player_id, material["material_id"], material["quantity"], tainted=False, conn=pool
+                )
+
+        headers = {"Authorization": f"Bearer {mint_server_jwt(player_id=http_player)}"}
+        async with httpx.AsyncClient(base_url=gate_server["base_url"], headers=headers, timeout=10) as client:
+            response = await client.post(
+                "/api/activities", json={"type": "crafting", "parameters": {"recipe_id": recipe_id}}
+            )
+            templates = await client.get("/api/activity-templates")
+
+        assert response.status_code == 200, response.text
+        session = make_context(voice_player, location_id=location_id).userdata
+        call = game_tools(session, agent=DispatchAgent())
+        with session._bind_authenticated_actor(voice_player, 1, lambda *_: None):
+            voice_receipt = await call("begin_activity", activity={"kind": "crafting", "recipe_id": recipe_id})
+
+        for player_id, receipt in zip(player_ids, [response.json(), voice_receipt], strict=True):
+            raw = await pool.fetchval(
+                "SELECT data FROM async_activities WHERE id = $1 AND player_id = $2", receipt["activity_id"], player_id
+            )
+            assert raw is not None, (player_id, receipt)
+            data = json.loads(raw)
+            assert (data["duration_min_seconds"], data["duration_max_seconds"]) == bounds, player_id
+            assert "craft_blessing" not in data["parameters"]
+            start = datetime.fromisoformat(data["start_time"])
+            resolve_at = datetime.fromisoformat(data["resolve_at"])
+            assert bounds[0] <= (resolve_at - start).total_seconds() <= bounds[1]
+            assert datetime.fromisoformat(receipt["resolve_at_estimate"]) == resolve_at
+
+        assert templates.status_code == 200, templates.text
+        crafting = next(group for group in templates.json()["groups"] if group["type"] == "crafting")
+        template = next(item for item in crafting["items"] if item["id"] == recipe_id)
+        assert template["duration"] == template_duration
+    finally:
+        await pool.execute("DELETE FROM players WHERE player_id = ANY($1::text[])", player_ids)
 
 
 async def test_rest_created_tainted_craft_fails_the_expert_gate_at_resolution(

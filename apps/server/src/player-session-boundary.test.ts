@@ -4,10 +4,10 @@ process.env.JWT_SECRET = "48d10d0851017d6e6d6f40ae66e6e15071a7caa782cb343c5c8dad
 
 const characters: Record<
   string,
-  { name: string; hp: { current: number; max: number }; temp_hp?: number }
+  { name: string; hp: { current: number; max: number; effective_max: number }; temp_hp?: number }
 > = {
-  player_host: { name: "Host Hero", hp: { current: 12, max: 20 }, temp_hp: 7 },
-  player_guest: { name: "Guest Hero", hp: { current: 8, max: 18 }, temp_hp: 3 },
+  player_host: { name: "Host Hero", hp: { current: 12, max: 20, effective_max: 20 }, temp_hp: 7 },
+  player_guest: { name: "Guest Hero", hp: { current: 8, max: 18, effective_max: 18 }, temp_hp: 3 },
 };
 let queriedPlayerIds: string[] = [];
 

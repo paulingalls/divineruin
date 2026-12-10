@@ -4,6 +4,8 @@ import json
 from collections import Counter
 from typing import Any
 
+from player_hp_projection import player_write_transaction, stamp_effective_max
+
 
 async def inventory_quantities(pool: Any, player_id: str) -> dict[str, int]:
     rows = await pool.fetch("SELECT item_id, data FROM player_inventory WHERE player_id = $1", player_id)
@@ -32,7 +34,6 @@ async def assert_inventory_result(
 
 
 async def reset_seed(pool: Any, player_id: str) -> dict[str, int]:
-    await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
     data = {
         "player_id": player_id,
         "name": "Voice Replay",
@@ -52,7 +53,10 @@ async def reset_seed(pool: Any, player_id: str) -> dict[str, int]:
         "hp": {"current": 28, "max": 28},
         "ac": 15,
     }
-    await pool.execute("INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb)", player_id, json.dumps(data))
+    async with player_write_transaction(pool) as conn:
+        await conn.execute("DELETE FROM players WHERE player_id = $1", player_id)
+        await conn.execute("INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb)", player_id, json.dumps(data))
+        await stamp_effective_max(player_id, conn=conn)
     await pool.execute(
         "INSERT INTO skill_advancement (player_id, skill_id, tier, use_counter, narrative_moment_ready) "
         "VALUES ($1, 'survival', 'master', 0, FALSE)",

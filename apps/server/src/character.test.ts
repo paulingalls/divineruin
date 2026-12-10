@@ -1,4 +1,4 @@
-import { test, expect, describe, mock } from "bun:test";
+import { test, expect, describe, mock, spyOn } from "bun:test";
 
 let mockRows: unknown[] = [];
 let boundValues: unknown[] = [];
@@ -38,7 +38,7 @@ describe("handleGetCharacter", () => {
           level: 1,
           xp: 0,
           location_id: "accord_guild_hall",
-          hp: { current: 25, max: 25 },
+          hp: { current: 25, max: 25, effective_max: 23 },
         },
         location_name: "Accord Guild Hall",
       },
@@ -52,9 +52,18 @@ describe("handleGetCharacter", () => {
     expect(body.level).toBe(1);
     expect(body.location_id).toBe("accord_guild_hall");
     expect(body.location_name).toBe("Accord Guild Hall");
-    expect(body.hp_current).toBe(25);
-    expect(body.hp_max).toBe(25);
+    expect(body.hp_current).toBe(23);
+    expect(body.hp_max).toBe(23);
     expect(boundValues).toEqual(["player_1"]);
+  });
+
+  test("logs the missing HP stamp and returns 500", async () => {
+    mockRows = [{ player_id: "player_1", data: { name: "Kael", hp: { max: 25 } } }];
+    using log = spyOn(console, "error").mockImplementation(() => {});
+    const res = await handleGetCharacter(makeRequest(), "player_1");
+    expect(res.status).toBe(500);
+    expect(String(log.mock.calls[0]?.[1])).toContain("hp.effective_max");
+    expect(String(log.mock.calls[0]?.[1])).toContain("player_1");
   });
 
   test("returns 404 for player with empty data (no character created)", async () => {

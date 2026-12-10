@@ -1,53 +1,10 @@
-import json
-import random
-from datetime import datetime, timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FIXED_NOW, make_context
+from sample_fixtures import make_context
 
 from errand_tools import _dispatch_companion_errand_impl
-
-SCOUT_TEMPLATE = {
-    "id": "scout",
-    "name": "Scouting Mission",
-    "duration_min_seconds": 14400,
-    "duration_max_seconds": 28800,
-    "valid_destinations": ["millhaven", "greyvale_ruins_entrance", "accord_dockside"],
-    "blocked_companions": [],
-}
-SOCIAL_TEMPLATE = {
-    "id": "social",
-    "name": "Social Inquiry",
-    "duration_min_seconds": 10800,
-    "duration_max_seconds": 21600,
-    "valid_destinations": ["millhaven"],
-    "blocked_companions": ["companion_sable"],
-}
-# Crafted template that routes a blocked danger/errand combo through a valid
-# destination (the real relationship template never lists a dangerous one).
-RELATIONSHIP_AT_DANGER_TEMPLATE = {
-    "id": "relationship",
-    "name": "Build Relationship",
-    "duration_min_seconds": 7200,
-    "duration_max_seconds": 14400,
-    "valid_destinations": ["greyvale_ruins_entrance"],
-    "blocked_companions": [],
-}
-
-
-def _content(template, location):
-    mod = MagicMock()
-    mod.get_errand_template = AsyncMock(return_value=template)
-    mod.get_location = AsyncMock(return_value=location)
-    return mod
-
-
-def _activity(companion_count=0):
-    mod = MagicMock()
-    mod.count_active_by_slot = AsyncMock(return_value={"training": 0, "crafting": 0, "companion": companion_count})
-    return mod
 
 
 def _queries(player_class="mage"):
@@ -64,159 +21,6 @@ def _mutations(activity_id="activity_err123"):
     return mod
 
 
-class TestDispatchCompanionErrand:
-    @pytest.mark.asyncio
-    async def test_happy_path_creates_row(self):
-        ctx = make_context()
-        mutations = _mutations("activity_err123")
-        result = json.loads(
-            await _dispatch_companion_errand_impl(
-                ctx,
-                "companion_kael",
-                "scout",
-                "millhaven",
-                content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
-                queries_mod=_queries(),
-                activity_mod=_activity(0),
-                mutations_mod=mutations,
-                now_fn=lambda: FIXED_NOW,
-                rng=random.Random(1),
-            )
-        )
-        assert result["activity_id"] == "activity_err123"
-        assert "resolve_at_estimate" in result
-        assert result["errand_type"] == "scout"
-        ctx.disallow_interruptions.assert_called_once()
-        data = (
-            mutations.create_async_activity.await_args.kwargs.get("activity_data")
-            or (mutations.create_async_activity.await_args.args[1])
-        )
-        assert data["status"] == "in_progress"
-        assert data["activity_type"] == "companion_errand"
-        assert data["parameters"] == {"errand_type": "scout", "destination": "millhaven"}
-        assert data["duration_min_seconds"] == 14400
-        assert data["duration_max_seconds"] == 28800
-        sampled = datetime.fromisoformat(data["resolve_at"]) - FIXED_NOW
-        assert timedelta(seconds=14400) <= sampled <= timedelta(seconds=28800)
-
-    @pytest.mark.asyncio
-    async def test_full_companion_slot_raises_no_row(self):
-        ctx = make_context()
-        mutations = _mutations()
-        with pytest.raises(ToolError, match="errand"):
-            await _dispatch_companion_errand_impl(
-                ctx,
-                "companion_kael",
-                "scout",
-                "millhaven",
-                content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
-                queries_mod=_queries(),
-                activity_mod=_activity(1),
-                mutations_mod=mutations,
-            )
-        mutations.create_async_activity.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_unknown_errand_type_raises(self):
-        ctx = make_context()
-        mutations = _mutations()
-        with pytest.raises(ToolError):
-            await _dispatch_companion_errand_impl(
-                ctx,
-                "companion_kael",
-                "nonsense",
-                "millhaven",
-                content_mod=_content(None, {"danger_level": 0}),
-                queries_mod=_queries(),
-                activity_mod=_activity(0),
-                mutations_mod=mutations,
-            )
-        mutations.create_async_activity.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_invalid_destination_for_type_raises(self):
-        ctx = make_context()
-        mutations = _mutations()
-        with pytest.raises(ToolError, match="destination"):
-            await _dispatch_companion_errand_impl(
-                ctx,
-                "companion_kael",
-                "scout",
-                "narnia",
-                content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
-                queries_mod=_queries(),
-                activity_mod=_activity(0),
-                mutations_mod=mutations,
-            )
-        mutations.create_async_activity.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_blocked_companion_raises(self):
-        ctx = make_context()
-        mutations = _mutations()
-        with pytest.raises(ToolError, match="companion_sable cannot perform social"):
-            await _dispatch_companion_errand_impl(
-                ctx,
-                "companion_sable",
-                "social",
-                "millhaven",
-                content_mod=_content(SOCIAL_TEMPLATE, {"danger_level": 0}),
-                queries_mod=_queries("beastcaller"),
-                activity_mod=_activity(0),
-                mutations_mod=mutations,
-            )
-        mutations.create_async_activity.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_malformed_danger_level_raises_toolerror_not_valueerror(self):
-        ctx = make_context()
-        mutations = _mutations()
-        with pytest.raises(ToolError, match="danger level"):
-            await _dispatch_companion_errand_impl(
-                ctx,
-                "companion_kael",
-                "scout",
-                "millhaven",
-                content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 99}),
-                queries_mod=_queries(),
-                activity_mod=_activity(0),
-                mutations_mod=mutations,
-            )
-        mutations.create_async_activity.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_blocked_danger_combo_raises(self):
-        ctx = make_context()
-        mutations = _mutations()
-        with pytest.raises(ToolError):
-            await _dispatch_companion_errand_impl(
-                ctx,
-                "companion_kael",
-                "relationship",
-                "greyvale_ruins_entrance",
-                content_mod=_content(RELATIONSHIP_AT_DANGER_TEMPLATE, {"danger_level": 2}),
-                queries_mod=_queries(),
-                activity_mod=_activity(0),
-                mutations_mod=mutations,
-            )
-        mutations.create_async_activity.assert_not_awaited()
-
-
-class TestDispatchToolRegistration:
-    def test_dispatch_tools_within_strict_limit(self):
-        from dispatch_agent import DISPATCH_TOOLS
-        from llm_config import MAX_STRICT_TOOLS
-
-        assert len(DISPATCH_TOOLS) <= MAX_STRICT_TOOLS
-
-    def test_errand_tools_registered(self):
-        from activity_tools import begin_activity, resolve_activity
-        from dispatch_agent import DISPATCH_TOOLS
-
-        assert begin_activity in DISPATCH_TOOLS
-        assert resolve_activity in DISPATCH_TOOLS
-
-
 class TestDispatchGatesTheAssignedCompanion:
     """Assignment must resolve each player's companion independently."""
 
@@ -230,9 +34,7 @@ class TestDispatchGatesTheAssignedCompanion:
                 "companion_kael",
                 "social",
                 "millhaven",
-                content_mod=_content(SOCIAL_TEMPLATE, {"danger_level": 0}),
                 queries_mod=_queries("beastcaller"),
-                activity_mod=_activity(0),
                 mutations_mod=mutations,
             )
         mutations.create_async_activity.assert_not_awaited()
@@ -246,10 +48,7 @@ class TestDispatchGatesTheAssignedCompanion:
                 "companion_lira",
                 "scout",
                 "millhaven",
-                content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
                 queries_mod=_queries("mage"),
-                activity_mod=_activity(0),
-                mutations_mod=_mutations(),
             )
 
     @pytest.mark.asyncio
@@ -263,10 +62,7 @@ class TestDispatchGatesTheAssignedCompanion:
                 "companion_kael",
                 "scout",
                 "millhaven",
-                content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
                 queries_mod=queries,
-                activity_mod=_activity(0),
-                mutations_mod=_mutations(),
             )
 
     @pytest.mark.asyncio
@@ -279,8 +75,5 @@ class TestDispatchGatesTheAssignedCompanion:
                 "companion_kael",
                 "scout",
                 "millhaven",
-                content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
                 queries_mod=_queries("necromancer"),
-                activity_mod=_activity(0),
-                mutations_mod=_mutations(),
             )

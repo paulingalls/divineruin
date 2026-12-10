@@ -97,7 +97,6 @@ class TestLearnVariant:
         db_mod, conn = make_db_mod()
         progress = _progress_mod(unlocked=False)
         training = MagicMock()
-        training.get_player_active_training_activities = AsyncMock(return_value=[])
         training.create_training_activity = AsyncMock(return_value="train_var1")
         result = json.loads(
             await _learn_variant_impl(
@@ -106,6 +105,7 @@ class TestLearnVariant:
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 variants_mod=_variants_mod(_variant()),
                 progress_mod=progress,
                 abilities_mod=_abilities_mod(),
@@ -140,7 +140,6 @@ class TestLearnVariant:
         db_mod, conn = make_db_mod()
         progress = _progress_mod(unlocked=False)
         training = MagicMock()
-        training.get_player_active_training_activities = AsyncMock(return_value=[])
         training.create_training_activity = AsyncMock(return_value="train_var1")
         result = json.loads(
             await _learn_variant_impl(
@@ -149,6 +148,7 @@ class TestLearnVariant:
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 variants_mod=_variants_mod(_variant()),
                 progress_mod=progress,
                 abilities_mod=_abilities_mod(),
@@ -169,7 +169,6 @@ class TestLearnVariant:
         db_mod, _ = make_db_mod()
         progress = _progress_mod(unlocked=False)
         training = MagicMock()
-        training.get_player_active_training_activities = AsyncMock(return_value=[])
         training.create_training_activity = AsyncMock()
         with pytest.raises(ToolError, match="own the base"):
             await _learn_variant_impl(
@@ -178,6 +177,7 @@ class TestLearnVariant:
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 variants_mod=_variants_mod(_variant()),
                 progress_mod=progress,
                 abilities_mod=_abilities_mod(),
@@ -197,7 +197,6 @@ class TestLearnVariant:
         db_mod, _ = make_db_mod()
         progress = _progress_mod(unlocked=False)
         training = MagicMock()
-        training.get_player_active_training_activities = AsyncMock(return_value=[])
         training.create_training_activity = AsyncMock()
         with pytest.raises(ToolError, match="elective"):
             await _learn_variant_impl(
@@ -206,6 +205,7 @@ class TestLearnVariant:
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 variants_mod=_variants_mod(_variant()),
                 progress_mod=progress,
                 abilities_mod=_abilities_mod(ability_type="core"),
@@ -242,6 +242,7 @@ class TestLearnVariant:
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 variants_mod=_variants_mod(None),
                 progress_mod=_progress_mod(),
                 rules_mod=_rules_factory(_cycle()),
@@ -255,7 +256,6 @@ class TestLearnVariant:
         db_mod, _ = make_db_mod()
         progress = _progress_mod(unlocked=True)
         training = MagicMock()
-        training.get_player_active_training_activities = AsyncMock(return_value=[])
         training.create_training_activity = AsyncMock()
         with pytest.raises(ToolError, match="already unlocked"):
             await _learn_variant_impl(
@@ -264,34 +264,7 @@ class TestLearnVariant:
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
-                variants_mod=_variants_mod(_variant()),
-                progress_mod=progress,
-                requirements_mod=_reqs_mod(),
-                preconditions_mod=_preconds_mod(),
-                content_mod=_content_mod(),
-                rules_mod=_rules_factory(_cycle()),
-                now_fn=lambda: FIXED_NOW,
-            )
-        progress.seed_progress.assert_not_awaited()
-        training.create_training_activity.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_training_already_in_progress_raises(self):
-        ctx = make_context()
-        db_mod, _ = make_db_mod()
-        progress = _progress_mod(unlocked=False)
-        training = MagicMock()
-        training.get_player_active_training_activities = AsyncMock(
-            return_value=[{"id": "train_existing", "state": "running_first_half"}]
-        )
-        training.create_training_activity = AsyncMock()
-        with pytest.raises(ToolError, match="already in progress"):
-            await _learn_variant_impl(
-                ctx,
-                "warrior_cleaving_blow_drathian",
-                "",
-                db_mod=db_mod,
-                db_training_mod=training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 variants_mod=_variants_mod(_variant()),
                 progress_mod=progress,
                 requirements_mod=_reqs_mod(),
@@ -327,7 +300,6 @@ class TestLearnVariant:
         db_mod, _ = make_db_mod()
         progress = _progress_mod(unlocked=False)
         training = MagicMock()
-        training.get_player_active_training_activities = AsyncMock(return_value=[])
         training.create_training_activity = AsyncMock()
         reqs = _reqs_mod(met=False, unmet=["gold: need 50, have 0"])
         with pytest.raises(ToolError, match="isn't here"):
@@ -337,6 +309,7 @@ class TestLearnVariant:
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 variants_mod=_variants_mod(_variant()),
                 progress_mod=progress,
                 abilities_mod=_abilities_mod(),
@@ -356,7 +329,6 @@ class TestLearnVariant:
         db_mod, _ = make_db_mod()
         progress = _progress_mod(unlocked=False)
         training = MagicMock()
-        training.get_player_active_training_activities = AsyncMock(return_value=[])
         training.create_training_activity = AsyncMock()
         with pytest.raises(ToolError, match="gold: need 50"):
             await _learn_variant_impl(
@@ -365,6 +337,7 @@ class TestLearnVariant:
                 "",
                 db_mod=db_mod,
                 db_training_mod=training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 variants_mod=_variants_mod(_variant()),
                 progress_mod=progress,
                 abilities_mod=_abilities_mod(),

@@ -21,6 +21,10 @@ def _project_material(data: dict) -> dict:
 def parse_recipe_row(recipe_id: str, raw: object) -> dict:
     validate_world_row("recipes", "recipes.json", recipe_id, raw)
     data = cast(dict, raw)
+    min_seconds = int(data["duration_min_seconds"])
+    max_seconds = int(data["duration_max_seconds"])
+    if max_seconds < min_seconds:
+        raise ValueError(f"Recipe {recipe_id}: duration_max_seconds must be at least duration_min_seconds")
     return {
         "id": recipe_id,
         "name": data["name"],
@@ -32,7 +36,8 @@ def parse_recipe_row(recipe_id: str, raw: object) -> dict:
         "workspace_required": data["workspace_required"],
         "crafting_dc": int(data["crafting_dc"]),
         "time": data["time"],
-        "async_cycles": int(data["async_cycles"]),
+        "duration_min_seconds": min_seconds,
+        "duration_max_seconds": max_seconds,
         "output_item": data["output_item"],
         "output_quantity": int(data["output_quantity"]),
         "study_cost": int(data["study_cost"]),
