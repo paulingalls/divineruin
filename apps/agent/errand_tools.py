@@ -139,7 +139,7 @@ async def _dispatch_companion_errand_impl(
             session.validate_acting_player(player_id)
             activity_id = await mutations_mod.create_async_activity(player_id, data, conn=conn)
     except db_activity_queries.ActivitySlotFull as exc:
-        raise ToolError(str(exc)) from exc
+        raise ToolError(f"{exc}. Your companion is already out on an errand. Wait for them to return first.") from exc
 
     return json.dumps(
         {

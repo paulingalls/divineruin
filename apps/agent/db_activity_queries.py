@@ -64,6 +64,14 @@ class ActivitySlotFull(Exception):
     """The database refused an activity slot claim."""
 
 
+# Voice training refusals append this to the SQL reason: the DM must tell the player waiting frees
+# the slot and offer a status check, or the paid M1.5 judge fails it (bd4a28f0).
+TRAINING_SLOT_GUIDANCE = (
+    "You cannot start another training cycle or switch programs until the current one completes. "
+    "Tell the player this limit and offer to check their current cycle."
+)
+
+
 async def claim_activity_slot(player_id: str, activity_type: str, *, conn: asyncpg.Connection) -> str:
     """Claim a slot in the transaction that inserts the activity."""
     try:

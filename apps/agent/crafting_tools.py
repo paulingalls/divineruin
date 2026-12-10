@@ -401,7 +401,7 @@ async def _start_crafting_project_impl(
             context.userdata.validate_acting_player(player_id)
             activity_id = await mutations_mod.create_async_activity(player_id, data, conn=conn)
     except db_activity_queries.ActivitySlotFull as exc:
-        raise ToolError(str(exc)) from exc
+        raise ToolError(f"{exc}. You already have a crafting project underway. Wait for it to finish first.") from exc
 
     await publish_inventory(context.userdata, player_id, queries=queries_mod)
     logger.info("start_crafting_project: player=%s recipe=%s activity=%s", player_id, recipe_id, activity_id)

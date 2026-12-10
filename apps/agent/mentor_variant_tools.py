@@ -137,7 +137,7 @@ async def _learn_variant_impl(
                 conn=conn,
             )
     except db_activity_queries.ActivitySlotFull as exc:
-        raise ToolError(str(exc)) from exc
+        raise ToolError(f"{exc}. {db_activity_queries.TRAINING_SLOT_GUIDANCE}") from exc
 
     logger.info("learn variant: player=%s variant=%s mentor=%s", player_id, variant_id, variant.mentor_id)
     return json.dumps(

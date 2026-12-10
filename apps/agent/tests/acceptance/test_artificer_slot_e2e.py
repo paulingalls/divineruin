@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, cast
@@ -102,6 +103,14 @@ async def _side_effects(pool: asyncpg.Pool, player_id: str) -> tuple[list, list]
     return inventory, progress
 
 
+# The voice refusal keeps the SQL reason first and adds the DM guidance the paid M1.5 judge needs (bd4a28f0).
+VOICE_TRAINING_REFUSAL = (
+    r"^Training slot is full\. .*cannot start another training cycle or switch programs until"
+    r".*offer to check their current cycle"
+)
+VOICE_COMPANION_REFUSAL = r"^Companion slot is full\. .*Wait for them to return"
+
+
 def _http_refused(response: httpx.Response, reason: str) -> None:
     assert response.status_code == 400, response.text
     assert response.json() == {"error": reason}
@@ -115,12 +124,12 @@ async def _refuse_training(
     assert len(await _slots(pool, player_id)) == async_count
     assert len(await _slots(pool, player_id, training=True)) == training_count
     assert await _side_effects(pool, player_id) == before
-    with pytest.raises(ToolError, match=r"^Training slot is full$"):
+    with pytest.raises(ToolError, match=VOICE_TRAINING_REFUSAL):
         await _begin(player_id, "training", TRAIN)
     assert len(await _slots(pool, player_id)) == async_count
     assert len(await _slots(pool, player_id, training=True)) == training_count
     assert await _side_effects(pool, player_id) == before
-    with pytest.raises(ToolError, match=r"^Training slot is full$"):
+    with pytest.raises(ToolError, match=VOICE_TRAINING_REFUSAL):
         await _voice(player_id)("learn", kind="variant", id=VARIANT, source="")
     assert len(await _slots(pool, player_id)) == async_count
     assert len(await _slots(pool, player_id, training=True)) == training_count
@@ -207,7 +216,10 @@ async def test_empty_companion_slot_serializes_voice_and_http(
         await asyncio.gather(*tasks, return_exceptions=True)
 
     assert await _slots(pool, player_id) == {started["activity_id"]: "companion"}
-    assert refused == {"error": "Companion slot is full"}
+    if second == "voice":
+        assert re.match(VOICE_COMPANION_REFUSAL, refused["error"]), refused
+    else:
+        assert refused == {"error": "Companion slot is full"}
 
 
 @pytest.mark.parametrize("borrower", ["http", "voice"])
@@ -237,7 +249,7 @@ async def test_artificer_with_lab_borrows_training_slot_and_blocks_follow_on(
     _http_refused(await _post(slot_server, player_id, "crafting", CRAFT), "Both crafting and training slots are full")
     assert await _side_effects(pool, player_id) == before
     assert await _slots(pool, player_id) == slots
-    with pytest.raises(ToolError, match=r"^Both crafting and training slots are full$"):
+    with pytest.raises(ToolError, match=r"^Both crafting and training slots are full\. .*Wait for it to finish"):
         await _begin(player_id, "crafting", CRAFT)
     assert await _side_effects(pool, player_id) == before
     assert await _slots(pool, player_id) == slots
@@ -264,7 +276,7 @@ async def test_crafting_claim_reads_lab_eligibility(
     first = await _post(slot_server, player_id, "crafting", CRAFT)
     assert first.status_code == 200, first.text
     before = await _side_effects(pool, player_id)
-    with pytest.raises(ToolError, match=r"^Crafting slot is full$"):
+    with pytest.raises(ToolError, match=r"^Crafting slot is full\. .*Wait for it to finish"):
         await _begin(player_id, "crafting", CRAFT)
     assert await _side_effects(pool, player_id) == before
     assert await _slots(pool, player_id) == {first.json()["activity_id"]: "crafting"}
@@ -294,7 +306,7 @@ async def test_slot_claim_counts_persisted_lifecycle(slot_server: dict[str, str]
     async with db.transaction() as conn:
         await get_activity(errand_id, conn=conn, for_update=True)
         assert await claim_resolving(errand_id, conn)
-    with pytest.raises(ToolError, match=r"^Companion slot is full$"):
+    with pytest.raises(ToolError, match=VOICE_COMPANION_REFUSAL):
         await _begin(player_id, "companion_errand", errand)
     assert await _slots(pool, player_id) == slots
     async with db.transaction() as conn:

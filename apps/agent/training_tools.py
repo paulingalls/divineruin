@@ -217,7 +217,7 @@ async def _initiate_training_cycle_impl(
                 conn=conn,
             )
     except db_activity_queries.ActivitySlotFull as exc:
-        raise ToolError(str(exc)) from exc
+        raise ToolError(f"{exc}. {db_activity_queries.TRAINING_SLOT_GUIDANCE}") from exc
 
     return json.dumps(
         {
