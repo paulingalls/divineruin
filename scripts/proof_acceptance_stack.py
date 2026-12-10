@@ -93,11 +93,7 @@ def main(action):
         subprocess.run(
             ["bun", "run", "scripts/migrate.ts"],
             cwd=ROOT,
-            env={
-                **os.environ,
-                "DATABASE_URL": dsn,
-                "GAME_PACK_DIR": str(ROOT / SHIPPED),
-            },
+            env=seed_environment,
             check=True,
         )
         subprocess.run(
@@ -111,11 +107,7 @@ def main(action):
                 "scripts/seed_content.py",
             ],
             cwd=ROOT,
-            env={
-                **os.environ,
-                "DATABASE_URL": dsn,
-                "GAME_PACK_DIR": str(ROOT / SHIPPED),
-            },
+            env=seed_environment,
             check=True,
         )
         fixture_redis = fixture_cache_url(os.environ["REDIS_URL"])
