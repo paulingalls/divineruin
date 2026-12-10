@@ -196,6 +196,7 @@
       "scripts/proof-python-closure.ts",
       "scripts/proof-bun-tasks.json",
       "scripts/proof-bun-ownership.ts",
+      "scripts/bun-test-targets.ts",
       "scripts/game-pack.cjs",
       "apps/mobile/pack-preload.ts",
       "$bun-test-files",
