@@ -5,5 +5,5 @@ No change to play. Character creation reads its archetype and culture roster fro
 Release steps: all steps run from the deployed release checkout against production with its `DATABASE_URL` and `REDIS_URL`. None calls a paid provider.
 
 1. Before deploy: run `bun run scripts/migrate.ts`. Migration 080 adds the `creation_offer` table. This writes production.
-2. Before deploy: run `SEED_PRODUCTION=1 bun run seed` so `creation_offer` and the archetype `veil_ward` rows are seeded. Character creation and Veil Ward refuse loudly until they are. This writes production.
+2. Before deploy: run `SEED_PRODUCTION=1 bun run seed` so `creation_offer` and the archetype `veil_ward` rows are seeded. This writes production.
 3. Start the updated server and agent after steps 1 and 2 succeed.
