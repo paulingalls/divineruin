@@ -17,7 +17,8 @@ from _gods_content import load_gods
 from participant_lifecycle import PartyLifecycle
 from session_startup import GameplayInputOwner
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises Veythar's authored gift, journal, and discovery rewards.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def test_authored_gift_is_active():

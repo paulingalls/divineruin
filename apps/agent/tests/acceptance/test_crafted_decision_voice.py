@@ -50,8 +50,6 @@ import pricing_queries
 from background_process import BackgroundProcess
 from exploration_agent import ExplorationAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 OPTIONS = {
     "boast": "Show off the craftsmanship",
     "rework": "Try to improve it (risk breaking)",
@@ -68,7 +66,7 @@ async def test_keep_from_worker_success(bench: SimpleNamespace, guest: bool) -> 
     if guest:
         activity = await craft(bench, owner=1)
     else:
-        await setup(bench, "aelora", "artificer", trained=True)
+        await setup(bench, "none", "artificer", trained=True)
         activity = await resolve_club(bench)
     await bench.pool.executemany(
         "INSERT INTO player_inventory (player_id,item_id,tainted,data) VALUES ($1,$2,$3,$4)",
@@ -119,7 +117,7 @@ async def test_sell_matches_http_and_shared_case(
 ) -> None:
     case = next(row for row in json.loads(SALE_CASES.read_text()) if row["id"] == case_id and "item" in row)
     owner = bench.ids[0]
-    await setup(bench, "aelora", "artificer", trained=True)
+    await setup(bench, "none", "artificer", trained=True)
     async with catalog_override(CLUB, **case["item"]):
         voice_id = await resolve_club(bench)
         app_id = await resolve_club(bench)
@@ -284,7 +282,7 @@ async def test_sequential_surface_replay(bench: SimpleNamespace, crafting_server
         assert (await db_queries.get_inventory_snapshot(player))["inventory"][0]["slot_info"]["quantity"] == 1
         assert await gold(bench, player) == 0
     else:
-        await setup(bench, "aelora", "artificer", trained=True)
+        await setup(bench, "none", "artificer", trained=True)
         activity = await resolve_club(bench)
         receipt = await voice(bench, activity, "sell")
         assert receipt["proceeds"]["gold"] > 0
@@ -423,3 +421,12 @@ async def test_resolved_craft_reaches_warm_instructions(bench: SimpleNamespace) 
         assert guest_craft not in dispatch.instructions and success in dispatch.instructions
     finally:
         await lifecycle.aclose()
+
+
+async def test_async_zero_value_craft_offers_only_keep(bench: SimpleNamespace) -> None:
+    await setup(bench, "none", "artificer", trained=True)
+    async with catalog_override(CLUB, value_base=0):
+        activity = await resolve_club(bench, options=[KEEP])
+    saved = await db_activity_queries.get_activity(activity)
+    assert saved is not None
+    assert saved["decision_options"] == saved["outcome"]["decision_options"] == [KEEP]

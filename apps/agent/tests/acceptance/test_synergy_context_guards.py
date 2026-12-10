@@ -43,7 +43,8 @@ from check_tools import check
 from patron_gifts import VEYTHAR_INSIGHT
 from zhael_fate import FATE
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks eligibility and exclusions for the shipped patron clauses.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def rejected(tag: str, clause: Clause | None = None) -> dict:

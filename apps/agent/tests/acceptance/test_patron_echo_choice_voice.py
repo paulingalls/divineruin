@@ -24,7 +24,8 @@ from participant_lifecycle import _setup_party_join
 from session_data import SessionData
 from session_startup import GameplayInputOwner, gameplay_room_options
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises Zhael's authored Echo choices through a later voice turn.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

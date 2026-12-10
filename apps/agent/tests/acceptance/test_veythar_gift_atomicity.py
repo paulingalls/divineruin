@@ -15,7 +15,8 @@ import db_mutations
 import db_queries
 import event_types as E
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks atomic settlement of Veythar's authored journal rewards.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def test_two_sessions_spend_one_pending_discovery(harness):

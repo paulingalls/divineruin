@@ -27,8 +27,6 @@ from livekit.agents.llm import ToolError
 
 from world_schema import ContentSchemaError
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 ERROR = "invalid_crafted_sale_quote"
 
 
@@ -60,7 +58,7 @@ def crafting_server(migrated_db: str) -> Iterator[tuple[dict[str, str], deque[st
 async def test_malformed_sale_preserves_state(
     bench: SimpleNamespace, crafting_server: tuple[dict[str, str], deque[str]], surface: str, outcome_sql: str
 ) -> None:
-    await setup(bench, "aelora", "artificer", trained=True)
+    await setup(bench, "none", "artificer", trained=True)
     activity = await resolve_club(bench)
     await bench.pool.execute(f"UPDATE async_activities SET data={outcome_sql} WHERE id=$1", activity)
     before = await state(bench, activity)

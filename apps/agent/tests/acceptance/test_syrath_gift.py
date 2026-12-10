@@ -8,7 +8,8 @@ from acceptance.mawling_harness import MawlingHarness
 import db_queries
 from _gods_content import load_gods
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises Syrath's authored Shadow Veil gift and recharge.
+pytestmark = pytest.mark.pack_acceptance
 
 GIFT = "syrath_shadow_veil"
 

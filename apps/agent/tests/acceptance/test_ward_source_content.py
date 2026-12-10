@@ -27,8 +27,6 @@ from session_data import SessionData
 from session_hydration import hydrate_session_state
 from veil_ward import WardScope
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 RAISE_WARD = {"id": "veil_ward"}
 ROUNDS_SOURCE = "scratch_warder"
 TIME_SOURCE = "scratch_timewarder"
@@ -97,7 +95,7 @@ async def test_seeded_archetypes_raise_wards_with_authored_costs_and_clocks(
         try:
             await seed_content.main()
             await load_catalogs("agent")
-            await walk.prepare(levels=(5,), companion=None, tools=(activate,))
+            await walk.prepare(levels=(5,), companion=None, location="fixture_wood", tools=(activate,))
             await check_encounter_ward(walk, rolls)
             await check_location_ward(walk)
         finally:

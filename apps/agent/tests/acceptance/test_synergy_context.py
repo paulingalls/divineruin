@@ -50,7 +50,8 @@ from check_tools import check
 from query_tools import query_info
 from zhael_fate import FATE
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises the shipped patron and archetype discovery clauses.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

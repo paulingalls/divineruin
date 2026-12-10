@@ -25,8 +25,6 @@ from async_rules import resolve_crafting
 from db_mutations import add_inventory_item, add_player_known_recipe
 from dispatch_agent import DispatchAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 # A seeded TAINTED laboratory recipe. The player rents a laboratory so the story-006
 # workspace gate passes; being sub-Expert, the resolution tainted-Expert gate must fail.
 TAINTED_LAB_RECIPE = "ward_stone"
@@ -81,7 +79,7 @@ async def test_recipe_duration_reaches_both_surfaces(
     player_ids = [http_player, voice_player]
     raw = await pool.fetchval("SELECT data FROM recipes WHERE id = $1", recipe_id)
     materials = json.loads(raw)["materials"]
-    location_id = "accord_guild_hall"
+    location_id = "fixture_quay"
     try:
         for player_id in player_ids:
             await seed_player(pool, player_id=player_id, location_id=location_id)
@@ -136,7 +134,7 @@ async def test_portable_lab_allows_laboratory_but_not_forge(
 ) -> None:
     pool = await db.get_pool()
     player_id = f"player_lab_access_{surface}"
-    location_id = "accord_guild_hall"
+    location_id = "fixture_quay"
     laboratory_recipe, forge_recipe = "healing_potion", "iron_shield"
     inventory_query = "SELECT * FROM player_inventory WHERE player_id = $1 ORDER BY item_id, tainted, stolen_from"
     await seed_player(pool, player_id=player_id, class_="artificer", location_id=location_id)
@@ -197,7 +195,7 @@ async def test_rest_created_tainted_craft_fails_the_expert_gate_at_resolution(
     player_id = "player_gate_e2e"
     pool = await db.get_pool()
     # Default class; no skill_advancement row -> crafting tier captured as "untrained".
-    await seed_player(pool, player_id=player_id, location_id="accord_guild_hall")
+    await seed_player(pool, player_id=player_id, location_id="fixture_quay")
     await pool.execute("DELETE FROM async_activities WHERE player_id = $1", player_id)
     await pool.execute("DELETE FROM workspace_rentals WHERE player_id = $1", player_id)
 
@@ -211,7 +209,7 @@ async def test_rest_created_tainted_craft_fails_the_expert_gate_at_resolution(
     await pool.execute(
         """
         INSERT INTO workspace_rentals (id, player_id, location_id, workspace_type, source, expires_at)
-        VALUES ($1, $2, 'accord_guild_hall', 'laboratory', 'rental', NULL)
+        VALUES ($1, $2, 'fixture_quay', 'laboratory', 'rental', NULL)
         ON CONFLICT (id) DO NOTHING
         """,
         f"rental_{player_id}",

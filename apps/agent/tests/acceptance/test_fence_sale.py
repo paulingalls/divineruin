@@ -38,12 +38,10 @@ from db_mutations import add_inventory_item, create_player, set_player_flag, upd
 from db_mutations_conditions import read_player_conditions, save_player_conditions
 from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-FENCE = "dockside_fence_nella"
-DOCKS = "accord_dockside"
+FENCE = "fixture_kesh"
+STALL = "fixture_quiet_stall"
 POTION = "healing_potion_minor"
-MARKS = ("thornwatch", "accord_guild")
+MARKS = ("fixture_tidemenders_circle", "fixture_lamplighters")
 KAELEN = {"patron": "kaelen", "level": 0, "max": 100}
 
 
@@ -97,7 +95,7 @@ async def test_spoken_discovery_and_exact_settlement(
 ) -> None:
     async def prepare(pid: str) -> None:
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
-        await create_player(pid, None, dict(data, session_count=7, location_id=DOCKS, gold=7))
+        await create_player(pid, None, dict(data, session_count=7, location_id=STALL, gold=7))
         await set_player_flag(pid, "onboarding_beat", 5)
         await add_inventory_item(pid, POTION, 2, tainted=False)
 
@@ -108,21 +106,21 @@ async def test_spoken_discovery_and_exact_settlement(
         run.stt.transcript = "Who buys stolen goods here?"
         entry = await run.turn("enter_mode", mode="trade", encounter_id="")
         buyer = next(npc for npc in json.loads(entry.output)["present_npcs"] if npc["id"] == FENCE)
-        assert buyer == {"id": FENCE, "name": "Nella", "voice_id": "ROLE_FENCE", "buys": "stolen goods"}
+        assert buyer == {"id": FENCE, "name": "Kesh", "voice_id": "ROLE_FIXTURE_KESH", "buys": "stolen goods"}
         selectors = await marked_selectors(run.turn, run.player_id, POTION, 2, marks=MARKS)
         assert run.instructed(json.dumps(buyer)[1:-1])
 
         await fund_merchant(FENCE, 450)
         before = await sale_state(run.player_id, FENCE)
-        args = {"item_id": selectors["thornwatch"], "npc_id": FENCE, "quantity": 2}
-        run.stt.transcript = "What will Nella pay for the two potions stolen from Thornwatch?"
+        args = {"item_id": selectors["fixture_tidemenders_circle"], "npc_id": FENCE, "quantity": 2}
+        run.stt.transcript = "What will Kesh pay for the two potions stolen from the Tidemenders?"
         offered = await run.turn("sell_item", **args, offer_id="")
         offer = json.loads(offered.output)
         assert offer["status"] == "offer" and offer["quoted_total_price_sp"] == 6
         (option,) = offer["options"]
         assert (option["kind"], option["total_price_sp"], option["quantity"]) == ("full", 6, 2)
         assert option["offer_id"] and await sale_state(run.player_id, FENCE) == before
-        other = {**args, "item_id": selectors["accord_guild"], "offer_id": option["offer_id"]}
+        other = {**args, "item_id": selectors["fixture_lamplighters"], "offer_id": option["offer_id"]}
         assert json.loads((await run.turn("sell_item", **other)).output)["status"] == "offer"
         assert await sale_state(run.player_id, FENCE) == before
         assert not run.packets(E.CURRENCY_GAINED) and not run.packets(E.INVENTORY_UPDATED)
@@ -137,7 +135,7 @@ async def test_spoken_discovery_and_exact_settlement(
         assert inventory["inventory"] == [
             item
             for item in before[1]["inventory"]
-            if not (item["id"] == POTION and item["stolen_from"] == "thornwatch")
+            if not (item["id"] == POTION and item["stolen_from"] == "fixture_tidemenders_circle")
         ]
         assert player["gold"] == run.packets(E.CURRENCY_GAINED)[-1]["new_balance"] == 7.6
         assert run.packets(E.INVENTORY_UPDATED)[-1] == {"type": E.INVENTORY_UPDATED, **inventory}
@@ -153,9 +151,9 @@ async def test_spoken_discovery_and_exact_settlement(
     [
         (450, 0, 1, "", 13, "full", 4, ""),
         (450, 0, 1, None, 13, "", 0, "only buys stolen goods"),
-        (450, 0, 1, "thornwatch", 1, "", 0, "less than a silver"),
-        (2, 0, 1, "thornwatch", 13, "partial", 2, ""),
-        (450, 2, 1, "thornwatch", 84, "discount", 13, ""),
+        (450, 0, 1, "fixture_tidemenders_circle", 1, "", 0, "less than a silver"),
+        (2, 0, 1, "fixture_tidemenders_circle", 13, "partial", 2, ""),
+        (450, 2, 1, "fixture_tidemenders_circle", 84, "discount", 13, ""),
     ],
 )
 async def test_fence_terms(
@@ -171,7 +169,7 @@ async def test_fence_terms(
 ) -> None:
     async with (
         catalog_override(POTION, value_base=value) if value != 13 else nullcontext(),
-        merchant_session(location=DOCKS, npc=FENCE, item=POTION, disposition="trusted") as sale,
+        merchant_session(location=STALL, npc=FENCE, item=POTION, disposition="trusted") as sale,
     ):
         selectors = await marked_selectors(sale.command, sale.player_id, POTION, 2, marks=MARKS)
         await fund_merchant(FENCE, 450, current_gold_sp=cash, buyback_history={POTION: bought})
@@ -204,22 +202,24 @@ async def test_fence_terms(
             assert exhausted["status"] == "refused" and "until dawn" in exhausted["reason"]
 
 
-@pytest.mark.parametrize("fingers", [{"encounter": "ashmark_patrol", "foe": "ashmark_soldier_1"}], indirect=True)
+@pytest.mark.parametrize(
+    "fingers", [{"encounter": "ashmark_patrol", "foe": "ashmark_soldier_1", "location": "fixture_road"}], indirect=True
+)
 async def test_only_accepted_stolen_potion_sale_is_detected(fingers: FingersFight) -> None:
     await fingers.declare(fingers.attack("steal"))
     with patch("combat_quick_fingers.dice.roll", return_value=_d20(2)):
         stolen = (await fingers.swing(11, 17))["quick_fingers"]["stolen"]
     pid, session = fingers.actor, fingers.sd
-    assert (stolen["item_id"], stolen["stolen_from"]) == (POTION, "thornwatch")
+    assert (stolen["item_id"], stolen["stolen_from"]) == (POTION, "fixture_tidemenders_circle")
     await fingers.command("end_combat", {"outcome": "fled"})
-    await update_player_location(pid, DOCKS)
-    session.location_id = DOCKS
+    await update_player_location(pid, STALL)
+    session.location_id = STALL
     await fingers.set_player(skill_tiers={"deception": "untrained"}, divine_favor=KAELEN)
     async with merchant_scope(FENCE):
         await fingers.command("enter_mode", {"mode": "trade", "encounter_id": ""})
         await fund_merchant(FENCE, 450)
         inventory = await fingers.command("query_info", {"kind": "inventory"})
-        (stack,) = [row for row in inventory["items"] if row["stolen_from"] == "thornwatch"]
+        (stack,) = [row for row in inventory["items"] if row["stolen_from"] == "fixture_tidemenders_circle"]
         args = dict(item_id=stack["transact_item_id"], npc_id=FENCE, quantity=stolen["quantity"])
         prior_packets = len(published_payloads(session.room))
         before = await sale_state(pid, FENCE)
@@ -240,16 +240,25 @@ async def test_only_accepted_stolen_potion_sale_is_detected(fingers: FingersFigh
             assert await sale_state(pid, FENCE) == settled
             roll.assert_called_once()
         assert_detection(sold, published_payloads(session.room)[prior_packets:], 11, 0, -3, faction=MARKS[0])
-        reputation = json.loads(next(row["data"] for row in settled[3] if row["faction_id"] == "thornwatch"))
-        old = next((json.loads(row["data"])["value"] for row in before[3] if row["faction_id"] == "thornwatch"), 0)
+        reputation = json.loads(
+            next(row["data"] for row in settled[3] if row["faction_id"] == "fixture_tidemenders_circle")
+        )
+        old = next(
+            (
+                json.loads(row["data"])["value"]
+                for row in before[3]
+                if row["faction_id"] == "fixture_tidemenders_circle"
+            ),
+            0,
+        )
         assert reputation["value"] == old - 3
         assert all(part in reputation["reason"] for part in ("fence sale", FENCE, POTION))
-        assert (POTION, False, "thornwatch") not in await fingers.inventory()
+        assert (POTION, False, "fixture_tidemenders_circle") not in await fingers.inventory()
 
 
 @pytest.mark.parametrize("inspired,bonus", [(False, 0), (True, 2)], ids=["base", "inspired"])
 async def test_unnoticed_fence_sale_matches_live_deception(reset_db_pool: str, inspired: bool, bonus: int) -> None:
-    await unnoticed_fence_sale(DOCKS, FENCE, MARKS, inspired=inspired, bonus=bonus)
+    await unnoticed_fence_sale(STALL, FENCE, MARKS, inspired=inspired, bonus=bonus)
 
 
 async def unnoticed_fence_sale(
@@ -302,13 +311,13 @@ async def unnoticed_fence_sale(
 async def test_failed_detection_write_rolls_back_fence_sale(
     reset_db_pool: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    async with merchant_session(location=DOCKS, npc=FENCE, item=POTION, held=0) as sale:
+    async with merchant_session(location=STALL, npc=FENCE, item=POTION, held=0) as sale:
         pid = sale.player_id
-        selector = (await marked_selectors(sale.command, pid, POTION, 2, marks=MARKS))["thornwatch"]
+        selector = (await marked_selectors(sale.command, pid, POTION, 2, marks=MARKS))["fixture_tidemenders_circle"]
         await fund_merchant(FENCE, 450)
         offer = json.loads((await sale.sell(selector, FENCE, 2)).output)
         write = db_mutations_reputation.adjust_player_faction_reputation
-        await write(pid, "thornwatch", 5, "prior incident")
+        await write(pid, "fixture_tidemenders_circle", 5, "prior incident")
         before = await sale_state(pid, FENCE)
 
         async def fail_after_write(
@@ -332,4 +341,4 @@ async def test_failed_detection_write_rolls_back_fence_sale(
             assert "injected reputation write failure" in caplog.text
             sold = json.loads((await sale.sell(*args)).output)
         assert sold["status"] == "sold" and sold["quantity"] == 2
-        assert await db_queries.get_player_faction_reputation(pid, "thornwatch") == 2
+        assert await db_queries.get_player_faction_reputation(pid, "fixture_tidemenders_circle") == 2

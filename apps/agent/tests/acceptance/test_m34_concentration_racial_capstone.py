@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 
-import pytest
 from acceptance.seeds import _set_race, seed_player_with_pools
 from sample_fixtures import make_context
 from voice_condition_fixtures import place_actors
@@ -18,8 +17,6 @@ import spells
 from draethar_inner_fire import _inner_fire_impl
 from session_data import CombatParticipant, CombatState
 from spell_casting import _cast_spell_impl
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def _hp_current(player_id: str) -> int:

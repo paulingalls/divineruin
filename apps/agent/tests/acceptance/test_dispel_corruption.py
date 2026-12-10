@@ -22,8 +22,6 @@ from party_state import PartyMember
 from query_tools import query_info
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 SPELL = "divine_dispel_corruption"
 
 
@@ -34,7 +32,7 @@ class DispelHarness:
         for pid in self.players:
             await seed_player_with_pools(self.pool, player_id=pid, class_="cleric", known_spells=(SPELL,))
         await spells.load_spells()
-        self.sd = SessionData(player_id=self.players[0], location_id="accord_guild_hall", room=make_mock_room())
+        self.sd = SessionData(player_id=self.players[0], location_id="fixture_quay", room=make_mock_room())
         self.sd.party.members.append(PartyMember(self.players[1], ResonanceTrack(), ConcentrationState()))
         self.model = ScenarioModel([])
         self.session = AgentSession(llm=self.model, max_tool_steps=5, userdata=self.sd)
@@ -132,7 +130,7 @@ async def test_selected_party_owner_only(dispel):
     assert h.sd.companion is None
     await h.add(a, clean=4, tainted=6)
     await h.add(b, clean=1, tainted=0)
-    await db_mutations.add_inventory_item(b, "rend_shard", 5, tainted=True, stolen_from="thornwatch")
+    await db_mutations.add_inventory_item(b, "rend_shard", 5, tainted=True, stolen_from="fixture_tidemenders_circle")
     before_a = await h.snapshot(a)
     result = await h.cast(await h.selector(b))
     assert result["purified"] == {
@@ -140,12 +138,12 @@ async def test_selected_party_owner_only(dispel):
         "item_id": "rend_shard",
         "source_item_id": "rend_shard",
         "quantity": 5,
-        "stolen_from": "thornwatch",
+        "stolen_from": "fixture_tidemenders_circle",
     }
     assert await h.snapshot(a) == before_a
     assert [
         (r["tainted"], r["stolen_from"], r["slot_info"]["quantity"]) for r in await db_queries.get_player_inventory(b)
-    ] == [(False, None, 1), (False, "thornwatch", 5)]
+    ] == [(False, None, 1), (False, "fixture_tidemenders_circle", 5)]
     assert await h.focus(a) == 7 and await h.focus(b) == 10
     await h.assert_snapshot(b)
 

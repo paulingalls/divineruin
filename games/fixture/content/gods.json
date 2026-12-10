@@ -29,6 +29,16 @@
           "action": "offered_mercy",
           "amount": 2,
           "description": "Spare a foe who lays down their weapon."
+        },
+        {
+          "action": "crafted_item",
+          "amount": 2,
+          "description": "Make a tool that keeps the crew safe."
+        },
+        {
+          "action": "discovered_lore",
+          "amount": 2,
+          "description": "Recover a lost warning for the watch."
         }
       ],
       "negative": [

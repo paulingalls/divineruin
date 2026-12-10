@@ -24,6 +24,12 @@ GRIMJAW = "grimjaw_blacksmith"
 SWORD = "shortsword_basic"
 MAREN = "innkeeper_maren"
 INN = "millhaven_inn"
+EBB = "fixture_ebb"
+EXCHANGE = "fixture_exchange"
+SMITH_POOL = "fixture_exchange_stock"
+PIP = "fixture_pip"
+SUPPLY_HOUSE = "fixture_supply_house"
+
 TRADE_EVENTS = (E.CURRENCY_GAINED, E.CURRENCY_SPENT, E.INVENTORY_UPDATED)
 
 

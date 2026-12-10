@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime, timedelta
 
-import pytest
 from acceptance import seeds
 from acceptance.seeds import seed_player_with_pools
 from sample_fixtures import make_context
@@ -22,8 +21,6 @@ import spells
 from event_bus import EventBus
 from spell_casting import _cast_spell_impl
 from veil_ward import WardScope
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 # The scope this capstone raises its ward over (M24). It must be a location NO other test uses:
 # a ward is scope-owned, so unlike the per-player row it replaced, a ward left at a shared

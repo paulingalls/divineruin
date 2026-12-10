@@ -1716,5 +1716,204 @@
       "immune": [],
       "vulnerable": []
     }
+  },
+  {
+    "terrains": [
+      "ancient_forest",
+      "forest",
+      "grassland",
+      "mountain",
+      "coast",
+      "wetland",
+      "underground",
+      "farmland",
+      "village",
+      "city"
+    ],
+    "id": "hollow_mawling",
+    "name": "Mawling",
+    "category": "hollow",
+    "tier": 2,
+    "description": "Probes defenses, feints, retreats from strong resistance, returns from different angle. In groups of 3+, one flanks while others engage. Uses Lunge to grab isolated targets.",
+    "level": 4,
+    "hp": 38,
+    "ac": 13,
+    "speed": 35,
+    "attributes": {
+      "STR": 14,
+      "DEX": 15,
+      "CON": 13,
+      "INT": 3,
+      "WIS": 10,
+      "CHA": 1
+    },
+    "save_proficiencies": [
+      "DEX",
+      "CON"
+    ],
+    "attacks": [
+      {
+        "name": "Claw",
+        "type": "melee",
+        "reach": 10,
+        "to_hit": 5,
+        "damage": "1d8+2",
+        "damage_type": "slashing",
+        "special": "Reach 10 ft (unnaturally long limbs)",
+        "audio": "hlw_claw"
+      },
+      {
+        "name": "Dissolution Maw",
+        "durability_rider": {
+          "save": "CON",
+          "dc": 13,
+          "dice": "1d4",
+          "target": "selected_player_held_item"
+        },
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 5,
+        "damage": "2d6+2",
+        "damage_type": "necrotic",
+        "special": "DC 13 CON save or item in hand takes 1d4 durability damage",
+        "audio": "hlw_dissolution_maw"
+      },
+      {
+        "name": "Lunge",
+        "type": "melee",
+        "reach": 10,
+        "to_hit": 5,
+        "damage": "1d8+2",
+        "damage_type": "slashing",
+        "special": "Recharge 5-6. Move 15 ft toward target and strike with Claw with advantage; hit grapples target.",
+        "audio": "hlw_lunge",
+        "properties": [
+          "grapple"
+        ],
+        "escape_dc": 13,
+        "advantage": true,
+        "recharge": {
+          "kind": "roll",
+          "die": 6,
+          "threshold": 5
+        }
+      }
+    ],
+    "multiattack": "2 attacks — one Claw and one Dissolution Maw",
+    "multiattack_sequence": {
+      "name": "Multiattack",
+      "attacks": [
+        "Claw",
+        "Dissolution Maw"
+      ],
+      "attacks_by_role": {
+        "elite": [
+          "Claw",
+          "Dissolution Maw",
+          "Claw"
+        ],
+        "boss": [
+          "Claw",
+          "Dissolution Maw",
+          "Claw"
+        ]
+      }
+    },
+    "passives": [
+      {
+        "name": "Unsettling Silence",
+        "description": "Mawlings make no vocalizations. Advantage on Stealth in low-light.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Dissolution Field",
+        "turn_start_damage": {
+          "trigger": "grappled_by_source",
+          "damage": "1d6",
+          "damage_type": "necrotic"
+        },
+        "description": "Creatures starting turn grappled by a mawling take 1d6 necrotic automatically.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Adaptive Learning",
+        "description": "If the same tactic is used against this mawling twice in one encounter, it gains advantage on saves/AC against that tactic for the rest of the fight.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "actives": [
+      {
+        "name": "Lunge",
+        "description": "Move 15 ft toward target + Claw with advantage. Hit: target grappled (STR DC 13 escape).",
+        "narration_cue": "",
+        "recharge": "5-6",
+        "audio": null
+      },
+      {
+        "name": "Scatter",
+        "description": "Requires 3+ mawlings. All mawlings reposition 15 ft without provoking reactions. Coordinated flank.",
+        "narration_cue": "",
+        "recharge": "1/encounter",
+        "audio": null
+      }
+    ],
+    "reactions": [],
+    "hollow": {
+      "class": "rend",
+      "corruption_aura": 5,
+      "resonance_on_death": 1,
+      "veil_effect": "Natural sounds distort within 15 ft. Footsteps echo wrong. Combat sounds arrive delayed.",
+      "vulnerable_to": [
+        "radiant",
+        "blessed_weapons",
+        "divine_spells"
+      ]
+    },
+    "behavior": {
+      "tactics": "Probes defenses, feints, retreats from strong resistance, returns from different angle. In groups of 3+, one flanks while others engage. Uses Lunge to grab isolated targets.",
+      "morale": "retreats_at_25_percent_if_alone",
+      "group_size": "pair_or_pack_3_6",
+      "environment": [
+        "Ashmark",
+        "Greyvale ruins",
+        "corrupted zones",
+        "corrupted dungeons"
+      ]
+    },
+    "narration": {
+      "first_sighting": "A scrape marks three footfalls where there should be two. A nearly human shape approaches on joints that bend backward, with a tear where its face should be.",
+      "attack_cue": "A wet rasp tears through the air as its hand reaches too far. The air shimmers behind it.",
+      "wounded_cue": "A thin crackle follows the mawling as it staggers and flickers, momentarily transparent.",
+      "death_cue": "A soft crunch folds its limbs inward. A dark smear remains, carrying the smell of absence.",
+      "ambient_cue": "A scrape counts three steps where there should be two. A pause follows, then silence."
+    },
+    "audio": {
+      "ambient": "wrong footfall loop",
+      "attack": "wet pulling dissolution",
+      "hit": "impact on semi-solid mass",
+      "death": "organic collapse and static burst",
+      "special": {}
+    },
+    "loot_table_id": "loot_hollow_mawling",
+    "xp_reward": 100,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ],
+    "damage_affinities": {
+      "resistant": [],
+      "immune": [
+        "poison"
+      ],
+      "vulnerable": [
+        "radiant"
+      ]
+    }
   }
 ]

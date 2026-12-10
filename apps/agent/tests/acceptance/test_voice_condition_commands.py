@@ -13,8 +13,6 @@ import db_queries
 from combat_agent import CombatAgent
 from session_data import CombatParticipant, CombatState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CASES = ("deafened_sight", "silenced_cast", "silenced_legal", "outside_cast", "guest_sight", "silenced_social")
 
 
@@ -113,7 +111,7 @@ async def test_microphone_reaches_real_gameplay_verb_and_dm_receipt(case, liveki
         await seed_player_with_pools(
             pool, player_id=pid, class_="mage", focus_current=0 if case == "silenced_cast" else 10
         )
-    sd = SessionData(player_id=host, location_id="accord_guild_hall")
+    sd = SessionData(player_id=host, location_id="fixture_quay")
     state = scene(host, guest, case)
     await db_mutations.save_combat_state(state.combat_id, state.to_dict())
     sd.combat_state = await db_mutations.load_combat_state(state.combat_id)
@@ -169,7 +167,7 @@ async def test_charm_held_reload_and_failed_landing_preserve_committed_state(res
     state.combat_id = "held-charm-" + suffix
     state.participants[0].conditions = [{"type": "charmed", "source": eid, "duration": 3}]
     state.pending_declarations[pid] = {"type": "defend", "action": "defend"}
-    ctx.userdata = SessionData(player_id=pid, location_id="accord_guild_hall")
+    ctx.userdata = SessionData(player_id=pid, location_id="fixture_quay")
     ctx.userdata.combat_state = state
     await db_mutations.save_combat_state(state.combat_id, state.to_dict())
     deps: dict = _resolve_deps(damage=3)

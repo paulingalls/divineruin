@@ -3,8 +3,8 @@ from decimal import Decimal
 
 import pytest
 from acceptance.merchant_harness import (
-    FORGE,
-    GRIMJAW,
+    EBB,
+    EXCHANGE,
     catalog_override,
     fund_merchant,
     location_override,
@@ -24,8 +24,6 @@ import db_mutations
 import db_mutations_merchant
 import event_types as E
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 SHELF = {SPEAR: 2}
 
 
@@ -33,29 +31,32 @@ SHELF = {SPEAR: 2}
 async def test_invalid_catalog_price_refuses_purchase_without_writes(reset_db_pool: str, base_sp: int | bool) -> None:
     item = "goodberry"
     async with (
-        pool_override("weapons_armor_basic", tier_1_items=[item]),
+        pool_override("fixture_exchange_stock", tier_1_items=[item]),
         catalog_override(item, value_base=base_sp),
-        merchant_session(held=0) as buyer,
+        merchant_session(npc=EBB, location=EXCHANGE, held=0) as buyer,
     ):
-        await fund_merchant(GRIMJAW, 600, current_inventory=SHELF)
+        await fund_merchant(EBB, 600, current_inventory=SHELF)
         before = await snapshot(buyer)
-        receipt = await buyer.purchase(item, GRIMJAW, 1)
+        receipt = await buyer.purchase(item, EBB, 1)
         assert receipt.is_error, receipt.output
         assert await snapshot(buyer) == before
 
 
 async def test_last_unit_settles_once(reset_db_pool: str) -> None:
-    async with merchant_session(held=0) as first, merchant_session(held=0, own_merchant=False) as second:
-        await fund_merchant(GRIMJAW, 600, current_inventory={SPEAR: 1})
+    async with (
+        merchant_session(npc=EBB, location=EXCHANGE, held=0) as first,
+        merchant_session(npc=EBB, location=EXCHANGE, held=0, own_merchant=False) as second,
+    ):
+        await fund_merchant(EBB, 600, current_inventory={SPEAR: 1})
         contenders = (first, second)
-        offers = [result(await buyer.purchase(SPEAR, GRIMJAW, 1)) for buyer in contenders]
+        offers = [result(await buyer.purchase(SPEAR, EBB, 1)) for buyer in contenders]
         assert all(offer["status"] == "offer" for offer in offers)
         pool = await db.get_pool()
         async with asyncio.timeout(15), asyncio.TaskGroup() as tasks:
             async with pool.acquire() as blocker, blocker.transaction():
-                await blocker.fetchrow("SELECT data FROM merchant_state WHERE npc_id=$1 FOR UPDATE", GRIMJAW)
+                await blocker.fetchrow("SELECT data FROM merchant_state WHERE npc_id=$1 FOR UPDATE", EBB)
                 confirmations = [
-                    tasks.create_task(buyer.purchase(SPEAR, GRIMJAW, 1, offer["offer_id"]))
+                    tasks.create_task(buyer.purchase(SPEAR, EBB, 1, offer["offer_id"]))
                     for buyer, offer in zip(contenders, offers, strict=True)
                 ]
                 await wait_for_merchant_readers(2)
@@ -79,24 +80,24 @@ async def test_last_unit_settles_once(reset_db_pool: str) -> None:
             else:
                 assert receipt["reason"] == "out_of_stock" and "offer_id" not in receipt
                 assert (count, await merchant_player_gold(buyer.player_id), inventory, buyer.packets) == (0, 7, {}, [])
-        merchant = await merchant_row(GRIMJAW)
+        merchant = await merchant_row(EBB)
         assert merchant is not None
         assert (merchant[0]["current_inventory"], merchant[0]["current_gold_sp"]) == ({SPEAR: 0}, 601)
 
 
 @pytest.mark.parametrize("change", ["stock", "gold", "short_gold"])
 async def test_changed_stock_or_gold_requires_fresh_evaluation(reset_db_pool: str, change: str) -> None:
-    async with merchant_session(held=0) as buyer:
-        await fund_merchant(GRIMJAW, 600, current_inventory={SPEAR: 3})
-        offer = result(await buyer.purchase(SPEAR, GRIMJAW, 1))
+    async with merchant_session(npc=EBB, location=EXCHANGE, held=0) as buyer:
+        await fund_merchant(EBB, 600, current_inventory={SPEAR: 3})
+        offer = result(await buyer.purchase(SPEAR, EBB, 1))
         if change == "stock":
-            async with merchant_session(held=0, own_merchant=False) as other:
-                rival = result(await other.purchase(SPEAR, GRIMJAW, 1))
-                assert result(await other.purchase(SPEAR, GRIMJAW, 1, rival["offer_id"]))["status"] == "purchased"
+            async with merchant_session(npc=EBB, location=EXCHANGE, held=0, own_merchant=False) as other:
+                rival = result(await other.purchase(SPEAR, EBB, 1))
+                assert result(await other.purchase(SPEAR, EBB, 1, rival["offer_id"]))["status"] == "purchased"
         else:
             await seed_gold(await db.get_pool(), buyer.player_id, Decimal("6.9" if change == "gold" else "0.09"))
         before = await snapshot(buyer)
-        updated = result(await buyer.purchase(SPEAR, GRIMJAW, 1, offer["offer_id"]))
+        updated = result(await buyer.purchase(SPEAR, EBB, 1, offer["offer_id"]))
         if change == "short_gold":
             assert updated["status"] == "refused" and updated["reason"] == "insufficient_funds"
             assert "offer_id" not in updated
@@ -110,9 +111,9 @@ async def test_dawn_alone_invalidates_offer(reset_db_pool: str, monkeypatch: pyt
     day = 42
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     async with (
-        location_override(FORGE, settlement_tier="city", personality="scholarly"),
+        location_override(EXCHANGE, settlement_tier="city", personality="scholarly"),
         pool_override(
-            "weapons_armor_basic",
+            "fixture_exchange_stock",
             tier_2_items=[
                 {
                     "item_id": SPEAR,
@@ -121,21 +122,21 @@ async def test_dawn_alone_invalidates_offer(reset_db_pool: str, monkeypatch: pyt
             ],
             tier_3_items=[],
         ),
-        merchant_session(held=0) as buyer,
+        merchant_session(npc=EBB, location=EXCHANGE, held=0) as buyer,
     ):
-        await fund_merchant(GRIMJAW, 400, current_inventory=SHELF)
-        initial = await merchant_row(GRIMJAW)
+        await fund_merchant(EBB, 400, current_inventory=SHELF)
+        initial = await merchant_row(EBB)
         assert initial is not None
         player = await rows(buyer.player_id)
-        offer = result(await buyer.purchase(SPEAR, GRIMJAW, 1))
+        offer = result(await buyer.purchase(SPEAR, EBB, 1))
         day += 1
-        assert not (await buyer.ledger(GRIMJAW)).is_error
-        rested = await merchant_row(GRIMJAW)
+        assert not (await buyer.ledger(EBB)).is_error
+        rested = await merchant_row(EBB)
         assert rested is not None
         assert rested[0] == {**initial[0], "last_restock_day": day}
         assert await rows(buyer.player_id) == player
         before = await snapshot(buyer)
-        updated = result(await buyer.purchase(SPEAR, GRIMJAW, 1, offer["offer_id"]))
+        updated = result(await buyer.purchase(SPEAR, EBB, 1, offer["offer_id"]))
         assert (updated["status"], updated["total_price_sp"]) == ("offer", offer["total_price_sp"])
         assert updated["offer_id"] != offer["offer_id"]
         assert await snapshot(buyer) == before
@@ -147,21 +148,21 @@ async def test_offer_binds_purchase_terms(reset_db_pool: str, changed: str) -> N
     pool = await db.get_pool()
     standing = "trusted" if changed == "quantity" else "neutral"
     async with (
-        location_override(FORGE, personality="scholarly"),
+        location_override(EXCHANGE, personality="scholarly"),
         merchant_scope(alternate_npc),
-        merchant_session(held=0, disposition=standing) as original,
-        merchant_session(held=0, own_merchant=False) as alternate,
+        merchant_session(npc=EBB, location=EXCHANGE, held=0, disposition=standing) as original,
+        merchant_session(npc=EBB, location=EXCHANGE, held=0, own_merchant=False) as alternate,
     ):
         shelf = {SPEAR: 3, "mace_common": 2, "hide_armor": 2, "padded_armor": 2}
-        await fund_merchant(GRIMJAW, 600, current_inventory=shelf)
+        await fund_merchant(EBB, 600, current_inventory=shelf)
         item, quantity = {
             "quantity": (SPEAR, 2),
             "item": ("mace_common", 1),
             "price": ("padded_armor", 1),
         }.get(changed, ("mace_common", 1))
-        offer = result(await original.purchase(item, GRIMJAW, quantity))
+        offer = result(await original.purchase(item, EBB, quantity))
         buyer = alternate if changed == "actor" else original
-        npc = alternate_npc if changed == "npc" else GRIMJAW
+        npc = alternate_npc if changed == "npc" else EBB
         if changed == "npc":
             await pool.execute(
                 """
@@ -169,14 +170,14 @@ async def test_offer_binds_purchase_terms(reset_db_pool: str, changed: str) -> N
                 FROM npcs WHERE id=$2
             """,
                 alternate_npc,
-                GRIMJAW,
+                EBB,
             )
         try:
             if changed == "npc":
                 await fund_merchant(alternate_npc, 600, current_inventory=shelf)
                 await db_mutations.set_npc_disposition(alternate_npc, buyer.player_id, "neutral", "fixture", conn=pool)
             if changed == "price":
-                await db_mutations.set_npc_disposition(GRIMJAW, buyer.player_id, "hostile", "fixture", conn=pool)
+                await db_mutations.set_npc_disposition(EBB, buyer.player_id, "hostile", "fixture", conn=pool)
             before = await snapshot(buyer, npc)
             updated = result(
                 await buyer.purchase(
@@ -202,18 +203,18 @@ async def test_offer_binds_purchase_terms(reset_db_pool: str, changed: str) -> N
 async def test_sink_failure_rolls_back_purchase_without_publication(
     reset_db_pool: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    async with merchant_session(item=SPEAR, held=1) as buyer:
+    async with merchant_session(npc=EBB, location=EXCHANGE, item=SPEAR, held=1) as buyer:
         pool = await db.get_pool()
-        await fund_merchant(GRIMJAW, 600, current_inventory=SHELF)
-        offer = result(await buyer.purchase(SPEAR, GRIMJAW, 1))
+        await fund_merchant(EBB, 600, current_inventory=SHELF)
+        offer = result(await buyer.purchase(SPEAR, EBB, 1))
         before = await snapshot(buyer)
         await pool.execute("""
             CREATE FUNCTION reject_purchase_sink() RETURNS trigger LANGUAGE plpgsql AS $$
             BEGIN
                 IF (SELECT data->'current_inventory'->>'spear_common' FROM merchant_state
-                    WHERE npc_id='grimjaw_blacksmith') IS DISTINCT FROM '1'
+                    WHERE npc_id='fixture_ebb') IS DISTINCT FROM '1'
                     OR (SELECT data->>'current_gold_sp' FROM merchant_state
-                    WHERE npc_id='grimjaw_blacksmith') IS DISTINCT FROM '601'
+                    WHERE npc_id='fixture_ebb') IS DISTINCT FROM '601'
                     OR (SELECT (data->>'gold')::numeric FROM players
                     WHERE player_id=NEW.player_id) IS DISTINCT FROM 6.9
                     OR (SELECT data->>'quantity' FROM player_inventory
@@ -227,7 +228,7 @@ async def test_sink_failure_rolls_back_purchase_without_publication(
             FOR EACH ROW EXECUTE FUNCTION reject_purchase_sink();
         """)
         try:
-            failed = await buyer.purchase(SPEAR, GRIMJAW, 1, offer["offer_id"])
+            failed = await buyer.purchase(SPEAR, EBB, 1, offer["offer_id"])
             assert await snapshot(buyer) == before
             assert failed.is_error
             assert any(
@@ -240,7 +241,7 @@ async def test_sink_failure_rolls_back_purchase_without_publication(
                 "DROP TRIGGER reject_purchase_sink ON sink_event_log; DROP FUNCTION reject_purchase_sink()"
             )
 
-        settled = result(await buyer.purchase(SPEAR, GRIMJAW, 1, offer["offer_id"]))
+        settled = result(await buyer.purchase(SPEAR, EBB, 1, offer["offer_id"]))
         assert settled["status"] == "purchased" and settled["new_item_count"] == 2
         (sink,) = await sink_rows(buyer.player_id)
         assert sink["amount_sp"] == 1

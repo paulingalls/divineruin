@@ -133,5 +133,60 @@
     "voice_tier": "mini",
     "voice_id": "FIXTURE_PEDDLER",
     "notes": "Voice cracks under pressure. Speaking fast, swallowing words."
+  },
+  {
+    "character_id": "FIXTURE_EBB",
+    "inworld_voice": "Mark",
+    "rate_offset": 0.1,
+    "prompt_order": 1,
+    "name": "Ebb",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "FIXTURE_EBB",
+    "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "FIXTURE_PIP",
+    "inworld_voice": "Naomi",
+    "rate_offset": 0.1,
+    "prompt_order": 1,
+    "name": "Pip",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "FIXTURE_PIP",
+    "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "FIXTURE_FEN",
+    "inworld_voice": "Tristan",
+    "rate_offset": 0.1,
+    "prompt_order": 1,
+    "name": "Fen",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "FIXTURE_FEN",
+    "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "ROLE_FIXTURE_KESH",
+    "inworld_voice": "Mortimer",
+    "rate_offset": 0.1,
+    "prompt_order": 1,
+    "name": "Kesh",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_FIXTURE_KESH",
+    "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "ROLE_FIXTURE_UMI",
+    "inworld_voice": "Ashley",
+    "rate_offset": 0.1,
+    "prompt_order": 1,
+    "name": "Umi",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_FIXTURE_UMI",
+    "notes": "Spindle Isle speaker."
   }
 ]
