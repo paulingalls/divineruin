@@ -43,16 +43,16 @@ class TestGenerateIdlePool:
         ):
             from companion_idle import generate_idle_pool
 
-            result = await generate_idle_pool("companion_kael", count=3)
+            result = await generate_idle_pool("fixture_rook", count=3)
 
-        voice = get_voice_config("COMPANION_KAEL")
+        voice = get_voice_config("FIXTURE_ROOK")
         assert [call.args[1] for call in synthesize.await_args_list] == [voice.voice] * 3
         session.assert_called_once_with(speaking_rate=voice.speaking_rate)
         assert len(result) == 3
         for clip in result:
             assert "id" in clip
             assert "text" in clip
-            assert clip["companion_id"] == "companion_kael"
+            assert clip["companion_id"] == "fixture_rook"
 
     @pytest.mark.asyncio
     async def test_handles_tts_failure(self):
@@ -68,7 +68,7 @@ class TestGenerateIdlePool:
         ):
             from companion_idle import generate_idle_pool
 
-            result = await generate_idle_pool("companion_kael", count=1)
+            result = await generate_idle_pool("fixture_rook", count=1)
 
         assert len(result) == 1
         assert result[0]["audio_url"] is None
@@ -86,7 +86,7 @@ class TestGetIdleClip:
                 "data": json.dumps(
                     {
                         "type": "idle_clip",
-                        "companion_id": "companion_kael",
+                        "companion_id": "fixture_rook",
                         "text": "The fire pops quietly.",
                         "audio_url": "/api/audio/idle_abc123.mp3",
                         "heard": False,
@@ -99,7 +99,7 @@ class TestGetIdleClip:
         with patch("companion_idle.db.get_pool", AsyncMock(return_value=mock_pool)):
             from companion_idle import get_idle_clip
 
-            result = await get_idle_clip("companion_kael", "player_1")
+            result = await get_idle_clip("fixture_rook", "player_1")
 
         assert result is not None
         assert result["text"] == "The fire pops quietly."
@@ -114,6 +114,6 @@ class TestGetIdleClip:
         with patch("companion_idle.db.get_pool", AsyncMock(return_value=mock_pool)):
             from companion_idle import get_idle_clip
 
-            result = await get_idle_clip("companion_kael", "player_1")
+            result = await get_idle_clip("fixture_rook", "player_1")
 
         assert result is None
