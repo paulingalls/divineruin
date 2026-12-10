@@ -58,8 +58,7 @@ def _start_project_case(player: dict, row_tier: str, required_tier: str):
         return_value={"iron_ingot": {"id": "iron_ingot", "category": "metal", "tier": 1}}
     )
     activity = MagicMock()
-    activity.lock_player_slot_rows = AsyncMock()
-    activity.count_active_by_slot = AsyncMock(return_value={"training": 0, "crafting": 0, "companion": 0})
+    activity.claim_activity_slot = AsyncMock(return_value="crafting")
     mutations = MagicMock()
     mutations.consume_player_materials = AsyncMock()
     mutations.create_async_activity = AsyncMock(return_value="activity_1")

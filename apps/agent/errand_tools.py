@@ -40,13 +40,6 @@ from tool_support import _validate_id
 
 logger = logging.getLogger("divineruin.tools")
 
-# Companion-slot cap for the agent's dispatch-time pre-check. Mirrors the
-# companion slot of the LOCKED 3-independent-slot model whose authoritative
-# validator lives in apps/server/src/slot_validation.ts (1 companion errand at a
-# time). Kept as a local constant — a single LOCKED-spec integer — rather than a
-# shared source; if the slot model ever changes, update both deliberately.
-_COMPANION_SLOT_CAP = 1
-
 # Wait-with-retry for a resolve that races the background worker (story-014).
 # The worker's resolve window is 10-30s; the player asks within one voice turn,
 # so when the row is mid-'resolving' we poll briefly for the worker to land its
@@ -64,6 +57,7 @@ async def _dispatch_companion_errand_impl(
     errand_type: str,
     destination: str,
     *,
+    db_mod=db,
     content_mod=db_content_queries,
     activity_mod=db_activity_queries,
     mutations_mod=db_mutations,
@@ -120,10 +114,6 @@ async def _dispatch_companion_errand_impl(
     if risk_mod.is_blocked_combo(danger, errand_type):
         raise ToolError(f"{errand_type} errands are not available at {danger} destinations.")
 
-    slot_counts = await activity_mod.count_active_by_slot(player_id)
-    if slot_counts["companion"] >= _COMPANION_SLOT_CAP:
-        raise ToolError("Your companion is already on an errand. Wait for them to return first.")
-
     now = (now_fn or _default_now)()
     duration_seconds = (rng or random.Random()).randint(
         template["duration_min_seconds"], template["duration_max_seconds"]
@@ -143,8 +133,13 @@ async def _dispatch_companion_errand_impl(
         "narration_audio_url": None,
         "decision_options": None,
     }
-    session.validate_acting_player(player_id)
-    activity_id = await mutations_mod.create_async_activity(player_id, data)
+    try:
+        async with db_mod.transaction() as conn:
+            data["slot"] = await activity_mod.claim_activity_slot(player_id, "companion_errand", conn=conn)
+            session.validate_acting_player(player_id)
+            activity_id = await mutations_mod.create_async_activity(player_id, data, conn=conn)
+    except db_activity_queries.ActivitySlotFull as exc:
+        raise ToolError(f"{exc}. Your companion is already out on an errand. Wait for them to return first.") from exc
 
     return json.dumps(
         {

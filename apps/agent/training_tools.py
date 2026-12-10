@@ -18,6 +18,7 @@ from livekit.agents.voice import RunContext
 import archetypes
 import character_spells
 import db
+import db_activity_queries
 import db_content_queries
 import db_queries
 import db_training
@@ -121,6 +122,7 @@ async def _initiate_training_cycle_impl(
     *,
     spell_id: str | None = None,
     db_mod=db,
+    activity_mod=db_activity_queries,
     db_training_mod=db_training,
     db_content_mod=db_content_queries,
     queries_mod=db_queries,
@@ -190,34 +192,32 @@ async def _initiate_training_cycle_impl(
     except ValueError as e:
         raise ToolError(str(e)) from e
 
-    async with db_mod.transaction() as conn:
-        existing_rows = await db_training_mod.get_player_active_training_activities(player_id, conn=conn)
-        if existing_rows:
-            raise ToolError(
-                "A training cycle is already in progress. You cannot start another training cycle or switch programs "
-                "until it completes. Tell the player this limit and offer to check their current cycle."
+    try:
+        async with db_mod.transaction() as conn:
+            slot = await activity_mod.claim_activity_slot(player_id, "training", conn=conn)
+            data = {
+                "slot": slot,
+                "program_id": program["id"],
+                "program_name": program["name"],
+                "first_half_seconds": cycle.first_half_seconds,
+                "stat": program.get("stat"),
+                "skill": program.get("skill"),
+                "dc": program.get("dc"),
+                "mentor_id": program.get("mentor_id"),
+            }
+            if is_spell_program:
+                data["spell_id"] = spell_id
+            session.validate_acting_player(player_id)
+            activity_id = await db_training_mod.create_training_activity(
+                player_id=player_id,
+                activity_type=activity_type,
+                state=cycle.state,
+                data=data,
+                transition_at=cycle.decision_at,
+                conn=conn,
             )
-
-        data = {
-            "program_id": program["id"],
-            "program_name": program["name"],
-            "first_half_seconds": cycle.first_half_seconds,
-            "stat": program.get("stat"),
-            "skill": program.get("skill"),
-            "dc": program.get("dc"),
-            "mentor_id": program.get("mentor_id"),
-        }
-        if is_spell_program:
-            data["spell_id"] = spell_id
-        session.validate_acting_player(player_id)
-        activity_id = await db_training_mod.create_training_activity(
-            player_id=player_id,
-            activity_type=activity_type,
-            state=cycle.state,
-            data=data,
-            transition_at=cycle.decision_at,
-            conn=conn,
-        )
+    except db_activity_queries.ActivitySlotFull as exc:
+        raise ToolError(f"{exc}. {db_activity_queries.TRAINING_SLOT_GUIDANCE}") from exc
 
     return json.dumps(
         {

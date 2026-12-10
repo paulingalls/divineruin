@@ -17,8 +17,8 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [x] Repair pricing is owned by Python. A/repair_item.py charges the price from A/durability.py and A/workspace.py using standing from A/disposition.py. The server quote reader and its route were deleted.
 - [x] Aethos day: A/aethos_clock.py owns the calculation. story-no-disk-readers-server removed the unused TypeScript copy and its tests.
 - [ ] Errand gate: S/errand_risk.ts and the errand branch of S/activity_create.ts ↔ A/errand_risk.py, A/errand_tools.py. Covers blocked danger combos, the danger mapping, valid destinations, blocked companions and duration. Owner: one gate. 9/2/0.
-- [ ] Slot model: S/slot_validation.ts ↔ A/crafting_tools.py `_resolve_crafting_slot`, A/errand_tools.py `_COMPANION_SLOT_CAP`. Covers 3 slots and the Portable-Lab borrow. 4/44/1.
-- [ ] Slot count and lock SQL: S/activity_create.ts `countActiveBySlot`, `lockPlayerSlotRows` ↔ A/db_activity_queries.py. Owner: one Postgres view or function. 15/9/0.
+- [x] Slot model: Postgres `claim_activity_slot` (migration 078) owns the three slots and the Portable Lab borrow. `test_artificer_slot_e2e.py` exercises authenticated HTTP and registered voice callers against the same rows.
+- [x] Slot count and lock SQL: `claim_activity_slot` serializes each player's claims before counting occupied slots. The cross-surface acceptance races two dispatches against an empty history.
 - [ ] Craft duration: S/recipes.ts `craftingDurationSeconds` ↔ A/crafting_tools.py (14400 s per cycle, 900 s floor, max = 2 × min). Owner: duration stored on the recipe row. 5/33/0.
 - [ ] Inventory allocation: S/inventory_allocation.ts ↔ A/inventory_allocation.py. Covers stolen excluded, tainted first. Owner: Py or SQL. 2/3/2.
 - [ ] Workspace tier: S/workspace.ts `accessibleWorkspaceTier` ↔ A/db_queries.py `get_accessible_workspaces`. Owner: Py or a DB view. 3/48/0.

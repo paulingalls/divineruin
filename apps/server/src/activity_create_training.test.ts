@@ -20,7 +20,7 @@ const archetypesPath = packFile("archetypes.json");
 const spellRows = (await Bun.file(spellsPath).json()) as Record<string, unknown>[];
 const archetypeRows = (await Bun.file(archetypesPath).json()) as Record<string, unknown>[];
 
-const slotsEmpty = { match: "data->>'slot'", result: [{ training: 0, crafting: 0, companion: 0 }] };
+const slotClaim = { match: "claim_activity_slot", result: [{ slot: "training" }] };
 const playerMage = { match: "FROM players", result: [{ class: "mage", level: "3" }] };
 const knownEmpty = { match: "FROM character_spells", result: [] };
 
@@ -52,7 +52,7 @@ beforeEach(async () => {
 
 describe("handleCreateActivity training", () => {
   test("creates ordinary training without a spell field", async () => {
-    setQueryStubs([slotsEmpty]);
+    setQueryStubs([slotClaim]);
 
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
@@ -109,7 +109,7 @@ describe("handleCreateActivity training", () => {
   });
 
   test("rejects a malformed spell_id before insert", async () => {
-    setQueryStubs([playerMage, knownEmpty, slotsEmpty]);
+    setQueryStubs([playerMage, knownEmpty, slotClaim]);
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
         type: "training",
@@ -124,7 +124,7 @@ describe("handleCreateActivity training", () => {
   });
 
   test("rejects an unknown spell before insert", async () => {
-    setQueryStubs([playerMage, knownEmpty, slotsEmpty]);
+    setQueryStubs([playerMage, knownEmpty, slotClaim]);
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
         type: "training",
@@ -138,7 +138,7 @@ describe("handleCreateActivity training", () => {
   });
 
   test("rejects a spell from the wrong tier before insert", async () => {
-    setQueryStubs([playerMage, knownEmpty, slotsEmpty]);
+    setQueryStubs([playerMage, knownEmpty, slotClaim]);
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
         type: "training",
@@ -225,7 +225,7 @@ describe("handleCreateActivity training", () => {
   });
 
   test("persists the studied spell for a valid mage request", async () => {
-    setQueryStubs([playerMage, knownEmpty, slotsEmpty]);
+    setQueryStubs([playerMage, knownEmpty, slotClaim]);
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
         type: "training",

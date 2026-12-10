@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FIXED_NOW, make_context
+from sample_fixtures import FIXED_NOW, make_context, make_db_mod
 
 from errand_tools import _dispatch_companion_errand_impl
 
@@ -44,10 +44,8 @@ def _content(template, location):
     return mod
 
 
-def _activity(companion_count=0):
-    mod = MagicMock()
-    mod.count_active_by_slot = AsyncMock(return_value={"training": 0, "crafting": 0, "companion": companion_count})
-    return mod
+def _activity():
+    return MagicMock(claim_activity_slot=AsyncMock(return_value="companion"))
 
 
 def _queries(player_class="mage"):
@@ -77,7 +75,8 @@ class TestDispatchCompanionErrand:
                 "millhaven",
                 content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
                 queries_mod=_queries(),
-                activity_mod=_activity(0),
+                activity_mod=_activity(),
+                db_mod=make_db_mod()[0],
                 mutations_mod=mutations,
                 now_fn=lambda: FIXED_NOW,
                 rng=random.Random(1),
@@ -100,23 +99,6 @@ class TestDispatchCompanionErrand:
         assert timedelta(seconds=14400) <= sampled <= timedelta(seconds=28800)
 
     @pytest.mark.asyncio
-    async def test_full_companion_slot_raises_no_row(self):
-        ctx = make_context()
-        mutations = _mutations()
-        with pytest.raises(ToolError, match="errand"):
-            await _dispatch_companion_errand_impl(
-                ctx,
-                "companion_kael",
-                "scout",
-                "millhaven",
-                content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
-                queries_mod=_queries(),
-                activity_mod=_activity(1),
-                mutations_mod=mutations,
-            )
-        mutations.create_async_activity.assert_not_awaited()
-
-    @pytest.mark.asyncio
     async def test_unknown_errand_type_raises(self):
         ctx = make_context()
         mutations = _mutations()
@@ -128,7 +110,8 @@ class TestDispatchCompanionErrand:
                 "millhaven",
                 content_mod=_content(None, {"danger_level": 0}),
                 queries_mod=_queries(),
-                activity_mod=_activity(0),
+                activity_mod=_activity(),
+                db_mod=make_db_mod()[0],
                 mutations_mod=mutations,
             )
         mutations.create_async_activity.assert_not_awaited()
@@ -145,7 +128,8 @@ class TestDispatchCompanionErrand:
                 "narnia",
                 content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
                 queries_mod=_queries(),
-                activity_mod=_activity(0),
+                activity_mod=_activity(),
+                db_mod=make_db_mod()[0],
                 mutations_mod=mutations,
             )
         mutations.create_async_activity.assert_not_awaited()
@@ -162,7 +146,8 @@ class TestDispatchCompanionErrand:
                 "millhaven",
                 content_mod=_content(SOCIAL_TEMPLATE, {"danger_level": 0}),
                 queries_mod=_queries("beastcaller"),
-                activity_mod=_activity(0),
+                activity_mod=_activity(),
+                db_mod=make_db_mod()[0],
                 mutations_mod=mutations,
             )
         mutations.create_async_activity.assert_not_awaited()
@@ -179,7 +164,8 @@ class TestDispatchCompanionErrand:
                 "millhaven",
                 content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 99}),
                 queries_mod=_queries(),
-                activity_mod=_activity(0),
+                activity_mod=_activity(),
+                db_mod=make_db_mod()[0],
                 mutations_mod=mutations,
             )
         mutations.create_async_activity.assert_not_awaited()
@@ -196,7 +182,8 @@ class TestDispatchCompanionErrand:
                 "greyvale_ruins_entrance",
                 content_mod=_content(RELATIONSHIP_AT_DANGER_TEMPLATE, {"danger_level": 2}),
                 queries_mod=_queries(),
-                activity_mod=_activity(0),
+                activity_mod=_activity(),
+                db_mod=make_db_mod()[0],
                 mutations_mod=mutations,
             )
         mutations.create_async_activity.assert_not_awaited()
@@ -232,7 +219,8 @@ class TestDispatchGatesTheAssignedCompanion:
                 "millhaven",
                 content_mod=_content(SOCIAL_TEMPLATE, {"danger_level": 0}),
                 queries_mod=_queries("beastcaller"),
-                activity_mod=_activity(0),
+                activity_mod=_activity(),
+                db_mod=make_db_mod()[0],
                 mutations_mod=mutations,
             )
         mutations.create_async_activity.assert_not_awaited()
@@ -248,7 +236,8 @@ class TestDispatchGatesTheAssignedCompanion:
                 "millhaven",
                 content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
                 queries_mod=_queries("mage"),
-                activity_mod=_activity(0),
+                activity_mod=_activity(),
+                db_mod=make_db_mod()[0],
                 mutations_mod=_mutations(),
             )
 
@@ -265,7 +254,8 @@ class TestDispatchGatesTheAssignedCompanion:
                 "millhaven",
                 content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
                 queries_mod=queries,
-                activity_mod=_activity(0),
+                activity_mod=_activity(),
+                db_mod=make_db_mod()[0],
                 mutations_mod=_mutations(),
             )
 
@@ -281,6 +271,7 @@ class TestDispatchGatesTheAssignedCompanion:
                 "millhaven",
                 content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
                 queries_mod=_queries("necromancer"),
-                activity_mod=_activity(0),
+                activity_mod=_activity(),
+                db_mod=make_db_mod()[0],
                 mutations_mod=_mutations(),
             )

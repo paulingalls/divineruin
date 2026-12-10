@@ -13,10 +13,7 @@ import { logError } from "./env.ts";
 // is NOT stripped by mark_resolved, so it persists verbatim on resolved rows — the
 // client only needs narration_audio_url + narration_text. Add any future worker-only
 // field here (concern 06edbc8f3eef).
-// 'slot' is the internal slot-accounting marker (the slot the activity consumes;
-// stamped 'training' for an Artificer borrowed-slot craft). countActiveBySlot in
-// activity_create.ts reads it from the DB; clients have no use for it and key off
-// activity_type.
+// Activity slots are internal bookkeeping for claim_activity_slot.
 const INTERNAL_ONLY_FIELDS = [
   "resolving_at",
   "resolve_attempts",

@@ -30,10 +30,7 @@ const playerWarrior = {
 };
 const forgeRental = { match: "FROM workspace_rentals", result: [{ workspace_type: "forge" }] };
 const skillExpert = { match: "FROM skill_advancement", result: [{ tier: "expert" }] };
-// Match on load-bearing SQL, not cosmetic aliases: countActiveBySlot is the only
-// query bucketing on `data->>'slot'`, and the material check the only one with an
-// `item_id IN` clause — renaming an `AS` alias can't silently unmatch these.
-const slotsEmpty = { match: "data->>'slot'", result: [{ training: 0, crafting: 0, companion: 0 }] };
+const slotClaim = { match: "claim_activity_slot", result: [{ slot: "crafting" }] };
 beforeEach(() => {
   resetMockDb();
   setupDangerLevelFixture();
@@ -72,7 +69,7 @@ test.each([
     },
     forgeRental,
     skillExpert,
-    slotsEmpty,
+    slotClaim,
     {
       match: "item_id IN",
       result: ["iron_ingot", "leather_strip", "herb_bundle"].map((item_id) => ({

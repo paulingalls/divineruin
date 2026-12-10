@@ -33,7 +33,7 @@ function craftStubs() {
     { match: "FROM players", result: [{ location_id: "millhaven", class: "warrior" }] },
     { match: "FROM workspace_rentals", result: [{ workspace_type: "forge" }] },
     { match: "FROM skill_advancement", result: [{ tier: "expert" }] },
-    { match: "data->>'slot'", result: [{ training: 0, crafting: 0, companion: 0 }] },
+    { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
     {
       match: "item_id IN",
       result: [
@@ -173,7 +173,7 @@ describe("handleActivityDecision inventory", () => {
   );
 });
 
-test.each(["workspace", "slot", "materials"])(
+test.each(["workspace", "materials"])(
   "refused %s craft exposes no refresh snapshot",
   async (reason) => {
     craftStubs();
@@ -181,17 +181,11 @@ test.each(["workspace", "slot", "materials"])(
       setQueryStubs([
         { match: "FROM players", result: [{ location_id: "missing", class: "warrior" }] },
       ]);
-    if (reason === "slot")
-      setQueryStubs([
-        { match: "FROM players", result: [{ location_id: "millhaven", class: "warrior" }] },
-        { match: "FROM workspace_rentals", result: [{ workspace_type: "forge" }] },
-        { match: "data->>'slot'", result: [{ training: 0, crafting: 1, companion: 0 }] },
-      ]);
     if (reason === "materials")
       setQueryStubs([
         { match: "FROM players", result: [{ location_id: "millhaven", class: "warrior" }] },
         { match: "FROM workspace_rentals", result: [{ workspace_type: "forge" }] },
-        { match: "data->>'slot'", result: [{ training: 0, crafting: 0, companion: 0 }] },
+        { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
       ]);
     const res = await create();
     expect(res.status).toBe(400);
