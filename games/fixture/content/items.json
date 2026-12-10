@@ -2084,5 +2084,64 @@
     ],
     "quest_only": true,
     "durability_tier": "masterwork"
+  },
+  {
+    "id": "fixture_bell_token",
+    "name": "Bell Token",
+    "tier": 1,
+    "type": "quest_item",
+    "rarity": "common",
+    "description": "The brass token clicks against the bell clapper.",
+    "tags": ["quest"],
+    "weight": 0.5,
+    "effects": [],
+    "value_base": 0,
+    "quest_only": true
+  },
+  {
+    "id": "cloak_steppe_winds",
+    "name": "Cloak of the Steppe Winds",
+    "tier": 3,
+    "type": "wondrous",
+    "subtype": "cloak",
+    "rarity": "rare",
+    "description": "The cloak rustles in still air.",
+    "tags": ["magic", "rare", "wondrous"],
+    "weight": 1,
+    "effects": [
+      {
+        "type": "utility",
+        "advantage_vs": ["prone", "push"],
+        "description": "+10 ft speed; advantage vs prone/push; once/long rest Disengage as a free action."
+      }
+    ],
+    "value_base": 450,
+    "audio_cue": "A low rush of wind.",
+    "attunement": {
+      "kind": "required"
+    }
+  },
+  {
+    "id": "choirs_silence",
+    "name": "Choir's Silence",
+    "tier": 4,
+    "type": "wondrous",
+    "subtype": "amulet",
+    "rarity": "legendary",
+    "description": "A faint chord hums inside the pendant.",
+    "tags": ["magic", "legendary", "wondrous"],
+    "weight": 0.5,
+    "effects": [
+      {
+        "type": "utility",
+        "condition_immunities": ["charmed", "frightened"],
+        "description": "Immune to psychic damage, Charmed, Frightened; once/long rest 30 ft Silence for 10 min."
+      }
+    ],
+    "value_base": 2000,
+    "audio_cue": "A chord fades into silence.",
+    "attunement": {
+      "kind": "required"
+    }
   }
 ]

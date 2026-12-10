@@ -1,6 +1,3 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
-
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, expect, mock, test } from "bun:test";
 import type { SpellTier, TemplateItem } from "@divineruin/shared";
@@ -39,7 +36,7 @@ function spellPrograms(): TrainingProgramConfig[] {
     training_activity_type: `spell_${tier}`,
     stat: "intelligence",
     dc: 14,
-    mentor_id: "scholar_emris",
+    mentor_id: "fixture_guide",
   }));
 }
 
