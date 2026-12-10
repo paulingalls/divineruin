@@ -312,15 +312,15 @@ async def test_idle_batch_refuses_second_clip_before_storing_any(
     idle_pool: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     seen = []
-    original = companion_idle.validate_world_row
+    original = companion_idle.activity_data
 
-    def remove_text(kind: str, table: str, clip_id: str, data: dict) -> None:
+    def remove_text(clip_id: str, data: dict) -> dict:
         seen.append(clip_id)
         if len(seen) == 2:
             del data["text"]
-        original(kind, table, clip_id, data)
+        return original(clip_id, data)
 
-    monkeypatch.setattr(companion_idle, "validate_world_row", remove_text)
+    monkeypatch.setattr(companion_idle, "activity_data", remove_text)
     pool = await db.get_pool()
     before = await get_player_activities("system")
     with pytest.raises(ContentSchemaError, match=r"idle_[a-f0-9]+: /text"):
@@ -331,7 +331,7 @@ async def test_idle_batch_refuses_second_clip_before_storing_any(
 
 
 async def test_worker_retry_preserves_cache_and_collection_releases_result(
-    server, crafter: str, rolls, monkeypatch: pytest.MonkeyPatch
+    server, crafter: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     app, _ = server
     activity_id = (await _begin(crafter, "crafting", CRAFT))["activity_id"]
@@ -359,13 +359,13 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
         if len(claims) == 1:
             raise ValueError("offline TTS")
 
-    with worker_services(), patch.object(async_worker, "synthesize_segments", synthesize):
-        with rolls({20: 14}):
-            await async_worker.resolve_due_activities()
+    with worker_services(craft_face=14), patch.object(async_worker, "synthesize_segments", synthesize):
+        await async_worker.resolve_due_activities()
         retry = await get_activity(activity_id)
         assert retry is not None and retry["status"] == "in_progress"
         assert retry["resolve_attempts"] == 1 and "resolving_at" not in retry
         assert len(claims) == 1
+        assert retry["outcome"]["narrative_context"]["roll"] == 14
         assert retry["outcome"] == claims[0]["outcome"]
         assert retry["narration_segments"] == claims[0]["narration_segments"]
         async with db.transaction() as conn:

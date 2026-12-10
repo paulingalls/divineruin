@@ -1,5 +1,5 @@
+import { validateAsyncActivityRow } from "./async_activity_row.ts";
 import { validateTrainingActivityRow } from "./training_activity_row.ts";
-import { validateContentRow } from "./content-schema.ts";
 import { SQL } from "bun";
 import { consumeMaterials } from "./inventory_allocation.ts";
 import { inventorySnapshot } from "./inventory_snapshot.ts";
@@ -338,7 +338,7 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
         decision_options: null,
       };
 
-      await validateContentRow("async_activity", "async_activities", activityId, data);
+      await validateAsyncActivityRow(activityId, data);
       await tx`
         INSERT INTO async_activities (id, player_id, data)
         VALUES (${activityId}, ${playerId}, ${data})

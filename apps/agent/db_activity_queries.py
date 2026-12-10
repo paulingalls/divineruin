@@ -14,6 +14,13 @@ from world_schema import validate_world_row
 logger = logging.getLogger("divineruin.db")
 
 
+def activity_data(activity_id: str, raw: str | dict) -> dict:
+    """Decode and validate the shared async activity data contract."""
+    data = json.loads(raw) if isinstance(raw, str) else raw
+    validate_world_row("async_activity", "async_activities", activity_id, data)
+    return data
+
+
 async def get_player_activities(
     player_id: str, status: str | None = None, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
 ) -> list[dict]:
@@ -32,8 +39,7 @@ async def get_player_activities(
         )
     activities = []
     for row in rows:
-        data = json.loads(row["data"])
-        validate_world_row("async_activity", "async_activities", row["id"], data)
+        data = activity_data(row["id"], row["data"])
         activities.append({"id": row["id"], **data})
     return activities
 
@@ -49,8 +55,7 @@ async def get_activity(
     row = await _conn.fetchrow(sql_query, activity_id)
     if row is None:
         return None
-    data = json.loads(row["data"])
-    validate_world_row("async_activity", "async_activities", row["id"], data)
+    data = activity_data(row["id"], row["data"])
     return {"id": row["id"], "player_id": row["player_id"], **data}
 
 
@@ -67,8 +72,7 @@ async def get_due_activities(*, conn: asyncpg.Connection | asyncpg.Pool | None =
     )
     activities = []
     for row in rows:
-        data = json.loads(row["data"])
-        validate_world_row("async_activity", "async_activities", row["id"], data)
+        data = activity_data(row["id"], row["data"])
         activities.append({"id": row["id"], "player_id": row["player_id"], **data})
     return activities
 

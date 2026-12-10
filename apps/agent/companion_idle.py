@@ -8,11 +8,11 @@ import uuid
 
 import db
 from activity_templates import get_companion_context
+from db_activity_queries import activity_data
 from llm_config import AUDIO_DIR, MODEL, audio_url_for, extract_llm_text
 from llm_config import client as _client
 from tts_prerender import synthesize_to_file, tts_session
 from voices import get_voice_config
-from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.companion_idle")
 
@@ -86,7 +86,7 @@ async def generate_idle_pool(companion_id: str, count: int = 5) -> list[dict]:
             "audio_url": url,
             "heard": False,
         }
-        validate_world_row("async_activity", "async_activities", clip_id, data)
+        activity_data(clip_id, data)
         rows.append((clip_id, "system", json.dumps(data)))
         results.append({"id": clip_id, **{key: value for key, value in data.items() if key != "type"}})
 
@@ -122,8 +122,7 @@ async def get_idle_clip(companion_id: str, player_id: str) -> dict | None:
     if row is None:
         return None
 
-    clip_data = json.loads(row["data"])
-    validate_world_row("async_activity", "async_activities", row["id"], clip_data)
+    clip_data = activity_data(row["id"], row["data"])
 
     # Mark as heard
     await pool.execute(

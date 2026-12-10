@@ -1,5 +1,5 @@
+import { validateAsyncActivityRow } from "./async_activity_row.ts";
 import { validateTrainingActivityRow } from "./training_activity_row.ts";
-import { validateContentRow } from "./content-schema.ts";
 import { getAllErrandTemplates, getAllTrainingPrograms } from "./activity_templates.ts";
 import { listRecipes } from "./recipes.ts";
 import { getActivityTypeConfig } from "./training_state_machine.ts";
@@ -132,12 +132,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
     const allActiveRows = [
       ...(await Promise.all(
         activeRows.map(async (row) => ({
-          data: await validateContentRow<Record<string, unknown>>(
-            "async_activity",
-            "async_activities",
-            row.id,
-            parseJsonb(row.data),
-          ),
+          data: await validateAsyncActivityRow(row.id, row.data),
           isAwaitingDecision: false,
         })),
       )),
