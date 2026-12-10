@@ -1,5 +1,6 @@
+import { validateAsyncActivityRow } from "./async_activity_row.ts";
+import { validateTrainingActivityRow } from "./training_activity_row.ts";
 import { SQL } from "bun";
-import { captureCraftBlessing } from "./activity_crafting_patron.ts";
 import { consumeMaterials } from "./inventory_allocation.ts";
 import { inventorySnapshot } from "./inventory_snapshot.ts";
 import { sql } from "./db.ts";
@@ -11,8 +12,6 @@ import {
 } from "./activity_templates.ts";
 import { getRecipe, recipeMaterialIds } from "./recipes.ts";
 import { isSpellTierUnlocked } from "@divineruin/shared";
-import { accessibleWorkspaceTier } from "./workspace.ts";
-import { startTrainingCycle } from "./training_state_machine.ts";
 import { resolveAssignedCompanion } from "./assigned_companion.ts";
 import { getSpell } from "./spells.ts";
 import { getArchetypeChassis } from "./archetypes.ts";
@@ -125,8 +124,14 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
           SELECT claim_activity_slot(${playerId}, ${activityType}) AS slot
         `;
 
-        const now = new Date();
-        const cycle = startTrainingCycle(program.training_activity_type, now);
+        const [{ started }] = await tx<[{ started: unknown }]>`
+          SELECT start_training_cycle(${program.training_activity_type}) AS started
+        `;
+        const cycle = parseJsonb<{
+          state: string;
+          first_half_seconds: number;
+          transition_at: string;
+        }>(started);
         const activityId = makeActivityId("train");
 
         const data = {
@@ -141,6 +146,12 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
           ...(isSpellProgram ? { spell_id: spellId } : {}),
         };
 
+        await validateTrainingActivityRow({
+          id: activityId,
+          activity_type: program.training_activity_type,
+          state: cycle.state,
+          data,
+        });
         await tx`
           INSERT INTO training_activities (id, player_id, activity_type, state, data, transition_at)
           VALUES (${activityId}, ${playerId}, ${program.training_activity_type}, ${cycle.state}, ${data}, ${cycle.transition_at})
@@ -174,42 +185,19 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
 
       materialsToConsume = recipeMaterialIds(recipe);
 
-      // Capture the resolution gate inputs (story-005) so resolve_crafting can
-      // re-check workspace access + tainted-Expert at completion — the live REST
-      // path skips pre-flight, so these are its only gate evidence. Snapshot reads
-      // outside the txn (parity with the in-memory recipe fetch); mirrors the
-      // Python producer (crafting_tools.py) for a byte-identical parameters shape.
-      // workspace_access is sorted so the stored JSONB is deterministic.
-      const playerRows = await sql<
-        {
-          location_id: string | null;
-          proficiencies: unknown;
-          divine_favor: unknown;
-          has_portable_lab: boolean;
-        }[]
-      >`
-        SELECT data->>'location_id' AS location_id,
-               data->'proficiencies' AS proficiencies, data->'divine_favor' AS divine_favor,
-               owns_portable_lab(player_id) AS has_portable_lab
+      // The resolver uses the access snapshot captured at creation, even if a rental later expires.
+      const [player] = await sql<{ proficiencies: unknown; workspace_access: string[] }[]>`
+        SELECT data->'proficiencies' AS proficiencies,
+               accessible_workspaces(player_id, data->>'location_id') AS workspace_access
         FROM players WHERE player_id = ${playerId}
       `;
-      const blessing = captureCraftBlessing(playerRows[0]?.divine_favor);
-      const durationMultiplier = blessing ? 0.75 : 1;
-      durationMin = recipe.duration_min_seconds * durationMultiplier;
-      durationMax = recipe.duration_max_seconds * durationMultiplier;
-      const locationId = playerRows[0]?.location_id ?? "unknown";
-      const parsedProficiencies = parseJsonb<unknown>(playerRows[0]?.proficiencies);
+      if (!player) throw new Error(`No player row for craft request (${playerId})`);
+      durationMin = recipe.duration_min_seconds;
+      durationMax = recipe.duration_max_seconds;
+      const parsedProficiencies = parseJsonb<unknown>(player.proficiencies);
       const proficiencies = Array.isArray(parsedProficiencies) ? parsedProficiencies : [];
 
-      const workspaceAccess = [
-        ...(await accessibleWorkspaceTier(playerId, locationId, {
-          hasPortableLab: playerRows[0]?.has_portable_lab,
-        })),
-      ].sort();
-
-      // Workspace gate (story-006, AC#3): reject before the txn — before any material
-      // consumption — when the recipe's required workspace is not accessible. Exact-type
-      // membership, matching the agent-tool pre-flight Check 3 (crafting_gates.workspace_accessible).
+      const workspaceAccess = player.workspace_access;
       if (!workspaceAccess.includes(recipe.workspace_required)) {
         return Response.json(
           { error: `no access to a ${recipe.workspace_required} workspace` },
@@ -247,7 +235,6 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
         workspace_access: workspaceAccess,
         crafting_tier: craftingTier,
         tainted_materials: recipe.tainted_materials,
-        ...(blessing && { craft_blessing: blessing }),
       };
     } else {
       // companion_errand
@@ -300,6 +287,23 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
         SELECT claim_activity_slot(${playerId}, ${activityType}) AS slot
       `;
 
+      let minSeconds = durationMin;
+      let maxSeconds = durationMax;
+      const parameters = { ...activityParams };
+      if (activityType === "crafting") {
+        const [{ bounds }] = await tx<[{ bounds: unknown }]>`
+          SELECT blessed_craft_bounds(${playerId}, ${durationMin}::int, ${durationMax}::int) AS bounds
+        `;
+        const craft = parseJsonb<{
+          duration_min_seconds: number;
+          duration_max_seconds: number;
+          craft_blessing?: Record<string, unknown>;
+        }>(bounds);
+        minSeconds = craft.duration_min_seconds;
+        maxSeconds = craft.duration_max_seconds;
+        if (craft.craft_blessing) parameters.craft_blessing = craft.craft_blessing;
+      }
+
       // Verify and consume materials atomically for crafting. materialsToConsume
       // is the recipe's material-id list flattened by quantity, so tally it into
       // required counts and check/decrement owned quantities — a recipe needing
@@ -315,7 +319,7 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       }
 
       const now = new Date();
-      const durationSeconds = randomInt(durationMin, durationMax);
+      const durationSeconds = randomInt(minSeconds, maxSeconds);
       const resolveAt = new Date(now.getTime() + durationSeconds * 1000);
       const activityId = makeActivityId("activity");
 
@@ -324,16 +328,17 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
         activity_type: activityType,
         slot,
         start_time: now.toISOString(),
-        duration_min_seconds: durationMin,
-        duration_max_seconds: durationMax,
+        duration_min_seconds: minSeconds,
+        duration_max_seconds: maxSeconds,
         resolve_at: resolveAt.toISOString(),
-        parameters: activityParams,
+        parameters,
         outcome: null,
         narration_text: null,
         narration_audio_url: null,
         decision_options: null,
       };
 
+      await validateAsyncActivityRow(activityId, data);
       await tx`
         INSERT INTO async_activities (id, player_id, data)
         VALUES (${activityId}, ${playerId}, ${data})

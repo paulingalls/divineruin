@@ -18,7 +18,6 @@ import zhael_unravel_fate
 from _gods_content import load_gods
 from aelora_hearthfire import GIFT as HEARTHFIRE
 from combat_terrain import resolve_terrain
-from crafting_tools import CRAFT_BLESSING
 from patron_ability_tools import project_abilities
 from patron_combat_edges import COMMUNITY_SHIELD, SCALES_VERDICT, VEILSTEP, VEILSTEP_RANGE_FT, WILDMOTHERS_WRATH
 from patron_favor import get_patron_tier
@@ -31,6 +30,8 @@ from patron_zero_hp import DAWNS_EMBRACE, DEATH_WARD
 from session_data import SessionData
 from terrain import is_natural
 from thyra_thornwall import GIFT as THORNWALL
+
+CRAFT_BLESSING = "aelora_craft_blessing"
 
 
 async def query_patron(

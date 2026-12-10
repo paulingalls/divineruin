@@ -230,18 +230,14 @@ async def _resolve_single_activity(activity: dict) -> None:
 
 def activity_title(activity_type: str, activity: dict) -> str:
     """Build a human-readable title from activity type and parameters."""
-    params = activity.get("parameters", {})
     if activity_type == "crafting":
-        return params.get("result_item_name", "Crafting")
+        return activity["parameters"]["result_item_name"]
     if activity_type == "purification":
         return "Purification"
-    if activity_type == "training":
-        stat = params.get("stat", "")
-        return f"{stat.capitalize()} Training" if stat else "Training"
     if activity_type == "companion_errand":
-        errand = params.get("errand_type", "")
+        errand = activity["parameters"]["errand_type"]
         return f"{errand.capitalize()} Errand" if errand else "Companion Errand"
-    return "Activity"
+    raise ValueError(f"No title for activity type {activity_type}")
 
 
 async def _backfill_progress_snippets(exclude_ids: set[str] | None = None) -> None:
@@ -259,8 +255,8 @@ async def _backfill_progress_snippets(exclude_ids: set[str] | None = None) -> No
     for row in rows:
         if exclude_ids and row["id"] in exclude_ids:
             continue
+        activity_data = db_activity_queries.activity_data(row["id"], row["data"])
         try:
-            activity_data = json.loads(row["data"])
             player_data = await db_queries.get_player(row["player_id"]) or {}
             snippets = await generate_progress_snippets(activity_data, player_data)
             await db_mutations.update_activity(row["id"], {"progress_stages": snippets})

@@ -38,7 +38,7 @@ import oath_breach
 import patron_gift_tools
 import player_session
 import racial_resonance
-from player_hp_projection import stamp_effective_max
+from player_projections import stamp_player_projections
 from session_data import ConcentrationState, SessionData
 from veil_ward import WardScope
 
@@ -70,7 +70,7 @@ async def _decay_locked(session: SessionData, player_id: str, connection, now: d
             favor = json.loads(favor)
         amount = await _session_decay_amount(player_id, favor or {}, connection, now)
         if not amount:
-            await stamp_effective_max(player_id, conn=connection)
+            await stamp_player_projections(player_id, conn=connection)
             return None
         previous = favor["level"]
         new_level = favor_rules.apply_favor_delta(previous, favor["max"], -amount)

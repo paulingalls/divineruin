@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.109.0
+
+Voice and REST now use the same workspace access rules for crafting, including timed rentals and Portable Labs.
+
+Release steps:
+- Before deploying the agent or server, run `bun run migrate` from the release checkout with `DATABASE_URL` set to the production database. This writes the production schema and calls no paid providers.
+
+Craft Blessing uses the same favor tier and whole-second duration bounds whether you start crafting by voice or through the app.
+
+Release steps:
+
+Run from the release checkout on the production host, using the private production environment file. Stop the current readers, then apply migrations and run the full production reseed. The reseed writes the projected tier for existing pledged characters. Start the new readers only after the migration and reseed succeed. These commands change production and make no paid provider calls.
+
+```sh
+DEPLOY_ENV_FILE=/absolute/private/production.env docker compose -f deploy/compose.yml stop server agent worker
+DEPLOY_ENV_FILE=/absolute/private/production.env docker compose -f deploy/compose.yml up --build --exit-code-from migrate migrate
+DEPLOY_ENV_FILE=/absolute/private/production.env docker compose -f deploy/compose.yml up -d --build server agent worker
+```
+
+Training starts from the same PostgreSQL clock and authored duration bounds in the app and by voice, including mentor variants. Apply migration 092 before starting the new server and agent.
+
+Release steps: apply migration 092 before starting the new server and agent; the sprint note gives the full order.
+
+The server and Dungeon Master use one stored activity contract for crafts, errands, purification, and companion idle clips. Invalid activity records report the row and field that need attention.
+
+Release steps: none.
+
+The REST server and Dungeon Master validate training starts, midpoint decisions, narration retries, and completed cycles against one stored-row contract. Invalid records report the row and field.
+
+Release steps: For local databases with older training records, delete each rejected row from `training_activities` by the ID in the error before retrying the reader. Deletion discards that cycle.
+
+Crafting and training now follow one rule each, whether the player asks by voice or through the app. One Postgres function decides which workspaces a craft can use, including timed rentals and Portable Labs. A Craft Blessing reads the favor tier the game stores and shortens a craft by the same whole seconds on both surfaces; the app can no longer send its own blessing. One Postgres function starts every training cycle, mentor variants included, from the database clock. Every async activity row (crafts, errands, purification, companion idle clips) and every training row is checked against one schema when it is written and when it is read, so a renamed or missing field fails loudly with the row and field instead of reaching the other side silently. A character's favor tier now comes back with the character.
+
+Release steps: this list gives the whole order; the five card notes each list part of it. All steps run from the deployed release checkout against production with its `DATABASE_URL` and `REDIS_URL`. None of them calls a paid provider.
+
+1. Before deploy: stop the activity writers and readers with `docker compose -f deploy/compose.yml stop server agent worker`.
+2. Run `bun run scripts/migrate.ts`. Migration 090 adds `accessible_workspaces`, 091 adds `blessed_craft_bounds`, 092 adds `start_training_cycle`. Migration 093 fills missing slots on existing crafts, companion errands and training cycles at every status. This writes production.
+3. Run `SEED_PRODUCTION=1 bun run seed`. The full reseed stamps the stored favor tier on existing pledged characters. This writes production.
+4. Start the updated server, agent and worker only after steps 2 and 3 succeed.
+
 ## 0.108.0
 
 Voice and REST now share the same activity slots. Training respects a slot borrowed by an Artificer’s Portable Lab, and simultaneous companion dispatches can start only one errand.

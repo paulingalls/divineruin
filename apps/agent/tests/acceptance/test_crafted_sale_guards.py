@@ -1,13 +1,12 @@
 """Malformed persisted sale quotes cannot consume a craft or change its owner's gold."""
 
+from collections import deque
+from collections.abc import Iterator
 from types import SimpleNamespace
 
 import pytest
 from acceptance._crafted_decision_fixtures import (
     bench as bench,
-)
-from acceptance._crafted_decision_fixtures import (
-    crafting_server as crafting_server,
 )
 from acceptance._crafted_decision_fixtures import (
     dev_db_pool as dev_db_pool,
@@ -22,12 +21,22 @@ from acceptance._crafted_decision_fixtures import (
 from acceptance._crafted_decision_fixtures import (
     world as world,
 )
+from acceptance._server import start_server
 from acceptance.test_common_bond_crafting import setup
 from livekit.agents.llm import ToolError
+
+from world_schema import ContentSchemaError
 
 pytestmark = pytest.mark.shipped_pack_pending
 
 ERROR = "invalid_crafted_sale_quote"
+
+
+@pytest.fixture(scope="module")
+def crafting_server(migrated_db: str) -> Iterator[tuple[dict[str, str], deque[str]]]:
+    log: deque[str] = deque(maxlen=200)
+    for server in start_server(migrated_db, log_tail=log):
+        yield server, log
 
 
 @pytest.mark.parametrize(
@@ -49,7 +58,7 @@ ERROR = "invalid_crafted_sale_quote"
     ],
 )
 async def test_malformed_sale_preserves_state(
-    bench: SimpleNamespace, crafting_server: dict, surface: str, outcome_sql: str
+    bench: SimpleNamespace, crafting_server: tuple[dict[str, str], deque[str]], surface: str, outcome_sql: str
 ) -> None:
     await setup(bench, "aelora", "artificer", trained=True)
     activity = await resolve_club(bench)
@@ -57,17 +66,20 @@ async def test_malformed_sale_preserves_state(
     before = await state(bench, activity)
     sent = packets(bench)
 
+    server, log = crafting_server
+    missing_outcome = outcome_sql == "data - 'outcome'"
+    diagnostic = f"{activity}: /outcome"
     if surface == "voice":
-        error = None
-        try:
+        error = ContentSchemaError if missing_outcome else ToolError
+        with pytest.raises(error, match=diagnostic if missing_outcome else ERROR):
             await voice(bench, activity, "sell")
-        except ToolError as exc:
-            error = str(exc)
     else:
-        response = await http(crafting_server, bench.ids[0], activity, "sell")
-        error = response.json().get("error")
+        response = await http(server, bench.ids[0], activity, "sell")
+        if missing_outcome:
+            assert response.status_code == 500, response.text
+            assert diagnostic in "\n".join(log)
+        else:
+            assert response.status_code == 409, response.text
+            assert response.json()["error"] == ERROR
     assert await state(bench, activity) == before
     assert packets(bench) == sent
-    assert error is not None and ERROR in error
-    if surface == "http":
-        assert response.status_code == 409

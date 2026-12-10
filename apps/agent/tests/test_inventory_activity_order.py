@@ -103,7 +103,7 @@ async def test_craft_snapshot_before_dispatch_sound(guest):
     ctx.userdata.party = make_context(party_member_ids=["player_2"]).userdata.party
     owner = "player_2" if guest else "player_1"
     db, _conn = db_with_commit(log)
-    queries = _craft_queries()
+    queries = _craft_queries(player_id=owner)
 
     async def inventory(pid):
         assert pid == owner and "commit" in log

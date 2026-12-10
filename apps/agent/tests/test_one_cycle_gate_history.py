@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 
 import pytest
+from _training_cycle_fixtures import start_program
 from guest_downtime import seam
 
 pytestmark = pytest.mark.shipped_pack_pending
@@ -19,16 +20,16 @@ async def player_with_long_history(dev_db_pool):
     )
     try:
         first = datetime(2020, 1, 1, tzinfo=UTC)
-        for index in range(51):
+        for index in range(50):
             await dev_db_pool.execute(
                 """INSERT INTO training_activities
                    (id, player_id, activity_type, state, data, created_at)
-                   VALUES ($1, $2, 'technique_base', $3, '{}'::jsonb, $4)""",
+                   VALUES ($1, $2, 'technique_base', 'complete', '{}'::jsonb, $3)""",
                 f"history_{uuid.uuid4().hex}",
                 player_id,
-                "complete" if index < 50 else "running_first_half",
                 first + timedelta(seconds=index),
             )
+        await start_program(player_id)
         yield player_id
     finally:
         await dev_db_pool.execute("DELETE FROM training_activities WHERE player_id = $1", player_id)

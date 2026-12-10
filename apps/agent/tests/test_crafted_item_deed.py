@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance.seeds import seed_player
+from acceptance.test_artificer_slot_e2e import _begin, _errand_setup
 from dice_seeds import seed_for_d20
 
 import async_worker as worker
@@ -37,7 +38,7 @@ async def craft(dev_db_pool, monkeypatch):
     original_due = db_activity_queries.get_due_activities
     original_record = patron_deeds.record_deed
     original_resolve = crafting_resolution.resolve_crafting_outcome
-    state = SimpleNamespace(face=10, fault=False)
+    state = SimpleNamespace(face=12, fault=False)
 
     async def player(player_id=pid, conn=pool):
         return json.loads(await conn.fetchval("SELECT data FROM players WHERE player_id=$1", player_id))
@@ -58,28 +59,37 @@ async def craft(dev_db_pool, monkeypatch):
         return await original_resolve(activity, data, rng=random.Random(seed_for_d20(state.face)))
 
     async def create(kind="crafting", cached=False):
-        data = {
-            "status": "in_progress",
-            "activity_type": kind,
-            "resolve_at": "2025-01-01T00:00:00Z",
-            "parameters": {
-                "recipe_id": "iron_sword",
-                "result_item_id": "iron_sword",
-                "result_item_name": "Iron Sword",
-                "required_materials": ["iron_ingot", "leather_strip"],
-                "skill": "arcana",
-                "dc": 11,
-                "workspace_required": "forge",
-                "workspace_access": ["field", "forge"],
-                "crafting_tier": "expert",
-                "tainted_materials": False,
-            },
-        }
         if kind == "purification":
-            data["parameters"] = {"item_id": "rend_shard", "quantity": 2}
+            await db_mutations.add_inventory_item(pid, "rend_shard", 2, tainted=True, conn=pool)
+            params = {"item_id": "rend_shard", "quantity": 2}
+        elif kind == "companion_errand":
+            original = await player()
+            params = await _errand_setup(pool, pid)
+            await pool.execute(
+                "UPDATE players SET data=$2 WHERE player_id=$1",
+                pid,
+                json.dumps({**original, "class": "mage", "flags": {"companion_met": True}}),
+            )
+        else:
+            params = {"recipe_id": "wooden_club"}
+            await db_mutations.add_player_known_recipe(pid, "wooden_club", "test", conn=pool)
+            await db_mutations.add_inventory_item(pid, "oak_wood", 1, tainted=False, conn=pool)
+        activity_id = (await _begin(pid, kind, params))["activity_id"]
+        activity = await activity_row(activity_id)
+        updates: dict = {"resolve_at": "2025-01-01T00:00:00Z"}
+        if kind == "crafting":
+            activity["parameters"]["dc"] = 11
+            updates["parameters"] = activity["parameters"]
         if cached:
-            data.update(outcome={"tier": "success"}, narration_text=segment.text, narration_segments=[asdict(segment)])
-        activity_id = await db_mutations.create_async_activity(pid, data)
+            outcome = await worker._resolve_one_outcome(activity, await player())
+            assert outcome is not None
+            updates.update(
+                outcome=outcome,
+                narration_text=segment.text,
+                narration_segments=[asdict(segment)],
+                decision_options=outcome["decision_options"],
+            )
+        await db_mutations.update_activity(activity_id, updates)
         ids.add(activity_id)
         return activity_id
 
@@ -98,7 +108,7 @@ async def craft(dev_db_pool, monkeypatch):
     monkeypatch.setattr(db_activity_queries, "get_due_activities", due)
     monkeypatch.setattr(patron_deeds, "record_deed", record)
     try:
-        await seed_player(pool, player_id=pid)
+        await seed_player(pool, player_id=pid, class_="artificer")
         await seed_player(pool, player_id=spectator)
         data = await player()
         data.update(
@@ -107,7 +117,7 @@ async def craft(dev_db_pool, monkeypatch):
             proficiencies=["arcana"],
             sentinel="preserve",
             patron_deeds={"healed_ally": "pending"},
-            divine_favor={"patron": "aelora", "balance": 7},
+            divine_favor={"patron": "aelora", "balance": 7, "tier": "Acknowledged"},
         )
         await pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", pid, json.dumps(data))
         yield SimpleNamespace(

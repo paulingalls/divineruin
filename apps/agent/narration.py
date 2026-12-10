@@ -46,9 +46,6 @@ async def generate_progress_snippets(
     elif activity_type == "purification":
         item = _sanitize_player_text(parameters["item_id"], max_len=50)
         context = f"purifying {parameters['quantity']} tainted {item} over three training cycles"
-    elif activity_type == "training":
-        stat = _sanitize_player_text(parameters.get("stat", "combat"), max_len=20)
-        context = f"training {stat} with their mentor"
     else:
         errand_type = _sanitize_player_text(parameters.get("errand_type", "scouting"), max_len=20)
         destination = _sanitize_player_text(parameters.get("destination", "the area"), max_len=30)

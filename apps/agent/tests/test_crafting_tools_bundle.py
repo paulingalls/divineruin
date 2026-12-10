@@ -71,8 +71,7 @@ class TestBundleWrites:
         assert len(expiries) == 1
 
     async def test_no_row_is_ever_written_under_the_bundle_token(self):
-        # The Python-side twin of the TS fault injection: a "forge_laboratory" or
-        # "combined" workspace_type in the table hard-fails parseWorkspaceType.
+        # accessible_workspaces rejects offer tokens stored as workspace types.
         _, mutations, _, _ = await _rent()
         written = {call.args[2] for call in mutations.create_workspace_rental.await_args_list}
         assert written.isdisjoint({BUNDLE, "combined"})

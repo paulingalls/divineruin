@@ -223,7 +223,7 @@ async def test_craft_refusal_and_rollback_emit_no_snapshot(failure, guest):
 
     from crafting_tools import _start_crafting_project_impl
 
-    queries = _craft_queries(recipe_known=failure != "refusal")
+    queries = _craft_queries(recipe_known=failure != "refusal", player_id="guest" if guest else "player_1")
     queries.get_player_inventory = AsyncMock(return_value=[])
     queries.get_inventory_snapshot = snapshot_query([])
     db_mod = make_db_mod()[0]
@@ -231,7 +231,7 @@ async def test_craft_refusal_and_rollback_emit_no_snapshot(failure, guest):
 
         @asynccontextmanager
         async def transaction():
-            yield object()
+            yield MagicMock()
             raise RuntimeError("commit failed")
 
         db_mod.transaction = transaction

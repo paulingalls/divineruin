@@ -402,21 +402,6 @@ class TestGenerateProgressSnippets:
         assert "Iron Sword" in call_kwargs["messages"][0]["content"]
 
     @pytest.mark.asyncio
-    async def test_training_progress(self):
-        activity_data = {
-            "activity_type": "training",
-            "parameters": {"stat": "strength"},
-        }
-        mock_response = _mock_anthropic_response(
-            "Heavy weights strain tired muscles.\nSweat drips, form improves with each rep."
-        )
-
-        with _patch_client(mock_response):
-            result = await generate_progress_snippets(activity_data, SAMPLE_PLAYER)
-
-        assert len(result) == 2
-
-    @pytest.mark.asyncio
     async def test_companion_errand_progress(self):
         activity_data = {
             "activity_type": "companion_errand",

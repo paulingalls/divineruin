@@ -16,6 +16,7 @@ import pytest
 from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.seeds import seed_player
+from livekit.agents import ToolError
 from sample_fixtures import make_context
 
 import db
@@ -103,6 +104,8 @@ async def test_recipe_duration_reaches_both_surfaces(
         session = make_context(voice_player, location_id=location_id).userdata
         call = game_tools(session, agent=DispatchAgent())
         with session._bind_authenticated_actor(voice_player, 1, lambda *_: None):
+            if recipe_id == "healing_poultice":
+                assert (await call("query_info", kind="workspaces"))["accessible"] == ["field"]
             voice_receipt = await call("begin_activity", activity={"kind": "crafting", "recipe_id": recipe_id})
 
         for player_id, receipt in zip(player_ids, [response.json(), voice_receipt], strict=True):
@@ -112,6 +115,7 @@ async def test_recipe_duration_reaches_both_surfaces(
             assert raw is not None, (player_id, receipt)
             data = json.loads(raw)
             assert (data["duration_min_seconds"], data["duration_max_seconds"]) == bounds, player_id
+            assert data["parameters"]["workspace_access"] == ["field"]
             assert "craft_blessing" not in data["parameters"]
             start = datetime.fromisoformat(data["start_time"])
             resolve_at = datetime.fromisoformat(data["resolve_at"])
@@ -124,6 +128,67 @@ async def test_recipe_duration_reaches_both_surfaces(
         assert template["duration"] == template_duration
     finally:
         await pool.execute("DELETE FROM players WHERE player_id = ANY($1::text[])", player_ids)
+
+
+@pytest.mark.parametrize("surface", ["http", "voice"])
+async def test_portable_lab_allows_laboratory_but_not_forge(
+    gate_server: dict[str, str], reset_db_pool: str, surface: str
+) -> None:
+    pool = await db.get_pool()
+    player_id = f"player_lab_access_{surface}"
+    location_id = "accord_guild_hall"
+    laboratory_recipe, forge_recipe = "healing_potion", "iron_shield"
+    inventory_query = "SELECT * FROM player_inventory WHERE player_id = $1 ORDER BY item_id, tainted, stolen_from"
+    await seed_player(pool, player_id=player_id, class_="artificer", location_id=location_id)
+    try:
+        await pool.execute(
+            """UPDATE players SET data = jsonb_set(data, '{proficiencies}', '["crafting"]'::jsonb)
+               WHERE player_id = $1""",
+            player_id,
+        )
+        for recipe_id in (laboratory_recipe, forge_recipe):
+            recipe = await recipes.get_recipe(recipe_id)
+            assert recipe is not None
+            await add_player_known_recipe(player_id, recipe_id, "field_craft", conn=pool)
+            for material in recipe["materials"]:
+                await add_inventory_item(
+                    player_id, material["material_id"], material["quantity"], tainted=False, conn=pool
+                )
+        await add_inventory_item(player_id, "artificers_portable_lab", 1, tainted=False, conn=pool)
+        access = ["field", "laboratory", "workshop"]
+        if surface == "voice":
+            session = make_context(player_id, location_id=location_id).userdata
+            call = game_tools(session, agent=DispatchAgent())
+            with session._bind_authenticated_actor(player_id, 1, lambda *_: None):
+                receipt = await call("begin_activity", activity={"kind": "crafting", "recipe_id": laboratory_recipe})
+                before = await pool.fetch(inventory_query, player_id)
+                with pytest.raises(ToolError, match="Cannot craft Iron Shield: no access to a forge workspace"):
+                    await call("begin_activity", activity={"kind": "crafting", "recipe_id": forge_recipe})
+                assert (await call("query_info", kind="workspaces"))["accessible"] == access
+        else:
+            headers = {"Authorization": f"Bearer {mint_server_jwt(player_id=player_id)}"}
+            async with httpx.AsyncClient(base_url=gate_server["base_url"], headers=headers, timeout=10) as client:
+                response = await client.post(
+                    "/api/activities", json={"type": "crafting", "parameters": {"recipe_id": laboratory_recipe}}
+                )
+                assert response.status_code == 200, response.text
+                receipt = response.json()
+                before = await pool.fetch(inventory_query, player_id)
+                response = await client.post(
+                    "/api/activities", json={"type": "crafting", "parameters": {"recipe_id": forge_recipe}}
+                )
+            assert response.status_code == 400, response.text
+            assert response.json()["error"] == "no access to a forge workspace"
+
+        assert await pool.fetch(inventory_query, player_id) == before
+        rows = await pool.fetch("SELECT id, data FROM async_activities WHERE player_id = $1", player_id)
+        assert [row["id"] for row in rows] == [receipt["activity_id"]]
+        data = json.loads(rows[0]["data"])
+        assert data["slot"] == "crafting"
+        assert data["parameters"]["workspace_required"] == "laboratory"
+        assert data["parameters"]["workspace_access"] == access
+    finally:
+        await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
 
 
 async def test_rest_created_tainted_craft_fails_the_expert_gate_at_resolution(

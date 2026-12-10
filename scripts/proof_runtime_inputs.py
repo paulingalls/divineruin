@@ -176,12 +176,39 @@ def runtime_inputs(inventory, runtime):
         "apps/server/src/recipes.ts",
     ):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_crafting_resolution_gate_e2e.py")
-    # The crafting boundary test exercises the server producer through real HTTP.
+    readers["apps/server/src/activity_create.ts"].update(
+        ACCEPTANCE + name
+        for name in (
+            "test_common_bond_crafting.py",
+            "test_rest_hp_ceiling.py",
+            "test_craft_blessing_guards.py",
+        )
+    )
     for path in (
         "apps/server/src/activity_create.ts",
-        "apps/server/src/activity_crafting_patron.ts",
+        "apps/server/src/activities.ts",
+        "apps/server/src/activity-templates-api.ts",
+        "apps/server/src/catchup.ts",
+        "apps/server/src/catchup_items.ts",
+        "apps/server/src/content-schema.ts",
     ):
-        readers[path].add(ACCEPTANCE + "test_common_bond_crafting.py")
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_async_activity_shape_e2e.py")
+    readers["apps/server/src/activities.ts"].update(
+        ACCEPTANCE + name for name in ("test_crafted_decision_voice.py", "test_crafted_sale_guards.py")
+    )
+    readers.setdefault("apps/server/src/character.ts", set()).update(
+        ACCEPTANCE + name for name in ("test_common_bond_crafting.py", "test_rest_hp_ceiling.py")
+    )
+    for path in (
+        "apps/server/src/activity_create.ts",
+        "apps/server/src/activity-templates-api.ts",
+        "apps/server/src/activity_templates.ts",
+        "apps/server/src/catchup.ts",
+        "apps/server/src/content-schema.ts",
+        "apps/server/src/training_activity_row.ts",
+        "apps/server/src/training_state_machine.ts",
+    ):
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_training_activity_shape_e2e.py")
     for path in (
         "apps/server/src/activity_create.ts",
         "apps/server/src/activity-templates-api.ts",

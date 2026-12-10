@@ -234,7 +234,7 @@
     "id": "dispatch.resolve_midpoint",
     "profile": "dispatch",
     "seed": "dispatch.resolve_midpoint",
-    "prompt": "Resolve training activity luna_training at its midpoint with decision aggressive, then narrate and include the word focus.",
+    "prompt": "Resolve training activity {training_activity_id} at its midpoint with decision aggressive, then narrate and include the word focus.",
     "expected_tool": "resolve_activity",
     "expected_variant": "training",
     "prerequisite": null,

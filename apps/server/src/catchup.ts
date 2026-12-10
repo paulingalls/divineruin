@@ -1,3 +1,5 @@
+import { validateAsyncActivityRow } from "./async_activity_row.ts";
+import { validateTrainingActivityRow } from "./training_activity_row.ts";
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 import { logError, logDiag } from "./env.ts";
@@ -22,7 +24,7 @@ interface TrainingRow {
 }
 
 function trainingToFeedItem(row: TrainingRow): FeedItem {
-  const data = parseJsonb(row.data);
+  const { data } = row;
   const programName = str(data.program_name, "Training");
   const transitionAt = row.transition_at ?? undefined;
 
@@ -157,12 +159,12 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
     const items: FeedItem[] = [];
 
     for (const row of rows) {
-      const data = parseJsonb(row.data);
+      const data = await validateAsyncActivityRow(row.id, row.data);
       items.push(activityToFeedItem(row.id, data));
     }
 
     for (const row of trainingRows) {
-      items.push(trainingToFeedItem(row));
+      items.push(trainingToFeedItem({ ...row, data: await validateTrainingActivityRow(row) }));
     }
 
     for (const row of newsRows) {

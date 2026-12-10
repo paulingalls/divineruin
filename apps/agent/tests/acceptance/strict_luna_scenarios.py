@@ -6,7 +6,8 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
-from acceptance.seeds import seed_player, seed_player_with_pools, seed_training_activity
+from _training_cycle_fixtures import reach_midpoint, start_program
+from acceptance.seeds import seed_player, seed_player_with_pools
 from sample_fixtures import make_mock_room
 
 import db
@@ -21,6 +22,7 @@ from session_data import CombatParticipant, CombatState, CreationState, SessionD
 class Scenario:
     session_data: SessionData
     before: dict[str, Any] = field(default_factory=dict)
+    training_activity_id: str | None = None
 
 
 def _player_id(case_id: str) -> str:
@@ -169,6 +171,7 @@ async def prepare_case(case_id: str) -> Scenario:
     await seed_player_with_pools(pool, player_id=player_id, class_=class_)
     sd = SessionData(player_id=player_id, location_id=location, room=make_mock_room())
 
+    training_activity_id = None
     if case_id == "exploration.query_inventory":
         await db_mutations.add_inventory_item(player_id, "healing_potion", 2, tainted=False, conn=pool)
     elif case_id == "exploration.check_gather":
@@ -189,19 +192,8 @@ async def prepare_case(case_id: str) -> Scenario:
             await seed_player(pool, player_id=ally)
             sd.party.members.append(PartyState.solo(ally).primary)
     elif case_id == "dispatch.resolve_midpoint":
-        data = {
-            "program_id": "combat_basics",
-            "program_name": "Combat Fundamentals",
-            "decision_prompt": "Choose your focus.",
-            "decision_options": [{"id": "focus_power", "label": "Power"}],
-        }
-        await seed_training_activity(
-            pool,
-            activity_id="luna_training",
-            player_id=player_id,
-            state="awaiting_decision",
-            data=data,
-        )
+        training_activity_id = (await start_program(player_id))["activity_id"]
+        await reach_midpoint(pool, training_activity_id)
     elif case_id == "dispatch.begin_spell_training":
         await _set_level(pool, player_id, 3)
     elif case_id == "dispatch.conclude":
@@ -232,4 +224,4 @@ async def prepare_case(case_id: str) -> Scenario:
         before["athletics_uses"] = row["use_counter"] if row else 0
     elif case_id == "exploration.check_social":
         before["disposition"] = await db_queries.get_npc_disposition("guildmaster_torin", player_id, conn=pool)
-    return Scenario(sd, before)
+    return Scenario(sd, before, training_activity_id)

@@ -8,7 +8,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FIXED_NOW, make_context, make_mock_room, published_events, published_payloads
+from sample_fixtures import (
+    FIXED_NOW,
+    make_context,
+    make_mock_room,
+    published_events,
+    published_payloads,
+    training_start_stub,
+)
 
 import event_types as E
 import recipe_tools
@@ -64,9 +71,9 @@ def assert_cue(ctx, log, expected):
     assert log.index("write") < log.index("commit") < log.index("cue") < log.index("return")
 
 
-def db_with_commit(log):
+def db_with_commit(log, connection: object | None = None):
     db = MagicMock()
-    conn = object()
+    conn = connection if connection is not None else object()
 
     @asynccontextmanager
     async def transaction():
@@ -287,12 +294,10 @@ async def test_mentor_variant_starts_training_without_instant_cue():
     from test_learn_variant import (
         _abilities_mod,
         _content_mod,
-        _cycle,
         _persistence_mod,
         _preconds_mod,
         _progress_mod,
         _reqs_mod,
-        _rules_factory,
         _variant,
         _variants_mod,
     )
@@ -302,6 +307,7 @@ async def test_mentor_variant_starts_training_without_instant_cue():
     ctx, _ = recorded_context()
     progress = _progress_mod()
     training = MagicMock(
+        start_cycle=training_start_stub(),
         create_training_activity=AsyncMock(return_value="train_var1"),
     )
     db, _conn = db_with_commit([])
@@ -317,8 +323,6 @@ async def test_mentor_variant_starts_training_without_instant_cue():
         requirements_mod=_reqs_mod(),
         preconditions_mod=_preconds_mod(),
         content_mod=_content_mod(),
-        rules_mod=_rules_factory(_cycle()),
-        now_fn=lambda: FIXED_NOW,
     )
 
     with patch.object(recipe_tools.mentor_variant_tools, "_learn_variant_impl", real_variant):
@@ -341,9 +345,9 @@ async def test_real_begin_writes_before_router_cue(kind):
     db, conn = db_with_commit(log)
     mods: dict[str, Any] = {}
     if kind == "training":
-        from test_training_initiate import SAMPLE_PROGRAM, _make_cycle
+        from test_training_initiate import SAMPLE_PROGRAM
 
-        training = MagicMock()
+        training = MagicMock(start_cycle=training_start_stub())
 
         async def create_training(*_args, **call_kwargs):
             assert call_kwargs["conn"] is conn
@@ -358,8 +362,6 @@ async def test_real_begin_writes_before_router_cue(kind):
                 db_training_mod=training,
                 activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 db_content_mod=MagicMock(get_training_program=AsyncMock(return_value=SAMPLE_PROGRAM)),
-                rules_mod=lambda *_: _make_cycle(),
-                now_fn=lambda: FIXED_NOW,
             )
         )
         args = {"program_id": "combat_basics"}

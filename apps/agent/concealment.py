@@ -1,11 +1,11 @@
 """Persisted concealment with encounter and Shadow Veil lifetimes."""
 
-import asyncpg
 from livekit.agents.llm import ToolError
 
 import db
 import db_mutations
 import db_queries
+from db_transactions import write_transaction
 from patron_synergy_combat import TWO_ROUND_VEIL
 
 ShadowVeilLifetime = bool | dict
@@ -121,18 +121,9 @@ async def expire_combat(state, *, conn, queries) -> None:
 async def expire_orphaned_gift(player_id: str, player: dict, *, conn=None):
     if not gift_lifetime(player):
         return
-    source = conn or await db.get_pool()
-    if isinstance(source, asyncpg.Pool):
-        async with source.acquire() as connection:
-            await _expire_orphaned_gift(player_id, connection)
-    else:
-        await _expire_orphaned_gift(player_id, source)
-
-
-async def _expire_orphaned_gift(player_id, conn):
-    async with conn.transaction():
-        player = await db_queries.get_player(player_id, conn=conn, for_update=True)
-        if player is None:
+    async with write_transaction(conn or await db.get_pool()) as conn:
+        stored_player = await db_queries.get_player(player_id, conn=conn, for_update=True)
+        if stored_player is None:
             raise ValueError(f"Missing player: {player_id}")
-        if gift_lifetime(player):
-            await transition(player_id, player, False, conn=conn)
+        if gift_lifetime(stored_player):
+            await transition(player_id, stored_player, False, conn=conn)

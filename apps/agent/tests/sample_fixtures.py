@@ -12,6 +12,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from pack_files import pack_file
 
+import db_queries
+import db_training
 import event_types as E
 from caster_state import ConcentrationState, ResonanceTrack
 from milestones import Grant, Milestone, SpecializationOption
@@ -40,12 +42,27 @@ async def mock_txn(conn):
     yield conn
 
 
-def make_db_mod():
-    mock_conn = MagicMock()
+def make_db_mod(conn: MagicMock | None = None) -> tuple[MagicMock, MagicMock]:
+    mock_conn = conn if conn is not None else MagicMock()
     mock_conn.execute = AsyncMock()
     mock_db = MagicMock()
     mock_db.transaction = lambda: mock_txn(mock_conn)
     return mock_db, mock_conn
+
+
+def craft_bounds_stub(expected_player_id: str = "player_1") -> AsyncMock:
+    async def fetch_bounds(player_id: str, minimum: int, maximum: int, *, conn: object) -> dict[str, int]:
+        assert player_id == expected_player_id
+        return {"duration_min_seconds": minimum, "duration_max_seconds": maximum}
+
+    return AsyncMock(spec=db_queries.blessed_craft_bounds, side_effect=fetch_bounds)
+
+
+def training_start_stub() -> AsyncMock:
+    return AsyncMock(
+        spec=db_training.start_cycle,
+        return_value=("running_first_half", 21600, datetime(2026, 5, 19, 18, tzinfo=UTC)),
+    )
 
 
 def fake_location_content(*overrides: dict) -> MagicMock:

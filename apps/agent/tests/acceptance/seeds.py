@@ -247,66 +247,36 @@ async def clear_async_activities(conn: asyncpg.Connection | asyncpg.Pool, player
     await conn.execute("DELETE FROM async_activities WHERE player_id = $1", player_id)
 
 
-async def seed_async_activity(
-    conn: asyncpg.Connection | asyncpg.Pool,
-    *,
-    activity_id: str,
-    player_id: str = "player_1",
-    errand_type: str = "scout",
-    destination: str = "millhaven",
-    status: str = "in_progress",
-    resolve_at: str | None = None,
-) -> str:
-    """Insert a companion_errand async_activities row, mirroring the dispatch tool's
-    data shape (errand_tools._dispatch_companion_errand_impl) field-for-field so the
-    async worker treats it identically to a tool-dispatched errand."""
-    data = {
-        "status": status,
-        "activity_type": "companion_errand",
-        "start_time": "2026-01-01T00:00:00+00:00",
-        "duration_min_seconds": 14400,
-        "duration_max_seconds": 28800,
-        "resolve_at": resolve_at or "2026-01-01T01:00:00+00:00",
-        "parameters": {"errand_type": errand_type, "destination": destination},
-        "outcome": None,
-        "narration_text": None,
-        "narration_audio_url": None,
-        "decision_options": None,
-    }
-    await conn.execute(
-        """
-        INSERT INTO async_activities (id, player_id, data) VALUES ($1, $2, $3::jsonb)
-        ON CONFLICT (id) DO UPDATE SET data = $3::jsonb
-        """,
-        activity_id,
-        player_id,
-        json.dumps(data),
-    )
-    return activity_id
+async def dispatch_due_errand(conn: asyncpg.Connection | asyncpg.Pool, player_id: str, resolve_at: str) -> str:
+    """Dispatch through the registered voice tool before advancing its timer."""
+    from _zhael_fate_fixtures import game_tools
+    from sample_fixtures import make_context
 
+    from companion_profiles import load_companion_profiles
+    from companion_refusal import assigned_companion_id
+    from db_mutations import set_player_flag
+    from dispatch_agent import DispatchAgent
 
-async def seed_training_activity(
-    conn: asyncpg.Connection | asyncpg.Pool,
-    *,
-    activity_id: str,
-    player_id: str = "player_1",
-    activity_type: str = "technique_base",
-    state: str = "running_first_half",
-    data: dict | None = None,
-) -> str:
-    """Insert a training_activities row in a given state (for resolve / slot-conflict
-    scenarios that need a pre-existing cycle)."""
-    payload = data if data is not None else {"program_id": "combat_basics", "program_name": "Combat Fundamentals"}
+    await set_player_flag(player_id, "companion_met", True, conn=conn)
+    await load_companion_profiles()
+    companion = assigned_companion_id({"class": "mage"})
+    assert companion is not None
+    session = make_context(player_id, location_id="accord_guild_hall").userdata
+    call = game_tools(session, agent=DispatchAgent())
+    with session._bind_authenticated_actor(player_id, 1, lambda *_: None):
+        result = await call(
+            "begin_activity",
+            activity={
+                "kind": "companion_errand",
+                "companion_id": companion,
+                "errand_type": "scout",
+                "destination": "millhaven",
+            },
+        )
+    activity_id = result["activity_id"]
     await conn.execute(
-        """
-        INSERT INTO training_activities (id, player_id, activity_type, state, data)
-        VALUES ($1, $2, $3, $4, $5::jsonb)
-        ON CONFLICT (id) DO UPDATE SET state = $4, data = $5::jsonb
-        """,
+        "UPDATE async_activities SET data=jsonb_set(data, '{resolve_at}', to_jsonb($2::text)) WHERE id=$1",
         activity_id,
-        player_id,
-        activity_type,
-        state,
-        json.dumps(payload),
+        resolve_at,
     )
     return activity_id

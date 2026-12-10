@@ -85,13 +85,17 @@ beforeEach(() => {
         requests.push({ resolve, reject, signal: options?.signal });
       }),
   ) as unknown as typeof fetch;
+  // Capture only the hook's 5 s poll: other test files' audio fades keep real
+  // timers alive in this process, and one landing here would replace the poll.
   globalThis.setInterval = ((callback: () => void, ms: number) => {
+    if (ms !== 5000) return originalInterval(callback, ms);
     interval = { callback, ms, next: now + ms };
-    return 1;
+    return -1;
   }) as unknown as typeof setInterval;
-  globalThis.clearInterval = () => {
-    interval = undefined;
-  };
+  globalThis.clearInterval = ((id: ReturnType<typeof setInterval>) => {
+    if (Number(id) === -1) interval = undefined;
+    else originalClear(id);
+  }) as typeof clearInterval;
 });
 afterEach(async () => {
   await act(() => {

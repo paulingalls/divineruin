@@ -31,7 +31,7 @@ from inventory_refresh import publish_inventory
 from oath_breach import breach_marker
 from oaths import OathBook, TimedOath
 from patron_ability_events import publish_patron_abilities
-from player_hp_projection import stamp_effective_max
+from player_projections import stamp_player_projections
 from resonance_events import publish_resonance_changed
 from zhael_unravel_core import GIFT as GIFT
 
@@ -84,7 +84,7 @@ async def _apply_player(conn: asyncpg.Connection, pid: str, plan: core.PlayerRes
                 for slot in plan.inventory_changed
             ],
         )
-    return await stamp_effective_max(pid, conn=conn)
+    return await stamp_player_projections(pid, conn=conn)
 
 
 async def _publish(

@@ -24,8 +24,9 @@ from content_world_rows import WORLD_SCHEMAS
 from game_pack import game_pack_dir
 
 from _gods_content import install_gods, parse_engine_implementations
+from db_transactions import write_transaction
 from merchant_stock_reseed import drop_stale_merchant_stock
-from player_hp_projection import player_write_transaction, stamp_effective_max
+from player_projections import stamp_player_projections
 from world_schema import ContentSchemaError
 
 TABLE_MAP = {
@@ -105,7 +106,7 @@ def upsert_query(table: str, production: bool = False) -> str:
     data = "EXCLUDED.data"
     stored = f"{table}.data"
     if table == "players":
-        stored += " #- '{hp,effective_max}'"
+        stored += " #- '{hp,effective_max}' #- '{divine_favor,tier}'"
     if production and table == "gathering_nodes":
         state = ", ".join(f"'{key}', gathering_nodes.data->'{key}'" for key in GATHERING_STATE_KEYS)
         data += f" || jsonb_build_object({state})"
@@ -224,7 +225,7 @@ async def seed(
             frozenset(row["id"] for row in snapshot["archetypes.json"]),
             parse_engine_implementations(snapshot["engine_implementations.json"]),
         )
-        async with player_write_transaction(conn) as connection:
+        async with write_transaction(conn) as connection:
             if not production and "players.json" in snapshot:
                 fixtures = catalog_rows(snapshot, "players.json", "players")
                 query = upsert_query("players")
@@ -233,10 +234,8 @@ async def seed(
                 counts["players"] = len(fixtures)
                 print(f"  players: {len(fixtures)} entities")
 
-            async for row in connection.cursor(
-                "SELECT player_id FROM players WHERE data->'hp' ? 'max' ORDER BY player_id FOR UPDATE"
-            ):
-                await stamp_effective_max(row["player_id"], conn=connection)
+            async for row in connection.cursor("SELECT player_id FROM players ORDER BY player_id FOR UPDATE"):
+                await stamp_player_projections(row["player_id"], conn=connection)
 
     return counts
 

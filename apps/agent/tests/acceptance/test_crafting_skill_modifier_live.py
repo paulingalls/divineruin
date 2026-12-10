@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
-from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
@@ -20,7 +19,9 @@ import db
 import db_queries
 import experimentation
 import experimentation_db
+from attribute_increase_persistence import patch_player
 from check_tools import check
+from db_transactions import write_transaction
 from dispatch_agent import DispatchAgent
 
 pytestmark = pytest.mark.shipped_pack_pending
@@ -43,9 +44,19 @@ async def set_conditions(world: SimpleNamespace, conditions: list[dict]) -> None
 
 
 async def survey(world: SimpleNamespace) -> None:
-    await configure(
-        world, "none", "artificer", level=3, attributes={"intelligence": 14}, proficiencies=["arcana", "crafting"]
-    )
+    async with write_transaction(world.pool) as conn:
+        await patch_player(
+            world.ids[0],
+            {
+                "class": "artificer",
+                "level": 3,
+                "attributes": {"intelligence": 14},
+                "proficiencies": ["arcana", "crafting"],
+                "divine_favor": {"patron": "none", "level": 40, "max": 100},
+            },
+            conn=conn,
+        )
+    world.ctx.userdata.party.members[0].patron_id = "none"
     assert not world.ctx.userdata.ally_present_for(world.ids[0])
 
 

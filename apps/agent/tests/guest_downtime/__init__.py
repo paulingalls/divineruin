@@ -72,7 +72,7 @@ def revoke_after(mock, state):
     mock.side_effect = call
 
 
-def transaction_probe():
+def transaction_probe(connection=None):
     from contextlib import asynccontextmanager
 
     state = {"rolled_back": False, "committed": False}
@@ -80,7 +80,7 @@ def transaction_probe():
     @asynccontextmanager
     async def transaction():
         try:
-            yield object()
+            yield connection if connection is not None else object()
         except BaseException:
             state["rolled_back"] = True
             raise

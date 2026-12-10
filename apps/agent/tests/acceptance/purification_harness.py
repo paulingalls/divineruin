@@ -3,12 +3,13 @@
 import asyncio
 import json
 from contextlib import ExitStack
+from functools import partial
 from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 from livekit.agents import Agent, AgentSession, llm
-from sample_fixtures import make_mock_room
+from sample_fixtures import FixedRng, make_mock_room
 
 import async_worker
 import db
@@ -121,7 +122,7 @@ class PurificationHarness:
             await self.pool.execute("DELETE FROM players WHERE player_id=$1", self.pid)
 
 
-def worker_services():
+def worker_services(*, craft_face: int | None = None):
     async def narrate(outcome, player, activity):
         build_narration_prompt(activity["activity_type"], outcome)
         return (
@@ -131,6 +132,9 @@ def worker_services():
         )
 
     stack = ExitStack()
+    if craft_face is not None:
+        resolve = partial(async_worker.resolve_crafting_outcome, rng=FixedRng(craft_face))
+        stack.enter_context(patch.object(async_worker, "resolve_crafting_outcome", resolve))
     stack.enter_context(patch.object(async_worker, "generate_activity_narration", narrate))
     for name in ["synthesize_segments", "generate_world_news", "send_push_notification", "generate_notification_hook"]:
         stack.enter_context(patch.object(async_worker, name, AsyncMock(return_value="Purified.")))

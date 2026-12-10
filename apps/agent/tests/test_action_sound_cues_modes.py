@@ -1,6 +1,5 @@
 import json
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
 from functools import partial
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -281,12 +280,13 @@ async def test_creation_cue_publish_failure_preserves_handoff():
 
 
 async def test_training_begin_cue_failure_preserves_committed_cycle():
-    from test_training_initiate import SAMPLE_PROGRAM, _make_cycle
+    from sample_fixtures import training_start_stub
+    from test_training_initiate import SAMPLE_PROGRAM
 
     import training_tools
 
     ctx = context()
-    conn = object()
+    conn = MagicMock()
     committed = []
 
     @asynccontextmanager
@@ -296,7 +296,7 @@ async def test_training_begin_cue_failure_preserves_committed_cycle():
 
     db = MagicMock()
     db.transaction = transaction
-    training = MagicMock()
+    training = MagicMock(start_cycle=training_start_stub())
 
     async def create(*_args, **kwargs):
         assert kwargs["conn"] is conn
@@ -309,8 +309,6 @@ async def test_training_begin_cue_failure_preserves_committed_cycle():
         db_training_mod=training,
         activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
         db_content_mod=MagicMock(get_training_program=AsyncMock(return_value=SAMPLE_PROGRAM)),
-        rules_mod=lambda *_: _make_cycle(),
-        now_fn=lambda: datetime(2026, 5, 22, tzinfo=UTC),
     )
     with patch.object(
         ctx.userdata.room.local_participant, "publish_data", side_effect=RuntimeError("cue failed")

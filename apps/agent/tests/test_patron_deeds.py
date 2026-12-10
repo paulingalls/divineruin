@@ -7,6 +7,7 @@ from acceptance.seeds import seed_player
 
 import event_types as E
 from patron_deeds import judge_pending_deeds, mark_awarded, record_deed
+from patron_favor import get_patron_tier
 from progression_tools import FavorGrant
 
 pytestmark = pytest.mark.shipped_pack_pending
@@ -102,6 +103,7 @@ async def test_authored_judgment(player, patron, start, pending, awarded, amount
     assert after["patron_deeds"] == {}
     assert after["divine_favor"]["level"] == end
     favor = dict(before["divine_favor"], level=end)
+    favor["tier"] = get_patron_tier(favor)
     if end > start:
         assert after["divine_favor"]["last_served_at"] > favor["last_served_at"]
         favor["last_served_at"] = after["divine_favor"]["last_served_at"]

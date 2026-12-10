@@ -49,11 +49,11 @@ describe("activityToFeedItem", () => {
   test("resolved activity without decisions becomes resolved", () => {
     const data = {
       status: "resolved",
-      activity_type: "training",
-      parameters: { stat: "strength" },
-      narration_text: "Training complete.",
+      activity_type: "companion_errand",
+      parameters: { errand_type: "scout", destination: "millhaven" },
+      narration_text: "Scouting complete.",
       narration_audio_url: "/api/audio/test.mp3",
-      decision_options: null,
+      decision_options: [],
       start_time: new Date().toISOString(),
       resolve_at: new Date().toISOString(),
     };

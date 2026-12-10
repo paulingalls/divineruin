@@ -116,12 +116,14 @@ def _stop_server(proc: subprocess.Popen) -> None:
         proc.wait()
 
 
-def start_server(dsn: str) -> Iterator[dict[str, str]]:
+def start_server(dsn: str, *, log_tail: deque[str] | None = None) -> Iterator[dict[str, str]]:
     """Spawn `bun src/index.ts` against `dsn`; yield {base_url, jwt_secret_hex}.
 
     Generator body — wrap with @pytest.fixture in the test module so the scope is
     chosen there.
     """
+    if log_tail is None:
+        log_tail = deque(maxlen=200)
     for attempt in range(_BIND_ATTEMPTS):
         port = _free_port()
         env = {
@@ -140,7 +142,6 @@ def start_server(dsn: str) -> Iterator[dict[str, str]]:
             stderr=subprocess.STDOUT,
             text=True,
         )
-        log_tail: deque[str] = deque(maxlen=200)
         _drain_to(proc, log_tail)
         try:
             _wait_ready(base_url, proc, log_tail)

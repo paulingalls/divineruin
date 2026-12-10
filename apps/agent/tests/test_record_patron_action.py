@@ -123,19 +123,22 @@ async def test_clamps_and_reports_tier_crossings(dev_db_pool, level, action_id, 
 )
 async def test_refusal_does_not_write_or_publish(dev_db_pool, patron, level, action_id, error):
     player_id = await seed_favor(dev_db_pool, level, patron)
-    before = await db_activity_queries.get_divine_favor(player_id)
-    context = make_context(player_id=player_id)
-    published = []
+    try:
+        before = await db_activity_queries.get_divine_favor(player_id)
+        context = make_context(player_id=player_id)
+        published = []
 
-    async def capture(*args, **kwargs):
-        published.append((args, kwargs))
+        async def capture(*args, **kwargs):
+            published.append((args, kwargs))
 
-    with patch("patron_action_tools.publish_game_event", capture):
-        with pytest.raises(ToolError, match=error):
-            await _record_patron_action_impl(context, action_id)
-    assert await db_activity_queries.get_divine_favor(player_id) == before
-    assert published == []
-    assert list(context.userdata.recent_events) == []
+        with patch("patron_action_tools.publish_game_event", capture):
+            with pytest.raises(ToolError, match=error):
+                await _record_patron_action_impl(context, action_id)
+        assert await db_activity_queries.get_divine_favor(player_id) == before
+        assert published == []
+        assert list(context.userdata.recent_events) == []
+    finally:
+        await dev_db_pool.execute("DELETE FROM players WHERE player_id=$1", player_id)
 
 
 def test_openai_strict_schema_requires_one_string_id():

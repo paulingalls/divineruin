@@ -298,10 +298,10 @@ from _ward_resolution_fixtures import default_unwarded_scope  # noqa: E402,F401 
 def hp_projection_for_mock_connections(monkeypatch) -> None:
     import attribute_increase_persistence
 
-    stamp = attribute_increase_persistence.stamp_effective_max
+    stamp = attribute_increase_persistence.stamp_player_projections
 
     async def stamp_on_database(player_id, *, conn):
         if not isinstance(conn, Mock):
             await stamp(player_id, conn=conn)
 
-    monkeypatch.setattr(attribute_increase_persistence, "stamp_effective_max", stamp_on_database)
+    monkeypatch.setattr(attribute_increase_persistence, "stamp_player_projections", stamp_on_database)

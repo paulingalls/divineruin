@@ -107,10 +107,10 @@
         "imports-of": "apps/server/src/activities.test.ts"
       },
       {
-        "imports-of": "apps/server/src/activity_create.test.ts"
+        "imports-of": "apps/server/src/async_activity_shape.test.ts"
       },
       {
-        "imports-of": "apps/server/src/activity_crafting_patron.test.ts"
+        "imports-of": "apps/server/src/activity_create.test.ts"
       },
       {
         "imports-of": "apps/server/src/activity_create_errand.test.ts"
@@ -244,9 +244,6 @@
       },
       {
         "imports-of": "apps/server/src/waitlist.test.ts"
-      },
-      {
-        "imports-of": "apps/server/src/workspace.test.ts"
       },
       "games/divineruin/content/*.json",
       "apps/server/src/**/!(*.test).ts",

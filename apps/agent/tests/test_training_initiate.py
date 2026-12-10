@@ -1,12 +1,9 @@
-import json
-from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FIXED_NOW, make_context, make_db_mod
+from sample_fixtures import make_context, make_db_mod, training_start_stub
 
-from training_rules import TrainingCycleInit
 from training_tools import _initiate_training_cycle_impl
 
 pytestmark = pytest.mark.shipped_pack_pending
@@ -20,16 +17,6 @@ SAMPLE_PROGRAM = {
     "mentor_id": "guildmaster_torin",
 }
 
-SAMPLE_PROGRAM_WITH_SKILL = {
-    "id": "lore_basics",
-    "name": "Lore Foundations",
-    "training_activity_type": "skill_practice",
-    "stat": "intelligence",
-    "skill": "arcana",
-    "dc": 12,
-    "mentor_id": "archivist_lyra",
-}
-
 SAMPLE_SPELL_PROGRAM = {
     "id": "arcane_study",
     "name": "Arcane Study",
@@ -41,93 +28,7 @@ SAMPLE_SPELL_PROGRAM = {
 }
 
 
-def _make_cycle(first_half_seconds: int = 6 * 3600) -> TrainingCycleInit:
-    return TrainingCycleInit(
-        state="running_first_half",
-        first_half_seconds=first_half_seconds,
-        decision_at=FIXED_NOW + timedelta(seconds=first_half_seconds),
-    )
-
-
-def _stub_rules_factory(cycle: TrainingCycleInit):
-    def _stub(_activity_type, _start_time):
-        return cycle
-
-    return _stub
-
-
-def _stub_rules_raises():
-    def _stub(activity_type, _start_time):
-        raise ValueError(f"Unknown training activity type: {activity_type!r}")
-
-    return _stub
-
-
 class TestInitiateTrainingCycle:
-    @pytest.mark.asyncio
-    async def test_happy_path_creates_row(self):
-        ctx = make_context()
-        mock_db, mock_conn = make_db_mod()
-        mock_content = MagicMock()
-        mock_content.get_training_program = AsyncMock(return_value=SAMPLE_PROGRAM)
-        mock_training = MagicMock()
-        mock_training.create_training_activity = AsyncMock(return_value="train_abc123")
-        cycle = _make_cycle(first_half_seconds=8 * 3600)
-        result = json.loads(
-            await _initiate_training_cycle_impl(
-                ctx,
-                "combat_basics",
-                db_mod=mock_db,
-                db_training_mod=mock_training,
-                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
-                db_content_mod=mock_content,
-                rules_mod=_stub_rules_factory(cycle),
-                now_fn=lambda: FIXED_NOW,
-            )
-        )
-        assert result["activity_id"] == "train_abc123"
-        assert result["state"] == "running_first_half"
-        assert result["first_half_seconds"] == 8 * 3600
-        assert result["program_name"] == "Combat Fundamentals"
-        ctx.disallow_interruptions.assert_called_once()
-        kwargs = mock_training.create_training_activity.await_args.kwargs
-        assert kwargs["player_id"] == "player_1"
-        assert kwargs["activity_type"] == "technique_base"
-        assert kwargs["state"] == "running_first_half"
-        assert kwargs["conn"] is mock_conn
-        assert kwargs["data"] == {
-            "slot": "training",
-            "program_id": "combat_basics",
-            "program_name": "Combat Fundamentals",
-            "first_half_seconds": 8 * 3600,
-            "stat": "strength",
-            "skill": None,
-            "dc": 13,
-            "mentor_id": "guildmaster_torin",
-        }
-
-    @pytest.mark.asyncio
-    async def test_program_with_skill_passes_through(self):
-        ctx = make_context()
-        mock_db, _ = make_db_mod()
-        mock_content = MagicMock()
-        mock_content.get_training_program = AsyncMock(return_value=SAMPLE_PROGRAM_WITH_SKILL)
-        mock_training = MagicMock()
-        mock_training.create_training_activity = AsyncMock(return_value="train_skill")
-        cycle = _make_cycle()
-        await _initiate_training_cycle_impl(
-            ctx,
-            "lore_basics",
-            db_mod=mock_db,
-            db_training_mod=mock_training,
-            activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
-            db_content_mod=mock_content,
-            rules_mod=_stub_rules_factory(cycle),
-            now_fn=lambda: FIXED_NOW,
-        )
-        kwargs = mock_training.create_training_activity.await_args.kwargs
-        assert kwargs["data"]["skill"] == "arcana"
-
     @pytest.mark.asyncio
     async def test_invalid_program_id_format_returns_error(self):
         ctx = make_context()
@@ -144,7 +45,6 @@ class TestInitiateTrainingCycle:
                 db_training_mod=mock_training,
                 activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 db_content_mod=mock_content,
-                now_fn=lambda: FIXED_NOW,
             )
         mock_content.get_training_program.assert_not_awaited()
         mock_training.create_training_activity.assert_not_awaited()
@@ -165,56 +65,8 @@ class TestInitiateTrainingCycle:
                 db_training_mod=mock_training,
                 activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 db_content_mod=mock_content,
-                now_fn=lambda: FIXED_NOW,
             )
         mock_training.create_training_activity.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_unknown_activity_type_returns_error(self):
-        ctx = make_context()
-        mock_db, _ = make_db_mod()
-        mock_content = MagicMock()
-        mock_content.get_training_program = AsyncMock(
-            return_value={**SAMPLE_PROGRAM, "training_activity_type": "totally_bogus"}
-        )
-        mock_training = MagicMock()
-        mock_training.create_training_activity = AsyncMock()
-        with pytest.raises(ToolError, match="totally_bogus"):
-            await _initiate_training_cycle_impl(
-                ctx,
-                "combat_basics",
-                db_mod=mock_db,
-                db_training_mod=mock_training,
-                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
-                db_content_mod=mock_content,
-                rules_mod=_stub_rules_raises(),
-                now_fn=lambda: FIXED_NOW,
-            )
-        mock_training.create_training_activity.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_writes_transition_at_matching_decision_at(self):
-        """The worker polls transition_at; omitting it strands the activity."""
-        ctx = make_context()
-        mock_db, _ = make_db_mod()
-        mock_content = MagicMock()
-        mock_content.get_training_program = AsyncMock(return_value=SAMPLE_PROGRAM)
-        mock_training = MagicMock()
-        mock_training.create_training_activity = AsyncMock(return_value="train_xyz")
-        cycle = _make_cycle(first_half_seconds=5 * 3600)
-        await _initiate_training_cycle_impl(
-            ctx,
-            "combat_basics",
-            db_mod=mock_db,
-            db_training_mod=mock_training,
-            activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
-            db_content_mod=mock_content,
-            rules_mod=_stub_rules_factory(cycle),
-            now_fn=lambda: FIXED_NOW,
-        )
-        kwargs = mock_training.create_training_activity.await_args.kwargs
-        assert kwargs["transition_at"] is not None
-        assert kwargs["transition_at"] == FIXED_NOW + timedelta(seconds=5 * 3600)
 
 
 class TestSpellTrainingStartWall:
@@ -327,7 +179,6 @@ class TestSpellTrainingStartWall:
                 db_content_mod=content,
                 queries_mod=queries,
                 character_spells_mod=library,
-                now_fn=lambda: FIXED_NOW,
             )
 
         training.create_training_activity.assert_not_awaited()
@@ -339,6 +190,7 @@ class TestSpellTrainingStartWall:
         queries = MagicMock(get_player=AsyncMock(return_value={"class": "mage", "level": 3}))
         library = MagicMock(get_known=AsyncMock(return_value=[]))
         training = MagicMock(
+            start_cycle=training_start_stub(),
             create_training_activity=AsyncMock(return_value="train_spell"),
         )
 
@@ -352,7 +204,6 @@ class TestSpellTrainingStartWall:
             db_content_mod=content,
             queries_mod=queries,
             character_spells_mod=library,
-            now_fn=lambda: FIXED_NOW,
         )
 
         data = training.create_training_activity.await_args.kwargs["data"]

@@ -181,9 +181,7 @@ class RentalOffer:
     """A rentable offer: the token the DM asks for, its sp/day, and what it grants.
 
     The bundle grants two workspaces and therefore persists as two workspace_rentals
-    rows — its token is never a stored workspace_type, because the TS twin
-    (apps/server/src/workspace.ts parseWorkspaceType) rejects anything outside the
-    four-member enum and would hard-fail every later crafting gate for that player.
+    rows because accessible_workspaces admits individual workspace types.
     """
 
     token: str

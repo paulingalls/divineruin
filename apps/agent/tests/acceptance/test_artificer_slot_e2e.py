@@ -7,7 +7,7 @@ import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 import asyncpg
 import httpx
@@ -22,7 +22,7 @@ import abilities
 import db
 import db_mutations
 import mentor_variants
-from async_worker_claim import claim_resolving, mark_resolved
+from async_worker_claim import claim_resolving, revert_claim_safe
 from companion_profiles import load_companion_profiles
 from companion_refusal import assigned_companion_id
 from db_activity_queries import get_activity
@@ -51,8 +51,8 @@ async def _post(server: dict[str, str], player_id: str, kind: str, params: dict)
         )
 
 
-def _voice(player_id: str) -> Any:
-    session = make_context(player_id, location_id="accord_training_hall").userdata
+def _voice(player_id: str, location_id: str = "accord_training_hall") -> Any:
+    session = make_context(player_id, location_id=location_id).userdata
     call = game_tools(session, agent=DispatchAgent())
 
     async def authenticated(name: str, **arguments: Any) -> dict:
@@ -305,8 +305,16 @@ async def test_crafting_claim_reads_lab_eligibility(
             player_id,
             LAB,
         )
+    access = ["field", "laboratory", "workshop"] if ineligible == "class" else ["field"]
+    receipt = await _voice(player_id, "accord_guild_hall")("query_info", kind="workspaces")
+    assert receipt["accessible"] == access
     first = await _post(slot_server, player_id, "crafting", CRAFT)
     assert first.status_code == 200, first.text
+    snapshot = await pool.fetchval(
+        "SELECT data->'parameters'->'workspace_access' FROM async_activities WHERE id = $1",
+        first.json()["activity_id"],
+    )
+    assert json.loads(snapshot) == access
     before = await _side_effects(pool, player_id)
     with pytest.raises(ToolError, match=r"^Crafting slot is full\. .*Wait for it to finish"):
         await _begin(player_id, "crafting", CRAFT)
@@ -341,8 +349,9 @@ async def test_slot_claim_counts_persisted_lifecycle(slot_server: dict[str, str]
     with pytest.raises(ToolError, match=VOICE_COMPANION_REFUSAL):
         await _begin(player_id, "companion_errand", errand)
     assert await _slots(pool, player_id) == slots
-    async with db.transaction() as conn:
-        assert await mark_resolved(errand_id, {"status": "resolved"}, conn)
+    await revert_claim_safe(errand_id)
+    await db_mutations.update_activity(errand_id, {"resolve_at": "2000-01-01T00:00:00Z"})
+    await _voice(player_id)("resolve_activity", kind="companion_errand", id=errand_id)
     response = await _post(slot_server, player_id, "companion_errand", errand)
     assert response.status_code == 200, response.text
     assert await _slots(pool, player_id) == {**slots, response.json()["activity_id"]: "companion"}
@@ -358,10 +367,11 @@ async def test_migration_claims_existing_unstamped_errand(reset_db_pool: str) ->
         try:
             await conn.execute("DROP FUNCTION claim_activity_slot(text, text)")
             await conn.execute("DROP FUNCTION owns_portable_lab(text)")
-            await db_mutations.create_async_activity(
+            await conn.execute(
+                "INSERT INTO async_activities (id, player_id, data) VALUES ($1,$2,$3)",
+                "activity_pre_slot_migration",
                 player_id,
-                {"status": "in_progress", "activity_type": "companion_errand"},
-                conn=cast(asyncpg.Connection, conn),
+                '{"status": "in_progress", "activity_type": "companion_errand"}',
             )
             await conn.execute(migration.read_text())
             with pytest.raises(asyncpg.PostgresError, match=r"^Companion slot is full$") as refusal:

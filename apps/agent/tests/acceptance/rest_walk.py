@@ -18,7 +18,7 @@ import event_types as E
 from combat_state import CombatState
 from participant_lifecycle import PartyLifecycle
 from patron_passives import effective_hp
-from player_hp_projection import stamp_effective_max
+from player_projections import stamp_player_projections
 from rest_mechanics import apply_long_rest, apply_short_rest
 from session_data import SessionData
 from session_startup import GameplayInputOwner
@@ -68,7 +68,7 @@ class RestWalk(ArcWalk):
             )
             # The raw HP write above bypasses the product writers; stamp the ceiling they would.
             async with self.pool.acquire() as conn, conn.transaction():
-                await stamp_effective_max(pid, conn=cast(asyncpg.Connection, conn))
+                await stamp_player_projections(pid, conn=cast(asyncpg.Connection, conn))
             self.sd.member_state(pid).resonance.current = 7
             self.sd.member_state(pid).resonance.flickering_bonus = 1
         room = cast(MagicMock, self.sd.room)
