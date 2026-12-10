@@ -35,6 +35,7 @@ from purification_tools import credit_purification, purification_outcome
 from push import send_push_notification
 from tts_prerender import synthesize_segments
 from world_news import generate_world_news
+from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.async_worker")
 
@@ -259,8 +260,9 @@ async def _backfill_progress_snippets(exclude_ids: set[str] | None = None) -> No
     for row in rows:
         if exclude_ids and row["id"] in exclude_ids:
             continue
+        activity_data = json.loads(row["data"])
+        validate_world_row("async_activity", "async_activities", row["id"], activity_data)
         try:
-            activity_data = json.loads(row["data"])
             player_data = await db_queries.get_player(row["player_id"]) or {}
             snippets = await generate_progress_snippets(activity_data, player_data)
             await db_mutations.update_activity(row["id"], {"progress_stages": snippets})

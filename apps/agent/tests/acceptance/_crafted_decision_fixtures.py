@@ -1,6 +1,7 @@
 """Shared fixtures for craft collection through voice and REST."""
 
 import json
+import random
 from collections.abc import AsyncIterator, Iterator
 from types import SimpleNamespace
 from uuid import uuid4
@@ -11,12 +12,18 @@ import pytest
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
+from acceptance.test_artificer_slot_e2e import CRAFT, _begin, _voice
 from acceptance.test_common_bond_crafting import stock
+from dice_seeds import seed_for_d20
 from sample_fixtures import published_payloads
 from test_patron_engine_aelora_craft import create, poll
 
 import db
 import db_activity_queries
+import db_mutations
+import db_queries
+from async_worker_claim import claim_resolving
+from crafting_resolution import resolve_crafting_outcome
 from dispatch_agent import DispatchAgent
 from purification_tools import purification_outcome
 
@@ -57,27 +64,48 @@ async def craft(
     kind: str = "crafting",
     options: tuple[dict, ...] = (KEEP, SELL),
 ) -> str:
-    activity = f"craft_{uuid4().hex}"
-    data = {
-        "status": status,
-        "activity_type": kind,
-        "decision_options": options,
-        "outcome": {
-            "crafted_item_id": item,
-            "crafted_item_name": "Wooden Club" if item else None,
-            "tier": "success" if item else "failure",
-        },
-        "narration_text": "The last knock settles it.",
-    }
+    player = bench.ids[owner]
     if kind == "purification":
-        outcome = purification_outcome({"parameters": {"item_id": CLUB, "quantity": 1}})
-        data.update(outcome=outcome, decision_options=outcome["decision_options"])
-    await bench.pool.execute(
-        "INSERT INTO async_activities (id, player_id, data) VALUES ($1,$2,$3)",
+        original = await bench.pool.fetchval("SELECT data FROM players WHERE player_id=$1", player)
+        await bench.pool.execute(
+            "UPDATE players SET data=jsonb_set(data, '{class}', '\"artificer\"') WHERE player_id=$1", player
+        )
+        try:
+            await db_mutations.add_inventory_item(player, "rend_shard", 1, tainted=True, conn=bench.pool)
+            args = {"item_id": "rend_shard", "quantity": 1}
+            activity = (await _begin(player, kind, args))["activity_id"]
+        finally:
+            await bench.pool.execute("UPDATE players SET data=$2 WHERE player_id=$1", player, original)
+        outcome = purification_outcome(await saved(bench, activity))
+        await db_mutations.update_activity(
+            activity, {"status": "resolved", "outcome": outcome, "decision_options": outcome["decision_options"]}
+        )
+        return activity
+
+    await stock(bench, known=True, player_id=player)
+    activity = (await _begin(player, "crafting", CRAFT))["activity_id"]
+    if status == "resolving":
+        async with db.transaction() as conn:
+            assert await claim_resolving(activity, conn)
+    if status in {"in_progress", "resolving"}:
+        return activity
+
+    launch = await saved(bench, activity)
+    player_data = await db_queries.get_player(player)
+    assert player_data is not None
+    outcome = await resolve_crafting_outcome(launch, player_data, rng=random.Random(seed_for_d20(12 if item else 1)))
+    outcome.update(crafted_item_id=item, decision_options=list(options))
+    await db_mutations.update_activity(
         activity,
-        bench.ids[owner],
-        json.dumps(data),
+        {
+            "status": "resolved",
+            "outcome": outcome,
+            "decision_options": list(options),
+            "narration_text": "The last knock settles it.",
+        },
     )
+    if status == "collected":
+        await _voice(player)("resolve_activity", kind="crafting", id=activity, decision="keep")
     return activity
 
 

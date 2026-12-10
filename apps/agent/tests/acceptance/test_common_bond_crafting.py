@@ -1,6 +1,5 @@
 """Common Bond through registered checks, both crafting producers, and worker settlement."""
 
-import json
 import random
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -14,7 +13,6 @@ from acceptance._server import mint_server_jwt
 from acceptance.craft_blessing_walk import BLESSED_BOUNDS, ODD_RECIPE, character_home, post_craft
 from acceptance.craft_blessing_walk import blessing_recipe_cache as blessing_recipe_cache
 from acceptance.craft_blessing_walk import crafting_server as crafting_server
-from pack_files import pack_file
 from sample_fixtures import make_context, published_payloads
 from test_patron_engine_aelora_craft import BLESSING, assert_creation, create, poll, set_patron
 
@@ -105,19 +103,6 @@ async def test_live_exclusions(world: SimpleNamespace, archetype: str, skill: st
     assert result["total"] == total and "crafting_synergy" not in result
 
 
-def authored_receipt(archetype: str) -> dict:
-    gods = json.loads((pack_file("gods.json")).read_text())
-    registry = json.loads((pack_file("engine_implementations.json")).read_text())
-    aelora = next(god for god in gods if god["god_id"] == "aelora")
-    row = aelora["layer_4_synergy_matrix"][archetype]
-    (implementation,) = (
-        clause["implementation_id"]
-        for clause in row["clauses"]
-        if registry.get(clause.get("implementation_id")) == SCENARIOS[CLAUSE][0]
-    )
-    return {"id": implementation, "name": row["name"], "bonus": 1}
-
-
 async def stock(world: SimpleNamespace, *, known: bool, recipe_id: str = RECIPE, player_id: str | None = None) -> None:
     player = world.ids[0] if player_id is None else player_id
     recipe = await get_recipe(recipe_id)
@@ -184,14 +169,14 @@ async def queue(world: SimpleNamespace, server: dict[str, str], via: str) -> dic
 
 
 @pytest.mark.parametrize(
-    "via,queued,settled,old_snapshot,seed,tier,roll",
+    "via,queued,settled,seed,tier,roll",
     [
-        ("agent", "aelora", "aelora", True, 15, "success", 7),
-        ("rest", "aelora", "thyra", True, 15, "partial", 7),
-        ("rest", "thyra", "aelora", False, 15, "success", 7),
-        ("agent", "aelora", "aelora", False, 7, "success", 11),
-        ("agent", "thyra", "aelora", False, 31, "failure", 1),
-        ("agent", "aelora", "thyra", True, 15, "partial", 7),
+        ("agent", "aelora", "aelora", 15, "success", 7),
+        ("rest", "aelora", "thyra", 15, "partial", 7),
+        ("rest", "thyra", "aelora", 15, "success", 7),
+        ("agent", "aelora", "aelora", 7, "success", 11),
+        ("agent", "thyra", "aelora", 31, "failure", 1),
+        ("agent", "aelora", "thyra", 15, "partial", 7),
     ],
 )
 async def test_async_crafting(
@@ -200,23 +185,12 @@ async def test_async_crafting(
     via: str,
     queued: str,
     settled: str,
-    old_snapshot: bool,
     seed: int,
     tier: str,
     roll: int,
 ) -> None:
     await setup(world, queued, "artificer", trained=True)
     activity = await queue(world, crafting_server, via)
-    if old_snapshot:
-        await world.pool.execute(
-            "UPDATE async_activities SET data=jsonb_set(data, '{parameters,common_bond}', $2::jsonb) WHERE id=$1",
-            activity["id"],
-            json.dumps(authored_receipt("artificer")),
-        )
-    else:
-        await world.pool.execute(
-            "UPDATE async_activities SET data = data #- '{parameters,common_bond}' WHERE id=$1", activity["id"]
-        )
     await set_patron(world, settled)
 
     outcome, prompt, _ = await poll(world, activity, seed)

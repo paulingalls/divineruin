@@ -220,6 +220,7 @@ async def test_refused_crafting_decision(
     )
     await assert_refusal(bench, "missing_craft" if excluded == "unknown" else activity, decision, message)
     if excluded in {"in_progress", "resolving", "kind"}:
+        await bench.pool.execute("DELETE FROM async_activities WHERE id=$1", activity)
         activity = await craft(bench, owner=owner)
     player = bench.ids[owner]
     with bench.ctx.userdata._bind_authenticated_actor(player, 1, lambda *_: None):
@@ -361,11 +362,11 @@ async def test_resolved_craft_reaches_warm_instructions(bench: SimpleNamespace) 
     failure = await craft(bench, item=None, options=tuple({"id": c, "label": OPTIONS[c]} for c in ("retry", "abandon")))
     guest_craft = await craft(bench, owner=1)
     excluded = [
-        await craft(bench, status="in_progress"),
         await craft(bench, status="collected"),
         await craft(bench, kind="purification"),
         guest_craft,
         await craft(bench, options=()),
+        await craft(bench, status="in_progress"),
     ]
     live_session = AgentSession(userdata=session)
     exploration = ExplorationAgent(initial_location=session.location_id)

@@ -9,6 +9,7 @@ import logging
 import asyncpg
 
 import db
+from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.db")
 
@@ -29,7 +30,12 @@ async def get_player_activities(
             "SELECT id, data FROM async_activities WHERE player_id = $1 ORDER BY created_at DESC",
             player_id,
         )
-    return [{"id": row["id"], **json.loads(row["data"])} for row in rows]
+    activities = []
+    for row in rows:
+        data = json.loads(row["data"])
+        validate_world_row("async_activity", "async_activities", row["id"], data)
+        activities.append({"id": row["id"], **data})
+    return activities
 
 
 async def get_activity(
@@ -43,7 +49,9 @@ async def get_activity(
     row = await _conn.fetchrow(sql_query, activity_id)
     if row is None:
         return None
-    return {"id": row["id"], "player_id": row["player_id"], **json.loads(row["data"])}
+    data = json.loads(row["data"])
+    validate_world_row("async_activity", "async_activities", row["id"], data)
+    return {"id": row["id"], "player_id": row["player_id"], **data}
 
 
 async def get_due_activities(*, conn: asyncpg.Connection | asyncpg.Pool | None = None) -> list[dict]:
@@ -57,7 +65,12 @@ async def get_due_activities(*, conn: asyncpg.Connection | asyncpg.Pool | None =
         ORDER BY (data->>'resolve_at')::timestamptz ASC
         """,
     )
-    return [{"id": row["id"], "player_id": row["player_id"], **json.loads(row["data"])} for row in rows]
+    activities = []
+    for row in rows:
+        data = json.loads(row["data"])
+        validate_world_row("async_activity", "async_activities", row["id"], data)
+        activities.append({"id": row["id"], "player_id": row["player_id"], **data})
+    return activities
 
 
 class ActivitySlotFull(Exception):

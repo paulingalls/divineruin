@@ -3,14 +3,16 @@ This is documented-command behavior, not a prose-accuracy pin."""
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 
 import pytest
-from acceptance.seeds import seed_player
+from acceptance.test_artificer_slot_e2e import CRAFT, _begin, _craft_setup
 
 import db
+from async_worker_claim import claim_resolving, revert_claim_safe
+from db_activity_queries import get_activity
+from db_mutations import update_activity
 
 _RUNBOOK = Path(__file__).parents[4] / "docs" / "ops" / "async-activity-reset.md"
 
@@ -49,36 +51,32 @@ def _runbook_reset_sql() -> str:
 )
 async def test_runbook_reset_clears_poisoned_cache(reset_db_pool: str, status: str, include_resolving_at: bool) -> None:
     pool = await db.get_pool()
-    await seed_player(pool, player_id="player_stuck")
-    activity_id = "activity_stuck"
+    await _craft_setup(pool, "player_stuck", "artificer")
+    activity_id = (await _begin("player_stuck", "crafting", CRAFT))["activity_id"]
+    async with db.transaction() as conn:
+        assert await claim_resolving(activity_id, conn)
+    if status == "in_progress":
+        await revert_claim_safe(activity_id)
     poisoned = {
-        "status": status,
-        "activity_type": "crafting",
         "resolve_attempts": 7,
         "outcome": {"tier": "failure"},
         "narration_text": "poisoned",
         "narration_summary": "poisoned",
         "narration_segments": [{"character": "X", "emotion": "flat", "text": "z"}],
         "decision_options": [],
-        "parameters": {"recipe_id": "wooden_club"},
     }
     if include_resolving_at:
         poisoned["resolving_at"] = "2026-01-01T00:00:00+00:00"
-    await pool.execute(
-        "INSERT INTO async_activities (id, player_id, data) VALUES ($1, $2, $3::jsonb) "
-        "ON CONFLICT (id) DO UPDATE SET data = $3::jsonb",
-        activity_id,
-        "player_stuck",
-        json.dumps(poisoned),
-    )
+    await update_activity(activity_id, poisoned)
 
     # Run the documented reset verbatim ($1 = the stuck activity id).
     await pool.execute(_runbook_reset_sql(), activity_id)
 
-    row = await pool.fetchrow("SELECT data FROM async_activities WHERE id = $1", activity_id)
-    data = json.loads(row["data"])
+    data = await get_activity(activity_id)
+    assert data is not None
     assert data["status"] == "in_progress"
     for field in _CACHE_FIELDS:
         assert field not in data, f"reset did not clear cached field {field!r}"
     # The parameters needed to re-resolve must survive the reset.
     assert data["parameters"]["recipe_id"] == "wooden_club"
+    await pool.execute("DELETE FROM players WHERE player_id = $1", "player_stuck")

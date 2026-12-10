@@ -489,7 +489,7 @@
   {
     "name": "operations",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:async_purification(?:_atomicity)?|harness_db|migration_.*|ooc_lock_order_concurrency|ops_async_reset_runbook|player_fk_backfill_cascade|player_known_recipes_cascade|redis_real_read)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:async_activity_shape_e2e|async_purification(?:_atomicity)?|harness_db|migration_.*|ooc_lock_order_concurrency|ops_async_reset_runbook|player_fk_backfill_cascade|player_known_recipes_cascade|redis_real_read)\\.py"
     ],
     "owns": [
       "apps/agent/(?:activity_templates|async_worker[^/]*|db|database[^/]*|redis[^/]*|worker[^/]*)\\.py"

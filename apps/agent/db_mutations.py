@@ -10,6 +10,7 @@ import asyncpg
 
 import db
 from player_projections import stamp_player_projections
+from world_schema import validate_world_row
 
 if TYPE_CHECKING:
     from combat_state import CombatState
@@ -389,6 +390,7 @@ async def create_async_activity(
 
     Pass the claim transaction connection when the activity consumes a slot."""
     activity_id = f"activity_{uuid.uuid4().hex[:12]}"
+    validate_world_row("async_activity", "async_activities", activity_id, activity_data)
     _conn = conn or await db.get_pool()
     await _conn.execute(
         "INSERT INTO async_activities (id, player_id, data) VALUES ($1, $2, $3::jsonb)",

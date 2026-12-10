@@ -12,6 +12,7 @@ from llm_config import AUDIO_DIR, MODEL, audio_url_for, extract_llm_text
 from llm_config import client as _client
 from tts_prerender import synthesize_to_file, tts_session
 from voices import get_voice_config
+from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.companion_idle")
 
@@ -75,37 +76,24 @@ async def generate_idle_pool(companion_id: str, count: int = 5) -> list[dict]:
 
         audio_urls = await asyncio.gather(*(_synth_one(cid, text) for cid, text in clips))
 
-    results = [
-        {
-            "id": cid,
+    results = []
+    rows = []
+    for (clip_id, text), url in zip(clips, audio_urls, strict=True):
+        data = {
+            "type": "idle_clip",
+            "companion_id": companion_id,
             "text": text,
             "audio_url": url,
-            "companion_id": companion_id,
             "heard": False,
         }
-        for (cid, text), url in zip(clips, audio_urls, strict=True)
-    ]
+        validate_world_row("async_activity", "async_activities", clip_id, data)
+        rows.append((clip_id, "system", json.dumps(data)))
+        results.append({"id": clip_id, **{key: value for key, value in data.items() if key != "type"}})
 
-    # Store clips in DB in a single round-trip
     pool = await db.get_pool()
     await pool.executemany(
         "INSERT INTO async_activities (id, player_id, data) VALUES ($1, $2, $3::jsonb)",
-        [
-            (
-                clip["id"],
-                "system",
-                json.dumps(
-                    {
-                        "type": "idle_clip",
-                        "companion_id": companion_id,
-                        "text": clip["text"],
-                        "audio_url": clip["audio_url"],
-                        "heard": False,
-                    }
-                ),
-            )
-            for clip in results
-        ],
+        rows,
     )
 
     return results
@@ -135,6 +123,7 @@ async def get_idle_clip(companion_id: str, player_id: str) -> dict | None:
         return None
 
     clip_data = json.loads(row["data"])
+    validate_world_row("async_activity", "async_activities", row["id"], clip_data)
 
     # Mark as heard
     await pool.execute(
@@ -144,7 +133,7 @@ async def get_idle_clip(companion_id: str, player_id: str) -> dict | None:
 
     return {
         "id": row["id"],
-        "text": clip_data.get("text", ""),
-        "audio_url": clip_data.get("audio_url"),
+        "text": clip_data["text"],
+        "audio_url": clip_data["audio_url"],
         "companion_id": companion_id,
     }

@@ -7,6 +7,7 @@ import random
 from unittest.mock import AsyncMock, patch
 
 from acceptance.seeds import seed_player
+from acceptance.test_artificer_slot_e2e import CRAFT, _begin, _craft_setup
 from dice_seeds import seed_for_d20
 from sample_fixtures import make_context
 
@@ -15,6 +16,7 @@ import db_mutations
 import db_queries
 from async_worker import _resolve_single_activity
 from crafting_resolution import resolve_crafting_outcome
+from db_activity_queries import get_activity
 from dialogue_parser import Segment
 from experimentation_tools import _experiment_with_materials_impl
 from quality_outcomes import get_quality_outcomes
@@ -105,20 +107,17 @@ async def test_four_bands_compose_with_db_quality_tables(reset_db_pool: str) -> 
 async def test_worker_failure_increments_skill_counter_e2e(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "player_m53_capstone_fail"
-    await seed_player(pool, player_id=player_id)
-
-    activity_data = {
-        "status": "in_progress",
-        "activity_type": "crafting",
-        "parameters": {
-            **_CRAFT_PARAMS,
-            "crafting_tier": "trained",  # sub-Expert working tainted -> tainted_expert gate
-            "tainted_materials": True,
-            "workspace_access": ["field", "forge"],  # workspace gate (checked first) PASSES
+    await _craft_setup(pool, player_id, "artificer")
+    activity_id = (await _begin(player_id, "crafting", CRAFT))["activity_id"]
+    activity = await get_activity(activity_id)
+    assert activity is not None
+    await db_mutations.update_activity(
+        activity_id,
+        {
+            "resolve_at": "2025-01-01T00:00:00Z",
+            "parameters": {**activity["parameters"], "crafting_tier": "trained", "tainted_materials": True},
         },
-        "resolve_at": "2025-01-01T00:00:00Z",
-    }
-    activity_id = await db_mutations.create_async_activity(player_id, activity_data)
+    )
 
     assert await db_queries.get_crafting_skill_counter(player_id) == 0
 

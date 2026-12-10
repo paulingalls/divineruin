@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import uuid
 
-from acceptance.seeds import seed_async_activity, seed_player, seed_training_activity
+from acceptance.seeds import dispatch_due_errand, seed_player, seed_training_activity
 from sample_fixtures import make_context
 
 import db
@@ -234,18 +234,9 @@ async def test_resolve_activity_training_advances_past_the_midpoint(reset_db_poo
 async def test_resolve_activity_companion_errand_resolves_the_outcome(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m26_resolve_errand"
-    activity_id = "cap_m26_resolve_errand_activity"
     try:
         await seed_player(pool, player_id=player_id, class_="mage")
-        await seed_async_activity(
-            pool,
-            activity_id=activity_id,
-            player_id=player_id,
-            errand_type="scout",
-            destination="millhaven",
-            status="in_progress",
-            resolve_at="2026-01-01T00:00:00+00:00",
-        )
+        activity_id = await dispatch_due_errand(pool, player_id, "2026-01-01T00:00:00+00:00")
 
         raw = await _resolve_activity_impl(make_context(player_id), "companion_errand", activity_id)
         result = json.loads(raw)
