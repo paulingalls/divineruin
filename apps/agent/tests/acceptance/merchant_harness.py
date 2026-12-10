@@ -22,8 +22,6 @@ from session_data import SessionData
 FORGE = "accord_forge"
 GRIMJAW = "grimjaw_blacksmith"
 SWORD = "shortsword_basic"
-MAREN = "innkeeper_maren"
-INN = "millhaven_inn"
 EBB = "fixture_ebb"
 EXCHANGE = "fixture_exchange"
 SMITH_POOL = "fixture_exchange_stock"

@@ -103,7 +103,8 @@ async def test_generate_and_instantiate_over_real_settlement(reset_db_pool: str)
             assert 2 <= len(generated["personality"]) <= 3
             assert set(generated["personality"]) <= set(traits)
 
-    # --- http_websocket surface (TS server load path) -----------------------------
+
+# --- http_websocket surface (TS server load path) -----------------------------
 
 
 @pytest.mark.asyncio
