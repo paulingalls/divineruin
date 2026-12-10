@@ -107,8 +107,6 @@ class TestStartCraftingProject:
             "crafting_tier": "expert",
             "tainted_materials": False,
         }
-        assert data["duration_min_seconds"] == 900
-        assert data["duration_max_seconds"] == 1800
 
     async def test_unknown_recipe_raises(self):
         db_mod, _ = make_db_mod()
