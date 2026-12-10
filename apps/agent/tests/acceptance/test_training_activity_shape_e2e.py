@@ -136,11 +136,15 @@ async def test_worker_rejects_invalid_merged_midpoint(
     push.assert_not_awaited()
 
 
-async def feed(app: dict[str, str], activity_id: str) -> dict:
+async def feed_items(app: dict[str, str]) -> list[dict]:
     async with authenticated_client(app, PLAYER) as client:
         response = await client.get("/api/catchup")
     assert response.status_code == 200, response.text
-    return next(item for item in response.json()["items"] if item["id"] == activity_id)
+    return response.json()["items"]
+
+
+async def feed(app: dict[str, str], activity_id: str) -> dict:
+    return next(item for item in await feed_items(app) if item["id"] == activity_id)
 
 
 async def active_templates(app: dict[str, str]) -> list[dict]:
@@ -415,11 +419,13 @@ async def test_retry_preserves_the_training_row_and_completes_once(
     assert complete["data"]["counter_increment"] == 2
     advancement = await db_queries.get_single_skill_advancement(PLAYER, "perception")
     assert advancement["use_counter"] == before_retry["use_counter"]
-    resolved = await feed(app, activity_id)
+    items = await feed_items(app)
+    resolved = next(item for item in items if item["id"] == activity_id)
     assert (resolved["type"], resolved["title"], resolved["summary"]) == ("resolved", "Perception Drills", segment.text)
     assert resolved["hasAudio"] is True
     assert resolved["audioUrl"] == complete["data"]["narration_audio_url"]
     assert resolved["audioUrl"].endswith(f"/{activity_id}.mp3")
+    assert all(item["type"] != "companion_idle" for item in items)
     assert await active_templates(app) == []
     assert await worker.advance_training_cycles() == 0
     await assert_required(complete, "counter_increment", "narration_audio_url")
@@ -433,10 +439,8 @@ async def test_retry_preserves_the_training_row_and_completes_once(
     await assert_refused(complete, without_cache, "narration_text")
 
     successor = (await voice_start(PLAYER, "ordinary"))["activity_id"]
+    items = await feed_items(app)
+    assert [item["id"] for item in items[:2]] == [activity_id, successor]
     await reach_midpoint(pool, successor)
-    async with authenticated_client(app, PLAYER) as client:
-        response = await client.get("/api/catchup")
-    assert response.status_code == 200, response.text
-    items = response.json()["items"]
+    items = await feed_items(app)
     assert [item["id"] for item in items[:2]] == [successor, activity_id]
-    assert all(item["type"] != "companion_idle" for item in items)
