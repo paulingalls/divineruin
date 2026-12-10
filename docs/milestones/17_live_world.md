@@ -93,7 +93,7 @@ Each Measure is a proposal for `.xp/milestones.md`.
 
 **Measure:** direct disk readers plus unvalidated reference kinds plus closed world lists in code.
 The corpus-copy census measures 6 production modules on `c4f46bc84703e2d43a25d5d866ae34eeebe50e23` and 0 after the row cutover. Creation reads seeded archetype kits, race traits and culture affinities. Delivery reads the authored spell or ability voice class.
-The first-share offers, default race and calling patrons come from the seeded creation offer. The archetype selector in `veil_ward` remains a partial world list.
+The first-share offers, default race and calling patrons come from the seeded creation offer. A scratch pack seeds new archetypes whose level, costs and clocks drive the registered Veil Ward tool.
 
 ### Milestone 17.2 — Content releases
 

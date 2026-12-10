@@ -1,25 +1,7 @@
-"""Deploy a crafted Veil Anchor: the item-use path that lays down an artificer-sourced ward (M24).
+"""Deploy a crafted Veil Anchor as an artificer-sourced location ward.
 
-story-007 shipped the two anchor recipes and items; nothing set them down. A player could craft an
-anchor into their inventory and it would sit there, because the agent has no item-use verb —
-``inventory_tools.transact`` moves goods and nothing else, and ``write_ward``'s only production
-caller raises wards at will.
-
-This cannot route through ``activate_veil_ward``. That tool gates on ``source.tool_raisable``, and
-``artificer`` is ``tool_raisable=False`` deliberately (story-005): the artificer's ward costs 0 Focus
-and 0 Stamina, so a raise-at-will path would hand every level-7 artificer a free ward. Here the cost
-was already paid — at the workbench. Deploying deducts nothing.
-
-The two anchors differ, and ``veil_ward.VEIL_ANCHORS`` holds the difference as data rather than as a
-conditional on the item id: the small anchor wards for an hour and is consumed; the large one wards
-permanently, cannot be dismissed, and stays in the pack.
-
-Mirrors ``veil_ward_tools``' seam: one ``db_mod.transaction()``, ``ToolError`` for every user-facing
-failure BEFORE any write, and in-memory mirrors synced only after the commit — so a rolled-back
-deploy leaves no phantom ward behind (story-005) and leaks no client event.
-
-M25 Phase-5 story-003 folds the standing ``@function_tool`` wrapper into ``activate_tools.activate``
-(reserved anchor-item-id path) — ``_deploy_veil_anchor_impl`` is now called only from there.
+An artificer deploys a crafted item. Its cost was paid at the workbench, so deployment
+spends no Focus or Stamina. Each anchor owns its own clock and consumption policy.
 """
 
 import json

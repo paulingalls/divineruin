@@ -748,7 +748,7 @@ NPC schemas, role archetypes, mentors, settlements, companions.
 
 ---
 
-## game_mechanics/veil_ward_scope_model.md (216 lines)
+## game_mechanics/veil_ward_scope_model.md (217 lines)
 
 The Veil Ward's scope, duration, and multiplayer model (M24). Read before touching ward code.
 
@@ -757,11 +757,11 @@ The Veil Ward's scope, duration, and multiplayer model (M24). Read before touchi
 | 1. A ward is owned by a scope, never by a caster | 16-35 | Scope-owned ward; effects apply per-caster-in-scope; Resonance/Echo stay per-caster |
 | 2. Two scope kinds, two homes | 36-75 | `encounter` on CombatState JSONB vs `location` in the `veil_wards` table; why not one table; why no world clock is needed |
 | 3. Ward resolution: any covering scope | 76-105 | The OR rule; coexistence and single-scope-expiry HUD semantics |
-| 4. Sources and durations | 106-146 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
-| 5. Dismissal | 147-154 | Any in-scope member; permanent wards are not dismissible |
-| 6. Wire contract | 155-174 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
-| 7. Phase boundaries | 175-199 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
-| 8. Migration off the per-player boolean | 200-216 | Migration 057; first `players.data` key removal; no dual-state window |
+| 4. Sources and durations | 106-147 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
+| 5. Dismissal | 148-155 | Any in-scope member; permanent wards are not dismissible |
+| 6. Wire contract | 156-175 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
+| 7. Phase boundaries | 176-200 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
+| 8. Migration off the per-player boolean | 201-217 | Migration 057; first `players.data` key removal; no dual-state window |
 
 ---
 

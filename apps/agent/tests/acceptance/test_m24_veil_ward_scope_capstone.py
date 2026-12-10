@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from acceptance._capstone_helpers import _resolve_round
 from acceptance.seeds import location_row, seed_player_with_pools
 from combat._helpers import _damage_resolver
+from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import combat_init
@@ -52,7 +54,7 @@ def _ward_events(room) -> list[dict]:
 
 
 async def _bump_level(pool, player_id: str, level: int) -> None:
-    """WARD_SOURCES gates level (cleric 7 / paladin 10); seed_player_with_pools defaults to 2."""
+    """Raise the seeded character to its ward threshold."""
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', $2::jsonb) WHERE player_id = $1",
         player_id,
@@ -246,7 +248,7 @@ async def test_paladin_rounds_ward_expires_on_the_third_wrap(reset_db_pool: str)
     await seed_player_with_pools(
         pool, player_id=player_id, class_="paladin", focus_current=30, known_spells=(_SPELL_ID,)
     )
-    await _bump_level(pool, player_id, 10)
+    await _bump_level(pool, player_id, 9)
     await spells.load_spells()
     spell = spells.get_spell(_SPELL_ID)
     base = spell.resonance_by_source[spell.source]
@@ -258,7 +260,13 @@ async def test_paladin_rounds_ward_expires_on_the_third_wrap(reset_db_pool: str)
     combat_id = ctx.userdata.combat_state.combat_id
     enemy = await _outlast_fireballs(ctx, pool)
 
-    await veil_ward_tools._activate_veil_ward_impl(ctx, True)
+    with pytest.raises(ToolError, match="requires level 10"):
+        await veil_ward_tools._activate_veil_ward_impl(ctx, True)
+    await _bump_level(pool, player_id, 10)
+    receipt = json.loads(await veil_ward_tools._activate_veil_ward_impl(ctx, True))
+    assert receipt["deducted"] == {"focus": 3, "stamina": 3}
+    player = json.loads(await pool.fetchval("SELECT data FROM players WHERE player_id = $1", player_id))
+    assert (player["focus"]["current"], player["stamina"]["current"]) == (27, 7)
     assert ctx.userdata.combat_state.veil_ward == {"source": "paladin", "rounds_remaining": 3}
     assert _ward_events(room)[-1]["active"] is True  # the raise lit the HUD
 

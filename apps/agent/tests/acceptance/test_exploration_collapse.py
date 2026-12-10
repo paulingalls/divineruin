@@ -244,7 +244,7 @@ async def test_ac6_activate_raises_an_ooc_location_ward_via_exploration(reset_db
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', $2::jsonb) WHERE player_id = $1",
         _OOC_WARD_PLAYER_ID,
-        json.dumps(7),  # WARD_SOURCES gates cleric at level 7
+        json.dumps(7),
     )
 
     room = make_mock_room()

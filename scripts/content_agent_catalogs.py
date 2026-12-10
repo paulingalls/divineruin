@@ -22,6 +22,7 @@ from recipes import parse_recipe_row
 from role_archetypes import parse_role_archetype_row, validate_role_pool_binding
 from settlement_templates import parse_settlement_template_row
 from training_rules import parse_activity_type_row
+from world_schema import ContentSchemaError
 
 PYTHON_CATALOGS = {
     "items": parse_item_row,
@@ -81,8 +82,12 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
             try:
                 parser(identity, row)
             except ValueError as error:
-                field = "/weapon_proficiencies" if kind == "archetypes" else "/"
-                report(kind, identity, field, str(error))
+                if kind == "archetypes" and isinstance(error, ContentSchemaError):
+                    field, _, message = str(error).removeprefix(f"archetypes.json: {identity}: ").partition(": ")
+                    report(kind, identity, field, message)
+                else:
+                    field = "/weapon_proficiencies" if kind == "archetypes" else "/"
+                    report(kind, identity, field, str(error))
 
     gods = indexes["gods"]
     engine = indexes["engine_implementations"]

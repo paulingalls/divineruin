@@ -1,6 +1,7 @@
 [
   {
     "id": "warrior",
+    "veil_ward": null,
     "name": "Warrior",
     "category": "martial",
     "description": "The front-line combatant. When steel meets steel, you're first in and last standing. Decisive, aggressive — you don't wait for the right moment, you make it.",
@@ -48,6 +49,7 @@
   },
   {
     "id": "rogue",
+    "veil_ward": null,
     "name": "Rogue",
     "category": "shadow",
     "description": "Stealth, locks, traps, precision strikes. You scout ahead, disable traps before anyone arrives, and strike from surprise. The quiet moments are yours.",
@@ -95,6 +97,12 @@
   },
   {
     "id": "mage",
+    "veil_ward": {
+      "min_level": 4,
+      "focus": 2,
+      "stamina": 0,
+      "duration": { "kind": "encounter" }
+    },
     "name": "Mage",
     "category": "arcane",
     "description": "You command the ambient arcane energy of the world. Casting is verbal — incantations shaped by intent, magic woven through words. The most voice-native class there is.",

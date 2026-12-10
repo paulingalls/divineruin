@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from acceptance.seeds import _set_race, seed_player_with_pools
+from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import db
@@ -179,25 +181,31 @@ async def test_activate_routes_the_reserved_veil_ward_token_ooc(reset_db_pool: s
     location_id = "cap_m25_activate_ward_hall"
     try:
         await seed_player_with_pools(pool, player_id=player_id, class_="cleric", focus_current=20)
-        await pool.execute(
-            "UPDATE players SET data = jsonb_set(data, '{level}', $2::jsonb) WHERE player_id = $1",
-            player_id,
-            json.dumps(7),  # WARD_SOURCES gates cleric at level 7
-        )
-
+        set_level = "UPDATE players SET data = jsonb_set(data, '{level}', $2::jsonb) WHERE player_id = $1"
         room = make_mock_room()
         ctx = make_context(player_id, location_id=location_id, room=room)
         assert ctx.userdata.combat_state is None
 
+        await pool.execute(set_level, player_id, json.dumps(6))
+        with pytest.raises(ToolError, match="requires level 7"):
+            await _activate_impl(ctx, "veil_ward")
+        await pool.execute(set_level, player_id, json.dumps(7))
         raw = await _activate_impl(ctx, "veil_ward")
         result = json.loads(raw)
         assert result["active"] is True
         assert result["scope"] == "location"
+        assert result["deducted"] == {"focus": 4, "stamina": 0}
+        assert (
+            await pool.fetchval("SELECT data->'focus'->>'current' FROM players WHERE player_id = $1", player_id) == "16"
+        )
 
-        row = await pool.fetchrow("SELECT source, dismissible FROM veil_wards WHERE scope_id = $1", location_id)
+        row = await pool.fetchrow(
+            "SELECT source, dismissible, expires_at FROM veil_wards WHERE scope_id = $1", location_id
+        )
         assert row is not None
         assert row["source"] == "cleric"
         assert row["dismissible"] is True
+        assert row["expires_at"] is None
 
         ward_events = [p for p in published_payloads(room) if p["type"] == E.VEIL_WARD_CHANGED]
         assert len(ward_events) == 1
