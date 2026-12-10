@@ -7,11 +7,15 @@ import pytest
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.first_episode_harness import episode
 from acceptance.rest_walk import RestWalk
+from acceptance.seeds import seed_player
 
+import db
 import db_mutations_resurrection
 import db_queries
 import session_hydration
+from attribute_increase_persistence import patch_player
 from patron_passives import effective_hp
+from player_hp_projection import stamp_effective_max
 
 
 @pytest.fixture(scope="module")
@@ -47,6 +51,18 @@ async def test_home_reads_hp_from_real_creation(livekit_server, reset_db_pool, t
             assert saved["hp"]["effective_max"] == maximum
             assert home["hp_max"] == maximum == effective_hp(saved)["max"]
             assert home["hp_current"] == maximum
+
+
+async def test_non_hp_player_patch_refreshes_home_ceiling(reset_db_pool, character_server):
+    player_id = "player_hp_patch"
+    async with db.transaction() as conn:
+        await seed_player(conn, player_id=player_id)
+        await stamp_effective_max(player_id, conn=conn)
+    before = await home_hp(character_server, player_id)
+    async with db.transaction() as conn:
+        await patch_player(player_id, {"maxhp_override": -7}, conn=conn)
+    after = await home_hp(character_server, player_id)
+    assert after["hp_max"] == before["hp_max"] - 7
 
 
 @pytest.mark.parametrize("penalty", [7, 100])
