@@ -20,7 +20,7 @@ async def player_write_transaction(source: asyncpg.Connection | asyncpg.Pool) ->
             yield source
 
 
-async def stamp_effective_max(player_id: str, *, conn: asyncpg.Connection) -> dict:
+async def stamp_player_projections(player_id: str, *, conn: asyncpg.Connection) -> dict:
     """Read and stamp the post-write row within the caller's transaction."""
     raw = await conn.fetchval("SELECT data FROM players WHERE player_id = $1 FOR UPDATE", player_id)
     if raw is None:

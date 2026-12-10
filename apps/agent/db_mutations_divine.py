@@ -11,7 +11,7 @@ import uuid
 import asyncpg
 
 import db
-from player_hp_projection import player_write_transaction, stamp_effective_max
+from player_projections import player_write_transaction, stamp_player_projections
 
 
 async def update_divine_favor(
@@ -47,7 +47,7 @@ async def update_divine_favor(
                 player_id,
                 json.dumps(new_level),
             )
-        await stamp_effective_max(player_id, conn=connection)
+        await stamp_player_projections(player_id, conn=connection)
 
 
 async def persist_favor_decay(player_id: str, level: int, stamp: str, *, conn=None) -> None:
@@ -63,7 +63,7 @@ async def persist_favor_decay(player_id: str, level: int, stamp: str, *, conn=No
             json.dumps(level),
             json.dumps(stamp),
         )
-        await stamp_effective_max(player_id, conn=connection)
+        await stamp_player_projections(player_id, conn=connection)
 
 
 async def initialize_favor_clock(player_id: str, stamp: str, *, conn=None) -> None:

@@ -20,7 +20,7 @@ import session_hydration
 from _gods_content import archetype_ids, engine_implementations, install_gods, load_gods
 from attribute_increase_persistence import patch_player
 from patron_passives import effective_hp
-from player_hp_projection import stamp_effective_max
+from player_projections import stamp_player_projections
 
 
 @pytest.fixture(scope="module")
@@ -62,7 +62,7 @@ async def test_non_hp_player_patch_refreshes_home_ceiling(reset_db_pool, charact
     player_id = "player_hp_patch"
     async with db.transaction() as conn:
         await seed_player(conn, player_id=player_id)
-        await stamp_effective_max(player_id, conn=conn)
+        await stamp_player_projections(player_id, conn=conn)
     before = await home_hp(character_server, player_id)
     async with db.transaction() as conn:
         await patch_player(player_id, {"maxhp_override": -7}, conn=conn)
@@ -84,7 +84,7 @@ async def test_production_reseed_refreshes_home_ceiling_after_catalog_change(fre
                 player_id,
                 json.dumps({"divine_favor": {"patron": "kaelen", "level": 0, "max": 100}}),
             )
-            stamped = await stamp_effective_max(player_id, conn=conn)
+            stamped = await stamp_player_projections(player_id, conn=conn)
         base = stamped["hp"]["max"]
         with contextmanager(start_server)(fresh_migrated_db) as server:
             assert (await home_hp(server, player_id))["hp_max"] == base + 5

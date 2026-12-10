@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 import asyncpg
 
 import db
-from player_hp_projection import stamp_effective_max
+from player_projections import stamp_player_projections
 
 if TYPE_CHECKING:
     from combat_state import CombatState
@@ -464,7 +464,7 @@ async def create_player(player_id: str, account_id: str | None, data: dict) -> N
             account_id,
             json.dumps(data),
         )
-        await stamp_effective_max(player_id, conn=conn)
+        await stamp_player_projections(player_id, conn=conn)
 
 
 async def update_player_portrait(
