@@ -9,7 +9,7 @@ from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_db_mod
 from worker_suite._samples import SAMPLE_ACTIVITY, SAMPLE_PLAYER
 
-from activity_templates import build_narration_prompt, get_companion_context
+from activity_templates import COMPANION_ERRAND_FRAMES, build_narration_prompt, get_companion_context
 from async_worker import _resolve_single_activity
 from companion_profiles import get_companion_profile
 from dialogue_parser import Segment
@@ -201,6 +201,20 @@ class TestNarrationVoice:
         for other_id, other_name in ((c, n) for _a, c, n in ASSIGNMENTS if c != companion_id):
             assert other_name not in prompt
             assert other_id.upper() not in prompt
+
+    @pytest.mark.parametrize("missing_companion_frames", [True, False])
+    def test_allowed_errand_with_missing_frame_refuses_narration(
+        self, monkeypatch: pytest.MonkeyPatch, missing_companion_frames: bool
+    ) -> None:
+        companion_id = companion_errand_data({"class": "spy"})["id"]
+        if missing_companion_frames:
+            monkeypatch.delitem(COMPANION_ERRAND_FRAMES, companion_id)
+        else:
+            monkeypatch.delitem(COMPANION_ERRAND_FRAMES[companion_id], "scout")
+        outcome = {"narrative_context": {"companion_id": companion_id, "errand_type": "scout"}}
+
+        with pytest.raises(ValueError, match=f"{companion_id}.*scout"):
+            build_narration_prompt("companion_errand", outcome)
 
     def test_unknown_companion_never_falls_back_to_kael(self):
         with pytest.raises(ValueError, match="companion_ghost"):

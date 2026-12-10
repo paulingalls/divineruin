@@ -285,7 +285,8 @@ def build_narration_prompt(activity_type: str, outcome: dict) -> tuple[str, list
         # whose whole design is silence.
         non_verbal = get_companion_profile(companion_id).non_verbal
         errand_type = ctx.get("errand_type", "scout")
-        errand_frame = companion.get("errand_frames", {}).get(errand_type, "")
+        if not (errand_frame := companion["errand_frames"].get(errand_type)):
+            raise ValueError(f"Companion {companion_id!r} has no narration frame for errand {errand_type!r}")
         risk = ctx.get("risk_outcome", "none")
         risk_line = "Companion was injured during the errand.\n" if risk == "injured" else ""
         if risk == "emergency":
