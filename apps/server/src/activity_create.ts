@@ -185,10 +185,12 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
           location_id: string | null;
           proficiencies: unknown;
           divine_favor: unknown;
+          has_portable_lab: boolean;
         }[]
       >`
         SELECT data->>'location_id' AS location_id,
-               data->'proficiencies' AS proficiencies, data->'divine_favor' AS divine_favor
+               data->'proficiencies' AS proficiencies, data->'divine_favor' AS divine_favor,
+               owns_portable_lab(player_id) AS has_portable_lab
         FROM players WHERE player_id = ${playerId}
       `;
       const blessing = captureCraftBlessing(playerRows[0]?.divine_favor);
@@ -199,15 +201,10 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       const parsedProficiencies = parseJsonb<unknown>(playerRows[0]?.proficiencies);
       const proficiencies = Array.isArray(parsedProficiencies) ? parsedProficiencies : [];
 
-      const labRows = await sql<{ owned: number }[]>`
-        SELECT 1 AS owned FROM player_inventory
-        WHERE player_id = ${playerId} AND item_id = 'artificers_portable_lab' AND tainted = false
-          AND COALESCE((data->>'quantity')::int, 1) >= 1
-        LIMIT 1
-      `;
-      const hasPortableLab = labRows.length > 0;
       const workspaceAccess = [
-        ...(await accessibleWorkspaceTier(playerId, locationId, { hasPortableLab })),
+        ...(await accessibleWorkspaceTier(playerId, locationId, {
+          hasPortableLab: playerRows[0]?.has_portable_lab,
+        })),
       ].sort();
 
       // Workspace gate (story-006, AC#3): reject before the txn — before any material

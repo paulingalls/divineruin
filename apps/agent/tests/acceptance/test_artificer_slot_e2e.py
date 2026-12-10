@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -268,6 +269,11 @@ async def test_artificer_with_lab_borrows_training_slot_and_blocks_follow_on(
         borrowed = await _begin(player_id, "crafting", CRAFT)
     slots = {first.json()["activity_id"]: "crafting", borrowed["activity_id"]: "training"}
     assert await _slots(pool, player_id) == slots
+    workspaces = await pool.fetch(
+        "SELECT data->'parameters'->'workspace_access' AS access FROM async_activities WHERE player_id = $1",
+        player_id,
+    )
+    assert all({"workshop", "laboratory"} <= set(json.loads(row["access"])) for row in workspaces)
     await _refuse_training(slot_server, pool, player_id, async_count=2, training_count=0)
     before = await _side_effects(pool, player_id)
     _http_refused(await _post(slot_server, player_id, "crafting", CRAFT), "Both crafting and training slots are full")

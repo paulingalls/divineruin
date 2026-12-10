@@ -137,7 +137,7 @@ async def test_guest_crafts_from_own_recipe_materials_and_slot():
     context, actor = guest_context()
     queries = module(
         get_player=None,
-        first_consumable_stack=None,
+        owns_portable_lab=False,
         get_player_known_recipe_ids=None,
         get_accessible_workspaces=None,
         get_player_inventory=[],
@@ -308,7 +308,7 @@ async def test_stale_crafting_create_activity():
     context, actor, revocation = revocable_context()
     queries = module(
         get_player=None,
-        first_consumable_stack=None,
+        owns_portable_lab=False,
         get_player_known_recipe_ids=None,
         get_accessible_workspaces=None,
         get_player_inventory=[],

@@ -47,7 +47,7 @@ def _craft_queries(
     mod.get_player_known_recipe_ids = AsyncMock(return_value={"iron_sword"} if recipe_known else set())
     mod.get_accessible_workspaces = AsyncMock(return_value=accessible or {"field", "forge"})
     mod.get_player_materials = AsyncMock(return_value=materials or {"iron_ingot": 2})
-    mod.first_consumable_stack = AsyncMock(return_value=(None, {"quantity": 1}) if has_lab else None)
+    mod.owns_portable_lab = AsyncMock(return_value=has_lab)
     return mod
 
 

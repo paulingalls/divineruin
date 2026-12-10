@@ -59,15 +59,8 @@ CRAFT_BLESSING = "aelora_craft_blessing"
 logger = logging.getLogger("divineruin.crafting_tools")
 
 
-_PORTABLE_LAB_ITEM_ID = "artificers_portable_lab"
-
-
 def _default_now() -> datetime:
     return datetime.now(UTC)
-
-
-async def _owns_portable_lab(queries_mod, player_id: str, *, conn=None) -> bool:
-    return await queries_mod.first_consumable_stack(player_id, _PORTABLE_LAB_ITEM_ID, conn=conn) is not None
 
 
 async def _query_available_workspaces_impl(
@@ -85,7 +78,7 @@ async def _query_available_workspaces_impl(
         _validate_id(npc_id, "npc_id")
     # Report the Portable-Lab grant too (read/write parity): the voiced "what can I craft
     # here" answer must match what start_crafting_project actually permits (concern 6a1b99cd6ac7).
-    has_portable_lab = await _owns_portable_lab(queries_mod, player_id)
+    has_portable_lab = await queries_mod.owns_portable_lab(player_id)
     accessible = await queries_mod.get_accessible_workspaces(player_id, location_id, has_portable_lab=has_portable_lab)
     if npc_id is not None:
         await require_npc_present(location_id, npc_id, queries=queries_mod, suffix=" to quote a workspace rental")
@@ -313,7 +306,7 @@ async def _start_crafting_project_impl(
             except (KeyError, TypeError, ValueError) as exc:
                 raise ToolError(f"Cannot craft {recipe['name']}: invalid divine favor ({exc})") from exc
 
-            has_portable_lab = await _owns_portable_lab(queries_mod, player_id, conn=conn)
+            has_portable_lab = await queries_mod.owns_portable_lab(player_id, conn=conn)
 
             # Gather the five-check pre-flight inputs (materials locked FOR UPDATE so the
             # allocate→consume below can't race a concurrent craft on the same stacks).
