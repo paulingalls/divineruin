@@ -35,7 +35,7 @@ async def test_combat_refusal_preserves_player(walk: InfusionWalk) -> None:
 
 @pytest.mark.parametrize("walk", [(4, True, 12)], indirect=True)
 async def test_starter_weapon_has_catalog_identity(walk: InfusionWalk) -> None:
-    assert "id" not in await walk.weapon()
+    assert (await walk.weapon())["id"] == STARTER
     await walk.infuse(STARTER, 1)
     assert set(await walk.infusions()) == {STARTER}
     await walk.strike(1)

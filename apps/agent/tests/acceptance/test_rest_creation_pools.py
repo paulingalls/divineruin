@@ -246,7 +246,7 @@ async def test_creation_reads_changed_kit_and_traits(reset_db_pool, monkeypatch)
         await load_catalogs("agent")
         result = await create_from_choices(race, archetype)
         saved = result["player"]
-        assert saved["equipment"]["armor"] == {"name": "Hide Armor", "ac_bonus": 12}
+        assert saved["equipment"]["armor"] == {"id": "hide_armor", "name": "Hide Armor", "ac_bonus": 12}
         assert saved["gold"] == 22
         assert saved["attributes"]["dexterity"] == 18
         assert saved["attributes"]["constitution"] == 18

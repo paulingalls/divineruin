@@ -3,7 +3,7 @@
 from livekit.agents import ToolError
 
 import db_content_queries
-from archetypes import get_archetype_chassis
+from archetypes import get_archetype_chassis, starter_item_id
 from combat_enhancers import SHIELD_BASH_ACTION
 from weapon_proficiency import PROFILE_FIELDS, has_weapon_proficiency
 
@@ -52,7 +52,7 @@ def needs_weapon_profile(attacker_type: str, action: dict, *, weapon_attack: boo
 
 def weapon_item_id(weapon: dict) -> str:
     name = weapon.get("name")
-    item_id = weapon.get("id")
+    item_id = weapon.get("id", starter_item_id(name))
     if not isinstance(item_id, str) or not item_id:
         raise ValueError(f"Player weapon {name!r} has no catalog identity: {item_id!r}")
     return item_id

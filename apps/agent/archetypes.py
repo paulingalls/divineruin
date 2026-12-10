@@ -2,12 +2,13 @@
 
 import json
 import logging
+from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Literal
 
 from weapon_proficiency import parse_weapon_proficiencies
-from world_schema import validate_world_row
+from world_schema import ContentSchemaError, validate_world_row
 
 logger = logging.getLogger("divineruin.archetypes")
 
@@ -70,6 +71,7 @@ class Chassis:
 # Module-level runtime-loaded chassis. Populated by load_archetypes() at worker
 # startup, or by set_archetypes() in tests.
 _archetypes: dict[str, Chassis] = {}
+_starter_item_ids: dict[str, str] = {}
 
 
 def _pool_formula(raw: dict | None) -> PoolFormula | None:
@@ -116,8 +118,31 @@ def parse_archetype_row(archetype_id: str, data: dict) -> Chassis:
 
 def set_archetypes(config: dict[str, Chassis]) -> None:
     """Test seam: populate _archetypes directly without going through the DB."""
+    aliases = starter_item_aliases({identity: row.starting_kit for identity, row in config.items()})
     _archetypes.clear()
     _archetypes.update(config)
+    _starter_item_ids.clear()
+    _starter_item_ids.update(aliases)
+
+
+def starter_item_aliases(kits: Mapping[str, dict[str, dict | None]]) -> dict[str, str]:
+    aliases: dict[str, str] = {}
+    for identity, kit in sorted(kits.items()):
+        for slot, gear in kit.items():
+            if gear is None:
+                continue
+            name, item_id = gear["name"], gear["item_id"]
+            previous = aliases.setdefault(name, item_id)
+            if previous != item_id:
+                raise ContentSchemaError(
+                    f"archetypes.json: {identity}: /starting_kit/{slot}/item_id: "
+                    f"starter name {name!r} already refers to {previous!r}"
+                )
+    return aliases
+
+
+def starter_item_id(name: str | None) -> str | None:
+    return _starter_item_ids.get(name) if name is not None else None
 
 
 def get_archetype_chassis(archetype_id: str) -> Chassis:
