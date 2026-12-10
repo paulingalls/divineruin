@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from inventory_snapshot_fixture import snapshot_query
 from livekit.agents.llm import ToolError
-from sample_fixtures import make_context, make_db_mod
+from sample_fixtures import crafting_connection, make_context, make_db_mod
 
 import crafting_tools
 import recipe_tools
@@ -31,7 +31,7 @@ def _queries(player: dict, row_tier: str) -> MagicMock:
 
 
 def _start_project_case(player: dict, row_tier: str, required_tier: str):
-    db_mod, _ = make_db_mod()
+    db_mod, _ = make_db_mod(crafting_connection())
     queries = _queries(player, row_tier)
     queries.get_player_known_recipe_ids = AsyncMock(return_value={"test_recipe"})
     queries.read_workspace_access = AsyncMock(return_value=["field", "forge"])

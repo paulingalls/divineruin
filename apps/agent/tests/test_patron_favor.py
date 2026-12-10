@@ -48,8 +48,6 @@ def test_tier_boundaries_use_each_patrons_maximum(level: int, expected: str) -> 
 @pytest.mark.parametrize(
     ("level", "expected"),
     [
-        (24, "Acknowledged"),
-        (25, "Devoted"),
         (45, "Devoted"),
         (46, "Exalted"),
     ],

@@ -13,9 +13,11 @@ import db_mutations_concentration
 import db_mutations_resonance
 import db_queries
 import event_types as E
+from attribute_increase_persistence import patch_player
 from participant_lifecycle import _setup_party_join
 from patron_action_tools import record_patron_action
 from patron_favor import get_patron_tier
+from player_projections import player_write_transaction
 from query_tools import query_info
 from session_data import SessionData
 from session_hydration import hydrate_session_state
@@ -28,7 +30,7 @@ async def _reload(pool, player_id, level, tier):
         assert favor["level"] == level
         assert favor["max"] == 50
         assert favor["patron"] == "veythar"
-        assert "tier" not in favor
+        assert favor["tier"] == tier
         assert await db_activity_queries.get_divine_favor(player_id, conn=conn) == favor
         player = await db_queries.get_player(player_id, conn=conn)
         assert player is not None
@@ -43,19 +45,20 @@ async def test_favor_and_selection_round_trip_by_action_and_neglect(dev_db_pool)
     player_id = f"favor_round_trip_{uuid4().hex}"
     try:
         await seed_player(dev_db_pool, player_id=player_id)
-        await dev_db_pool.execute(
-            "UPDATE players SET data=jsonb_set(data, '{divine_favor}', $2::jsonb) WHERE player_id=$1",
-            player_id,
-            json.dumps(
+        async with player_write_transaction(dev_db_pool) as conn:
+            await patch_player(
+                player_id,
                 {
-                    "patron": "veythar",
-                    "level": 15,
-                    "max": 50,
-                    "last_whisper_level": 0,
-                    "last_served_at": "2026-09-01T00:00:00+00:00",
-                }
-            ),
-        )
+                    "divine_favor": {
+                        "patron": "veythar",
+                        "level": 15,
+                        "max": 50,
+                        "last_whisper_level": 0,
+                        "last_served_at": "2026-09-01T00:00:00+00:00",
+                    }
+                },
+                conn=conn,
+            )
         player = await _reload(dev_db_pool, player_id, 15, "Acknowledged")
         context = make_context(player_id=player_id, room=None)
         for action, steps in (

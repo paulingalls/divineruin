@@ -176,12 +176,17 @@ def runtime_inputs(inventory, runtime):
         "apps/server/src/recipes.ts",
     ):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_crafting_resolution_gate_e2e.py")
-    # The crafting boundary test exercises the server producer through real HTTP.
-    for path in (
-        "apps/server/src/activity_create.ts",
-        "apps/server/src/activity_crafting_patron.ts",
-    ):
-        readers[path].add(ACCEPTANCE + "test_common_bond_crafting.py")
+    readers["apps/server/src/activity_create.ts"].update(
+        ACCEPTANCE + name
+        for name in (
+            "test_common_bond_crafting.py",
+            "test_rest_hp_ceiling.py",
+            "test_craft_blessing_guards.py",
+        )
+    )
+    readers.setdefault("apps/server/src/character.ts", set()).update(
+        ACCEPTANCE + name for name in ("test_common_bond_crafting.py", "test_rest_hp_ceiling.py")
+    )
     for path in (
         "apps/server/src/activity_create.ts",
         "apps/server/src/activity-templates-api.ts",

@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from inventory_snapshot_fixture import snapshot_query
 from livekit.agents.llm import ToolError
-from sample_fixtures import make_context, make_db_mod
+from sample_fixtures import crafting_connection, make_context, make_db_mod
 
 from crafting_tools import _start_crafting_project_impl
 
@@ -64,7 +64,7 @@ def _materials_mod(catalog=None):
 
 class TestStartCraftingProject:
     async def test_creates_in_progress_activity_with_spec_parameters(self):
-        db_mod, _ = make_db_mod()
+        db_mod, _ = make_db_mod(crafting_connection())
         mutations = MagicMock()
         mutations.consume_player_materials = AsyncMock()
         mutations.create_async_activity = AsyncMock(return_value="activity_xyz")

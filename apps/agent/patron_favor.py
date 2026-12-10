@@ -9,7 +9,7 @@ _EXALTED_PERCENT = 75
 
 
 def get_patron_tier(favor: dict) -> PatronTier | None:
-    """The tier a ``divine_favor`` row sits in right now — derived on read, never stored.
+    """Calculate the canonical tier from the inputs in a ``divine_favor`` row.
 
     Thresholds are fractions of the patron's OWN ``max`` rather than of a fixed 0-100 scale:
     ``max`` is already the per-patron denominator the favor bar reads. A fractional boundary

@@ -104,7 +104,7 @@ def upsert_query(table: str, production: bool = False) -> str:
     data = "EXCLUDED.data"
     stored = f"{table}.data"
     if table == "players":
-        stored += " #- '{hp,effective_max}'"
+        stored += " #- '{hp,effective_max}' #- '{divine_favor,tier}'"
     if production and table == "gathering_nodes":
         state = ", ".join(f"'{key}', gathering_nodes.data->'{key}'" for key in GATHERING_STATE_KEYS)
         data += f" || jsonb_build_object({state})"
@@ -232,9 +232,7 @@ async def seed(
                 counts["players"] = len(fixtures)
                 print(f"  players: {len(fixtures)} entities")
 
-            async for row in connection.cursor(
-                "SELECT player_id FROM players WHERE data->'hp' ? 'max' ORDER BY player_id FOR UPDATE"
-            ):
+            async for row in connection.cursor("SELECT player_id FROM players ORDER BY player_id FOR UPDATE"):
                 await stamp_player_projections(row["player_id"], conn=connection)
 
     return counts

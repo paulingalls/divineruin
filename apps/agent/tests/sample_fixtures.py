@@ -38,12 +38,24 @@ async def mock_txn(conn):
     yield conn
 
 
-def make_db_mod():
-    mock_conn = MagicMock()
+def make_db_mod(conn: MagicMock | None = None) -> tuple[MagicMock, MagicMock]:
+    mock_conn = conn if conn is not None else MagicMock()
     mock_conn.execute = AsyncMock()
     mock_db = MagicMock()
     mock_db.transaction = lambda: mock_txn(mock_conn)
     return mock_db, mock_conn
+
+
+def crafting_connection(expected_player_id: str = "player_1") -> MagicMock:
+    conn = MagicMock()
+
+    async def fetch_bounds(query: str, player_id: str, minimum: int, maximum: int) -> str:
+        assert "blessed_craft_bounds" in query
+        assert player_id == expected_player_id
+        return json.dumps({"duration_min_seconds": minimum, "duration_max_seconds": maximum})
+
+    conn.fetchval = AsyncMock(side_effect=fetch_bounds)
+    return conn
 
 
 def fake_location_content(*overrides: dict) -> MagicMock:

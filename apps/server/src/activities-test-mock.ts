@@ -17,6 +17,11 @@
 // use) keeps the binding ours while the resolution logic + state stay shared here.
 export type QueryStub = { match: string | RegExp; result: unknown[] };
 
+export const craftBounds = {
+  match: "blessed_craft_bounds",
+  result: [{ bounds: { duration_min_seconds: 14400, duration_max_seconds: 28800 } }],
+};
+
 let commit: (() => Promise<void>) | undefined;
 export function controlCommit(next: () => Promise<void>): void {
   commit = next;

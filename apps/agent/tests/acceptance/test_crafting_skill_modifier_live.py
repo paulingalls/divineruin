@@ -7,7 +7,6 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
-from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
@@ -20,8 +19,10 @@ import db
 import db_queries
 import experimentation
 import experimentation_db
+from attribute_increase_persistence import patch_player
 from check_tools import check
 from dispatch_agent import DispatchAgent
+from player_projections import player_write_transaction
 
 EXHAUSTED = {"type": "exhausted", "duration": None, "source": "march", "stacks": 2}
 INSPIRED = {"type": "inspired", "duration": 2, "source": "ally"}
@@ -41,9 +42,19 @@ async def set_conditions(world: SimpleNamespace, conditions: list[dict]) -> None
 
 
 async def survey(world: SimpleNamespace) -> None:
-    await configure(
-        world, "none", "artificer", level=3, attributes={"intelligence": 14}, proficiencies=["arcana", "crafting"]
-    )
+    async with player_write_transaction(world.pool) as conn:
+        await patch_player(
+            world.ids[0],
+            {
+                "class": "artificer",
+                "level": 3,
+                "attributes": {"intelligence": 14},
+                "proficiencies": ["arcana", "crafting"],
+                "divine_favor": {"patron": "none", "level": 40, "max": 100},
+            },
+            conn=conn,
+        )
+    world.ctx.userdata.party.members[0].patron_id = "none"
     assert not world.ctx.userdata.ally_present_for(world.ids[0])
 
 

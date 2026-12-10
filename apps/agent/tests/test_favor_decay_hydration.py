@@ -145,7 +145,11 @@ async def test_legacy_clock_and_unbound(dev_db_pool, favor):
                 now=NOW,
                 **_mods(),
             )
-        expected = {**favor, "last_served_at": NOW.isoformat()} if favor["patron"] != "none" else favor
+        expected = (
+            {**favor, "last_served_at": NOW.isoformat(), "tier": "Acknowledged"}
+            if favor["patron"] != "none"
+            else {**favor, "tier": None}
+        )
         assert await _favor(dev_db_pool, player_id) == expected
         assert await _stored_max(dev_db_pool, player_id) == (25 if favor["patron"] == "kaelen" else 20)
         publish.assert_not_awaited()
