@@ -146,57 +146,65 @@ async def test_training_claim_refuses_each_registered_route(
     assert await _slots(pool, player_id, training=True) == {started["activity_id"]: "training"}
 
 
+async def _wait_for_blocker(pool: asyncpg.Pool, task: asyncio.Task, pids: list[int]) -> int | None:
+    while not task.done():
+        waiter = await pool.fetchval(
+            """
+            SELECT pid FROM pg_stat_activity
+            WHERE pg_blocking_pids(pid) && $1::int[]
+            """,
+            pids,
+        )
+        if waiter is not None:
+            return waiter
+    return None
+
+
+@pytest.mark.parametrize("first", ["voice", "http"])
 async def test_empty_companion_slot_serializes_voice_and_http(
-    slot_server: dict[str, str], reset_db_pool: str, monkeypatch: pytest.MonkeyPatch
+    slot_server: dict[str, str], reset_db_pool: str, first: str
 ) -> None:
     pool = await db.get_pool()
-    player_id = "player_slot_race"
+    player_id = f"player_slot_race_{first}"
     errand = await _errand_setup(pool, player_id)
     assert not await _slots(pool, player_id)
     assert not await _slots(pool, player_id, training=True)
-    reached_insert: asyncio.Future[int | None] = asyncio.get_running_loop().create_future()
-    release = asyncio.Event()
-    insert = db_mutations.create_async_activity
 
-    async def paused_insert(pid: str, data: dict, *, conn: asyncpg.Connection | None = None) -> str:
-        reached_insert.set_result(conn.get_server_pid() if conn is not None else None)
-        await release.wait()
-        return await insert(pid, data, conn=conn)
+    async def dispatch(surface: str) -> dict:
+        if surface == "voice":
+            try:
+                return await _begin(player_id, "companion_errand", errand)
+            except ToolError as exc:
+                return {"error": str(exc)}
+        response = await _post(slot_server, player_id, "companion_errand", errand)
+        if response.status_code != 200:
+            _http_refused(response, "Companion slot is full")
+        return response.json()
 
-    monkeypatch.setattr(db_mutations, "create_async_activity", paused_insert)
-    voice = asyncio.create_task(_begin(player_id, "companion_errand", errand))
-    tasks: list[asyncio.Task[Any]] = [voice]
+    second = "http" if first == "voice" else "voice"
+    tasks: list[asyncio.Task] = []
     try:
         async with asyncio.timeout(10):
-            done, _ = await asyncio.wait((voice, reached_insert), return_when=asyncio.FIRST_COMPLETED)
-            if voice in done:
-                await voice
-            blocker = await reached_insert
-            http = asyncio.create_task(_post(slot_server, player_id, "companion_errand", errand))
-            tasks.append(http)
-            while not http.done():
-                waiting = await pool.fetchval(
-                    """
-                    SELECT EXISTS (
-                        SELECT 1 FROM pg_stat_activity
-                        WHERE wait_event = 'advisory' AND $1::int = ANY(pg_blocking_pids(pid))
-                    )
-                    """,
-                    blocker,
-                )
-                if waiting:
-                    break
-            release.set()
-            winner, loser = await asyncio.gather(voice, http)
+            async with db.transaction() as coordinator:
+                # SHARE permits the claim's reads and pauses either writer at the actual insert.
+                await coordinator.execute("LOCK TABLE async_activities IN SHARE MODE")
+                coordinator_pid = coordinator.get_server_pid()
+                winner = asyncio.create_task(dispatch(first))
+                tasks.append(winner)
+                first_pid = await _wait_for_blocker(pool, winner, [coordinator_pid])
+                assert first_pid is not None, await winner
+                loser = asyncio.create_task(dispatch(second))
+                tasks.append(loser)
+                await _wait_for_blocker(pool, loser, [first_pid, coordinator_pid])
+            started, refused = await asyncio.gather(winner, loser)
     finally:
-        release.set()
         for task in tasks:
             if not task.done():
                 task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
 
-    assert await _slots(pool, player_id) == {winner["activity_id"]: "companion"}
-    _http_refused(loser, "Companion slot is full")
+    assert await _slots(pool, player_id) == {started["activity_id"]: "companion"}
+    assert refused == {"error": "Companion slot is full"}
 
 
 @pytest.mark.parametrize("borrower", ["http", "voice"])

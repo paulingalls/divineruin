@@ -346,6 +346,7 @@ class TestSpellTrainingStartWall:
             spell_id="arcane_hold_person",
             db_mod=mock_db,
             db_training_mod=training,
+            activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
             db_content_mod=content,
             queries_mod=queries,
             character_spells_mod=library,
