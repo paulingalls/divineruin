@@ -1,6 +1,3 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
-
 import { describe, expect, test } from "bun:test";
 import { isSpellTierUnlocked, minLevelForSpellTier, type SpellTier } from "@divineruin/shared";
 import { archetypeRows, parseArchetypeCorpus } from "./test-fixtures/archetype-corpus.ts";

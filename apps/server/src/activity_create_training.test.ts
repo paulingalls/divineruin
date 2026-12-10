@@ -1,6 +1,3 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
-
 import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import {
   dbMockFactory,
