@@ -51,7 +51,7 @@ async def test_variant_train_unlock_activate_by_variant_id(reset_db_pool: str) -
     await _load_catalogs()
 
     # learn(variant) initiates the mentor training loop (story-002) on real rows. The ctx is
-    # located at a Spindle-Hessa schedule stage so the M6.3 co-location gate passes.
+    # located at the fixture mentor's schedule stage so the M6.3 co-location gate passes.
     ctx = make_context(player_id=pid, location_id="fixture_training_yard")
     started = json.loads(await mentor_variant_tools._learn_variant_impl(ctx, _WIDE))
     assert started["training_started"] == _WIDE
