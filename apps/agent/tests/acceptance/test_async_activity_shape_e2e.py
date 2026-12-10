@@ -138,6 +138,8 @@ async def assert_visible(app: dict[str, str], player: str, activity_id: str, kin
     assert feed.status_code == 200, feed.text
     item = next(item for item in feed.json()["items"] if item["id"] == activity_id)
     assert item["activityType"] == kind
+    if kind == "purification":
+        assert (item["title"], item["summary"]) == ("Purification", "Purification")
     assert activity_id not in {row["id"] for row in await get_due_activities()}
 
 

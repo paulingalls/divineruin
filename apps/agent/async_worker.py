@@ -231,15 +231,14 @@ async def _resolve_single_activity(activity: dict) -> None:
 
 def activity_title(activity_type: str, activity: dict) -> str:
     """Build a human-readable title from activity type and parameters."""
-    params = activity.get("parameters", {})
     if activity_type == "crafting":
-        return params.get("result_item_name", "Crafting")
+        return activity["parameters"]["result_item_name"]
     if activity_type == "purification":
         return "Purification"
     if activity_type == "companion_errand":
-        errand = params.get("errand_type", "")
+        errand = activity["parameters"]["errand_type"]
         return f"{errand.capitalize()} Errand" if errand else "Companion Errand"
-    return "Activity"
+    raise ValueError(f"No title for activity type {activity_type}")
 
 
 async def _backfill_progress_snippets(exclude_ids: set[str] | None = None) -> None:
