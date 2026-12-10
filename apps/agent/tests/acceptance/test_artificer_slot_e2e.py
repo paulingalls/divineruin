@@ -146,14 +146,17 @@ async def test_training_claim_refuses_each_registered_route(
     assert await _slots(pool, player_id, training=True) == {started["activity_id"]: "training"}
 
 
-async def _wait_for_blocker(pool: asyncpg.Pool, task: asyncio.Task, pids: list[int]) -> int | None:
+async def _wait_for_blocker(
+    pool: asyncpg.Pool, task: asyncio.Task, blockers: list[int], *, exclude: int | None = None
+) -> int | None:
     while not task.done():
         waiter = await pool.fetchval(
             """
             SELECT pid FROM pg_stat_activity
-            WHERE pg_blocking_pids(pid) && $1::int[]
+            WHERE pg_blocking_pids(pid) && $1::int[] AND pid IS DISTINCT FROM $2::int
             """,
-            pids,
+            blockers,
+            exclude,
         )
         if waiter is not None:
             return waiter
@@ -195,7 +198,7 @@ async def test_empty_companion_slot_serializes_voice_and_http(
                 assert first_pid is not None, await winner
                 loser = asyncio.create_task(dispatch(second))
                 tasks.append(loser)
-                await _wait_for_blocker(pool, loser, [first_pid, coordinator_pid])
+                await _wait_for_blocker(pool, loser, [first_pid, coordinator_pid], exclude=first_pid)
             started, refused = await asyncio.gather(winner, loser)
     finally:
         for task in tasks:
