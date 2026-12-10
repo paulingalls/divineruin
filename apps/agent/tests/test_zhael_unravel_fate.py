@@ -44,7 +44,9 @@ async def test_rewind_publishes_restored_effective_hp(dev_db_pool, maximum: int)
             await favor(fight, guest, "kaelen", 40)
         await patch_player(fight, guest, hp={"current": 16, "max": 20}, temp_hp=3)
         await db_mutations_resurrection.apply_maxhp_override_delta(guest, -3 if maximum == 17 else 0, conn=dev_db_pool)
-        await opening(fight, 1)
+        opened = await opening(fight, 1)
+        saved_hp = opened["round_checkpoints"][0]["players"][guest]["data"]["hp"]
+        assert saved_hp == {"current": 16, "max": 20}
         state = fight.session.combat_state
         target = state.get_participant(guest)
         assert (target.hp_current, target.hp_max, target.temp_hp) == (16, maximum, 3)
