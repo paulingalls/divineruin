@@ -300,7 +300,6 @@ async def test_mentor_variant_starts_training_without_instant_cue():
     ctx, _ = recorded_context()
     progress = _progress_mod()
     training = MagicMock(
-        get_player_active_training_activities=AsyncMock(return_value=[]),
         create_training_activity=AsyncMock(return_value="train_var1"),
     )
     db, _conn = db_with_commit([])
@@ -308,6 +307,7 @@ async def test_mentor_variant_starts_training_without_instant_cue():
         mentor_variant_tools._learn_variant_impl,
         db_mod=db,
         db_training_mod=training,
+        activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
         variants_mod=_variants_mod(_variant()),
         progress_mod=progress,
         abilities_mod=_abilities_mod(),
@@ -341,7 +341,7 @@ async def test_real_begin_writes_before_router_cue(kind):
     if kind == "training":
         from test_training_initiate import SAMPLE_PROGRAM, _make_cycle
 
-        training = MagicMock(get_player_active_training_activities=AsyncMock(return_value=[]))
+        training = MagicMock()
 
         async def create_training(*_args, **call_kwargs):
             assert call_kwargs["conn"] is conn
@@ -354,6 +354,7 @@ async def test_real_begin_writes_before_router_cue(kind):
                 training_tools._initiate_training_cycle_impl,
                 db_mod=db,
                 db_training_mod=training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 db_content_mod=MagicMock(get_training_program=AsyncMock(return_value=SAMPLE_PROGRAM)),
                 rules_mod=lambda *_: _make_cycle(),
                 now_fn=lambda: FIXED_NOW,
@@ -391,14 +392,16 @@ async def test_real_begin_writes_before_router_cue(kind):
 
         mutations = MagicMock()
 
-        async def create_errand(*_args, **_kwargs):
-            log.extend(["write", "commit"])
+        async def create_errand(*_args, **kwargs):
+            assert kwargs["conn"] is conn
+            log.append("write")
             return "e1"
 
         mutations.create_async_activity = AsyncMock(side_effect=create_errand)
         mods["errand_mod"] = SimpleNamespace(
             _dispatch_companion_errand_impl=partial(
                 errand_tools._dispatch_companion_errand_impl,
+                db_mod=db,
                 content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
                 queries_mod=_queries(),
                 activity_mod=_activity(),

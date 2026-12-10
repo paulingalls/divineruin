@@ -58,8 +58,6 @@ CRAFT_BLESSING = "aelora_craft_blessing"
 
 logger = logging.getLogger("divineruin.crafting_tools")
 
-# LOCKED 3-independent-slot model (slot_validation.ts): one concurrent crafting project.
-_CRAFTING_SLOT_CAP = 1
 _SECONDS_PER_CYCLE = 14400  # 4h per async cycle; mirrors recipes.ts craftingDurationSeconds
 _FIELD_CRAFT_FLOOR_SECONDS = 900  # 15-min floor for 0-cycle (field) recipes
 
@@ -72,32 +70,7 @@ def _default_now() -> datetime:
 
 
 async def _owns_portable_lab(queries_mod, player_id: str, *, conn=None) -> bool:
-    """Whether the player owns an Artificer's Portable Lab (quantity >= 1).
-
-    Read once per request and fed to BOTH the workspace grant (get_accessible_workspaces)
-    and the slot validator (_resolve_crafting_slot) — the single-read contract the TS twin
-    uses (activity_create.ts). Quantity-aware to mirror its COALESCE((quantity)::int, 1) >= 1.
-    """
     return await queries_mod.first_consumable_stack(player_id, _PORTABLE_LAB_ITEM_ID, conn=conn) is not None
-
-
-def _resolve_crafting_slot(
-    slot_counts: dict[str, int], archetype: str | None, has_portable_lab: bool
-) -> tuple[str | None, str | None]:
-    """The slot a new craft consumes, or (None, refusal-reason).
-
-    Pure mirror of slot_validation.ts validateSlotAvailability's crafting branch (ADR 0005):
-    normally a craft takes the crafting slot, but an Artificer who owns a Portable Lab may
-    borrow the training slot when crafting is full (and both-full still refuses). The caller
-    stamps the returned slot on the activity row so count_active_by_slot buckets it correctly.
-    """
-    if slot_counts["crafting"] < _CRAFTING_SLOT_CAP:
-        return "crafting", None
-    if archetype and archetype.lower() == "artificer" and has_portable_lab:
-        if slot_counts["training"] >= 1:
-            return None, "Both crafting and training slots are full."
-        return "training", None  # Portable-Lab exception: borrow the training slot
-    return None, "You already have a crafting project underway. Wait for it to finish first."
 
 
 async def _query_available_workspaces_impl(
@@ -330,116 +303,105 @@ async def _start_crafting_project_impl(
         raise ToolError(f"Unknown recipe: {recipe_id}")
     catalog = await materials_mod.get_materials_catalog()
 
-    async with db_mod.transaction() as conn:
-        player = await queries_mod.get_player(player_id, conn=conn, for_update=True)
-        if not player:
-            raise ToolError(f"Unknown player: {player_id}")
+    try:
+        async with db_mod.transaction() as conn:
+            consumed_slot = await activity_mod.claim_activity_slot(player_id, "crafting", conn=conn)
+            player = await queries_mod.get_player(player_id, conn=conn, for_update=True)
+            if not player:
+                raise ToolError(f"Unknown player: {player_id}")
 
-        favor = player.get("divine_favor")
-        try:
-            patron_tier = get_patron_tier(favor) if favor is not None else None
-        except (KeyError, TypeError, ValueError) as exc:
-            raise ToolError(f"Cannot craft {recipe['name']}: invalid divine favor ({exc})") from exc
+            favor = player.get("divine_favor")
+            try:
+                patron_tier = get_patron_tier(favor) if favor is not None else None
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ToolError(f"Cannot craft {recipe['name']}: invalid divine favor ({exc})") from exc
 
-        # Portable-Lab ownership read ONCE, fed to BOTH the slot exception and the
-        # workspace grant below — the single-read contract the TS twin uses.
-        has_portable_lab = await _owns_portable_lab(queries_mod, player_id, conn=conn)
+            has_portable_lab = await _owns_portable_lab(queries_mod, player_id, conn=conn)
 
-        # Artificer Portable-Lab slot exception (ADR 0005): converge with REST so voice
-        # and REST refuse/allow identically. The consumed slot is stamped on the row.
-        # Lock the slot rows before counting (TS lockPlayerSlotRows parity) so a
-        # concurrent create can't pass the slot check during a worker status flip.
-        await activity_mod.lock_player_slot_rows(player_id, conn=conn)
-        slot_counts = await activity_mod.count_active_by_slot(player_id, conn=conn)
-        consumed_slot, slot_refusal = _resolve_crafting_slot(slot_counts, player.get("class"), has_portable_lab)
-        if slot_refusal is not None:
-            raise ToolError(slot_refusal)
+            # Gather the five-check pre-flight inputs (materials locked FOR UPDATE so the
+            # allocate→consume below can't race a concurrent craft on the same stacks).
+            known = await queries_mod.get_player_known_recipe_ids(player_id, conn=conn)
+            crafting_tier = rules_engine._get_skill_tier(player, "crafting")
+            accessible = await queries_mod.get_accessible_workspaces(
+                player_id, location_id, conn=conn, has_portable_lab=has_portable_lab
+            )
+            available = await queries_mod.get_player_materials(
+                player_id, conn=conn, for_update=True, allow_tainted=recipe["tainted_materials"]
+            )
 
-        # Gather the five-check pre-flight inputs (materials locked FOR UPDATE so the
-        # allocate→consume below can't race a concurrent craft on the same stacks).
-        known = await queries_mod.get_player_known_recipe_ids(player_id, conn=conn)
-        crafting_tier = rules_engine._get_skill_tier(player, "crafting")
-        accessible = await queries_mod.get_accessible_workspaces(
-            player_id, location_id, conn=conn, has_portable_lab=has_portable_lab
-        )
-        available = await queries_mod.get_player_materials(
-            player_id, conn=conn, for_update=True, allow_tainted=recipe["tainted_materials"]
-        )
+            # A non-canonical crafting/recipe tier makes run_preflight Check 2 raise a raw
+            # ValueError (DB-validated at write boundaries, so a content/migration bug, not
+            # user input); surface it as ToolError to keep the tool's ADR-0002 error shape
+            # (mirrors _learn_recipe_impl's validate_recipe_slot_capacity wrap + rent_workspace).
+            try:
+                result = preflight_mod.run_preflight(recipe, known, crafting_tier, accessible, available, catalog)
+            except ValueError as exc:
+                raise ToolError(f"Cannot craft {recipe['name']}: invalid tier configuration ({exc})") from exc
+            if not result.passed:
+                reason = result.reason
+                if result.failed_check == "materials":
+                    stolen = await queries_mod.get_player_materials(
+                        player_id, conn=conn, stolen_only=True, allow_tainted=recipe["tainted_materials"]
+                    )
+                    if validation_mod.has_eligible_material(recipe["materials"], stolen, catalog):
+                        reason += ". Stolen materials cannot be used for crafting."
+                raise ToolError(f"Cannot craft {recipe['name']}: {reason}")
 
-        # A non-canonical crafting/recipe tier makes run_preflight Check 2 raise a raw
-        # ValueError (DB-validated at write boundaries, so a content/migration bug, not
-        # user input); surface it as ToolError to keep the tool's ADR-0002 error shape
-        # (mirrors _learn_recipe_impl's validate_recipe_slot_capacity wrap + rent_workspace).
-        try:
-            result = preflight_mod.run_preflight(recipe, known, crafting_tier, accessible, available, catalog)
-        except ValueError as exc:
-            raise ToolError(f"Cannot craft {recipe['name']}: invalid tier configuration ({exc})") from exc
-        if not result.passed:
-            reason = result.reason
-            if result.failed_check == "materials":
-                stolen = await queries_mod.get_player_materials(
-                    player_id, conn=conn, stolen_only=True, allow_tainted=recipe["tainted_materials"]
-                )
-                if validation_mod.has_eligible_material(recipe["materials"], stolen, catalog):
-                    reason += ". Stolen materials cannot be used for crafting."
-            raise ToolError(f"Cannot craft {recipe['name']}: {reason}")
+            # Authoritative disjoint allocation (allocate-then-deduct). The greedy pre-flight
+            # Check 4 can pass where a real allocation can't (overlapping substitutable pools);
+            # surface that as a clear error rather than over-consuming.
+            alloc = validation_mod.allocate_materials(recipe["materials"], available, catalog)
+            if not alloc.satisfied:
+                raise ToolError(f"Cannot craft {recipe['name']}: {alloc.reason}")
+            await mutations_mod.consume_player_materials(
+                player_id, alloc.by_id, allow_tainted=recipe["tainted_materials"], conn=conn
+            )
 
-        # Authoritative disjoint allocation (allocate-then-deduct). The greedy pre-flight
-        # Check 4 can pass where a real allocation can't (overlapping substitutable pools);
-        # surface that as a clear error rather than over-consuming.
-        alloc = validation_mod.allocate_materials(recipe["materials"], available, catalog)
-        if not alloc.satisfied:
-            raise ToolError(f"Cannot craft {recipe['name']}: {alloc.reason}")
-        await mutations_mod.consume_player_materials(
-            player_id, alloc.by_id, allow_tainted=recipe["tainted_materials"], conn=conn
-        )
+            cycles = recipe["async_cycles"]
+            min_seconds = cycles * _SECONDS_PER_CYCLE if cycles > 0 else _FIELD_CRAFT_FLOOR_SECONDS
+            max_seconds = min_seconds * 2
+            blessing = {}
+            if favor is not None and favor.get("patron") == "aelora":
+                blessing["craft_blessing"] = {
+                    "id": CRAFT_BLESSING,
+                    "name": "Craft Blessing",
+                    "patron": "aelora",
+                    "tier": patron_tier,
+                }
+                min_seconds = min_seconds * 3 // 4
+                max_seconds = max_seconds * 3 // 4
+            now = (now_fn or _default_now)()
+            resolve_at = now + timedelta(seconds=(rng or random.Random()).randint(min_seconds, max_seconds))
 
-        cycles = recipe["async_cycles"]
-        min_seconds = cycles * _SECONDS_PER_CYCLE if cycles > 0 else _FIELD_CRAFT_FLOOR_SECONDS
-        max_seconds = min_seconds * 2
-        blessing = {}
-        if favor is not None and favor.get("patron") == "aelora":
-            blessing["craft_blessing"] = {
-                "id": CRAFT_BLESSING,
-                "name": "Craft Blessing",
-                "patron": "aelora",
-                "tier": patron_tier,
+            data = {
+                "status": "in_progress",
+                "activity_type": "crafting",
+                "slot": consumed_slot,
+                "start_time": now.isoformat(),
+                "duration_min_seconds": min_seconds,
+                "duration_max_seconds": max_seconds,
+                "resolve_at": resolve_at.isoformat(),
+                "parameters": {
+                    "recipe_id": recipe_id,
+                    "result_item_id": recipe["output_item"],
+                    "result_item_name": recipe["name"],
+                    "required_materials": alloc.flat,
+                    "dc": recipe["crafting_dc"],
+                    "workspace_required": recipe["workspace_required"],
+                    "workspace_access": sorted(accessible),
+                    "crafting_tier": crafting_tier,
+                    "tainted_materials": recipe["tainted_materials"],
+                    **blessing,
+                },
+                "outcome": None,
+                "narration_text": None,
+                "narration_audio_url": None,
+                "decision_options": None,
             }
-            min_seconds = min_seconds * 3 // 4
-            max_seconds = max_seconds * 3 // 4
-        now = (now_fn or _default_now)()
-        resolve_at = now + timedelta(seconds=(rng or random.Random()).randint(min_seconds, max_seconds))
-
-        data = {
-            "status": "in_progress",
-            "activity_type": "crafting",
-            # The slot actually consumed (TS activity_create.ts parity): "crafting"
-            # normally, "training" when the Artificer Portable-Lab exception borrows it.
-            # count_active_by_slot COALESCEs this over activity_type.
-            "slot": consumed_slot,
-            "start_time": now.isoformat(),
-            "duration_min_seconds": min_seconds,
-            "duration_max_seconds": max_seconds,
-            "resolve_at": resolve_at.isoformat(),
-            "parameters": {
-                "recipe_id": recipe_id,
-                "result_item_id": recipe["output_item"],
-                "result_item_name": recipe["name"],
-                "required_materials": alloc.flat,
-                "dc": recipe["crafting_dc"],
-                "workspace_required": recipe["workspace_required"],
-                "workspace_access": sorted(accessible),
-                "crafting_tier": crafting_tier,
-                "tainted_materials": recipe["tainted_materials"],
-                **blessing,
-            },
-            "outcome": None,
-            "narration_text": None,
-            "narration_audio_url": None,
-            "decision_options": None,
-        }
-        context.userdata.validate_acting_player(player_id)
-        activity_id = await mutations_mod.create_async_activity(player_id, data, conn=conn)
+            context.userdata.validate_acting_player(player_id)
+            activity_id = await mutations_mod.create_async_activity(player_id, data, conn=conn)
+    except db_activity_queries.ActivitySlotFull as exc:
+        raise ToolError(str(exc)) from exc
 
     await publish_inventory(context.userdata, player_id, queries=queries_mod)
     logger.info("start_crafting_project: player=%s recipe=%s activity=%s", player_id, recipe_id, activity_id)

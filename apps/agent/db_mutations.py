@@ -386,10 +386,7 @@ async def create_async_activity(
 ) -> str:
     """Create a new async activity. Returns the activity ID.
 
-    Accepts an optional conn so a caller can create the activity inside the same
-    transaction as a preceding write (e.g. start_crafting_project consuming
-    materials + creating the crafting activity atomically). Default opens the pool,
-    preserving the existing errand caller's behavior."""
+    Pass the claim transaction connection when the activity consumes a slot."""
     activity_id = f"activity_{uuid.uuid4().hex[:12]}"
     _conn = conn or await db.get_pool()
     await _conn.execute(

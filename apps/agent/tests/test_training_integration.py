@@ -278,6 +278,7 @@ class TestFullCycleViaFunctionTools:
                 "combat_basics",
                 db_mod=mock_db,
                 db_training_mod=mock_training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 db_content_mod=mock_content,
                 rules_mod=lambda _a, _t: initiate_cycle,
                 now_fn=lambda: fixed_start,

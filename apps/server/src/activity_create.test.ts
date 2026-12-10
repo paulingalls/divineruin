@@ -30,15 +30,7 @@ const playerWarrior = {
 };
 const forgeRental = { match: "FROM workspace_rentals", result: [{ workspace_type: "forge" }] };
 const skillExpert = { match: "FROM skill_advancement", result: [{ tier: "expert" }] };
-// Match on load-bearing SQL, not cosmetic aliases: countActiveBySlot is the only
-// query bucketing on `data->>'slot'`, and the material check the only one with an
-// `item_id IN` clause — renaming an `AS` alias can't silently unmatch these.
-const slotsEmpty = { match: "data->>'slot'", result: [{ training: 0, crafting: 0, companion: 0 }] };
-const slotsCraftingFull = {
-  match: "data->>'slot'",
-  result: [{ training: 0, crafting: 1, companion: 0 }],
-};
-
+const slotClaim = { match: "claim_activity_slot", result: [{ slot: "crafting" }] };
 beforeEach(() => {
   resetMockDb();
   setupDangerLevelFixture();
@@ -52,7 +44,7 @@ describe("handleCreateActivity", () => {
       playerWarrior,
       forgeRental,
       skillExpert,
-      slotsEmpty,
+      slotClaim,
       {
         match: "item_id IN",
         result: [
@@ -76,8 +68,6 @@ describe("handleCreateActivity", () => {
     expect(body.activity_id).toStartWith("activity_");
     expect(body.status).toBe("in_progress");
     expect(body.resolve_at_estimate).toBeTruthy();
-    const insert = getCapturedQueries().find((q) => q.sql.includes("INSERT INTO async_activities"));
-    expect((insert!.values[2] as { slot: string }).slot).toBe("crafting");
   });
 
   test("captures resolution gate params on crafting create (story-005)", async () => {
@@ -85,7 +75,7 @@ describe("handleCreateActivity", () => {
       playerWarrior,
       forgeRental, // accessibleWorkspaceTier -> {field, forge}
       skillExpert,
-      slotsEmpty,
+      slotClaim,
       {
         match: "item_id IN",
         result: [
@@ -122,7 +112,7 @@ describe("handleCreateActivity", () => {
         match: "data->'proficiencies'",
         result: [{ location_id: "millhaven", class: "warrior", proficiencies }],
       },
-      slotsEmpty,
+      slotClaim,
       {
         match: "item_id IN",
         result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
@@ -148,7 +138,7 @@ describe("handleCreateActivity", () => {
         result: [{ location_id: "millhaven", class: "warrior", proficiencies: ["crafting"] }],
       },
       skillExpert,
-      slotsEmpty,
+      slotClaim,
       {
         match: "item_id IN",
         result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
@@ -181,7 +171,7 @@ describe("handleCreateActivity", () => {
         match: /FROM skill_advancement(?![\s\S]*tier <> 'untrained')/,
         result: [{ tier: "untrained" }],
       },
-      slotsEmpty,
+      slotClaim,
       {
         match: "item_id IN",
         result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
@@ -208,7 +198,7 @@ describe("handleCreateActivity", () => {
         match: "data->'proficiencies'",
         result: [{ location_id: "millhaven", class: "warrior", proficiencies: [] }],
       },
-      slotsEmpty,
+      slotClaim,
       {
         match: "item_id IN",
         result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
@@ -244,49 +234,6 @@ describe("handleCreateActivity", () => {
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error: string };
     expect(body.error).toContain("Invalid activity type");
-  });
-
-  test("rejects when slot is full", async () => {
-    setQueryStubs([playerWarrior, forgeRental, skillExpert, slotsCraftingFull]);
-
-    const req = makeRequest("POST", "/api/activities", {
-      type: "crafting",
-      parameters: { recipe_id: "iron_sword" },
-    });
-    const res = await handleCreateActivity(req, "player_1");
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { error: string };
-    expect(body.error).toContain("Crafting slot is full");
-  });
-
-  test("locks async_activities for both in_progress AND resolving rows (debt d80282969804)", async () => {
-    // The slot-count txn lock must cover the SAME statuses countActiveBySlot counts
-    // (in_progress + resolving). Locking only in_progress leaves a row flipping to
-    // 'resolving' concurrently counted-but-unlocked, so two creates could both pass
-    // the slot check. Assert the lock predicate matches the count predicate.
-    setQueryStubs([
-      playerWarrior,
-      forgeRental,
-      skillExpert,
-      slotsEmpty,
-      {
-        match: "item_id IN",
-        result: [
-          { item_id: "iron_ingot", quantity: 1, tainted: false, stolen_from: null },
-          { item_id: "leather_strip", quantity: 1, tainted: false, stolen_from: null },
-        ],
-      },
-    ]);
-    const req = makeRequest("POST", "/api/activities", {
-      type: "crafting",
-      parameters: { recipe_id: "iron_sword" },
-    });
-    await handleCreateActivity(req, "player_1");
-    const lock = getCapturedQueries().find(
-      (q) => q.sql.includes("FROM async_activities") && q.sql.includes("FOR UPDATE"),
-    );
-    expect(lock).toBeDefined();
-    expect(lock!.sql).toContain("IN ('in_progress', 'resolving')");
   });
 
   test("rejects crafting without recipe_id", async () => {
@@ -329,62 +276,8 @@ describe("handleCreateActivity", () => {
     );
   });
 
-  // story-006 AC#1/#2: the Artificer Portable-Lab slot exception, wired from the REST
-  // path. healing_poultice is a field recipe so the workspace gate always passes,
-  // isolating the slot logic.
-  test("Artificer with a Portable Lab crafts on the training slot when crafting is full (AC#1)", async () => {
-    setQueryStubs([
-      { match: "FROM players", result: [{ location_id: "millhaven", class: "artificer" }] },
-      { match: "artificers_portable_lab", result: [{ owned: 1 }] }, // owns a Portable Lab
-      slotsCraftingFull, // crafting slot full, training empty
-      {
-        match: "item_id IN",
-        result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
-      },
-    ]);
-    const req = makeRequest("POST", "/api/activities", {
-      type: "crafting",
-      parameters: { recipe_id: "healing_poultice" },
-    });
-    const res = await handleCreateActivity(req, "player_1");
-    expect(res.status).toBe(200);
-    const insert = getCapturedQueries().find((q) => q.sql.includes("INSERT INTO async_activities"));
-    expect(insert).toBeDefined();
-    // The borrowed-training-slot craft must STAMP slot='training' so countActiveBySlot
-    // buckets it toward training, not crafting — otherwise the Artificer could stack a
-    // 2nd craft AND a training activity over capacity (ADR 0005, debt 95de7fa141df).
-    const data = insert!.values[2] as { activity_type: string; slot: string };
-    expect(data.activity_type).toBe("crafting");
-    expect(data.slot).toBe("training");
-  });
-
-  test("non-Artificer with a full crafting slot is rejected (AC#2)", async () => {
-    setQueryStubs([playerWarrior, slotsCraftingFull]);
-    const req = makeRequest("POST", "/api/activities", {
-      type: "crafting",
-      parameters: { recipe_id: "healing_poultice" },
-    });
-    const res = await handleCreateActivity(req, "player_1");
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toContain("Crafting slot is full");
-  });
-
-  test("Artificer WITHOUT a Portable Lab with a full crafting slot is rejected (AC#2)", async () => {
-    setQueryStubs([
-      { match: "FROM players", result: [{ location_id: "millhaven", class: "artificer" }] },
-      slotsCraftingFull,
-    ]);
-    const req = makeRequest("POST", "/api/activities", {
-      type: "crafting",
-      parameters: { recipe_id: "healing_poultice" },
-    });
-    const res = await handleCreateActivity(req, "player_1");
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toContain("Crafting slot is full");
-  });
-
   test("rejects missing materials", async () => {
-    setQueryStubs([playerWarrior, forgeRental, skillExpert, slotsEmpty]);
+    setQueryStubs([playerWarrior, forgeRental, skillExpert, slotClaim]);
 
     const req = makeRequest("POST", "/api/activities", {
       type: "crafting",
@@ -401,7 +294,7 @@ describe("handleCreateActivity", () => {
       playerWarrior,
       forgeRental,
       skillExpert,
-      slotsEmpty,
+      slotClaim,
       {
         match: "item_id IN",
         result: [

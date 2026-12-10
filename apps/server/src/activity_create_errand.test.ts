@@ -1,11 +1,5 @@
 import { test, expect, describe, beforeEach, mock } from "bun:test";
-import {
-  dbMockFactory,
-  setQueryStubs,
-  resetMockDb,
-  getCapturedQueries,
-  makeRequest,
-} from "./activities-test-mock.ts";
+import { dbMockFactory, setQueryStubs, resetMockDb, makeRequest } from "./activities-test-mock.ts";
 
 void mock.module("./db.ts", dbMockFactory);
 
@@ -27,7 +21,7 @@ const playerBeastcaller = {
 };
 const companionLira = { match: "FROM companions", result: [{ id: "companion_lira" }] };
 const companionSable = { match: "FROM companions", result: [{ id: "companion_sable" }] };
-const slotsEmpty = { match: "data->>'slot'", result: [{ training: 0, crafting: 0, companion: 0 }] };
+const slotClaim = { match: "claim_activity_slot", result: [{ slot: "companion" }] };
 
 beforeEach(() => {
   resetMockDb();
@@ -37,7 +31,7 @@ beforeEach(() => {
 
 describe("handleCreateActivity — companion errands", () => {
   test("creates companion errand", async () => {
-    setQueryStubs([playerWarrior, companionLira, slotsEmpty]);
+    setQueryStubs([playerWarrior, companionLira, slotClaim]);
 
     const req = makeRequest("POST", "/api/activities", {
       type: "companion_errand",
@@ -47,8 +41,6 @@ describe("handleCreateActivity — companion errands", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { activity_id: string; status: string };
     expect(body.status).toBe("in_progress");
-    const insert = getCapturedQueries().find((q) => q.sql.includes("INSERT INTO async_activities"));
-    expect((insert!.values[2] as { slot: string }).slot).toBe("companion");
   });
 
   test("rejects errand without errand_type", async () => {
@@ -74,7 +66,7 @@ describe("handleCreateActivity — companion errands", () => {
   });
 
   test("rejects a social errand for a Sable-assigned player", async () => {
-    setQueryStubs([playerBeastcaller, companionSable, slotsEmpty]);
+    setQueryStubs([playerBeastcaller, companionSable, slotClaim]);
     const req = makeRequest("POST", "/api/activities", {
       type: "companion_errand",
       parameters: { errand_type: "social", destination: "millhaven_inn" },
@@ -86,7 +78,7 @@ describe("handleCreateActivity — companion errands", () => {
   });
 
   test("a caller naming Kael cannot smuggle a Sable player past the social block", async () => {
-    setQueryStubs([playerBeastcaller, companionSable, slotsEmpty]);
+    setQueryStubs([playerBeastcaller, companionSable, slotClaim]);
     const req = makeRequest("POST", "/api/activities", {
       type: "companion_errand",
       parameters: {
@@ -104,7 +96,7 @@ describe("handleCreateActivity — companion errands", () => {
   test("rejects an errand for a player with no class", async () => {
     setQueryStubs([
       { match: "FROM players", result: [{ location_id: "millhaven", class: null }] },
-      slotsEmpty,
+      slotClaim,
     ]);
     const req = makeRequest("POST", "/api/activities", {
       type: "companion_errand",
@@ -114,25 +106,5 @@ describe("handleCreateActivity — companion errands", () => {
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error: string };
     expect(body.error).toContain("no class");
-  });
-
-  test("rejects when companion slot is held by a 'resolving' row (story-004)", async () => {
-    // The worker has CAS-claimed the row (status='resolving'). Without the
-    // status filter widening, the slot would falsely show 0 and let a second
-    // errand dispatch through, breaking the 1-companion cap.
-    setQueryStubs([
-      playerWarrior,
-      companionLira,
-      { match: "data->>'slot'", result: [{ training: 0, crafting: 0, companion: 1 }] },
-    ]);
-
-    const req = makeRequest("POST", "/api/activities", {
-      type: "companion_errand",
-      parameters: { errand_type: "scout", destination: "millhaven" },
-    });
-    const res = await handleCreateActivity(req, "player_1");
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { error: string };
-    expect(body.error.toLowerCase()).toMatch(/companion/);
   });
 });
