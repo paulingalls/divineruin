@@ -31,6 +31,8 @@ import combat_turn
 import db
 from activate_tools import _activate_impl, activate
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_successful_wisdom_save_prevents_paralysis(spell_fight):
     ctx = spell_fight

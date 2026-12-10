@@ -32,6 +32,8 @@ from db_content_queries import get_gathering_nodes_at_location
 from party_state import PartyState
 from patron_gifts import VEYTHAR_INSIGHT
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("new_standing", [None, "unfriendly"])
 async def test_ally_social_sway_waits_and_uses_current_standing(world, party, new_standing):

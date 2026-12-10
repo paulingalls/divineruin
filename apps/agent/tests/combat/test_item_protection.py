@@ -19,6 +19,8 @@ from prompt_world import prompts
 from session_data import CombatState
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROOT = Path(__file__).parents[4]
 
 

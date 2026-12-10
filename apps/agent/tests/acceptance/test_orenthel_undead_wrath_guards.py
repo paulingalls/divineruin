@@ -11,6 +11,8 @@ from sample_fixtures import published_payloads
 from test_encounter_facts_damage import GOBLIN, OTHER, fight
 from voice_condition_fixtures import participant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("control", ["half", "self", "enemy", "fallen", "living_target", "other_patron"])
 async def test_ineligible_hit_deals_base_damage(world: SimpleNamespace, control: str) -> None:

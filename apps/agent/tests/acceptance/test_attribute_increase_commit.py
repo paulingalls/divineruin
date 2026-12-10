@@ -2,9 +2,12 @@
 
 import json
 
+import pytest
 from acceptance.attribute_increase_walk import IncreaseWalk
 
 import event_types as E
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 def test_award_commits_attributes_and_produces_redirect(harness):

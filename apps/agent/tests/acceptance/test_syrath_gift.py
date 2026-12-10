@@ -8,6 +8,8 @@ from acceptance.mawling_harness import MawlingHarness
 import db_queries
 from _gods_content import load_gods
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GIFT = "syrath_shadow_veil"
 
 

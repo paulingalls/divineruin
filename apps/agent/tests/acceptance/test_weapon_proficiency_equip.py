@@ -31,6 +31,8 @@ import event_types as E
 from inventory_tools import transact
 from mode_tools import enter_mode
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GREATSWORD = "greatsword_steel"
 SOURCE = "weapon_proficiency"
 

@@ -12,6 +12,8 @@ from mentor_requirements import MentorRequirementsResult
 from mentor_variant_tools import _learn_variant_impl
 from training_rules import TrainingCycleInit
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _variant(ability_id="warrior_cleaving_blow", mentor_id="guildmaster_torin"):
     return MagicMock(

@@ -12,6 +12,8 @@ from combat.test_marshal_orders import marshal as marshal
 from combat.test_marshal_orders import mock_combat_agent_factory as mock_combat_agent_factory
 from test_aelora_gift import _live_party
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def coordinate(marshal_id: str, first: str, second: str) -> dict:
     return dict(

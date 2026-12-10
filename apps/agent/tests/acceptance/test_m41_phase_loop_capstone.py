@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from unittest.mock import MagicMock
 
+import pytest
 from acceptance._capstone_helpers import _resolve_round
 from acceptance.seeds import seed_player
 from combat._helpers import _damage_resolver, _resolution_state
@@ -16,6 +17,8 @@ import combat_turn
 import db
 import db_mutations
 from check_resolution_attack import AttackResult
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 

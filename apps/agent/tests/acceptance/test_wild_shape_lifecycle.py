@@ -14,6 +14,8 @@ from sample_fixtures import FixedRng, published_payloads
 import db_queries
 import event_types
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FORM = "grey_wolf"
 CAPTAIN = "bandit_captain"
 CANTRIP = "primal_thorn_whip"

@@ -9,6 +9,8 @@ from acceptance.test_kaelen_iron_resolve_capstone import required_player
 import db_mutations
 from combat_attack_roll import roll_attack
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_held_spell_attack_outside_the_choir_waits_for_the_choice(world):
     await seat_follower(world)

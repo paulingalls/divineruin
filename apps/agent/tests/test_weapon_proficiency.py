@@ -10,6 +10,8 @@ from archetypes import parse_archetype_row
 from db_content_queries import get_item
 from weapon_proficiency import has_weapon_proficiency
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURE = json.loads((ROOT / "packages/shared/fixtures/weapon_proficiency.json").read_text())
 WEAPONS = [row for row in json.loads((pack_file("items.json")).read_text()) if row["type"] == "weapon"]

@@ -15,6 +15,8 @@ import combat_phase
 import event_types as E
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("field", ["ally_continuation", "held_actions"])
 async def test_partly_resolved_round_refuses_wrath(world, field):

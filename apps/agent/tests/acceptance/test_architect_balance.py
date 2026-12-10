@@ -5,6 +5,7 @@ import time
 from statistics import median
 from unittest.mock import AsyncMock
 
+import pytest
 from architect_reference_party import ELECTIVE_PICKS
 from asyncpg import Pool
 from first_blood_harness import (
@@ -28,6 +29,8 @@ from creature_catalog import query_creature_by_id
 from mode_tools import enter_mode
 from patron_passives import effective_hp
 from session_data import SessionData
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 SEEDS = tuple(range(20))
 

@@ -6,13 +6,13 @@ import re
 from functools import cache
 from pathlib import Path
 
-from game_pack import pack_file, pack_input
+from pack_selection import FIXTURE, SHIPPED, content_path
 from proof_content_sql import CONTENT_LOADERS, content_literals, seed_tables, sql_reads
 from proof_coverage_map import first_reader, ordinary_agent_source, ordinary_candidates
 from proof_source_cache import source_ast, source_text
 
-SHARED_CONTENT = {pack_input("players.json")}
-SHARED_INPUTS = {"scripts/seed_content.py", "scripts/migrations/**", *SHARED_CONTENT}
+SHARED_CONTENT = {content_path(pack, "players.json") for pack in (FIXTURE, SHIPPED)}
+SHARED_INPUTS = {"scripts/seed_content.py", "scripts/migrations/**"}
 SEED_REPRESENTATIVES = {
     "agent-acceptance:test_greyvale_arc_walk",
     "agent-acceptance:test_seed_content_cache",
@@ -28,14 +28,17 @@ SYNTHETIC = (
     "combat_agent",
 )
 PATH_LOADED = {
-    "apps/agent/tests/pack_files.py": ["scripts/game_pack.py"],
+    "apps/agent/tests/pack_files.py": [
+        "scripts/game_pack.py",
+        "scripts/pack_selection.py",
+    ],
     "apps/agent/tests/acceptance/test_m22_audio_completeness_capstone.py": ["scripts/audio/generate_spell_sfx.py"],
 }
 ABSENT_IMPORTS = {"apps/agent/tests/acceptance/test_exploration_collapse.py"}  # Asserts ModuleNotFoundError.
 
 
 SERVER_CATALOGS = {
-    pack_input(f"{name}.json")
+    f"{name}.json"
     for name in (
         "locations",
         "gods",
@@ -77,7 +80,7 @@ def behavioral_closure(entry, graph, roots):
 
 
 def load_families(content):
-    known_reads = content | {p.as_posix() for p in Path("games/fixture/content").glob("*.json") if p.is_file()}
+    known_reads = content
     path = "scripts/proof-families.json"
     rows = json.loads(source_text(path))
     if not isinstance(rows, list) or not rows:
@@ -103,11 +106,11 @@ def load_families(content):
         reads = row["reads"]
         if not isinstance(reads, list) or any(not isinstance(v, str) or v not in known_reads for v in reads):
             raise ValueError(f"family {name}: reads must name existing content JSON paths: {reads!r}")
-        if len(set(reads)) != len(reads) or SHARED_CONTENT.intersection(reads):
+        if len(set(reads)) != len(reads) or content_path(SHIPPED, "players.json") in reads:
             raise ValueError(f"family {name}: duplicate or shared reads: {reads!r}")
         families[name] = {**patterns, "reads": set(reads)}
-    owned = set().union(*(family["reads"] for family in families.values()), SHARED_CONTENT)
-    if missing := content - owned:
+    owned = {Path(p).name for p in set().union(*(family["reads"] for family in families.values()), SHARED_CONTENT)}
+    if missing := {Path(p).name for p in content} - owned:
         raise ValueError(f"content has no reader family: {sorted(missing)}")
     return families
 
@@ -167,9 +170,9 @@ def runtime_closure(entry, graph, roots):
     return frozenset(closure)
 
 
-def task_inventory(acceptance, e2e, graph, families):
+def task_inventory(acceptance, e2e, graph, families, packs):
     inventory = {}
-    behavioral, literals = {}, {}
+    behavioral = {}
     content = content_inventory()
 
     @cache
@@ -181,10 +184,15 @@ def task_inventory(acceptance, e2e, graph, families):
         return runtime_closure(path, graph, load_roots)
 
     @cache
-    def read_sql(path):
-        return sql_reads(path, content)
+    def read_sql(path, pack):
+        return sql_reads(path, content, pack)
+
+    @cache
+    def literals(path, pack):
+        return content_literals(path, {p for p in content if p.startswith(f"{pack}/")})
 
     for task, paths in {**{t: [p] for t, p in acceptance.items()}, **e2e}.items():
+        pack = packs.get(task, SHIPPED)
         memberships = set()
         for path in paths:
             owners = [name for name, family in families.items() if matches(family["tests"], path)]
@@ -212,16 +220,14 @@ def task_inventory(acceptance, e2e, graph, families):
         for root in entries:
             if root not in behavioral:
                 behavioral[root] = behavioral_closure(root, graph, load_roots)
-            for module in behavioral[root]:
-                if module not in literals:
-                    literals[module] = content_literals(module, content)
         modules = set().union(*(behavioral[root] for root in entries))
         helpers = {p for p in modules - entries if p.startswith("apps/agent/tests/")}
         inventory[task] = {
+            "pack": pack,
             "content_closure": modules,
-            "content_direct": set().union(*(literals[root] | read_sql(root) for root in entries)),
-            "content_helper_reads": set().union(*(literals[p] | read_sql(p) for p in helpers)),
-            "content_literals": set().union(*(literals[p] for p in modules)),
+            "content_direct": set().union(*(literals(root, pack) | read_sql(root, pack) for root in entries)),
+            "content_helper_reads": set().union(*(literals(p, pack) | read_sql(p, pack) for p in helpers)),
+            "content_literals": set().union(*(literals(p, pack) for p in modules)),
             "path": entry,
             "named_roots": ("e2e/fixtures/crafted-sale.ts",) if task == "e2e:chromium" else (),
             "family": memberships.pop(),
@@ -350,7 +356,7 @@ def audit_selection(tasks, inventory, families, sources, coverage):
 
 
 def content_inventory():
-    paths = {pack_input(path.name) for path in pack_file("").glob("*.json") if path.is_file()}
+    paths = {p.as_posix() for pack in (FIXTURE, SHIPPED) for p in Path(pack, "content").glob("*.json") if p.is_file()}
     if not paths or not paths >= SHARED_CONTENT:
         raise ValueError("missing pack inventory or players.json")
     return paths
@@ -365,9 +371,9 @@ DIRECT_MARKERS = {
 
 
 def direct_readers(inventory, source):
-    if source in SERVER_CATALOGS:
+    if Path(source).name in SERVER_CATALOGS:
         return {"agent-acceptance:test_content_catalog_endpoint"}
-    if source == pack_input("creation_offer.json"):
+    if Path(source).name == "creation_offer.json":
         return {
             "agent-acceptance:test_catalog_runtime_admission",
             "agent-acceptance:test_first_episode",
@@ -384,37 +390,46 @@ def content_readers(inventory, families, content):
         raise ValueError("empty content/task inventory or missing seed representatives")
     if len(SEED_REPRESENTATIVES) > 2:
         raise ValueError("excessive seed representatives")
-    if missing := (content - SHARED_CONTENT) - CONTENT_LOADERS.keys():
-        raise ValueError(f"content has no behavioral loader mapping: {sorted(missing)}")
-    for source, roots in CONTENT_LOADERS.items():
-        if source not in content or any(not Path(p).is_file() for p in roots):
-            raise ValueError(f"{source}: absent content or loader: {sorted(roots)}")
-    seeded = {pack_input(name) for name in seed_tables()}
-    if missing := seeded - content:
-        raise ValueError(f"seed TABLE_MAP names absent content: {sorted(missing)}")
+    expected = {
+        content_path(pack, name)
+        for pack in (FIXTURE, SHIPPED)
+        for name in (CONTENT_LOADERS.keys() | seed_tables().keys()) - {"players.json"}
+    }
+    if expected != content - SHARED_CONTENT:
+        raise ValueError(f"content loader inventory mismatch: {sorted(expected ^ (content - SHARED_CONTENT))}")
     readers = {}
     for source in content:
         if source in SHARED_CONTENT:
             readers[source] = set()
             continue
-        if not any(source in family["reads"] for family in families.values()):
-            raise ValueError(f"content has no reader family: {source}")
-        roots = CONTENT_LOADERS[source] | ({"scripts/seed_content.py"} if source in seeded else set())
-        if source in SERVER_CATALOGS:
+        filename = Path(source).name
+        roots = CONTENT_LOADERS[filename] | ({"scripts/seed_content.py"} if filename in seed_tables() else set())
+        if Path(source).name in SERVER_CATALOGS:
             roots |= {"apps/agent/tests/acceptance/_server.py"}
         if any(not Path(p).is_file() for p in roots):
             raise ValueError(f"{source}: missing behavioral loader: {sorted(roots)}")
         readers[source] = {
             t
             for t, m in inventory.items()
-            if source in m["content_direct"]
-            or source in m["content_helper_reads"]
-            or (
-                source in families[m["family"]]["reads"]
-                and (roots & m["content_closure"] or source in m["content_literals"] or m["family"] == "mobile-e2e")
+            if source.startswith(m["pack"] + "/")
+            and (
+                source in m["content_direct"]
+                or source in m["content_helper_reads"]
+                or (
+                    any(Path(p).name == filename for p in families[m["family"]]["reads"])
+                    and (roots & m["content_closure"] or source in m["content_literals"] or m["family"] == "mobile-e2e")
+                )
             )
         }
     return readers
+
+
+def seed_readers(inventory, source):
+    representatives = SEED_REPRESENTATIVES | {"agent-acceptance:test_pack_selection"}
+    candidates = (representatives & inventory.keys()) | direct_readers(inventory, source)
+    if source in SHARED_INPUTS:
+        return candidates
+    return {task for task in candidates if source.startswith(inventory[task]["pack"] + "/")}
 
 
 def select_content(inventory, families, content):
@@ -422,7 +437,7 @@ def select_content(inventory, families, content):
     readers = content_readers(inventory, families, content)
     for source in content | SHARED_INPUTS:
         reaching = readers.get(source, set())
-        selected = SEED_REPRESENTATIVES | direct_readers(inventory, source)
+        selected = seed_readers(inventory, source)
         selected |= {t for t in reaching if source in inventory[t]["content_direct"]}
         if sum(t.startswith("agent-acceptance:") for t in reaching) <= 10:
             selected |= reaching
@@ -440,7 +455,7 @@ def audit_content(tasks, inventory, families, content):
     readers = content_readers(inventory, families, content)
     for source in sorted(content | SHARED_INPUTS):
         reaching = readers.get(source, set())
-        required = SEED_REPRESENTATIVES | direct_readers(inventory, source)
+        required = seed_readers(inventory, source)
         required |= {t for t in reaching if source in inventory[t]["content_direct"]}
         for field in ("keyed", "inputs"):
             receiving = {t for t in inventory if source in tasks[t][field] and source in tasks[t]["keyed"]}

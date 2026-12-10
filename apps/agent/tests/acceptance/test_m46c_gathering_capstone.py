@@ -19,6 +19,8 @@ from check_payloads import Gather
 from check_resolution import skill_modifier
 from check_tools import check
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # Ambient stage: wilderness with a resource_table and NO fixed node (story-002 content).
 _AMBIENT = "greyvale_south_road"
 # Clean node stage: a seeded greyvale dungeon with no seeded node and no resource_table.

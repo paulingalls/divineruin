@@ -13,6 +13,8 @@ from test_zhael_fate import LUCKY, SPENT, dice_events, lucky_projection, lucky_s
 
 import patron_gift_tools
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 LIBRARY = "veythar_lorekeepers_library"
 
 

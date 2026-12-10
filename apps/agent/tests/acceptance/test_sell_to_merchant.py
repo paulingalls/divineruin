@@ -37,6 +37,8 @@ from exploration_agent import ExplorationAgent
 from inventory_selection import stack_selector
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "setup,unit,total",

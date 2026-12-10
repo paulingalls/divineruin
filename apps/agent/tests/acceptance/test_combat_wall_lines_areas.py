@@ -23,6 +23,8 @@ from combat_structures import add_wall
 from combat_turn import declare_phase
 from declaration_payloads import AbilityDecl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory() -> None:

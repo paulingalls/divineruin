@@ -10,6 +10,8 @@ from _gods_content import load_gods
 from creation_deities import DEITIES
 from god_whisper_data import GOD_WHISPER_PROFILES
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GODS_ENTRIES: list[dict] = load_gods()
 GODS_BY_ID: dict[str, dict] = {entry["god_id"]: entry for entry in GODS_ENTRIES}
 

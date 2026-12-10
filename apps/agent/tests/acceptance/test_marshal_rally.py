@@ -29,6 +29,8 @@ from combat_agent import create_combat_agent
 from combat_turn import declare_phase
 from rest_tools import rest
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 RALLY = "marshal_rally"
 
 

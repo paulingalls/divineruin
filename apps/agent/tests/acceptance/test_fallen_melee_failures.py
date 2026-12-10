@@ -13,6 +13,8 @@ from acceptance.test_mawling_multiattack import catalog
 from combat_down import is_terminally_down
 from creature_combat import _action
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

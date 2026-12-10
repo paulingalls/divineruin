@@ -20,6 +20,8 @@ from activate_tools import activate
 from combat_death_save import request_death_save
 from combat_participant import CombatParticipant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "mortaen_hold_the_crossing"
 
 

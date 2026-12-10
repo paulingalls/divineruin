@@ -10,6 +10,8 @@ from combat_init import _start_combat_impl
 from participant_lifecycle import _setup_party_join
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _recording_room():
     """A room stub whose .on(event) records the decorated handler by event name, so the test can

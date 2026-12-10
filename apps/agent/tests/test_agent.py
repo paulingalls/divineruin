@@ -10,6 +10,8 @@ from agent import _extract_player_id
 from base_agent import TTS_NUM_CHANNELS, TTS_SAMPLE_RATE, BaseGameAgent, _silence
 from exploration_agent import ExplorationAgent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class _TestAgent(BaseGameAgent):
     """Minimal BaseGameAgent subclass for testing voice pipeline methods."""

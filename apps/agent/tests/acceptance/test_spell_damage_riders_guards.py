@@ -47,6 +47,8 @@ import db_mutations
 import spells
 from check_resolution import D20Roll
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 BOLT = "arcane_bolt"
 
 

@@ -23,6 +23,8 @@ import db_mutations
 import db_queries
 import mentor_variant_progress
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 KELDARAN = "rogue_crippling_strike_keldaran"
 DRATHIAN = "rogue_exploit_weakness_drathian"
 

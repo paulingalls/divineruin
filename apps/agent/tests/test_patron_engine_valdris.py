@@ -23,6 +23,8 @@ from combat_turn import declare_phase, resolve_phase
 from mode_tools import enter_mode
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GIFT = "valdris_mark_of_justice"
 TARGET = "mawling_1"
 FLAME = "divine_sacred_flame"

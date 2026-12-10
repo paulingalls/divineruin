@@ -9,6 +9,8 @@ from combat_hold import _replay_resolver
 from combat_support import roll_attack, serialize_roll
 from session_data import CombatParticipant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class ScriptedRng:
     def __init__(self, values: list[int]):

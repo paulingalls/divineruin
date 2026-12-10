@@ -16,6 +16,8 @@ import db_queries
 import spells
 from declaration_payloads import AbilityDecl, DefendDecl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def saved_player(pid, *, conn=None):
     player = await db_queries.get_player(pid, conn=conn)

@@ -18,6 +18,8 @@ from session_data import CombatParticipant, CombatState
 from spell_casting import CastResult
 from spells import Spell
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _bless3(applies_condition: str | None = "blessed") -> Spell:
     """A divine Bless (resonance 0, focus 0) capped at 3 targets — clears the gates with only the

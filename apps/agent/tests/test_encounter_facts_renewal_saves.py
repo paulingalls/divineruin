@@ -21,6 +21,8 @@ from combat_death_save import request_death_save
 from patron_passives import effective_hp
 from session_data import CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_third_failed_save_awards_once_and_stabilization_awards_nothing(world: SimpleNamespace) -> None:
     async with fight(world, "mortaen", archetype="warden") as f:

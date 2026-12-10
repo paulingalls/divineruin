@@ -7,6 +7,8 @@ from sample_fixtures import published_payloads
 
 import event_types as E
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.asyncio
 async def test_combat_entry_refuses_invalid_seeded_creature(reset_db_pool: str) -> None:

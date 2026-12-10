@@ -22,6 +22,8 @@ from creature_combat_helpers import translate_creature
 from combat_spatial import require_spatial
 from creature_catalog import query_creature_by_id
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GRASP = "primal_natures_grasp"
 
 

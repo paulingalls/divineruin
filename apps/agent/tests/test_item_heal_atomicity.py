@@ -8,6 +8,8 @@ from sample_fixtures import published_payloads
 import db_mutations
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("combat", [False, True])
 async def test_failure_after_the_real_hp_write_rolls_back_the_item_heal(walk, combat):

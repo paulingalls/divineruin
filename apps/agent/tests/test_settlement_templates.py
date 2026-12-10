@@ -15,6 +15,8 @@ from settlement_templates import (
     set_settlement_templates,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CONTENT_PATH = pack_file("settlement_templates.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 

@@ -8,6 +8,8 @@ from npcs import parse_npc_row
 from role_archetypes import DISPOSITIONS
 from social_resolution import RESISTANCE_TAGS
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _base_npc(**overrides) -> dict:
     """A minimal valid NPC row; override single fields per test."""

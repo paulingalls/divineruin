@@ -30,6 +30,8 @@ from check_payloads import SkillCheck
 from check_tools import check
 from dice import scripted_rolls
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GUIDING = "divine_guiding_light"
 INVISIBILITY = "arcane_invisibility"
 MARK = "guiding_light_mark"

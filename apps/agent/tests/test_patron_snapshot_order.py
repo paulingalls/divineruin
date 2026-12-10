@@ -5,10 +5,13 @@ import json
 from typing import cast
 from unittest.mock import MagicMock, patch
 
+import pytest
 from patron_ability_walk import AbilityWalk
 
 import db_queries
 from exploration_agent import ExplorationAgent
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_spend_overtakes_initialization_without_losing_its_revision(dev_db_pool):

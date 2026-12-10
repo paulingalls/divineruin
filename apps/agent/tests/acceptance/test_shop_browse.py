@@ -2,6 +2,7 @@ import json
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
 from acceptance.first_episode_harness import episode
 from acceptance.merchant_harness import (
     FORGE,
@@ -22,6 +23,8 @@ import db_mutations
 from creation_rules import build_character_data
 from exploration_agent import ExplorationAgent
 from merchant_agent import MerchantAgent
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 BROWSE = "query_merchant_inventory"
 POOL = "weapons_armor_basic"

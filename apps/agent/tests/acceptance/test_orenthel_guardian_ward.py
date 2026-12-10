@@ -24,6 +24,8 @@ from combat_init_participants import class_reaction_ids
 from combat_turn import declare_phase, resolve_phase
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "orenthel_guardian_ward"
 FATE = "zhael_fates_thread"
 BASE_AC = 14

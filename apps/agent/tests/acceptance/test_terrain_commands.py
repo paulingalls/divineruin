@@ -22,6 +22,8 @@ import spells
 from exploration_agent import ExplorationAgent
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # terrain, catalog-1 generation, ward Focus cost (None means refusal)
 TERRAINS = (
     ("ancient_forest", 1, 3),

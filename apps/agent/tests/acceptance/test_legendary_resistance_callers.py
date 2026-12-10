@@ -25,6 +25,8 @@ from combat_phase import ResolutionPacket
 from conditions import apply_condition
 from declarations import Declaration, DeclarationType
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def catalog_actor(fight, state, creature_id):
     row = json.loads(await fight.pool.fetchval("SELECT data FROM creatures WHERE id=$1", creature_id))

@@ -32,6 +32,8 @@ from declaration_payloads import (
 )
 from declarations import DeclarationType, resolve_declaration
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _calls(source: Path, function_name: str) -> bool:
     tree = ast.parse(source.read_text())

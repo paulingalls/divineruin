@@ -17,6 +17,8 @@ import architect_scene
 import db_mutations
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 HP = 100
 
 

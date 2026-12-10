@@ -22,6 +22,8 @@ import combat_spatial
 import conditions
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SMOKE = "rogue_smoke_bomb"
 
 

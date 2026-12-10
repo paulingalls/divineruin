@@ -1,3 +1,4 @@
+import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
@@ -16,6 +17,8 @@ from test_zhael_fate import FATE, dice_events
 import db_mutations
 from activate_tools import activate
 from check_tools import check
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_fate_keeps_the_death_save_reroll(world):

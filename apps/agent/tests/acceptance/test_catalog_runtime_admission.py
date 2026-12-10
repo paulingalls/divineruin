@@ -32,6 +32,8 @@ from quality_outcomes import get_quality_outcomes
 from recipes import get_recipe, list_recipes
 from world_schema import ContentSchemaError
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 MISSING = object()
 
 

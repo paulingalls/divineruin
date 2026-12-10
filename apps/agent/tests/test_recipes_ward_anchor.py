@@ -2,9 +2,12 @@
 
 import json
 
+import pytest
 from pack_files import pack_file
 
 from veil_ward import VEIL_ANCHORS, WardDurationKind
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 CONTENT_DIR = pack_file("")
 

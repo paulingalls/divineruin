@@ -7,6 +7,8 @@ from acceptance.rest_walk import RestWalk
 
 import db_mutations_resurrection
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("penalty", [7, 100])
 def test_long_rest_preserves_the_effective_hp_ceiling(harness, penalty):

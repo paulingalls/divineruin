@@ -22,6 +22,8 @@ from activate_tools import activate
 from db_mutations_conditions import save_player_conditions
 from rest_tools import rest
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SURGE = "orenthel_restoration_surge"
 SPENT = {"spent": True}
 OTHER_GIFTS = {"orenthel_dawns_embrace": SPENT}

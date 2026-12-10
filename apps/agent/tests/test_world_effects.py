@@ -8,6 +8,8 @@ from event_bus import GameEvent
 from movement_tools import _check_exit_requirement
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _make_session(location_id: str = "accord_guild_hall", player_id: str = "player_1", **kwargs: object) -> SessionData:
     sd = SessionData(player_id=player_id, location_id=location_id)

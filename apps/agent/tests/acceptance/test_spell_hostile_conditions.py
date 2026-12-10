@@ -23,6 +23,8 @@ import combat_turn
 import spell_casting
 from declaration_payloads import AbilityDecl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_hold_person_rejects_beast_before_spending(spell_fight):
     ctx = spell_fight

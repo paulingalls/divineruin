@@ -11,6 +11,8 @@ from check_resolution_attack import resolve_attack
 from dice import roll as dice_roll
 from rules_engine import attribute_modifier
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _STR_MOD = attribute_modifier(SAMPLE_PLAYER["attributes"]["strength"])  # STR 14 -> +2
 
 

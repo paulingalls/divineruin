@@ -16,6 +16,8 @@ from creation_rules import (
 )
 from world_cultures import catalog as culture_catalog
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CREATED_AT = datetime(2026, 9, 23, tzinfo=UTC)
 
 

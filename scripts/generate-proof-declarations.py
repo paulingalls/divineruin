@@ -7,7 +7,7 @@ import shlex
 import subprocess
 from pathlib import Path
 
-from game_pack import pack_input
+from pack_selection import ACCEPTANCE, FIXTURE, PAID_MARKS, SHIPPED, content_path, file_marks, file_pack, test_files
 from proof_content_sql import content_validation_tasks
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
@@ -31,6 +31,7 @@ from proof_named_file_readers import (
     named_readers,
     select_named,
 )
+from proof_python_units import unit_tasks
 from proof_runtime_inputs import (
     CONFIG,
     LAUNCHES,
@@ -40,56 +41,18 @@ from proof_runtime_inputs import (
 )
 from proof_source_cache import source_ast, source_text
 
-ROOT = Path.cwd()
-TESTS = Path("apps/agent/tests/acceptance")
 ROOTS = ["apps/agent", "apps/agent/tests", "scripts"]
-CONFTESTS = ["apps/agent/tests/conftest.py", str(TESTS / "conftest.py")]
-PAID = {"real_llm", "openai_real_llm", "live_voice"}
+CONFTESTS = ["apps/agent/tests/conftest.py", str(ACCEPTANCE / "conftest.py")]
 RUNTIME_DOCUMENTS = {
     "agent-acceptance:test_ops_async_reset_runbook": ["docs/ops/async-activity-reset.md"],
-    "agent-pytest": [
-        "docs/ops/async-activity-reset.md",
-        "docs/game_mechanics/game_mechanics_patrons.md",
-    ],
 }
 # Registered-tool tests reach their feature modules through packet dispatch.
 REGISTERED_TOOL_READERS = {
     "agent-acceptance:test_retreat": "apps/agent/combat_retreat.py",
 }
 SHARED_KEY = "packages/shared/**/*.{ts,tsx,json}"
-PROVIDER_DRIVER = {"scripts/proof_acceptance_stack.py"}
-MARKERS = "acceptance and not real_llm and not openai_real_llm and not live_voice"
-
-
-def paid_only(path):
-    value = None
-    for node in source_ast(str(path)).body:
-        if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "pytestmark" for t in node.targets):
-            if value is not None:
-                raise ValueError(f"{path}: unsupported pytestmark reassignment")
-            value = node.value
-        elif (
-            isinstance(node, (ast.AnnAssign, ast.AugAssign))
-            and isinstance(node.target, ast.Name)
-            and node.target.id == "pytestmark"
-        ):
-            raise ValueError(f"{path}: unsupported pytestmark assignment")
-    if value is None:
-        return False
-    markers = value.elts if isinstance(value, (ast.List, ast.Tuple)) else [value]
-    names = set()
-    for marker in markers:
-        target = marker.func if isinstance(marker, ast.Call) else marker
-        if not (
-            isinstance(target, ast.Attribute)
-            and isinstance(target.value, ast.Attribute)
-            and target.value.attr == "mark"
-            and isinstance(target.value.value, ast.Name)
-            and target.value.value.id == "pytest"
-        ):
-            raise ValueError(f"{path}: unsupported pytestmark expression")
-        names.add(target.attr)
-    return bool(names & PAID)
+PROVIDER_DRIVER = {"scripts/proof_acceptance_stack.py", "scripts/pack_selection.py"}
+MARKERS = " and ".join(["acceptance", *(f"not {mark}" for mark in sorted(PAID_MARKS))])
 
 
 def imports(path):
@@ -180,7 +143,7 @@ def e2e_tasks():
             "apps/server/bunfig.toml",
             "packages/**",
             "$e2e-home-character-represents",
-            pack_input("**"),
+            content_path(SHIPPED, "**"),
             "!**/*.test.*",
         ]
         if project == "chromium":
@@ -256,8 +219,8 @@ def acceptance_name(path, suffix):
 
 
 def acceptance_partitions():
-    tests = [Path(p) for p in tracked(str(TESTS), suffix=".py") if Path(p).name.startswith("test_")]
-    paid = {str(p) for p in tests if paid_only(p)}
+    tests = test_files(ACCEPTANCE)
+    paid = {str(p) for p in tests if file_marks(p) & PAID_MARKS}
     entries = [str(p) for p in tests if str(p) not in paid]
     if len({Path(p).stem for p in entries}) != len(entries):
         raise ValueError("duplicate acceptance stems")
@@ -316,12 +279,15 @@ def main():
         ]
         for name, task in tasks.items()
     }
+    content = content_inventory()
     acceptance = {}
+    packs = {}
     for path, parts in acceptance_partitions().items():
+        pack = file_pack(Path(path))
         conftests = [
             str(p / "conftest.py")
             for p in Path(path).parents
-            if str(p).startswith(str(TESTS)) and (p / "conftest.py").exists()
+            if str(p).startswith(str(ACCEPTANCE)) and (p / "conftest.py").exists()
         ]
         inputs = [
             imports(path),
@@ -336,7 +302,7 @@ def main():
             "apps/agent/tests/acceptance/**/*.feature",
             "apps/agent/tests/fixtures/**",
             "apps/agent/tests/acceptance/fixtures/**",
-            pack_input("**"),
+            content_path(pack, "**"),
         ]
         configuration = any(calls(p) for p in graph[path]["closure"])
         if configuration:
@@ -350,7 +316,7 @@ def main():
             inputs += [imports(str(p)) for p in sorted(Path("apps/agent").glob("*_agent.py"))]
         task = {
             "env": [OUTPUT_ENV],
-            "sets": ["sprint"],
+            "sets": ["sprint", "agent-acceptance"],
             "needs": ["acceptance-stack"],
             "links": ["node_modules", "apps/agent/.venv"],
             "inputs": inputs,
@@ -360,7 +326,7 @@ def main():
             name = acceptance_name(path, suffix)
             target = path.removeprefix("apps/agent/") + selector
             run = (
-                "ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= uv run --frozen --directory apps/agent "
+                f"ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= GAME_PACK_DIR={pack} uv run --frozen --directory apps/agent "
                 f"python ../../{COLLECTOR} {shlex.quote(name)} {shlex.quote(target)} -q -m '{MARKERS}'{expression}"
             )
             tasks[name] = {
@@ -370,6 +336,7 @@ def main():
                 "keyed": [*task["keyed"], COLLECTOR],
             }
             acceptance[name] = path
+            packs[name] = pack
     for (
         name,
         task,
@@ -380,35 +347,8 @@ def main():
             if prefix != "uv sync --project apps/agent --frozen" or not separator:
                 raise ValueError(f"{name}: expected agent environment setup")
             tasks[name]["run"] = agent_environment(run)
-    tasks["agent-pytest"] = {
-        "run": agent_environment(
-            "ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= uv run --frozen --directory apps/agent pytest tests/ -q -m 'not acceptance' -n 8"
-        ),
-        "sets": ["land"],
-        "needs": ["agent-db"],
-        "links": ["node_modules", "apps/agent/.venv"],
-        "inputs": [
-            "apps/agent/**",
-            "apps/mobile/assets/**",
-            "apps/mobile/src/global.css",
-            "assets/**",
-            ".env.example",
-            "apps/audio/**",
-            "apps/mobile/src/__tests__/fixtures/**",
-            "apps/mobile/tsconfig.json",
-            "apps/mobile/package.json",
-            "apps/mobile/bunfig.toml",
-            pack_input("**"),
-            "scripts/**/*.py",
-            "apps/**/*.{ts,tsx}",
-            "packages/**",
-            "e2e/**",
-            "scripts/**",
-            "$stack",
-            "$bun-config",
-        ],
-        "keyed": [*sorted(restored), SHARED_KEY],
-    }
+    python_units = unit_tasks(restored, SHARED_KEY, content)
+    tasks.update(python_units)
     if unknown := RUNTIME_DOCUMENTS.keys() - tasks.keys():
         raise SystemExit(f"runtime documents name no generated task: {sorted(unknown)}")
     for name, task in tasks.items():
@@ -429,9 +369,8 @@ def main():
             "$documentation-exclusions",
             *RUNTIME_DOCUMENTS.get(name, []),
         ]
-    content = content_inventory()
     families = load_families(content)
-    inventory = task_inventory(acceptance, e2e, graph, families)
+    inventory = task_inventory(acceptance, e2e, graph, families, packs)
     for task, source in REGISTERED_TOOL_READERS.items():
         reader = inventory[task]
         if source not in reader["closure"]:
@@ -463,10 +402,14 @@ def main():
         tasks[name]["inputs"] += sorted(selected)
     audit_content(tasks, inventory, families, content)
     fixture_task = tasks["agent-acceptance:test_fixture_pack"]
-    fixture_reads = sorted(families["catalog-seeding"]["reads"] - content)
-    fixture_task["inputs"] += fixture_reads
+    fixture_content = {path for path in content if path.startswith(f"{FIXTURE}/")}
+    fixture_task["inputs"] += sorted(fixture_content)
+    fixture_task["keyed"] += sorted(fixture_content)
     for name in tasks.keys() - inventory.keys():
-        tasks[name]["keyed"] += sorted(content | SHARED_INPUTS)
+        selected_content = content if name in bun_tasks else content - fixture_content
+        if name in python_units:
+            selected_content = set()
+        tasks[name]["keyed"] += sorted(selected_content | SHARED_INPUTS)
     runtime_sources = assign_runtime(tasks, inventory, resolved["runtime"])
     for name in tasks.keys() - acceptance.keys():
         # Restore only contribution: the original inputs still decide delivery.
@@ -487,7 +430,7 @@ def main():
     unkeyed = restored | content | SHARED_INPUTS | runtime_sources
     # Proof drains earlier tasks and releases their providers before admitting a solo task.
     native = tasks.pop("native-maestro")
-    native["keyed"] = [*sorted(unkeyed), SHARED_KEY]
+    native["keyed"] = [*sorted(unkeyed - fixture_content), SHARED_KEY]
     tasks["native-maestro"] = native
     output = {
         "unkeyed": sorted(unkeyed),

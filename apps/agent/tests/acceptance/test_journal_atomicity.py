@@ -13,6 +13,8 @@ import db_mutations
 import db_queries
 import event_types as E
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("entry", [False, True])
 def test_journal_rollback_and_retry(harness, entry):

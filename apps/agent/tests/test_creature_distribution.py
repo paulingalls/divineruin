@@ -1,6 +1,9 @@
 import json
 
+import pytest
 from pack_files import pack_file
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 CREATURES = pack_file("creatures.json")
 

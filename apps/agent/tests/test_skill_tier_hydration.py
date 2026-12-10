@@ -17,6 +17,8 @@ from combat_init import _start_combat_impl
 from tests.combat.test_shield_bash_prone import _ashmark_patrol
 from tests.combat.test_start_combat import SAMPLE_PLAYER
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _player(player_id: str, *, proficient: bool = True, inspired: bool = False) -> dict:
     player = copy.deepcopy(SAMPLE_PLAYER)

@@ -13,6 +13,8 @@ import reaction_gate
 import reaction_spend
 from conditions import apply_condition
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SPOKEN = ("bard_countercharm", "diplomat_countercharm", "marshal_interceding_order")
 
 

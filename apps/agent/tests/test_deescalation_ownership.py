@@ -16,6 +16,8 @@ from voice_condition_fixtures import participant
 import db_mutations
 import resource_costs
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ABILITY_ID = "diplomat_de_escalate"
 
 

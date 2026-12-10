@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from _item_heal_fixtures import ItemHealWalk
 from _spell_heal_fixtures import LOCATION, MASS, WOUNDS
 from acceptance.seeds import seed_known_spells
@@ -13,6 +14,8 @@ from test_heal_synergies import FULL_FOCUS, cast_as, healed, prepare, scenario
 import ability_persistence
 import db_mutations
 from _gods_content import load_gods
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 VERDANT = "thyra_verdant_healing"
 TRAVELER = "nythera_travelers_blessing"

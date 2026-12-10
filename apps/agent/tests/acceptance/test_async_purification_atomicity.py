@@ -3,11 +3,14 @@
 import json
 from unittest.mock import patch
 
+import pytest
 from acceptance.purification_harness import PurificationHarness, worker_services
 
 import async_worker
 import db_mutations
 import inventory_allocation
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_terminal_cas_loss_cannot_credit(reset_db_pool):

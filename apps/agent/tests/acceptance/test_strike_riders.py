@@ -22,6 +22,8 @@ import combat_spatial
 import conditions
 from session_data import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CRIPPLING = "rogue_crippling_strike"
 STUDY = "rogue_exploit_weakness"
 

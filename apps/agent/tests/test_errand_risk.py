@@ -11,6 +11,8 @@ from errand_risk import (
     roll_errand_risk,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SPEC_CELLS = {
     "safe|scout": (0, 0),
     "safe|social": (0, 0),

@@ -12,6 +12,8 @@ from pack_files import scratch_pack
 import db
 import db_mutations_merchant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def store_shelves(dsn: str, shelves: dict[str, dict[str, int]]) -> None:
     conn = await asyncpg.connect(dsn)

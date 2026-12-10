@@ -15,6 +15,8 @@ from combat.test_marshal_sacrifice_play import arrange_sacrifice, sacrifice
 import combat_attack_roll
 import db_mutations
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     ("field", "value"),

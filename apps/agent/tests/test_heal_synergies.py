@@ -2,6 +2,7 @@
 
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from _item_heal_fixtures import POTION, ItemHealWalk, heal_roll
 from _spell_heal_fixtures import MASS, PRAYER, TOUCH, WOUNDS
 from acceptance.seeds import seed_known_spells
@@ -11,6 +12,8 @@ from test_spell_heal_landing import receipt
 import db_mutations
 import spells
 from _gods_content import load_gods
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 MERCY = "orenthel_dawns_mercy"
 THRESHOLD_HEALING = "mortaen_threshold_healing"

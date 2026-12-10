@@ -2,6 +2,8 @@ import pytest
 
 import abilities
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _row(**overrides):
     row = {

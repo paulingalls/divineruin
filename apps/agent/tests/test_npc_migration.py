@@ -1,11 +1,14 @@
 import json
 
+import pytest
 from pack_files import pack_file
 
 from aethos_clock import world_clock
 from npcs import get_npc_sync, parse_npc_row
 from role_archetypes import get_role_archetype
 from tool_support import filter_knowledge
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _CONTENT_PATH = pack_file("npcs.json")
 

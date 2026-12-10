@@ -15,6 +15,8 @@ import db
 import event_types as E
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _PLAYER_ID = "player_m7_capstone"
 _CITY_ID = "test_m7_city"
 _WILD_ID = "test_m7_wilderness"

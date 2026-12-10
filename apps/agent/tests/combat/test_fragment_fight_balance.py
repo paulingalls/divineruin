@@ -3,10 +3,13 @@
 import json
 
 import first_blood_harness as harness
+import pytest
 from pack_files import pack_file
 
 import db_content_queries
 from encounter_budget import calculate_encounter_budget
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_fragment_fight_balance(dev_db_pool, monkeypatch):

@@ -24,6 +24,8 @@ from combat_spatial import require_spatial
 from conditions import apply_condition
 from db_mutations_resonance import update_player_resonance
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("cast_grasp", [False, True], ids=["decline", "resist"])
 async def test_grasp_and_strike_answer_distinct_windows(reset_db_pool, cast_grasp, rolls):

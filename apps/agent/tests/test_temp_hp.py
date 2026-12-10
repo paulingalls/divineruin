@@ -26,6 +26,8 @@ import db_mutations
 import db_queries
 import event_types as E
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def patch_player(world, index=0, **fields):
     await world.pool.execute(

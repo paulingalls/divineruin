@@ -13,6 +13,8 @@ from combat_packet import _resolve_one_packet
 from combat_state import CombatState
 from declarations import Declaration, DeclarationType
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def boss_state():
     row = deepcopy(next(r for r in catalog() if r["id"] == "hollow_veilrender"))

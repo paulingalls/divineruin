@@ -9,6 +9,8 @@ from livekit.agents.llm import ToolError
 import db_mutations_resonance
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_gateway_rolls_back_spend_party_arrival_and_resonance(world):
     agent = await prepare(world)

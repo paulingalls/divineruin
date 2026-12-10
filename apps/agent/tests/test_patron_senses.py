@@ -20,6 +20,8 @@ from rest_tools import rest
 from session_data import SessionData
 from travel_tools import travel
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROAD = "greyvale_south_road"
 TOWN = "millhaven"
 INN = "millhaven_inn"

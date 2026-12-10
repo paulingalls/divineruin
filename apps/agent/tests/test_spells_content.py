@@ -5,6 +5,8 @@ from pack_files import pack_file
 
 from spells import parse_spell_row
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CONTENT_PATH = pack_file("spells.json")
 
 _RAW = json.loads(CONTENT_PATH.read_text())

@@ -1,8 +1,11 @@
 import json
 from pathlib import Path
 
+import pytest
 from companion_profiles_config_fixture import load_fixture_config, setup_companion_profiles_config_fixture
 from livekit.agents import Agent
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 BASELINE = Path(__file__).parent / "fixtures/prompt_split_baseline.json"
 

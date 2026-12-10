@@ -1,0 +1,55 @@
+"""Declare homogeneous Python unit batches and their delivery inputs."""
+
+import shlex
+
+from pack_selection import content_path, unit_batches
+from proof_runtime_inputs import agent_environment
+
+UNIT_DOCUMENTS = [
+    "docs/ops/async-activity-reset.md",
+    "docs/game_mechanics/game_mechanics_patrons.md",
+]
+
+
+def unit_tasks(restored, shared_key, content):
+    tasks = {}
+    for pack, files in unit_batches().items():
+        targets = shlex.join(files)
+        run = (
+            f"ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= GAME_PACK_DIR={pack} uv run --frozen --directory apps/agent "
+            f"pytest {targets} -q -m 'not acceptance' -n 8 --continue-on-collection-errors"
+        )
+        name = f"agent-pytest-{pack.rsplit('/', 1)[1]}"
+        tasks[name] = {
+            "run": agent_environment(run),
+            "sets": ["land", "agent-python"],
+            "needs": ["agent-db"],
+            "links": ["node_modules", "apps/agent/.venv"],
+            "inputs": [
+                "apps/agent/**",
+                "apps/mobile/assets/**",
+                "apps/mobile/src/global.css",
+                "assets/**",
+                ".env.example",
+                "apps/audio/**",
+                "apps/mobile/src/__tests__/fixtures/**",
+                "apps/mobile/tsconfig.json",
+                "apps/mobile/package.json",
+                "apps/mobile/bunfig.toml",
+                content_path(pack, "**"),
+                "scripts/**/*.py",
+                "apps/**/*.{ts,tsx}",
+                "packages/**",
+                "e2e/**",
+                "scripts/**",
+                "$stack",
+                "$bun-config",
+                *UNIT_DOCUMENTS,
+            ],
+            "keyed": [
+                *sorted(restored),
+                *sorted(path for path in content if path.startswith(f"{pack}/")),
+                shared_key,
+            ],
+        }
+    return tasks

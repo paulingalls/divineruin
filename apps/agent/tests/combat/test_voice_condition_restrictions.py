@@ -14,6 +14,8 @@ from combat_phase import ResolutionPacket
 from declarations import resolve_declaration
 from tools._discover_fixtures import mock_discovery_events as mock_discovery_events
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def charm_state():
     state = _make_combat_state(enemy_hp=30)

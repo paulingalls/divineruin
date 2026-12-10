@@ -15,6 +15,8 @@ import db_mutations_travel
 from query_tools import query_info
 from travel_tools import travel
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "destination,die,arrived",

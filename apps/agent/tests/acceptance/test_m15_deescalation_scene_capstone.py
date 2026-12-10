@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
+import pytest
 from acceptance._capstone_helpers import _d20, _dice_events, _enemy, _player, _resolve_round
 from acceptance.seeds import seed_player, seed_player_with_pools
 from sample_fixtures import make_context, make_mock_room
@@ -18,6 +19,8 @@ import db_queries
 from caster_state import ConcentrationState, ResonanceTrack
 from party_state import PartyMember
 from session_data import CombatParticipant, CombatState
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _PRIMARY = "cap_m15_primary"
 _ALLY = "cap_m15_ally"

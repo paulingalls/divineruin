@@ -24,6 +24,8 @@ import spell_cast_effects
 from combat_participant import CombatParticipant
 from combat_state import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def encounter(reset_db_pool, monkeypatch):

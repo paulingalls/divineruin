@@ -21,6 +21,8 @@ from acceptance.test_mawling_dissolution_field import (
 import db_mutations
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("maw", [{"companion": True, "gear": True}], indirect=True)
 async def test_failure_after_state_write_rolls_back_and_retries_once(maw, field_dice):

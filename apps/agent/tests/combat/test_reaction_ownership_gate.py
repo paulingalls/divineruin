@@ -14,6 +14,8 @@ import reaction_spend
 from combat_init import _start_combat_impl
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _roundtrip_with_ownership(state, ownership) -> CombatState:
     player = state.get_participant("player_1")

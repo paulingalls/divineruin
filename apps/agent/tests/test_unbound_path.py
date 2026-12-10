@@ -15,6 +15,8 @@ from sample_fixtures import published_payloads
 from query_patron import query_patron
 from query_tools import _query_info_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("bonus,state", [(0, "overreach"), (1, "flickering")])
 async def test_guest_discovery_uses_persisted_resonance_and_bypasses_gods(dev_db_pool, bonus, state):

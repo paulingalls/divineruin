@@ -29,6 +29,8 @@ import db_queries
 import reaction_spend
 from spell_voice_rules import is_silenced
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GIFT = "syrath_shadow_veil"
 
 

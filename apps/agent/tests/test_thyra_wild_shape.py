@@ -6,6 +6,8 @@ from combat._round_checkpoint_helpers import Fight
 
 from patron_synergy import get_archetype_synergy
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "thyra_wild_shape"
 EFFECT = "Wild Shape +5 temp HP"
 

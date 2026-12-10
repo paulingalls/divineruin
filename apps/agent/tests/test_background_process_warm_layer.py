@@ -9,6 +9,8 @@ from bg_speech import PendingSpeech, SpeechPriority
 from exploration_agent import ExplorationAgent
 from session_data import CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @contextmanager
 def _mock_db_for_warm_layer(quests=None, location=None, npcs=None, training=None):

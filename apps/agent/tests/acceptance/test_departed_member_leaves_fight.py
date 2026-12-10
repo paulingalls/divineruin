@@ -29,6 +29,8 @@ import db_queries
 from combat_phase import PhaseBeat
 from combat_state import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 PRIMARY, GUEST, THIRD = 0, 1, 2
 POTION = "healing_potion_minor"
 

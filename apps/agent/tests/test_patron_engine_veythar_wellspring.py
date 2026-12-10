@@ -30,6 +30,8 @@ from session_hydration import hydrate_patron_ability_session
 from veil_ward import WardScope
 from zhael_fate import FATE
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ECHO = "veythar_wellspring_echo"
 BURST = "arcane_elemental_burst"
 HASTE = "arcane_haste"

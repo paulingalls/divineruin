@@ -1,10 +1,10 @@
 {
   "apps/agent/tests/pack_files.py": [
     {
-      "call": "importlib.util.spec_from_file_location('game_pack', Path(__file__).resolve().parents[3] / 'scripts/game_pack.py')",
+      "call": "importlib.util.spec_from_file_location(name, ROOT / f'scripts/{name}.py')",
       "roots": [],
       "reason": "The Python dependency inventory classifies this path-loaded resolver.",
-      "bindings": []
+      "bindings": ["ROOT = Path(__file__).resolve().parents[3]"]
     }
   ],
   "apps/agent/tests/acceptance/test_greyvale_arc_walk.py": [

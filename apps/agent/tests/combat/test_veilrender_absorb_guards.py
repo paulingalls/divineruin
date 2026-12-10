@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+import pytest
 from combat.test_spell_damage_lands import load_combat
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from combat.test_veilrender_absorb import ally_cast, prepare_absorb
@@ -9,6 +10,8 @@ from voice_condition_fixtures import participant
 
 import combat_resolve_phase
 import combat_veilrender
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_fallen_veilrender_is_not_healed(spell_fight, monkeypatch):

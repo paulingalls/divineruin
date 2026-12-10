@@ -20,6 +20,8 @@ from acceptance.test_still_anchors import declare, strike
 import conditions
 from check_resolution import D20Roll
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("turn", ["declared", "omitted", "stunned"])
 async def test_shield_expires_at_own_turn(reset_db_pool, turn):

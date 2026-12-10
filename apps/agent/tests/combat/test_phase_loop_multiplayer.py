@@ -13,6 +13,8 @@ import spells
 from session_data import CombatParticipant, CombatState
 from spell_casting import CastResult
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _mp_state(*, player_ids=("player_1", "player_2"), enemy_hp=20, attacks_only=False):
     """A 2-player + 1-enemy CombatState parked at RESOLUTION: each player declares an ABILITY (or an

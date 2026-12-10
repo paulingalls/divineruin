@@ -11,6 +11,8 @@ from god_whisper_data import get_god_profile
 from progression_tools import _award_divine_favor_core
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture(autouse=True)
 def recipient_names():

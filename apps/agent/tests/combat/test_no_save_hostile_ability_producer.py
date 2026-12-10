@@ -1,10 +1,13 @@
 import json
 from pathlib import Path
 
+import pytest
 from pack_files import pack_file
 
 import combat_ability_save
 import conditions
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 ABILITIES_PATH = pack_file("archetype_abilities.json")

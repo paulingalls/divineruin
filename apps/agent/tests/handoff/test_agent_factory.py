@@ -1,7 +1,11 @@
 """Tests for create_gameplay_agent — returns one ExplorationAgent, region by region_type."""
 
+import pytest
+
 from exploration_agent import ExplorationAgent
 from session_data import CompanionState
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 class TestGameplayAgentFactory:

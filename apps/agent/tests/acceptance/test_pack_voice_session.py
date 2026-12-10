@@ -20,6 +20,8 @@ from base_agent import _make_tts
 from exploration_agent import ExplorationAgent
 from voices import DEFAULT_VOICE, EMOTION_RATES, VOICES
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SPEAKER = "CONTENT_AUTHORED_SPEAKER_WITH_A_TAG_LONGER_THAN_THE_OLD_REGISTRY_BOUND"
 
 

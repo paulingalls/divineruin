@@ -1,7 +1,10 @@
 import json
 import random
 
+import pytest
 from pack_files import pack_file
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 # Read the block rule from the content the dispatch gates actually enforce
 # (errand_tools/_dispatch_companion_errand_impl and the server's validateErrandDispatch both

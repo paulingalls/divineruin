@@ -23,6 +23,8 @@ import dice
 import event_types as E
 from durability import max_hits
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "change", ["neutral", "unfriendly", "capped", "capped_empty", "over_remaining", "damaged", "quest"]

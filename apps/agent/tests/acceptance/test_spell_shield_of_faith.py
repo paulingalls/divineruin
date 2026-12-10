@@ -23,7 +23,7 @@ from combat_structures import THORNWALL, add_wall
 
 BARK, LOOK = "warden_bark_skin", "lookout"
 SWORD_TO_HIT = 6
-pytestmark = pytest.mark.usefixtures("reset_db_pool")
+pytestmark = [pytest.mark.usefixtures("reset_db_pool"), pytest.mark.shipped_pack_pending]
 
 
 @asynccontextmanager

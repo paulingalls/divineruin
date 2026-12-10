@@ -18,6 +18,8 @@ import ability_persistence
 import combat_spatial
 from combat_phase import advance_combat_phase
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_without_advantage_or_nearby_ally(rogue: MawlingHarness) -> None:
     target = await bandit(rogue, prone=False)

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
+import pytest
 from acceptance._capstone_helpers import _build_state, _d20, _dice_events, _enemy, _resolve_round
 from acceptance.disposition_event_assertions import assert_named_disposition, listen
 from acceptance.seeds import seed_player, seed_player_with_pools
@@ -17,6 +18,8 @@ from background_process import BackgroundProcess
 from check_payloads import SocialCheck
 from combat_agent import COMBAT_AGENT_TOOLS
 from exploration_agent import EXPLORATION_TOOLS
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _NPC_ID = "guildmaster_torin"  # a real seeded NPC (npcs.json)
 

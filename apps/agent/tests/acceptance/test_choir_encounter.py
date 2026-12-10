@@ -21,6 +21,8 @@ import db_content_queries
 import db_mutations
 import mode_tools
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def search(ctx, skill="arcana", face=20):
     state = ctx.userdata.combat_state

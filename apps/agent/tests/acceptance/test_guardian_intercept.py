@@ -21,6 +21,8 @@ import db_queries
 from combat_structures import THORNWALL, add_wall
 from combat_turn import resolve_phase
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 INTERCEPT = "guardian_intercept"
 BANDIT = "bandit"
 SWORD = "Short Sword"

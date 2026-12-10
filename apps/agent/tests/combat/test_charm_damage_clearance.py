@@ -12,6 +12,8 @@ from combat_phase import ResolutionPacket
 from declarations import resolve_declaration
 from session_data import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def charm(source="player_1"):
     return {"type": "charmed", "source": source, "duration": 3}

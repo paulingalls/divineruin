@@ -19,6 +19,8 @@ from combat_agent import CombatAgent
 from movement_tools import move_player
 from npcs import parse_npc_row
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

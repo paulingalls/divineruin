@@ -16,6 +16,8 @@ import db_queries
 import reaction_spend
 from combat_spatial import require_spatial
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "case",

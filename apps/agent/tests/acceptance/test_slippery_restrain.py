@@ -17,6 +17,8 @@ from conditions import apply_condition
 from db_mutations_resonance import read_player_resonance
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 Fight = tuple[MawlingHarness, str, str, str]
 
 

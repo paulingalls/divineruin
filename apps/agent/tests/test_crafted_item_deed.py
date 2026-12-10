@@ -18,6 +18,8 @@ import db_mutations
 import patron_deeds
 from dialogue_parser import Segment
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def activity_row(activity_id, **kwargs):
     row = await db_activity_queries.get_activity(activity_id, **kwargs)

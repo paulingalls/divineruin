@@ -39,6 +39,8 @@ from hp_scaling import calculate_max_hp
 from rules_engine import attribute_modifier
 from session_data import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("template", TEMPLATES, ids=lambda row: row["id"])
 async def test_every_encounter_starts_from_catalog(started, template, cold_catalog_reads, mock_combat_agent_factory):

@@ -7,6 +7,8 @@ from pack_files import pack_file
 
 from spells import parse_spell_row
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GOODBERRY = "primal_goodberry"
 
 

@@ -16,6 +16,8 @@ import combat_structures
 from combat_state import CombatState
 from declarations import resolve_declaration
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def cover_wall(state: CombatState, start: dict, end: dict) -> str:
     assert state.architect_encounter is not None

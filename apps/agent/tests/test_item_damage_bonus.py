@@ -9,6 +9,8 @@ from test_sale_pricing import ROOT, authored
 import db
 from db_content_queries import get_item
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CASES = json.loads((ROOT / "packages/shared/fixtures/item-damage-bonus-cases.json").read_text())
 ITEMS = {item["id"]: item for item in authored("items.json")}
 

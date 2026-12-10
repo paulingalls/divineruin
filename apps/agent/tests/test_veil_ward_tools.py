@@ -15,6 +15,8 @@ from veil_ward import WardScope
 from veil_ward_tools import _activate_veil_ward_impl
 from ward_resolution import resolve_scope_ward as _real_resolve_scope_ward
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _SCOPE = WardScope.location("accord_guild_hall")  # make_context's default location
 
 

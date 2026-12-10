@@ -19,6 +19,8 @@ import combat_structures
 import combat_turn
 import reaction_spend
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def point(x: float, y: float = 0) -> dict[str, float]:
     return {"x": x, "y": y, "z": 0}

@@ -19,6 +19,8 @@ from combat_events import EventSink
 from combat_rewards import distribute_loot
 from session_data import CombatParticipant, CombatState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # Per worker process: -n 8 runs this file's tests on several workers at once, and a shared row
 # one worker's cleanup deletes reads back as None in another's test.
 _WORKER = uuid.uuid4().hex[:8]

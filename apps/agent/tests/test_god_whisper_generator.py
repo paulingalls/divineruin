@@ -4,6 +4,8 @@ import pytest
 
 from god_whisper_generator import generate_god_whisper
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestGenerateGodWhisper:
     @pytest.mark.asyncio

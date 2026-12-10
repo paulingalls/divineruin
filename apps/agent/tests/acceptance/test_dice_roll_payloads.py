@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from acceptance._capstone_helpers import _build_state, _d20, _enemy, _resolve_round
 from acceptance._catalog_cutover_helpers import started as started
 from acceptance.seeds import seed_player_with_pools
@@ -9,6 +10,8 @@ import choir_encounter
 import combat_turn
 import db
 import db_mutations
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_choir_turn_start_publishes_the_aura_save(started) -> None:

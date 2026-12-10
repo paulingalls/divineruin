@@ -14,6 +14,8 @@ from combat_support import _participant_summary
 from encounter_roles import derive_role_stats
 from session_data import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_spent_lunge_is_hidden_and_direct_call_writes_nothing():
     state, actor, packet = setup()

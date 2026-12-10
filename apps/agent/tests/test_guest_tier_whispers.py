@@ -14,6 +14,8 @@ from bg_speech import PendingSpeech, SpeechPriority
 from event_bus import GameEvent
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def crossing(player="guest", *, negative=False, reason="deed judgment"):
     payload = dict(

@@ -4,6 +4,7 @@ import asyncio
 import copy
 from unittest.mock import patch
 
+import pytest
 from acceptance._capstone_helpers import _d20
 from acceptance.greyvale_arc_walk_harness import QUEST
 from acceptance.journal_walk import ITEM
@@ -13,6 +14,8 @@ from livekit.agents.llm import ToolError
 import db_mutations
 import db_queries
 import event_types as E
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 def test_two_sessions_spend_one_pending_discovery(harness):

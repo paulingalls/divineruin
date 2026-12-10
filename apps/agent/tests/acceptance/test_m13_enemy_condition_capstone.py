@@ -16,6 +16,8 @@ import conditions
 import db
 import db_mutations
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _ENCOUNTER = "ruins_mawling_pair"
 _ENEMY_ID = "mawling_1"
 _ACTION = "Test Shriek"

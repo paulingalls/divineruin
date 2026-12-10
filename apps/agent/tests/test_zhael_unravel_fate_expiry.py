@@ -9,6 +9,8 @@ from _zhael_unravel_fixtures import fight as fight
 from acceptance.test_valdris_party_yield import ability_action
 from combat._round_checkpoint_helpers import Fight
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_expiry_round_rewind_restores_clock_and_owned_conditions(fight: Fight, rolls) -> None:
     import character_spells

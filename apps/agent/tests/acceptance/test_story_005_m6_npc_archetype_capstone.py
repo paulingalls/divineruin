@@ -12,6 +12,8 @@ import db
 import npcs
 import role_archetypes
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _DISPOSITION_LADDER = ("hostile", "unfriendly", "neutral", "friendly", "trusted")
 
 

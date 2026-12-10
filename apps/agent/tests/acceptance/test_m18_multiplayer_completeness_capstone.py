@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from unittest.mock import MagicMock
 
+import pytest
 from acceptance._capstone_helpers import _resolve_round
 from acceptance.seeds import seed_off_catalog_wilds, seed_player
 from combat._helpers import _damage_resolver
@@ -16,6 +17,8 @@ import db
 import db_mutations_concentration
 import db_queries
 from check_resolution_attack import AttackResult
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 _CONC_SPELL = "arcane_hold_person"  # a real concentration spell with no applied condition

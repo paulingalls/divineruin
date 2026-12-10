@@ -5,6 +5,8 @@ from voice_condition_fixtures import participant
 from combat_state import CombatState
 from hollow_resonance import apply_corruption_aura, location_bonus, resolve_resonance_on_death
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ORIGIN = {"x": 0, "y": 0, "z": 0}
 
 

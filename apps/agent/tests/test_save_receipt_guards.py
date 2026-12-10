@@ -15,6 +15,8 @@ from conditions import apply_condition
 from creature_combat_loader import load_creature_enemy
 from db_mutations_concentration import update_player_concentration
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("timed", [False, True])
 async def test_shield_receipt_with_or_without_promised_hour(world, timed: bool) -> None:

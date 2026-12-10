@@ -21,6 +21,8 @@ from activate_tools import activate
 from combat_agent import CombatAgent
 from declaration_payloads import AttackDecl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 PRECISION = "warrior_precision_strike"
 RECKLESS = "warrior_reckless_assault"
 DIRTY_TRICK = "rogue_dirty_trick"

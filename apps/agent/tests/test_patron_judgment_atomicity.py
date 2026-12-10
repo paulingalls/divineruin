@@ -11,6 +11,8 @@ import db_mutations
 import db_queries
 from ability_persistence import update_player_resources
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_judgment_checkpoint_failure_rolls_back_reward(world):
     async with judgment_fight(world, hp=1) as (call, state):

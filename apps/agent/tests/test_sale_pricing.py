@@ -10,6 +10,8 @@ from economy_pricing import parse_economy_pricing
 from inventory_pools import bound_inventory_pools, parse_inventory_pools
 from sale_pricing import merchant_gold_allocation, quote_sale
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROOT = Path(__file__).parents[3]
 
 

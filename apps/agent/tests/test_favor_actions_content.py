@@ -2,7 +2,11 @@ from __future__ import annotations
 
 from collections import Counter
 
+import pytest
+
 from _gods_content import load_gods
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 LEGACY_ACTIONS = {
     ("veythar", "positive", "discovered_lore"): 3,

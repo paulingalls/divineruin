@@ -17,6 +17,8 @@ from _gods_content import load_gods
 from participant_lifecycle import PartyLifecycle
 from session_startup import GameplayInputOwner
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def test_authored_gift_is_active():
     gift = next(g["layer_1_gift"] for g in load_gods() if g["god_id"] == "veythar")

@@ -7,6 +7,8 @@ from sample_fixtures import make_context, make_db_mod
 import ability_tools
 import spell_casting
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _player_row(player_id: str, *, class_: str = "bard") -> dict:
     return {

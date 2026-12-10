@@ -18,6 +18,8 @@ import event_types as E
 import spells
 from spell_casting import _cast_spell_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # tests/acceptance/<this file> -> parents[3] is the repo's apps/ dir.
 _APPS_DIR = Path(__file__).resolve().parents[3]
 _SOUNDS_DIR = _APPS_DIR / "mobile" / "assets" / "sounds"  # bundled copy the app loads

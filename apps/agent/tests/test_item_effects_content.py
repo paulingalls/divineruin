@@ -9,6 +9,8 @@ from conditions import CONDITION_CATALOG
 from item_effects import BLOCKABLE_CONDITIONS, CombatItemTraits, combat_traits, parse_item_row
 from query_tools import _query_inventory_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ITEMS_PATH = pack_file("items.json")
 
 STRUCTURED = {

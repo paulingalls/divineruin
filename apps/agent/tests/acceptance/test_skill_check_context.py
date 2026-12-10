@@ -35,6 +35,8 @@ from combat_agent import CombatAgent
 from exploration_agent import EXPLORATION_TOOLS
 from session_data import CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FOREST = "greyvale_wilderness_north"
 FAVOR = {"patron": "thyra", "level": 0, "max": 100}
 

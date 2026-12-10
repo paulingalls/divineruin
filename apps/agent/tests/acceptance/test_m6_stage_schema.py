@@ -20,6 +20,8 @@ from errand_risk import numeric_to_danger
 from exploration_agent import ExplorationAgent
 from warm_prompts import build_warm_layer
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _PLAYER_ID = "player_m6_capstone"
 _LOCATION_ID = "test_m6_stage_location"
 _SEAL_ID = "test_seal"

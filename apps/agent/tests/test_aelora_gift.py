@@ -26,6 +26,8 @@ from social_tools import _check_social_impl
 from tools._discover_fixtures import _roll
 from travel_tools import _travel_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture(autouse=True)
 def skill_transaction_seams(monkeypatch):

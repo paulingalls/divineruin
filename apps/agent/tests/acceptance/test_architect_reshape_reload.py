@@ -18,6 +18,8 @@ import db_queries
 import encounter_facts
 from db_mutations_concentration import update_player_concentration
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def terrain(state):
     return state.architect_encounter, state.spatial["structures"], state.spatial["movement_areas"]

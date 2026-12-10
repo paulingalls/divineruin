@@ -31,6 +31,8 @@ from mode_tools import enter_mode
 from query_tools import query_info
 from session_data import CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def iron_resolve_through_enemy_attack(world, archetype, before, damage, fires):
     dev_db_pool = world.pool

@@ -19,6 +19,8 @@ import db_mutations_concentration
 from combat_damage_affinity import DAMAGE_TYPES
 from condition_catalog import IRON_STANCE
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 NAME = "Sacrifice Play"
 HP = 100
 PAYMENT = 8

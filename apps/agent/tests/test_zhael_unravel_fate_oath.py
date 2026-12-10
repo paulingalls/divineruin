@@ -12,6 +12,8 @@ from weapon_fixtures import DAGGER
 
 from exploration_agent import ExplorationAgent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("scope", ["breach_round", "departed_breacher", "later_round", "other_combat"])
 async def test_oath_breach_rewind_after_checkpoint_reload(fight: Fight, scope: str) -> None:

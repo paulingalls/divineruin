@@ -20,6 +20,8 @@ import db
 import db_queries
 from rest_mechanics import swap_elective_on_long_rest
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture(scope="module")
 def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:

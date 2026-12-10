@@ -22,6 +22,8 @@ import db_mutations_merchant
 import event_types as E
 from aethos_clock import aethos_day
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 MAREN = "innkeeper_maren"
 INN = "millhaven_inn"
 SELENE = "temple_warden_selene"

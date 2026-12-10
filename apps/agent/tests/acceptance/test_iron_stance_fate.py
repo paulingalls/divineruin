@@ -14,6 +14,8 @@ from acceptance.test_still_anchors import mock_combat_agent_factory as mock_comb
 from patron_ability_tools import LUCKY
 from zhael_fate import FATE
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("walk", [("fragment_shadeling", "greyvale_wilderness_north")], indirect=True)
 async def test_lucky_flip_keeps_flipped_death_save(walk: MawlingHarness, rolls) -> None:

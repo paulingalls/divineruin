@@ -18,6 +18,8 @@ from combat.test_spell_damage_lands import saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from voice_condition_fixtures import participant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("same_phase", [True, False])
 async def test_second_hold_on_a_held_target_keeps_the_first_casters_hold(spell_fight, same_phase):

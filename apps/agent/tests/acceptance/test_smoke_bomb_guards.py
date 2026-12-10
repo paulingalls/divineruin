@@ -11,6 +11,8 @@ from acceptance.test_still_anchors import mock_combat_agent_factory as mock_comb
 
 from combat_state import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("target_kind", ["foreign", "multiple"])
 async def test_smoke_rejects_targets_without_spending(smoke_walk: MawlingHarness, target_kind: str) -> None:

@@ -14,6 +14,8 @@ from encounter_actions import validate_encounter_actions
 from prompt_world import prompts
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CONTENT = pack_file("encounter_templates.json")
 _ENCOUNTERS = catalog_encounters()
 

@@ -17,6 +17,8 @@ import db_mutations
 import db_queries
 import event_types as E
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def battlefield(marshal, *, fate=False, quantity=2):
     fight = await arrange(marshal, level=4, owned=(MEDIC,), fate=fate)

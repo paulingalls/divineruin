@@ -23,6 +23,8 @@ import db_queries
 from combat_spatial import require_spatial
 from encounter_facts import party_victims
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("hit", [True, False])
 async def test_move_out_of_enemy_reach(fight: MawlingHarness, hit: bool) -> None:

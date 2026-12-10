@@ -23,6 +23,8 @@ import ability_persistence
 import db_mutations
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def follow_thyra(walk: MawlingHarness, pid: str) -> None:
     await walk.pool.execute(

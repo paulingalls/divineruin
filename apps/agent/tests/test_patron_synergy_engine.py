@@ -8,6 +8,8 @@ from patron_engine_scenarios import ENGINE_SCENARIOS
 
 from _gods_content import engine_implementations
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "implementation_id,args",

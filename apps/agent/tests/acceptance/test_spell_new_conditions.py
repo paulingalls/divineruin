@@ -28,6 +28,8 @@ from combat_structures import add_wall
 from conditions import apply_condition
 from declaration_payloads import AbilityDecl, AttackDecl, Destination, MoveDecl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FIRE = "primal_faerie_fire"
 SLOW = "arcane_slow"
 SLING = {**SHORTBOW, "name": "Sling", "weapon_kind": "sling", "damage_type": "bludgeoning"}

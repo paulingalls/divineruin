@@ -19,6 +19,8 @@ import spell_tools
 from creation_rules import select_starting_spells
 from spells import load_spells
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # Seeded catalog ids (spells.json), by tier.
 _CANTRIP = "arcane_frost_touch"
 _MINOR_A = "arcane_magic_missile"

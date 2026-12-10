@@ -20,6 +20,8 @@ from recipe_tools import _learn_impl
 from repair_item import _repair_item_impl
 from training_tools import _resolve_training_midpoint_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 NEW_IDS = {
     "training": "action_begin_training",
     "crafting": "action_begin_crafting",

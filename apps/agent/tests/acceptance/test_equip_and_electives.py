@@ -4,6 +4,7 @@ import json
 from unittest.mock import patch
 from uuid import uuid4
 
+import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.attribute_increase_walk import IncreaseWalk
 from acceptance.mawling_harness import MawlingHarness
@@ -22,6 +23,8 @@ import event_types as E
 from inventory_tools import transact
 from mode_tools import enter_mode
 from session_data import SessionData
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 CONTENT = pack_file("")
 

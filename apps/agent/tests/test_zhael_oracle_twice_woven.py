@@ -12,6 +12,8 @@ from query_tools import query_info
 from rest_tools import rest
 from zhael_fate import FATE
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "zhael_twice_woven"
 SAVE = {"kind": "save", "save_type": "wisdom", "dc": 10, "effect_on_fail": "frightened"}
 

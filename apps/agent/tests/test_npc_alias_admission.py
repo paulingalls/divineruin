@@ -12,6 +12,8 @@ from npcs_config_fixture import load_fixture_config
 
 import npcs
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 COMPANION_IDS = ("companion_kael",)
 
 

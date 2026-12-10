@@ -15,6 +15,8 @@ from voice_condition_fixtures import participant, place_actors
 
 from _gods_content import load_gods
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "zhael_second_before"
 FATE = "zhael_fates_thread"
 

@@ -15,6 +15,8 @@ import db_queries
 import event_types as E
 import mentor_variant_progress
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 PELT = "wolf_pelt"
 
 

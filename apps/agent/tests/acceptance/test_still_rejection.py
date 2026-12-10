@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.test_still_anchors import declare, destroy, enter, fresh_session, search_round, spell, strike
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
@@ -10,6 +11,8 @@ import combat_spatial
 import still_encounter
 from check_resolution import D20Roll
 from combat_participant import CombatParticipant
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_anchor_miss_wakes_still_only_when_resolved(still):

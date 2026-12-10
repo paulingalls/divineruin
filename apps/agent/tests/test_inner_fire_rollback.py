@@ -7,6 +7,8 @@ from test_draethar_inner_fire import _combat_ctx, _hollowed, _mocks, _player
 
 from draethar_inner_fire import _inner_fire_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "failure,hollowed",

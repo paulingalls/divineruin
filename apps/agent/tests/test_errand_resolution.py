@@ -5,6 +5,8 @@ import pytest
 
 import errand_resolution
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 COMPANION_KAEL = {
     "id": "companion_kael",
     "name": "Kael",

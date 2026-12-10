@@ -22,6 +22,8 @@ from encounter_loot import party_reward_multiplier
 from hp_scaling import calculate_max_hp
 from rules_engine import XP_FOR_LEVEL, attribute_modifier, calculate_max_pools
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CASES = [
     ("shadeling_cluster", 1, {"Corrosive Touch"}),
     ("ruins_mawling_pair", 2, {"Claw", "Dissolution Maw"}),

@@ -33,6 +33,8 @@ from check_tools import check
 from dice import scripted_rolls
 from session_end import run_guest_departure
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 BLESS = "divine_bless"
 DETECT = "arcane_detect_magic"
 

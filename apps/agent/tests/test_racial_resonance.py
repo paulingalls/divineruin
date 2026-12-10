@@ -14,6 +14,8 @@ from racial_resonance import (
     set_racial_bonuses,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CONTENT_PATH = pack_file("racial_resonance_bonuses.json")
 
 RACE_ROWS = {row["id"]: row for row in json.loads(CONTENT_PATH.read_text())}

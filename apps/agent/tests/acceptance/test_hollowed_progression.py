@@ -19,6 +19,8 @@ import event_types as E
 from background_process import BackgroundProcess
 from exploration_agent import ExplorationAgent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CONTENT = pack_file("hollowed_hallucinations.json")
 
 

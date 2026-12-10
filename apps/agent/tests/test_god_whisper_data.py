@@ -1,3 +1,5 @@
+import pytest
+
 from _gods_content import load_gods
 from god_whisper_data import (
     FAVOR_WHISPER_COOLDOWN,
@@ -5,6 +7,8 @@ from god_whisper_data import (
     GOD_WHISPER_PROFILES,
     get_god_profile,
 )
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 class TestGodWhisperProfiles:

@@ -20,6 +20,8 @@ from draethar_inner_fire import _inner_fire_impl
 from session_data import CombatParticipant, CombatState
 from warm_prompts import format_combat_hot_line
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _hollowed(stage: int) -> list[dict]:
     conds: list[dict] = []

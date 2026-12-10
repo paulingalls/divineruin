@@ -9,6 +9,8 @@ from livekit.agents.llm import ToolError
 
 import combat_round_checkpoint as checkpoints
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("legacy", ["previous_image", "whole_row"])
 async def test_rewind_preserves_unknown_aggression(unravel: Fight, legacy: str) -> None:

@@ -25,6 +25,8 @@ from acceptance._crafted_decision_fixtures import (
 from acceptance.test_common_bond_crafting import setup
 from livekit.agents.llm import ToolError
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ERROR = "invalid_crafted_sale_quote"
 
 

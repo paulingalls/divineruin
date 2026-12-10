@@ -28,7 +28,7 @@ import event_types as E
 from companion_profiles import get_companion_profile
 from dice import scripted_rolls
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.shipped_pack_pending]
 
 HALL = "accord_guild_hall"
 MARKET = "accord_market_square"

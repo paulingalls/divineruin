@@ -24,6 +24,8 @@ import spells
 from combat_structures import blocks_path
 from db_mutations_resonance import read_player_resonance
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def archers(reset_db_pool, request):

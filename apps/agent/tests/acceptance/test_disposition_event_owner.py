@@ -18,6 +18,8 @@ from background_process import BackgroundProcess
 from exploration_agent import EXPLORATION_TOOLS
 from party_state import PartyState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 TORIN = "guildmaster_torin"
 
 

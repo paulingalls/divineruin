@@ -2,9 +2,12 @@
 
 from unittest.mock import patch
 
+import pytest
 from acceptance.quest_decision_walk import assert_choice, command, decision_walk, snapshot
 
 import db_mutations
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 def test_option_write_failure_rolls_back_everything(harness):

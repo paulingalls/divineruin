@@ -27,6 +27,8 @@ from session_data import SessionData
 from session_hydration import hydrate_session_state
 from veil_ward import WardScope
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 RAISE_WARD = {"id": "veil_ward"}
 ROUNDS_SOURCE = "scratch_warder"
 TIME_SOURCE = "scratch_timewarder"

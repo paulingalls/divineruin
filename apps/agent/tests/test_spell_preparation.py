@@ -13,6 +13,8 @@ import rest_mechanics
 import spell_preparation
 from spells import SpellTier
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _ARCHETYPES_JSON = pack_file("archetypes.json")
 
 

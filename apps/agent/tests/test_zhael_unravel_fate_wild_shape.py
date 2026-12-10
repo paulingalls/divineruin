@@ -1,3 +1,4 @@
+import pytest
 from _zhael_fate_fixtures import attack, defend
 from _zhael_unravel_fixtures import activate, assert_restored, declare_solo, durable, favor, patch_player
 from _zhael_unravel_fixtures import fight as fight
@@ -6,6 +7,8 @@ from combat._round_checkpoint_helpers import Fight
 from sample_fixtures import published_payloads
 
 import event_types as E
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_rewind_restores_wild_shape_and_its_resources(fight: Fight) -> None:

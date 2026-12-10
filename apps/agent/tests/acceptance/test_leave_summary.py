@@ -17,6 +17,8 @@ import event_types as E
 import room_admin
 import session_end
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CANCELLED = json.loads((Path(__file__).resolve().parents[4] / "packages/shared/fixtures/event_wire.json").read_text())[
     "events"
 ]["session_end_cancelled"]

@@ -20,6 +20,8 @@ import spells
 from activate_tools import activate
 from warm_prompts import format_combat_hot_line
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SPELL = "primal_wild_shape"
 ABILITY = "druid_wild_shape"
 ROOT = Path(__file__).resolve().parents[4]

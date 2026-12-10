@@ -24,6 +24,8 @@ import db_mutations
 import db_mutations_merchant
 import event_types as E
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SHELF = {SPEAR: 2}
 
 

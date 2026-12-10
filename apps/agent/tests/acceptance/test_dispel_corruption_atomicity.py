@@ -1,10 +1,13 @@
 """Fault injection after executed item and resource writes, before commit."""
 
+import pytest
 from acceptance.test_dispel_corruption import dispel as dispel
 from sample_fixtures import published_payloads
 
 import db_queries
 import spell_casting
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_cast_failure_rolls_back_inventory_focus_and_events(dispel, monkeypatch):

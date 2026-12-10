@@ -8,6 +8,8 @@ from livekit.agents.llm import ToolError
 import character_spells
 import spell_casting
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestRevivifyTargetRerouteE2E:
     @pytest.mark.asyncio

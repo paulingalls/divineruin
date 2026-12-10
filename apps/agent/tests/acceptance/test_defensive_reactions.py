@@ -27,6 +27,8 @@ from acceptance.test_still_anchors import declare, strike
 from check_resolution import D20Roll
 from db_mutations_resonance import read_player_resonance
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 LIBRARY_SHIELD = "arcane_shield_spell"
 
 

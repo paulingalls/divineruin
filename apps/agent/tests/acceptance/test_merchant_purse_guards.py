@@ -17,6 +17,8 @@ import db
 import db_mutations
 import db_mutations_merchant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 MAREN = "innkeeper_maren"
 INN = "millhaven_inn"
 

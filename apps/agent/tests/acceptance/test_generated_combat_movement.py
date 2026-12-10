@@ -17,6 +17,8 @@ import movement_tools
 from mode_tools import enter_mode
 from movement_tools import move_player
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

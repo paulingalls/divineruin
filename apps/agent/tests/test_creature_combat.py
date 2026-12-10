@@ -14,6 +14,8 @@ from combat_support import _participant_roster
 from encounter_loot import calculate_currency_drop, generate_loot
 from rules_engine import SKILLS, SkillTier
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 PARTY_TIERS: dict[str, SkillTier] = {skill: "master" for skill in SKILLS}
 
 

@@ -8,6 +8,8 @@ import reaction_spend
 from conditions import apply_condition
 from session_data import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("restriction_at_roll", [False, True])

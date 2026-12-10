@@ -14,6 +14,8 @@ from conditions import apply_condition
 from gathering_tools import _check_gather_impl
 from social_tools import _check_social_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture(autouse=True)
 def skill_transaction_seams(monkeypatch):

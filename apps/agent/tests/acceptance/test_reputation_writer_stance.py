@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from acceptance.seeds import seed_player
 from sample_fixtures import make_context
 
 import combat_init
 import db
 import db_mutations_reputation
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 

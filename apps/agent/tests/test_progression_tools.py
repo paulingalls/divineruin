@@ -18,6 +18,8 @@ from progression_tools import (
     _award_xp_core,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def _award_crossing_threshold(player):
     """Award 100 XP to a level-1 player at xp 250, crossing into level 2, and return the

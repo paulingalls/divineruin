@@ -2,12 +2,15 @@
 
 from unittest.mock import patch
 
+import pytest
 from _spell_heal_fixtures import WOUNDS
 from _spell_heal_fixtures import spell_heal_walk as spell_heal_walk
 from sample_fixtures import published_payloads
 
 import db_mutations
 import spells
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_failure_after_hp_write_rolls_back_focus_hp_mirrors_and_events(healer):

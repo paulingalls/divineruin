@@ -23,6 +23,8 @@ from query_tools import query_info
 from repair_item import repair_item
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

@@ -22,6 +22,8 @@ from conditions import apply_condition
 from creature_combat_loader import load_creature_enemy
 from db_mutations_concentration import update_player_concentration
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_hostile_damage_save(world) -> None:
     async with fight(world, "valdris", archetype="paladin", ally_hp=20) as f:

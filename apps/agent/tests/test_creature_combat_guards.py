@@ -3,6 +3,8 @@ import copy
 import pytest
 from creature_combat_helpers import catalog, row, translate_creature, validate_creature_stat_block
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def translate(source, **kwargs):
     return translate_creature(

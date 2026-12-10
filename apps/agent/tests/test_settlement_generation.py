@@ -28,6 +28,8 @@ from settlement_templates import (
 )
 from voices import VOICES
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CONTENT = pack_file("")
 _TEMPLATES = json.loads((_CONTENT / "settlement_templates.json").read_text())
 _ARCHETYPES = json.loads((_CONTENT / "role_archetypes.json").read_text())

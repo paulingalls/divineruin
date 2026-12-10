@@ -6,6 +6,8 @@ from pack_files import pack_file
 from check_resolution_attack import resolve_attack
 from dice import roll
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ACTOR = {"attributes": {"strength": 20, "dexterity": 8}, "level": 1}
 CATALOG = {"name": "Bite", "damage": "1d8+2", "attack_source": "catalog", "to_hit": 9}
 

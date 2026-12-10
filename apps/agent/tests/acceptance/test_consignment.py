@@ -30,6 +30,8 @@ import dice
 import event_types as E
 from merchant_agent import MerchantAgent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def receipt_data(receipt: llm.FunctionCallOutput) -> dict:
     assert not receipt.is_error, receipt.output

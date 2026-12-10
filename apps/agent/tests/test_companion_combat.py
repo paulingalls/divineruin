@@ -14,6 +14,8 @@ from companion_scaling import (
 )
 from session_data import CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _mocks():
     mutations = MagicMock()

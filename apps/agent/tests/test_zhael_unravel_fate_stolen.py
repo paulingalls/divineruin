@@ -1,3 +1,4 @@
+import pytest
 from _zhael_unravel_fixtures import activate, assert_refused, assert_restored, durable, opening
 from _zhael_unravel_fixtures import unravel as unravel
 from combat._round_checkpoint_helpers import Fight
@@ -6,6 +7,8 @@ from sample_fixtures import published_payloads
 from db_inventory_snapshot import get_inventory_snapshot
 from db_mutations import add_inventory_item, remove_inventory_item
 from db_mutations_inventory import transact_inventory
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_rewind_restores_marked_stacks_and_removes_new_grants(unravel: Fight) -> None:

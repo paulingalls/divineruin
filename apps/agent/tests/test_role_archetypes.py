@@ -14,6 +14,8 @@ from role_archetypes import (
     shift_disposition,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CONTENT_PATH = pack_file("role_archetypes.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 

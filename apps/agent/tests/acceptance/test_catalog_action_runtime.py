@@ -24,6 +24,8 @@ from combat_structures import add_wall
 from combat_ui_update import build_combat_ui_update
 from creature_catalog import query_creature_by_id
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def runtime(reset_db_pool):

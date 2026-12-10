@@ -8,6 +8,8 @@ from voice_condition_fixtures import place_actors
 import spells
 from combat_state import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("distance,bonus", [(0, 1), (5, 1), (5.01, 0)])
 async def test_actual_catalog_cast_aura_boundary(distance, bonus):

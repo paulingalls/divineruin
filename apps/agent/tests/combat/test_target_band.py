@@ -6,6 +6,8 @@ import conditions
 from combat_phase import PhaseBeat, advance_combat_phase
 from session_data import CombatParticipant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _target_band_state():
     state = _make_combat_state()

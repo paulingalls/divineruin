@@ -14,6 +14,8 @@ from voice_condition_fixtures import participant
 from conditions import apply_condition
 from db_mutations_concentration import update_player_concentration
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def promised_hour(world) -> None:
     async with promised_fight(world) as f:

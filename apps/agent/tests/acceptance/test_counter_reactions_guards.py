@@ -25,6 +25,8 @@ from check_resolution import D20Roll
 from combat_spatial import position, require_spatial
 from combat_structures import add_wall
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("enemy_hp", [1, 16])
 async def test_second_riposte_checks_if_attacker_fell(reset_db_pool, enemy_hp):

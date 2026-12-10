@@ -9,6 +9,8 @@ import concentration_break
 import reaction_spend
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _participant(participant_id: str, participant_type: str, initiative: int) -> CombatParticipant:
     return CombatParticipant(

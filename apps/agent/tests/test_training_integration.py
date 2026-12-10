@@ -11,6 +11,8 @@ from training_rules import (
     start_training_cycle,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestFirstHalfToAwaitingDecision:
     @pytest.mark.asyncio

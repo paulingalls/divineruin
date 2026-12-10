@@ -21,6 +21,8 @@ from combat_end import _end_combat_db
 from combat_events import EventSink
 from session_data import CombatParticipant, CombatState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # Greyvale's final return pays both XP and favor.
 _QUEST_ID = "greyvale_anomaly"
 _FINAL_STAGE = 8

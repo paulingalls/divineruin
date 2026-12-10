@@ -14,6 +14,8 @@ from acceptance.test_still_anchors import mock_combat_agent_factory as mock_comb
 
 import conditions
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("stunned", [True, False])
 async def test_turn_without_packet_ends_stance(walk: MawlingHarness, stunned: bool) -> None:

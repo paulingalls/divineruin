@@ -3,6 +3,8 @@ from acceptance.merchant_harness import GRIMJAW, SWORD, merchant_session, rows
 
 import db
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_failed_gold_write_rolls_back_sale_without_events(
     reset_db_pool: str, caplog: pytest.LogCaptureFixture

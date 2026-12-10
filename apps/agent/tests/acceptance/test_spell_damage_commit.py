@@ -20,6 +20,8 @@ import combat_hollow_death
 import db
 import db_mutations
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def dev_db_pool(reset_db_pool):

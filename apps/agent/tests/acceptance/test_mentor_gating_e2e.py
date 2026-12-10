@@ -16,6 +16,8 @@ import mentor_variant_progress
 import mentor_variant_tools
 import mentor_variants
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _BASE = "warrior_cleaving_blow"
 _DRATHIAN = "warrior_cleaving_blow_drathian"
 _MENTOR = "mentor_drathian_warleader"

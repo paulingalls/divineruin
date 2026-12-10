@@ -5,6 +5,8 @@ from patron_ability_walk import AbilityWalk
 
 from _gods_content import load_gods
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 LIBRARY = "veythar_lorekeepers_library"
 TRUTH = "valdris_weight_of_truth"
 

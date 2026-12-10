@@ -28,6 +28,8 @@ from declarations import Declaration, DeclarationType
 from patron_gift_tools import write_state
 from zhael_fate import FATE
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def start_outside(
     world: SimpleNamespace, call: Any, *, x: float = 30, z: float = 0, suppress_fate: bool = True

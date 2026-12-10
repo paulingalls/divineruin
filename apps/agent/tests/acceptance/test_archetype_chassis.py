@@ -13,6 +13,8 @@ import archetypes
 from hp_scaling import calculate_hp, calculate_max_hp
 from rules_engine import calculate_max_pools
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # Deterministic zero attribute modifiers — pool math reduces to base + level//divisor.
 _ZERO_MODS = {
     "strength": 0,

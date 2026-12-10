@@ -15,6 +15,8 @@ from declarations import Declaration, DeclarationType
 from session_data import CombatParticipant, CombatState
 from spell_casting import CastResult
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _player_participant() -> CombatParticipant:
     return CombatParticipant(id="caster_1", name="Lyra", type="player", initiative=15, hp_current=20, hp_max=20, ac=14)

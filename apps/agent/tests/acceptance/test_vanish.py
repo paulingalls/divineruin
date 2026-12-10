@@ -28,6 +28,8 @@ import mentor_variant_progress
 from activate_tools import activate
 from combat_enemy_action import is_combined_attack_action
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 VANISH = "rogue_vanish"
 
 

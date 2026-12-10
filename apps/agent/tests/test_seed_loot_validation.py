@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 from pack_files import pack_file
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_ROOT / "scripts"))
 import seed_content  # type: ignore[import-not-found]  # noqa: E402

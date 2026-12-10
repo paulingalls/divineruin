@@ -19,6 +19,8 @@ from creation_agent import CreationAgent
 from session_data import CreationState, SessionData
 from spell_casting import _cast_spell_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # One clean cantrip (focus_cost 0, non-concentration) so the real cast resolves
 # without a target/gate -- mirrors the M17 capstone's seed shape.
 _CANTRIP_ID = "divine_sacred_flame"

@@ -15,6 +15,8 @@ import reaction_windows
 from dice import roll as roll_dice
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _with_third_player(*, target_id="player_3"):
     state = _guarded_ally_state(target_id=target_id)

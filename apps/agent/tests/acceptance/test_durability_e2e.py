@@ -20,6 +20,8 @@ from combat_durability import _accrue_durability
 from recipe_validation import validate_magic_item_craft_tier
 from repair_item import _repair_item_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # grimjaw_blacksmith's daytime post (npcs.json schedule); default_disposition
 # is `neutral`, which clears the repair tool's "refuse below Neutral" gate.
 FORGE = "accord_forge"

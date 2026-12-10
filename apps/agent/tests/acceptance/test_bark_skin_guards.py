@@ -9,6 +9,8 @@ from acceptance.test_bark_skin import mock_combat_agent_factory as mock_combat_a
 from acceptance.test_guardian_intercept import pools
 from acceptance.test_opportunity_strike import participant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(("scenario", "margin"), [("plain", 2), ("plain", 3), ("natural", 0)])
 async def test_bonus_lasts_one_round(fight: MawlingHarness, scenario: str, margin: int) -> None:

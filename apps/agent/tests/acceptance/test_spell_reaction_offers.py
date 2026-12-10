@@ -23,6 +23,8 @@ import db_mutations_resonance
 import spells
 from combat_state import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SHIELD = "arcane_shield_spell"
 BARK_SKIN = "primal_bark_skin"
 FAITH = "divine_shield_of_faith"

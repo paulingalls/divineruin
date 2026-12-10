@@ -12,6 +12,8 @@ from test_dawns_resilience import prepare_follower
 import db_mutations
 import spells
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("combat", [False, True])
 async def test_bonus_write_rolls_back_with_the_underlying_heal(walk, combat):

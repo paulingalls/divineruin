@@ -18,6 +18,8 @@ from combat_support import (
     serialize_roll,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _fixed_resolver(*, damage: int, hp_remaining: int, dramatic: bool = False, context: str = ""):
     result = AttackResult(
