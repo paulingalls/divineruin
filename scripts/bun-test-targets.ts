@@ -21,7 +21,21 @@ export function isTestFile(path: string) {
   return testFiles.match(path) && !path.split("/").includes("node_modules");
 }
 
-export async function bunTestRun(name: string, args: string[], start = process.cwd()) {
+export async function bunPackRun(name: string, args: string[]) {
+  const command = [...args];
+  const clone = command[0] === "--db-clone";
+  if (clone) command.shift();
+  const services: Record<string, string> = {};
+  while (command[0] === "REQUIRE_DB=1" || command[0] === "REQUIRE_REDIS=1") {
+    const [service] = command.shift()!.split("=");
+    services[service!] = "1";
+  }
+  if (!clone && Object.keys(services).length)
+    throw new Error(`${name}: required services need --db-clone`);
+  return { ...(await bunTestRun(name, command)), clone, services };
+}
+
+async function bunTestRun(name: string, args: string[], start = process.cwd()) {
   const unsupported = () => new Error(`${name}: unsupported Bun test command`);
   const test = args.indexOf("test");
   if (args[0] !== "bun" || test < 1) throw unsupported();
@@ -59,7 +73,7 @@ export async function bunTestRun(name: string, args: string[], start = process.c
     const path = resolve(cwd, target);
     const stat = await Bun.file(path).stat();
     const matches = stat.isDirectory()
-      ? [...testFiles.scanSync({ cwd: path })].map((file) => resolve(path, file))
+      ? [...testFiles.scanSync({ cwd: path })].sort().map((file) => resolve(path, file))
       : [path];
     for (const file of matches) {
       const local = relative(cwd, file);
@@ -67,5 +81,5 @@ export async function bunTestRun(name: string, args: string[], start = process.c
     }
   }
   if (!files.size) throw new Error(`${name}: no Bun test files selected`);
-  return { flags, cwd, files: [...files].sort() };
+  return { flags, cwd, files: [...files] };
 }

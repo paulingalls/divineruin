@@ -1,3 +1,6 @@
+import { shippedPackPendingFile } from "../../../../packages/shared/fixtures/pack-file";
+shippedPackPendingFile();
+
 import { beforeEach, expect, test } from "bun:test";
 import fixture from "../../../agent/tests/native_transport/session_init_fixture.json";
 

@@ -1,3 +1,6 @@
+import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
+shippedPackPendingFile();
+
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
 import cases from "../../../packages/shared/fixtures/item-damage-bonus-cases.json";

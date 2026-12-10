@@ -1,3 +1,6 @@
+import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
+shippedPackPendingFile();
+
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { assertDbRequired } from "@divineruin/shared/test-util";
 process.env.JWT_SECRET = "ab".repeat(32);

@@ -1,3 +1,6 @@
+import { shippedPackPendingFile } from "../../../../packages/shared/fixtures/pack-file";
+shippedPackPendingFile();
+
 import { packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { expect, test } from "bun:test";
 import { knownMusicStates } from "./music-registry";

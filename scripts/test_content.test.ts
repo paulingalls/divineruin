@@ -1,7 +1,13 @@
+import { shippedPackPendingFile } from "../packages/shared/fixtures/pack-file";
+shippedPackPendingFile();
+
 import { test, expect, describe, afterAll } from "bun:test";
 
-const hasDatabase = !!process.env.DATABASE_URL;
-const hasRedis = !!process.env.REDIS_URL;
+if (!process.env.DATABASE_URL || !process.env.REDIS_URL) {
+  throw new Error(
+    "Seeded content tests require DATABASE_URL and REDIS_URL from the Bun clone lane",
+  );
+}
 
 // Row shape returned by Bun.sql for JSONB data columns
 interface DataRow {
@@ -14,7 +20,7 @@ function getData(rows: DataRow[]): Record<string, unknown> {
   return rows[0]!.data;
 }
 
-describe.skipIf(!hasDatabase)("seeded content", () => {
+describe("seeded content", () => {
   const sql = Bun.sql;
 
   afterAll(async () => {
@@ -65,13 +71,7 @@ describe.skipIf(!hasDatabase)("seeded content", () => {
   });
 });
 
-describe.skipIf(!hasRedis)("redis connectivity", () => {
-  // Access Bun.redis lazily inside the test/afterAll bodies, never at describe-eval.
-  // Bun still evaluates a skipped describe's callback to collect its tests, so a
-  // top-level `const redis = Bun.redis` would build the default client from REDIS_URL
-  // and throw 'Invalid URL format' when it is unset — failing the file as an unhandled
-  // error even though every test here is skipped. The bodies only run when not skipped
-  // (REDIS_URL present), so the access is safe there. (Closes debt b19dd5e150b8.)
+describe("redis connectivity", () => {
   afterAll(() => {
     Bun.redis.close();
   });

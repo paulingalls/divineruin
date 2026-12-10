@@ -8,7 +8,7 @@
     "build": "bun run scripts/prerender.ts",
     "start": "NODE_ENV=production bun src/server.ts",
     "typecheck": "tsc --noEmit",
-    "test": "bun test"
+    "test": "bun ../../scripts/bun-pack-test.ts bun test"
   },
   "dependencies": {
     "@divineruin/design-tokens": "workspace:*",

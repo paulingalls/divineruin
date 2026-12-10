@@ -87,6 +87,8 @@ Rules engine must be exhaustively tested (pure functions, deterministic).
 
 Python files use `games/fixture` by default. Declare `pack_acceptance` or `shipped_pack_pending` in module-level `pytestmark` to use `games/divineruin`. Pack selection precedes collection and isolates catalog, PostgreSQL and Valkey reads in separate processes. Bare pytest accepts homogeneous file selections and refuses mixed packs. Production defaults to `games/divineruin`. Run `python3 scripts/shipped_pack_census.py` for the pending file inventory.
 
+Bun tests also default to `games/fixture`. Declare `packAcceptanceFile()` or `shippedPackPendingFile()` at file scope to select `games/divineruin`. Proof and package scripts run the packs in separate Bun processes and clone the selected seed for database tests. Bare `bun test` accepts homogeneous selections. Playwright and native Maestro use the shipped pack.
+
 ## Settled Decisions
 
 Don't revisit: LiveKit, Python (agent), Bun (TS), Expo, PostgreSQL+JSONB, Valkey (Redis-protocol; `Bun.redis`/`redis.asyncio` clients + `REDIS_URL` keep their redis names), Deepgram Nova-3, Inworld TTS, GPT-6 Luna (gameplay LLM), Claude Haiku (background text), zustand, expo-router, uv.

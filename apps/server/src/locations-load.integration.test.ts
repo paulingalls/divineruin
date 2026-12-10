@@ -1,3 +1,6 @@
+import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
+shippedPackPendingFile();
+
 import { test, expect, describe } from "bun:test";
 import { assertDbRequired } from "@divineruin/shared/test-util";
 import { sql } from "./db.ts";

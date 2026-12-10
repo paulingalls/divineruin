@@ -84,7 +84,11 @@ def main(action):
         save_state(state, {"started": started, "dsn": dsn})
         # The persistent dev DB needs this tree's migrations and content; seed upserts
         # reset fixture player rows from the tracked players.json on every lane run.
-        seed_environment = {**os.environ, "DATABASE_URL": dsn, "GAME_PACK_DIR": str(ROOT / SHIPPED)}
+        seed_environment = {
+            **os.environ,
+            "DATABASE_URL": dsn,
+            "GAME_PACK_DIR": str(ROOT / SHIPPED),
+        }
         seed_environment.pop("VIRTUAL_ENV", None)
         subprocess.run(
             ["bun", "run", "scripts/migrate.ts"],
@@ -174,7 +178,7 @@ def main(action):
                         raise
                     await asyncio.sleep(0.2)
             try:
-                packs = (SHIPPED, FIXTURE) if action == "start" else (SHIPPED,)
+                packs = (SHIPPED, FIXTURE) if action in ("start", "bun-start") else (SHIPPED,)
                 for pack in packs:
                     template = acceptance_template(pack)
                     await conn.execute(f'CREATE DATABASE "{template}"')
@@ -261,7 +265,10 @@ def main(action):
                 **e2e,
                 "PROOF_AGENT_PROVIDER": "acceptance",
                 "PROOF_ACCEPTANCE_ADMIN": admin,
-                "PROOF_ACCEPTANCE_TEMPLATE": "proof_template",
+                "PROOF_ACCEPTANCE_TEMPLATE": acceptance_template(SHIPPED),
+                **(
+                    {"PROOF_ACCEPTANCE_FIXTURE_TEMPLATE": acceptance_template(FIXTURE)} if action == "bun-start" else {}
+                ),
                 "PROOF_ACCEPTANCE_REDIS": redis_url,
                 "PROOF_ACCEPTANCE_REDIS_DATABASES": str(CACHE_DATABASES),
                 "DATABASE_URL": admin,

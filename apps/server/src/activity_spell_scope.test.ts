@@ -1,3 +1,6 @@
+import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
+shippedPackPendingFile();
+
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, expect, mock, test } from "bun:test";
 import type { SpellTier, TemplateItem } from "@divineruin/shared";
