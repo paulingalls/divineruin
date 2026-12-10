@@ -58,6 +58,17 @@ def crafting_connection(expected_player_id: str = "player_1") -> MagicMock:
     return conn
 
 
+def training_connection() -> MagicMock:
+    conn = MagicMock()
+
+    async def fetch_start(query: str, _activity_type: str) -> str:
+        assert "SELECT start_training_cycle(" in query
+        return '{"state":"running_first_half","first_half_seconds":21600,"transition_at":"2026-05-19T18:00:00+00:00"}'
+
+    conn.fetchval = AsyncMock(side_effect=fetch_start)
+    return conn
+
+
 def fake_location_content(*overrides: dict) -> MagicMock:
     rows = {}
     for index, row in enumerate(overrides):

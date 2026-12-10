@@ -10,7 +10,6 @@ import {
 } from "./activity_templates.ts";
 import { getRecipe, recipeMaterialIds } from "./recipes.ts";
 import { isSpellTierUnlocked } from "@divineruin/shared";
-import { startTrainingCycle } from "./training_state_machine.ts";
 import { resolveAssignedCompanion } from "./assigned_companion.ts";
 import { getSpell } from "./spells.ts";
 import { getArchetypeChassis } from "./archetypes.ts";
@@ -123,8 +122,14 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
           SELECT claim_activity_slot(${playerId}, ${activityType}) AS slot
         `;
 
-        const now = new Date();
-        const cycle = startTrainingCycle(program.training_activity_type, now);
+        const [{ started }] = await tx<[{ started: unknown }]>`
+          SELECT start_training_cycle(${program.training_activity_type}) AS started
+        `;
+        const cycle = parseJsonb<{
+          state: string;
+          first_half_seconds: number;
+          transition_at: string;
+        }>(started);
         const activityId = makeActivityId("train");
 
         const data = {

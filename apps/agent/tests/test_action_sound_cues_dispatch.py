@@ -15,6 +15,7 @@ from sample_fixtures import (
     make_mock_room,
     published_events,
     published_payloads,
+    training_connection,
 )
 
 import event_types as E
@@ -292,12 +293,10 @@ async def test_mentor_variant_starts_training_without_instant_cue():
     from test_learn_variant import (
         _abilities_mod,
         _content_mod,
-        _cycle,
         _persistence_mod,
         _preconds_mod,
         _progress_mod,
         _reqs_mod,
-        _rules_factory,
         _variant,
         _variants_mod,
     )
@@ -309,7 +308,7 @@ async def test_mentor_variant_starts_training_without_instant_cue():
     training = MagicMock(
         create_training_activity=AsyncMock(return_value="train_var1"),
     )
-    db, _conn = db_with_commit([])
+    db, _conn = db_with_commit([], training_connection())
     real_variant = partial(
         mentor_variant_tools._learn_variant_impl,
         db_mod=db,
@@ -322,8 +321,6 @@ async def test_mentor_variant_starts_training_without_instant_cue():
         requirements_mod=_reqs_mod(),
         preconditions_mod=_preconds_mod(),
         content_mod=_content_mod(),
-        rules_mod=_rules_factory(_cycle()),
-        now_fn=lambda: FIXED_NOW,
     )
 
     with patch.object(recipe_tools.mentor_variant_tools, "_learn_variant_impl", real_variant):
@@ -343,10 +340,11 @@ async def test_real_begin_writes_before_router_cue(kind):
     import training_tools
 
     ctx, log = recorded_context()
-    db, conn = db_with_commit(log, crafting_connection() if kind == "crafting" else None)
+    connections = {"training": training_connection, "crafting": crafting_connection}
+    db, conn = db_with_commit(log, connections[kind]() if kind in connections else None)
     mods: dict[str, Any] = {}
     if kind == "training":
-        from test_training_initiate import SAMPLE_PROGRAM, _make_cycle
+        from test_training_initiate import SAMPLE_PROGRAM
 
         training = MagicMock()
 
@@ -363,8 +361,6 @@ async def test_real_begin_writes_before_router_cue(kind):
                 db_training_mod=training,
                 activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 db_content_mod=MagicMock(get_training_program=AsyncMock(return_value=SAMPLE_PROGRAM)),
-                rules_mod=lambda *_: _make_cycle(),
-                now_fn=lambda: FIXED_NOW,
             )
         )
         args = {"program_id": "combat_basics"}

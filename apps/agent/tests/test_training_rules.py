@@ -12,13 +12,11 @@ from training_rules import (
     MidpointDecision,
     MidpointResult,
     TrainingActivityType,
-    TrainingCycleInit,
     complete_training_cycle,
     get_cycles_required,
     get_midpoint_decision,
     resolve_midpoint_decision,
     set_training_activity_types,
-    start_training_cycle,
     validate_training_activity_type,
 )
 
@@ -43,47 +41,6 @@ class TestConfig:
 
     def test_validate_unknown_type(self) -> None:
         assert validate_training_activity_type("unknown_thing") is False  # type: ignore[arg-type]
-
-
-class TestStartTrainingCycle:
-    def test_returns_training_cycle_init(self) -> None:
-        now = datetime(2026, 4, 5, 12, 0, 0, tzinfo=UTC)
-        result = start_training_cycle("spell_cantrip", now, rng=random.Random(42))
-        assert isinstance(result, TrainingCycleInit)
-        assert result.state == "running_first_half"
-
-    def test_decision_at_equals_start_plus_first_half(self) -> None:
-        now = datetime(2026, 4, 5, 12, 0, 0, tzinfo=UTC)
-        rng = random.Random(42)
-        result = start_training_cycle("spell_cantrip", now, rng=rng)
-        expected_decision = now.timestamp() + result.first_half_seconds
-        assert abs(result.decision_at.timestamp() - expected_decision) < 1
-
-    def test_first_half_within_range(self) -> None:
-        for seed in range(50):
-            result = start_training_cycle(
-                "spell_cantrip",
-                datetime(2026, 1, 1, tzinfo=UTC),
-                rng=random.Random(seed),
-            )
-            assert 10800 <= result.first_half_seconds <= 18000, f"seed={seed}"
-
-    def test_deterministic_with_seeded_rng(self) -> None:
-        now = datetime(2026, 4, 5, 12, 0, 0, tzinfo=UTC)
-        r1 = start_training_cycle("spell_standard", now, rng=random.Random(99))
-        r2 = start_training_cycle("spell_standard", now, rng=random.Random(99))
-        assert r1.first_half_seconds == r2.first_half_seconds
-        assert r1.decision_at == r2.decision_at
-
-    @pytest.mark.parametrize("atype", ALL_ACTIVITY_TYPES)
-    def test_all_types_produce_valid_init(self, atype: TrainingActivityType) -> None:
-        result = start_training_cycle(atype, datetime(2026, 1, 1, tzinfo=UTC), rng=random.Random(1))
-        assert result.state == "running_first_half"
-        assert result.first_half_seconds > 0
-
-    def test_invalid_type_raises(self) -> None:
-        with pytest.raises(ValueError, match="Unknown training activity type"):
-            start_training_cycle("bogus", datetime.now(UTC))  # type: ignore[arg-type]
 
 
 class TestGetMidpointDecision:

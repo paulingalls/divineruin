@@ -1,13 +1,4 @@
-/**
- * Training cycle state machine — first-half init only.
- *
- * Config (duration ranges + midpoint decisions) is loaded from the
- * training_activity_types table at startup via loadTrainingActivityTypes().
- * The Python async worker handles midpoint and completion transitions;
- * the TS server only needs first-half init and decision option display.
- *
- * Uses `transition_at` (not `decision_at`) to match db_training.py query convention.
- */
+/** Training catalog config for duration display and catchup decision options. */
 
 import { validateContentRow } from "./content-schema.ts";
 import { sql } from "./db.ts";
@@ -38,12 +29,6 @@ export interface ActivityTypeConfig {
   second_half_min_seconds: number;
   second_half_max_seconds: number;
   midpoint_decision: MidpointDecision;
-}
-
-export interface TrainingCycleInit {
-  state: "running_first_half";
-  first_half_seconds: number;
-  transition_at: string; // ISO 8601
 }
 
 // Runtime-loaded config (populated by loadTrainingActivityTypes at startup)
@@ -114,23 +99,4 @@ export function getMidpointDecision(activityType: string): MidpointDecision {
     throw new Error(`Unknown training activity type: ${activityType}`);
   }
   return config.midpoint_decision;
-}
-
-export function startTrainingCycle(activityType: string, startTime: Date): TrainingCycleInit {
-  const config = activityTypes.get(activityType);
-  if (!config) {
-    throw new Error(`Unknown training activity type: ${activityType}`);
-  }
-
-  const firstHalf =
-    Math.floor(
-      Math.random() * (config.first_half_max_seconds - config.first_half_min_seconds + 1),
-    ) + config.first_half_min_seconds;
-  const transitionAt = new Date(startTime.getTime() + firstHalf * 1000);
-
-  return {
-    state: "running_first_half",
-    first_half_seconds: firstHalf,
-    transition_at: transitionAt.toISOString(),
-  };
 }

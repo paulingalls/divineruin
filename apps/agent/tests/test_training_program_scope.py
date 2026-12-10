@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from archetypes_config_fixture import load_archetype_rows
 from livekit.agents.llm import ToolError
-from sample_fixtures import make_context, make_db_mod
+from sample_fixtures import make_context, make_db_mod, training_connection
 
 import archetypes
 import db_training
@@ -103,7 +103,7 @@ class TestQueryTrainingPrograms:
                         training = MagicMock(
                             create_training_activity=AsyncMock(return_value="training_id"),
                         )
-                        db_mod, _ = make_db_mod()
+                        db_mod, _ = make_db_mod(training_connection())
                         try:
                             await _initiate_training_cycle_impl(
                                 context,

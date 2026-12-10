@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import make_db_mod
+from sample_fixtures import make_db_mod, training_connection
 
 from db_activity_queries import ActivitySlotFull
 from errand_tools import _resolve_companion_errand_impl
@@ -39,7 +39,7 @@ async def test_guest_training_begin_owns_cycle_and_host_cycle_does_not_block():
             return_value={"id": "combat_basics", "name": "Combat Basics", "training_activity_type": "technique_base"}
         )
     )
-    db_mod, _ = make_db_mod()
+    db_mod, _ = make_db_mod(training_connection())
     with actor:
         result = json.loads(
             await _initiate_training_cycle_impl(
@@ -121,7 +121,7 @@ async def test_stale_training_create_activity():
         )
     )
     revoke_after(activity.claim_activity_slot, revocation)
-    tx_db, tx_state = transaction_probe()
+    tx_db, tx_state = transaction_probe(training_connection())
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _initiate_training_cycle_impl(
             context,

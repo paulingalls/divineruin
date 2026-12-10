@@ -2,7 +2,13 @@ import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, expect, mock, test } from "bun:test";
 import type { SpellTier, TemplateItem } from "@divineruin/shared";
 import { minLevelForSpellTier } from "@divineruin/shared";
-import { dbMockFactory, makeRequest, resetMockDb, setQueryStubs } from "./activities-test-mock.ts";
+import {
+  dbMockFactory,
+  makeRequest,
+  resetMockDb,
+  setQueryStubs,
+  trainingStart,
+} from "./activities-test-mock.ts";
 import { setArchetypes } from "./archetypes.ts";
 import {
   getAllTrainingPrograms,
@@ -105,6 +111,7 @@ test("the launcher's own payload starts the activity", async () => {
     { match: /FROM players/, result: [{ class: "mage", level: "3" }] },
     { match: /FROM character_spells/, result: [] },
     { match: "claim_activity_slot", result: [{ slot: "training" }] },
+    trainingStart,
   ]);
   const response = await handleCreateActivity(
     makeRequest("POST", "/api/activities", {
@@ -167,6 +174,7 @@ test("template ids equal the real start route acceptance set for every archetype
               result: spell.id === known ? [{ spell_id: known }] : [],
             },
             { match: "claim_activity_slot", result: [{ slot: "training" }] },
+            trainingStart,
           ]);
           const response = await handleCreateActivity(
             makeRequest("POST", "/api/activities", {
