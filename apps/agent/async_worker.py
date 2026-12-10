@@ -236,9 +236,6 @@ def activity_title(activity_type: str, activity: dict) -> str:
         return params.get("result_item_name", "Crafting")
     if activity_type == "purification":
         return "Purification"
-    if activity_type == "training":
-        stat = params.get("stat", "")
-        return f"{stat.capitalize()} Training" if stat else "Training"
     if activity_type == "companion_errand":
         errand = params.get("errand_type", "")
         return f"{errand.capitalize()} Errand" if errand else "Companion Errand"
