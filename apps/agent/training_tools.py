@@ -186,13 +186,12 @@ async def _initiate_training_cycle_impl(
     try:
         async with db_mod.transaction() as conn:
             slot = await activity_mod.claim_activity_slot(player_id, "training", conn=conn)
-            cycle = json.loads(await conn.fetchval("SELECT start_training_cycle($1)", activity_type))
-            decision_at = datetime.fromisoformat(cycle["transition_at"])
+            state, first_half_seconds, decision_at = await db_training_mod.start_cycle(activity_type, conn=conn)
             data = {
                 "slot": slot,
                 "program_id": program["id"],
                 "program_name": program["name"],
-                "first_half_seconds": cycle["first_half_seconds"],
+                "first_half_seconds": first_half_seconds,
                 "stat": program.get("stat"),
                 "skill": program.get("skill"),
                 "dc": program.get("dc"),
@@ -204,7 +203,7 @@ async def _initiate_training_cycle_impl(
             activity_id = await db_training_mod.create_training_activity(
                 player_id=player_id,
                 activity_type=activity_type,
-                state=cycle["state"],
+                state=state,
                 data=data,
                 transition_at=decision_at,
                 conn=conn,
@@ -215,8 +214,8 @@ async def _initiate_training_cycle_impl(
     return json.dumps(
         {
             "activity_id": activity_id,
-            "state": cycle["state"],
-            "first_half_seconds": cycle["first_half_seconds"],
+            "state": state,
+            "first_half_seconds": first_half_seconds,
             "decision_at": decision_at.isoformat(),
             "program_name": program["name"],
         }

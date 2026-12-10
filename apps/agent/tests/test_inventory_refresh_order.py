@@ -65,7 +65,7 @@ async def test_experiment_consumption_publishes_full_snapshot(roll, output):
 async def test_crafting_consumption_publishes_snapshot():
     from unittest.mock import MagicMock
 
-    from sample_fixtures import crafting_connection, make_db_mod
+    from sample_fixtures import make_db_mod
     from test_crafting_tools_projects import _activity, _craft_queries, _materials_mod, _recipe, _recipes_mod
 
     from crafting_tools import _start_crafting_project_impl
@@ -77,7 +77,7 @@ async def test_crafting_consumption_publishes_snapshot():
     await _start_crafting_project_impl(
         context,
         "iron_sword",
-        db_mod=make_db_mod(crafting_connection())[0],
+        db_mod=make_db_mod()[0],
         queries_mod=queries,
         mutations_mod=MagicMock(
             consume_player_materials=AsyncMock(), create_async_activity=AsyncMock(return_value="c1")
@@ -216,12 +216,12 @@ async def test_craft_refusal_and_rollback_emit_no_snapshot(failure, guest):
     from unittest.mock import MagicMock
 
     from livekit.agents.llm import ToolError
-    from sample_fixtures import crafting_connection, make_db_mod
+    from sample_fixtures import make_db_mod
     from test_crafting_tools_projects import _activity, _craft_queries, _materials_mod, _recipe, _recipes_mod
 
     from crafting_tools import _start_crafting_project_impl
 
-    queries = _craft_queries(recipe_known=failure != "refusal")
+    queries = _craft_queries(recipe_known=failure != "refusal", player_id="guest" if guest else "player_1")
     queries.get_player_inventory = AsyncMock(return_value=[])
     queries.get_inventory_snapshot = snapshot_query([])
     db_mod = make_db_mod()[0]
@@ -229,7 +229,7 @@ async def test_craft_refusal_and_rollback_emit_no_snapshot(failure, guest):
 
         @asynccontextmanager
         async def transaction():
-            yield crafting_connection("guest" if guest else "player_1")
+            yield MagicMock()
             raise RuntimeError("commit failed")
 
         db_mod.transaction = transaction

@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from inventory_snapshot_fixture import snapshot_query
 from livekit.agents.llm import ToolError
-from sample_fixtures import crafting_connection, make_context, make_db_mod
+from sample_fixtures import craft_bounds_stub, make_context, make_db_mod
 
 from crafting_tools import _start_crafting_project_impl
 
@@ -32,7 +32,7 @@ def _recipe(**overrides):
     return recipe
 
 
-def _craft_queries(*, recipe_known=True, tier="expert", materials=None):
+def _craft_queries(*, recipe_known=True, tier="expert", materials=None, player_id="player_1"):
     mod = MagicMock()
     player = {"player_id": "player_1", "gold": 15}
     if tier != "untrained":
@@ -41,6 +41,7 @@ def _craft_queries(*, recipe_known=True, tier="expert", materials=None):
     mod.get_inventory_snapshot = snapshot_query([])
     mod.get_player = AsyncMock(return_value=player)
     mod.get_player_known_recipe_ids = AsyncMock(return_value={"iron_sword"} if recipe_known else set())
+    mod.blessed_craft_bounds = craft_bounds_stub(player_id)
     mod.read_workspace_access = AsyncMock(return_value=["field", "forge"])
     mod.get_player_materials = AsyncMock(return_value=materials or {"iron_ingot": 2})
     return mod
@@ -64,7 +65,7 @@ def _materials_mod(catalog=None):
 
 class TestStartCraftingProject:
     async def test_creates_in_progress_activity_with_spec_parameters(self):
-        db_mod, _ = make_db_mod(crafting_connection())
+        db_mod, _ = make_db_mod()
         mutations = MagicMock()
         mutations.consume_player_materials = AsyncMock()
         mutations.create_async_activity = AsyncMock(return_value="activity_xyz")

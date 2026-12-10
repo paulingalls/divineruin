@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import make_context, make_db_mod, training_connection
+from sample_fixtures import make_context, make_db_mod, training_start_stub
 
 from training_tools import _initiate_training_cycle_impl
 
@@ -183,11 +183,12 @@ class TestSpellTrainingStartWall:
         db_mod.transaction.assert_not_called()
 
     async def test_valid_spell_study_persists_spell_id(self):
-        mock_db, _ = make_db_mod(training_connection())
+        mock_db, _ = make_db_mod()
         content = MagicMock(get_training_program=AsyncMock(return_value=SAMPLE_SPELL_PROGRAM))
         queries = MagicMock(get_player=AsyncMock(return_value={"class": "mage", "level": 3}))
         library = MagicMock(get_known=AsyncMock(return_value=[]))
         training = MagicMock(
+            start_cycle=training_start_stub(),
             create_training_activity=AsyncMock(return_value="train_spell"),
         )
 

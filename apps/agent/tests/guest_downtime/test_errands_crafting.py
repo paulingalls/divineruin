@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from sample_fixtures import crafting_connection, make_db_mod
+from sample_fixtures import craft_bounds_stub, make_db_mod
 
 from crafting_tools import _rent_workspace_impl, _start_crafting_project_impl
 from errand_tools import _dispatch_companion_errand_impl, _resolve_companion_errand_impl
@@ -143,6 +143,7 @@ async def test_guest_crafts_from_own_recipe_materials_and_slot():
         get_inventory_snapshot={"player_id": "player_2", "inventory_revision": "1", "inventory": []},
         get_player_materials=None,
     )
+    queries.blessed_craft_bounds = craft_bounds_stub("player_2")
     queries.get_player.side_effect = player_by_id
     queries.get_player_known_recipe_ids.side_effect = lambda player_id, **_: (
         {"iron_sword"} if player_id == "player_2" else set()
@@ -172,7 +173,7 @@ async def test_guest_crafts_from_own_recipe_materials_and_slot():
             await _start_crafting_project_impl(
                 context,
                 "iron_sword",
-                db_mod=make_db_mod(crafting_connection("player_2"))[0],
+                db_mod=make_db_mod()[0],
                 queries_mod=queries,
                 mutations_mod=mutations,
                 activity_mod=activity,
@@ -313,6 +314,7 @@ async def test_stale_crafting_create_activity():
         get_inventory_snapshot={"player_id": "player_2", "inventory_revision": "1", "inventory": []},
         get_player_materials=None,
     )
+    queries.blessed_craft_bounds = craft_bounds_stub("player_2")
     queries.get_player.side_effect = player_by_id
     queries.get_player_known_recipe_ids.side_effect = lambda player_id, **_: (
         {"iron_sword"} if player_id == "player_2" else set()
@@ -338,7 +340,7 @@ async def test_stale_crafting_create_activity():
         "duration_max_seconds": 1800,
     }
     revoke_after(mutations.consume_player_materials, revocation)
-    tx_db, tx_state = transaction_probe(crafting_connection("player_2"))
+    tx_db, tx_state = transaction_probe()
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _start_crafting_project_impl(
             context,

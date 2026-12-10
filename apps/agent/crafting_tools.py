@@ -324,13 +324,8 @@ async def _start_crafting_project_impl(
             alloc = validation_mod.allocate_materials(recipe["materials"], available, catalog)
             if not alloc.satisfied:
                 raise ToolError(f"Cannot craft {recipe['name']}: {alloc.reason}")
-            bounds = json.loads(
-                await conn.fetchval(
-                    "SELECT blessed_craft_bounds($1, $2, $3)",
-                    player_id,
-                    recipe["duration_min_seconds"],
-                    recipe["duration_max_seconds"],
-                )
+            bounds = await queries_mod.blessed_craft_bounds(
+                player_id, recipe["duration_min_seconds"], recipe["duration_max_seconds"], conn=conn
             )
             min_seconds = bounds["duration_min_seconds"]
             max_seconds = bounds["duration_max_seconds"]

@@ -10,12 +10,11 @@ import pytest
 from livekit.agents.llm import ToolError
 from sample_fixtures import (
     FIXED_NOW,
-    crafting_connection,
     make_context,
     make_mock_room,
     published_events,
     published_payloads,
-    training_connection,
+    training_start_stub,
 )
 
 import event_types as E
@@ -306,9 +305,10 @@ async def test_mentor_variant_starts_training_without_instant_cue():
     ctx, _ = recorded_context()
     progress = _progress_mod()
     training = MagicMock(
+        start_cycle=training_start_stub(),
         create_training_activity=AsyncMock(return_value="train_var1"),
     )
-    db, _conn = db_with_commit([], training_connection())
+    db, _conn = db_with_commit([])
     real_variant = partial(
         mentor_variant_tools._learn_variant_impl,
         db_mod=db,
@@ -340,13 +340,12 @@ async def test_real_begin_writes_before_router_cue(kind):
     import training_tools
 
     ctx, log = recorded_context()
-    connections = {"training": training_connection, "crafting": crafting_connection}
-    db, conn = db_with_commit(log, connections[kind]() if kind in connections else None)
+    db, conn = db_with_commit(log)
     mods: dict[str, Any] = {}
     if kind == "training":
         from test_training_initiate import SAMPLE_PROGRAM
 
-        training = MagicMock()
+        training = MagicMock(start_cycle=training_start_stub())
 
         async def create_training(*_args, **call_kwargs):
             assert call_kwargs["conn"] is conn

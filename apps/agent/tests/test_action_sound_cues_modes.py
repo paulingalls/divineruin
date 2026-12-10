@@ -278,13 +278,13 @@ async def test_creation_cue_publish_failure_preserves_handoff():
 
 
 async def test_training_begin_cue_failure_preserves_committed_cycle():
-    from sample_fixtures import training_connection
+    from sample_fixtures import training_start_stub
     from test_training_initiate import SAMPLE_PROGRAM
 
     import training_tools
 
     ctx = context()
-    conn = training_connection()
+    conn = MagicMock()
     committed = []
 
     @asynccontextmanager
@@ -294,7 +294,7 @@ async def test_training_begin_cue_failure_preserves_committed_cycle():
 
     db = MagicMock()
     db.transaction = transaction
-    training = MagicMock()
+    training = MagicMock(start_cycle=training_start_stub())
 
     async def create(*_args, **kwargs):
         assert kwargs["conn"] is conn

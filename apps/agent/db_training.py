@@ -6,7 +6,7 @@ import json
 import logging
 import uuid
 from datetime import datetime
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import asyncpg
 from asyncpg.pool import PoolConnectionProxy
@@ -108,6 +108,15 @@ async def get_due_training_transitions(
         """
     )
     return [_to_dict(row) for row in rows]
+
+
+async def start_cycle(
+    activity_type: TrainingActivityType, *, conn: asyncpg.Connection
+) -> tuple[TrainingState, int, datetime]:
+    """Load the initial training state and its transition from the database clock."""
+    raw = await conn.fetchval("SELECT start_training_cycle($1)", activity_type)
+    cycle = json.loads(cast(str, raw))
+    return cycle["state"], cycle["first_half_seconds"], datetime.fromisoformat(cycle["transition_at"])
 
 
 async def create_training_activity(

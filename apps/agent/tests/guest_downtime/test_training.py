@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import make_db_mod, training_connection
+from sample_fixtures import make_db_mod, training_start_stub
 
 from db_activity_queries import ActivitySlotFull
 from errand_tools import _resolve_companion_errand_impl
@@ -32,6 +32,7 @@ async def test_guest_training_begin_owns_cycle_and_host_cycle_does_not_block():
     activity = module(claim_activity_slot=None)
     activity.claim_activity_slot.side_effect = claim
     training = MagicMock(
+        start_cycle=training_start_stub(),
         create_training_activity=AsyncMock(return_value="guest_cycle"),
     )
     content = MagicMock(
@@ -39,7 +40,7 @@ async def test_guest_training_begin_owns_cycle_and_host_cycle_does_not_block():
             return_value={"id": "combat_basics", "name": "Combat Basics", "training_activity_type": "technique_base"}
         )
     )
-    db_mod, _ = make_db_mod(training_connection())
+    db_mod, _ = make_db_mod()
     with actor:
         result = json.loads(
             await _initiate_training_cycle_impl(
@@ -113,6 +114,7 @@ async def test_stale_training_create_activity():
     activity = module(claim_activity_slot=None)
     activity.claim_activity_slot.side_effect = claim
     training = MagicMock(
+        start_cycle=training_start_stub(),
         create_training_activity=AsyncMock(return_value="guest_cycle"),
     )
     content = MagicMock(
@@ -121,7 +123,7 @@ async def test_stale_training_create_activity():
         )
     )
     revoke_after(activity.claim_activity_slot, revocation)
-    tx_db, tx_state = transaction_probe(training_connection())
+    tx_db, tx_state = transaction_probe()
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _initiate_training_cycle_impl(
             context,

@@ -10,6 +10,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from pack_files import pack_file
 
+import db_queries
+import db_training
 import event_types as E
 from caster_state import ConcentrationState, ResonanceTrack
 from milestones import Grant, Milestone, SpecializationOption
@@ -46,27 +48,19 @@ def make_db_mod(conn: MagicMock | None = None) -> tuple[MagicMock, MagicMock]:
     return mock_db, mock_conn
 
 
-def crafting_connection(expected_player_id: str = "player_1") -> MagicMock:
-    conn = MagicMock()
-
-    async def fetch_bounds(query: str, player_id: str, minimum: int, maximum: int) -> str:
-        assert "blessed_craft_bounds" in query
+def craft_bounds_stub(expected_player_id: str = "player_1") -> AsyncMock:
+    async def fetch_bounds(player_id: str, minimum: int, maximum: int, *, conn: object) -> dict[str, int]:
         assert player_id == expected_player_id
-        return json.dumps({"duration_min_seconds": minimum, "duration_max_seconds": maximum})
+        return {"duration_min_seconds": minimum, "duration_max_seconds": maximum}
 
-    conn.fetchval = AsyncMock(side_effect=fetch_bounds)
-    return conn
+    return AsyncMock(spec=db_queries.blessed_craft_bounds, side_effect=fetch_bounds)
 
 
-def training_connection() -> MagicMock:
-    conn = MagicMock()
-
-    async def fetch_start(query: str, _activity_type: str) -> str:
-        assert "SELECT start_training_cycle(" in query
-        return '{"state":"running_first_half","first_half_seconds":21600,"transition_at":"2026-05-19T18:00:00+00:00"}'
-
-    conn.fetchval = AsyncMock(side_effect=fetch_start)
-    return conn
+def training_start_stub() -> AsyncMock:
+    return AsyncMock(
+        spec=db_training.start_cycle,
+        return_value=("running_first_half", 21600, datetime(2026, 5, 19, 18, tzinfo=UTC)),
+    )
 
 
 def fake_location_content(*overrides: dict) -> MagicMock:

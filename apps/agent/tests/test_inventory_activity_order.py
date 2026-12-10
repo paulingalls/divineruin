@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from inventory_snapshot_fixture import snapshot_query
-from sample_fixtures import crafting_connection, make_context, published_payloads
+from sample_fixtures import make_context, published_payloads
 from test_action_sound_cues_dispatch import NEW_IDS, assert_cue, cues, db_with_commit, recorded_context
 
 from activity_payloads import Experiment, MaterialQuantity
@@ -102,8 +102,8 @@ async def test_craft_snapshot_before_dispatch_sound(guest):
     ctx, log = recorded_context()
     ctx.userdata.party = make_context(party_member_ids=["player_2"]).userdata.party
     owner = "player_2" if guest else "player_1"
-    db, _conn = db_with_commit(log, crafting_connection(owner))
-    queries = _craft_queries()
+    db, _conn = db_with_commit(log)
+    queries = _craft_queries(player_id=owner)
 
     async def inventory(pid):
         assert pid == owner and "commit" in log

@@ -322,6 +322,12 @@ async def read_workspace_access(
     return cast(list[str], await connection.fetchval("SELECT accessible_workspaces($1, $2)", player_id, location_id))
 
 
+async def blessed_craft_bounds(player_id: str, minimum: int, maximum: int, *, conn: asyncpg.Connection) -> dict:
+    """Load the craft bounds and optional blessing within the insert transaction."""
+    raw = await conn.fetchval("SELECT blessed_craft_bounds($1, $2, $3)", player_id, minimum, maximum)
+    return json.loads(cast(str, raw))
+
+
 # --- Quest state ---
 
 

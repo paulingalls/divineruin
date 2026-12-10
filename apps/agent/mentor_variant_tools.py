@@ -15,7 +15,6 @@ are TEST-ONLY (production callers use the defaults).
 
 import json
 import logging
-from datetime import datetime
 
 from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
@@ -110,21 +109,22 @@ async def _learn_variant_impl(
                 raise ToolError(f"You must own the base technique {base.name} before training a variant of it.")
 
             await progress_mod.seed_progress(player_id, variant_id, cycles_required, conn=conn)
-            cycle = json.loads(await conn.fetchval("SELECT start_training_cycle($1)", _VARIANT_ACTIVITY_TYPE))
-            decision_at = datetime.fromisoformat(cycle["transition_at"])
+            state, first_half_seconds, decision_at = await db_training_mod.start_cycle(
+                _VARIANT_ACTIVITY_TYPE, conn=conn
+            )
             data = {
                 "slot": slot,
                 "variant_id": variant_id,
                 "ability_id": variant.ability_id,
                 "mentor_id": variant.mentor_id,
                 "cultural_attribution": variant.cultural_attribution,
-                "first_half_seconds": cycle["first_half_seconds"],
+                "first_half_seconds": first_half_seconds,
             }
             context.userdata.validate_acting_player(player_id)
             activity_id = await db_training_mod.create_training_activity(
                 player_id=player_id,
                 activity_type=_VARIANT_ACTIVITY_TYPE,
-                state=cycle["state"],
+                state=state,
                 data=data,
                 transition_at=decision_at,
                 conn=conn,
@@ -140,8 +140,8 @@ async def _learn_variant_impl(
             "mentor_id": variant.mentor_id,
             "cycles_required": cycles_required,
             "activity_id": activity_id,
-            "state": cycle["state"],
-            "first_half_seconds": cycle["first_half_seconds"],
+            "state": state,
+            "first_half_seconds": first_half_seconds,
             "decision_at": decision_at.isoformat(),
         }
     )

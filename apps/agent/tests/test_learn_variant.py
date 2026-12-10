@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import make_context, make_db_mod, training_connection
+from sample_fixtures import make_context, make_db_mod, training_start_stub
 
 from mentor_requirements import MentorRequirementsResult
 from mentor_variant_tools import _learn_variant_impl
@@ -77,9 +77,9 @@ class TestLearnVariant:
     @pytest.mark.asyncio
     async def test_uses_per_mentor_training_cycles(self):
         ctx = make_context()
-        db_mod, conn = make_db_mod(training_connection())
+        db_mod, conn = make_db_mod()
         progress = _progress_mod(unlocked=False)
-        training = MagicMock()
+        training = MagicMock(start_cycle=training_start_stub())
         training.create_training_activity = AsyncMock(return_value="train_var1")
         result = json.loads(
             await _learn_variant_impl(
