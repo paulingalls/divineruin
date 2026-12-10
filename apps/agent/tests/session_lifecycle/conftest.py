@@ -12,7 +12,10 @@ def isolated_room_ownership():
 
 @pytest.fixture(autouse=True)
 def isolated_patron_ability_entry():
-    with patch("session_hydration.hydrate_patron_ability_session", new_callable=AsyncMock):
+    with (
+        patch("session_hydration.hydrate_patron_ability_session", new_callable=AsyncMock),
+        patch("session_hydration.apply_session_favor_decay", new_callable=AsyncMock, return_value=None),
+    ):
         yield
 
 

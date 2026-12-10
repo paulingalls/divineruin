@@ -153,7 +153,7 @@ async def endurance(world):
         assert (guest_combatant.hp_current, guest_combatant.hp_max) == (effective, effective)
         guest_ui = ui_player(world.ctx, guest)
         assert (guest_ui["hpCurrent"], guest_ui["hpMax"]) == (effective, effective)
-        assert (await row(world))["hp"] == stored
+        assert (await row(world))["hp"] == {**stored, "effective_max": effective}
     finally:
         await db_mutations.delete_combat_state(combat_id)
     session.combat_state = None
@@ -170,7 +170,7 @@ async def endurance(world):
         initial = await get_session_init_payload(guest, world_time=session.world_time)
         assert initial["character"]["level"] == level
         assert initial["character"]["hp"] == {"current": base + 3, "max": level_four + 5 - 7}
-        assert (await row(world))["hp"] == {"current": base + 3, "max": level_four}
+        assert (await row(world))["hp"] == {"current": base + 3, "max": level_four, "effective_max": level_four + 5 - 7}
 
 
 async def ward(world, boundary, *args):

@@ -44,7 +44,10 @@ def run(h, override):
             lambda row: row.update(epoch="2026-01-03T00:00:00-05:00", day_start_hour=5),
         ),
         ("unbound", revise_unbound),
-        ("prompt_world", lambda row: row.update(title="Deployment smoke authored title")),
+        (
+            "prompt_world",
+            lambda row: row.update(title="Deployment smoke authored title"),
+        ),
         ("action_sounds", lambda rows: revise_sound(rows, "ACTION_TRAVEL")),
         ("combat_sounds", lambda rows: revise_sound(rows, "SOUND_COMBAT_START")),
     ):
@@ -318,7 +321,10 @@ await s.close();
         configure(changed=True)
         invalid()
         _, output = deploy(False, keep_healthy=True)
-        print(next(line for line in output.splitlines() if "missing_smoke_location" in line), flush=True)
+        print(
+            next(line for line in output.splitlines() if "missing_smoke_location" in line),
+            flush=True,
+        )
         assert h.inspect(h.project + "-migrate")["Id"] == migrate_image
         changed = {
             service: h.inspect(h.project + "-" + ("agent" if service == "worker" else service))["Id"]
@@ -353,28 +359,6 @@ await s.close();
         account = fixture(h)
         status, auth, _ = h.http(url + "/api/auth/verify-code", {"email": account["email"], "code": "123456"})
         assert status == 200 and auth["account_id"] == account["id"], auth
-        # Persisted mage from the Kaelen creation walk, immediately after finalize_character.
-        h.bun("""
-const s = new Bun.SQL(process.env.DATABASE_URL);
-const email = 'smoke-' + process.env.SMOKE_KEY.replaceAll(':', '-') + '@example.invalid';
-const character = {
-    name: "Vale",
-    class: "mage",
-    level: 1,
-    hp: { max: 10, current: 15 },
-    divine_favor: { patron: "kaelen" },
-};
-await s`UPDATE players SET data = ${character} FROM accounts
-        WHERE players.account_id = accounts.id AND accounts.email = ${email}`;
-await s.close();
-""")
-        status, body, _ = h.http(url + "/api/character/" + auth["player_id"], token=auth["token"])
-        assert status == 200 and (
-            body["level"],
-            body["hp_max"],
-            body["hp_current"],
-        ) == (1, 15, 15), body
-        print("server image projects the seeded Kaelen HP bonus", flush=True)
         recipes_path = corpus / "recipes.json"
         recipes = json.loads(recipes_path.read_text())
         recipe = recipes[0]

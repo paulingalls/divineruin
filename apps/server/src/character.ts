@@ -1,19 +1,7 @@
 import type { CharacterHpWire } from "@divineruin/shared";
-import { getKaelen } from "./gods.ts";
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 import { logError } from "./env.ts";
-
-function kaelenEnduranceBonus(): number {
-  const endurance = getKaelen().layer_3_tier_abilities.acknowledged;
-  return endurance.id === "kaelen_warriors_endurance" &&
-    endurance.status === "active" &&
-    endurance.resolution === "engine" &&
-    endurance.implementation_id === endurance.id &&
-    endurance.recharge === "always"
-    ? 5
-    : 0;
-}
 
 interface CharacterRow {
   player_id: string;
@@ -24,11 +12,9 @@ interface CharacterRow {
     level?: number;
     xp?: number;
     location_id?: string;
-    hp?: { current?: number; max?: number };
+    hp?: { current?: number; max?: number; effective_max?: number };
     temp_hp?: number;
-    maxhp_override?: number;
     portrait_url?: string;
-    divine_favor?: { patron?: string };
   };
   location_name: string | null;
 }
@@ -58,16 +44,10 @@ export async function handleGetCharacter(_req: Request, playerId: string): Promi
     }
 
     const hp = data.hp ?? {};
-    const baseMax = hp.max ?? undefined;
-    const maximum =
-      baseMax === undefined
-        ? undefined
-        : Math.max(
-            1,
-            baseMax +
-              (data.maxhp_override ?? 0) +
-              (data.divine_favor?.patron === "kaelen" ? kaelenEnduranceBonus() : 0),
-          );
+    const maximum = hp.effective_max ?? undefined;
+    if (hp.max != null && maximum === undefined) {
+      throw new Error(`Missing hp.effective_max for player ${playerId}`);
+    }
     const current = hp.current ?? 0;
     const locationId = data.location_id ?? "unknown";
 

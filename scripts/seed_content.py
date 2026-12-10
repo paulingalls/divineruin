@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 import asyncpg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "apps" / "agent"))
 
 from content_check import (
     WORLD_CATALOGS,
@@ -22,7 +23,9 @@ from content_check import (
 from content_world_rows import WORLD_SCHEMAS
 from game_pack import game_pack_dir
 
+from _gods_content import install_gods, parse_engine_implementations
 from merchant_stock_reseed import drop_stale_merchant_stock
+from player_hp_projection import player_write_transaction, stamp_effective_max
 from world_schema import ContentSchemaError
 
 TABLE_MAP = {
@@ -90,7 +93,7 @@ UPSERT_SQL = """
     INSERT INTO {table} ({pk_col}, data)
     VALUES ($1, $2::jsonb)
     ON CONFLICT ({pk_col}) DO UPDATE SET data = {data}
-    WHERE {table}.data IS DISTINCT FROM {data}
+    WHERE {stored} IS DISTINCT FROM {data}
 """
 
 
@@ -99,10 +102,13 @@ def upsert_query(table: str, production: bool = False) -> str:
         raise ValueError(f"Invalid table name: {table}")
     pk_col = PK_COLUMN.get(table, "id")
     data = "EXCLUDED.data"
+    stored = f"{table}.data"
+    if table == "players":
+        stored += " #- '{hp,effective_max}'"
     if production and table == "gathering_nodes":
         state = ", ".join(f"'{key}', gathering_nodes.data->'{key}'" for key in GATHERING_STATE_KEYS)
         data += f" || jsonb_build_object({state})"
-    return UPSERT_SQL.format(table=table, pk_col=pk_col, data=data)
+    return UPSERT_SQL.format(table=table, pk_col=pk_col, data=data, stored=stored)
 
 
 _MISPARSED_URL = "DATABASE_URL does not parse; percent-encode reserved characters in the password"
@@ -196,8 +202,19 @@ async def seed(
             continue
 
         query = upsert_query(table, production or catalog_only)
-        for entity_id, entity in rows:
-            await conn.execute(query, entity_id, json.dumps(entity))
+        if table == "players":
+            install_gods(
+                snapshot["gods.json"],
+                frozenset(row["id"] for row in snapshot["archetypes.json"]),
+                parse_engine_implementations(snapshot["engine_implementations.json"]),
+            )
+            async with player_write_transaction(conn) as connection:
+                for entity_id, entity in rows:
+                    await connection.execute(query, entity_id, json.dumps(entity))
+                    await stamp_effective_max(entity_id, conn=connection)
+        else:
+            for entity_id, entity in rows:
+                await conn.execute(query, entity_id, json.dumps(entity))
         if table in REPLACE_SEED_TABLES:
             pk_column = PK_COLUMN.get(table, "id")
             await conn.execute(

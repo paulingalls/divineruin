@@ -18,7 +18,11 @@ SEED_REPRESENTATIVES = {
     "agent-acceptance:test_seed_content_cache",
 }
 
-E2E_PYTHON = ("e2e/fixtures/inventory-snapshot.py", "e2e/fixtures/crafted-sale.py")
+CHARACTER_SEED = "e2e/fixtures/seed-character.py"
+E2E_PYTHON = {
+    "e2e:chromium": ("e2e/fixtures/inventory-snapshot.py", "e2e/fixtures/crafted-sale.py", CHARACTER_SEED),
+    "e2e:home-character": (CHARACTER_SEED,),
+}
 
 ROOTS = ("apps/agent", "apps/agent/tests", "scripts")
 SYNTHETIC = (
@@ -202,13 +206,13 @@ def task_inventory(acceptance, e2e, graph, families):
             ]
             roots += [str(p / "conftest.py") for p in Path(entry).parents if (p / "conftest.py").is_file()]
             full = preferred | set().union(*(closure(p) for p in roots))
-        elif task == "e2e:chromium":
-            entry = E2E_PYTHON[0]
-            preferred = full = set().union(*(closure(path) for path in E2E_PYTHON))
+        elif python_roots := E2E_PYTHON.get(task):
+            entry = python_roots[0] if task == "e2e:chromium" else paths[0]
+            preferred = full = set().union(*(closure(path) for path in python_roots))
         else:
             entry = paths[0]
             preferred = full = set()
-        entries = set(E2E_PYTHON if task == "e2e:chromium" else (entry,)) & graph.keys()
+        entries = set(E2E_PYTHON.get(task, (entry,))) & graph.keys()
         for root in entries:
             if root not in behavioral:
                 behavioral[root] = behavioral_closure(root, graph, load_roots)
@@ -223,7 +227,10 @@ def task_inventory(acceptance, e2e, graph, families):
             "content_helper_reads": set().union(*(literals[p] | read_sql(p) for p in helpers)),
             "content_literals": set().union(*(literals[p] for p in modules)),
             "path": entry,
-            "named_roots": ("e2e/fixtures/crafted-sale.ts",) if task == "e2e:chromium" else (),
+            "named_roots": (
+                *E2E_PYTHON.get(task, ()),
+                *(("e2e/fixtures/crafted-sale.ts",) if task == "e2e:chromium" else ()),
+            ),
             "family": memberships.pop(),
             "preferred": preferred,
             "direct": set().union(*((set(graph[root]["direct"]) - {root}) | load_roots(root) for root in entries)),

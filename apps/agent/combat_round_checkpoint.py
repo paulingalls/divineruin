@@ -47,6 +47,9 @@ async def read_party(conn: asyncpg.Connection, ids: list[str]) -> dict[str, dict
     for row in rows:
         raw = _json_object(row["data"])
         data = {key: raw[key] for key in RESTORE_KEYS if key in raw}
+        if "hp" in data:
+            # A refresh of the REST projection must not count as a move in combat.
+            data["hp"] = {key: value for key, value in data["hp"].items() if key != "effective_max"}
         flags = raw.get("flags") or {}
         if captured := {key: flags[key] for key in RESTORE_FLAGS & flags.keys()}:
             data["flags"] = captured
