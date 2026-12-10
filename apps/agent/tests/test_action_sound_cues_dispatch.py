@@ -8,7 +8,14 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FIXED_NOW, make_context, make_mock_room, published_events, published_payloads
+from sample_fixtures import (
+    FIXED_NOW,
+    crafting_connection,
+    make_context,
+    make_mock_room,
+    published_events,
+    published_payloads,
+)
 
 import event_types as E
 import recipe_tools
@@ -62,9 +69,9 @@ def assert_cue(ctx, log, expected):
     assert log.index("write") < log.index("commit") < log.index("cue") < log.index("return")
 
 
-def db_with_commit(log):
+def db_with_commit(log, connection: object | None = None):
     db = MagicMock()
-    conn = object()
+    conn = connection if connection is not None else object()
 
     @asynccontextmanager
     async def transaction():
@@ -336,7 +343,7 @@ async def test_real_begin_writes_before_router_cue(kind):
     import training_tools
 
     ctx, log = recorded_context()
-    db, conn = db_with_commit(log)
+    db, conn = db_with_commit(log, crafting_connection() if kind == "crafting" else None)
     mods: dict[str, Any] = {}
     if kind == "training":
         from test_training_initiate import SAMPLE_PROGRAM, _make_cycle

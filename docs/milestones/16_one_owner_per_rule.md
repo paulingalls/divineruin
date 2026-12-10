@@ -25,7 +25,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [ ] Assigned companion: S/assigned_companion.ts ↔ A/companion_profiles.py `select_companion_for_archetype`. Owner: stored on the player row. 2/25/0. Sprint escalating-guidance added the refusal rule to both sides: S/assigned_companion.ts reads `flags.companion_refusal` and its presence, and A/companion_refusal.py decodes it for A/errand_tools.py and the A/db.py session-init.
 - [ ] Training cycle start: S/training_state_machine.ts `startTrainingCycle` ↔ A/training_rules.py `start_training_cycle`. Owner: Py, the worker. 7/6/2.
 - [ ] Spell-tier unlock: H/archetype_tiers.ts ↔ A/leveling.py. Owner: Py. 2/10/1.
-- [ ] Patron favor tier: S/activity_crafting_patron.ts ↔ A/patron_favor.py `tier_index`. Covers the 40% and 75% thresholds. Owner: Py. 2/4/0.
+- [x] Patron favor tier. Python stamps the canonical tier on the player row. PostgreSQL uses the stored tier to capture Craft Blessing and set the same bounds for voice and REST.
 - [x] Effective max HP. Python stores its calculation in `players.data.hp.effective_max`. S/character.ts reads the stored value. 14/6/2.
 - [x] Creature tiers. `apps/agent/creature_tiers.py` owns the player-level bands. The shared TypeScript copy and its duplicate tests were removed.
 - [ ] Inventory snapshot: S/inventory_snapshot.ts ↔ A/db_inventory_snapshot.py, which run the same join and projection. Owner: a shared SQL view. 5/4/4.

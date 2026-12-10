@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from sample_fixtures import make_db_mod
+from sample_fixtures import crafting_connection, make_db_mod
 
 from crafting_tools import _rent_workspace_impl, _start_crafting_project_impl
 from errand_tools import _dispatch_companion_errand_impl, _resolve_companion_errand_impl
@@ -172,7 +172,7 @@ async def test_guest_crafts_from_own_recipe_materials_and_slot():
             await _start_crafting_project_impl(
                 context,
                 "iron_sword",
-                db_mod=make_db_mod()[0],
+                db_mod=make_db_mod(crafting_connection("player_2"))[0],
                 queries_mod=queries,
                 mutations_mod=mutations,
                 activity_mod=activity,
@@ -338,7 +338,7 @@ async def test_stale_crafting_create_activity():
         "duration_max_seconds": 1800,
     }
     revoke_after(mutations.consume_player_materials, revocation)
-    tx_db, tx_state = transaction_probe()
+    tx_db, tx_state = transaction_probe(crafting_connection("player_2"))
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _start_crafting_project_impl(
             context,

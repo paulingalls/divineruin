@@ -26,7 +26,7 @@ from activate_tools import activate
 from game_events import publish_game_event
 from native_transport.lifecycle import run_cancellable
 from participant_lifecycle import _setup_party_join
-from player_hp_projection import player_write_transaction, stamp_effective_max
+from player_projections import player_write_transaction, stamp_player_projections
 from progression_tools import _award_divine_favor_core
 from query_tools import query_info
 from rest_tools import rest
@@ -64,7 +64,7 @@ async def run(args):
     async def patch_player(pid, **data):
         async with player_write_transaction(pool) as conn:
             await conn.execute("UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", pid, json.dumps(data))
-            await stamp_effective_max(pid, conn=conn)
+            await stamp_player_projections(pid, conn=conn)
 
     async def command(name, arguments):
         model.commands.append((name, arguments))

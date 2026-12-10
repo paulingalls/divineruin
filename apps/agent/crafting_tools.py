@@ -48,13 +48,10 @@ from db_mutations_inventory import InsufficientGold
 from disposition import resolve_disposition
 from game_events import publish_game_event
 from inventory_refresh import publish_inventory
-from patron_favor import get_patron_tier
 from session_data import SessionData
 from tool_preconditions import require_npc_present
 from tool_support import _validate_id
 from workspace import WorkspaceType
-
-CRAFT_BLESSING = "aelora_craft_blessing"
 
 logger = logging.getLogger("divineruin.crafting_tools")
 
@@ -294,12 +291,6 @@ async def _start_crafting_project_impl(
             if not player:
                 raise ToolError(f"Unknown player: {player_id}")
 
-            favor = player.get("divine_favor")
-            try:
-                patron_tier = get_patron_tier(favor) if favor is not None else None
-            except (KeyError, TypeError, ValueError) as exc:
-                raise ToolError(f"Cannot craft {recipe['name']}: invalid divine favor ({exc})") from exc
-
             # Gather the five-check pre-flight inputs (materials locked FOR UPDATE so the
             # allocate→consume below can't race a concurrent craft on the same stacks).
             known = await queries_mod.get_player_known_recipe_ids(player_id, conn=conn)
@@ -333,22 +324,21 @@ async def _start_crafting_project_impl(
             alloc = validation_mod.allocate_materials(recipe["materials"], available, catalog)
             if not alloc.satisfied:
                 raise ToolError(f"Cannot craft {recipe['name']}: {alloc.reason}")
+            bounds = json.loads(
+                await conn.fetchval(
+                    "SELECT blessed_craft_bounds($1, $2, $3)",
+                    player_id,
+                    recipe["duration_min_seconds"],
+                    recipe["duration_max_seconds"],
+                )
+            )
+            min_seconds = bounds["duration_min_seconds"]
+            max_seconds = bounds["duration_max_seconds"]
+            blessing = bounds.get("craft_blessing")
             await mutations_mod.consume_player_materials(
                 player_id, alloc.by_id, allow_tainted=recipe["tainted_materials"], conn=conn
             )
 
-            min_seconds = recipe["duration_min_seconds"]
-            max_seconds = recipe["duration_max_seconds"]
-            blessing = {}
-            if favor is not None and favor.get("patron") == "aelora":
-                blessing["craft_blessing"] = {
-                    "id": CRAFT_BLESSING,
-                    "name": "Craft Blessing",
-                    "patron": "aelora",
-                    "tier": patron_tier,
-                }
-                min_seconds = min_seconds * 3 // 4
-                max_seconds = max_seconds * 3 // 4
             now = (now_fn or _default_now)()
             resolve_at = now + timedelta(seconds=(rng or random.Random()).randint(min_seconds, max_seconds))
 
@@ -370,7 +360,7 @@ async def _start_crafting_project_impl(
                     "workspace_access": accessible,
                     "crafting_tier": crafting_tier,
                     "tainted_materials": recipe["tainted_materials"],
-                    **blessing,
+                    **({"craft_blessing": blessing} if blessing is not None else {}),
                 },
                 "outcome": None,
                 "narration_text": None,

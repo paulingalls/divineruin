@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   dbMockFactory,
+  craftBounds,
   resetMockDb,
   setQueryStubs,
   getCapturedQueries,
@@ -33,6 +34,7 @@ function craftStubs() {
     { match: "FROM players", result: [{ workspace_access: ["field", "forge"] }] },
     { match: "FROM skill_advancement", result: [{ tier: "expert" }] },
     { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
+    craftBounds,
     {
       match: "item_id IN",
       result: [
@@ -182,6 +184,7 @@ test.each(["workspace", "materials"])(
       setQueryStubs([
         { match: "FROM players", result: [{ workspace_access: ["field", "forge"] }] },
         { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
+        craftBounds,
       ]);
     const res = await create();
     expect(res.status).toBe(400);

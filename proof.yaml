@@ -119,7 +119,7 @@
       "apps/agent/patron_favor.py",
       "apps/agent/patron_gifts.py",
       "apps/agent/patron_passives.py",
-      "apps/agent/player_hp_projection.py",
+      "apps/agent/player_projections.py",
       "apps/agent/patron_synergy.py",
       "apps/agent/reaction_windows.py",
       "apps/agent/region_types.py",

@@ -16,7 +16,7 @@ import asyncpg
 
 import db
 from catalog_parse import ATTRIBUTE_KEYS
-from player_hp_projection import player_write_transaction, stamp_effective_max
+from player_projections import player_write_transaction, stamp_player_projections
 from still_charm import CHARM_PREFIX, DWELL_PREFIX
 
 # Gate the dynamic jsonb path so a bad key can't be written. Canonical six (catalog_parse SSOT).
@@ -59,7 +59,7 @@ async def apply_maxhp_override_delta(
             player_id,
             delta,
         )
-        await stamp_effective_max(player_id, conn=connection)
+        await stamp_player_projections(player_id, conn=connection)
 
 
 async def revive_player(

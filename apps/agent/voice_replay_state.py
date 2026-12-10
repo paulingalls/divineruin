@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from typing import Any
 
-from player_hp_projection import player_write_transaction, stamp_effective_max
+from player_projections import player_write_transaction, stamp_player_projections
 
 
 async def inventory_quantities(pool: Any, player_id: str) -> dict[str, int]:
@@ -56,7 +56,7 @@ async def reset_seed(pool: Any, player_id: str) -> dict[str, int]:
     async with player_write_transaction(pool) as conn:
         await conn.execute("DELETE FROM players WHERE player_id = $1", player_id)
         await conn.execute("INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb)", player_id, json.dumps(data))
-        await stamp_effective_max(player_id, conn=conn)
+        await stamp_player_projections(player_id, conn=conn)
     await pool.execute(
         "INSERT INTO skill_advancement (player_id, skill_id, tier, use_counter, narrative_moment_ready) "
         "VALUES ($1, 'survival', 'master', 0, FALSE)",

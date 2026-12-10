@@ -15,6 +15,7 @@ interface CharacterRow {
     hp?: { current?: number; max?: number; effective_max?: number };
     temp_hp?: number;
     portrait_url?: string;
+    divine_favor?: Record<string, unknown> | null;
   };
   location_name: string | null;
 }
@@ -65,6 +66,7 @@ export async function handleGetCharacter(_req: Request, playerId: string): Promi
       location_id: locationId,
       location_name: row.location_name ?? locationId,
       ...health,
+      divine_favor: data.divine_favor ?? null,
       portrait_url: data.portrait_url?.replace(/^"|"$/g, "") ?? null,
     });
   } catch (err) {

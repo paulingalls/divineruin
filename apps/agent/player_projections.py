@@ -1,4 +1,4 @@
-"""Persist the gameplay HP ceiling alongside the inputs that determine it."""
+"""Persist gameplay projections alongside the player data that determines them."""
 
 import json
 from collections.abc import AsyncIterator
@@ -7,6 +7,7 @@ from typing import cast
 
 import asyncpg
 
+from patron_favor import get_patron_tier
 from patron_passives import effective_max_hp
 
 
@@ -20,20 +21,26 @@ async def player_write_transaction(source: asyncpg.Connection | asyncpg.Pool) ->
             yield source
 
 
-async def stamp_effective_max(player_id: str, *, conn: asyncpg.Connection) -> dict:
+async def stamp_player_projections(player_id: str, *, conn: asyncpg.Connection) -> dict:
     """Read and stamp the post-write row within the caller's transaction."""
     raw = await conn.fetchval("SELECT data FROM players WHERE player_id = $1 FOR UPDATE", player_id)
     if raw is None:
         raise ValueError(f"missing player row: {player_id}")
     player = json.loads(raw)
-    hp = player.get("hp", {})
-    if "max" in hp:
-        maximum = effective_max_hp(player, hp["max"])
+    projections = {}
+    favor = player.get("divine_favor")
+    if favor is not None:
+        favor["tier"] = get_patron_tier(favor)
+        projections["divine_favor"] = favor
+    hp = player.get("hp")
+    if hp is not None and "max" in hp:
+        hp["effective_max"] = effective_max_hp(player, hp["max"])
+        projections["hp"] = hp
+    if projections:
         await conn.execute(
-            "UPDATE players SET data = jsonb_set(data, '{hp,effective_max}', to_jsonb($2::int)) "
-            "WHERE player_id = $1 AND data #> '{hp,effective_max}' IS DISTINCT FROM to_jsonb($2::int)",
+            "UPDATE players SET data = data || $2::jsonb "
+            "WHERE player_id = $1 AND data IS DISTINCT FROM data || $2::jsonb",
             player_id,
-            maximum,
+            json.dumps(projections),
         )
-        hp["effective_max"] = maximum
     return player
