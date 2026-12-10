@@ -31,7 +31,7 @@ class TestApplyAttributePenalty:
 class TestRevivePlayer:
     async def test_sets_hp_and_location(self):
         conn = AsyncMock()
-        await dmr.revive_player("p1", "accord_market_square", 1, conn=conn)
+        await dmr.revive_player("p1", "fixture_quay", 1, conn=conn)
         calls = [c.args[0] for c in conn.execute.call_args_list]
         joined = " ".join(calls)
         assert "location_id" in joined and "hp" in joined
@@ -77,13 +77,13 @@ async def test_resurrection_writes_roundtrip(dev_db_pool):
         await dmr.apply_attribute_penalty(player_id, "strength", -1, conn=pool)
         await dmr.apply_maxhp_override_delta(player_id, -10, conn=pool)
         await dmr.set_last_rested_settlement(player_id, "millhaven", conn=pool)
-        await dmr.revive_player(player_id, "accord_market_square", 1, conn=pool)
+        await dmr.revive_player(player_id, "fixture_quay", 1, conn=pool)
 
         player = await db_queries.get_player(player_id, conn=pool)
         assert player is not None
         assert player["attributes"]["strength"] == 13  # -1
         assert player["maxhp_override"] == -10
-        assert player["location_id"] == "accord_market_square"
+        assert player["location_id"] == "fixture_quay"
         assert player["hp"]["current"] == 1
         assert await dmr.read_last_rested_settlement(player_id, conn=pool) == "millhaven"
 
@@ -134,7 +134,7 @@ async def test_resurrect_on_defeat_e2e_persists_cost_and_revives_at_anchor(
         ctx = await resurrection.resurrect_on_defeat(player, combat_cleared=False, conn=pool)
 
         assert ctx["death_count"] == previous_deaths + 1
-        assert ctx["anchor"] == "accord_market_square"  # tier-4 starter fallback
+        assert ctx["anchor"] == "fixture_quay"  # tier-4 starter fallback
 
         revived = await db_queries.get_player(player_id, conn=pool)
         assert revived is not None
@@ -144,7 +144,7 @@ async def test_resurrect_on_defeat_e2e_persists_cost_and_revives_at_anchor(
             assert revived["attributes"]["charisma"] == 7
         else:
             assert revived["maxhp_override"] == -7
-        assert revived["location_id"] == "accord_market_square"  # placed at anchor
+        assert revived["location_id"] == "fixture_quay"  # placed at anchor
         assert (revived["hp"]["current"], revived["hp"]["max"]) == (expected_hp, 40)
     finally:
         await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
