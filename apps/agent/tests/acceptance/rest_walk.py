@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from typing import cast
 from unittest.mock import MagicMock
 
+import asyncpg
 from acceptance.greyvale_arc_walk_harness import ArcWalk
 from acceptance.seeds import seed_player
 from pytest_bdd import given, parsers, then, when
@@ -17,6 +18,7 @@ import event_types as E
 from combat_state import CombatState
 from participant_lifecycle import PartyLifecycle
 from patron_passives import effective_hp
+from player_hp_projection import stamp_effective_max
 from rest_mechanics import apply_long_rest, apply_short_rest
 from session_data import SessionData
 from session_startup import GameplayInputOwner
@@ -51,6 +53,9 @@ class RestWalk(ArcWalk):
                 pid,
                 json.dumps(patch),
             )
+            # The raw HP write above bypasses the product writers; stamp the ceiling they would.
+            async with self.pool.acquire() as conn, conn.transaction():
+                await stamp_effective_max(pid, conn=cast(asyncpg.Connection, conn))
             self.sd.member_state(pid).resonance.current = 7
             self.sd.member_state(pid).resonance.flickering_bonus = 1
         room = cast(MagicMock, self.sd.room)
