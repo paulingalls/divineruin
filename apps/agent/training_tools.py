@@ -28,7 +28,7 @@ import spells
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from session_data import SessionData
 from tool_support import _validate_id
-from training_rules import TrainingState, resolve_midpoint_decision, start_training_cycle
+from training_rules import TrainingState, resolve_midpoint_decision
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -129,8 +129,6 @@ async def _initiate_training_cycle_impl(
     spells_mod=spells,
     character_spells_mod=character_spells,
     leveling_mod=leveling,
-    rules_mod=None,
-    now_fn=None,
 ) -> str:
     context.disallow_interruptions()
     _validate_id(program_id, "program_id")
@@ -185,21 +183,16 @@ async def _initiate_training_cycle_impl(
         if any(row["spell_id"] == spell_id for row in known):
             raise ToolError(f"Player already knows {spell_id}.")
 
-    now = (now_fn or _default_now)()
-    start_fn = rules_mod or start_training_cycle
-    try:
-        cycle = start_fn(activity_type, now)
-    except ValueError as e:
-        raise ToolError(str(e)) from e
-
     try:
         async with db_mod.transaction() as conn:
             slot = await activity_mod.claim_activity_slot(player_id, "training", conn=conn)
+            cycle = json.loads(await conn.fetchval("SELECT start_training_cycle($1)", activity_type))
+            decision_at = datetime.fromisoformat(cycle["transition_at"])
             data = {
                 "slot": slot,
                 "program_id": program["id"],
                 "program_name": program["name"],
-                "first_half_seconds": cycle.first_half_seconds,
+                "first_half_seconds": cycle["first_half_seconds"],
                 "stat": program.get("stat"),
                 "skill": program.get("skill"),
                 "dc": program.get("dc"),
@@ -211,9 +204,9 @@ async def _initiate_training_cycle_impl(
             activity_id = await db_training_mod.create_training_activity(
                 player_id=player_id,
                 activity_type=activity_type,
-                state=cycle.state,
+                state=cycle["state"],
                 data=data,
-                transition_at=cycle.decision_at,
+                transition_at=decision_at,
                 conn=conn,
             )
     except db_activity_queries.ActivitySlotFull as exc:
@@ -222,9 +215,9 @@ async def _initiate_training_cycle_impl(
     return json.dumps(
         {
             "activity_id": activity_id,
-            "state": cycle.state,
-            "first_half_seconds": cycle.first_half_seconds,
-            "decision_at": cycle.decision_at.isoformat(),
+            "state": cycle["state"],
+            "first_half_seconds": cycle["first_half_seconds"],
+            "decision_at": decision_at.isoformat(),
             "program_name": program["name"],
         }
     )

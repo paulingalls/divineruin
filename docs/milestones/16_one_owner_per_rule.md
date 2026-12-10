@@ -23,7 +23,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [ ] Inventory allocation: S/inventory_allocation.ts ↔ A/inventory_allocation.py. Covers stolen excluded, tainted first. Owner: Py or SQL. 2/3/2.
 - [x] Workspace tier: Postgres `accessible_workspaces` owns rental and Portable Lab access. Registered voice lookup and craft starts on both surfaces exercise its output.
 - [ ] Assigned companion: S/assigned_companion.ts ↔ A/companion_profiles.py `select_companion_for_archetype`. Owner: stored on the player row. 2/25/0. Sprint escalating-guidance added the refusal rule to both sides: S/assigned_companion.ts reads `flags.companion_refusal` and its presence, and A/companion_refusal.py decodes it for A/errand_tools.py and the A/db.py session-init.
-- [ ] Training cycle start: S/training_state_machine.ts `startTrainingCycle` ↔ A/training_rules.py `start_training_cycle`. Owner: Py, the worker. 7/6/2.
+- [x] Training cycle start: PostgreSQL owns the first-half roll, initial state and transition time for REST and both registered voice starts.
 - [ ] Spell-tier unlock: H/archetype_tiers.ts ↔ A/leveling.py. Owner: Py. 2/10/1.
 - [x] Patron favor tier. Python stamps the canonical tier on the player row. PostgreSQL uses the stored tier to capture Craft Blessing and set the same bounds for voice and REST.
 - [x] Effective max HP. Python stores its calculation in `players.data.hp.effective_max`. S/character.ts reads the stored value. 14/6/2.

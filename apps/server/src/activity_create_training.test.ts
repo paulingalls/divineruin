@@ -6,6 +6,7 @@ import {
   makeRequest,
   resetMockDb,
   setQueryStubs,
+  trainingStart,
 } from "./activities-test-mock.ts";
 import { parseArchetypeRow, setArchetypes } from "./archetypes.ts";
 import { parseSpellCatalog, setSpells } from "./spells.ts";
@@ -52,7 +53,7 @@ beforeEach(async () => {
 
 describe("handleCreateActivity training", () => {
   test("creates ordinary training without a spell field", async () => {
-    setQueryStubs([slotClaim]);
+    setQueryStubs([slotClaim, trainingStart]);
 
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
@@ -225,7 +226,7 @@ describe("handleCreateActivity training", () => {
   });
 
   test("persists the studied spell for a valid mage request", async () => {
-    setQueryStubs([playerMage, knownEmpty, slotClaim]);
+    setQueryStubs([playerMage, knownEmpty, slotClaim, trainingStart]);
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
         type: "training",

@@ -2,7 +2,7 @@ import json
 from unittest.mock import AsyncMock
 
 import pytest
-from sample_fixtures import make_db_mod
+from sample_fixtures import make_db_mod, training_connection
 
 from mentor_variant_tools import _learn_variant_impl
 from recipe_tools import _learn_recipe_impl
@@ -92,7 +92,7 @@ async def test_guest_starts_mentor_variant_from_own_eligibility():
             await _learn_variant_impl(
                 context,
                 "cleaving_drathian",
-                db_mod=make_db_mod()[0],
+                db_mod=make_db_mod(training_connection())[0],
                 variants_mod=seam(get_mentor_variant=lambda _: variant),
                 requirements_mod=requirements,
                 preconditions_mod=module(require_npc_present=None),
@@ -201,7 +201,7 @@ async def test_stale_variant_create_activity():
     persistence.owns_elective.side_effect = lambda player_id, *_, **__: player_id == "player_2"
     training = module(create_training_activity="guest_variant_cycle")
     revoke_after(progress.seed_progress, revocation)
-    tx_db, tx_state = transaction_probe()
+    tx_db, tx_state = transaction_probe(training_connection())
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _learn_variant_impl(
             context,
