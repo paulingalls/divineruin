@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from unittest.mock import MagicMock
 
-import pytest
 from acceptance.seeds import seed_player, seed_player_with_pools
 
 import db
@@ -13,8 +12,6 @@ import db_mutations_veil_ward
 from session_data import CombatState, ConcentrationState, PartyMember, ResonanceTrack, SessionData
 from veil_ward import WardScope
 from veil_ward_tools import _activate_veil_ward_impl
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_one_row_backs_every_player_in_the_scope(reset_db_pool: str) -> None:

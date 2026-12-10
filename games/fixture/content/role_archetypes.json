@@ -191,5 +191,123 @@
         "notes": "Stationed at gates, faction HQs, noble districts."
       }
     ]
+  },
+  {
+    "id": "merchant_traveling",
+    "name": "Traveling Merchant",
+    "voice_id": "ROLE_FIXTURE_UMI",
+    "role_type": "civilian",
+    "default_disposition": "friendly",
+    "personality_traits": [
+      "gregarious",
+      "restless",
+      "resourceful",
+      "optimistic",
+      "storytelling",
+      "adaptable",
+      "generous",
+      "weathered"
+    ],
+    "knowledge_domains": [
+      "road rumors",
+      "trade routes",
+      "regional events"
+    ],
+    "services": [
+      {
+        "name": "buy",
+        "cost": 0,
+        "cost_unit": "sp",
+        "description": "Buys goods while passing through."
+      },
+      {
+        "name": "sell",
+        "cost": 0,
+        "cost_unit": "sp",
+        "description": "Sells mixed common goods plus 1-2 rare items; stock changes between visits."
+      },
+      {
+        "name": "road_rumors",
+        "cost": 0,
+        "cost_unit": "sp",
+        "description": "Shares rumors from the road (free knowledge)."
+      }
+    ],
+    "inventory_pool": null,
+    "price_modifier": 1.15,
+    "combat_stats": null
+  },
+  {
+    "id": "fence",
+    "name": "Fence / Black Market Contact",
+    "voice_id": "ROLE_FIXTURE_KESH",
+    "role_type": "specialist",
+    "default_disposition": "unfriendly",
+    "personality_traits": [
+      "discreet",
+      "wary",
+      "quick-witted",
+      "pragmatic",
+      "greedy",
+      "connected",
+      "unflappable",
+      "suspicious"
+    ],
+    "knowledge_domains": [
+      "criminal operations",
+      "smuggling routes",
+      "corrupt officials",
+      "restricted item locations"
+    ],
+    "services": [
+      {
+        "name": "buy_stolen",
+        "cost": 0,
+        "cost_unit": "sp",
+        "requirements": {
+          "disposition": "trusted"
+        },
+        "description": "Buys stolen goods at 50% market value."
+      },
+      {
+        "name": "sell_restricted",
+        "cost": 0,
+        "cost_unit": "sp",
+        "requirements": {
+          "disposition": "trusted"
+        },
+        "description": "Sells restricted items, poison, shadow-economy access."
+      }
+    ],
+    "inventory_pool": "fixture_quiet_stock",
+    "price_modifier": 1.4,
+    "combat_stats": {
+      "level": 2,
+      "hp": 11,
+      "ac": 12,
+      "attributes": {
+        "strength": 11,
+        "dexterity": 14,
+        "constitution": 12,
+        "intelligence": 12,
+        "wisdom": 10,
+        "charisma": 12
+      },
+      "save_proficiencies": [
+        "dexterity"
+      ],
+      "action_pool": [
+        {
+          "name": "Dagger",
+          "damage": "1d4+2",
+          "damage_type": "piercing",
+          "properties": [
+            "melee",
+            "finesse"
+          ],
+          "effect": "Prefers to flee or bribe (Bandit)."
+        }
+      ]
+    }
   }
 ]

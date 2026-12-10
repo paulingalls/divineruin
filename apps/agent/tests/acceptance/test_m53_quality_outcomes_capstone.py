@@ -6,9 +6,8 @@ import json
 import random
 from unittest.mock import AsyncMock, patch
 
-import pytest
 from acceptance.seeds import seed_player
-from acceptance.test_artificer_slot_e2e import CRAFT, _begin, _craft_setup
+from acceptance.test_artificer_slot_e2e import CRAFT, FIELD, _begin, _craft_setup
 from dice_seeds import seed_for_d20
 from sample_fixtures import make_context
 
@@ -21,8 +20,6 @@ from db_activity_queries import get_activity
 from dialogue_parser import Segment
 from experimentation_tools import _experiment_with_materials_impl
 from quality_outcomes import get_quality_outcomes
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 # SAMPLE_PLAYER + PARAMS mirror test_async_rules.py: arcana modifier +3 and dc=11 make
 # margin = d20 - 8, so d20 20/12/5/1 land in exceptional/success/partial/failure.
@@ -110,8 +107,8 @@ async def test_four_bands_compose_with_db_quality_tables(reset_db_pool: str) -> 
 async def test_worker_failure_increments_skill_counter_e2e(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "player_m53_capstone_fail"
-    await _craft_setup(pool, player_id, "artificer")
-    activity_id = (await _begin(player_id, "crafting", CRAFT))["activity_id"]
+    await _craft_setup(pool, player_id, "artificer", location_id=FIELD)
+    activity_id = (await _begin(player_id, "crafting", CRAFT, location_id=FIELD))["activity_id"]
     activity = await get_activity(activity_id)
     assert activity is not None
     await db_mutations.update_activity(

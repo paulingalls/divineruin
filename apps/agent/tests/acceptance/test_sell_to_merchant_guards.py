@@ -1,15 +1,13 @@
 import pytest
-from acceptance.merchant_harness import GRIMJAW, SWORD, merchant_session, rows
+from acceptance.merchant_harness import EBB, EXCHANGE, SWORD, merchant_session, rows
 
 import db
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_failed_gold_write_rolls_back_sale_without_events(
     reset_db_pool: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    async with merchant_session() as sale:
+    async with merchant_session(npc=EBB, location=EXCHANGE) as sale:
         pool = await db.get_pool()
         before = await rows(sale.player_id)
         await pool.execute("""
@@ -30,7 +28,7 @@ async def test_failed_gold_write_rolls_back_sale_without_events(
                     AND OLD.data->'gold' IS DISTINCT FROM NEW.data->'gold')
                 EXECUTE FUNCTION reject_sale_gold();
             """)
-            receipt = await sale.sell(SWORD, GRIMJAW, 2)
+            receipt = await sale.sell(SWORD, EBB, 2)
             assert await rows(sale.player_id) == before
             assert not sale.publications
             assert receipt.is_error, receipt.output

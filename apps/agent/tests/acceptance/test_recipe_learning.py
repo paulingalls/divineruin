@@ -13,10 +13,8 @@ import db
 from db_queries import count_player_known_recipes
 from recipe_tools import _learn_recipe_impl, _query_recipe_requirements_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 # Untrained crafters: cap 3, max recipe tier 'basic' (recipe_slots seed).
-BASIC_RECIPES = ["wooden_club", "stone_tipped_spear", "bone_dagger", "oak_quarterstaff"]
+BASIC_RECIPES = ["wooden_club", "padded_armor", "travelers_cloak", "healing_poultice"]
 
 
 async def _reset(pool, player_id: str) -> None:

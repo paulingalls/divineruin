@@ -474,5 +474,15 @@
     "description": "Thick, rank fat that renders down into lamp oil and salve.",
     "crafting_use": "trade",
     "kind": "meat"
+  },
+  {
+    "id": "hollow_shard",
+    "name": "Hollow Shard",
+    "category": "hollow_residue",
+    "tier": 2,
+    "rarity": "rare",
+    "source": "Splintered from Hollow-touched creatures and warded ruins.",
+    "weight": 0.2,
+    "description": "A cold black flake that drinks the warmth from a closed fist."
   }
 ]

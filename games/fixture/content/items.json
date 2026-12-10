@@ -1124,5 +1124,965 @@
     "weight": 0.2,
     "effects": [],
     "value_base": 65
+  },
+  {
+    "id": "stillheart",
+    "name": "Stillheart",
+    "tier": 4,
+    "type": "wondrous",
+    "subtype": "ring",
+    "rarity": "legendary",
+    "description": "A ring carved from a shard of the Still's false paradise. Warm. Comforting. Slightly too comforting.",
+    "tags": [
+      "magic",
+      "legendary",
+      "wondrous"
+    ],
+    "weight": 0.05,
+    "effects": [
+      {
+        "type": "utility",
+        "condition_immunities": [
+          "charmed"
+        ],
+        "save_advantages": [
+          "wisdom"
+        ],
+        "description": "Advantage on WIS saves; immune to Charmed; once/long rest 15 ft aura of calm. Drawback: weekly WIS DC 15 or lose a long rest's benefit."
+      }
+    ],
+    "value_base": 2000,
+    "audio_cue": "A soft, coaxing whisper at the edge of rest: 'Stay. Rest.'",
+    "attunement": {
+      "kind": "required"
+    }
+  },
+  {
+    "id": "aelindran_star_chart",
+    "name": "Aelindran Star Chart",
+    "tier": 3,
+    "type": "equipment",
+    "rarity": "rare",
+    "description": "The vellum crackles when unrolled. Pinpricks mark the stars along a silver arc.",
+    "tags": [
+      "equipment",
+      "trade"
+    ],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 100
+  },
+  {
+    "id": "antidote_basic",
+    "name": "Basic Antidote",
+    "tier": 2,
+    "type": "consumable",
+    "rarity": "common",
+    "description": "A small vial of murky green liquid. Tastes like chewed grass and regret. Works fast.",
+    "tags": [
+      "consumable",
+      "healing",
+      "antidote"
+    ],
+    "weight": 0.2,
+    "effects": [
+      {
+        "type": "cure_poison",
+        "description": "Neutralizes common poisons and toxins"
+      }
+    ],
+    "value_base": 30,
+    "value_modifiers": {},
+    "lore": "Temple-brewed. Herbalists stock them, and experienced travelers never travel without one.",
+    "found_in": [
+      "accord_temple_row"
+    ]
+  },
+  {
+    "id": "backpack",
+    "name": "Backpack",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "Canvas and leather straps that creak when you shoulder the weight. Holds a traveler's whole life if you pack it right.",
+    "tags": [
+      "gear",
+      "container"
+    ],
+    "weight": 5,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Holds 30 lb of gear."
+      }
+    ],
+    "value_base": 2
+  },
+  {
+    "id": "bedroll",
+    "name": "Bedroll",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "Rolled wool that smells of woodsmoke and old roads. Unrolls with a soft whump at the end of a long day.",
+    "tags": [
+      "gear",
+      "camp"
+    ],
+    "weight": 7,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Comfortable short rest outdoors."
+      }
+    ],
+    "value_base": 1
+  },
+  {
+    "id": "climbing_kit",
+    "name": "Climbing Kit",
+    "tier": 2,
+    "type": "equipment",
+    "rarity": "uncommon",
+    "description": "Pitons, harness, and rope that jangle on your back. Turns a cliff from a gamble into work.",
+    "tags": [
+      "gear",
+      "climb"
+    ],
+    "weight": 12,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Advantage on Athletics (climbing)."
+      }
+    ],
+    "value_base": 15
+  },
+  {
+    "id": "crossbow_light",
+    "name": "Light Crossbow",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "ranged",
+    "weapon_kind": "light_crossbow",
+    "rarity": "common",
+    "description": "A mechanical clack, then a punch with no warning. Slow to crank, simple to aim.",
+    "tags": [
+      "weapon",
+      "ranged"
+    ],
+    "weight": 5,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": [
+          "two-handed",
+          "loading",
+          "ammunition"
+        ],
+        "range": "80/320"
+      }
+    ],
+    "value_base": 15,
+    "damage_dice": "1d8",
+    "properties": [
+      "two-handed",
+      "loading",
+      "ammunition"
+    ],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "drathian_ceremonial_blade",
+    "name": "Drathian Ceremonial Blade",
+    "tier": 3,
+    "type": "weapon",
+    "rarity": "rare",
+    "description": "The blade hums as it slides from its sheath. Worn leather covers the grip.",
+    "tags": [
+      "weapon",
+      "trade"
+    ],
+    "weight": 3,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "slashing",
+        "properties": [
+          "versatile"
+        ]
+      }
+    ],
+    "value_base": 220,
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "longsword",
+    "damage_dice": "1d8",
+    "durability_tier": "standard",
+    "properties": [
+      "versatile"
+    ]
+  },
+  {
+    "id": "enchant_fireproof",
+    "name": "Fireproofing Wax",
+    "tier": 2,
+    "type": "consumable",
+    "rarity": "uncommon",
+    "description": "A waxy salve smelling of green wood and ash that shrugs off flame.",
+    "tags": [
+      "consumable",
+      "enchantment"
+    ],
+    "weight": 0.2,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Apply to armor or a shield: resistance to fire damage until it sloughs off."
+      }
+    ],
+    "value_base": 28,
+    "audio_cue": "A wet sizzle that snuffs itself out."
+  },
+  {
+    "id": "foreign_cultural_goods",
+    "name": "Foreign Cultural Goods",
+    "tier": 2,
+    "type": "equipment",
+    "rarity": "uncommon",
+    "description": "Carved beads click against a bundle wrapped in bright cloth.",
+    "tags": [
+      "equipment",
+      "trade"
+    ],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 25
+  },
+  {
+    "id": "grappling_hook",
+    "name": "Grappling Hook",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "Cold iron prongs that clatter against stone. Bites and holds when you throw it right.",
+    "tags": [
+      "gear",
+      "climb"
+    ],
+    "weight": 4,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Attach to rope for climbing."
+      }
+    ],
+    "value_base": 2
+  },
+  {
+    "id": "handaxe_common",
+    "name": "Handaxe",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "melee",
+    "weapon_kind": "handaxe",
+    "rarity": "common",
+    "description": "Short, balanced, made to throw or chop. Thunks home and waits for the next.",
+    "tags": [
+      "weapon",
+      "melee"
+    ],
+    "weight": 2,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "slashing",
+        "properties": [
+          "light",
+          "thrown"
+        ],
+        "range": "20/60"
+      }
+    ],
+    "value_base": 2,
+    "damage_dice": "1d6",
+    "properties": [
+      "light",
+      "thrown"
+    ],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "healing_potion_greater",
+    "name": "Healing Potion (Greater)",
+    "tier": 4,
+    "type": "consumable",
+    "rarity": "legendary",
+    "description": "A draught that glows faintly and tastes of summer. Drags you back from the edge in a single swallow.",
+    "tags": [
+      "consumable",
+      "potion",
+      "healing"
+    ],
+    "weight": 0.3,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": "8d4+8",
+        "description": "Restores HP."
+      }
+    ],
+    "value_base": 200
+  },
+  {
+    "id": "healing_potion_standard",
+    "name": "Healing Potion (Standard)",
+    "tier": 3,
+    "type": "consumable",
+    "rarity": "rare",
+    "description": "A deep-red draught that heats the throat like strong tea. Knits flesh closed in seconds.",
+    "tags": [
+      "consumable",
+      "potion",
+      "healing"
+    ],
+    "weight": 0.3,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": "4d4+4",
+        "description": "Restores HP."
+      }
+    ],
+    "value_base": 50
+  },
+  {
+    "id": "healing_salve",
+    "name": "Healing Salve",
+    "tier": 1,
+    "type": "consumable",
+    "rarity": "common",
+    "description": "A greasy herbal paste that stings going on and smells of crushed leaves. Closes small wounds while you keep moving.",
+    "tags": [
+      "consumable",
+      "healing"
+    ],
+    "weight": 0.3,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": "1d4",
+        "description": "Restores HP, applied externally."
+      }
+    ],
+    "value_base": 8,
+    "crafting_use": "trade"
+  },
+  {
+    "id": "holy_symbol",
+    "name": "Holy Symbol",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "A worn medallion warm from being held. Hums faintly when prayers run close to answered.",
+    "tags": [
+      "gear",
+      "focus",
+      "divine"
+    ],
+    "weight": 1,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Required focus for divine casting; patron-themed."
+      }
+    ],
+    "value_base": 5
+  },
+  {
+    "id": "holy_water",
+    "name": "Holy Water",
+    "tier": 2,
+    "type": "consumable",
+    "rarity": "uncommon",
+    "description": "A small crystal vial of water blessed by temple clergy. It catches light in a way plain water doesn't and is faintly warm to the touch.",
+    "tags": [
+      "consumable",
+      "holy",
+      "anti-hollow"
+    ],
+    "weight": 0.3,
+    "effects": [
+      {
+        "type": "thrown_weapon",
+        "damage": "2d6",
+        "damage_type": "radiant",
+        "target": "hollow",
+        "description": "Burns Hollow creatures on contact — the water sizzles and the creature recoils"
+      }
+    ],
+    "value_base": 75,
+    "value_modifiers": {},
+    "lore": "Water blessed through a ritual older than the temples themselves. Effective against Hollow creatures — one of the few things that is.",
+    "found_in": [
+      "accord_temple_row"
+    ],
+    "art_template": {
+      "asset_id": "item_holy_water",
+      "template_id": "item_quest",
+      "vars": {
+        "item_description": "a small crystal vial of blessed water",
+        "item_features": "the crystal facets, stoppered cork, and faint inner luminescence"
+      }
+    }
+  },
+  {
+    "id": "imported_spices",
+    "name": "Imported Spices",
+    "tier": 1,
+    "type": "material",
+    "rarity": "common",
+    "description": "Pepper and dried orange rise from the waxed pouch.",
+    "tags": [
+      "material",
+      "trade"
+    ],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 8
+  },
+  {
+    "id": "ink_quill",
+    "name": "Ink & Quill",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "A scratch of nib on parchment and the sharp smell of iron-gall ink. The tools of scribes and forgers alike.",
+    "tags": [
+      "gear",
+      "writing"
+    ],
+    "weight": 0.1,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Required for scroll crafting."
+      }
+    ],
+    "value_base": 5
+  },
+  {
+    "id": "iron_sword",
+    "name": "Iron Sword",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "longsword",
+    "rarity": "uncommon",
+    "description": "A plain iron blade, forged for service rather than show. It holds an edge and asks nothing.",
+    "tags": [
+      "weapon",
+      "melee"
+    ],
+    "weight": 3.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "slashing",
+        "properties": [
+          "versatile"
+        ]
+      }
+    ],
+    "value_base": 60,
+    "audio_cue": "A clean iron ring as it clears the scabbard.",
+    "damage_dice": "1d6",
+    "properties": [
+      "versatile"
+    ],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "keldaran_mining_tool",
+    "name": "Keldaran Mining Tool",
+    "tier": 3,
+    "type": "tool",
+    "rarity": "rare",
+    "description": "The iron head rings against stone. Its short haft smells of linseed oil.",
+    "tags": [
+      "tool",
+      "trade"
+    ],
+    "weight": 4,
+    "effects": [],
+    "value_base": 90,
+    "durability_tier": "reinforced"
+  },
+  {
+    "id": "lantern_hooded",
+    "name": "Hooded Lantern",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "A tin lantern that ticks as the flame breathes. Throws a steady ring of light and a long crawling shadow.",
+    "tags": [
+      "gear",
+      "light"
+    ],
+    "weight": 2,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "30 ft bright + 30 ft dim, 6 hours per oil flask."
+      }
+    ],
+    "value_base": 5
+  },
+  {
+    "id": "masterwork_dagger",
+    "name": "Masterwork Dagger",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "melee",
+    "weapon_kind": "dagger",
+    "rarity": "uncommon",
+    "description": "A well-balanced dagger that turns lightly between your fingers.",
+    "tags": [
+      "weapon",
+      "melee",
+      "ranged",
+      "basic"
+    ],
+    "weight": 1.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": [
+          "light",
+          "finesse",
+          "thrown"
+        ]
+      }
+    ],
+    "value_base": 100,
+    "value_modifiers": {},
+    "damage_dice": "1d4",
+    "properties": [
+      "light",
+      "finesse",
+      "thrown"
+    ],
+    "durability_tier": "standard",
+    "crafting_use": "trade",
+    "damage_bonus": 1
+  },
+  {
+    "id": "masterwork_light_crossbow",
+    "name": "Masterwork Light Crossbow",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "ranged",
+    "weapon_kind": "light_crossbow",
+    "rarity": "uncommon",
+    "description": "The latch clicks softly. This well-balanced light crossbow sits level against your shoulder.",
+    "tags": [
+      "weapon",
+      "ranged"
+    ],
+    "weight": 5,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": [
+          "two-handed",
+          "loading",
+          "ammunition"
+        ],
+        "range": "80/320"
+      }
+    ],
+    "value_base": 30,
+    "damage_dice": "1d8",
+    "properties": [
+      "two-handed",
+      "loading",
+      "ammunition"
+    ],
+    "durability_tier": "standard",
+    "damage_bonus": 1
+  },
+  {
+    "id": "masterwork_spear",
+    "name": "Masterwork Spear",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "melee",
+    "weapon_kind": "spear",
+    "rarity": "uncommon",
+    "description": "The shaft settles in your palm, well-balanced just behind the head.",
+    "tags": [
+      "weapon",
+      "melee"
+    ],
+    "weight": 3,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": [
+          "versatile",
+          "thrown"
+        ],
+        "versatile_damage": "1d8",
+        "range": "20/60"
+      }
+    ],
+    "value_base": 2,
+    "damage_dice": "1d6",
+    "properties": [
+      "versatile",
+      "thrown"
+    ],
+    "durability_tier": "standard",
+    "damage_bonus": 1
+  },
+  {
+    "id": "oil_flask",
+    "name": "Oil Flask",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "A stoppered clay flask that slooshes when shaken. Fuel for a lantern, or a problem for someone else.",
+    "tags": [
+      "gear",
+      "fuel"
+    ],
+    "weight": 1,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Lantern fuel; can be thrown (5 ft, 1d4 fire)."
+      }
+    ],
+    "value_base": 1
+  },
+  {
+    "id": "purified_hollow_materials",
+    "name": "Purified Hollow Materials",
+    "tier": 2,
+    "type": "material",
+    "rarity": "uncommon",
+    "description": "A dry grit scrapes the inside of the vial. The stopper smells of salt.",
+    "tags": [
+      "material",
+      "trade"
+    ],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 40
+  },
+  {
+    "id": "rare_crafting_reagents",
+    "name": "Rare Crafting Reagents",
+    "tier": 3,
+    "type": "material",
+    "rarity": "rare",
+    "description": "A resin scent escapes the packet. Tiny crystals crunch under the wrapping.",
+    "tags": [
+      "material",
+      "trade"
+    ],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 80
+  },
+  {
+    "id": "rations_basic",
+    "name": "Trail Rations",
+    "tier": 2,
+    "type": "consumable",
+    "rarity": "common",
+    "description": "Dried meat, hard biscuit, a handful of nuts. Tastes like nothing but keeps you walking.",
+    "tags": [
+      "food",
+      "consumable",
+      "basic"
+    ],
+    "weight": 0.5,
+    "effects": [],
+    "value_base": 5,
+    "value_modifiers": {},
+    "lore": "Standard travel food. Sold by every merchant on the coast.",
+    "found_in": [
+      "accord_market_square"
+    ]
+  },
+  {
+    "id": "restoration_salve",
+    "name": "Restoration Salve",
+    "tier": 2,
+    "type": "consumable",
+    "rarity": "uncommon",
+    "description": "A small tin of pale ointment that smells of clean linen and something floral. Applied to skin, it absorbs quickly and leaves warmth behind.",
+    "tags": [
+      "consumable",
+      "healing",
+      "restoration"
+    ],
+    "weight": 0.2,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": "1d4+1",
+        "description": "Heals minor wounds and removes one status effect"
+      }
+    ],
+    "value_base": 60,
+    "value_modifiers": {},
+    "lore": "Temple-made restorative. Useful for burns, minor corruption exposure, and the general wear of adventuring.",
+    "found_in": [
+      "accord_temple_row"
+    ]
+  },
+  {
+    "id": "sealed_temple_reliquary",
+    "name": "Sealed Temple Reliquary",
+    "tier": 3,
+    "type": "wondrous",
+    "rarity": "rare",
+    "description": "Old incense seeps through the wax seal. Something shifts inside when you tilt it.",
+    "tags": [
+      "wondrous",
+      "trade"
+    ],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 150
+  },
+  {
+    "id": "sling_stones",
+    "name": "Hardened Sling Stones",
+    "tier": 1,
+    "type": "ammunition",
+    "rarity": "common",
+    "description": "Fire-hardened clay shot, sized for a sling. Cheap, plentiful, and surprisingly mean.",
+    "tags": [
+      "ammunition"
+    ],
+    "weight": 0.05,
+    "effects": [
+      {
+        "type": "ammunition",
+        "description": "Fire-hardened clay shot, sized for a sling. Cheap, plentiful, and surprisingly mean."
+      }
+    ],
+    "value_base": 5,
+    "audio_cue": "A short buzz of spinning shot."
+  },
+  {
+    "id": "tent_two",
+    "name": "Tent (2 person)",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "Oiled canvas that snaps in the wind and goes taut on its poles. Keeps the rain a problem for the morning.",
+    "tags": [
+      "gear",
+      "camp"
+    ],
+    "weight": 20,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Shelter; +1 short rest quality outdoors."
+      }
+    ],
+    "value_base": 2
+  },
+  {
+    "id": "torch_bundle",
+    "name": "Bundle of Torches",
+    "tier": 2,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "Three torches wrapped in oilcloth. Each burns for about an hour.",
+    "tags": [
+      "equipment",
+      "light",
+      "basic"
+    ],
+    "weight": 3.0,
+    "effects": [
+      {
+        "type": "light_source",
+        "duration_minutes": 60,
+        "description": "Provides bright light in a 20-foot radius"
+      }
+    ],
+    "value_base": 3,
+    "value_modifiers": {},
+    "lore": "Fire keeps the dark honest.",
+    "found_in": [
+      "accord_market_square",
+      "millhaven"
+    ]
+  },
+  {
+    "id": "ward_stone",
+    "name": "Ward Stone",
+    "tier": 3,
+    "type": "tool",
+    "rarity": "rare",
+    "description": "A fist-sized stone etched with binding runes. Set on the ground, it dampens Hollow influence nearby.",
+    "tags": [
+      "tool",
+      "utility"
+    ],
+    "weight": 1.0,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "A fist-sized stone etched with binding runes. Set on the ground, it dampens Hollow influence nearby."
+      }
+    ],
+    "value_base": 300,
+    "audio_cue": "A low, steady hum that deepens when the Hollow draws near.",
+    "durability_tier": "reinforced"
+  },
+  {
+    "id": "waterskin",
+    "name": "Waterskin",
+    "tier": 2,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "A leather waterskin, stoppered and full. The water tastes faintly of leather and salt.",
+    "tags": [
+      "equipment",
+      "basic",
+      "water"
+    ],
+    "weight": 2.5,
+    "effects": [],
+    "value_base": 8,
+    "value_modifiers": {},
+    "lore": "Fresh water. Underrated until you don't have it.",
+    "found_in": [
+      "accord_market_square"
+    ]
+  },
+  {
+    "id": "waterskin_full",
+    "name": "Waterskin",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "Sloshing leather that sweats in the heat. One day of water between you and a bad afternoon.",
+    "tags": [
+      "gear",
+      "supply"
+    ],
+    "weight": 5,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Holds 1 day of water."
+      }
+    ],
+    "value_base": 1
+  },
+  {
+    "id": "fixture_road_notes",
+    "name": "Road Notes",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "A crumpled note smells of rain.",
+    "tags": [
+      "equipment",
+      "trade"
+    ],
+    "weight": 0.1,
+    "effects": [],
+    "value_base": 4
+  },
+  {
+    "id": "fixture_beacon_sketch",
+    "name": "Beacon Sketch",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "Faint pencil marks trace the beacon steps.",
+    "tags": [
+      "equipment",
+      "trade"
+    ],
+    "weight": 0.1,
+    "effects": [],
+    "value_base": 5
+  },
+  {
+    "id": "fixture_tide_letter",
+    "name": "Tide Letter",
+    "tier": 1,
+    "type": "quest_item",
+    "rarity": "common",
+    "description": "Salt stiffens the paper.",
+    "tags": [
+      "guild",
+      "quest",
+      "document"
+    ],
+    "weight": 0.1,
+    "effects": [],
+    "value_base": 8,
+    "value_modifiers": {},
+    "lore": "An official guild contract. Having one opens doors that a stranger's word alone wouldn't.",
+    "found_in": [
+      "accord_guild_hall"
+    ]
+  },
+  {
+    "id": "fixture_watch_token",
+    "name": "Watch Token",
+    "tier": 4,
+    "type": "shield",
+    "subtype": "tower shield",
+    "rarity": "legendary",
+    "description": "A brass token rings on the counter.",
+    "tags": [
+      "magic",
+      "legendary",
+      "shield"
+    ],
+    "weight": 8,
+    "effects": [
+      {
+        "type": "shield",
+        "properties": [
+          "enhanced_shield_bonus"
+        ],
+        "description": "Intercept range 15 ft; once/long rest Last Wall — full cover to allies, you take all their damage, can't drop below 1 HP for 1 round."
+      }
+    ],
+    "value_base": 2000,
+    "audio_cue": "It whispers seven names when the bearer is afraid.",
+    "attunement": {
+      "kind": "required"
+    },
+    "ac": 2,
+    "armor_properties": [
+      "enhanced_shield_bonus"
+    ],
+    "quest_only": true,
+    "durability_tier": "masterwork"
   }
 ]

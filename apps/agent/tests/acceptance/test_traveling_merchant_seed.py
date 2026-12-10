@@ -9,7 +9,6 @@ from acceptance.merchant_harness import merchant_session
 from acceptance.test_buy_from_merchant import result
 from acceptance.test_creature_catalog import seed_content
 from acceptance.test_merchant_restock import merchant_state
-from acceptance.test_traveling_merchant import EXOTIC, FIRST_CART, STAR_CHART, TOWN, TRAVELER
 from pack_files import scratch_pack
 
 import db
@@ -18,6 +17,25 @@ from aethos_clock import aethos_dawn
 
 # Pins the shipped cart, restock, and sale catalog upgrades.
 pytestmark = pytest.mark.pack_acceptance
+
+TRAVELER = "traveling_merchant"
+TOWN = "millhaven"
+EXOTIC = "rare_crafting_reagents"
+STAR_CHART = "aelindran_star_chart"
+FIRST_CART = dict.fromkeys(
+    (
+        "healers_kit",
+        "lantern_hooded",
+        "tent_two",
+        "grappling_hook",
+        "holy_symbol",
+        "ink_quill",
+        "crystal_flask",
+        EXOTIC,
+        STAR_CHART,
+    ),
+    1,
+)
 
 
 def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd):

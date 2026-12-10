@@ -21,7 +21,8 @@ import db_queries
 from mode_tools import enter_mode
 from oaths import TimedOath, receipt
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises the lifecycle of Zhael's authored Promised Hour benefit.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def assert_change(f, result, oath, status, reason, round_number):

@@ -71,34 +71,37 @@ async def test_generate_and_instantiate_over_real_settlement(reset_db_pool: str)
     await role_archetypes.load_role_archetypes()
 
     pool = await db.get_pool()
-    row = await pool.fetchrow(
-        "SELECT id, data FROM locations "
-        "WHERE data->>'settlement_tier' IS NOT NULL AND data->>'personality' IS NOT NULL "
-        "ORDER BY id LIMIT 1"
+    locations = await pool.fetch(
+        """
+        SELECT DISTINCT ON (data->>'settlement_tier', data->>'personality') id, data FROM locations
+        WHERE data->>'settlement_tier' IS NOT NULL AND data->>'personality' IS NOT NULL
+        ORDER BY data->>'settlement_tier', data->>'personality', id
+        """
     )
-    assert row is not None, "no seeded settlement location (settlement_tier + personality)"
-    data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
-    tier, personality = data["settlement_tier"], data["personality"]
+    assert locations, "no seeded settlement location (settlement_tier + personality)"
+    for row in locations:
+        data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
+        tier, personality = data["settlement_tier"], data["personality"]
 
-    population = generate_settlement_npcs(tier, personality)
-    assert population, f"{row['id']} ({tier}/{personality}) generated an empty population"
-    for role_id in population:
-        role_archetypes.get_role_archetype(role_id)  # raises if unresolved
+        population = generate_settlement_npcs(tier, personality)
+        assert population, f"{row['id']} ({tier}/{personality}) generated an empty population"
+        for role_id in population:
+            role_archetypes.get_role_archetype(role_id)  # raises if unresolved
 
-    # population values are spawn COUNTS (0 allowed); every key is a candidate role whose
-    # template must instantiate regardless of count, so any key exercises the seam.
-    role = next(iter(population))
-    npc = instantiate_npc_from_template(role, tier, personality)
-    assert npc["role_archetype"] == role
-    assert npc["default_disposition"] in DISPOSITIONS
+        # population values are spawn COUNTS (0 allowed); every key is a candidate role whose
+        # template must instantiate regardless of count, so any key exercises the seam.
+        role = next(iter(population))
+        npc = instantiate_npc_from_template(role, tier, personality)
+        assert npc["role_archetype"] == role
+        assert npc["default_disposition"] in DISPOSITIONS
 
-    roster = generate_settlement_roster(population, rng=random.Random(row["id"]))
-    assert len(roster) == sum(population.values())
-    assert len({generated["name"] for generated in roster}) == len(roster)
-    for generated in roster:
-        traits = role_archetypes.get_role_archetype(generated["role"]).personality_traits
-        assert 2 <= len(generated["personality"]) <= 3
-        assert set(generated["personality"]) <= set(traits)
+        roster = generate_settlement_roster(population, rng=random.Random(row["id"]))
+        assert len(roster) == sum(population.values())
+        assert len({generated["name"] for generated in roster}) == len(roster)
+        for generated in roster:
+            traits = role_archetypes.get_role_archetype(generated["role"]).personality_traits
+            assert 2 <= len(generated["personality"]) <= 3
+            assert set(generated["personality"]) <= set(traits)
 
 
 # --- http_websocket surface (TS server load path) -----------------------------

@@ -19,12 +19,9 @@ from check_payloads import Gather
 from check_resolution import skill_modifier
 from check_tools import check
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 # Ambient stage: wilderness with a resource_table and NO fixed node (story-002 content).
-_AMBIENT = "greyvale_south_road"
-# Clean node stage: a seeded greyvale dungeon with no seeded node and no resource_table.
-_NODE_STAGE = "greyvale_ruins_inner"
+_AMBIENT = "fixture_wood"
+_NODE_STAGE = "fixture_depths"
 
 
 async def _set_skill_tier(pool, player_id: str, skill: str, tier: str) -> None:
@@ -70,14 +67,9 @@ async def test_m46c_ambient_forage_grants_materials_and_emits_dice_roll(
     assert player is not None
     modifier = skill_modifier(player, "survival", ally_present=ctx.userdata.allies_present_for(player_id)).value
     face = face if face is not None else 10 - modifier
-    original = await pool.fetchval("SELECT data FROM regions WHERE id = 'greyvale'")
-    await pool.execute("""UPDATE regions SET data = data || '{"gathering_dc":11}'::jsonb WHERE id = 'greyvale'""")
-    try:
-        await world_regions.load_regions()
-        with rolls({20: face}):
-            result = json.loads(await check(ctx, Gather(kind="gather", category="any")))
-    finally:
-        await pool.execute("UPDATE regions SET data = $1::jsonb WHERE id = 'greyvale'", original)
+    await world_regions.load_regions()
+    with rolls({20: face}):
+        result = json.loads(await check(ctx, Gather(kind="gather", category="any")))
 
     assert result["dc"] == 11
     assert result["outcome"] == "success" and result["result"] == tier

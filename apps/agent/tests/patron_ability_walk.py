@@ -18,8 +18,9 @@ from session_data import SessionData
 
 
 class AbilityWalk:
-    def __init__(self, pool):
+    def __init__(self, pool, *, location: str = "millhaven_inn") -> None:
         self.pool = pool
+        self.location = location
         self.player = "patron_" + uuid.uuid4().hex
         self.stack = AsyncExitStack()
         self.validator = lambda *_: None
@@ -29,7 +30,7 @@ class AbilityWalk:
         await seed_player_with_pools(self.pool, player_id=self.player)
         self.stack.push_async_callback(self.pool.execute, "DELETE FROM players WHERE player_id=$1", self.player)
         await self.patch(
-            location_id="millhaven_inn",
+            location_id=self.location,
             divine_favor={"patron": "veythar", "level": 40, "max": 100, "last_whisper_level": 0},
             patron_gifts={"other": {"x": 1}},
             keepsake="unchanged",
@@ -43,7 +44,7 @@ class AbilityWalk:
         return await self.stack.__aexit__(*args)
 
     async def connect(self, sd=None):
-        self.sd = sd or SessionData(player_id=self.player, location_id="millhaven_inn", room=make_mock_room())
+        self.sd = sd or SessionData(player_id=self.player, location_id=self.location, room=make_mock_room())
         self.model = ScenarioModel([])
         self.session = AgentSession(llm=self.model, userdata=self.sd)
         await self.session.start(Agent(instructions="Execute the command.", tools=[activate, query_info, rest]))

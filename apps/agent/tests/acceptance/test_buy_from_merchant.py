@@ -8,10 +8,11 @@ from pathlib import Path
 import pytest
 from acceptance.first_episode_harness import episode, until
 from acceptance.merchant_harness import (
-    FORGE,
-    GRIMJAW,
-    INN,
-    MAREN,
+    EBB,
+    EXCHANGE,
+    PIP,
+    SMITH_POOL,
+    SUPPLY_HOUSE,
     SaleSession,
     fund_merchant,
     location_override,
@@ -32,8 +33,6 @@ import event_types as E
 from creation_rules import build_character_data
 from exploration_agent import ExplorationAgent
 from merchant_agent import MerchantAgent
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 SPEAR = "spear_common"
 CUE = "action_purchase_item"
@@ -56,27 +55,27 @@ async def test_spoken_purchase_quotes_then_confirms(
 
     async def prepare(pid: str) -> None:
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
-        data.update(session_count=7, location_id=FORGE, gold=7)
+        data.update(session_count=7, location_id=EXCHANGE, gold=7)
         await db_mutations.create_player(pid, None, data)
         await db_mutations.set_player_flag(pid, "onboarding_beat", 5)
-        await db_mutations.set_npc_disposition(GRIMJAW, pid, "neutral", "fixture")
+        await db_mutations.set_npc_disposition(EBB, pid, "neutral", "fixture")
 
     async with (
-        merchant_scope(GRIMJAW),
+        merchant_scope(EBB),
         episode(livekit_server, tmp_path, prepare=prepare, initial_agent="ExplorationAgent") as run,
     ):
-        await fund_merchant(GRIMJAW, 600, current_inventory={SPEAR: 2})
+        await fund_merchant(EBB, 600, current_inventory={SPEAR: 2})
         assert isinstance(run.session.current_agent, ExplorationAgent)
-        run.stt.transcript = "I want to buy something from Grimjaw."
+        run.stt.transcript = "I want to buy something from Ebb."
         entry = result(await run.turn("enter_mode", mode="trade", encounter_id=""))
         assert entry["status"] == "entered_trade"
         assert isinstance(run.session.current_agent, MerchantAgent)
-        npc = next(npc for npc in entry["present_npcs"] if npc["name"] == "Grimjaw")
+        npc = next(npc for npc in entry["present_npcs"] if npc["name"] == "Ebb")
         assert npc["voice_id"]
         run.stt.transcript = "Do you have a spear?"
         inquiry = result(await run.turn("query_merchant_inventory", npc_id=npc["id"], item_name="spear"))
-        assert inquiry == {"npc_id": GRIMJAW, "item_id": SPEAR, "name": "Spear", "tier": 2, "in_stock": True}
-        before = await merchant_row(GRIMJAW), await rows(run.player_id)
+        assert inquiry == {"npc_id": EBB, "item_id": SPEAR, "name": "Spear", "tier": 2, "in_stock": True}
+        before = await merchant_row(EBB), await rows(run.player_id)
         assert before[0] is not None
         gold_packets = len(run.packets(E.CURRENCY_SPENT))
         pack_packets = len(run.packets(E.INVENTORY_UPDATED))
@@ -101,7 +100,7 @@ async def test_spoken_purchase_quotes_then_confirms(
                 if record.name == "divineruin.latency"
             )
         )
-        assert (await merchant_row(GRIMJAW), await rows(run.player_id)) == before
+        assert (await merchant_row(EBB), await rows(run.player_id)) == before
         pool = await db.get_pool()
         assert not await pool.fetchval("SELECT count(*) FROM sink_event_log WHERE player_id=$1", run.player_id)
         assert len(run.packets(E.CURRENCY_SPENT)) == gold_packets
@@ -124,7 +123,7 @@ async def test_spoken_purchase_quotes_then_confirms(
         after_gold = await merchant_player_gold(run.player_id)
         assert after_gold == Decimal("6.9")
         assert (await rows(run.player_id))[1][SPEAR, False]["quantity"] == 1
-        after = await merchant_row(GRIMJAW)
+        after = await merchant_row(EBB)
         assert after is not None
         assert after[0] == {**before[0][0], "current_inventory": {SPEAR: 1}, "current_gold_sp": 601}
         (sink,) = await pool.fetch("SELECT * FROM sink_event_log WHERE player_id=$1", run.player_id)
@@ -134,7 +133,7 @@ async def test_spoken_purchase_quotes_then_confirms(
             SPEAR,
             1,
         )
-        assert json.loads(sink["context"]) == {"npc_id": GRIMJAW, "location_id": FORGE, "quantity": 1}
+        assert json.loads(sink["context"]) == {"npc_id": EBB, "location_id": EXCHANGE, "quantity": 1}
         assert sink["created_at"]
         await until(lambda: CUE in [packet["sound_name"] for packet in run.packets(E.PLAY_SOUND)])
         (currency,) = run.packets(E.CURRENCY_SPENT)[gold_packets:]
@@ -161,7 +160,7 @@ async def sink_rows(pid: str) -> list[dict]:
     return [dict(row) for row in await pool.fetch("SELECT * FROM sink_event_log WHERE player_id=$1 ORDER BY id", pid)]
 
 
-async def snapshot(session: SaleSession, npc: str = GRIMJAW) -> tuple:
+async def snapshot(session: SaleSession, npc: str = EBB) -> tuple:
     return (
         await merchant_row(npc),
         await rows(session.player_id),
@@ -182,14 +181,14 @@ async def snapshot(session: SaleSession, npc: str = GRIMJAW) -> tuple:
 async def test_business_refusals_preserve_state(
     reset_db_pool: str, item: str, shelf: dict[str, int], quantity: int, balance: str, reason: str
 ) -> None:
-    async with merchant_session(held=0, gold=Decimal(balance)) as session:
-        await fund_merchant(GRIMJAW, 600, current_inventory=shelf)
+    async with merchant_session(npc=EBB, location=EXCHANGE, held=0, gold=Decimal(balance)) as session:
+        await fund_merchant(EBB, 600, current_inventory=shelf)
         before = await snapshot(session)
-        refusal = result(await session.purchase(item, GRIMJAW, quantity))
+        refusal = result(await session.purchase(item, EBB, quantity))
         assert refusal == {
             "status": "refused",
             "item_id": item,
-            "npc_id": GRIMJAW,
+            "npc_id": EBB,
             "quantity": quantity,
             "reason": reason,
         }
@@ -206,10 +205,10 @@ async def test_business_refusals_preserve_state(
     ],
 )
 async def test_invalid_quantity_preserves_state(reset_db_pool: str, quantity: int | float, diagnostic: str) -> None:
-    async with merchant_session(held=0) as session:
-        await fund_merchant(GRIMJAW, 600, current_inventory={SPEAR: 2})
+    async with merchant_session(npc=EBB, location=EXCHANGE, held=0) as session:
+        await fund_merchant(EBB, 600, current_inventory={SPEAR: 2})
         before = await snapshot(session)
-        refusal = await session.purchase(SPEAR, GRIMJAW, quantity)
+        refusal = await session.purchase(SPEAR, EBB, quantity)
         assert refusal.is_error and diagnostic in refusal.output, refusal.output
         assert await snapshot(session) == before
 
@@ -217,10 +216,10 @@ async def test_invalid_quantity_preserves_state(reset_db_pool: str, quantity: in
 @pytest.mark.parametrize(
     ("npc", "location", "item", "shelf", "quantity", "balance", "remaining", "category"),
     [
-        (MAREN, INN, "rope_hemp", {"healers_kit": 1}, 101, "1000", {"healers_kit": 1}, "subsistence"),
+        (PIP, SUPPLY_HOUSE, "rope_hemp", {"healers_kit": 1}, 101, "1000", {"healers_kit": 1}, "subsistence"),
         (
-            GRIMJAW,
-            FORGE,
+            EBB,
+            EXCHANGE,
             "masterwork_spear",
             {"masterwork_spear": 1},
             1,
@@ -228,7 +227,7 @@ async def test_invalid_quantity_preserves_state(reset_db_pool: str, quantity: in
             {"masterwork_spear": 0},
             "progression",
         ),
-        (GRIMJAW, FORGE, SPEAR, {SPEAR: 2}, 1, "0.1", {SPEAR: 1}, "progression"),
+        (EBB, EXCHANGE, SPEAR, {SPEAR: 2}, 1, "0.1", {SPEAR: 1}, "progression"),
     ],
     ids=["unlimited-and-replay", "finite-tier-three", "exact-funds"],
 )
@@ -245,7 +244,7 @@ async def test_settles_pool_tier_and_exact_funds(
 ) -> None:
     async with (
         pool_override(
-            "weapons_armor_basic",
+            SMITH_POOL,
             tier_3_items=[
                 {
                     "item_id": "masterwork_spear",
@@ -283,7 +282,7 @@ async def test_settles_pool_tier_and_exact_funds(
             price,
         )
 
-        if npc == MAREN:
+        if npc == PIP:
             committed = await snapshot(session, npc)
             replay = result(await session.purchase(item, npc, quantity, offer["offer_id"]))
             assert replay["status"] == "offer" and replay["offer_id"] != offer["offer_id"]
@@ -313,9 +312,9 @@ async def test_registered_purchase_prices(
     reset_db_pool: str, disposition: str, trait: str, item: str, quantity: int, expected: int
 ) -> None:
     async with (
-        location_override(FORGE, personality=trait),
-        merchant_session(held=0, disposition=disposition) as session,
+        location_override(EXCHANGE, personality=trait),
+        merchant_session(npc=EBB, location=EXCHANGE, held=0, disposition=disposition) as session,
     ):
-        await fund_merchant(GRIMJAW, 600, current_inventory={item: 2})
-        offer = result(await session.purchase(item, GRIMJAW, quantity))
+        await fund_merchant(EBB, 600, current_inventory={item: 2})
+        offer = result(await session.purchase(item, EBB, quantity))
         assert (offer["status"], offer["total_price_sp"]) == ("offer", expected)

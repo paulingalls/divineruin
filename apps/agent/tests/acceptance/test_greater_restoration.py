@@ -4,7 +4,7 @@ from copy import deepcopy
 from unittest.mock import patch
 
 import pytest
-from _spell_heal_fixtures import LOCATION, HealWalk
+from _spell_heal_fixtures import HealWalk
 from sample_fixtures import published_payloads
 
 import combat_spatial
@@ -15,8 +15,7 @@ import db_mutations_conditions
 import still_charm
 from attribute_increases import recompute_pools
 
-pytestmark = pytest.mark.shipped_pack_pending
-
+LOCATION = "fixture_inn"
 SPELL = "divine_greater_restoration"
 OTHER = {"type": "exhausted", "stacks": 1, "duration": None}
 HOLLOWED = {"type": "hollowed", "stage": 3, "wis_drained": 2, "source": "knight"}
@@ -26,7 +25,7 @@ PETRIFIED = {"type": "petrified", "stacks": 1, "duration": None}
 
 @pytest.fixture
 async def walk(reset_db_pool):
-    async with HealWalk(await db.get_pool()) as healer:
+    async with HealWalk(await db.get_pool(), location=LOCATION) as healer:
         await healer.prepare(SPELL)
         yield healer
 
@@ -200,7 +199,7 @@ async def test_refuses_without_spending_or_publishing(walk, active, selector, re
 
 @pytest.mark.parametrize("party", [False, True], ids=["nonparty", "remote"])
 async def test_exploration_requires_a_present_party_player(walk, party):
-    target = await walk.add_player(party=party, location="millhaven_square" if party else LOCATION)
+    target = await walk.add_player(party=party, location="fixture_quay" if party else LOCATION)
     await seed(walk, target, PETRIFIED)
     walk.sd.location_id = (await walk.read(target))["location_id"]
     before = await walk.read(target)

@@ -510,5 +510,107 @@
       "attribute": "wisdom",
       "recipients": "single"
     }
+  },
+  {
+    "id": "arcane_detect_magic",
+    "voice_class": "non_area",
+    "name": "Detect Magic",
+    "source": "arcane",
+    "spell_tier": "minor",
+    "focus_cost": 1,
+    "mechanics": "Sense the presence and school of magic. Reveals items, spells, enchantments, and wards. Concentration.",
+    "narration_cue": "Everything touched by magic shimmers faintly, each with different light.",
+    "resonance_by_source": {
+      "arcane": 1
+    },
+    "audio_cue": "Subtle shimmer",
+    "concentration": true,
+    "concentration_duration_seconds": 600,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "arcane_fly",
+    "voice_class": "non_area",
+    "name": "Fly",
+    "source": "arcane",
+    "spell_tier": "standard",
+    "focus_cost": 3,
+    "mechanics": "A willing target gains a flying speed equal to its walking speed. Falls if concentration breaks. Concentration.",
+    "narration_cue": "Your feet leave the ground — the air holds you.",
+    "resonance_by_source": {
+      "arcane": 2
+    },
+    "audio_cue": "Rising wind",
+    "concentration": true,
+    "concentration_duration_seconds": 600,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_dispel_corruption",
+    "voice_class": "area",
+    "name": "Dispel Corruption",
+    "source": "divine",
+    "spell_tier": "standard",
+    "focus_cost": 3,
+    "mechanics": "Remove Hollow corruption from an object, a 10 ft area, or a creature; ends stage 1 Hollowed. Stage 2+ needs Greater Restoration.",
+    "narration_cue": "Your hand presses to the corruption and light flows in. The wrongness resists — then breaks.",
+    "resonance_by_source": {
+      "divine": 1
+    },
+    "audio_cue": "Reverse Hollow audio — wrongness unwinding",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "divine_revivify",
+    "voice_class": "non_area",
+    "name": "Revivify",
+    "source": "divine",
+    "spell_tier": "major",
+    "focus_cost": 5,
+    "mechanics": "Touch a creature dead within the last minute; it returns with 1 HP. Doesn't work on Hollow-killed. Requires a diamond, consumed.",
+    "narration_cue": "You press your hand to the still chest and refuse the threshold. A gasp. A heartbeat. They're back.",
+    "resonance_by_source": {
+      "divine": 2
+    },
+    "audio_cue": "Silence then heartbeat then breath",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": true
+  },
+  {
+    "id": "divine_greater_restoration",
+    "voice_class": "non_area",
+    "name": "Greater Restoration",
+    "source": "divine",
+    "spell_tier": "supreme",
+    "focus_cost": 7,
+    "mechanics": "Remove one curse, disease, ability drain, Hollowed condition (any stage), Charmed, or Petrified. The only reliable Hollowed cure.",
+    "narration_cue": "Light that goes deeper than flesh — reaching into the pattern and straightening what was bent.",
+    "resonance_by_source": {
+      "divine": 3
+    },
+    "audio_cue": "Deep healing tone + radiant surge",
+    "concentration": false,
+    "sound_id": "spell_heal",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": false
   }
 ]

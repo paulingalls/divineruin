@@ -8,7 +8,8 @@ import pytest
 
 from materials import parse_material_row
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks the shipped bestiary harvest and loot catalog.
+pytestmark = pytest.mark.pack_acceptance
 
 # Bestiary Harvesting Skill Requirements (:1173-1183); kind is finer than category.
 KIND_PAIRS = {

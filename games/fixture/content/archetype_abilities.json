@@ -1157,5 +1157,37 @@
     },
     "effect": "Target a hostile: CHA vs WIS. Success: combat pauses 1 round and you speak. May end combat.",
     "narration_cue": "Open hands, a calm voice: let's not do this."
+  },
+  {
+    "id": "skirmisher_sidestep",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Sidestep",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when targeted by a melee attack: move up to 5 ft without provoking opportunity attacks. If out of reach, the attack auto-misses.",
+    "narration_cue": "You step aside. The attacker may still be able to reach you.",
+    "window": "on_targeted"
+  },
+  {
+    "id": "rogue_uncanny_dodge",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Uncanny Dodge",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when hit by a visible attack: halve the damage.",
+    "narration_cue": "You twist with the blow, robbing it of force.",
+    "window": "on_hit"
   }
 ]

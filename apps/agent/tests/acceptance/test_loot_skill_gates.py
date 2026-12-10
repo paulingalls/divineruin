@@ -11,8 +11,6 @@ import db_queries
 from caster_state import ConcentrationState, ResonanceTrack
 from party_state import PartyMember
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 def mock_combat_agent_factory():
@@ -71,7 +69,7 @@ async def test_victory_inventory(reset_db_pool, creature, tiers, seed, count, ex
     outsider = f"loot_outsider_{uuid4().hex}"
     try:
         item_rng, item_reference = random.Random(seed), random.Random(seed)
-        await harness.start_loot(creature, tiers, count, item_rng)
+        await harness.start_loot(creature, tiers, count, item_rng, location="fixture_quay")
         for _ in range(count * rolls):
             item_reference.random()
         assert item_rng.getstate() == item_reference.getstate()

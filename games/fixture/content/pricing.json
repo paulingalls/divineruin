@@ -98,7 +98,12 @@
           "fixture_smith_stock": 1,
           "fixture_quality_stock": 1,
           "fixture_hidden_stock": 1,
-          "fixture_lamp_stock": 1
+          "fixture_lamp_stock": 1,
+          "fixture_exchange_stock": 1,
+          "general_supplies": 1,
+          "fixture_aid_stock": 1,
+          "fixture_quiet_stock": 1,
+          "exotic_goods": 1
         },
         "tier_3_allowed": true,
         "tier_3_chance_bonus": 0

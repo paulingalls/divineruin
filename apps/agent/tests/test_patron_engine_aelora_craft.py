@@ -73,7 +73,7 @@ def assert_creation(row: dict, bounds: tuple[int, int], tier: str | None) -> Non
         assert row["parameters"]["craft_blessing"] == {**BLESSING, "tier": tier}
 
 
-async def poll(world, row: dict, seed: int) -> tuple[dict, str, random.Random]:
+async def poll(world, row: dict, seed: int, *, capture_prompt: bool = True) -> tuple[dict, str, random.Random]:
     activity_id = row["id"]
     await world.pool.execute(
         "UPDATE async_activities SET data=jsonb_set(data, '{resolve_at}', to_jsonb($2::text)) WHERE id=$1",
@@ -93,8 +93,9 @@ async def poll(world, row: dict, seed: int) -> tuple[dict, str, random.Random]:
         return await original_resolve(activity, player, rng=rng)
 
     async def narrate(outcome: dict, player: dict, activity: dict) -> tuple[list[Segment], str, str]:
-        prompt, _ = build_narration_prompt(activity["activity_type"], outcome)
-        prompts.append(prompt)
+        if capture_prompt:
+            prompt, _ = build_narration_prompt(activity["activity_type"], outcome)
+            prompts.append(prompt)
         return [segment], segment.text, "Finished."
 
     tts = AsyncMock()
@@ -118,7 +119,7 @@ async def poll(world, row: dict, seed: int) -> tuple[dict, str, random.Random]:
     assert saved["narration_segments"] == [asdict(segment)]
     (audio_call,) = tts.await_args_list
     assert audio_call.args[0] == [segment]
-    (prompt,) = prompts
+    (prompt,) = prompts if capture_prompt else [""]
     return saved["outcome"], prompt, rng
 
 

@@ -608,5 +608,83 @@
       "success": "A ruby draught that knits flesh with a spreading warmth.",
       "failure": "The brew separates into a grey, inert sludge."
     }
+  },
+  {
+    "id": "iron_sword",
+    "name": "Iron Sword",
+    "category": "weapon",
+    "tier": "trained",
+    "materials": [
+      {
+        "material_id": "iron_ingot",
+        "quantity": 3,
+        "tier_minimum": 1,
+        "substitutable": false
+      },
+      {
+        "material_id": "oak_wood",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "forge",
+    "crafting_dc": 13,
+    "time": "1 day",
+    "duration_min_seconds": 14400,
+    "duration_max_seconds": 28800,
+    "output_item": "iron_sword",
+    "output_quantity": 1,
+    "study_cost": 2,
+    "discovery_sources": [
+      "fixture_ebb",
+      "dungeon_schematic"
+    ],
+    "narration_cues": {
+      "success": "A clean iron blade, balanced from tang to tip.",
+      "failure": "The blade warps in the quench and rings dead."
+    }
+  },
+  {
+    "id": "ward_stone",
+    "name": "Ward Stone",
+    "category": "tool",
+    "tier": "expert",
+    "materials": [
+      {
+        "material_id": "hollow_shard",
+        "quantity": 1,
+        "tier_minimum": 2,
+        "substitutable": false
+      },
+      {
+        "material_id": "iron_ingot",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": false
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": true,
+    "workspace_required": "laboratory",
+    "crafting_dc": 16,
+    "time": "6 hours",
+    "duration_min_seconds": 43200,
+    "duration_max_seconds": 86400,
+    "output_item": "ward_stone",
+    "output_quantity": 1,
+    "study_cost": 4,
+    "discovery_sources": [
+      "fixture_ebb",
+      "dungeon_schematic"
+    ],
+    "narration_cues": {
+      "exceptional": "The shard sets clean and the stone glows with a steady ward.",
+      "success": "A bound stone that turns aside the lesser Hollow.",
+      "partial": "It wards, but the shard leaves a faint, watchful cold.",
+      "failure": "The shard's taint floods the iron and the stone cracks."
+    }
   }
 ]

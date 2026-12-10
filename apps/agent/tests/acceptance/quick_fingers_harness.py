@@ -83,7 +83,11 @@ async def fingers(reset_db_pool, request: pytest.FixtureRequest) -> AsyncIterato
     h = FingersFight()
     weapon = SHORTBOW if settings.get("ranged") else DAGGER
     try:
-        await h.prepare((4,) * settings.get("players", 1), companion=None)
+        await h.prepare(
+            (4,) * settings.get("players", 1),
+            companion=None,
+            location=settings.get("location", "greyvale_wilderness_north"),
+        )
         h.actor = h.players[0]
         h.weapon = weapon["name"]
         for player in h.players:
