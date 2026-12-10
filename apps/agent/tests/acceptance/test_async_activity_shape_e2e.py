@@ -3,6 +3,7 @@
 import json
 from collections import deque
 from collections.abc import AsyncIterator, Iterator
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
@@ -21,11 +22,13 @@ import db_mutations
 from async_worker_claim import claim_resolving, reset_stale_resolving
 from db_activity_queries import get_activity, get_due_activities, get_player_activities
 from db_inventory_snapshot import get_inventory_snapshot
+from db_training import get_due_training_transitions
 from world_schema import ContentSchemaError
 
 ACTIVITIES = "/api/activities"
 CATCHUP = "/api/catchup"
 TEMPLATES = "/api/activity-templates"
+SLOT_MIGRATION = Path(__file__).resolve().parents[4] / "scripts/migrations/093_backfill_activity_slots.sql"
 
 
 @pytest.fixture(scope="module")
@@ -431,3 +434,65 @@ async def test_both_adapters_refuse_invalid_craft_row(server, crafter: str, muta
     response = await request(app, crafter, ACTIVITIES)
     assert response.status_code == 500, response.text
     assert diagnostic in "\n".join(log)
+
+
+@pytest.mark.parametrize("status", ["resolved", "collected"])
+async def test_migration_preserves_legacy_errands(server, errander: tuple[str, dict], status: str, rolls) -> None:
+    app, _ = server
+    player, parameters = errander
+    activity_id = (await _begin(player, "companion_errand", parameters))["activity_id"]
+    await db_mutations.update_activity(activity_id, {"resolve_at": "2000-01-01T00:00:00Z"})
+    with rolls({20: 14}):
+        await _voice(player)("resolve_activity", kind="companion_errand", id=activity_id)
+
+    row = await get_activity(activity_id)
+    assert row is not None and row["status"] == "resolved"
+    decision = row["decision_options"][0]["id"]
+    data = {key: value for key, value in row.items() if key not in ("id", "player_id", "slot")}
+    if status == "collected":
+        data.update(status=status, decision=decision)
+    await save(activity_id, data)
+    pool = await db.get_pool()
+    await pool.execute(SLOT_MIGRATION.read_text())
+
+    if status == "resolved":
+        response = await request(app, player, CATCHUP)
+        assert response.status_code == 200, response.text
+        item = next(item for item in response.json()["items"] if item["id"] == activity_id)
+        assert item["type"] == "pending_decision"
+        collected = await request(app, player, f"{ACTIVITIES}/{activity_id}/decide", decision)
+        assert collected.status_code == 200, collected.text
+        assert collected.json()["status"] == "collected"
+    else:
+        response = await request(app, player, ACTIVITIES)
+        assert response.status_code == 200, response.text
+        listed = next(activity for activity in response.json()["activities"] if activity["id"] == activity_id)
+        assert listed == {"id": activity_id, **data}
+
+
+async def test_migration_preserves_due_legacy_training(crafter: str) -> None:
+    activity_id = f"train_{uuid4().hex}"
+    pool = await db.get_pool()
+    await pool.execute(
+        """
+        INSERT INTO training_activities (id, player_id, activity_type, state, transition_at, data)
+        VALUES ($1, $2, 'skill_practice', 'running_first_half', NOW() - INTERVAL '1 minute', $3)
+        """,
+        activity_id,
+        crafter,
+        json.dumps(
+            {
+                "program_id": "perception_drills",
+                "program_name": "Perception Drills",
+                "first_half_seconds": 7200,
+                "stat": "wisdom",
+                "skill": "perception",
+                "dc": 12,
+                "mentor_id": "guildmaster_torin",
+            }
+        ),
+    )
+    await pool.execute(SLOT_MIGRATION.read_text())
+    due = next(row for row in await get_due_training_transitions() if row["id"] == activity_id)
+    assert due["data"]["slot"] == "training"
+    assert due["data"]["first_half_seconds"] == 7200
