@@ -10,7 +10,7 @@ from sample_fixtures import make_context
 
 import db
 import prompt_world
-from archetypes import is_known
+from archetypes import get_archetype_chassis
 from creation_tools import push_creation_cards
 from db_content_queries import get_all_locations, get_location
 from session_data import CreationState
@@ -25,8 +25,7 @@ async def test_selected_pack_reaches_runtime_catalogs(fixture_pack: object) -> N
     deities = json.loads(await push_creation_cards(context, "deity"))
     assert [option["id"] for option in classes["options"]] == ["warrior", "rogue", "mage"]
     assert [option["id"] for option in deities["options"]] == ["kaelen"]
-    assert is_known("warrior")
-    assert is_known("paladin")
+    assert get_archetype_chassis("mage").veil_ward is not None
     assert "fixture_isle" in region_ids()
     assert "greyvale" not in region_ids()
     assert get_starting_location("fixture_tidemenders") == "fixture_quay"
