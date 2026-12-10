@@ -1,3 +1,4 @@
+import { validateTrainingActivityRow } from "./training_activity_row.ts";
 import { validateContentRow } from "./content-schema.ts";
 import { getAllErrandTemplates, getAllTrainingPrograms } from "./activity_templates.ts";
 import { listRecipes } from "./recipes.ts";
@@ -88,11 +89,12 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
 
     // Show the same in-flight cycles that occupy a slot in claim_activity_slot.
     const trainingPromise = sql`
-      SELECT data, activity_type, state, created_at, transition_at FROM training_activities
+      SELECT id, data, activity_type, state, created_at, transition_at FROM training_activities
       WHERE player_id = ${playerId} AND state != 'complete'
       LIMIT 5
     ` as Promise<
       {
+        id: string;
         data: unknown;
         activity_type: string;
         state: string;
@@ -109,8 +111,20 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       SELECT spell_id FROM character_spells WHERE player_id = ${playerId}
     `;
 
-    const [inventoryRows, activeRows, trainingRows, playerRows, knownSpellRows] = await Promise.all(
-      [inventoryPromise, activePromise, trainingPromise, playerPromise, knownSpellsPromise],
+    const [inventoryRows, activeRows, rawTrainingRows, playerRows, knownSpellRows] =
+      await Promise.all([
+        inventoryPromise,
+        activePromise,
+        trainingPromise,
+        playerPromise,
+        knownSpellsPromise,
+      ]);
+
+    const trainingRows = await Promise.all(
+      rawTrainingRows.map(async (row) => ({
+        ...row,
+        data: await validateTrainingActivityRow(row),
+      })),
     );
 
     // Build active map: template key → ActiveStatus
@@ -130,7 +144,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       ...trainingRows.map((row) => ({
         data: {
           activity_type: "training",
-          parameters: parseJsonb(row.data),
+          parameters: row.data,
           start_time: row.created_at,
           resolve_at: row.transition_at,
         },
@@ -202,7 +216,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
     // technique_mentor_variant. Surface the leftovers as active-only rows — without one the
     // launcher's group lock cannot fire and every START 400s on the slot check.
     for (const row of trainingRows) {
-      const data = parseJsonb(row.data);
+      const { data } = row;
       const key = templateKeyFromActivity({ activity_type: "training", parameters: data });
       const id = key ?? (data.variant_id as string | undefined) ?? row.activity_type;
       if (trainingItems.some((item) => item.id === id)) continue;

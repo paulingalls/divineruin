@@ -1,3 +1,4 @@
+import { validateTrainingActivityRow } from "./training_activity_row.ts";
 import { validateContentRow } from "./content-schema.ts";
 import { SQL } from "bun";
 import { consumeMaterials } from "./inventory_allocation.ts";
@@ -145,6 +146,12 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
           ...(isSpellProgram ? { spell_id: spellId } : {}),
         };
 
+        await validateTrainingActivityRow({
+          id: activityId,
+          activity_type: program.training_activity_type,
+          state: cycle.state,
+          data,
+        });
         await tx`
           INSERT INTO training_activities (id, player_id, activity_type, state, data, transition_at)
           VALUES (${activityId}, ${playerId}, ${program.training_activity_type}, ${cycle.state}, ${data}, ${cycle.transition_at})

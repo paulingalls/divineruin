@@ -152,7 +152,7 @@ async def advance_training_cycles() -> int:
         player_id = activity["player_id"]
         activity_type = activity["activity_type"]
         state = activity["state"]
-        data = activity.get("data", {})
+        data = activity["data"]
 
         try:
             if state == "running_first_half":

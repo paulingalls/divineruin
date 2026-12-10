@@ -206,7 +206,10 @@ async def run_luna_case(case) -> dict[str, Any]:
             scenario.session_data._bind_authenticated_actor(scenario.session_data.player_id, 1, lambda *_args: None),
         ):
             await session.start(agent)
-            result = await session.run(user_input=case.prompt)
+            prompt = case.prompt
+            if scenario.training_activity_id is not None:
+                prompt = prompt.replace("{training_activity_id}", scenario.training_activity_id)
+            result = await session.run(user_input=prompt)
             report["calls"] = [event.item.name for event in result.events if isinstance(event, FunctionCallEvent)]
             expected_call, _ = grade_trace(case, result.events)
             await assert_case(case.assertion, scenario, result.events, expected_call)

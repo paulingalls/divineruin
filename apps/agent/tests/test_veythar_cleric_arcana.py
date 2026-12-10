@@ -1,13 +1,13 @@
 """Arcane Revelation through registered checks, worker completion and session init."""
 
 import json
-from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 from typing import cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import asyncpg
 import pytest
+from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start_program
 from _unbound_path_fixtures import MilestoneWalk
 
 import db_training
@@ -87,14 +87,21 @@ async def _arcana_progress(walk: MilestoneWalk) -> tuple:
 
 
 async def _complete_practice(walk: MilestoneWalk) -> None:
-    activity_id = await db_training.create_training_activity(
-        walk.player,
-        "skill_practice",
-        "running_second_half",
-        {"skill": "arcana", "stat": "intelligence", "dc": 12, "decision_id": "fundamentals"},
-        transition_at=datetime.now(UTC) - timedelta(seconds=1),
-        conn=walk.pool,
+    program_id = f"arcana_practice_{walk.player}"
+    await walk.pool.execute(
+        """
+        INSERT INTO training_programs (id, data)
+        SELECT $1, data || jsonb_build_object(
+            'id', $1::text, 'name', 'Arcana Practice', 'skill', 'arcana', 'stat', 'intelligence'
+        ) FROM training_programs WHERE id = 'perception_drills'
+        """,
+        program_id,
     )
+    walk.stack.push_async_callback(walk.pool.execute, "DELETE FROM training_programs WHERE id=$1", program_id)
+    activity_id = (await start_program(walk.player, program_id))["activity_id"]
+    await reach_midpoint(walk.pool, activity_id)
+    await choose_training(walk.player, activity_id, "fundamentals")
+    await walk.pool.execute(DUE, activity_id)
     walk.stack.push_async_callback(walk.pool.execute, "DELETE FROM training_activities WHERE id=$1", activity_id)
     walk.stack.push_async_callback(
         walk.pool.execute, "DELETE FROM training_cycle_accruals WHERE activity_id=$1", activity_id
