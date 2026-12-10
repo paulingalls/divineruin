@@ -5,4 +5,4 @@ preload = ["./pack-preload.ts"]
 ".wav" = "file"
 
 [test]
-preload = ["./test-preload.ts"]
+preload = ["../../scripts/bun-pack-preload.ts", "./test-preload.ts"]

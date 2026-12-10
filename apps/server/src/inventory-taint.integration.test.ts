@@ -1,3 +1,6 @@
+import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
+shippedPackPendingFile();
+
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Recipe, TemplateGroup } from "@divineruin/shared";
 import { assertDbRequired } from "@divineruin/shared/test-util";

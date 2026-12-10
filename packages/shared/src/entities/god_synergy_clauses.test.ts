@@ -1,3 +1,6 @@
+import { shippedPackPendingFile } from "../../fixtures/pack-file";
+shippedPackPendingFile();
+
 import { packFile } from "../../fixtures/pack-file.ts";
 import { expect, test } from "bun:test";
 

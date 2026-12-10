@@ -1,3 +1,6 @@
+import { shippedPackPendingFile } from "../../../../packages/shared/fixtures/pack-file";
+shippedPackPendingFile();
+
 import { test, expect, beforeEach } from "bun:test";
 import { handleSessionInit } from "./game-event-session-init";
 import { sessionStore } from "@/stores/session-store";

@@ -1,4 +1,4 @@
-"""Inventory Python files still waiting to migrate to the engine fixture pack."""
+"""Inventory Python and TypeScript files still waiting to migrate to the engine fixture pack."""
 
 import argparse
 import json
@@ -12,6 +12,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
+BUN_PROJECTS = {"server", "mobile", "shared", "scripts"}
 REQUIRED_UNIT_SLICES = {
     "root",
     "combat",
@@ -46,15 +47,17 @@ def python_files(tests: Path) -> set[Path]:
     return {Path(name) for name in listed.split("\0") if re.fullmatch(r"test_.*\.py", Path(name).name)}
 
 
-def proof_files() -> tuple[dict[Path, str], dict[Path, str]]:
+def proof_tasks() -> dict:
     with TemporaryDirectory() as output:
         subprocess.run(
             [sys.executable, "scripts/generate-proof-declarations.py"],
             env={**os.environ, "PROOF_DECLARATIONS": output},
             check=True,
         )
-        tasks = json.loads(Path(output, "python.yaml").read_text())["tasks"]
+        return json.loads(Path(output, "python.yaml").read_text())["tasks"]
 
+
+def proof_files(tasks: dict) -> tuple[dict[Path, str], dict[Path, str]]:
     unit = {}
     acceptance = {}
     for name, task in tasks.items():
@@ -78,7 +81,7 @@ def proof_files() -> tuple[dict[Path, str], dict[Path, str]]:
     return unit, acceptance
 
 
-def census(family_filter: str | None, expected: int | None) -> int:
+def python_census(family_filter: str | None, tasks: dict) -> int:
     try:
         from pack_selection import (
             ACCEPTANCE,
@@ -131,7 +134,7 @@ def census(family_filter: str | None, expected: int | None) -> int:
     if family_filter and family_filter not in counts:
         raise ValueError(f"unknown or empty family: {family_filter}")
 
-    unit_proof, acceptance_proof = proof_files()
+    unit_proof, acceptance_proof = proof_files(tasks)
     for kind, actual, planned in (
         ("unit", units, unit_proof),
         ("acceptance", deterministic, acceptance_proof),
@@ -154,6 +157,51 @@ def census(family_filter: str | None, expected: int | None) -> int:
             suffix = " (unobserved (paid))" if unobserved else ""
             print(f"  {path}{suffix}")
     print(f"Python pending: {total} ({paid} unobserved (paid))")
+    return total
+
+
+def bun_census(family_filter: str | None, tasks: dict) -> int:
+    bun_tasks = json.loads(Path("scripts/proof-bun-tasks.json").read_text())
+    inventory = json.loads(
+        subprocess.check_output(
+            ["bun", "scripts/shipped-pack-census.ts"],
+            input=json.dumps(
+                {
+                    name: {
+                        "needs": task.get("needs", []),
+                        "args": shlex.split(task["run"]),
+                        "owned": [
+                            entry["imports-of"]
+                            for entry in task["inputs"]
+                            if isinstance(entry, dict) and "imports-of" in entry
+                        ],
+                    }
+                    for name, task in tasks.items()
+                    if name in bun_tasks
+                }
+            ),
+            text=True,
+        )
+    )
+    total = 0
+    for project, rows in sorted(inventory.items()):
+        if family_filter and family_filter != project:
+            continue
+        total += len(rows["pending"])
+        print(f"{project}: {len(rows['pending'])} pending / {rows['total']} files")
+        for path in rows["pending"]:
+            print(f"  {path}")
+    print(f"TypeScript pending: {total}")
+    return total
+
+
+def census(family_filter: str | None, expected: int | None) -> int:
+    tasks = proof_tasks()
+    total = 0
+    if family_filter not in BUN_PROJECTS:
+        total += python_census(family_filter, tasks)
+    if family_filter is None or family_filter in BUN_PROJECTS:
+        total += bun_census(family_filter, tasks)
     if expected is not None and total != expected:
         print(f"Expected {expected} pending, found {total}", file=sys.stderr)
         return 1

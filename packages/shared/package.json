@@ -9,7 +9,7 @@
     "./test-util": "./src/test-util.ts"
   },
   "scripts": {
-    "test": "bun test",
+    "test": "bun ../../scripts/bun-pack-test.ts bun test",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

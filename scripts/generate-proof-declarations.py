@@ -7,7 +7,16 @@ import shlex
 import subprocess
 from pathlib import Path
 
-from pack_selection import ACCEPTANCE, FIXTURE, PAID_MARKS, SHIPPED, content_path, file_marks, file_pack, test_files
+from pack_selection import (
+    ACCEPTANCE,
+    FIXTURE,
+    PAID_MARKS,
+    SHIPPED,
+    content_path,
+    file_marks,
+    file_pack,
+    test_files,
+)
 from proof_content_sql import content_validation_tasks
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
@@ -52,6 +61,17 @@ REGISTERED_TOOL_READERS = {
 }
 SHARED_KEY = "packages/shared/**/*.{ts,tsx,json}"
 PROVIDER_DRIVER = {"scripts/proof_acceptance_stack.py", "scripts/pack_selection.py"}
+BUN_TEST_INPUTS = [
+    "proof.yaml",
+    "scripts/bun-test-targets.ts",
+    "scripts/bun-pack-selection.ts",
+    "scripts/bun-pack-preload.ts",
+    "scripts/bun-pack-test.ts",
+    "scripts/proof-db-clone.ts",
+    "scripts/game-pack.cjs",
+    "packages/shared/fixtures/pack-file.ts",
+    "{apps/{mobile,server,web},packages/{design-tokens,shared}}/bunfig.toml",
+]
 MARKERS = " and ".join(["acceptance", *(f"not {mark}" for mark in sorted(PAID_MARKS))])
 
 
@@ -233,6 +253,7 @@ def main():
         input=json.dumps(
             {
                 name: {
+                    "needs": task.get("needs", []),
                     "args": shlex.split(task["run"]),
                     "owned": [
                         entry["imports-of"]
@@ -342,6 +363,8 @@ def main():
         task,
     ) in bun_tasks.items():  # Retain full Bun keys under the root unkeyed policy.
         tasks[name] = {**task, "keyed": [*sorted(restored), SHARED_KEY]}
+        if "scripts/bun-pack-test.ts" in task["run"]:
+            tasks[name]["inputs"] = [*task["inputs"], *BUN_TEST_INPUTS]
         if "apps/agent/.venv" in task.get("links", []):
             prefix, separator, run = task["run"].partition(" && ")
             if prefix != "uv sync --project apps/agent --frozen" or not separator:
