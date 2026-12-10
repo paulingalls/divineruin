@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import asyncpg
 import pytest
 from _unbound_path_fixtures import world as world
-from acceptance.craft_blessing_walk import BASE_BOUNDS, ODD_RECIPE, post_craft
+from acceptance.craft_blessing_walk import BASE_BOUNDS, ODD_RECIPE, SERVER_LOG, post_craft
 from acceptance.craft_blessing_walk import blessing_recipe_cache as blessing_recipe_cache
 from acceptance.craft_blessing_walk import crafting_server as crafting_server
 from test_patron_engine_aelora_craft import assert_creation, create, prepare
@@ -51,6 +51,7 @@ async def test_bound_player_with_no_tier_cannot_start(
     else:
         response = await post_craft(crafting_server, player_id, ODD_RECIPE)
         assert response.status_code == 500, response.text
+        assert f"Missing divine_favor.tier for player {player_id}" in "\n".join(SERVER_LOG)
     assert not await world.pool.fetchval("SELECT 1 FROM async_activities WHERE player_id = $1", player_id)
     assert await db_queries.get_inventory_snapshot(player_id) == before
 

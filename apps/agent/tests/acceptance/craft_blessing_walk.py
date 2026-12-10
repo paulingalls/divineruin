@@ -1,6 +1,7 @@
 """Shared real HTTP and recipe setup for Craft Blessing acceptance."""
 
 import asyncio
+from collections import deque
 from collections.abc import Iterator
 from uuid import uuid4
 
@@ -12,6 +13,7 @@ from acceptance._server import mint_server_jwt, start_server
 ODD_RECIPE = "wooden_buckler"
 BASE_BOUNDS = (901, 1803)
 BLESSED_BOUNDS = (675, 1352)
+SERVER_LOG: deque[str] = deque(maxlen=200)
 
 
 @pytest.fixture(scope="module")
@@ -35,7 +37,7 @@ def crafting_server(migrated_db: str) -> Iterator[dict[str, str]]:
 
     original = asyncio.run(set_bounds())
     try:
-        yield from start_server(migrated_db)
+        yield from start_server(migrated_db, log_tail=SERVER_LOG)
     finally:
         asyncio.run(set_bounds(original))
 
