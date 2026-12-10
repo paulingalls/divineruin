@@ -150,7 +150,7 @@ async def check_location_ward(walk: MawlingHarness) -> None:
     scope = WardScope.location(walk.sd.location_id)
     for archetype, level, message in (
         ("druid", 8, "requires level 9"),
-        ("artificer", 6, "A artificer cannot raise a Veil Ward at will."),
+        ("artificer", 6, "The artificer archetype cannot raise a Veil Ward at will."),
     ):
         await select_class(walk, archetype, level)
         before = await db_queries.get_player(player_id)

@@ -98,9 +98,6 @@ class WardSource:
     stamina: int
 
 
-SACRED_SITE_SOURCE = WardSource(min_level=0, focus=0, stamina=0, duration=WardDuration(WardDurationKind.PERMANENT))
-
-
 # Every deployed anchor's ward is sourced to the artificer who crafted it — both the hour-long
 # small anchor and the permanent large one. The large anchor is a player-craftable Sacred site in
 # REPRESENTATION (permanent, undismissible), not in provenance: a crafted object is not a world

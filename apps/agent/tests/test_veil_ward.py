@@ -74,14 +74,6 @@ def test_ward_modifier_constants():
     assert veil_ward.WARD_DC_PENALTY == -1
 
 
-def test_sacred_site_source_is_a_free_permanent_hook():
-    source = veil_ward.SACRED_SITE_SOURCE
-    assert source.focus == 0
-    assert source.stamina == 0
-    assert source.duration == WardDuration(WardDurationKind.PERMANENT)
-    assert source.min_level == 0
-
-
 def test_tick_ward_rounds_none_passes_through():
     assert veil_ward.tick_ward_rounds(None) is None
 

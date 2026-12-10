@@ -116,7 +116,7 @@ async def _activate_veil_ward_locked(
         archetype = player["class"]
         source = get_archetype_chassis(archetype).veil_ward
         if source is None:
-            raise ToolError(f"A {archetype} cannot raise a Veil Ward at will.")
+            raise ToolError(f"The {archetype} archetype cannot raise a Veil Ward at will.")
         level = player.get("level", 1)
         if level < source.min_level:
             raise ToolError(f"A Veil Ward requires level {source.min_level}; you are level {level}.")
