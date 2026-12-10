@@ -341,11 +341,7 @@ without certifying paid speech-recognition accuracy.
   inventory its siblings (aelora-bases guardian-intercept review-1 F1;
   paladin-oaths state-lifecycle F1: wrap-listed death saves scored after the
   deadline lapse; #824).
-- A dedup card's inventory greps every callee of the rule it centralizes, and
-  the diffs of sibling cards in the same sprint, and its plan deletes pure alias
-  wrappers instead of keeping them (L62: single-owner, zhael-core,
-  content-contract).
-  Likewise, plan review traces each value or transition a card stores, and
+- Plan review traces each value or transition a card stores, and
   writes the trace as a table in the plan (lessons #836, L37; human 2026-11-28).
   For each stored value, list every writer, reader and clearer as file:line,
   found by grepping the value's key repo-wide, on every route. Recheck the table
