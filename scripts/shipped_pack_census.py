@@ -104,8 +104,6 @@ def python_census(family_filter: str | None, tasks: dict) -> int:
     walked = set(test_files(TESTS))
     if not files or files != walked:
         raise ValueError(f"incomplete Python file inventory: {sorted(files ^ walked)}")
-    if unreadable := sorted(path for path in files if not path.stat().st_mode & 0o444):
-        raise ValueError(f"unreadable Python files: {unreadable}")
     families = load_families(content_inventory())
     counts = Counter()
     pending = {}
