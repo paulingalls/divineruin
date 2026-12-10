@@ -388,7 +388,12 @@ async def test_real_begin_writes_before_router_cue(kind):
         args = {"recipe_id": "iron_sword"}
         write = mutations.create_async_activity
     elif kind == "companion_errand":
-        from test_errand_tools_dispatch import SCOUT_TEMPLATE, _activity, _content, _queries
+        db.get_pool = AsyncMock(return_value=SimpleNamespace(fetchval=AsyncMock(return_value=None)))
+        content = MagicMock(
+            get_errand_template=AsyncMock(return_value={"duration_min_seconds": 37, "duration_max_seconds": 43})
+        )
+        queries = MagicMock(get_player=AsyncMock(return_value={"class": "mage", "flags": {"companion_met": True}}))
+        activity = MagicMock(claim_activity_slot=AsyncMock(return_value="companion"))
 
         mutations = MagicMock()
 
@@ -402,9 +407,9 @@ async def test_real_begin_writes_before_router_cue(kind):
             _dispatch_companion_errand_impl=partial(
                 errand_tools._dispatch_companion_errand_impl,
                 db_mod=db,
-                content_mod=_content(SCOUT_TEMPLATE, {"danger_level": 0}),
-                queries_mod=_queries(),
-                activity_mod=_activity(),
+                content_mod=content,
+                queries_mod=queries,
+                activity_mod=activity,
                 mutations_mod=mutations,
                 now_fn=lambda: FIXED_NOW,
                 rng=random.Random(1),

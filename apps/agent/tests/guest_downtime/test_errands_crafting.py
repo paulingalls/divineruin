@@ -35,15 +35,14 @@ async def test_guest_dispatch_uses_own_companion_and_slot():
     queries.get_player.side_effect = player_by_id
     content = module(
         get_errand_template={
-            "valid_destinations": ["millhaven"],
-            "blocked_companions": [],
             "duration_min_seconds": 100,
             "duration_max_seconds": 100,
         },
-        get_location={"danger_level": 0},
     )
     activity = _guest_claim("companion")
     mutations = module(create_async_activity="guest_errand")
+    guest_db, _ = make_db_mod()
+    guest_db.get_pool = module(get_pool=module(fetchval=None)).get_pool
     with actor:
         result = json.loads(
             await _dispatch_companion_errand_impl(
@@ -55,7 +54,7 @@ async def test_guest_dispatch_uses_own_companion_and_slot():
                 content_mod=content,
                 activity_mod=activity,
                 mutations_mod=mutations,
-                db_mod=make_db_mod()[0],
+                db_mod=guest_db,
             )
         )
     assert result["activity_id"] == "guest_errand"
@@ -205,17 +204,15 @@ async def test_stale_errand_create_activity():
     queries.get_player.side_effect = player_by_id
     content = module(
         get_errand_template={
-            "valid_destinations": ["millhaven"],
-            "blocked_companions": [],
             "duration_min_seconds": 100,
             "duration_max_seconds": 100,
         },
-        get_location={"danger_level": 0},
     )
     activity = _guest_claim("companion")
     mutations = module(create_async_activity="guest_errand")
     revoke_after(activity.claim_activity_slot, revocation)
     tx_db, tx_state = transaction_probe()
+    tx_db.get_pool = module(get_pool=module(fetchval=None)).get_pool
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _dispatch_companion_errand_impl(
             context,

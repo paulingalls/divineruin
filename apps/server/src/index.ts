@@ -26,7 +26,6 @@ import { sql } from "./db.ts";
 import { handleGetActivityTemplates } from "./activity-templates-api.ts";
 import { handleGetContentCatalog } from "./content-catalog-api.ts";
 import { handleStorePushToken, handleInternalPush } from "./push.ts";
-import { loadDestinationDangerLevels } from "./errand_risk.ts";
 import { loadLocations } from "./locations.ts";
 import { loadTrainingActivityTypes } from "./training_state_machine.ts";
 import { loadTrainingPrograms, loadErrandTemplates } from "./activity_templates.ts";
@@ -254,10 +253,8 @@ export async function handleRequest(req: Request, ip: string): Promise<Response>
 
 export async function startServer() {
   await validateMediaDir();
-  // Danger levels derive from the loaded locations; spell-backed abilities parse against
-  // the spell catalog. Keep those dependencies ahead of the concurrent loaders.
+  // Spell-backed abilities parse against the spell catalog.
   await loadLocations();
-  loadDestinationDangerLevels();
   await loadSpells();
   await loadArchetypes();
   await loadTrainingActivityTypes();

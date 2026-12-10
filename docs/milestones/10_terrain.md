@@ -122,4 +122,4 @@ Reconciled against `game_mechanics_decisions.md` Decisions 129–132 and the ter
 
 - **Dynamic hollow corruption** as a live axis (the top 3 old Resonance bands). The damaged 0.6 / hollow_adjacent 0.7 / hollow_corrupted 0.8 bands are documentation-only future seams (Decision 131); no corruption parameter ships here.
 - **Patron/god world-state game loops** — separate future track.
-- **World-state-aware errand risk** (`errand_risk.ts`, debt `45a46b23ad68`, ADR `0006-errand-risk-at-resolution`) — depends on Phase 11 dynamic corruption. [M14.1](14_engine_completeness.md#milestone-141--narrated-only-mechanics-and-voice-certification) owns the resolution integration.
+- **World-state-aware errand risk** (`errand_dispatch_refusal`, debt `45a46b23ad68`, ADR `0006-errand-risk-at-resolution`) — depends on Phase 11 dynamic corruption. [M14.1](14_engine_completeness.md#milestone-141--narrated-only-mechanics-and-voice-certification) owns the resolution integration.

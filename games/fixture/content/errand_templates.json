@@ -5,6 +5,7 @@
     "duration_min_seconds": 14400,
     "duration_max_seconds": 28800,
     "valid_destinations": ["fixture_quay"],
+    "blocked_danger_levels": [],
     "blocked_companions": []
   }
 ]

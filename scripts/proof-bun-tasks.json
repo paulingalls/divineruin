@@ -167,9 +167,6 @@
         "imports-of": "apps/server/src/env.test.ts"
       },
       {
-        "imports-of": "apps/server/src/errand_risk.test.ts"
-      },
-      {
         "imports-of": "apps/server/src/image-assets.test.ts"
       },
       {
