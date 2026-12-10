@@ -1,8 +1,4 @@
-"""Exercise errand admission over HTTP and through the registered voice tool.
-
-The gate under test is `errand_dispatch_refusal` in scripts/migrations/079_errand_dispatch_refusal.sql;
-naming it here keys this test's proof on the migrations (proof_family_selection.DIRECT_MARKERS).
-"""
+"""Exercise errand admission over HTTP and through the registered voice tool."""
 
 from __future__ import annotations
 
