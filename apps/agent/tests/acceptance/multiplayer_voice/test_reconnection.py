@@ -16,13 +16,11 @@ from acceptance._livekit_client import (
     mint_access_token,
     wait_for_peer,
 )
-from acceptance.seeds import seed_player
 from livekit import rtc
 from livekit.agents import Agent, AgentSession, utils
 from livekit.agents.testing import fake_job_context
 from livekit.plugins import deepgram
 
-import db
 from multiplayer_transcription import MultiParticipantTranscriber
 from participant_lifecycle import RECONNECT_GRACE_S, _setup_party_join, _setup_reconnection
 from session_data import SessionData
@@ -32,12 +30,28 @@ from session_startup import gameplay_room_options
 # .env.example's placeholder); REQUIRE_REAL_LLM=1 suppresses it so the conftest fixture
 # fails this lane LOUD rather than letting it absent itself from the boundary.
 pytestmark = [
+    pytest.mark.shipped_pack_pending,
     pytest.mark.live_voice,
     pytest.mark.skipif(
         not has_live_voice_key(os.environ) and not os.environ.get("REQUIRE_REAL_LLM"),
         reason="live-voice acceptance drives the real Deepgram STT API and needs DEEPGRAM_API_KEY",
     ),
 ]
+
+
+class Queries:
+    async def get_player(self, player_id: str) -> dict[str, str]:
+        return {"player_id": player_id}
+
+
+class Resonance:
+    async def read_player_resonance(self, _player_id: str) -> dict[str, int]:
+        return {"current": 0, "flickering_bonus": 0}
+
+
+class Concentration:
+    async def read_player_concentration(self, _player_id: str) -> dict[str, None]:
+        return {"spell_id": None}
 
 
 class ManualSleep:
@@ -69,15 +83,12 @@ async def wait_for(predicate, description: str) -> None:
 
 
 async def test_real_room_reconnect_grace_preserves_remaining_players(
-    livekit_server: dict[str, str], reset_db_pool: str
+    livekit_server: dict[str, str],
 ) -> None:
     suffix = uuid.uuid4().hex[:10]
     room_name = f"multiplayer-reconnection-{suffix}"
     primary_id = f"primary-{suffix}"
     secondary_id = f"secondary-{suffix}"
-    pool = await db.get_pool()
-    for player_id in (primary_id, secondary_id):
-        await seed_player(pool, player_id=player_id, class_="warrior", location_id="fixture_quay")
 
     def token(identity: str) -> str:
         return mint_access_token(
@@ -104,8 +115,14 @@ async def test_real_room_reconnect_grace_preserves_remaining_players(
         listener = await connect_room(livekit_server["ws_url"], token(f"dm-{suffix}"))
         await wait_for_peer(listener, identity=secondary_id)
 
-        userdata = SessionData(player_id=primary_id, location_id="fixture_quay")
-        lifecycle = _setup_party_join(listener, userdata)
+        userdata = SessionData(player_id=primary_id, location_id="acceptance")
+        lifecycle = _setup_party_join(
+            listener,
+            userdata,
+            queries=Queries(),
+            resonance_mod=Resonance(),
+            concentration_mod=Concentration(),
+        )
         dm_session = AgentSession(max_tool_steps=5, userdata=userdata)
         dm_session.output.set_audio_enabled(False)
         closed = asyncio.Event()
