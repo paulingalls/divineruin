@@ -47,5 +47,72 @@
         "max": 2
       }
     }
+  },
+  {
+    "id": "village",
+    "kind": "tier",
+    "role_counts": {
+      "fixture_quay_vendor": {
+        "min": 1,
+        "max": 2
+      },
+      "fixture_smith": {
+        "min": 0,
+        "max": 1
+      },
+      "fixture_watchkeeper": {
+        "min": 1,
+        "max": 2
+      }
+    }
+  },
+  {
+    "id": "town",
+    "kind": "tier",
+    "role_counts": {
+      "fixture_quay_vendor": {
+        "min": 1,
+        "max": 2
+      },
+      "fixture_smith": {
+        "min": 1,
+        "max": 2
+      },
+      "fixture_watchkeeper": {
+        "min": 1,
+        "max": 2
+      }
+    }
+  },
+  {
+    "id": "prosperous",
+    "kind": "personality",
+    "role_frequency_modifiers": {
+      "fixture_quay_vendor": 1
+    },
+    "disposition_modifiers": {},
+    "price_modifier": 1.15,
+    "inventory_modifier": 1.2,
+    "description": "Hammers ring and merchants count full trays."
+  },
+  {
+    "id": "scholarly",
+    "kind": "personality",
+    "role_frequency_modifiers": {},
+    "disposition_modifiers": {},
+    "price_modifier": 1.0,
+    "inventory_modifier": 1.0,
+    "description": "Pages rustle behind the shutters."
+  },
+  {
+    "id": "struggling",
+    "kind": "personality",
+    "role_frequency_modifiers": {
+      "fence": 1
+    },
+    "disposition_modifiers": {},
+    "price_modifier": 0.9,
+    "inventory_modifier": 0.8,
+    "description": "A shutter rattles over a nearly empty counter."
   }
 ]
