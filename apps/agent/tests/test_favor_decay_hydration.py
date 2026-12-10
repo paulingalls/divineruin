@@ -1,5 +1,6 @@
 import asyncio
 import json
+from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -8,6 +9,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from speech_handles import completed_handle
 
+import _gods_content
+import db_mutations
 import event_types as E
 import favor_rules
 import session_hydration
@@ -25,7 +28,7 @@ async def _seed(pool, player_id, favor):
         "INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb) "
         "ON CONFLICT (player_id) DO UPDATE SET data=$2::jsonb",
         player_id,
-        json.dumps({"class": "warrior", "divine_favor": favor}),
+        json.dumps({"class": "warrior", "divine_favor": favor, "hp": {"current": 20, "max": 20}}),
     )
 
 
@@ -33,6 +36,10 @@ async def _favor(pool, player_id):
     row = await pool.fetchrow("SELECT data->'divine_favor' AS favor FROM players WHERE player_id=$1", player_id)
     value = row["favor"]
     return json.loads(value) if isinstance(value, str) else value
+
+
+async def _stored_max(pool, player_id):
+    return await pool.fetchval("SELECT (data #>> '{hp,effective_max}')::int FROM players WHERE player_id=$1", player_id)
 
 
 def _mods():
@@ -73,6 +80,7 @@ async def test_primary_decay_persists_once_and_publishes_after_commit(dev_db_poo
         persisted = await _favor(dev_db_pool, player_id)
         assert persisted["level"] == expected
         assert persisted["last_decay_at"] == NOW.isoformat()
+        assert await _stored_max(dev_db_pool, player_id) == 25
 
     try:
         with (
@@ -85,6 +93,7 @@ async def test_primary_decay_persists_once_and_publishes_after_commit(dev_db_poo
                 session, {"race": "human", "divine_favor": favor}, conn=dev_db_pool, now=NOW, **_mods()
             )
         assert build_payload.call_count == bool(amount)
+        assert await _stored_max(dev_db_pool, player_id) == 25
         persisted = await _favor(dev_db_pool, player_id)
         assert persisted["level"] == expected
         assert persisted["last_served_at"] == served
@@ -138,6 +147,7 @@ async def test_legacy_clock_and_unbound(dev_db_pool, favor):
             )
         expected = {**favor, "last_served_at": NOW.isoformat()} if favor["patron"] != "none" else favor
         assert await _favor(dev_db_pool, player_id) == expected
+        assert await _stored_max(dev_db_pool, player_id) == (25 if favor["patron"] == "kaelen" else 20)
         publish.assert_not_awaited()
     finally:
         await dev_db_pool.execute("DELETE FROM players WHERE player_id=$1", player_id)
@@ -232,10 +242,35 @@ async def test_join_callback_decays_only_joiner(dev_db_pool):
         assert "5 favor" in instruction
         assert queries.get_player.await_count == 2
         assert (await _favor(dev_db_pool, primary_id)) == favor
+        assert await _stored_max(dev_db_pool, primary_id) is None
+        assert await _stored_max(dev_db_pool, joiner_id) == 25
         assert session.party.contains(joiner_id)
     finally:
         for player_id in (primary_id, joiner_id):
             await dev_db_pool.execute("DELETE FROM players WHERE player_id=$1", player_id)
+
+
+async def test_hydration_refreshes_hp_after_catalog_change(dev_db_pool):
+    pid = "s224_revised_endurance"
+    favor = {"patron": "kaelen", "level": 0, "max": 100, "last_served_at": NOW.isoformat()}
+    with patch("db.get_pool", new_callable=AsyncMock, return_value=dev_db_pool):
+        await db_mutations.create_player(pid, None, {"hp": {"current": 25, "max": 20}, "divine_favor": favor})
+    original = _gods_content.load_gods()
+    revised = deepcopy(original)
+    kaelen = next(row for row in revised if row["god_id"] == "kaelen")
+    kaelen["layer_3_tier_abilities"]["acknowledged"]["status"] = "pending"
+    roster = _gods_content.archetype_ids()
+    registry = _gods_content.engine_implementations()
+    try:
+        assert await _stored_max(dev_db_pool, pid) == 25
+        _gods_content.install_gods(revised, roster, registry)
+        await session_hydration.apply_session_favor_decay(
+            SessionData(player_id=pid, location_id="loc"), pid, conn=dev_db_pool, now=NOW
+        )
+        assert await _stored_max(dev_db_pool, pid) == 20
+    finally:
+        _gods_content.install_gods(original, roster, registry)
+        await dev_db_pool.execute("DELETE FROM players WHERE player_id=$1", pid)
 
 
 async def test_combat_handback_enter_does_not_decay_again():

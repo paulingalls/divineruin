@@ -407,7 +407,7 @@ class PartyLifecycle:
         member.patron_id = divine_favor.get("patron", "none")
         # Joiners inherit the live room's corruption because it is not persisted on the player.
         member.corruption_level = self.userdata.party.primary.corruption_level
-        favor_loss = await session_hydration.apply_session_favor_decay(self.userdata, identity, row)
+        favor_loss = await session_hydration.apply_session_favor_decay(self.userdata, identity)
         await self._publish_member_snapshot(identity)
         if favor_loss:
             if self.speech_ready is not None:

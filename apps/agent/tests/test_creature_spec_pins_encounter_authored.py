@@ -186,5 +186,5 @@ def test_authored_catalog_rows_match_spec_and_pins():
 
 def test_encounter_rows_are_submitted_by_seed():
     conn = CreatureSeedConnection()
-    asyncio.run(seed_content.seed(conn))
+    asyncio.run(seed_content.seed(conn, catalog_only=True))
     assert set(PINS) <= conn.creatures

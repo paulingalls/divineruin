@@ -1,4 +1,3 @@
-import { parseGodCatalog } from "../apps/server/src/gods.ts";
 import { validateLocationRow } from "../apps/server/src/locations.ts";
 import { parseSpellCatalog, setSpells } from "../apps/server/src/spells.ts";
 import { parseActivityTypeRows } from "../apps/server/src/training_state_machine.ts";
@@ -23,7 +22,6 @@ function rows(table: string) {
   if (!result?.length) throw new Error(`${table} produced no rows`);
   return result;
 }
-await parseGodCatalog(rows("god_agent_state"));
 setSpells(await parseSpellCatalog(rows("spells")));
 await parseActivityTypeRows(rows("training_activity_types"));
 await parseProgramRows(rows("training_programs"));

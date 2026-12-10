@@ -1,5 +1,27 @@
 import { SQL } from "bun";
 
+const root = new URL("../../..", import.meta.url).pathname;
+
+// Python owns the stored HP ceiling (hp.effective_max), so the row goes through its player writer.
+function seedCharacter(databaseUrl: string, playerId: string, data: object): void {
+  const result = Bun.spawnSync(
+    [
+      "uv",
+      "run",
+      "--frozen",
+      "--project",
+      `${root}apps/agent`,
+      "python",
+      `${root}e2e/fixtures/seed-character.py`,
+      playerId,
+      JSON.stringify(data),
+    ],
+    { env: { ...process.env, DATABASE_URL: databaseUrl } },
+  );
+  if (result.exitCode !== 0)
+    throw new Error(`Native fixture could not seed ${playerId}: ${result.stderr.toString()}`);
+}
+
 export async function withCharacterFixture(
   api: string,
   databaseUrl: string | undefined,
@@ -27,12 +49,12 @@ export async function withCharacterFixture(
       account_id: string;
       player_id: string;
     };
-    await sql`UPDATE players SET data=${{
+    seedCharacter(databaseUrl, auth.player_id, {
       name: "Kael",
       class: "warrior",
       hp: { current: 12, max: 20 },
       temp_hp: 7,
-    }} WHERE account_id=${account.id} AND player_id=${auth.player_id}`;
+    });
     const fixture = Bun.serve({
       hostname: "127.0.0.1",
       port: 0,

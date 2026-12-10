@@ -321,6 +321,7 @@ async def test_guest_deescalation_uses_guest_presence_when_host_drops():
 def isolated_patron_ability_entry():
     with (
         patch("session_hydration.hydrate_patron_ability_session", new_callable=AsyncMock),
+        patch("session_hydration.apply_session_favor_decay", new_callable=AsyncMock, return_value=None),
         patch("db_session_queries.get_session_init_payload", new_callable=AsyncMock, return_value={"world_state": {}}),
         patch("game_events.publish_game_event", new_callable=AsyncMock),
     ):

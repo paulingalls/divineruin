@@ -442,5 +442,5 @@ def test_real_validators_and_seed_submission():
         assert validate_creature_stat_block(rows[key]) == []
 
     conn = CreatureSeedConnection()
-    asyncio.run(seed_content.seed(conn))
+    asyncio.run(seed_content.seed(conn, catalog_only=True))
     assert set(SPEC) <= conn.creatures

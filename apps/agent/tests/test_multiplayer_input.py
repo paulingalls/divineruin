@@ -427,6 +427,7 @@ async def test_the_real_party_gate_revokes_an_in_flight_turn_on_disconnect() -> 
 def isolated_patron_ability_entry():
     with (
         patch("session_hydration.hydrate_patron_ability_session", new_callable=AsyncMock),
+        patch("session_hydration.apply_session_favor_decay", new_callable=AsyncMock, return_value=None),
         patch(
             "db_session_queries.get_session_init_payload",
             new_callable=AsyncMock,
