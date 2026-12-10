@@ -9,7 +9,7 @@ import {
   getTrainingProgram,
   getErrandTemplate,
 } from "./activity_templates.ts";
-import { getRecipe, recipeMaterialIds, craftingDurationSeconds } from "./recipes.ts";
+import { getRecipe, recipeMaterialIds } from "./recipes.ts";
 import { isSpellTierUnlocked } from "@divineruin/shared";
 import { accessibleWorkspaceTier } from "./workspace.ts";
 import { startTrainingCycle } from "./training_state_machine.ts";
@@ -172,7 +172,6 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
         return Response.json({ error: "Unknown recipe" }, { status: 400 });
       }
 
-      const duration = craftingDurationSeconds(recipe);
       materialsToConsume = recipeMaterialIds(recipe);
 
       // Capture the resolution gate inputs (story-005) so resolve_crafting can
@@ -194,8 +193,8 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       `;
       const blessing = captureCraftBlessing(playerRows[0]?.divine_favor);
       const durationMultiplier = blessing ? 0.75 : 1;
-      durationMin = duration.min * durationMultiplier;
-      durationMax = duration.max * durationMultiplier;
+      durationMin = recipe.duration_min_seconds * durationMultiplier;
+      durationMax = recipe.duration_max_seconds * durationMultiplier;
       const locationId = playerRows[0]?.location_id ?? "unknown";
       const parsedProficiencies = parseJsonb<unknown>(playerRows[0]?.proficiencies);
       const proficiencies = Array.isArray(parsedProficiencies) ? parsedProficiencies : [];

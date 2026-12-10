@@ -1,5 +1,5 @@
 import { getAllErrandTemplates, getAllTrainingPrograms } from "./activity_templates.ts";
-import { listRecipes, craftingDurationSeconds } from "./recipes.ts";
+import { listRecipes } from "./recipes.ts";
 import { getActivityTypeConfig } from "./training_state_machine.ts";
 import { eligibleTotals, type InventoryStack } from "./inventory_allocation.ts";
 import { sql } from "./db.ts";
@@ -217,11 +217,10 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
             required: m.quantity,
             owned: owned[m.material_id] ?? 0,
           }));
-          const duration = craftingDurationSeconds(r);
           return {
             id: r.id,
             name: r.name,
-            duration: formatDuration(duration.min, duration.max),
+            duration: formatDuration(r.duration_min_seconds, r.duration_max_seconds),
             params: {
               recipe_id: r.id,
               dc: r.crafting_dc,

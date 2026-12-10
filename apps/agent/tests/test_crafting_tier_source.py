@@ -49,7 +49,8 @@ def _start_project_case(player: dict, row_tier: str, required_tier: str):
         "tainted_materials": False,
         "output_item": "test_item",
         "crafting_dc": 12,
-        "async_cycles": 0,
+        "duration_min_seconds": 900,
+        "duration_max_seconds": 1800,
     }
     recipes = MagicMock()
     recipes.get_recipe = AsyncMock(return_value=recipe)

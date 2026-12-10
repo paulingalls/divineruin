@@ -1,10 +1,3 @@
-// Recipe & material types for the M5.1 crafting system (spec §Recipe Schema 114-148).
-// DB-loaded content: recipes.json -> recipes table, read by both the TS
-// server (apps/server/src/recipes.ts) and the Python agent (apps/agent). Recipes are
-// fully-specified content, so every field is required — unlike the optional M5.0 Item
-// widening. Downstream stories (002 content, 003/005 loaders, 006 validation) build on
-// this shape; keep it in lockstep with the spec's 16 fields.
-
 // Canonical crafting-outcome quality bands (crafting-narration-bands). A recipe's
 // narration_cues is keyed by these; loaders fail loud on any other key. Recipes
 // carry 2 (success/failure) or all 4.
@@ -32,7 +25,8 @@ export interface Recipe {
   workspace_required: "field" | "workshop" | "forge" | "laboratory";
   crafting_dc: number; // base DC for the crafting check
   time: string; // human-readable craft time, e.g. "1 hour" | "3 days"
-  async_cycles: number; // async Training cycles this consumes (0 = instant)
+  duration_min_seconds: number;
+  duration_max_seconds: number;
 
   // Output
   output_item: string; // item id produced
