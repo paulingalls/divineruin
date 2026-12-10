@@ -194,7 +194,7 @@ async def seed(
             raise InvalidContent("production fixture refusal: " + ", ".join(row["player_id"] for row in offending))
     counts: dict[str, int] = {}
     for filename, table in TABLE_MAP.items():
-        if (production and table == "players") or (catalog_only and table in MUTABLE_SEED_TABLES):
+        if table == "players" or (catalog_only and table in MUTABLE_SEED_TABLES):
             continue
         rows = catalog_rows(snapshot, filename, table)
         if filename not in snapshot:
@@ -202,19 +202,8 @@ async def seed(
             continue
 
         query = upsert_query(table, production or catalog_only)
-        if table == "players":
-            install_gods(
-                snapshot["gods.json"],
-                frozenset(row["id"] for row in snapshot["archetypes.json"]),
-                parse_engine_implementations(snapshot["engine_implementations.json"]),
-            )
-            async with player_write_transaction(conn) as connection:
-                for entity_id, entity in rows:
-                    await connection.execute(query, entity_id, json.dumps(entity))
-                    await stamp_effective_max(entity_id, conn=connection)
-        else:
-            for entity_id, entity in rows:
-                await conn.execute(query, entity_id, json.dumps(entity))
+        for entity_id, entity in rows:
+            await conn.execute(query, entity_id, json.dumps(entity))
         if table in REPLACE_SEED_TABLES:
             pk_column = PK_COLUMN.get(table, "id")
             await conn.execute(
@@ -228,6 +217,26 @@ async def seed(
         "DELETE FROM inventory_pools WHERE id IN ('market_general', 'grimjaw_weapons', 'millhaven_supplies')"
     )
     await drop_stale_merchant_stock(conn)
+    if not catalog_only:
+        install_gods(
+            snapshot["gods.json"],
+            frozenset(row["id"] for row in snapshot["archetypes.json"]),
+            parse_engine_implementations(snapshot["engine_implementations.json"]),
+        )
+        async with player_write_transaction(conn) as connection:
+            if not production and "players.json" in snapshot:
+                fixtures = catalog_rows(snapshot, "players.json", "players")
+                query = upsert_query("players")
+                for player_id, fixture in fixtures:
+                    await connection.execute(query, player_id, json.dumps(fixture))
+                counts["players"] = len(fixtures)
+                print(f"  players: {len(fixtures)} entities")
+
+            async for row in connection.cursor(
+                "SELECT player_id FROM players WHERE data->'hp' ? 'max' ORDER BY player_id FOR UPDATE"
+            ):
+                await stamp_effective_max(row["player_id"], conn=connection)
+
     return counts
 
 

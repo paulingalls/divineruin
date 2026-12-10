@@ -1,18 +1,23 @@
 """Permanent death penalties survive recovery through the registered rest verb."""
 
 import json
+from contextlib import contextmanager
+from copy import deepcopy
 
+import asyncpg
 import httpx
 import pytest
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.first_episode_harness import episode
 from acceptance.rest_walk import RestWalk
 from acceptance.seeds import seed_player
+from acceptance.test_creature_catalog import seed_content
 
 import db
 import db_mutations_resurrection
 import db_queries
 import session_hydration
+from _gods_content import archetype_ids, engine_implementations, install_gods, load_gods
 from attribute_increase_persistence import patch_player
 from patron_passives import effective_hp
 from player_hp_projection import stamp_effective_max
@@ -63,6 +68,35 @@ async def test_non_hp_player_patch_refreshes_home_ceiling(reset_db_pool, charact
         await patch_player(player_id, {"maxhp_override": -7}, conn=conn)
     after = await home_hp(character_server, player_id)
     assert after["hp_max"] == before["hp_max"] - 7
+
+
+async def test_production_reseed_refreshes_home_ceiling_after_catalog_change(fresh_migrated_db):
+    previous_gods = load_gods(), archetype_ids(), engine_implementations()
+    snapshot = seed_content.checked_snapshot()
+    conn = await asyncpg.connect(fresh_migrated_db)
+    player_id = "live_kaelen_follower"
+    try:
+        async with conn.transaction():
+            await seed_content.seed(conn, production=True, snapshot=snapshot)
+            await seed_player(conn, player_id=player_id, class_="warrior")
+            await conn.execute(
+                "UPDATE players SET data = data || $2::jsonb WHERE player_id = $1",
+                player_id,
+                json.dumps({"divine_favor": {"patron": "kaelen", "level": 0, "max": 100}}),
+            )
+            stamped = await stamp_effective_max(player_id, conn=conn)
+        base = stamped["hp"]["max"]
+        with contextmanager(start_server)(fresh_migrated_db) as server:
+            assert (await home_hp(server, player_id))["hp_max"] == base + 5
+            updated = deepcopy(snapshot)
+            kaelen = next(row for row in updated["gods.json"] if row["god_id"] == "kaelen")
+            kaelen["layer_3_tier_abilities"]["acknowledged"]["status"] = "pending"
+            async with conn.transaction():
+                await seed_content.seed(conn, production=True, snapshot=updated)
+            assert (await home_hp(server, player_id))["hp_max"] == base
+    finally:
+        await conn.close()
+        install_gods(*previous_gods)
 
 
 @pytest.mark.parametrize("penalty", [7, 100])
