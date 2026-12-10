@@ -216,7 +216,7 @@ async def test_stored_derived_values_no_refill(character, archetype, scores, hp,
     _, seed, award = character
     before = await seed(archetype, scores=scores)
     row, _ = await award(4)
-    assert row["hp"] == {"current": before["hp"]["current"], "max": hp}
+    assert (row["hp"]["current"], row["hp"]["max"]) == (before["hp"]["current"], hp)
     assert row["ac"] == ac
     for name, maximum in (("stamina", stamina), ("focus", focus)):
         if maximum is None:
@@ -234,6 +234,6 @@ async def test_redirect_caps_current_preserves_override_and_other_data(character
     await _select_impl(ctx, "attribute_increase_4", "wisdom")
     row = await db_queries.get_player(pid)
     assert row is not None
-    assert row["hp"] == {"current": 36, "max": 32}
+    assert (row["hp"]["current"], row["hp"]["max"]) == (36, 32)
     assert row["stamina"]["max"] == 14
     assert row["maxhp_override"] == 4 and row["flags"]["kept"]

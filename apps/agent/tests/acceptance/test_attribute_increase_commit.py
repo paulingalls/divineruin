@@ -16,7 +16,7 @@ def test_award_commits_attributes_and_produces_redirect(harness):
         assert not receipt.is_error, receipt.output
         row = await walk.row()
         assert row["attributes"]["strength"] == 19
-        assert row["hp"] == {"current": 5, "max": 32}
+        assert row["hp"] == {"current": 5, "max": 32, "effective_max": 32}
         assert row["stamina"]["max"] == 14
         assert row["attributes"] == {**before["attributes"], "strength": 19}
         award = json.loads(receipt.output)
@@ -61,7 +61,7 @@ def test_reload_redirect_and_long_rest_deadline(harness):
         assert not short.is_error, short.output
         redirected = await walk.command("select", {"choice_id": choice, "option": "constitution"})
         assert not redirected.is_error, redirected.output
-        assert (await walk.row())["hp"] == {"current": 5, "max": 36}
+        assert (await walk.row())["hp"] == {"current": 5, "max": 36, "effective_max": 36}
         long = await walk.command("rest", {"rest_type": "long", "use_song_of_rest": False})
         assert not long.is_error, long.output
         before = await walk.row()

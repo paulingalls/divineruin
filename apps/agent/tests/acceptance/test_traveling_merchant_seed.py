@@ -4,10 +4,11 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from acceptance._seed_snapshot import rows
 from acceptance.merchant_harness import merchant_session
 from acceptance.test_buy_from_merchant import result
+from acceptance.test_creature_catalog import seed_content
 from acceptance.test_merchant_restock import merchant_state
-from acceptance.test_seed_atomic import rows, seed_content
 from acceptance.test_traveling_merchant import EXOTIC, FIRST_CART, STAR_CHART, TOWN, TRAVELER
 from pack_files import scratch_pack
 

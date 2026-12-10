@@ -16,6 +16,7 @@ import asyncpg
 
 import db
 from catalog_parse import ATTRIBUTE_KEYS
+from player_hp_projection import player_write_transaction, stamp_effective_max
 from still_charm import CHARM_PREFIX, DWELL_PREFIX
 
 # Gate the dynamic jsonb path so a bad key can't be written. Canonical six (catalog_parse SSOT).
@@ -51,13 +52,14 @@ async def apply_maxhp_override_delta(
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> None:
     """Add ``delta`` to players.data.maxhp_override (negative; accumulates across death-7+ deaths)."""
-    _conn = conn or await db.get_pool()
-    await _conn.execute(
-        "UPDATE players SET data = jsonb_set(data, '{maxhp_override}', "
-        "to_jsonb(COALESCE((data->>'maxhp_override')::int, 0) + $2)) WHERE player_id = $1",
-        player_id,
-        delta,
-    )
+    async with player_write_transaction(conn or await db.get_pool()) as connection:
+        await connection.execute(
+            "UPDATE players SET data = jsonb_set(data, '{maxhp_override}', "
+            "to_jsonb(COALESCE((data->>'maxhp_override')::int, 0) + $2)) WHERE player_id = $1",
+            player_id,
+            delta,
+        )
+        await stamp_effective_max(player_id, conn=connection)
 
 
 async def revive_player(

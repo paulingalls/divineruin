@@ -16,6 +16,7 @@ import db_queries
 import event_types as E
 from combat_state import CombatState
 from participant_lifecycle import PartyLifecycle
+from patron_passives import effective_hp
 from rest_mechanics import apply_long_rest, apply_short_rest
 from session_data import SessionData
 from session_startup import GameplayInputOwner
@@ -23,7 +24,6 @@ from session_startup import GameplayInputOwner
 
 class RestWalk(ArcWalk):
     resting = False
-    primary_hp_max: int | None = None
 
     async def setup(self, harness, location="millhaven_inn"):
         await self.start(harness, "rest", stage=None)
@@ -98,8 +98,7 @@ class RestWalk(ArcWalk):
         if event["type"] == E.SESSION_INIT:
             character = event["character"]
             persisted = await self.row(character["player_id"])
-            if character["player_id"] == self.player and self.primary_hp_max is not None:
-                persisted["hp"]["max"] = self.primary_hp_max
+            persisted["hp"] = effective_hp(persisted)
             # session_init projects the pool, 0 for a row that never held one (temp_hp.from_player).
             persisted["temp_hp"] = persisted.get("temp_hp", 0)
             assert {k: v for k, v in character.items() if k != "player_id"} == persisted, (character, persisted)

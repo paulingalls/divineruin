@@ -63,6 +63,7 @@ def effective_max_hp(player: dict, base_max: int, *, override_delta: int = 0) ->
 def effective_hp(player: dict) -> dict:
     """Project the stored base pool without changing the player row."""
     hp = dict(player["hp"])
+    hp.pop("effective_max", None)
     if "max" in hp:
         hp["max"] = effective_max_hp(player, hp["max"])
         if "current" in hp:

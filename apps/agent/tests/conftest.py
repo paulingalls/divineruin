@@ -285,3 +285,16 @@ async def dev_db_pool():
 # the leaf itself shadow this with a no-op. Mirrors _combat_end_fixtures.default_condition_persistence.
 from _combat_checkpoint_fixtures import checkpoint_fake_connections  # noqa: E402,F401  (autouse fixture)
 from _ward_resolution_fixtures import default_unwarded_scope  # noqa: E402,F401  (autouse fixture)
+
+
+@pytest.fixture(autouse=True)
+def hp_projection_for_mock_connections(monkeypatch) -> None:
+    import attribute_increase_persistence
+
+    stamp = attribute_increase_persistence.stamp_effective_max
+
+    async def stamp_on_database(player_id, *, conn):
+        if not isinstance(conn, Mock):
+            await stamp(player_id, conn=conn)
+
+    monkeypatch.setattr(attribute_increase_persistence, "stamp_effective_max", stamp_on_database)

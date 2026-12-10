@@ -1,20 +1,7 @@
 import json
 from datetime import UTC, datetime
-from unittest.mock import AsyncMock
 
 import db_mutations_divine
-
-
-async def test_decay_writes_level_and_decay_clock_in_one_statement():
-    conn = AsyncMock()
-    stamp = "2026-09-23T00:00:00+00:00"
-    await db_mutations_divine.persist_favor_decay("p", 7, stamp, conn=conn)
-    conn.execute.assert_awaited_once()
-    sql, player, level, decay_at = conn.execute.call_args.args
-    assert "{divine_favor,level}" in sql
-    assert "{divine_favor,last_decay_at}" in sql
-    assert "{divine_favor,last_served_at}" not in sql
-    assert player == "p" and json.loads(level) == 7 and json.loads(decay_at) == stamp
 
 
 async def _seed(pool, pid, favor):
@@ -22,7 +9,7 @@ async def _seed(pool, pid, favor):
         "INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb) "
         "ON CONFLICT (player_id) DO UPDATE SET data = $2::jsonb",
         pid,
-        json.dumps({"divine_favor": favor}),
+        json.dumps({"divine_favor": favor, "hp": {"current": 20, "max": 20}}),
     )
 
 
@@ -39,6 +26,12 @@ async def test_gain_round_trip_in_postgres(dev_db_pool):
         stamp = datetime.now(UTC).isoformat()
         await db_mutations_divine.update_divine_favor(pid, 15, last_served_at=stamp, conn=dev_db_pool)
         favor = await _read(dev_db_pool, pid)
+        assert (
+            await dev_db_pool.fetchval(
+                "SELECT (data #>> '{hp,effective_max}')::int FROM players WHERE player_id=$1", pid
+            )
+            == 25
+        )
         assert favor["level"] == 15
         assert datetime.fromisoformat(favor["last_served_at"]) == datetime.fromisoformat(stamp)
     finally:

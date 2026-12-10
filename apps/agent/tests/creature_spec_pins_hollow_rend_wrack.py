@@ -249,5 +249,5 @@ def test_spec_loot_and_seed():
                 parse_material_row(drop["item_id"], material)
 
     conn = CreatureSeedConnection()
-    asyncio.run(seed_content.seed(conn))
+    asyncio.run(seed_content.seed(conn, catalog_only=True))
     assert set(SPEC) <= conn.creatures

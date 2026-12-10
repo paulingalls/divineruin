@@ -145,7 +145,8 @@ def assert_restored(fight: Fight, committed: dict, start: dict, actor: str) -> N
     assert len(history) == 1 and history[0]["combat"] == image
     assert fight.session.combat_state.to_dict() == committed["combat"]
     for pid, saved in start["players"].items():
-        current = committed["players"][pid]["data"]
+        current = dict(committed["players"][pid]["data"])
+        current["hp"] = {key: value for key, value in current["hp"].items() if key != "effective_max"}
         expected = deepcopy(saved["data"])
         if pid == actor:
             expected["patron_gifts"][GIFT] = {"spent": True}

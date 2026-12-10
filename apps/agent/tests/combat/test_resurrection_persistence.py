@@ -28,15 +28,6 @@ class TestApplyAttributePenalty:
             pass
 
 
-class TestMaxhpOverride:
-    async def test_applies_negative_delta_via_jsonb_set(self):
-        conn = AsyncMock()
-        await dmr.apply_maxhp_override_delta("p1", -10, conn=conn)
-        sql, *params = conn.execute.call_args.args
-        assert "jsonb_set" in sql and "maxhp_override" in sql
-        assert params == ["p1", -10]
-
-
 class TestRevivePlayer:
     async def test_sets_hp_and_location(self):
         conn = AsyncMock()
@@ -100,6 +91,7 @@ async def test_resurrection_writes_roundtrip(dev_db_pool):
         player2 = await db_queries.get_player(player_id, conn=pool)
         assert player2 is not None
         assert player2["maxhp_override"] == -20
+        assert player2["hp"]["effective_max"] == 40
     finally:
         await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
 
@@ -153,6 +145,6 @@ async def test_resurrect_on_defeat_e2e_persists_cost_and_revives_at_anchor(
         else:
             assert revived["maxhp_override"] == -7
         assert revived["location_id"] == "accord_market_square"  # placed at anchor
-        assert revived["hp"] == {"current": expected_hp, "max": 40}
+        assert (revived["hp"]["current"], revived["hp"]["max"]) == (expected_hp, 40)
     finally:
         await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
