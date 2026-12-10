@@ -124,10 +124,7 @@ async def _activate_veil_ward_locked(
 
         focus_cost = source.focus
         if source.natural_terrain_only or source.terrain_focus:
-            try:
-                terrain = await resolve_terrain(session, content_mod=content_mod)
-            except ValueError as error:
-                raise ToolError(str(error)) from error
+            terrain = await resolve_terrain(session, content_mod=content_mod)
             if source.natural_terrain_only and not is_natural(terrain):
                 raise ToolError(f"A {chassis.name} Veil Ward requires natural terrain.")
             focus_cost = source.terrain_focus.get(terrain, focus_cost)
