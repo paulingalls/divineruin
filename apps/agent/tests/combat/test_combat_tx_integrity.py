@@ -34,7 +34,15 @@ def _tx_resolution_state(combat_id: str, player_id: str, enemy_id: str) -> Comba
                     hp_current=25,
                     hp_max=25,
                     ac=14,
-                    action_pool=[{"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}],
+                    action_pool=[
+                        {
+                            "id": "longsword_guild",
+                            "name": "Longsword",
+                            "damage": "1d8",
+                            "damage_type": "slashing",
+                            "properties": [],
+                        }
+                    ],
                 ),
                 CombatParticipant(
                     id=enemy_id,
@@ -150,7 +158,15 @@ def _tx_victory_state(combat_id: str, player_id: str, enemy_id: str) -> CombatSt
                     hp_current=25,
                     hp_max=25,
                     ac=14,
-                    action_pool=[{"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}],
+                    action_pool=[
+                        {
+                            "id": "longsword_guild",
+                            "name": "Longsword",
+                            "damage": "1d8",
+                            "damage_type": "slashing",
+                            "properties": [],
+                        }
+                    ],
                 ),
                 CombatParticipant(
                     id=enemy_id,
@@ -338,7 +354,15 @@ def _tx_companion_ko_state(combat_id: str, player_id: str, enemy_id: str, compan
                     hp_current=25,
                     hp_max=25,
                     ac=14,
-                    action_pool=[{"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}],
+                    action_pool=[
+                        {
+                            "id": "longsword_guild",
+                            "name": "Longsword",
+                            "damage": "1d8",
+                            "damage_type": "slashing",
+                            "properties": [],
+                        }
+                    ],
                 ),
                 CombatParticipant(
                     id=enemy_id,

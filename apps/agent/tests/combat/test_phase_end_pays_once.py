@@ -46,7 +46,15 @@ def _tx_e2e_state(combat_id: str, player_id: str, enemy_id: str, companion_id: s
                     hp_current=25,
                     hp_max=25,
                     ac=14,
-                    action_pool=[{"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}],
+                    action_pool=[
+                        {
+                            "id": "longsword_guild",
+                            "name": "Longsword",
+                            "damage": "1d8",
+                            "damage_type": "slashing",
+                            "properties": [],
+                        }
+                    ],
                 ),
                 CombatParticipant(
                     id=enemy_id,

@@ -36,7 +36,15 @@ async def test_resolve_phase_victory_persists_exactly_one_grant(dev_db_pool):
                     hp_current=25,
                     hp_max=25,
                     ac=14,
-                    action_pool=[{"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}],
+                    action_pool=[
+                        {
+                            "id": "longsword_guild",
+                            "name": "Longsword",
+                            "damage": "1d8",
+                            "damage_type": "slashing",
+                            "properties": [],
+                        }
+                    ],
                 ),
                 CombatParticipant(
                     id=enemy_id,

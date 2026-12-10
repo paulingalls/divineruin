@@ -43,7 +43,7 @@ async def weapon_round(
     host, guest = world.ids
     session = world.ctx.userdata
     damage_type = "piercing" if resistant else "slashing"
-    weapon = "Rapier" if resistant else "Longsword"
+    weapon, item_id = ("Rapier", "rapier_dueling") if resistant else ("Longsword", "longsword_guild")
     await seed_player_with_pools(world.pool, player_id=host, class_=archetype)
     attributes = {"strength": 10, "dexterity": 10}
     if earn_extra_attack:
@@ -57,7 +57,9 @@ async def weapon_round(
         flags={"extra_attack": True} if flagged and not earn_extra_attack else {},
         attributes=attributes,
         hp={"current": 100, "max": 100},
-        equipment={"main_hand": {"name": weapon, "damage": "1d8", "damage_type": damage_type, "properties": []}},
+        equipment={
+            "main_hand": {"id": item_id, "name": weapon, "damage": "1d8", "damage_type": damage_type, "properties": []}
+        },
         **({"xp": XP_FOR_LEVEL[10] - 1} if earn_extra_attack else {}),
     )
     await seed_player_with_pools(world.pool, player_id=guest, class_="mage")
