@@ -44,7 +44,7 @@ class LiveKitServer:
 
 
 def checkout_livekit_settings() -> dict[str, str]:
-    """Ask the checkout authority, so direct `bun run test:acceptance` runs need no exports."""
+    """Ask the checkout authority, so direct Proof `agent-acceptance` runs need no exports."""
     result = subprocess.run(
         ["bash", str(_OWNER_HELPER), "livekit-env"],
         cwd=_OWNER_HELPER.parents[1],
