@@ -18,9 +18,8 @@ if (selectedPack("fixture") !== resolve("games/fixture")) {
 const owners = await bunTestOwners((await Bun.stdin.json()) as Record<string, BunTask>);
 const census = {};
 for (const [project, directory] of Object.entries(projects)) {
-  const root = await Bun.file(directory).stat();
-  if (!root.isDirectory() || !(root.mode & 0o444) || !(root.mode & 0o111)) {
-    throw new Error(`Unreadable Bun project: ${directory}`);
+  if (!(await Bun.file(directory).stat()).isDirectory()) {
+    throw new Error(`Not a Bun project directory: ${directory}`);
   }
   const listed = Bun.spawnSync(
     ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", directory],

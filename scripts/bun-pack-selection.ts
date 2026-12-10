@@ -72,7 +72,5 @@ export function readPackSelection(file: string, contents: string): PackSelection
 }
 
 export async function filePackSelection(file: string): Promise<PackSelection> {
-  const source = Bun.file(file);
-  if (!((await source.stat()).mode & 0o444)) throw new Error(`Unreadable Bun test: ${file}`);
-  return readPackSelection(file, await source.text());
+  return readPackSelection(file, await Bun.file(file).text());
 }
