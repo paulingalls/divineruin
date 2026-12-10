@@ -355,6 +355,7 @@ async def test_migration_claims_existing_unstamped_errand(reset_db_pool: str) ->
         await tx.start()
         try:
             await conn.execute("DROP FUNCTION claim_activity_slot(text, text)")
+            await conn.execute("DROP FUNCTION owns_portable_lab(text)")
             await db_mutations.create_async_activity(
                 player_id,
                 {"status": "in_progress", "activity_type": "companion_errand"},

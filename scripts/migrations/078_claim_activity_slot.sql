@@ -8,6 +8,20 @@ WHERE NOT data ? 'slot'
   AND data->>'status' IN ('in_progress', 'resolving')
   AND data->>'activity_type' IN ('training', 'crafting', 'companion', 'companion_errand');
 
+CREATE FUNCTION owns_portable_lab(player_id text)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT EXISTS (
+        SELECT 1 FROM player_inventory i
+        WHERE i.player_id = $1
+          AND i.item_id = 'artificers_portable_lab'
+          AND i.tainted = false
+          AND COALESCE((i.data->>'quantity')::int, 1) >= 1
+    );
+$$;
+
 CREATE FUNCTION claim_activity_slot(player_id text, activity_type text)
 RETURNS text
 LANGUAGE plpgsql
@@ -48,13 +62,7 @@ BEGIN
             IF NOT EXISTS (
                 SELECT 1 FROM players p
                 WHERE p.player_id = $1 AND lower(p.data->>'class') = 'artificer'
-            ) OR NOT EXISTS (
-                SELECT 1 FROM player_inventory i
-                WHERE i.player_id = $1
-                  AND i.item_id = 'artificers_portable_lab'
-                  AND i.tainted = false
-                  AND COALESCE((i.data->>'quantity')::int, 1) >= 1
-            ) THEN
+            ) OR NOT owns_portable_lab($1) THEN
                 RAISE EXCEPTION USING ERRCODE = 'P7501', MESSAGE = 'Crafting slot is full';
             END IF;
             IF training_count > 0 THEN
