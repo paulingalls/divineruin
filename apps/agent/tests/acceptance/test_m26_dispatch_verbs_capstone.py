@@ -3,7 +3,8 @@ from __future__ import annotations
 import json
 import uuid
 
-from acceptance.seeds import dispatch_due_errand, seed_player, seed_training_activity
+from _training_cycle_fixtures import reach_midpoint, start_program
+from acceptance.seeds import dispatch_due_errand, seed_player
 from sample_fixtures import make_context
 
 import db
@@ -212,10 +213,10 @@ async def test_begin_activity_experiment_records_a_no_match(reset_db_pool: str) 
 async def test_resolve_activity_training_advances_past_the_midpoint(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m26_resolve_training"
-    activity_id = "cap_m26_resolve_training_activity"
     try:
         await seed_player(pool, player_id=player_id)
-        await seed_training_activity(pool, activity_id=activity_id, player_id=player_id, state="awaiting_decision")
+        activity_id = (await start_program(player_id))["activity_id"]
+        await reach_midpoint(pool, activity_id)
 
         raw = await _resolve_activity_impl(make_context(player_id), "training", activity_id, decision="aggressive")
         result = json.loads(raw)

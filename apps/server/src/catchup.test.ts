@@ -25,7 +25,6 @@ const { handleGetCatchUpFeed } = await import("./catchup.ts");
 const { chatterPool } = await import("./companion_chatter.ts");
 
 const companions = (await Bun.file(packFile("companions.json")).json()) as Companion[];
-const { setupTrainingConfigFixture } = await import("./test-fixtures/training-config.ts");
 
 function makeRequest(method: string, path: string): Request {
   return new Request(`http://localhost${path}`, { method });
@@ -45,7 +44,6 @@ function withCompanion(
 beforeEach(() => {
   mockQueryResults = [];
   queryCallIndex = 0;
-  setupTrainingConfigFixture();
 });
 
 describe("handleGetCatchUpFeed", () => {
@@ -104,78 +102,6 @@ describe("handleGetCatchUpFeed", () => {
     const body = (await res.json()) as { items: { type: string }[] };
     expect(body.items.map((i) => i.type)).not.toContain("companion_idle");
   });
-  test("returns feed items sorted by type priority", async () => {
-    const now = new Date().toISOString();
-    mockQueryResults = withCompanion(
-      [
-        [],
-        [],
-        [],
-        [
-          {
-            id: "cycle_1",
-            activity_type: "skill_practice",
-            state: "running_first_half",
-            data: { program_name: "First cycle" },
-            transition_at: now,
-            created_at: now,
-            updated_at: now,
-          },
-          {
-            id: "cycle_2",
-            activity_type: "skill_practice",
-            state: "awaiting_decision",
-            data: { program_name: "Second cycle" },
-            transition_at: now,
-            created_at: now,
-            updated_at: now,
-          },
-        ],
-      ],
-      "mage",
-      "companion_kael",
-    );
-
-    const req = makeRequest("GET", "/api/catchup");
-    const res = await handleGetCatchUpFeed(req, "player_1");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { items: { id: string; type: string }[] };
-
-    expect(body.items[0]!.type).toBe("pending_decision");
-    expect(body.items[1]!.type).toBe("in_progress");
-  });
-
-  test("omits companion idle when resolved items exist", async () => {
-    const now = new Date().toISOString();
-    mockQueryResults = withCompanion(
-      [
-        [],
-        [],
-        [],
-        [
-          {
-            id: "cycle",
-            activity_type: "skill_practice",
-            state: "complete",
-            data: { program_name: "Strength Training" },
-            transition_at: now,
-            created_at: now,
-            updated_at: now,
-          },
-        ],
-      ],
-      "mage",
-      "companion_kael",
-    );
-
-    const req = makeRequest("GET", "/api/catchup");
-    const res = await handleGetCatchUpFeed(req, "player_1");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { items: { type: string }[] };
-    const types = body.items.map((i) => i.type);
-    expect(types).not.toContain("companion_idle");
-  });
-
   test("returns empty feed with idle when no activities", async () => {
     mockQueryResults = withCompanion([[], [], [], []], "mage", "companion_kael");
 
@@ -264,92 +190,6 @@ describe("handleGetCatchUpFeed", () => {
     expect(types).not.toContain("companion_idle");
   });
 
-  test("training in running_first_half appears as in_progress with progress", async () => {
-    const createdAt = new Date(Date.now() - 3600_000).toISOString();
-    const transitionAt = new Date(Date.now() + 3600_000).toISOString();
-    mockQueryResults = withCompanion(
-      [
-        [], // async_activities
-        [], // world_news
-        [], // god_whispers
-        [
-          {
-            id: "train_abc123",
-            activity_type: "technique_base",
-            state: "running_first_half",
-            data: {
-              program_name: "Combat Fundamentals",
-              first_half_seconds: 7200,
-            },
-            transition_at: transitionAt,
-            created_at: createdAt,
-            updated_at: createdAt,
-          },
-        ],
-      ],
-      "mage",
-      "companion_kael",
-    );
-
-    const req = makeRequest("GET", "/api/catchup");
-    const res = await handleGetCatchUpFeed(req, "player_1");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      items: {
-        id: string;
-        type: string;
-        title: string;
-        progress: { percentEstimate: number } | null;
-      }[];
-    };
-    const training = body.items.find((i) => i.id === "train_abc123");
-    expect(training).toBeTruthy();
-    expect(training!.type).toBe("in_progress");
-    expect(training!.title).toBe("Combat Fundamentals");
-    expect(training!.progress).not.toBeNull();
-    expect(training!.progress!.percentEstimate).toBeGreaterThan(0);
-    expect(training!.progress!.percentEstimate).toBeLessThan(100);
-  });
-
-  test("training in awaiting_decision appears as pending_decision with options", async () => {
-    mockQueryResults = withCompanion(
-      [
-        [], // async_activities
-        [], // world_news
-        [], // god_whispers
-        [
-          {
-            id: "train_mid123",
-            activity_type: "technique_base",
-            state: "awaiting_decision",
-            data: { program_name: "Combat Fundamentals" },
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-        ],
-      ],
-      "mage",
-      "companion_kael",
-    );
-
-    const req = makeRequest("GET", "/api/catchup");
-    const res = await handleGetCatchUpFeed(req, "player_1");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      items: {
-        id: string;
-        type: string;
-        decisionOptions: { id: string; label: string }[] | null;
-      }[];
-    };
-    const training = body.items.find((i) => i.id === "train_mid123");
-    expect(training).toBeTruthy();
-    expect(training!.type).toBe("pending_decision");
-    expect(training!.decisionOptions).not.toBeNull();
-    expect(training!.decisionOptions).toHaveLength(2);
-    expect(training!.decisionOptions![0]!.id).toBe("aggressive");
-  });
-
   test("returns 500 when the primary activities query rejects", async () => {
     // The async_activities query has no .catch (unlike the others), so a
     // rejection there propagates to the outer catch -> 500. Exercises the
@@ -370,43 +210,5 @@ describe("handleGetCatchUpFeed", () => {
     expect(res.status).toBe(500);
     const body = (await res.json()) as { error: string };
     expect(body.error).toBe("Internal server error");
-  });
-
-  test("training in complete appears as resolved", async () => {
-    mockQueryResults = withCompanion(
-      [
-        [], // async_activities
-        [], // world_news
-        [], // god_whispers
-        [
-          {
-            id: "train_done123",
-            activity_type: "skill_practice",
-            state: "complete",
-            data: {
-              program_name: "Perception Drills",
-              narration_text: "Your senses sharpen.",
-              narration_audio_url: "/api/audio/training_done.mp3",
-            },
-            created_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-        ],
-      ],
-      "mage",
-      "companion_kael",
-    );
-
-    const req = makeRequest("GET", "/api/catchup");
-    const res = await handleGetCatchUpFeed(req, "player_1");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as {
-      items: { id: string; type: string; hasAudio: boolean; title: string }[];
-    };
-    const training = body.items.find((i) => i.id === "train_done123");
-    expect(training).toBeTruthy();
-    expect(training!.type).toBe("resolved");
-    expect(training!.title).toBe("Perception Drills");
-    expect(training!.hasAudio).toBe(true);
   });
 });

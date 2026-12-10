@@ -9,8 +9,10 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 import asyncpg
+from asyncpg.pool import PoolConnectionProxy
 
 import db
+from world_schema import validate_world_row
 
 if TYPE_CHECKING:
     from training_rules import TrainingActivityType, TrainingState
@@ -20,14 +22,22 @@ logger = logging.getLogger("divineruin.db_training")
 _COLUMNS = "id, player_id, activity_type, state, data, transition_at, created_at, updated_at"
 
 
+def _validate_activity(activity_id: str, activity_type: str, state: str, data: object) -> None:
+    validate_world_row(
+        "training_activity",
+        "training_activities",
+        activity_id,
+        {"activity_type": activity_type, "state": state, "data": data},
+    )
+
+
 def _to_dict(row: asyncpg.Record) -> dict:
-    r = dict(row)
-    # No JSONB codec is registered on the pool, so asyncpg hands back the
-    # `data` column as a raw JSON string. Deserialize here so every consumer
-    # (e.g. async_worker.advance_training_cycles) gets a real dict to index.
-    raw = row["data"]
-    r["data"] = json.loads(raw) if isinstance(raw, str) else raw
-    return r
+    activity = dict(row)
+    raw = activity["data"]
+    data = json.loads(raw) if isinstance(raw, str) else raw
+    _validate_activity(activity["id"], activity["activity_type"], activity["state"], data)
+    activity["data"] = data
+    return activity
 
 
 async def get_training_activity(
@@ -111,6 +121,7 @@ async def create_training_activity(
 ) -> str:
     _conn = conn or await db.get_pool()
     activity_id = f"train_{uuid.uuid4().hex[:12]}"
+    _validate_activity(activity_id, activity_type, state, data)
     await _conn.execute(
         """
         INSERT INTO training_activities (id, player_id, activity_type, state, data, transition_at)
@@ -183,35 +194,33 @@ async def update_training_activity(
     transition_at: datetime | None = None,
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> None:
-    _conn = conn or await db.get_pool()
-    if transition_at is None:
-        await _conn.execute(
-            """
-            UPDATE training_activities
-            SET state = $2,
-                data = data || $3::jsonb,
-                updated_at = NOW()
-            WHERE id = $1
-            """,
-            activity_id,
-            state,
-            json.dumps(data_updates),
-        )
+    async def update(connection: asyncpg.Connection | PoolConnectionProxy) -> None:
+        async with connection.transaction():
+            row = await connection.fetchrow(
+                f"""
+                UPDATE training_activities
+                SET state = $2,
+                    data = data || $3::jsonb,
+                    transition_at = COALESCE($4, transition_at),
+                    updated_at = NOW()
+                WHERE id = $1
+                RETURNING {_COLUMNS}
+                """,
+                activity_id,
+                state,
+                json.dumps(data_updates),
+                transition_at,
+            )
+            if row is None:
+                raise ValueError(f"Training activity {activity_id} disappeared before update")
+            _to_dict(row)
+
+    connection = conn or await db.get_pool()
+    if isinstance(connection, asyncpg.Pool):
+        async with connection.acquire() as acquired:
+            await update(acquired)
     else:
-        await _conn.execute(
-            """
-            UPDATE training_activities
-            SET state = $2,
-                data = data || $3::jsonb,
-                transition_at = $4,
-                updated_at = NOW()
-            WHERE id = $1
-            """,
-            activity_id,
-            state,
-            json.dumps(data_updates),
-            transition_at,
-        )
+        await update(connection)
 
 
 # Per-cycle learning-progress tables share one upsert engine; they differ only in the

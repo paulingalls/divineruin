@@ -203,6 +203,16 @@ def runtime_inputs(inventory, runtime):
         "apps/server/src/activity_create.ts",
         "apps/server/src/activity-templates-api.ts",
         "apps/server/src/activity_templates.ts",
+        "apps/server/src/catchup.ts",
+        "apps/server/src/content-schema.ts",
+        "apps/server/src/training_activity_row.ts",
+        "apps/server/src/training_state_machine.ts",
+    ):
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_training_activity_shape_e2e.py")
+    for path in (
+        "apps/server/src/activity_create.ts",
+        "apps/server/src/activity-templates-api.ts",
+        "apps/server/src/activity_templates.ts",
         "apps/server/src/training_state_machine.ts",
     ):
         readers[path].add(ACCEPTANCE + "test_training_catalog_cycle.py")

@@ -20,6 +20,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from _training_cycle_fixtures import reach_midpoint, start_program
 from acceptance._judged_turn import last_assistant_message_index
 from acceptance._midpoint_order import assert_training_midpoint
 from acceptance._training_trace import (
@@ -31,7 +32,7 @@ from acceptance._training_trace import (
     training_program_result,
     training_start,
 )
-from acceptance.seeds import clear_training_activities, seed_player, seed_training_activity
+from acceptance.seeds import clear_training_activities, seed_player
 from livekit.agents.llm import ChatContext
 from livekit.agents.voice import AgentSession
 from livekit.plugins import anthropic
@@ -42,7 +43,6 @@ import db
 import db_training
 from dispatch_agent import create_dispatch_agent
 from session_data import SessionData
-from training_rules import get_midpoint_decision
 from warm_prompts import format_training_section
 
 pytestmark = [
@@ -144,27 +144,8 @@ def _given_awaiting_midpoint(harness: SimpleNamespace) -> None:
         pool = await db.get_pool()
         await seed_player(pool, player_id="player_1")
         await clear_training_activities(pool, "player_1")
-        # Build the awaiting_decision payload exactly as async_worker does at the
-        # midpoint transition, from the REAL activity-type config — so the seed
-        # mirrors production content rather than hand-authored prose.
-        decision = get_midpoint_decision("technique_base")
-        cycle_data = {
-            "program_id": "combat_basics",
-            "program_name": "Combat Fundamentals",
-            "decision_prompt": decision.prompt,
-            "decision_options": [{"id": o.id, "label": o.label} for o in decision.options],
-        }
-        await seed_training_activity(pool, activity_id="train_mid01", state="awaiting_decision", data=cycle_data)
-        # Carry the cycle id + options into context the way the production warm-prompt
-        # layer does — by formatting through the SAME helper, so this scenario drives
-        # the real surface (format drift fails here, not just a unit test). STATE only,
-        # no tool instruction, so the assertion tests the agent's own tool choice.
-        row = {
-            "id": "train_mid01",
-            "activity_type": "technique_base",
-            "state": "awaiting_decision",
-            "data": cycle_data,
-        }
+        activity_id = (await start_program("player_1"))["activity_id"]
+        row = await reach_midpoint(pool, activity_id)
         training_block = format_training_section([row])
         assert training_block is not None  # awaiting_decision row always yields a block
         ctx = ChatContext()
@@ -180,7 +161,7 @@ def _given_cycle_in_progress(harness: SimpleNamespace) -> None:
         pool = await db.get_pool()
         await seed_player(pool, player_id="player_1")
         await clear_training_activities(pool, "player_1")
-        await seed_training_activity(pool, activity_id="train_run01", state="running_first_half")
+        await start_program("player_1")
         await _start_training_session(harness)
 
     harness.run_sync(_setup())

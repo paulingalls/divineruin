@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["activity_type", "state", "data"],
+  "additionalProperties": false,
+  "properties": {
+    "activity_type": {
+      "$ref": "training_activity_types.schema.json#/properties/id"
+    },
+    "state": {
+      "enum": ["running_first_half", "awaiting_decision", "running_second_half", "complete"]
+    },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slot", "first_half_seconds", "mentor_id"],
+      "properties": {
+        "slot": {
+          "const": "training"
+        },
+        "first_half_seconds": {
+          "type": "integer"
+        },
+        "program_id": {
+          "type": "string"
+        },
+        "program_name": {
+          "type": "string"
+        },
+        "stat": {
+          "type": "string"
+        },
+        "skill": {
+          "type": ["string", "null"]
+        },
+        "dc": {
+          "type": "number"
+        },
+        "mentor_id": {
+          "type": "string"
+        },
+        "spell_id": {
+          "type": "string"
+        },
+        "variant_id": {
+          "type": "string"
+        },
+        "ability_id": {
+          "type": "string"
+        },
+        "cultural_attribution": {
+          "type": "string"
+        },
+        "decision_presented": {
+          "const": true
+        },
+        "decision_prompt": {
+          "type": "string"
+        },
+        "decision_options": {
+          "$ref": "async_activity.schema.json#/$defs/choices"
+        },
+        "decision_id": {
+          "type": "string"
+        },
+        "second_half_seconds": {
+          "type": "integer"
+        },
+        "micro_bonus": {
+          "$ref": "training_activity_types.schema.json#/properties/midpoint_decision/properties/options/items/properties/micro_bonus"
+        },
+        "narration_text": {
+          "type": "string"
+        },
+        "narration_summary": {
+          "type": "string"
+        },
+        "narration_segments": {
+          "$ref": "async_activity.schema.json#/$defs/timed/properties/narration_segments"
+        },
+        "skill_advanced": {
+          "type": "boolean"
+        },
+        "new_tier": {
+          "type": ["string", "null"]
+        },
+        "counter_increment": {
+          "type": "integer"
+        },
+        "narration_audio_url": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": ["skill_advanced"]
+              },
+              {
+                "required": ["new_tier"]
+              }
+            ]
+          },
+          "then": {
+            "required": ["skill_advanced", "new_tier"]
+          }
+        }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "activity_type": {
+            "const": "technique_mentor_variant"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": ["variant_id", "ability_id", "cultural_attribution"]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "data": {
+            "required": ["program_id", "program_name", "stat", "skill", "dc"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "activity_type": {
+            "pattern": "^spell_"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": ["spell_id"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "not": {
+              "const": "running_first_half"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": ["decision_presented", "decision_prompt", "decision_options"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": ["running_second_half", "complete"]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": ["decision_id", "second_half_seconds", "micro_bonus"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "complete"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": ["counter_increment", "narration_audio_url"]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "properties": {
+              "state": {
+                "const": "complete"
+              }
+            }
+          },
+          {
+            "properties": {
+              "data": {
+                "anyOf": [
+                  {
+                    "required": ["narration_text"]
+                  },
+                  {
+                    "required": ["narration_summary"]
+                  },
+                  {
+                    "required": ["narration_segments"]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "then": {
+        "properties": {
+          "data": {
+            "required": ["narration_text", "narration_summary", "narration_segments"]
+          }
+        }
+      }
+    }
+  ]
+}

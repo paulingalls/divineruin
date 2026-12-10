@@ -5,12 +5,10 @@ import uuid
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from sample_fixtures import make_context
+from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start_program
 
 import character_spells
 import db_training
-from activity_payloads import Training, to_impl_kwargs
-from activity_tools import _begin_activity_impl
 from async_worker_training import advance_training_cycles
 from dialogue_parser import Segment
 
@@ -318,24 +316,14 @@ class TestSpellTrainingThreeCycleStandard:
 
         try:
             for cycle in (1, 2, 3):
-                payload = Training(kind="training", program_id="arcane_study", spell_id=spell_id)
-                kind, kwargs = to_impl_kwargs(payload)
-                created = json.loads(await _begin_activity_impl(make_context(player_id=player_id), kind, **kwargs))
-                activity_id = created["activity_id"]
+                activity_id = (await start_program(player_id, "arcane_study", spell_id=spell_id))["activity_id"]
                 row = await db_training.get_training_activity(activity_id, conn=dev_db_pool)
                 assert row is not None
                 assert row["data"]["spell_id"] == spell_id
 
-                await dev_db_pool.execute(
-                    """
-                    UPDATE training_activities
-                    SET state = 'running_second_half',
-                        data = data || '{"decision_id":"power"}'::jsonb,
-                        transition_at = NOW() - INTERVAL '1 second'
-                    WHERE id = $1
-                    """,
-                    activity_id,
-                )
+                await reach_midpoint(dev_db_pool, activity_id)
+                await choose_training(player_id, activity_id, "power")
+                await dev_db_pool.execute(DUE, activity_id)
                 segments = [Segment("NARRATOR", "calm", "The bindings settle.")]
                 with (
                     patch(
