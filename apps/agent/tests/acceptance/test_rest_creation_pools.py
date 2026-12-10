@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from acceptance.first_episode_harness import episode, until
+from acceptance.first_episode_harness import Episode, episode, until
 from acceptance.rest_walk import RestWalk
 from acceptance.test_creature_catalog import seed_content
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
@@ -310,31 +310,49 @@ async def test_seeded_pack_controls_creation_offers_and_defaults(
         try:
             await seed_content.main()
             await load_catalogs("agent")
-            for calling, patron, patron_name in (
-                ("paladin", "zhael", "Zhael"),
-                ("mage", "valdris", "Valdris"),
-            ):
-                async with episode(livekit_server, tmp_path) as run:
-                    if calling == "paladin":
-                        await assert_scratch_offer(run)
-                    await run.command("set_creation_choice", {"category": "class", "value": calling})
-                    await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
-                    receipt = await run.command("finalize_character", {})
-                    assert receipt["character"]["race"] == "Korath"
-                    assert receipt["character"]["deity"] == patron_name
-                    saved = await db_queries.get_player(run.player_id)
-                    assert saved is not None
-                    assert (saved["race"], saved["class"], saved["deity"]) == ("korath", calling, patron)
-                    assert saved["divine_favor"]["patron"] == run.session.userdata.patron_id == patron
-                    await until(lambda: run.packets(E.SESSION_INIT))
-                    assert_scratch_snapshot(run, calling, patron)
-                    if calling == "paladin":
-                        await until(lambda: run.instructed("deliver Beat 1: the Arrival"))
-                        await until(lambda: run.session.current_speech is None)
-                        snapshots = len(run.packets(E.SESSION_INIT))
-                        await run.reconnect()
-                        await until(lambda snapshots=snapshots: len(run.packets(E.SESSION_INIT)) > snapshots)
-                        assert_scratch_snapshot(run, calling, patron)
+            async with episode(livekit_server, tmp_path) as run:
+                await until(lambda: run.packets(E.CREATION_CARDS))
+                assert [card["id"] for card in run.packets(E.CREATION_CARDS)[0]["cards"]] == ["paladin", "mage"]
+                for category, expected in (
+                    ("class", ["paladin", "mage"]),
+                    ("race", ["korath", "thessyn"]),
+                    ("deity", ["zhael", "valdris"]),
+                ):
+                    receipt = await run.command("push_creation_cards", {"category": category})
+                    assert [row["id"] for row in receipt["options"]] == expected
+                    assert [card["id"] for card in run.packets(E.CREATION_CARDS)[-1]["cards"]] == expected
+                    if category == "class":
+                        description = receipt["options"][0]["description"]
+                        assert "Valdris" in description and "Zhael" in description and "ask" in description
+
+                for category, value, valid in (
+                    ("race", "human", "korath, thessyn"),
+                    ("class", "warrior", "paladin, mage"),
+                ):
+                    state = run.session.userdata.creation_state
+                    assert state is not None
+                    before = asdict(state)
+                    events = len(run.events)
+                    error = await run.command("set_creation_choice", {"category": category, "value": value}, error=True)
+                    assert error.endswith(f"Valid: {valid}")
+                    state = run.session.userdata.creation_state
+                    assert state is not None
+                    assert asdict(state) == before
+                    assert not [
+                        event
+                        for event, _ in run.events[events:]
+                        if event["type"] in (E.CREATION_CARD_SELECTED, E.CREATION_CARDS)
+                    ]
+                await finish_scratch_creation(run, "paladin", "zhael", "Zhael")
+                await until(lambda: run.instructed("deliver Beat 1: the Arrival"))
+                await until(lambda: run.session.current_speech is None)
+                snapshots = len(run.packets(E.SESSION_INIT))
+                await run.reconnect()
+                await until(lambda: len(run.packets(E.SESSION_INIT)) > snapshots)
+                assert_scratch_snapshot(run, "paladin", "zhael")
+
+            async with episode(livekit_server, tmp_path) as run:
+                await finish_scratch_creation(run, "mage", "valdris", "Valdris")
         finally:
             await db.close_all()
             config.undo()
@@ -342,30 +360,18 @@ async def test_seeded_pack_controls_creation_offers_and_defaults(
             install_test_catalogs()
 
 
-async def assert_scratch_offer(run) -> None:
-    await until(lambda: run.packets(E.CREATION_CARDS))
-    assert [card["id"] for card in run.packets(E.CREATION_CARDS)[0]["cards"]] == ["paladin", "mage"]
-    for category, expected in (
-        ("class", ["paladin", "mage"]),
-        ("race", ["korath", "thessyn"]),
-        ("deity", ["zhael", "valdris"]),
-    ):
-        receipt = await run.command("push_creation_cards", {"category": category})
-        assert [row["id"] for row in receipt["options"]] == expected
-        assert [card["id"] for card in run.packets(E.CREATION_CARDS)[-1]["cards"]] == expected
-        if category == "class":
-            description = receipt["options"][0]["description"]
-            assert "Valdris" in description and "Zhael" in description and "ask" in description
-
-    for category, value, valid in (("race", "human", "korath, thessyn"), ("class", "warrior", "paladin, mage")):
-        before = asdict(run.session.userdata.creation_state)
-        events = len(run.events)
-        error = await run.command("set_creation_choice", {"category": category, "value": value}, error=True)
-        assert error.endswith(f"Valid: {valid}")
-        assert asdict(run.session.userdata.creation_state) == before
-        assert not [
-            event for event, _ in run.events[events:] if event["type"] in (E.CREATION_CARD_SELECTED, E.CREATION_CARDS)
-        ]
+async def finish_scratch_creation(run: Episode, calling: str, patron: str, patron_name: str) -> None:
+    await run.command("set_creation_choice", {"category": "class", "value": calling})
+    await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+    receipt = await run.command("finalize_character", {})
+    assert receipt["character"]["race"] == "Korath"
+    assert receipt["character"]["deity"] == patron_name
+    saved = await db_queries.get_player(run.player_id)
+    assert saved is not None
+    assert (saved["race"], saved["class"], saved["deity"]) == ("korath", calling, patron)
+    assert saved["divine_favor"]["patron"] == run.session.userdata.patron_id == patron
+    await until(lambda: run.packets(E.SESSION_INIT))
+    assert_scratch_snapshot(run, calling, patron)
 
 
 def assert_scratch_snapshot(run, calling: str, patron: str) -> None:
