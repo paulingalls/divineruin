@@ -74,7 +74,12 @@ def _enemy(enemy_id: str, hp: int) -> CombatParticipant:
 
 
 def _build_state(
-    combat_id: str, player_id: str, enemies: list[CombatParticipant], *, first_attack_resolved: bool = False
+    combat_id: str,
+    player_id: str,
+    enemies: list[CombatParticipant],
+    *,
+    first_attack_resolved: bool = False,
+    location_id: str = "accord_guild_hall",
 ) -> CombatState:
     """A declaration-beat CombatState with a player + N enemies, ready for declare/resolve."""
     participants = [_player(player_id), *enemies]
@@ -85,7 +90,7 @@ def _build_state(
             initiative_order=[player_id, *[e.id for e in enemies]],
             round_number=1,
             current_turn_index=0,
-            location_id="accord_guild_hall",
+            location_id=location_id,
             beat="declaration",
             first_attack_resolved=first_attack_resolved,
         )
@@ -104,9 +109,9 @@ async def _start_combat(pool, player_id: str, state: CombatState, ctx, *, player
     window names a reaction the DM can pass.
     """
     if player_class is not None:
-        await seed_player_with_pools(pool, player_id=player_id, class_=player_class)
+        await seed_player_with_pools(pool, player_id=player_id, class_=player_class, location_id=state.location_id)
     else:
-        await seed_player(pool, player_id=player_id, location_id="accord_guild_hall")
+        await seed_player(pool, player_id=player_id, location_id=state.location_id)
     row = await db_queries.get_player(player_id, conn=pool)
     if row is None:
         raise RuntimeError(f"Seeded player {player_id!r} disappeared before combat setup")

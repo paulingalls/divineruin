@@ -26,7 +26,16 @@ from session_data import SessionData
 
 class LootHarness(MawlingHarness):
     async def start_loot(
-        self, creature, tiers, count, item_rng=None, *, roles=None, stance_gate=None, player_overrides=None
+        self,
+        creature,
+        tiers,
+        count,
+        item_rng=None,
+        *,
+        roles=None,
+        stance_gate=None,
+        player_overrides=None,
+        location="accord_guild_hall",
     ):
         self.pool = await db.get_pool()
         self.encounter_id = f"loot_{uuid4().hex}"
@@ -60,7 +69,7 @@ class LootHarness(MawlingHarness):
         prefix = uuid4().hex
         self.players = [f"loot_{prefix}_{i}" for i in range(len(tiers))]
         for pid, skills in zip(self.players, tiers, strict=True):
-            await seed_player_with_pools(self.pool, player_id=pid, class_="warrior")
+            await seed_player_with_pools(self.pool, player_id=pid, class_="warrior", location_id=location)
             row = await db_queries.get_player(pid)
             assert row is not None
             row.update(
@@ -77,7 +86,7 @@ class LootHarness(MawlingHarness):
                     await self.pool.execute(
                         "INSERT INTO skill_advancement (player_id, skill_id, tier) VALUES ($1,$2,$3)", pid, skill, tier
                     )
-        self.sd = SessionData(player_id=self.players[0], location_id="accord_guild_hall", room=make_mock_room())
+        self.sd = SessionData(player_id=self.players[0], location_id=location, room=make_mock_room())
         for pid in self.players[1:]:
             self.sd.party.members.append(PartyMember(pid, ResonanceTrack(), ConcentrationState()))
         self.model = ScenarioModel([])

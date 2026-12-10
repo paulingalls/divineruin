@@ -55,7 +55,9 @@ class CommandModel(llm.LLM):
 
 
 class PurificationHarness:
-    async def start(self, pid=None, class_="artificer", item="rend_shard", held=3, clean=5):
+    async def start(
+        self, pid=None, class_="artificer", item="rend_shard", held=3, clean=5, *, location="accord_guild_hall"
+    ):
         self.pool = await db.get_pool()
         self.pid = pid or f"purify_{uuid4().hex}"
         self.owns_player = pid is None
@@ -63,7 +65,7 @@ class PurificationHarness:
             await self.pool.execute(
                 "INSERT INTO players(player_id,data) VALUES($1,$2::jsonb)",
                 self.pid,
-                json.dumps({"name": "Artificer", "class": class_, "location_id": "accord_guild_hall"}),
+                json.dumps({"name": "Artificer", "class": class_, "location_id": location}),
             )
         self.item = item
         for tainted, quantity in [(True, held), (False, clean)]:
@@ -75,7 +77,7 @@ class PurificationHarness:
                     tainted,
                     json.dumps({"quantity": quantity, "source": "fixture"}),
                 )
-        self.sd = SessionData(player_id=self.pid, location_id="accord_guild_hall", room=make_mock_room())
+        self.sd = SessionData(player_id=self.pid, location_id=location, room=make_mock_room())
         self.model = CommandModel()
         self.session = AgentSession(llm=self.model, userdata=self.sd)
         await self.session.start(Agent(instructions="Execute the command.", tools=[begin_activity]))

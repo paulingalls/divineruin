@@ -24,20 +24,31 @@ REWARDS = {E.XP_AWARDED, E.DISPOSITION_CHANGED, E.QUEST_UPDATED}
 
 
 class ArcWalk:
-    async def start(self, harness, tool, stage: int | None = 0, status="active", *, agent=None):
+    async def start(
+        self,
+        harness,
+        tool,
+        stage: int | None = 0,
+        status="active",
+        *,
+        agent=None,
+        origin=ROAD,
+        quest=QUEST,
+        destination=TOWN,
+    ):
         self.pool = await db.get_pool()
         redis = await db.get_redis()
-        await redis.delete("location:millhaven")
+        await redis.delete(f"location:{destination}")
         self.player = f"arc_{uuid4().hex}"
         self.events = []
         self.tool = tool
-        await seed_player(self.pool, player_id=self.player, class_="warrior", location_id=ROAD)
+        await seed_player(self.pool, player_id=self.player, class_="warrior", location_id=origin)
         await self.pool.execute("UPDATE players SET data=data || '{\"xp\":0}'::jsonb WHERE player_id=$1", self.player)
         if stage is not None:
-            await self.quest_row(QUEST, stage, status)
+            await self.quest_row(quest, stage, status)
         room = make_mock_room()
         room.local_participant.publish_data.side_effect = self.publish
-        self.sd = SessionData(player_id=self.player, location_id=ROAD, room=room)
+        self.sd = SessionData(player_id=self.player, location_id=origin, room=room)
         self.model = ScenarioModel([])
         tools = [
             t for t in EXPLORATION_TOOLS if t.__name__ in {"move_player", "travel", "rest", "check", "update_quest"}
