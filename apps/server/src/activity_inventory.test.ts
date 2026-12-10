@@ -30,8 +30,7 @@ const snapshotRows = [
 ];
 function craftStubs() {
   setQueryStubs([
-    { match: "FROM players", result: [{ location_id: "millhaven", class: "warrior" }] },
-    { match: "FROM workspace_rentals", result: [{ workspace_type: "forge" }] },
+    { match: "FROM players", result: [{ workspace_access: ["field", "forge"] }] },
     { match: "FROM skill_advancement", result: [{ tier: "expert" }] },
     { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
     {
@@ -178,13 +177,10 @@ test.each(["workspace", "materials"])(
   async (reason) => {
     craftStubs();
     if (reason === "workspace")
-      setQueryStubs([
-        { match: "FROM players", result: [{ location_id: "missing", class: "warrior" }] },
-      ]);
+      setQueryStubs([{ match: "FROM players", result: [{ workspace_access: ["field"] }] }]);
     if (reason === "materials")
       setQueryStubs([
-        { match: "FROM players", result: [{ location_id: "millhaven", class: "warrior" }] },
-        { match: "FROM workspace_rentals", result: [{ workspace_type: "forge" }] },
+        { match: "FROM players", result: [{ workspace_access: ["field", "forge"] }] },
         { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
       ]);
     const res = await create();

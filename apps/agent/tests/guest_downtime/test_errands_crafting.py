@@ -137,9 +137,8 @@ async def test_guest_crafts_from_own_recipe_materials_and_slot():
     context, actor = guest_context()
     queries = module(
         get_player=None,
-        owns_portable_lab=False,
         get_player_known_recipe_ids=None,
-        get_accessible_workspaces=None,
+        read_workspace_access=None,
         get_player_inventory=[],
         get_inventory_snapshot={"player_id": "player_2", "inventory_revision": "1", "inventory": []},
         get_player_materials=None,
@@ -148,8 +147,8 @@ async def test_guest_crafts_from_own_recipe_materials_and_slot():
     queries.get_player_known_recipe_ids.side_effect = lambda player_id, **_: (
         {"iron_sword"} if player_id == "player_2" else set()
     )
-    queries.get_accessible_workspaces.side_effect = lambda player_id, *_, **__: (
-        {"field", "forge"} if player_id == "player_2" else {"field"}
+    queries.read_workspace_access.side_effect = lambda player_id, *_, **__: (
+        ["field", "forge"] if player_id == "player_2" else ["field"]
     )
     queries.get_player_materials.side_effect = lambda player_id, **_: (
         {"iron_ingot": 2} if player_id == "player_2" else {}
@@ -308,9 +307,8 @@ async def test_stale_crafting_create_activity():
     context, actor, revocation = revocable_context()
     queries = module(
         get_player=None,
-        owns_portable_lab=False,
         get_player_known_recipe_ids=None,
-        get_accessible_workspaces=None,
+        read_workspace_access=None,
         get_player_inventory=[],
         get_inventory_snapshot={"player_id": "player_2", "inventory_revision": "1", "inventory": []},
         get_player_materials=None,
@@ -319,8 +317,8 @@ async def test_stale_crafting_create_activity():
     queries.get_player_known_recipe_ids.side_effect = lambda player_id, **_: (
         {"iron_sword"} if player_id == "player_2" else set()
     )
-    queries.get_accessible_workspaces.side_effect = lambda player_id, *_, **__: (
-        {"field", "forge"} if player_id == "player_2" else {"field"}
+    queries.read_workspace_access.side_effect = lambda player_id, *_, **__: (
+        ["field", "forge"] if player_id == "player_2" else ["field"]
     )
     queries.get_player_materials.side_effect = lambda player_id, **_: (
         {"iron_ingot": 2} if player_id == "player_2" else {}

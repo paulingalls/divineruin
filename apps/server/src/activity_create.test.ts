@@ -23,11 +23,10 @@ const { setupRecipesFixture } = await import("./test-fixtures/recipes.ts");
 
 // Common stub fragments (matched by SQL substring, order-independent). Only
 // row-returning queries need a stub; locks/deletes/inserts resolve to [].
-const playerWarrior = {
+const playerWithForgeAccess = {
   match: "FROM players",
-  result: [{ location_id: "millhaven", class: "warrior" }],
+  result: [{ workspace_access: ["field", "forge"] }],
 };
-const forgeRental = { match: "FROM workspace_rentals", result: [{ workspace_type: "forge" }] };
 const skillExpert = { match: "FROM skill_advancement", result: [{ tier: "expert" }] };
 const slotClaim = { match: "claim_activity_slot", result: [{ slot: "crafting" }] };
 beforeEach(() => {
@@ -39,8 +38,7 @@ beforeEach(() => {
 describe("handleCreateActivity", () => {
   test("creates crafting activity", async () => {
     setQueryStubs([
-      playerWarrior,
-      forgeRental,
+      playerWithForgeAccess,
       skillExpert,
       slotClaim,
       {
@@ -70,8 +68,7 @@ describe("handleCreateActivity", () => {
 
   test("captures resolution gate params on crafting create (story-005)", async () => {
     setQueryStubs([
-      playerWarrior,
-      forgeRental, // accessibleWorkspaceTier -> {field, forge}
+      playerWithForgeAccess,
       skillExpert,
       slotClaim,
       {
@@ -94,8 +91,6 @@ describe("handleCreateActivity", () => {
     expect(insert).toBeDefined();
     const data = insert!.values[2] as { parameters: Record<string, unknown> };
     expect(data.parameters).toMatchObject({
-      workspace_required: "forge",
-      workspace_access: ["field", "forge"],
       crafting_tier: "expert",
       tainted_materials: false,
     });
@@ -108,7 +103,7 @@ describe("handleCreateActivity", () => {
     setQueryStubs([
       {
         match: "data->'proficiencies'",
-        result: [{ location_id: "millhaven", class: "warrior", proficiencies }],
+        result: [{ workspace_access: ["field"], proficiencies }],
       },
       slotClaim,
       {
@@ -133,7 +128,7 @@ describe("handleCreateActivity", () => {
     setQueryStubs([
       {
         match: "data->'proficiencies'",
-        result: [{ location_id: "millhaven", class: "warrior", proficiencies: ["crafting"] }],
+        result: [{ workspace_access: ["field"], proficiencies: ["crafting"] }],
       },
       skillExpert,
       slotClaim,
@@ -159,7 +154,7 @@ describe("handleCreateActivity", () => {
     setQueryStubs([
       {
         match: "data->'proficiencies'",
-        result: [{ location_id: "millhaven", class: "warrior", proficiencies: ["crafting"] }],
+        result: [{ workspace_access: ["field"], proficiencies: ["crafting"] }],
       },
       // The demotion happens in SQL, not in JS, so this stub answers ONLY a query that
       // has LOST the `tier <> 'untrained'` filter: it hands back the row the real DB
@@ -194,7 +189,7 @@ describe("handleCreateActivity", () => {
     setQueryStubs([
       {
         match: "data->'proficiencies'",
-        result: [{ location_id: "millhaven", class: "warrior", proficiencies: [] }],
+        result: [{ workspace_access: ["field"], proficiencies: [] }],
       },
       slotClaim,
       {
@@ -213,7 +208,6 @@ describe("handleCreateActivity", () => {
     const insert = getCapturedQueries().find((q) => q.sql.includes("INSERT INTO async_activities"));
     const data = insert!.values[2] as { parameters: Record<string, unknown> };
     expect(data.parameters).toMatchObject({
-      workspace_access: ["field"],
       crafting_tier: "untrained",
     });
   });
@@ -256,26 +250,8 @@ describe("handleCreateActivity", () => {
     expect(body.error).toContain("Unknown recipe");
   });
 
-  test("rejects crafting when the required workspace is inaccessible (story-006)", async () => {
-    // iron_sword requires a forge; the player has only Field access (no rentals).
-    // The gate must reject BEFORE the txn — before any material check / consume / insert.
-    setQueryStubs([playerWarrior]); // no forge rental stubbed -> field only
-    const req = makeRequest("POST", "/api/activities", {
-      type: "crafting",
-      parameters: { recipe_id: "iron_sword" },
-    });
-    const res = await handleCreateActivity(req, "player_1");
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { error: string };
-    expect(body.error).toContain("no access to a forge workspace");
-    expect(getCapturedQueries().some((q) => q.sql.includes("FOR UPDATE"))).toBe(false);
-    expect(getCapturedQueries().some((q) => q.sql.includes("INSERT INTO async_activities"))).toBe(
-      false,
-    );
-  });
-
   test("rejects missing materials", async () => {
-    setQueryStubs([playerWarrior, forgeRental, skillExpert, slotClaim]);
+    setQueryStubs([playerWithForgeAccess, skillExpert, slotClaim]);
 
     const req = makeRequest("POST", "/api/activities", {
       type: "crafting",
@@ -289,8 +265,7 @@ describe("handleCreateActivity", () => {
 
   test("rejects when owned quantity is below the required quantity", async () => {
     setQueryStubs([
-      playerWarrior,
-      forgeRental,
+      playerWithForgeAccess,
       skillExpert,
       slotClaim,
       {

@@ -245,9 +245,6 @@
       {
         "imports-of": "apps/server/src/waitlist.test.ts"
       },
-      {
-        "imports-of": "apps/server/src/workspace.test.ts"
-      },
       "games/divineruin/content/*.json",
       "apps/server/src/**/!(*.test).ts",
       "assets/images/**",
