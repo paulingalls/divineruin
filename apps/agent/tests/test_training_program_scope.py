@@ -101,7 +101,6 @@ class TestQueryTrainingPrograms:
                     accepted = set()
                     for spell in catalog:
                         training = MagicMock(
-                            get_player_active_training_activities=AsyncMock(return_value=[]),
                             create_training_activity=AsyncMock(return_value="training_id"),
                         )
                         db_mod, _ = make_db_mod()
@@ -112,6 +111,7 @@ class TestQueryTrainingPrograms:
                                 spell_id=spell.id,
                                 db_mod=db_mod,
                                 db_training_mod=training,
+                                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                                 db_content_mod=content,
                                 queries_mod=queries,
                                 character_spells_mod=library,

@@ -69,7 +69,6 @@ class TestInitiateTrainingCycle:
         mock_content = MagicMock()
         mock_content.get_training_program = AsyncMock(return_value=SAMPLE_PROGRAM)
         mock_training = MagicMock()
-        mock_training.get_player_active_training_activities = AsyncMock(return_value=[])
         mock_training.create_training_activity = AsyncMock(return_value="train_abc123")
         cycle = _make_cycle(first_half_seconds=8 * 3600)
         result = json.loads(
@@ -78,6 +77,7 @@ class TestInitiateTrainingCycle:
                 "combat_basics",
                 db_mod=mock_db,
                 db_training_mod=mock_training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 db_content_mod=mock_content,
                 rules_mod=_stub_rules_factory(cycle),
                 now_fn=lambda: FIXED_NOW,
@@ -94,6 +94,7 @@ class TestInitiateTrainingCycle:
         assert kwargs["state"] == "running_first_half"
         assert kwargs["conn"] is mock_conn
         assert kwargs["data"] == {
+            "slot": "training",
             "program_id": "combat_basics",
             "program_name": "Combat Fundamentals",
             "first_half_seconds": 8 * 3600,
@@ -110,7 +111,6 @@ class TestInitiateTrainingCycle:
         mock_content = MagicMock()
         mock_content.get_training_program = AsyncMock(return_value=SAMPLE_PROGRAM_WITH_SKILL)
         mock_training = MagicMock()
-        mock_training.get_player_active_training_activities = AsyncMock(return_value=[])
         mock_training.create_training_activity = AsyncMock(return_value="train_skill")
         cycle = _make_cycle()
         await _initiate_training_cycle_impl(
@@ -118,6 +118,7 @@ class TestInitiateTrainingCycle:
             "lore_basics",
             db_mod=mock_db,
             db_training_mod=mock_training,
+            activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
             db_content_mod=mock_content,
             rules_mod=_stub_rules_factory(cycle),
             now_fn=lambda: FIXED_NOW,
@@ -139,6 +140,7 @@ class TestInitiateTrainingCycle:
                 "bad id!! has spaces",
                 db_mod=mock_db,
                 db_training_mod=mock_training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 db_content_mod=mock_content,
                 now_fn=lambda: FIXED_NOW,
             )
@@ -159,36 +161,10 @@ class TestInitiateTrainingCycle:
                 "nonexistent",
                 db_mod=mock_db,
                 db_training_mod=mock_training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 db_content_mod=mock_content,
                 now_fn=lambda: FIXED_NOW,
             )
-        mock_training.create_training_activity.assert_not_awaited()
-
-    @pytest.mark.asyncio
-    async def test_slot_conflict_blocks_when_non_complete_row_exists(self):
-        ctx = make_context()
-        mock_db, mock_conn = make_db_mod()
-        mock_content = MagicMock()
-        mock_content.get_training_program = AsyncMock(return_value=SAMPLE_PROGRAM)
-        mock_training = MagicMock()
-        mock_training.get_player_active_training_activities = AsyncMock(
-            return_value=[{"id": "train_existing", "state": "running_first_half"}]
-        )
-        mock_training.create_training_activity = AsyncMock()
-        cycle = _make_cycle()
-        with pytest.raises(
-            ToolError, match=r"already in progress.*cannot start another training cycle or switch programs"
-        ):
-            await _initiate_training_cycle_impl(
-                ctx,
-                "combat_basics",
-                db_mod=mock_db,
-                db_training_mod=mock_training,
-                db_content_mod=mock_content,
-                rules_mod=_stub_rules_factory(cycle),
-                now_fn=lambda: FIXED_NOW,
-            )
-        mock_training.get_player_active_training_activities.assert_awaited_once_with("player_1", conn=mock_conn)
         mock_training.create_training_activity.assert_not_awaited()
 
     @pytest.mark.asyncio
@@ -207,6 +183,7 @@ class TestInitiateTrainingCycle:
                 "combat_basics",
                 db_mod=mock_db,
                 db_training_mod=mock_training,
+                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 db_content_mod=mock_content,
                 rules_mod=_stub_rules_raises(),
                 now_fn=lambda: FIXED_NOW,
@@ -221,7 +198,6 @@ class TestInitiateTrainingCycle:
         mock_content = MagicMock()
         mock_content.get_training_program = AsyncMock(return_value=SAMPLE_PROGRAM)
         mock_training = MagicMock()
-        mock_training.get_player_active_training_activities = AsyncMock(return_value=[])
         mock_training.create_training_activity = AsyncMock(return_value="train_xyz")
         cycle = _make_cycle(first_half_seconds=5 * 3600)
         await _initiate_training_cycle_impl(
@@ -229,6 +205,7 @@ class TestInitiateTrainingCycle:
             "combat_basics",
             db_mod=mock_db,
             db_training_mod=mock_training,
+            activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
             db_content_mod=mock_content,
             rules_mod=_stub_rules_factory(cycle),
             now_fn=lambda: FIXED_NOW,
@@ -360,7 +337,6 @@ class TestSpellTrainingStartWall:
         queries = MagicMock(get_player=AsyncMock(return_value={"class": "mage", "level": 3}))
         library = MagicMock(get_known=AsyncMock(return_value=[]))
         training = MagicMock(
-            get_player_active_training_activities=AsyncMock(return_value=[]),
             create_training_activity=AsyncMock(return_value="train_spell"),
         )
 
@@ -370,6 +346,7 @@ class TestSpellTrainingStartWall:
             spell_id="arcane_hold_person",
             db_mod=mock_db,
             db_training_mod=training,
+            activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
             db_content_mod=content,
             queries_mod=queries,
             character_spells_mod=library,

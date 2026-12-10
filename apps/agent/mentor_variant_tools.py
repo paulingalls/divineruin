@@ -23,6 +23,7 @@ from livekit.agents.voice import RunContext
 import abilities
 import ability_persistence
 import db
+import db_activity_queries
 import db_content_queries
 import db_training
 import mentor_requirements
@@ -44,6 +45,7 @@ async def _learn_variant_impl(
     source: str = "",
     *,
     db_mod=db,
+    activity_mod=db_activity_queries,
     db_training_mod=db_training,
     variants_mod=mentor_variants,
     progress_mod=mentor_variant_progress,
@@ -98,43 +100,44 @@ async def _learn_variant_impl(
     binding = (mentor_npc or {}).get("mentor") or {}
     cycles_required = binding.get("training_cycles") or get_cycles_required(_VARIANT_ACTIVITY_TYPE)
 
-    async with db_mod.transaction() as conn:
-        if await progress_mod.is_unlocked(player_id, variant_id, conn=conn):
-            raise ToolError(f"Variant {variant_id} is already unlocked.")
-        # One in-flight training cycle per player (mirrors initiate_training_cycle).
-        existing = await db_training_mod.get_player_active_training_activities(player_id, conn=conn)
-        if existing:
-            raise ToolError("A training cycle is already in progress.")
+    try:
+        async with db_mod.transaction() as conn:
+            if await progress_mod.is_unlocked(player_id, variant_id, conn=conn):
+                raise ToolError(f"Variant {variant_id} is already unlocked.")
+            slot = await activity_mod.claim_activity_slot(player_id, "training", conn=conn)
 
-        # Own-the-base gate (story-006): a variant supplements a base elective the
-        # player must already own — you cannot train a variant of a technique you
-        # lack. A variant whose base is core/reaction is unmodeled (fail loud).
-        try:
-            base = abilities_mod.get_ability(variant.ability_id)
-        except ValueError as exc:
-            raise ToolError(str(exc)) from exc
-        if base.ability_type != "elective":
-            raise ToolError(f"Variant {variant_id} targets a non-elective base ({base.ability_type}); unmodeled.")
-        if not await persistence_mod.owns_elective(player_id, variant.ability_id, conn=conn):
-            raise ToolError(f"You must own the base technique {base.name} before training a variant of it.")
+            # Own-the-base gate (story-006): a variant supplements a base elective the
+            # player must already own — you cannot train a variant of a technique you
+            # lack. A variant whose base is core/reaction is unmodeled (fail loud).
+            try:
+                base = abilities_mod.get_ability(variant.ability_id)
+            except ValueError as exc:
+                raise ToolError(str(exc)) from exc
+            if base.ability_type != "elective":
+                raise ToolError(f"Variant {variant_id} targets a non-elective base ({base.ability_type}); unmodeled.")
+            if not await persistence_mod.owns_elective(player_id, variant.ability_id, conn=conn):
+                raise ToolError(f"You must own the base technique {base.name} before training a variant of it.")
 
-        await progress_mod.seed_progress(player_id, variant_id, cycles_required, conn=conn)
-        data = {
-            "variant_id": variant_id,
-            "ability_id": variant.ability_id,
-            "mentor_id": variant.mentor_id,
-            "cultural_attribution": variant.cultural_attribution,
-            "first_half_seconds": cycle.first_half_seconds,
-        }
-        context.userdata.validate_acting_player(player_id)
-        activity_id = await db_training_mod.create_training_activity(
-            player_id=player_id,
-            activity_type=_VARIANT_ACTIVITY_TYPE,
-            state=cycle.state,
-            data=data,
-            transition_at=cycle.decision_at,
-            conn=conn,
-        )
+            await progress_mod.seed_progress(player_id, variant_id, cycles_required, conn=conn)
+            data = {
+                "slot": slot,
+                "variant_id": variant_id,
+                "ability_id": variant.ability_id,
+                "mentor_id": variant.mentor_id,
+                "cultural_attribution": variant.cultural_attribution,
+                "first_half_seconds": cycle.first_half_seconds,
+            }
+            context.userdata.validate_acting_player(player_id)
+            activity_id = await db_training_mod.create_training_activity(
+                player_id=player_id,
+                activity_type=_VARIANT_ACTIVITY_TYPE,
+                state=cycle.state,
+                data=data,
+                transition_at=cycle.decision_at,
+                conn=conn,
+            )
+    except db_activity_queries.ActivitySlotFull as exc:
+        raise ToolError(f"{exc}. {db_activity_queries.TRAINING_SLOT_GUIDANCE}") from exc
 
     logger.info("learn variant: player=%s variant=%s mentor=%s", player_id, variant_id, variant.mentor_id)
     return json.dumps(

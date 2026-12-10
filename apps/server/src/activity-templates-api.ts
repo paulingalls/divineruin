@@ -85,9 +85,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       LIMIT 50
     ` as Promise<{ data: unknown }[]>;
 
-    // `state != 'complete'` is countActiveBySlot's training predicate verbatim
-    // (activity_create.ts): the rows that lock the launcher must be exactly the rows that
-    // make a START 400, or the lock fires when the slot is free — or, worse, not when it isn't.
+    // Show the same in-flight cycles that occupy a slot in claim_activity_slot.
     const trainingPromise = sql`
       SELECT data, activity_type, state, created_at, transition_at FROM training_activities
       WHERE player_id = ${playerId} AND state != 'complete'

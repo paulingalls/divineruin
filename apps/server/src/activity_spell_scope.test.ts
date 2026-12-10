@@ -104,7 +104,7 @@ test("the launcher's own payload starts the activity", async () => {
   setQueryStubs([
     { match: /FROM players/, result: [{ class: "mage", level: "3" }] },
     { match: /FROM character_spells/, result: [] },
-    { match: "data->>'slot'", result: [{ training: 0, crafting: 0, companion: 0 }] },
+    { match: "claim_activity_slot", result: [{ slot: "training" }] },
   ]);
   const response = await handleCreateActivity(
     makeRequest("POST", "/api/activities", {
@@ -166,7 +166,7 @@ test("template ids equal the real start route acceptance set for every archetype
               match: /FROM character_spells/,
               result: spell.id === known ? [{ spell_id: known }] : [],
             },
-            { match: "data->>'slot'", result: [{ training: 0, crafting: 0, companion: 0 }] },
+            { match: "claim_activity_slot", result: [{ slot: "training" }] },
           ]);
           const response = await handleCreateActivity(
             makeRequest("POST", "/api/activities", {

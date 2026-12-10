@@ -18,6 +18,16 @@ from . import (
 )
 
 
+def _guest_claim(slot):
+    async def claim(player_id, activity_type, *, conn):
+        assert player_id == "player_2"
+        return slot
+
+    activity = module(claim_activity_slot=None)
+    activity.claim_activity_slot.side_effect = claim
+    return activity
+
+
 @pytest.mark.asyncio
 async def test_guest_dispatch_uses_own_companion_and_slot():
     context, actor = guest_context()
@@ -32,8 +42,7 @@ async def test_guest_dispatch_uses_own_companion_and_slot():
         },
         get_location={"danger_level": 0},
     )
-    activity = module(count_active_by_slot=None)
-    activity.count_active_by_slot.side_effect = lambda player_id: {"companion": 0 if player_id == "player_2" else 1}
+    activity = _guest_claim("companion")
     mutations = module(create_async_activity="guest_errand")
     with actor:
         result = json.loads(
@@ -46,6 +55,7 @@ async def test_guest_dispatch_uses_own_companion_and_slot():
                 content_mod=content,
                 activity_mod=activity,
                 mutations_mod=mutations,
+                db_mod=make_db_mod()[0],
             )
         )
     assert result["activity_id"] == "guest_errand"
@@ -145,11 +155,7 @@ async def test_guest_crafts_from_own_recipe_materials_and_slot():
     queries.get_player_materials.side_effect = lambda player_id, **_: (
         {"iron_ingot": 2} if player_id == "player_2" else {}
     )
-    activity = module(lock_player_slot_rows=None, count_active_by_slot=None)
-    activity.count_active_by_slot.side_effect = lambda player_id, **_: {
-        "crafting": 0 if player_id == "player_2" else 1,
-        "training": 0,
-    }
+    activity = _guest_claim("crafting")
     mutations = module(consume_player_materials=None, create_async_activity="guest_craft")
     recipe = {
         "id": "iron_sword",
@@ -206,10 +212,10 @@ async def test_stale_errand_create_activity():
         },
         get_location={"danger_level": 0},
     )
-    activity = module(count_active_by_slot=None)
-    activity.count_active_by_slot.side_effect = lambda player_id: {"companion": 0 if player_id == "player_2" else 1}
+    activity = _guest_claim("companion")
     mutations = module(create_async_activity="guest_errand")
-    revoke_after(activity.count_active_by_slot, revocation)
+    revoke_after(activity.claim_activity_slot, revocation)
+    tx_db, tx_state = transaction_probe()
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _dispatch_companion_errand_impl(
             context,
@@ -220,8 +226,11 @@ async def test_stale_errand_create_activity():
             content_mod=content,
             activity_mod=activity,
             mutations_mod=mutations,
+            db_mod=tx_db,
         )
     mutations.create_async_activity.assert_not_awaited()
+    assert tx_state["rolled_back"]
+    assert not tx_state["committed"]
 
 
 @pytest.mark.asyncio
@@ -318,11 +327,7 @@ async def test_stale_crafting_create_activity():
     queries.get_player_materials.side_effect = lambda player_id, **_: (
         {"iron_ingot": 2} if player_id == "player_2" else {}
     )
-    activity = module(lock_player_slot_rows=None, count_active_by_slot=None)
-    activity.count_active_by_slot.side_effect = lambda player_id, **_: {
-        "crafting": 0 if player_id == "player_2" else 1,
-        "training": 0,
-    }
+    activity = _guest_claim("crafting")
     mutations = module(consume_player_materials=None, create_async_activity="guest_craft")
     recipe = {
         "id": "iron_sword",
