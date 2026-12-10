@@ -25,6 +25,9 @@ from companion_refusal import assigned_companion_id
 from db_mutations import set_player_flag
 from dispatch_agent import DispatchAgent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
+
 RUINS = "greyvale_ruins_entrance"
 MISSING = "missing_errand_location"
 DURATION = (37, 43)
