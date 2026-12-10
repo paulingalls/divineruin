@@ -29,7 +29,7 @@ from companion_profiles import select_companion_for_archetype
 from creation_deities import get_deities
 from creation_portrait import generate_player_portrait
 from creation_rules import build_character_data, infer_culture, select_starting_spells
-from creation_subset import ALLOWED_IDS, DEFAULT_PATRONS, DEFAULT_RACE, remaining_choices
+from creation_subset import creation_offer, remaining_choices
 from game_events import publish_game_event
 from patron_passives import effective_hp
 from racial_resonance import get_race
@@ -70,7 +70,7 @@ def _build_cards_and_data(category: str) -> tuple[list[dict], list[dict]]:
     Returns (cards_for_client, full_data_for_llm).
     """
     if category == "race":
-        items = {key: get_race(key) for key in ALLOWED_IDS["race"]}
+        items = {key: get_race(key) for key in creation_offer().offers["race"]}
         cards = [
             {
                 "id": r.race,
@@ -83,7 +83,7 @@ def _build_cards_and_data(category: str) -> tuple[list[dict], list[dict]]:
         ]
         full_data = [{"id": r.race, "name": r.creation_name, "description": r.description} for r in items.values()]
     elif category == "class":
-        items = {key: get_archetype_chassis(key) for key in ALLOWED_IDS["class"]}
+        items = {key: get_archetype_chassis(key) for key in creation_offer().offers["class"]}
         cards = [
             {
                 "id": c.id,
@@ -98,7 +98,7 @@ def _build_cards_and_data(category: str) -> tuple[list[dict], list[dict]]:
             {"id": c.id, "name": c.name, "category": c.category, "description": c.description} for c in items.values()
         ]
     elif category == "deity":
-        items = {key: get_deities()[key] for key in ALLOWED_IDS["deity"]}
+        items = {key: get_deities()[key] for key in creation_offer().offers["deity"]}
         cards = [
             {
                 "id": d.id,
@@ -179,12 +179,14 @@ async def set_creation_choice(
 
     # Validate ID-based choices
     if category == "race":
-        if value not in ALLOWED_IDS["race"]:
-            raise ToolError(f"Unknown race: {_safe_id_snippet(value)}. Valid: {', '.join(ALLOWED_IDS['race'])}")
+        races = creation_offer().offers["race"]
+        if value not in races:
+            raise ToolError(f"Unknown race: {_safe_id_snippet(value)}. Valid: {', '.join(races)}")
         cs.race = value
     elif category == "class":
-        if value not in ALLOWED_IDS["class"]:
-            raise ToolError(f"Unknown class: {_safe_id_snippet(value)}. Valid: {', '.join(ALLOWED_IDS['class'])}")
+        classes = creation_offer().offers["class"]
+        if value not in classes:
+            raise ToolError(f"Unknown class: {_safe_id_snippet(value)}. Valid: {', '.join(classes)}")
         cs.class_choice = value
     elif category == "deity":
         if value not in get_deities():
@@ -238,8 +240,8 @@ async def set_creation_choice(
 async def finalize_character(context: RunContext) -> str | tuple:
     """Generate stats and persist completed character.
 
-    Call after class and name are set. Unset race defaults to human; unset patron
-    defaults to the calling's patron. Backstory is optional.
+    Call after class and name are set. The pack supplies defaults for an unset
+    race or patron. Backstory is optional.
     """
     sd: SessionData = context.userdata
     cs = sd.creation_state
@@ -252,8 +254,9 @@ async def finalize_character(context: RunContext) -> str | tuple:
     assert cs.class_choice and cs.name
     # Defaults reach the state only once persisted: a failed save followed by a new
     # calling must re-derive the patron, not keep the old calling's default.
-    race_id = cs.race if cs.race is not None else DEFAULT_RACE
-    deity_id = cs.deity if cs.deity is not None else DEFAULT_PATRONS[cs.class_choice]
+    offer = creation_offer()
+    race_id = cs.race if cs.race is not None else offer.default_race
+    deity_id = cs.deity if cs.deity is not None else offer.default_patrons[cs.class_choice]
 
     try:
         character_data = build_character_data(

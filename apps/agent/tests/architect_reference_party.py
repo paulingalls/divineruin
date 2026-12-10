@@ -18,7 +18,6 @@ from archetypes import get_archetype_chassis
 from choice_tools import select
 from combat_ability_gate import attack_recipe, combat_ability
 from creation_rules import CATEGORY_ATTRIBUTE_ORDER
-from creation_subset import DEFAULT_PATRONS
 from creation_tools import finalize_character, set_creation_choice
 from inventory_tools import transact
 from patron_synergy import get_archetype_synergy
@@ -31,11 +30,11 @@ from rules_engine import ATTRIBUTE_INCREASE_LEVELS, XP_FOR_LEVEL
 from session_data import CreationState, SessionData
 
 REST_LOCATION = "accord_hearthstone_tavern"
-EQUIPMENT = {
-    "warrior": ("veil_forged_greatblade", "masterwork_plate"),
-    "mage": (),
-    "rogue": ("hollow_edge_blade", "warded_robes"),
-    "cleric": ("hollow_ward_armor",),
+LOADOUTS = {
+    "warrior": ("kaelen", ("veil_forged_greatblade", "masterwork_plate")),
+    "mage": ("veythar", ()),
+    "rogue": ("syrath", ("hollow_edge_blade", "warded_robes")),
+    "cleric": ("aelora", ("hollow_ward_armor",)),
 }
 ELECTIVE_PICKS = {
     "warrior": {4: "warrior_precision_strike", 8: "warrior_iron_stance"},
@@ -50,7 +49,7 @@ SPELL_LOADOUTS = {
 async def build_reference_player(archetype: str, player_id: str, destination: str) -> tuple[str, ...]:
     ctx = make_context(player_id, room=make_mock_room())
     ctx.userdata.creation_state = CreationState()
-    patron = DEFAULT_PATRONS[archetype]
+    patron, equipment = LOADOUTS[archetype]
     for category, value in (("class", archetype), ("name", archetype.title()), ("race", "human"), ("deity", patron)):
         assert json.loads(await set_creation_choice(ctx, category, value))["value"] == value
     with patch("creation_tools.generate_player_portrait", new_callable=AsyncMock):
@@ -72,7 +71,7 @@ async def build_reference_player(archetype: str, player_id: str, destination: st
     else:
         chosen = await choose_techniques(ctx, archetype)
     slots = {}
-    for item in EQUIPMENT[archetype]:
+    for item in equipment:
         assert json.loads(await transact(ctx, item, 1, "exchange", "Reference equipment"))["action"] == "added"
         receipt = json.loads(await transact(ctx, item, 0, "equip"))
         assert receipt["action"] == "equipped" and receipt["item_id"] == item

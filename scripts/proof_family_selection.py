@@ -367,6 +367,12 @@ DIRECT_MARKERS = {
 def direct_readers(inventory, source):
     if source in SERVER_CATALOGS:
         return {"agent-acceptance:test_content_catalog_endpoint"}
+    if source == pack_input("creation_offer.json"):
+        return {
+            "agent-acceptance:test_catalog_runtime_admission",
+            "agent-acceptance:test_first_episode",
+            "agent-acceptance:test_weapon_proficiency_equip",
+        }
     marker = DIRECT_MARKERS.get(source)
     if marker is None:
         return set()

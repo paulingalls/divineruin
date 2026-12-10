@@ -1,0 +1,14 @@
+{
+  "offers": {
+    "race": ["human", "elari", "vaelti"],
+    "class": ["warrior", "mage", "rogue", "cleric"],
+    "deity": ["veythar", "kaelen", "aelora", "syrath"]
+  },
+  "default_race": "human",
+  "default_patrons": {
+    "warrior": "kaelen",
+    "mage": "veythar",
+    "rogue": "syrath",
+    "cleric": "aelora"
+  }
+}

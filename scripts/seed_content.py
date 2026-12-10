@@ -27,6 +27,7 @@ from world_schema import ContentSchemaError
 
 TABLE_MAP = {
     "prompt_world.json": "prompt_world",
+    "creation_offer.json": "creation_offer",
     "world_clock.json": "world_clock",
     "unbound.json": "unbound",
     "combat_sounds.json": "combat_sounds",

@@ -79,6 +79,7 @@
       "scripts/.python-version",
       "apps/agent/_gods_content.py",
       "apps/agent/creation_deities.py",
+      "apps/agent/creation_subset.py",
       "apps/agent/god_whisper_data.py",
       "apps/agent/npcs.py",
       "apps/agent/action_sound_content.py",

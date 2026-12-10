@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": ["offers", "default_race", "default_patrons"],
+  "additionalProperties": false,
+  "properties": {
+    "offers": {
+      "type": "object",
+      "required": ["race", "class", "deity"],
+      "additionalProperties": false,
+      "properties": {
+        "race": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "class": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "deity": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "default_race": {
+      "type": "string"
+    },
+    "default_patrons": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    }
+  }
+}

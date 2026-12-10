@@ -33,6 +33,7 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
         | {
             "regions",
             "cultures",
+            "creation_offer",
             "world_clock",
             "unbound",
             "engine_implementations",
@@ -58,6 +59,7 @@ def _validate_python(snapshot: dict) -> None:
     from _gods_content import admit_gods, parse_engine_implementations
     from action_sound_content import parse_sound_catalogs
     from aethos_clock import parse_world_clock
+    from creation_subset import admit_creation_offer
     from creature_schema import validate_creature_stat_block
     from economy_pricing import parse_economy_pricing
     from inventory_pools import bound_inventory_pools, parse_inventory_pools
@@ -109,6 +111,9 @@ def _validate_python(snapshot: dict) -> None:
     reference_errors: list[str] = []
     indexes = {kind: {row["id"]: row["data"] for row in rows} for kind, rows in snapshot.items()}
     indexes["gods"] = indexes["god_agent_state"]
+    admit_creation_offer(
+        singleton("creation_offer"), indexes["racial_resonance_bonuses"], indexes["archetypes"], indexes["gods"]
+    )
     admit_voices(indexes)
     economy_references(
         indexes,

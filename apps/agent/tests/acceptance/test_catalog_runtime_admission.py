@@ -13,6 +13,7 @@ import pytest
 
 import prompt_world
 from aethos_clock import load_world_clock
+from creation_subset import load_creation_offer
 from creature_catalog import encounter_template_summaries, query_creature_by_id, query_creatures_by_region
 from db_content_queries import (
     get_errand_template,
@@ -69,6 +70,13 @@ MISSING = object()
         ("prompt_world", "prompt_world", " ", "/title", None),
         ("world_clock", "world_clock", -1, "/day_start_hour", None),
         ("world_clock", "world_clock", 24, "/day_start_hour", None),
+        ("creation_offer", "creation_offer", "missing-race", "/offers/race/1", None),
+        ("creation_offer", "creation_offer", "missing-class", "/offers/class/0", None),
+        ("creation_offer", "creation_offer", "missing-deity", "/offers/deity/0", None),
+        ("creation_offer", "creation_offer", "korath", "/default_race", None),
+        ("creation_offer", "creation_offer", "valdris", "/default_patrons/warrior", None),
+        ("creation_offer", "creation_offer", True, "/schema_typo", None),
+        ("creation_offer", "creation_offer", ["x"], "/offers/background", None),
         ("archetypes", "warrior", "schema_probe", "/hp/category", None),
         ("archetypes", "warrior", "hide_armor", "/starting_kit/armor/item_id", None),
         ("archetype_abilities", "warrior_devastating_strike", 7, "/name", None),
@@ -286,6 +294,8 @@ async def corrupt_row(
             await connection.execute(f"UPDATE {table} SET data = $2 WHERE {pk} = $1", row_id, original)
             if table == "world_clock":
                 await load_world_clock()
+            if table == "creation_offer":
+                await load_creation_offer()
     finally:
         await connection.close()
 

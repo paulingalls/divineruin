@@ -82,6 +82,7 @@
       "apps/agent/(?:spells|declarations|declaration_payloads|reshape_payloads|action_contracts(?:_still)?|creature_combat_effects|check_discovery|condition_sources|background_process|resurrection|db_mutations_resurrection|ability_tools|infusion|activate_tools|spell_reaction_activation|query_tools|check_resolution_(?:attack|save))\\.py"
     ],
     "reads": [
+      "games/divineruin/content/creation_offer.json",
       "games/divineruin/content/action_sounds.json",
       "games/divineruin/content/archetype_abilities.json",
       "games/divineruin/content/archetypes.json",
@@ -275,6 +276,7 @@
       "apps/agent/(?:creation[^/]*|onboarding[^/]*|session[^/]*|participant[^/]*|rest[^/]*|hollowed_(?:hallucinations|progression)|first_episode[^/]*|character_creation[^/]*)\\.py"
     ],
     "reads": [
+      "games/divineruin/content/creation_offer.json",
       "games/divineruin/content/cultures.json",
       "games/divineruin/content/archetype_abilities.json",
       "games/divineruin/content/archetype_milestones.json",
@@ -400,6 +402,8 @@
       "apps/agent/(?:catalog[^/]*|creature[^/]*|merchant_stock_reseed|production_preflight|prompt_world|_gods_content|voices)\\.py"
     ],
     "reads": [
+      "games/divineruin/content/creation_offer.json",
+      "games/fixture/content/creation_offer.json",
       "games/fixture/content/action_sounds.json",
       "games/fixture/content/archetype_abilities.json",
       "games/fixture/content/archetype_milestones.json",
