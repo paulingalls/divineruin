@@ -48,13 +48,10 @@ from db_mutations_inventory import InsufficientGold
 from disposition import resolve_disposition
 from game_events import publish_game_event
 from inventory_refresh import publish_inventory
-from patron_favor import get_patron_tier
 from session_data import SessionData
 from tool_preconditions import require_npc_present
 from tool_support import _validate_id
 from workspace import WorkspaceType
-
-CRAFT_BLESSING = "aelora_craft_blessing"
 
 logger = logging.getLogger("divineruin.crafting_tools")
 
@@ -76,10 +73,7 @@ async def _query_available_workspaces_impl(
     location_id = context.userdata.location_id
     if npc_id is not None:
         _validate_id(npc_id, "npc_id")
-    # Report the Portable-Lab grant too (read/write parity): the voiced "what can I craft
-    # here" answer must match what start_crafting_project actually permits (concern 6a1b99cd6ac7).
-    has_portable_lab = await queries_mod.owns_portable_lab(player_id)
-    accessible = await queries_mod.get_accessible_workspaces(player_id, location_id, has_portable_lab=has_portable_lab)
+    accessible = await queries_mod.read_workspace_access(player_id, location_id)
     if npc_id is not None:
         await require_npc_present(location_id, npc_id, queries=queries_mod, suffix=" to quote a workspace rental")
         disposition = await resolve_disposition(npc_id, player_id, queries_mod=queries_mod, content_mod=content_mod)
@@ -100,7 +94,7 @@ async def _query_available_workspaces_impl(
             }
             for offer in offers
         ]
-        return json.dumps({"accessible": sorted(accessible), "rentable": rentable})
+        return json.dumps({"accessible": accessible, "rentable": rentable})
 
     rentable = []
     try:
@@ -118,7 +112,7 @@ async def _query_available_workspaces_impl(
         raise ToolError(f"NPC {npc_id} has an invalid disposition for renting: {exc}") from exc
     return json.dumps(
         {
-            "accessible": sorted(accessible),
+            "accessible": accessible,
             "rentable": rentable,
             "quoted_for_npc_id": npc_id,
             "disposition": disposition.lower(),
@@ -203,10 +197,7 @@ async def _rent_workspace_impl(
             except InsufficientGold as exc:
                 gold = player.get("gold", 0)
                 raise ToolError(f"Not enough gold: the rental costs {price_gp:.1f}gp and you have {gold}gp.") from exc
-        # One row per granted workspace, inside the debit's transaction: the stored
-        # workspace_type must stay inside the four-member vocabulary the TS gate
-        # re-parses (apps/server/src/workspace.ts parseWorkspaceType), so the bundle
-        # token itself is never persisted.
+        # The bundle token is an offer, so accessible_workspaces admits only its individual grants.
         rental_ids = []
         for granted in offer.grants:
             rental_ids.append(
@@ -300,21 +291,11 @@ async def _start_crafting_project_impl(
             if not player:
                 raise ToolError(f"Unknown player: {player_id}")
 
-            favor = player.get("divine_favor")
-            try:
-                patron_tier = get_patron_tier(favor) if favor is not None else None
-            except (KeyError, TypeError, ValueError) as exc:
-                raise ToolError(f"Cannot craft {recipe['name']}: invalid divine favor ({exc})") from exc
-
-            has_portable_lab = await queries_mod.owns_portable_lab(player_id, conn=conn)
-
             # Gather the five-check pre-flight inputs (materials locked FOR UPDATE so the
             # allocate→consume below can't race a concurrent craft on the same stacks).
             known = await queries_mod.get_player_known_recipe_ids(player_id, conn=conn)
             crafting_tier = rules_engine._get_skill_tier(player, "crafting")
-            accessible = await queries_mod.get_accessible_workspaces(
-                player_id, location_id, conn=conn, has_portable_lab=has_portable_lab
-            )
+            accessible = await queries_mod.read_workspace_access(player_id, location_id, conn=conn)
             available = await queries_mod.get_player_materials(
                 player_id, conn=conn, for_update=True, allow_tainted=recipe["tainted_materials"]
             )
@@ -324,7 +305,7 @@ async def _start_crafting_project_impl(
             # user input); surface it as ToolError to keep the tool's ADR-0002 error shape
             # (mirrors _learn_recipe_impl's validate_recipe_slot_capacity wrap + rent_workspace).
             try:
-                result = preflight_mod.run_preflight(recipe, known, crafting_tier, accessible, available, catalog)
+                result = preflight_mod.run_preflight(recipe, known, crafting_tier, set(accessible), available, catalog)
             except ValueError as exc:
                 raise ToolError(f"Cannot craft {recipe['name']}: invalid tier configuration ({exc})") from exc
             if not result.passed:
@@ -343,22 +324,16 @@ async def _start_crafting_project_impl(
             alloc = validation_mod.allocate_materials(recipe["materials"], available, catalog)
             if not alloc.satisfied:
                 raise ToolError(f"Cannot craft {recipe['name']}: {alloc.reason}")
+            bounds = await queries_mod.blessed_craft_bounds(
+                player_id, recipe["duration_min_seconds"], recipe["duration_max_seconds"], conn=conn
+            )
+            min_seconds = bounds["duration_min_seconds"]
+            max_seconds = bounds["duration_max_seconds"]
+            blessing = bounds.get("craft_blessing")
             await mutations_mod.consume_player_materials(
                 player_id, alloc.by_id, allow_tainted=recipe["tainted_materials"], conn=conn
             )
 
-            min_seconds = recipe["duration_min_seconds"]
-            max_seconds = recipe["duration_max_seconds"]
-            blessing = {}
-            if favor is not None and favor.get("patron") == "aelora":
-                blessing["craft_blessing"] = {
-                    "id": CRAFT_BLESSING,
-                    "name": "Craft Blessing",
-                    "patron": "aelora",
-                    "tier": patron_tier,
-                }
-                min_seconds = min_seconds * 3 // 4
-                max_seconds = max_seconds * 3 // 4
             now = (now_fn or _default_now)()
             resolve_at = now + timedelta(seconds=(rng or random.Random()).randint(min_seconds, max_seconds))
 
@@ -377,10 +352,10 @@ async def _start_crafting_project_impl(
                     "required_materials": alloc.flat,
                     "dc": recipe["crafting_dc"],
                     "workspace_required": recipe["workspace_required"],
-                    "workspace_access": sorted(accessible),
+                    "workspace_access": accessible,
                     "crafting_tier": crafting_tier,
                     "tainted_materials": recipe["tainted_materials"],
-                    **blessing,
+                    **({"craft_blessing": blessing} if blessing is not None else {}),
                 },
                 "outcome": None,
                 "narration_text": None,

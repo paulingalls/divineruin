@@ -192,9 +192,7 @@ class TestRentalOffers:
                 ws.resolve_rental_offer(token)
 
     def test_no_offer_grants_a_workspace_outside_the_four_member_enum(self):
-        # A granted value is written straight into workspace_rentals.workspace_type, which
-        # apps/server/src/workspace.ts parseWorkspaceType re-parses against a closed
-        # four-member vocabulary — an out-of-enum grant would hard-fail every later TS gate.
+        # accessible_workspaces rejects grants outside the stored workspace vocabulary.
         for offer in ws.RENTAL_OFFERS:
             for granted in offer.grants:
                 assert granted in ws.WorkspaceType

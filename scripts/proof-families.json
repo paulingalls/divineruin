@@ -133,7 +133,7 @@
   {
     "name": "progression",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:equip_and_electives|attribute_increase_commit|patron_alignment_session|archetype_chassis|mentor_gating_e2e|mentor_variants|milestone_progression|spell_acquisition|m28_xp_favor_capstone|training_catalog_cycle|story_005_m22_ability_capstone)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:equip_and_electives|attribute_increase_commit|patron_alignment_session|archetype_chassis|mentor_gating_e2e|mentor_variants|milestone_progression|spell_acquisition|m28_xp_favor_capstone|training_catalog_cycle|training_activity_shape_e2e|story_005_m22_ability_capstone)\\.py"
     ],
     "owns": [
       "apps/agent/(?:choice_tools|elective_[^/]*|ability_persistence|quest_authority|combat_rewards|combat_end|combat_init_participants|combat_ability_gate|creation_rules|equipment_[^/]*|db_mutations_inventory|inventory_tools|query_tools)\\.py",
@@ -181,7 +181,7 @@
   {
     "name": "inventory-crafting",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:artificer_slot_e2e|common_bond_crafting|crafted_decision_voice|crafted_sale_guards|crafting_.*|inventory_taint_migration|live_material_inventory|material_inventory|loot_.*|recipe_.*|m46c_gathering_capstone|m53_quality_outcomes_capstone)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:artificer_slot_e2e|common_bond_crafting|craft_blessing_guards|crafted_decision_voice|crafted_sale_guards|crafting_.*|inventory_taint_migration|live_material_inventory|material_inventory|loot_.*|recipe_.*|m46c_gathering_capstone|m53_quality_outcomes_capstone)\\.py"
     ],
     "owns": [
       "apps/agent/(?:inventory[^/]*|craft[^/]*|recipe[^/]*|loot[^/]*|material[^/]*|gather[^/]*|workspace[^/]*|quality[^/]*|equipment[^/]*|item[^/]*|artificer[^/]*)\\.py"
@@ -489,7 +489,7 @@
   {
     "name": "operations",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:async_purification(?:_atomicity)?|harness_db|migration_.*|ooc_lock_order_concurrency|ops_async_reset_runbook|player_fk_backfill_cascade|player_known_recipes_cascade|redis_real_read)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:async_activity_shape_e2e|async_purification(?:_atomicity)?|harness_db|migration_.*|ooc_lock_order_concurrency|ops_async_reset_runbook|player_fk_backfill_cascade|player_known_recipes_cascade|redis_real_read)\\.py"
     ],
     "owns": [
       "apps/agent/(?:activity_templates|async_worker[^/]*|db|database[^/]*|redis[^/]*|worker[^/]*)\\.py"

@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from archetypes_config_fixture import load_archetype_rows
 from livekit.agents.llm import ToolError
-from sample_fixtures import make_context, make_db_mod
+from sample_fixtures import make_context, make_db_mod, training_start_stub
 
 import archetypes
 import db_training
@@ -101,6 +101,7 @@ class TestQueryTrainingPrograms:
                     accepted = set()
                     for spell in catalog:
                         training = MagicMock(
+                            start_cycle=training_start_stub(),
                             create_training_activity=AsyncMock(return_value="training_id"),
                         )
                         db_mod, _ = make_db_mod()

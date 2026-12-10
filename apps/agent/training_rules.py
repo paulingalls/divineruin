@@ -1,4 +1,4 @@
-"""Training cycle state machine — 5-state async training.
+"""Training midpoint and completion rules.
 
 States: initiated → running_first_half → awaiting_decision → running_second_half → complete
 
@@ -82,13 +82,6 @@ class ActivityTypeConfig:
 
 
 # ── Result dataclasses ─────────────────────────────────────────────────
-
-
-@dataclass(frozen=True)
-class TrainingCycleInit:
-    state: TrainingState
-    first_half_seconds: int
-    decision_at: datetime
 
 
 @dataclass(frozen=True)
@@ -199,26 +192,6 @@ async def load_training_activity_types() -> None:
 
 def validate_training_activity_type(activity_type: str) -> bool:
     return activity_type in TRAINING_ACTIVITY_CONFIG
-
-
-def start_training_cycle(
-    activity_type: TrainingActivityType,
-    start_time: datetime,
-    rng: random.Random | None = None,
-) -> TrainingCycleInit:
-    if activity_type not in TRAINING_ACTIVITY_CONFIG:
-        raise ValueError(f"Unknown training activity type: {activity_type!r}")
-
-    r = rng or random.Random()
-    dur = TRAINING_ACTIVITY_CONFIG[activity_type].duration
-    first_half = r.randint(dur.first_half_min, dur.first_half_max)
-    decision_at = start_time + timedelta(seconds=first_half)
-
-    return TrainingCycleInit(
-        state="running_first_half",
-        first_half_seconds=first_half,
-        decision_at=decision_at,
-    )
 
 
 def get_midpoint_decision(activity_type: TrainingActivityType) -> MidpointDecision:

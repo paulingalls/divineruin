@@ -1,188 +1,242 @@
-"""Both languages must execute the expires_at predicate against the same rows; a mocked query cannot prove the timestamp/NULL arms."""
+"""Crafting workspace access through registered tools and HTTP against real rentals."""
 
 from __future__ import annotations
 
+import asyncio
 import json
+import re
+from collections import deque
 from collections.abc import Iterator
+from typing import Any
 
+import asyncpg
 import httpx
 import pytest
+from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.seeds import seed_player
+from livekit.agents import ToolError
 from sample_fixtures import make_context
 
 import db
-from crafting_tools import _query_available_workspaces_impl, _rent_workspace_impl
+from db_mutations import add_inventory_item, add_player_known_recipe
+from dispatch_agent import DispatchAgent
 
-# A forge recipe an untrained crafter can still CREATE (the REST create gate checks
-# workspace access only; crafting tier is captured for resolution, not gated here).
-CAPSTONE_RECIPE = "iron_shield"  # forge | iron_ingot x2 + leather_strip x1
-CAPSTONE_LOCATION = "millhaven"
-
-# The authored accord_forge row hosts both bundle workspace tags, and
-# grimjaw_blacksmith's schedule puts the rentable NPC there.
+RECIPE = "iron_shield"
+LOCATION = "millhaven"
 BUNDLE_LOCATION = "accord_forge"
 BUNDLE_NPC = "grimjaw_blacksmith"
+EXPIRED = "NOW() - INTERVAL '1 hour'"
+ACTIVE = "NOW() + INTERVAL '1 day'"
+INVALID_WORKSPACE = "Invalid workspace_rentals.workspace_type: kitchen"
+SERVER_LOG: deque[str] = deque(maxlen=200)
 
 
 @pytest.fixture(scope="module")
 def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:
-    """Bun REST server bound to the migrated testcontainer, for the module."""
-    yield from start_server(migrated_db)
+    yield from start_server(migrated_db, log_tail=SERVER_LOG)
 
 
-async def _seed_forge_crafter(player_id: str) -> None:
-    """Seed a player at CAPSTONE_LOCATION stocked with the recipe's materials, with a
-    clean slate (no leftover rentals or activities from a sibling test)."""
+async def _seed_forge_crafter(player_id: str, location_id: str = LOCATION) -> None:
     pool = await db.get_pool()
-    await seed_player(pool, player_id=player_id, location_id=CAPSTONE_LOCATION)
-    await pool.execute("DELETE FROM workspace_rentals WHERE player_id = $1", player_id)
-    await pool.execute("DELETE FROM async_activities WHERE player_id = $1", player_id)
-    for item_id, qty in (("iron_ingot", 2), ("leather_strip", 1)):
-        await pool.execute(
-            """
-            INSERT INTO player_inventory (player_id, item_id, data) VALUES ($1, $2, $3::jsonb)
-            ON CONFLICT (player_id, item_id, tainted, stolen_from) DO UPDATE SET data = $3::jsonb
-            """,
-            player_id,
-            item_id,
-            json.dumps({"quantity": qty}),
-        )
+    await seed_player(pool, player_id=player_id, location_id=location_id)
+    await pool.execute(
+        """UPDATE players SET data = jsonb_set(data, '{proficiencies}', '["crafting"]'::jsonb)
+           WHERE player_id = $1""",
+        player_id,
+    )
+    await add_player_known_recipe(player_id, RECIPE, "field_craft", conn=pool)
+    recipe = json.loads(await pool.fetchval("SELECT data FROM recipes WHERE id = $1", RECIPE))
+    for material in recipe["materials"]:
+        await add_inventory_item(player_id, material["material_id"], material["quantity"], tainted=False, conn=pool)
 
 
-async def _set_forge_rental(player_id: str, *, expires_sql: str) -> None:
-    """Replace the player's rentals with a single forge rental whose expiry is given by
-    a static SQL fragment (NULL standing / past / future). DELETE-first because
-    workspace_rentals appends history (surrogate id PK), so a stale active row would mask
-    the predicate under test."""
+async def _set_rental(
+    player_id: str, expires_sql: str, *, location_id: str = LOCATION, workspace_type: str = "forge"
+) -> None:
     pool = await db.get_pool()
-    await pool.execute("DELETE FROM workspace_rentals WHERE player_id = $1", player_id)
     await pool.execute(
         f"""
         INSERT INTO workspace_rentals (id, player_id, location_id, workspace_type, source, expires_at)
-        VALUES ($1, $2, $3, 'forge', 'rental', {expires_sql})
+        VALUES ($1, $2, $3, $4, 'rental', {expires_sql})
         """,
-        f"wr_{player_id}",
+        f"wr_{player_id}_{workspace_type}",
         player_id,
-        CAPSTONE_LOCATION,
+        location_id,
+        workspace_type,
     )
 
 
-def _post_craft(server: dict[str, str], player_id: str) -> httpx.Response:
-    token = mint_server_jwt(player_id=player_id)
-    return httpx.post(
-        f"{server['base_url']}/api/activities",
-        headers={"Authorization": f"Bearer {token}"},
-        json={"type": "crafting", "parameters": {"recipe_id": CAPSTONE_RECIPE}},
-        timeout=10.0,
+async def _voice(player_id: str, location_id: str, verb: str, **arguments: Any) -> dict[str, Any]:
+    session = make_context(player_id=player_id, location_id=location_id).userdata
+    call = game_tools(session, agent=DispatchAgent())
+    with session._bind_authenticated_actor(player_id, 1, lambda *_: None):
+        return await call(verb, **arguments)
+
+
+async def _start_voice(player_id: str) -> dict[str, Any]:
+    return await _voice(player_id, LOCATION, "begin_activity", activity={"kind": "crafting", "recipe_id": RECIPE})
+
+
+async def _post_craft(server: dict[str, str], player_id: str) -> httpx.Response:
+    async with httpx.AsyncClient(base_url=server["base_url"], timeout=10.0) as client:
+        return await client.post(
+            "/api/activities",
+            headers={"Authorization": f"Bearer {mint_server_jwt(player_id=player_id)}"},
+            json={"type": "crafting", "parameters": {"recipe_id": RECIPE}},
+        )
+
+
+async def _inventory(player_id: str) -> list[asyncpg.Record]:
+    return await (await db.get_pool()).fetch(
+        "SELECT * FROM player_inventory WHERE player_id = $1 ORDER BY item_id, tainted, stolen_from", player_id
     )
 
 
-# --- http_websocket surface: the REST workspace gate over the real expires_at predicate ---
-
-
-async def test_rest_create_rejected_when_forge_rental_expired(
-    capstone_server: dict[str, str], reset_db_pool: str
-) -> None:
-    player_id = "player_capstone_expired"
-    await _seed_forge_crafter(player_id)
-    await _set_forge_rental(player_id, expires_sql="NOW() - INTERVAL '1 hour'")
-
-    resp = _post_craft(capstone_server, player_id)
-    assert resp.status_code == 400, resp.text
-    assert "no access to a forge workspace" in resp.json()["error"]
-
-    # Gate rejected before the txn: no activity row, materials untouched.
+async def _assert_no_craft(player_id: str, inventory: list[asyncpg.Record]) -> None:
     pool = await db.get_pool()
-    count = await pool.fetchval("SELECT COUNT(*) FROM async_activities WHERE player_id = $1", player_id)
-    assert count == 0
+    assert await pool.fetchval("SELECT COUNT(*) FROM async_activities WHERE player_id = $1", player_id) == 0
+    assert await _inventory(player_id) == inventory
 
 
-async def test_rest_create_allowed_when_forge_rental_active(
-    capstone_server: dict[str, str], reset_db_pool: str
-) -> None:
-    player_id = "player_capstone_active"
-    await _seed_forge_crafter(player_id)
-    await _set_forge_rental(player_id, expires_sql="NOW() + INTERVAL '1 day'")
-
-    resp = _post_craft(capstone_server, player_id)
-    assert resp.status_code == 200, resp.text
-    activity_id = resp.json()["activity_id"]
-
+async def _assert_forge_snapshot(player_id: str, activity_id: str, access: list[str]) -> None:
     pool = await db.get_pool()
-    row = await pool.fetchrow("SELECT data FROM async_activities WHERE id = $1", activity_id)
-    assert row is not None
-    params = json.loads(row["data"])["parameters"]
+    raw = await pool.fetchval(
+        "SELECT data->'parameters' FROM async_activities WHERE id = $1 AND player_id = $2", activity_id, player_id
+    )
+    assert raw is not None
+    params = json.loads(raw)
     assert params["workspace_required"] == "forge"
-    assert "forge" in params["workspace_access"]
+    assert params["workspace_access"] == access
 
 
-async def test_rest_create_allowed_with_standing_rental(capstone_server: dict[str, str], reset_db_pool: str) -> None:
-    player_id = "player_capstone_standing"
-    await _seed_forge_crafter(player_id)
-    await _set_forge_rental(player_id, expires_sql="NULL")
+@pytest.mark.parametrize(
+    ("expires_sql", "access"), [(EXPIRED, ["field"]), (ACTIVE, ["field", "forge"])], ids=["expired", "active"]
+)
+async def test_timed_forge_rental_reaches_query_and_both_starts(
+    capstone_server: dict[str, str], reset_db_pool: str, expires_sql: str, access: list[str]
+) -> None:
+    http_player, voice_player = "player_m52_timed_http", "player_m52_timed_voice"
+    pool = await db.get_pool()
+    try:
+        for player_id in (http_player, voice_player):
+            await _seed_forge_crafter(player_id)
+            await _set_rental(player_id, expires_sql)
+        assert (await _voice(voice_player, LOCATION, "query_info", kind="workspaces"))["accessible"] == access
 
-    resp = _post_craft(capstone_server, player_id)
-    assert resp.status_code == 200, resp.text
+        if expires_sql == EXPIRED:
+            before = await _inventory(voice_player)
+            with pytest.raises(ToolError, match="Cannot craft Iron Shield: no access to a forge workspace"):
+                await _start_voice(voice_player)
+            await _assert_no_craft(voice_player, before)
+
+            before = await _inventory(http_player)
+            response = await _post_craft(capstone_server, http_player)
+            assert response.status_code == 400, response.text
+            assert response.json()["error"] == "no access to a forge workspace"
+            await _assert_no_craft(http_player, before)
+        else:
+            receipt = await _start_voice(voice_player)
+            await _assert_forge_snapshot(voice_player, receipt["activity_id"], access)
+            response = await _post_craft(capstone_server, http_player)
+            assert response.status_code == 200, response.text
+            await _assert_forge_snapshot(http_player, response.json()["activity_id"], access)
+    finally:
+        await pool.execute("DELETE FROM players WHERE player_id = ANY($1::text[])", [http_player, voice_player])
 
 
-# --- message_event surface: the Python tool reads the same predicate, same rows ---
+@pytest.mark.parametrize(
+    ("expires_sql", "local", "own", "workspace_type", "access"),
+    [
+        pytest.param("NULL", True, True, "forge", ["field", "forge"], id="standing"),
+        pytest.param(ACTIVE, False, True, "forge", ["field"], id="wrong-location"),
+        pytest.param(ACTIVE, True, False, "forge", ["field"], id="wrong-player"),
+        pytest.param(EXPIRED, True, True, "kitchen", ["field"], id="malformed-expired"),
+        pytest.param(ACTIVE, False, True, "kitchen", ["field"], id="malformed-wrong-location"),
+        pytest.param(ACTIVE, True, False, "kitchen", ["field"], id="malformed-wrong-player"),
+    ],
+)
+async def test_workspace_query_validates_only_selected_rentals(
+    reset_db_pool: str, expires_sql: str, local: bool, own: bool, workspace_type: str, access: list[str]
+) -> None:
+    player_id, other_player = "player_m52_lookup", "player_m52_other"
+    pool = await db.get_pool()
+    try:
+        await seed_player(pool, player_id=player_id, location_id=LOCATION)
+        if not own:
+            await seed_player(pool, player_id=other_player, location_id=LOCATION)
+        await _set_rental(
+            player_id if own else other_player,
+            expires_sql,
+            location_id=LOCATION if local else BUNDLE_LOCATION,
+            workspace_type=workspace_type,
+        )
+        receipt = await _voice(player_id, LOCATION, "query_info", kind="workspaces")
+        assert receipt["accessible"] == access
+    finally:
+        await pool.execute("DELETE FROM players WHERE player_id = ANY($1::text[])", [player_id, other_player])
 
 
-async def test_message_event_query_workspaces_honors_expiry(reset_db_pool: str) -> None:
-    # M52-namespaced player id: the M5.1 capstone reuses "player_capstone_msg"; a
-    # distinct id keeps the two capstones isolated if the acceptance lane ever
-    # parallelizes (pytest-xdist is installed; test:python already runs -n 4).
-    player_id = "player_capstone_m52_msg"
-    await _seed_forge_crafter(player_id)
-    ctx = make_context(player_id=player_id, location_id=CAPSTONE_LOCATION)
-
-    await _set_forge_rental(player_id, expires_sql="NOW() - INTERVAL '1 hour'")
-    expired = json.loads(await _query_available_workspaces_impl(ctx))
-    assert "forge" not in expired["accessible"], expired
-    assert "field" in expired["accessible"]  # field floor is always present
-
-    await _set_forge_rental(player_id, expires_sql="NOW() + INTERVAL '1 day'")
-    active = json.loads(await _query_available_workspaces_impl(ctx))
-    assert "forge" in active["accessible"], active
-
-
-# --- the bundle write, read back by BOTH languages (story-015 AC3) ---
+@pytest.mark.parametrize("surface", ["lookup", "voice", "http"])
+async def test_malformed_selected_rental_fails_loudly(
+    capstone_server: dict[str, str], reset_db_pool: str, surface: str
+) -> None:
+    player_id = f"player_m52_bad_{surface}"
+    pool = await db.get_pool()
+    try:
+        await _seed_forge_crafter(player_id)
+        await _set_rental(player_id, ACTIVE)
+        await _set_rental(player_id, ACTIVE, workspace_type="kitchen")
+        before = await _inventory(player_id)
+        if surface == "lookup":
+            with pytest.raises(asyncpg.PostgresError, match=f"^{re.escape(INVALID_WORKSPACE)}$"):
+                await _voice(player_id, LOCATION, "query_info", kind="workspaces")
+        elif surface == "voice":
+            with pytest.raises(asyncpg.PostgresError, match=f"^{re.escape(INVALID_WORKSPACE)}$"):
+                await _start_voice(player_id)
+        else:
+            SERVER_LOG.clear()
+            response = await _post_craft(capstone_server, player_id)
+            assert response.status_code == 500, response.text
+            assert response.json() == {"error": "Internal server error"}
+            diagnostic = f"[activities] create failed: PostgresError: {INVALID_WORKSPACE}"
+            deadline = asyncio.get_running_loop().time() + 2
+            while diagnostic not in SERVER_LOG and asyncio.get_running_loop().time() < deadline:
+                await asyncio.sleep(0.02)
+            assert diagnostic in SERVER_LOG, SERVER_LOG.copy()
+        await _assert_no_craft(player_id, before)
+    finally:
+        await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
 
 
 async def test_python_bundle_rental_is_read_by_the_ts_gate_as_forge_access(
     capstone_server: dict[str, str], reset_db_pool: str
 ) -> None:
-    """Write through Python and read through the TS gate; separately mocked halves would accept an invalid bundle row vocabulary."""
-    player_id = "player_capstone_m52_bundle"
+    player_id = "player_m52_bundle"
     pool = await db.get_pool()
-    await _seed_forge_crafter(player_id)
-    await pool.execute(
-        "UPDATE players SET data = jsonb_set(data, '{location_id}', $2::jsonb) || jsonb_build_object('gold', 5.0) "
-        "WHERE player_id = $1",
-        player_id,
-        json.dumps(BUNDLE_LOCATION),
-    )
-    await (await db.get_redis()).delete(f"location:{BUNDLE_LOCATION}")
-
-    rental = json.loads(
-        await _rent_workspace_impl(
-            make_context(player_id=player_id, location_id=BUNDLE_LOCATION), "forge_laboratory", BUNDLE_NPC, 1
+    try:
+        await _seed_forge_crafter(player_id, BUNDLE_LOCATION)
+        await pool.execute(
+            "UPDATE players SET data = data || jsonb_build_object('gold', 5.0) WHERE player_id = $1", player_id
         )
-    )
-    assert rental["price_sp"] == 12.0, rental
+        await add_inventory_item(player_id, "artificers_portable_lab", 1, tainted=False, conn=pool)
+        await (await db.get_redis()).delete(f"location:{BUNDLE_LOCATION}")
+        rental = await _voice(
+            player_id,
+            BUNDLE_LOCATION,
+            "begin_activity",
+            activity={"kind": "workspace", "workspace_type": "forge_laboratory", "npc_id": BUNDLE_NPC, "days": 1},
+        )
+        assert rental["price_sp"] == 12.0, rental
+        rows = await pool.fetch(
+            "SELECT workspace_type FROM workspace_rentals WHERE player_id = $1 ORDER BY workspace_type", player_id
+        )
+        assert [row["workspace_type"] for row in rows] == ["forge", "laboratory"]
 
-    rows = await pool.fetch(
-        "SELECT workspace_type FROM workspace_rentals WHERE player_id = $1 ORDER BY workspace_type", player_id
-    )
-    assert [row["workspace_type"] for row in rows] == ["forge", "laboratory"]
-
-    # The load-bearing half: the TS crafting gate re-parses those rows.
-    resp = _post_craft(capstone_server, player_id)
-    assert resp.status_code == 200, resp.text
-    assert (
-        "forge"
-        in json.loads(
-            (await pool.fetchrow("SELECT data FROM async_activities WHERE id = $1", resp.json()["activity_id"]))["data"]
-        )["parameters"]["workspace_access"]
-    )
+        access = ["field", "forge", "laboratory", "workshop"]
+        assert (await _voice(player_id, BUNDLE_LOCATION, "query_info", kind="workspaces"))["accessible"] == access
+        response = await _post_craft(capstone_server, player_id)
+        assert response.status_code == 200, response.text
+        await _assert_forge_snapshot(player_id, response.json()["activity_id"], access)
+    finally:
+        await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)

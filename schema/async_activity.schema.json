@@ -1,0 +1,498 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "if": {
+    "required": ["activity_type"],
+    "properties": {
+      "activity_type": {}
+    }
+  },
+  "then": {
+    "$ref": "#/$defs/timed"
+  },
+  "else": {
+    "$ref": "#/$defs/idleClip"
+  },
+  "$defs": {
+    "timestamp": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "choices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "label"],
+        "additionalProperties": false
+      }
+    },
+    "craftingParameters": {
+      "type": "object",
+      "properties": {
+        "recipe_id": {
+          "type": "string"
+        },
+        "result_item_id": {
+          "type": "string"
+        },
+        "result_item_name": {
+          "type": "string"
+        },
+        "required_materials": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dc": {
+          "type": "integer"
+        },
+        "workspace_required": {
+          "type": "string"
+        },
+        "workspace_access": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "crafting_tier": {
+          "type": "string"
+        },
+        "tainted_materials": {
+          "type": "boolean"
+        },
+        "craft_blessing": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "patron": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "string"
+            }
+          },
+          "required": ["id", "name", "patron", "tier"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "recipe_id",
+        "result_item_id",
+        "result_item_name",
+        "required_materials",
+        "dc",
+        "workspace_required",
+        "workspace_access",
+        "crafting_tier",
+        "tainted_materials"
+      ],
+      "additionalProperties": false
+    },
+    "craftingOutcome": {
+      "type": ["object", "null"],
+      "properties": {
+        "tier": {
+          "type": "string"
+        },
+        "narrative_context": {
+          "type": "object"
+        },
+        "decision_options": {
+          "$ref": "#/$defs/choices"
+        },
+        "crafted_item_id": {
+          "type": ["string", "null"]
+        },
+        "crafted_item_name": {
+          "type": ["string", "null"]
+        },
+        "bonus_property": {
+          "type": ["object", "null"]
+        },
+        "flaw": {
+          "type": ["object", "null"]
+        },
+        "materials_consumed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "materials_returned": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "price_sp": true,
+        "gold": true
+      },
+      "required": [
+        "tier",
+        "narrative_context",
+        "decision_options",
+        "crafted_item_id",
+        "crafted_item_name",
+        "bonus_property",
+        "flaw",
+        "materials_consumed",
+        "materials_returned"
+      ],
+      "additionalProperties": false
+    },
+    "companion_errandParameters": {
+      "type": "object",
+      "properties": {
+        "errand_type": {
+          "type": "string"
+        },
+        "destination": {
+          "type": "string"
+        }
+      },
+      "required": ["errand_type", "destination"],
+      "additionalProperties": false
+    },
+    "companion_errandOutcome": {
+      "type": ["object", "null"],
+      "properties": {
+        "tier": {
+          "type": "string"
+        },
+        "narrative_context": {
+          "type": "object"
+        },
+        "decision_options": {
+          "$ref": "#/$defs/choices"
+        },
+        "errand_type": {
+          "type": "string"
+        },
+        "information_gained": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "items_acquired": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "relationship_change": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "tier",
+        "narrative_context",
+        "decision_options",
+        "errand_type",
+        "information_gained",
+        "items_acquired",
+        "relationship_change"
+      ],
+      "additionalProperties": false
+    },
+    "purificationParameters": {
+      "type": "object",
+      "properties": {
+        "item_id": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stolen_from": {
+                "type": ["string", "null"]
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": ["stolen_from", "quantity"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["item_id", "quantity"],
+      "additionalProperties": false
+    },
+    "purificationOutcome": {
+      "type": ["object", "null"],
+      "properties": {
+        "tier": {
+          "type": "string"
+        },
+        "narrative_context": {
+          "type": "object"
+        },
+        "decision_options": {
+          "$ref": "#/$defs/choices"
+        },
+        "item_id": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["tier", "narrative_context", "decision_options", "item_id", "quantity"],
+      "additionalProperties": false
+    },
+    "idleClip": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "idle_clip"
+        },
+        "companion_id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "audio_url": {
+          "type": ["string", "null"]
+        },
+        "heard": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "companion_id", "text", "audio_url", "heard"],
+      "additionalProperties": false
+    },
+    "timed": {
+      "type": "object",
+      "properties": {
+        "activity_type": {
+          "enum": ["crafting", "companion_errand", "purification"]
+        },
+        "status": {
+          "enum": ["in_progress", "resolving", "resolved", "collected"]
+        },
+        "start_time": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "resolve_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "outcome": {
+          "type": ["object", "null"]
+        },
+        "slot": {
+          "type": "string"
+        },
+        "duration_min_seconds": {
+          "type": "integer"
+        },
+        "duration_max_seconds": {
+          "type": "integer"
+        },
+        "resolving_at": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "resolve_attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "progress_stages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "narration_text": {
+          "type": ["string", "null"]
+        },
+        "narration_summary": {
+          "type": ["string", "null"]
+        },
+        "narration_audio_url": {
+          "type": ["string", "null"]
+        },
+        "narration_segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "character": {
+                "type": "string"
+              },
+              "emotion": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": ["character", "emotion", "text"],
+            "additionalProperties": false
+          }
+        },
+        "decision_options": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "label"],
+            "additionalProperties": false
+          }
+        },
+        "decision": {
+          "type": "string"
+        }
+      },
+      "required": ["activity_type", "status", "start_time", "resolve_at", "parameters"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {
+              "status": {
+                "const": "resolving"
+              }
+            }
+          },
+          "then": {
+            "required": ["resolving_at"]
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {
+              "status": {
+                "enum": ["resolved", "collected"]
+              }
+            }
+          },
+          "then": {
+            "required": ["outcome", "decision_options"],
+            "properties": {
+              "outcome": {
+                "type": "object"
+              },
+              "decision_options": {
+                "$ref": "#/$defs/choices"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["status"],
+            "properties": {
+              "status": {
+                "const": "collected"
+              }
+            }
+          },
+          "then": {
+            "required": ["decision"]
+          }
+        },
+        {
+          "if": {
+            "required": ["activity_type"],
+            "properties": {
+              "activity_type": {
+                "const": "crafting"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "parameters": {
+                "$ref": "#/$defs/craftingParameters"
+              },
+              "outcome": {
+                "$ref": "#/$defs/craftingOutcome"
+              }
+            },
+            "required": ["slot", "duration_min_seconds", "duration_max_seconds"]
+          }
+        },
+        {
+          "if": {
+            "required": ["activity_type"],
+            "properties": {
+              "activity_type": {
+                "const": "companion_errand"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "parameters": {
+                "$ref": "#/$defs/companion_errandParameters"
+              },
+              "outcome": {
+                "$ref": "#/$defs/companion_errandOutcome"
+              }
+            },
+            "required": ["slot", "duration_min_seconds", "duration_max_seconds"]
+          }
+        },
+        {
+          "if": {
+            "required": ["activity_type"],
+            "properties": {
+              "activity_type": {
+                "const": "purification"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "parameters": {
+                "$ref": "#/$defs/purificationParameters"
+              },
+              "outcome": {
+                "$ref": "#/$defs/purificationOutcome"
+              },
+              "slot": false,
+              "duration_min_seconds": false,
+              "duration_max_seconds": false
+            }
+          }
+        }
+      ]
+    }
+  }
+}

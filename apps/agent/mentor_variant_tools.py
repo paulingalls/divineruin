@@ -9,13 +9,12 @@ cycle-progress row at 0, and starts a technique_mentor_variant training activity
 The async worker advances each completed session and unlocks the variant when
 cycles_required is reached (mentor_variant_progress + async_worker_training).
 
-Errors raise LiveKit `ToolError` (ADR 0002); the `*_mod=`/`now_fn=` keyword seams
+Errors raise LiveKit `ToolError` (ADR 0002); the `*_mod=` keyword seams
 are TEST-ONLY (production callers use the defaults).
 """
 
 import json
 import logging
-from datetime import UTC, datetime
 
 from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
@@ -32,7 +31,7 @@ import mentor_variants
 import tool_preconditions
 from session_data import SessionData
 from tool_support import _validate_id
-from training_rules import get_cycles_required, start_training_cycle
+from training_rules import get_cycles_required
 
 logger = logging.getLogger("divineruin.mentor_variant_tools")
 
@@ -54,8 +53,6 @@ async def _learn_variant_impl(
     requirements_mod=mentor_requirements,
     preconditions_mod=tool_preconditions,
     content_mod=db_content_queries,
-    rules_mod=None,
-    now_fn=None,
 ) -> str:
     context.disallow_interruptions()
     _validate_id(variant_id, "variant_id")
@@ -72,13 +69,6 @@ async def _learn_variant_impl(
         raise ToolError(f"Unknown mentor variant: {variant_id}") from exc
 
     player_id = context.userdata.acting_player_id
-    now = (now_fn or _default_now)()
-    start_fn = rules_mod or start_training_cycle
-    try:
-        cycle = start_fn(_VARIANT_ACTIVITY_TYPE, now)
-    except ValueError as e:
-        raise ToolError(str(e)) from e
-
     # Mentor gates (M6.3), pre-transaction: both are reads (schedule + content), no
     # writable row to lock — mirrors the pre-tx co-location gate in repair_item.
     # Co-location runs FIRST: an absent mentor short-circuits before the requirement read.
@@ -119,21 +109,24 @@ async def _learn_variant_impl(
                 raise ToolError(f"You must own the base technique {base.name} before training a variant of it.")
 
             await progress_mod.seed_progress(player_id, variant_id, cycles_required, conn=conn)
+            state, first_half_seconds, decision_at = await db_training_mod.start_cycle(
+                _VARIANT_ACTIVITY_TYPE, conn=conn
+            )
             data = {
                 "slot": slot,
                 "variant_id": variant_id,
                 "ability_id": variant.ability_id,
                 "mentor_id": variant.mentor_id,
                 "cultural_attribution": variant.cultural_attribution,
-                "first_half_seconds": cycle.first_half_seconds,
+                "first_half_seconds": first_half_seconds,
             }
             context.userdata.validate_acting_player(player_id)
             activity_id = await db_training_mod.create_training_activity(
                 player_id=player_id,
                 activity_type=_VARIANT_ACTIVITY_TYPE,
-                state=cycle.state,
+                state=state,
                 data=data,
-                transition_at=cycle.decision_at,
+                transition_at=decision_at,
                 conn=conn,
             )
     except db_activity_queries.ActivitySlotFull as exc:
@@ -147,12 +140,8 @@ async def _learn_variant_impl(
             "mentor_id": variant.mentor_id,
             "cycles_required": cycles_required,
             "activity_id": activity_id,
-            "state": cycle.state,
-            "first_half_seconds": cycle.first_half_seconds,
-            "decision_at": cycle.decision_at.isoformat(),
+            "state": state,
+            "first_half_seconds": first_half_seconds,
+            "decision_at": decision_at.isoformat(),
         }
     )
-
-
-def _default_now() -> datetime:
-    return datetime.now(UTC)

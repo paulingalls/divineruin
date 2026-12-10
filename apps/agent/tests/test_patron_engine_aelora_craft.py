@@ -1,22 +1,22 @@
 """Aelora's craft snapshot through registered creation and worker polling."""
 
-import json
 import random
 from dataclasses import asdict
 from datetime import datetime
 from unittest.mock import AsyncMock
 
 import pytest
-from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
-from livekit.agents.llm import ToolError
 
 import async_worker as worker
 import db_activity_queries
 import db_mutations
+import db_queries
 import recipes
 from activity_templates import build_narration_prompt
+from attribute_increase_persistence import patch_player
+from db_transactions import write_transaction
 from dialogue_parser import Segment
 from dispatch_agent import DispatchAgent
 from quality_outcomes import get_quality_outcomes
@@ -24,28 +24,22 @@ from quality_outcomes import get_quality_outcomes
 BLESSING = {"id": "aelora_craft_blessing", "name": "Craft Blessing", "patron": "aelora"}
 BLESSING_HIT_SEED = 4192
 BLESSING_MISS_SEED = 118797
-TIERS = [
-    (39, 100, "Acknowledged"),
-    (40, 100, "Devoted"),
-    (74, 100, "Devoted"),
-    (75, 100, "Exalted"),
-    (24, 61, "Acknowledged"),
-    (25, 61, "Devoted"),
-    (45, 61, "Devoted"),
-    (46, 61, "Exalted"),
-]
 
 
 async def prepare(world, recipe_id: str, patron: str, level: int, maximum: int) -> None:
-    await configure(
-        world,
-        patron,
-        "warrior",
-        divine_favor={"patron": patron, "level": level, "max": maximum},
-        attributes={"intelligence": 10},
-        proficiencies=["crafting"],
-    )
     pid = world.ids[0]
+    async with write_transaction(world.pool) as conn:
+        await patch_player(
+            pid,
+            {
+                "class": "warrior",
+                "divine_favor": {"patron": patron, "level": level, "max": maximum},
+                "attributes": {"intelligence": 10},
+                "proficiencies": ["crafting"],
+            },
+            conn=conn,
+        )
+    world.ctx.userdata.party.members[0].patron_id = patron
     recipe = await recipes.get_recipe(recipe_id)
     assert recipe is not None
     await db_mutations.add_player_known_recipe(pid, recipe_id, "test", conn=world.pool)
@@ -127,11 +121,11 @@ async def poll(world, row: dict, seed: int) -> tuple[dict, str, random.Random]:
 
 
 async def set_patron(world, patron: str) -> None:
-    await world.pool.execute(
-        "UPDATE players SET data=jsonb_set(data, '{divine_favor,patron}', $2::jsonb) WHERE player_id=$1",
-        world.ids[0],
-        json.dumps(patron),
-    )
+    player_id = world.ids[0]
+    async with write_transaction(world.pool) as conn:
+        player = await db_queries.get_player(player_id, conn=conn, for_update=True)
+        assert player is not None
+        await patch_player(player_id, {"divine_favor": {**player["divine_favor"], "patron": patron}}, conn=conn)
 
 
 async def blessing_lifecycle(world, seed: int, tier: str) -> None:
@@ -161,7 +155,6 @@ async def blessing_lifecycle(world, seed: int, tier: str) -> None:
         else:
             assert "craft_blessing" not in ctx and "Exceptional touch" in prompt
     assert rng.getstate() == expected_rng.getstate()
-    assert_creation(row, (675, 1350), "Acknowledged")
 
 
 SCENARIOS = {
@@ -173,32 +166,13 @@ SCENARIOS = {
 }
 
 
-@pytest.mark.parametrize("level,maximum,tier", TIERS)
-async def test_voice_captures_canonical_tier(world, level: int, maximum: int, tier: str) -> None:
-    await prepare(world, "iron_sword", "aelora", level, maximum)
-    assert_creation(await create(world, "iron_sword"), (10800, 21600), tier)
-
-
-@pytest.mark.parametrize("patron", ["none", "veythar", None])
-async def test_unblessed_creation_and_legacy_resolution(world, patron: str | None) -> None:
-    await prepare(world, "wooden_club", patron or "none", 0, 100)
-    if patron is None:
-        await world.pool.execute("UPDATE players SET data=data - 'divine_favor' WHERE player_id=$1", world.ids[0])
+async def test_unblessed_craft_stays_unblessed_after_pledging(world) -> None:
+    await prepare(world, "wooden_club", "none", 0, 100)
     row = await create(world, "wooden_club")
-    assert_creation(row, (900, 1800), None)
-    if patron == "none":
-        await set_patron(world, "aelora")
-        outcome, prompt, rng = await poll(world, row, 36)
-        assert outcome["tier"] == "success" and outcome["bonus_property"] is None
-        assert "craft_blessing" not in outcome["narrative_context"] and "Aelora" not in prompt
-        expected_rng = random.Random(36)
-        expected_rng.randint(1, 20)
-        assert rng.getstate() == expected_rng.getstate()
-
-
-@pytest.mark.parametrize("level,maximum", [(101, 100), (0, 0), (-1, 100)])
-async def test_voice_refuses_invalid_favor(world, level: int, maximum: int) -> None:
-    await prepare(world, "wooden_club", "aelora", level, maximum)
-    with pytest.raises(ToolError, match="invalid divine favor"):
-        await create(world, "wooden_club")
-    assert not await world.pool.fetchval("SELECT 1 FROM async_activities WHERE player_id=$1", world.ids[0])
+    await set_patron(world, "aelora")
+    outcome, prompt, rng = await poll(world, row, 36)
+    assert outcome["tier"] == "success" and outcome["bonus_property"] is None
+    assert "craft_blessing" not in outcome["narrative_context"] and "Aelora" not in prompt
+    expected_rng = random.Random(36)
+    expected_rng.randint(1, 20)
+    assert rng.getstate() == expected_rng.getstate()

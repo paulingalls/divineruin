@@ -1,8 +1,8 @@
+import { validateAsyncActivityRow } from "./async_activity_row.ts";
 import { mediaDir } from "./media-dir.ts";
 import { ContentRowError, validateContentRow } from "./content-schema.ts";
 import { inventorySnapshot } from "./inventory_snapshot.ts";
 import { sql } from "./db.ts";
-import { parseJsonb } from "./parse-jsonb.ts";
 import { logError } from "./env.ts";
 
 // Worker-internal bookkeeping kept in async_activities.data that must never reach
@@ -69,10 +69,12 @@ export async function handleListActivities(req: Request, playerId: string): Prom
       `;
     }
 
-    const activities = rows.map((row) => {
-      const data = parseJsonb(row.data);
-      return normalizeActivityStatus({ id: row.id, ...data });
-    });
+    const activities = await Promise.all(
+      rows.map(async (row) => {
+        const data = await validateAsyncActivityRow(row.id, row.data);
+        return normalizeActivityStatus({ id: row.id, ...data });
+      }),
+    );
 
     return Response.json({ activities });
   } catch (err) {
@@ -100,7 +102,7 @@ export async function handleGetActivity(
       return Response.json({ error: "Activity not found" }, { status: 404 });
     }
 
-    const data = parseJsonb(row.data);
+    const data = await validateAsyncActivityRow(row.id, row.data);
     return Response.json(normalizeActivityStatus({ id: row.id, ...data }));
   } catch (err) {
     logError("[activities] get failed:", err);
@@ -136,7 +138,7 @@ export async function handleActivityDecision(
         return { error: "Activity not found", httpStatus: 404 } as const;
       }
 
-      const data = parseJsonb(row.data);
+      const data = await validateAsyncActivityRow(row.id, row.data);
       if (data.status !== "resolved") {
         return { error: "Activity is not resolved yet", httpStatus: 400 } as const;
       }

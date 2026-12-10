@@ -1,16 +1,14 @@
 """Variant learning starts a multi-session loop rather than acquiring the technique immediately."""
 
 import json
-from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from sample_fixtures import FIXED_NOW, make_context, make_db_mod
+from sample_fixtures import make_context, make_db_mod, training_start_stub
 
 from mentor_requirements import MentorRequirementsResult
 from mentor_variant_tools import _learn_variant_impl
-from training_rules import TrainingCycleInit
 
 
 def _variant(ability_id="warrior_cleaving_blow", mentor_id="guildmaster_torin"):
@@ -52,21 +50,6 @@ def _persistence_mod(*, owns=True):
     return mod
 
 
-def _cycle(first_half_seconds=6 * 3600):
-    return TrainingCycleInit(
-        state="running_first_half",
-        first_half_seconds=first_half_seconds,
-        decision_at=FIXED_NOW + timedelta(seconds=first_half_seconds),
-    )
-
-
-def _rules_factory(cycle):
-    def _stub(_activity_type, _start_time):
-        return cycle
-
-    return _stub
-
-
 def _reqs_mod(*, met=True, unmet=()):
     """story-002 check seam: returns a canned MentorRequirementsResult."""
     mod = MagicMock()
@@ -92,54 +75,11 @@ def _content_mod(*, training_cycles=None):
 
 class TestLearnVariant:
     @pytest.mark.asyncio
-    async def test_happy_path_seeds_progress_and_creates_activity(self):
-        ctx = make_context()
-        db_mod, conn = make_db_mod()
-        progress = _progress_mod(unlocked=False)
-        training = MagicMock()
-        training.create_training_activity = AsyncMock(return_value="train_var1")
-        result = json.loads(
-            await _learn_variant_impl(
-                ctx,
-                "warrior_cleaving_blow_drathian",
-                "",
-                db_mod=db_mod,
-                db_training_mod=training,
-                activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
-                variants_mod=_variants_mod(_variant()),
-                progress_mod=progress,
-                abilities_mod=_abilities_mod(),
-                persistence_mod=_persistence_mod(owns=True),
-                requirements_mod=_reqs_mod(),
-                preconditions_mod=_preconds_mod(),
-                content_mod=_content_mod(),
-                rules_mod=_rules_factory(_cycle(8 * 3600)),
-                now_fn=lambda: FIXED_NOW,
-            )
-        )
-        assert result["training_started"] == "warrior_cleaving_blow_drathian"
-        assert result["ability_id"] == "warrior_cleaving_blow"
-        assert result["mentor_id"] == "guildmaster_torin"
-        assert result["cycles_required"] == 3  # technique_mentor_variant config
-        assert result["activity_id"] == "train_var1"
-        assert result["state"] == "running_first_half"
-        ctx.disallow_interruptions.assert_called_once()
-        progress.seed_progress.assert_awaited_once_with("player_1", "warrior_cleaving_blow_drathian", 3, conn=conn)
-        kwargs = training.create_training_activity.await_args.kwargs
-        assert kwargs["activity_type"] == "technique_mentor_variant"
-        assert kwargs["state"] == "running_first_half"
-        assert kwargs["transition_at"] == FIXED_NOW + timedelta(seconds=8 * 3600)
-        assert kwargs["conn"] is conn
-        assert kwargs["data"]["variant_id"] == "warrior_cleaving_blow_drathian"
-        assert kwargs["data"]["ability_id"] == "warrior_cleaving_blow"
-        assert kwargs["data"]["mentor_id"] == "guildmaster_torin"
-
-    @pytest.mark.asyncio
     async def test_uses_per_mentor_training_cycles(self):
         ctx = make_context()
         db_mod, conn = make_db_mod()
         progress = _progress_mod(unlocked=False)
-        training = MagicMock()
+        training = MagicMock(start_cycle=training_start_stub())
         training.create_training_activity = AsyncMock(return_value="train_var1")
         result = json.loads(
             await _learn_variant_impl(
@@ -156,8 +96,6 @@ class TestLearnVariant:
                 requirements_mod=_reqs_mod(),
                 preconditions_mod=_preconds_mod(),
                 content_mod=_content_mod(training_cycles=4),
-                rules_mod=_rules_factory(_cycle()),
-                now_fn=lambda: FIXED_NOW,
             )
         )
         assert result["cycles_required"] == 4
@@ -185,8 +123,6 @@ class TestLearnVariant:
                 requirements_mod=_reqs_mod(),
                 preconditions_mod=_preconds_mod(),
                 content_mod=_content_mod(),
-                rules_mod=_rules_factory(_cycle()),
-                now_fn=lambda: FIXED_NOW,
             )
         progress.seed_progress.assert_not_awaited()
         training.create_training_activity.assert_not_awaited()
@@ -213,8 +149,6 @@ class TestLearnVariant:
                 requirements_mod=_reqs_mod(),
                 preconditions_mod=_preconds_mod(),
                 content_mod=_content_mod(),
-                rules_mod=_rules_factory(_cycle()),
-                now_fn=lambda: FIXED_NOW,
             )
         progress.seed_progress.assert_not_awaited()
         training.create_training_activity.assert_not_awaited()
@@ -245,8 +179,6 @@ class TestLearnVariant:
                 activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
                 variants_mod=_variants_mod(None),
                 progress_mod=_progress_mod(),
-                rules_mod=_rules_factory(_cycle()),
-                now_fn=lambda: FIXED_NOW,
             )
         training.create_training_activity.assert_not_awaited()
 
@@ -270,8 +202,6 @@ class TestLearnVariant:
                 requirements_mod=_reqs_mod(),
                 preconditions_mod=_preconds_mod(),
                 content_mod=_content_mod(),
-                rules_mod=_rules_factory(_cycle()),
-                now_fn=lambda: FIXED_NOW,
             )
         progress.seed_progress.assert_not_awaited()
         training.create_training_activity.assert_not_awaited()
@@ -290,7 +220,6 @@ class TestLearnVariant:
                 db_training_mod=MagicMock(),
                 variants_mod=variants,
                 progress_mod=_progress_mod(),
-                now_fn=lambda: FIXED_NOW,
             )
         variants.get_mentor_variant.assert_not_called()
 
@@ -316,8 +245,6 @@ class TestLearnVariant:
                 persistence_mod=_persistence_mod(owns=True),
                 requirements_mod=reqs,
                 preconditions_mod=_preconds_mod(present=False),
-                rules_mod=_rules_factory(_cycle()),
-                now_fn=lambda: FIXED_NOW,
             )
         reqs.check_mentor_requirements.assert_not_awaited()  # co-location gates first
         progress.seed_progress.assert_not_awaited()
@@ -344,8 +271,6 @@ class TestLearnVariant:
                 persistence_mod=_persistence_mod(owns=True),
                 requirements_mod=_reqs_mod(met=False, unmet=["gold: need 50, have 0"]),
                 preconditions_mod=_preconds_mod(present=True),
-                rules_mod=_rules_factory(_cycle()),
-                now_fn=lambda: FIXED_NOW,
             )
         progress.seed_progress.assert_not_awaited()
         training.create_training_activity.assert_not_awaited()

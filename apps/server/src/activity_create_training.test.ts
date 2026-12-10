@@ -1,42 +1,27 @@
-import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
-import { beforeEach, describe, expect, mock, test } from "bun:test";
+import { beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import {
   dbMockFactory,
   getCapturedQueries,
   makeRequest,
   resetMockDb,
   setQueryStubs,
+  trainingStart,
 } from "./activities-test-mock.ts";
-import { parseArchetypeRow, setArchetypes } from "./archetypes.ts";
-import { parseSpellCatalog, setSpells } from "./spells.ts";
+import {
+  getAllTrainingPrograms,
+  setTrainingPrograms,
+  type TrainingProgramConfig,
+} from "./activity_templates.ts";
 
 void mock.module("./db.ts", dbMockFactory);
 
 const { handleCreateActivity } = await import("./activity_create.ts");
-const { setupTrainingConfigFixture } = await import("./test-fixtures/training-config.ts");
-
-const spellsPath = packFile("spells.json");
-const archetypesPath = packFile("archetypes.json");
-const spellRows = (await Bun.file(spellsPath).json()) as Record<string, unknown>[];
-const archetypeRows = (await Bun.file(archetypesPath).json()) as Record<string, unknown>[];
+const { setupTrainingConfigFixture, setupTrainingSpellCatalogs } =
+  await import("./test-fixtures/training-config.ts");
 
 const slotClaim = { match: "claim_activity_slot", result: [{ slot: "training" }] };
 const playerMage = { match: "FROM players", result: [{ class: "mage", level: "3" }] };
 const knownEmpty = { match: "FROM character_spells", result: [] };
-
-async function setupCatalogs(): Promise<void> {
-  setSpells(await parseSpellCatalog(spellRows.map((data) => ({ id: String(data.id), data }))));
-  setArchetypes(
-    new Map(
-      await Promise.all(
-        archetypeRows.map(async (row) => {
-          const id = row.id as string;
-          return [id, await parseArchetypeRow(id, row)] as const;
-        }),
-      ),
-    ),
-  );
-}
 
 function trainingInserts() {
   return getCapturedQueries().filter((query) =>
@@ -47,12 +32,12 @@ function trainingInserts() {
 beforeEach(async () => {
   resetMockDb();
   setupTrainingConfigFixture();
-  await setupCatalogs();
+  await setupTrainingSpellCatalogs();
 });
 
 describe("handleCreateActivity training", () => {
   test("creates ordinary training without a spell field", async () => {
-    setQueryStubs([slotClaim]);
+    setQueryStubs([slotClaim, trainingStart]);
 
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
@@ -68,6 +53,35 @@ describe("handleCreateActivity training", () => {
     expect(body.state).toBe("running_first_half");
     const data = trainingInserts()[0]!.values[4] as Record<string, unknown>;
     expect(data.spell_id).toBeUndefined();
+  });
+
+  test("refuses to insert a built training row with no program name", async () => {
+    const programs = getAllTrainingPrograms();
+    const corrupted = programs.map((program) => {
+      if (program.id !== "combat_basics") return program;
+      const { name: _name, ...rest } = program;
+      return rest as TrainingProgramConfig;
+    });
+    setTrainingPrograms(new Map(corrupted.map((program) => [program.id, program])));
+    setQueryStubs([slotClaim, trainingStart]);
+    const errors = spyOn(console, "error");
+    try {
+      const response = await handleCreateActivity(
+        makeRequest("POST", "/api/activities", {
+          type: "training",
+          parameters: { program_id: "combat_basics" },
+        }),
+        "player_1",
+      );
+      expect(response.status).toBe(500);
+      expect(trainingInserts()).toHaveLength(0);
+      expect(errors.mock.calls.flat().map(String).join(" ")).toMatch(
+        /train_[0-9a-f]+: \/data\/program_name/,
+      );
+    } finally {
+      errors.mockRestore();
+      setupTrainingConfigFixture();
+    }
   });
 
   test("rejects unknown training program", async () => {
@@ -225,7 +239,7 @@ describe("handleCreateActivity training", () => {
   });
 
   test("persists the studied spell for a valid mage request", async () => {
-    setQueryStubs([playerMage, knownEmpty, slotClaim]);
+    setQueryStubs([playerMage, knownEmpty, slotClaim, trainingStart]);
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
         type: "training",

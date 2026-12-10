@@ -9,7 +9,8 @@ from typing import TYPE_CHECKING
 import asyncpg
 
 import db
-from player_hp_projection import stamp_effective_max
+from db_activity_queries import activity_data as validate_activity_data
+from player_projections import stamp_player_projections
 
 if TYPE_CHECKING:
     from combat_state import CombatState
@@ -389,6 +390,7 @@ async def create_async_activity(
 
     Pass the claim transaction connection when the activity consumes a slot."""
     activity_id = f"activity_{uuid.uuid4().hex[:12]}"
+    validate_activity_data(activity_id, activity_data)
     _conn = conn or await db.get_pool()
     await _conn.execute(
         "INSERT INTO async_activities (id, player_id, data) VALUES ($1, $2, $3::jsonb)",
@@ -464,7 +466,7 @@ async def create_player(player_id: str, account_id: str | None, data: dict) -> N
             account_id,
             json.dumps(data),
         )
-        await stamp_effective_max(player_id, conn=conn)
+        await stamp_player_projections(player_id, conn=conn)
 
 
 async def update_player_portrait(

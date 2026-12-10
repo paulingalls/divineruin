@@ -45,24 +45,20 @@ export function str(val: unknown, fallback: string): string {
 }
 
 function activityTitle(data: Record<string, unknown>): string {
-  const type = data.activity_type;
-  const params = (data.parameters ?? {}) as Record<string, unknown>;
-
-  if (type === "crafting") {
-    return str(params.result_item_name, "Crafting");
+  switch (data.activity_type) {
+    case "crafting":
+      return (data.parameters as { result_item_name: string }).result_item_name;
+    case "purification":
+      return "Purification";
+    case "companion_errand": {
+      const { errand_type: errandType } = data.parameters as { errand_type: string };
+      return errandType
+        ? `${errandType.charAt(0).toUpperCase() + errandType.slice(1)} Errand`
+        : "Companion Errand";
+    }
+    default:
+      throw new Error(`No title for activity type ${String(data.activity_type)}`);
   }
-  if (type === "training") {
-    if (typeof params.name === "string") return params.name;
-    const stat = typeof params.stat === "string" ? params.stat : "";
-    return stat ? `${stat.charAt(0).toUpperCase() + stat.slice(1)} Training` : "Training";
-  }
-  if (type === "companion_errand") {
-    const errandType = typeof params.errand_type === "string" ? params.errand_type : "";
-    return errandType
-      ? `${errandType.charAt(0).toUpperCase() + errandType.slice(1)} Errand`
-      : "Companion Errand";
-  }
-  return "Activity";
 }
 
 function pickProgressText(data: Record<string, unknown>): string | null {
@@ -121,11 +117,12 @@ export function activityToFeedItem(id: string, data: Record<string, unknown>): F
     type = "resolved";
   }
 
+  const title = activityTitle(data);
   return {
     id,
     type,
-    title: activityTitle(data),
-    summary: (data.narration_summary as string) || activityTitle(data),
+    title,
+    summary: (data.narration_summary as string) || title,
     timestamp,
     relativeTime: getRelativeTime(timestamp),
     hasAudio: audioUrl !== null,

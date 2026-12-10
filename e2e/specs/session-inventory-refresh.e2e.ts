@@ -2,6 +2,8 @@ import { test, expect, queryDb } from "../fixtures/character.js";
 import {
   overlapCombatReward,
   playerData,
+  queueCraft,
+  settleCraft,
   startingGold,
   withCraftedSale,
 } from "../fixtures/crafted-sale.js";
@@ -195,14 +197,7 @@ test("HTTP crafting and keep update two subscribed same-player HUDs; other playe
       expect(sorted(await store(a2.page))).toEqual(sorted(await store(a1.page)));
       expect(await store(b.page)).toEqual(otherStore);
       await expect(a2.page.getByText("Crystal Flask", { exact: true })).toBeVisible();
-      await queryDb("UPDATE async_activities SET data = data || $1::jsonb WHERE id=$2", [
-        JSON.stringify({
-          status: "resolved",
-          decision_options: [{ id: "keep" }],
-          outcome: { crafted_item_id: "reinforced_shield" },
-        }),
-        crafted.activity_id,
-      ]);
+      await settleCraft(crafted.activity_id, 17);
       const keepResponse = a1.page.waitForResponse((r) => r.url().endsWith("/decide"));
       await a1.page.evaluate((id) => window.__DR!.submitDecision(id, "keep"), crafted.activity_id);
       const kept = (await (await keepResponse).json()) as Snapshot;
@@ -222,17 +217,8 @@ test("HTTP crafting and keep update two subscribed same-player HUDs; other playe
       });
       expect(duplicate.status).toBe(400);
       expect(await duplicate.json()).not.toHaveProperty("inventory");
-      const concurrentId = `concurrent_${crypto.randomUUID().replaceAll("-", "")}`;
-      await queryDb("INSERT INTO async_activities(id,player_id,data) VALUES($1,$2,$3::jsonb)", [
-        concurrentId,
-        testUser.playerId,
-        JSON.stringify({
-          status: "resolved",
-          activity_type: "crafting",
-          decision_options: [{ id: "keep" }],
-          outcome: { crafted_item_id: "reinforced_shield" },
-        }),
-      ]);
+      const concurrentId = await queueCraft(testUser, "reinforced_shield");
+      await settleCraft(concurrentId, 17);
       const keep = () =>
         fetch(`${API_ORIGIN}/api/activities/${concurrentId}/decide`, {
           method: "POST",
@@ -260,17 +246,8 @@ test("HTTP crafting and keep update two subscribed same-player HUDs; other playe
 
 test("keep decision revalidates resolved status after the real row lock", async ({ testUser }) => {
   await queryDb("DELETE FROM player_inventory WHERE player_id=$1", [testUser.playerId]);
-  const id = `locked_${crypto.randomUUID().replaceAll("-", "")}`;
-  await queryDb("INSERT INTO async_activities(id,player_id,data) VALUES($1,$2,$3::jsonb)", [
-    id,
-    testUser.playerId,
-    JSON.stringify({
-      status: "resolved",
-      activity_type: "crafting",
-      decision_options: [{ id: "keep" }],
-      outcome: { crafted_item_id: "iron_sword" },
-    }),
-  ]);
+  const id = await queueCraft(testUser, "wooden_club");
+  await settleCraft(id, 10);
   const conn = new pg.Client({ connectionString: requireEnvironment("DATABASE_URL") });
   await conn.connect();
   try {
@@ -279,7 +256,7 @@ test("keep decision revalidates resolved status after the real row lock", async 
       rows: [{ pid }],
     } = await conn.query<{ pid: number }>("SELECT pg_backend_pid() AS pid");
     await conn.query(
-      "UPDATE async_activities SET data=jsonb_set(data,'{status}','\"collected\"') WHERE id=$1",
+      `UPDATE async_activities SET data=data || '{"status":"collected","decision":"keep"}' WHERE id=$1`,
       [id],
     );
     const pending = fetch(`${API_ORIGIN}/api/activities/${id}/decide`, {

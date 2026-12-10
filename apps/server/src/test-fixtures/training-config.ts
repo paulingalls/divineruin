@@ -18,6 +18,9 @@ import {
   type TrainingProgramConfig,
 } from "../activity_templates.ts";
 
+import { parseArchetypeRow, setArchetypes } from "../archetypes.ts";
+import { parseSpellCatalog, setSpells } from "../spells.ts";
+
 const ACTIVITY_TYPES_PATH = packFile("training_activity_types.json");
 const PROGRAMS_PATH = packFile("training_programs.json");
 
@@ -47,4 +50,23 @@ export function setupTrainingConfigFixture(): void {
   }
   setTrainingActivityTypes(cachedActivityTypes);
   setTrainingPrograms(cachedPrograms);
+}
+
+const spellsPath = packFile("spells.json");
+const archetypesPath = packFile("archetypes.json");
+const spellRows = (await Bun.file(spellsPath).json()) as Record<string, unknown>[];
+const archetypeRows = (await Bun.file(archetypesPath).json()) as Record<string, unknown>[];
+
+export async function setupTrainingSpellCatalogs(): Promise<void> {
+  setSpells(await parseSpellCatalog(spellRows.map((data) => ({ id: String(data.id), data }))));
+  setArchetypes(
+    new Map(
+      await Promise.all(
+        archetypeRows.map(async (row) => {
+          const id = row.id as string;
+          return [id, await parseArchetypeRow(id, row)] as const;
+        }),
+      ),
+    ),
+  );
 }
