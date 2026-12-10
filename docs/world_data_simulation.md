@@ -30,7 +30,7 @@ A checklist for adding a row to `games/divineruin/content/locations.json`. The s
 - `description`: 2-4 sentences. The first sentence leads with a sound or a smell.
 - `key_features`: concrete things the DM reveals when the player investigates.
 - `hidden_elements`: `{id, discover_skill, dc, description, attaches_to}`. The id is a local discovery name, not an item id. `attaches_to` is a word that appears whole in one of the `key_features`, so the discovery surfaces when the player examines that feature.
-- `conditions.time_night`: `description_override` and `atmosphere`, the two keys `tool_support.apply_time_conditions` reads. A condition-level `danger_level` or `danger_level_add` widens the errand danger band, and `apps/server/src/errand_risk.test.ts` pins which rows may do that.
+- `conditions.time_night`: `description_override` and `atmosphere`, the two keys `tool_support.apply_time_conditions` reads. A condition-level `danger_level` or `danger_level_add` can widen the effective errand danger band. Dispatch uses the top-level band, and `apps/agent/tests/test_errand_risk_conformance.py` pins the Greyvale exception.
 - `ambient_sounds` (optional `ambient_sounds_night`) and `danger_level` (integer 0-3).
 - Wilderness rows: `navigation` and a `resource_table` of `common`/`uncommon`/`rare` lists of `games/divineruin/content/materials_catalog.json` ids. Gathering takes the first id of a bucket, so put the most typical material first.
 - Settlement rows (`region_type: city`) carry `settlement_tier` and `personality`; dungeon and wilderness rows omit both.
@@ -63,7 +63,7 @@ A checklist for adding a row to `games/divineruin/content/locations.json`. The s
 ```sh
 bun run seed
 bun --env-file=.env run --cwd apps/agent uv run pytest tests/test_content_validation.py tests/test_seed_content.py tests/test_travel_content.py tests/test_terrain.py tests/test_gathering_content.py tests/acceptance/test_seed_atomic.py -q
-bun --env-file=.env test --cwd apps/server src/locations-load.test.ts src/errand_risk.test.ts
+ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= bunx proof run --tasks bun-server server-locations-load agent-pytest
 bun test --cwd packages/shared src/entities/location.test.ts
 bunx proof run --tasks agent-acceptance:test_greyvale_arc_walk bun-mobile
 ```

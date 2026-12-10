@@ -134,3 +134,9 @@ async def test_perception_drills_fundamentals_advance_the_seeded_skill(
         await pool.fetchval("SELECT activity_id FROM training_cycle_accruals WHERE activity_id = $1", activity_id)
         == activity_id
     )
+
+    restarted = await call("begin_activity", activity={"kind": "training", "program_id": "perception_drills"})
+    next_id = restarted["activity_id"]
+    assert next_id != activity_id
+    next_cycle = await db_training.get_training_activity(next_id)
+    assert next_cycle is not None and next_cycle["state"] == "running_first_half"

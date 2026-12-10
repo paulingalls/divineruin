@@ -12,8 +12,7 @@ errand_resolution helper, returning the same shape the worker produces.
 
 Errors raise LiveKit `ToolError` (ADR 0002). The `_*_impl` helpers expose
 `*_mod=` / `now_fn=` / `rng=` keyword seams for TEST-ONLY injection; production
-callers use the `@function_tool` wrappers. Errand durations / valid_destinations /
-blocked_companions come from the shared errand_templates content (story-011).
+callers use the `@function_tool` wrappers. Postgres owns dispatch admission.
 """
 
 import asyncio
@@ -31,7 +30,6 @@ import db_activity_queries
 import db_content_queries
 import db_mutations
 import db_queries
-import errand_risk
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from companion_refusal import assigned_companion_id
 from errand_resolution import companion_errand_data, resolve_errand_outcome
@@ -39,13 +37,6 @@ from session_data import SessionData
 from tool_support import _validate_id
 
 logger = logging.getLogger("divineruin.tools")
-
-# Companion-slot cap for the agent's dispatch-time pre-check. Mirrors the
-# companion slot of the LOCKED 3-independent-slot model whose authoritative
-# validator lives in apps/server/src/slot_validation.ts (1 companion errand at a
-# time). Kept as a local constant — a single LOCKED-spec integer — rather than a
-# shared source; if the slot model ever changes, update both deliberately.
-_COMPANION_SLOT_CAP = 1
 
 # Wait-with-retry for a resolve that races the background worker (story-014).
 # The worker's resolve window is 10-30s; the player asks within one voice turn,
@@ -64,24 +55,18 @@ async def _dispatch_companion_errand_impl(
     errand_type: str,
     destination: str,
     *,
+    db_mod=db,
     content_mod=db_content_queries,
     activity_mod=db_activity_queries,
     mutations_mod=db_mutations,
     queries_mod=db_queries,
-    risk_mod=errand_risk,
     now_fn=None,
     rng: random.Random | None = None,
 ) -> str:
     context.disallow_interruptions()
     _validate_id(companion_id, "companion_id")
-    _validate_id(errand_type, "errand_type")
-    _validate_id(destination, "destination")
     session: SessionData = context.userdata
     player_id = session.acting_player_id
-    # The errand is resolved for the ASSIGNED companion (errand_resolution.companion_errand_data,
-    # the same archetype rule session start hydrates), so the blocked_companions gate must be
-    # checked against that companion too — otherwise a caller naming Kael walks a Sable player
-    # past a rule that exists only to stop Sable, and the resolver renders an empty errand frame.
     player = await queries_mod.get_player(player_id)
     if player is None or not player.get("class"):
         raise ToolError("Cannot dispatch an errand: the player has no class.")
@@ -103,26 +88,14 @@ async def _dispatch_companion_errand_impl(
         destination,
     )
 
+    pool = await db_mod.get_pool()
+    refusal = await pool.fetchval("SELECT errand_dispatch_refusal($1, $2, $3)", errand_type, destination, assigned_id)
+    if refusal is not None:
+        raise ToolError(refusal)
+
     template = await content_mod.get_errand_template(errand_type)
     if template is None:
-        raise ToolError(f"Unknown errand kind: {errand_type}")
-    if destination not in template["valid_destinations"]:
-        raise ToolError(f"{destination} is not a valid destination for a {errand_type} errand.")
-    if assigned_id in template["blocked_companions"]:
-        raise ToolError(f"{assigned_id} cannot perform {errand_type} errands.")
-
-    location = await content_mod.get_location(destination)
-    try:
-        danger = risk_mod.numeric_to_danger(location.get("danger_level") if location else None)
-    except ValueError as e:
-        # Malformed seed danger_level — fail clean to the LLM, not a raw ValueError.
-        raise ToolError(f"{destination} has an invalid danger level; cannot dispatch there.") from e
-    if risk_mod.is_blocked_combo(danger, errand_type):
-        raise ToolError(f"{errand_type} errands are not available at {danger} destinations.")
-
-    slot_counts = await activity_mod.count_active_by_slot(player_id)
-    if slot_counts["companion"] >= _COMPANION_SLOT_CAP:
-        raise ToolError("Your companion is already on an errand. Wait for them to return first.")
+        raise RuntimeError(f"Admitted errand template is missing from the catalog: {errand_type}")
 
     now = (now_fn or _default_now)()
     duration_seconds = (rng or random.Random()).randint(
@@ -143,8 +116,13 @@ async def _dispatch_companion_errand_impl(
         "narration_audio_url": None,
         "decision_options": None,
     }
-    session.validate_acting_player(player_id)
-    activity_id = await mutations_mod.create_async_activity(player_id, data)
+    try:
+        async with db_mod.transaction() as conn:
+            data["slot"] = await activity_mod.claim_activity_slot(player_id, "companion_errand", conn=conn)
+            session.validate_acting_player(player_id)
+            activity_id = await mutations_mod.create_async_activity(player_id, data, conn=conn)
+    except db_activity_queries.ActivitySlotFull as exc:
+        raise ToolError(f"{exc}. Your companion is already out on an errand. Wait for them to return first.") from exc
 
     return json.dumps(
         {

@@ -2,6 +2,7 @@
 
 import ast
 import json
+import re
 from collections import Counter
 from copy import deepcopy
 from functools import cache
@@ -11,6 +12,11 @@ from proof_content_sql import SOUND_ASSET_KEYS
 from proof_family_selection import first_reader
 from proof_source_cache import source_ast, source_text
 
+SQL_FUNCTION = re.compile(
+    r"\bCREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\s+"
+    r"(?:[a-z_][a-z_0-9]*\.)?([a-z_][a-z_0-9]*)\s*\(",
+    re.IGNORECASE,
+)
 ACCEPTANCE = "apps/agent/tests/acceptance/"
 LAUNCH_CALLS = json.loads(source_text("scripts/proof-launch-calls.json"))
 LAUNCHES = {
@@ -153,6 +159,23 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "test_traveling_merchant_seed.py",
             }
             readers.setdefault(path, set()).update(callers if module == "scripts/seed_catalogs.py" else {module})
+    for path in (
+        "apps/agent/crafting_tools.py",
+        "apps/agent/errand_tools.py",
+        "apps/agent/mentor_variant_tools.py",
+        "apps/agent/training_tools.py",
+        "apps/server/src/activity_create.ts",
+    ):
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_artificer_slot_e2e.py")
+    for path in ("apps/agent/errand_tools.py", "apps/server/src/activity_create.ts"):
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_errand_dispatch_e2e.py")
+    for path in (
+        "apps/agent/crafting_tools.py",
+        "apps/server/src/activity_create.ts",
+        "apps/server/src/activity-templates-api.ts",
+        "apps/server/src/recipes.ts",
+    ):
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_crafting_resolution_gate_e2e.py")
     # The crafting boundary test exercises the server producer through real HTTP.
     for path in (
         "apps/server/src/activity_create.ts",
@@ -204,15 +227,36 @@ def runtime_inputs(inventory, runtime):
     return {p: m for p, m in readers.items() if m and not any(PurePosixPath(p).full_match(g) for g in FULL_KEY)}
 
 
+def migration_readers(reached, runtime_readers):
+    product = {
+        path: source_text(path)
+        for path in reached | runtime_readers.keys()
+        if (path.startswith("apps/agent/") and "/tests/" not in path and path.endswith(".py"))
+        or (path.startswith("apps/server/src/") and path.endswith(".ts"))
+    }
+    for path in sorted(Path("scripts/migrations").glob("*.sql")):
+        functions = SQL_FUNCTION.findall(source_text(str(path)))
+        if not functions:
+            continue
+        call = re.compile(r"\b(?:" + "|".join(functions) + r")\s*\(", re.IGNORECASE)
+        callers = {source for source, text in product.items() if call.search(text)}
+        if callers:
+            indirect = set().union(*(runtime_readers.get(source, set()) for source in callers))
+            yield str(path), (callers & reached) | indirect
+
+
 def assign_runtime(tasks, inventory, runtime):
     readers = runtime_inputs(inventory, runtime)
     reached = set().union(*({m["path"]} | m["closure"] for m in inventory.values()))
-    for path, modules in sorted(readers.items()):
+    migrations = dict(migration_readers(reached, readers))
+    for path, modules in (*sorted(readers.items()), *migrations.items()):
         if stale := modules - reached:
             raise ValueError(f"{path}: named reader reaches no task: {sorted(stale)}")
         direct = {t for t, m in inventory.items() if m["path"] in modules}
         reaching = {t for t, m in inventory.items() if modules & m["closure"]}
         selected = set(direct)
+        if path in migrations:
+            selected.update(t for t in reaching if modules.intersection(tasks[t]["keyed"]))
         # Image bytes are read on endpoint calls; Expo owns that path, not each server-testing family.
         if path.startswith("assets/images/"):
             reaching = set()
@@ -227,4 +271,4 @@ def assign_runtime(tasks, inventory, runtime):
     for task, meta in inventory.items():
         if meta["family"] == "catalog-seeding":
             tasks[task]["keyed"].append(SOUND_ASSET_KEYS)
-    return set(readers)
+    return set(readers) | migrations.keys()

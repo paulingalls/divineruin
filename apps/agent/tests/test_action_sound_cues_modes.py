@@ -296,7 +296,7 @@ async def test_training_begin_cue_failure_preserves_committed_cycle():
 
     db = MagicMock()
     db.transaction = transaction
-    training = MagicMock(get_player_active_training_activities=AsyncMock(return_value=[]))
+    training = MagicMock()
 
     async def create(*_args, **kwargs):
         assert kwargs["conn"] is conn
@@ -307,6 +307,7 @@ async def test_training_begin_cue_failure_preserves_committed_cycle():
         training_tools._initiate_training_cycle_impl,
         db_mod=db,
         db_training_mod=training,
+        activity_mod=MagicMock(claim_activity_slot=AsyncMock(return_value="training")),
         db_content_mod=MagicMock(get_training_program=AsyncMock(return_value=SAMPLE_PROGRAM)),
         rules_mod=lambda *_: _make_cycle(),
         now_fn=lambda: datetime(2026, 5, 22, tzinfo=UTC),

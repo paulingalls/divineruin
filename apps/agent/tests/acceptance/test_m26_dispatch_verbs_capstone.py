@@ -8,7 +8,6 @@ from acceptance.seeds import seed_async_activity, seed_player, seed_training_act
 from sample_fixtures import make_context
 
 import db
-import db_mutations
 import db_training
 from activity_tools import _begin_activity_impl, _resolve_activity_impl
 from blacksmith_agent import BLACKSMITH_TOOLS
@@ -96,36 +95,6 @@ async def test_begin_activity_training_creates_a_real_training_activity_row(rese
         assert rows[0]["data"]["program_id"] == "combat_basics"
     finally:
         await pool.execute("DELETE FROM training_activities WHERE player_id = $1", player_id)
-        await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
-
-
-async def test_begin_activity_companion_errand_creates_an_async_activity_row(reset_db_pool: str) -> None:
-    pool = await db.get_pool()
-    player_id = "cap_m26_begin_errand"
-    try:
-        # Dispatch gates on the ASSIGNED companion (the archetype's complement), so the
-        # seeded class must be one Kael complements or begin_activity refuses the id below.
-        await seed_player(pool, player_id=player_id, class_="mage")
-        # Errands need a companion the player has met (sprint escalating-guidance).
-        await db_mutations.set_player_flag(player_id, "companion_met", True)
-
-        raw = await _begin_activity_impl(
-            make_context(player_id),
-            "companion_errand",
-            companion_id="companion_kael",
-            errand_type="scout",
-            destination="millhaven",
-        )
-        result = json.loads(raw)
-
-        row = await pool.fetchrow("SELECT data FROM async_activities WHERE id = $1", result["activity_id"])
-        assert row is not None
-        data = json.loads(row["data"])
-        assert data["status"] == "in_progress"
-        assert data["activity_type"] == "companion_errand"
-        assert data["parameters"] == {"errand_type": "scout", "destination": "millhaven"}
-    finally:
-        await pool.execute("DELETE FROM async_activities WHERE player_id = $1", player_id)
         await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
 
 

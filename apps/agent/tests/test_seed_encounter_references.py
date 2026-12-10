@@ -18,7 +18,7 @@ spec.loader.exec_module(seed_content)
 @pytest.mark.asyncio
 async def test_seed_all_templates():
     conn = AsyncMock()
-    counts = await seed_content.seed(conn)
+    counts = await seed_content.seed(conn, catalog_only=True)
     source = StoredConnection().encounters
     assert source
     assert counts["encounter_templates"] == len(source)
@@ -71,10 +71,10 @@ async def test_movement_areas_seed(movement_area_catalog, tmp_path, monkeypatch)
     (pack / "creatures.json").write_text(json.dumps(stored.creatures))
     conn = AsyncMock()
     if valid:
-        await seed_content.seed(conn)
+        await seed_content.seed(conn, catalog_only=True)
     else:
         with pytest.raises(seed_content.InvalidContent):
-            await seed_content.seed(conn)
+            await seed_content.seed(conn, catalog_only=True)
     writes = [
         json.loads(call.args[2])
         for call in conn.execute.call_args_list
@@ -101,7 +101,7 @@ async def test_seed_empty_reference_corpora(corpus, tmp_path, monkeypatch):
     filename = "encounter_templates" if corpus == "encounters" else "creatures"
     (pack / f"{filename}.json").write_text("[]")
     with pytest.raises(seed_content.InvalidContent, match="nonempty"):
-        await seed_content.seed(AsyncMock())
+        await seed_content.seed(AsyncMock(), catalog_only=True)
     conn = StoredConnection(**{corpus: []})
     errors = await seed_content.validate(conn)
     assert any("nonempty" in error for error in errors), errors
@@ -122,9 +122,9 @@ async def test_testimony_at_seed_boundary(case, tmp_path, monkeypatch):
     error = case.get("error")
     if error:
         with pytest.raises(seed_content.InvalidContent, match=f"fixture.*{error}"):
-            await seed_content.seed(conn)
+            await seed_content.seed(conn, catalog_only=True)
     else:
-        await seed_content.seed(conn)
+        await seed_content.seed(conn, catalog_only=True)
     writes = [
         json.loads(call.args[2])
         for call in conn.execute.call_args_list

@@ -80,7 +80,7 @@ async def test_rest_entry_and_decay_snapshots_follow_committed_state(dev_db_pool
                 "last_served_at": (now - timedelta(days=8)).isoformat(),
             }
         )
-        await session_hydration.apply_session_favor_decay(w.sd, w.player, await w.row(), conn=dev_db_pool, now=now)
+        await session_hydration.apply_session_favor_decay(w.sd, w.player, conn=dev_db_pool, now=now)
         assert events[-1]["abilities"][1]["state"] == "locked"
         assert events[-1]["abilities"][1]["spent"] is True
         await w.patch(

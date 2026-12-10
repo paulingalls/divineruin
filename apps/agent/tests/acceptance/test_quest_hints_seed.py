@@ -5,7 +5,8 @@ import uuid
 from pathlib import Path
 
 import pytest
-from acceptance.test_seed_atomic import rows, seed_content
+from acceptance._seed_snapshot import rows
+from acceptance.test_creature_catalog import seed_content
 from pack_files import scratch_pack
 
 pytestmark = pytest.mark.shipped_pack_pending

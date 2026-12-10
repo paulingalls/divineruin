@@ -31,6 +31,7 @@ from inventory_refresh import publish_inventory
 from oath_breach import breach_marker
 from oaths import OathBook, TimedOath
 from patron_ability_events import publish_patron_abilities
+from player_hp_projection import stamp_effective_max
 from resonance_events import publish_resonance_changed
 from zhael_unravel_core import GIFT as GIFT
 
@@ -61,7 +62,7 @@ def _restore_combat(previous: dict, live: CombatState) -> CombatState:
     return restored
 
 
-async def _apply_player(conn: asyncpg.Connection, pid: str, plan: core.PlayerRestore) -> None:
+async def _apply_player(conn: asyncpg.Connection, pid: str, plan: core.PlayerRestore) -> dict:
     await conn.execute(
         "UPDATE players SET data = (data - $2::text[]) || $3::jsonb WHERE player_id = $1",
         pid,
@@ -83,6 +84,7 @@ async def _apply_player(conn: asyncpg.Connection, pid: str, plan: core.PlayerRes
                 for slot in plan.inventory_changed
             ],
         )
+    return await stamp_effective_max(pid, conn=conn)
 
 
 async def _publish(
@@ -191,8 +193,7 @@ async def activate(session: SessionData) -> str:
             inventory_ids = set()
             patron_ids = {actor}
             for pid, player in plan.players.items():
-                await _apply_player(conn, pid, player)
-                restored_players[pid] = player.data
+                restored_players[pid] = await _apply_player(conn, pid, player)
                 if player.data.get("patron_gifts") != current[pid].get("patron_gifts"):
                     patron_ids.add(pid)
                 if player.inventory_removed or player.inventory_changed:

@@ -88,7 +88,7 @@ async def test_guest_starts_mentor_variant_from_own_eligibility():
     progress = module(is_unlocked=False, seed_progress=None)
     persistence = module(owns_elective=None)
     persistence.owns_elective.side_effect = lambda player_id, *_, **__: player_id == "player_2"
-    training = module(get_player_active_training_activities=[], create_training_activity="guest_variant_cycle")
+    training = module(create_training_activity="guest_variant_cycle")
     with actor:
         result = json.loads(
             await _learn_variant_impl(
@@ -103,6 +103,7 @@ async def test_guest_starts_mentor_variant_from_own_eligibility():
                 persistence_mod=persistence,
                 abilities_mod=seam(get_ability=lambda _: seam(ability_type="elective", name="Cleaving Blow")),
                 db_training_mod=training,
+                activity_mod=module(claim_activity_slot="training"),
             )
         )
     assert result["activity_id"] == "guest_variant_cycle"
@@ -200,7 +201,7 @@ async def test_stale_variant_create_activity():
     progress = module(is_unlocked=False, seed_progress=None)
     persistence = module(owns_elective=None)
     persistence.owns_elective.side_effect = lambda player_id, *_, **__: player_id == "player_2"
-    training = module(get_player_active_training_activities=[], create_training_activity="guest_variant_cycle")
+    training = module(create_training_activity="guest_variant_cycle")
     revoke_after(progress.seed_progress, revocation)
     tx_db, tx_state = transaction_probe()
     with actor, pytest.raises(RuntimeError, match="stale generation"):
@@ -216,6 +217,7 @@ async def test_stale_variant_create_activity():
             persistence_mod=persistence,
             abilities_mod=seam(get_ability=lambda _: seam(ability_type="elective", name="Cleaving Blow")),
             db_training_mod=training,
+            activity_mod=module(claim_activity_slot="training"),
         )
     training.create_training_activity.assert_not_awaited()
     assert tx_state["rolled_back"]

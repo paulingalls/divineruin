@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import json
+import re
+from uuid import uuid4
 
+import pytest
 from pack_files import pack_file
 
+import db
 import recipes
 
 _CONTENT_RECIPES = pack_file("recipes.json")
@@ -24,8 +28,6 @@ async def test_list_recipes_loads_all_seeded(reset_db_pool: str) -> None:
 
     assert len(loaded) == len(expected_ids)
     assert {r["id"] for r in loaded} == set(expected_ids)
-    # parse_recipe_row ran on real seeded content for every row (no ValueError),
-    # so the full 16-field shape is present.
     sample = loaded[0]
     assert set(sample) == {
         "id",
@@ -38,7 +40,8 @@ async def test_list_recipes_loads_all_seeded(reset_db_pool: str) -> None:
         "workspace_required",
         "crafting_dc",
         "time",
-        "async_cycles",
+        "duration_min_seconds",
+        "duration_max_seconds",
         "output_item",
         "output_quantity",
         "study_cost",
@@ -56,3 +59,24 @@ async def test_get_recipe_loads_a_known_recipe(reset_db_pool: str) -> None:
     assert recipe["category"] in {"weapon", "armor", "consumable", "tool", "enchantment", "ammunition"}
 
     assert await recipes.get_recipe("no_such_recipe_xyz") is None
+
+
+@pytest.mark.parametrize("reader", ["get_recipe", "list_recipes"])
+async def test_recipe_readers_reject_reversed_duration(
+    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, reader: str
+) -> None:
+    monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"reversed_recipe_duration:{uuid4().hex}:")
+    recipe_id = _seeded_recipe_ids()[0]
+    pool = await db.get_pool()
+    original = await pool.fetchval("SELECT data FROM recipes WHERE id = $1", recipe_id)
+    data = json.loads(original)
+    data["duration_min_seconds"], data["duration_max_seconds"] = 1800, 900
+    await pool.execute("UPDATE recipes SET data = $2 WHERE id = $1", recipe_id, json.dumps(data))
+    try:
+        with pytest.raises(ValueError, match=rf"{re.escape(recipe_id)}.*duration_max_seconds.*duration_min_seconds"):
+            if reader == "get_recipe":
+                await recipes.get_recipe(recipe_id)
+            else:
+                await recipes.list_recipes()
+    finally:
+        await pool.execute("UPDATE recipes SET data = $2 WHERE id = $1", recipe_id, original)

@@ -20,13 +20,13 @@ from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
 
 import db
-import db_queries
 import db_session_queries
 import event_types as E
 from activate_tools import activate
 from game_events import publish_game_event
 from native_transport.lifecycle import run_cancellable
 from participant_lifecycle import _setup_party_join
+from player_hp_projection import player_write_transaction, stamp_effective_max
 from progression_tools import _award_divine_favor_core
 from query_tools import query_info
 from rest_tools import rest
@@ -62,7 +62,9 @@ async def run(args):
     observed = []
 
     async def patch_player(pid, **data):
-        await pool.execute("UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", pid, json.dumps(data))
+        async with player_write_transaction(pool) as conn:
+            await conn.execute("UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", pid, json.dumps(data))
+            await stamp_effective_max(pid, conn=conn)
 
     async def command(name, arguments):
         model.commands.append((name, arguments))
@@ -111,10 +113,7 @@ async def run(args):
                         "last_served_at": (now - timedelta(days=8)).isoformat(),
                     },
                 )
-                player = await db_queries.get_player(current)
-                if player is None:
-                    raise RuntimeError("Native follower disappeared")
-                await apply_session_favor_decay(sd, current, player, now=now)
+                await apply_session_favor_decay(sd, current, now=now)
             elif name == "secondary":
                 current = secondary
             elif name == "entry":

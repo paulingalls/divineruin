@@ -1,5 +1,5 @@
 import { getAllErrandTemplates, getAllTrainingPrograms } from "./activity_templates.ts";
-import { listRecipes, craftingDurationSeconds } from "./recipes.ts";
+import { listRecipes } from "./recipes.ts";
 import { getActivityTypeConfig } from "./training_state_machine.ts";
 import { eligibleTotals, type InventoryStack } from "./inventory_allocation.ts";
 import { sql } from "./db.ts";
@@ -85,9 +85,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       LIMIT 50
     ` as Promise<{ data: unknown }[]>;
 
-    // `state != 'complete'` is countActiveBySlot's training predicate verbatim
-    // (activity_create.ts): the rows that lock the launcher must be exactly the rows that
-    // make a START 400, or the lock fires when the slot is free — or, worse, not when it isn't.
+    // Show the same in-flight cycles that occupy a slot in claim_activity_slot.
     const trainingPromise = sql`
       SELECT data, activity_type, state, created_at, transition_at FROM training_activities
       WHERE player_id = ${playerId} AND state != 'complete'
@@ -219,11 +217,10 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
             required: m.quantity,
             owned: owned[m.material_id] ?? 0,
           }));
-          const duration = craftingDurationSeconds(r);
           return {
             id: r.id,
             name: r.name,
-            duration: formatDuration(duration.min, duration.max),
+            duration: formatDuration(r.duration_min_seconds, r.duration_max_seconds),
             params: {
               recipe_id: r.id,
               dc: r.crafting_dc,

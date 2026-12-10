@@ -92,7 +92,7 @@ def test_created_and_legacy_characters_can_recover_their_declared_pools(harness)
             # Existing spent pools must survive replay of the backfill.
             await db_mutations.create_player(walk.player, None, data)
             await walk.pool.execute(MIGRATION.read_text())
-            assert await walk.row(walk.player) == data
+            assert await walk.row(walk.player) == {**data, "hp": {**data["hp"], "effective_max": data["hp"]["max"]}}
             walk.events.clear()
 
     harness.run_sync(check())
@@ -223,6 +223,8 @@ async def create_from_choices(race: str, archetype: str, *, player_id: str | Non
     receipt = json.loads(response)
     assert receipt["character"]["location"] == saved["location_id"]
     assert receipt["character"]["ac"] == saved["ac"]
+    # The catalog pins base character data. The REST projection has its own acceptance walk.
+    saved["hp"].pop("effective_max")
     learned = await character_spells.get_known(context.userdata.player_id)
     assert datetime.fromisoformat(saved["divine_favor"].pop("last_served_at")).tzinfo is not None
     return {"player": saved, "receipt": receipt, "spells": sorted(learned, key=lambda row: row["spell_id"])}

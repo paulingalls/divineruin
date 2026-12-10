@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { type Page } from "@playwright/test";
 import { test as authTest, queryDb } from "./auth.js";
 
@@ -22,11 +23,24 @@ export const TEST_CHARACTER = {
   portrait_url: null,
 };
 
-async function seedCharacter(playerId: string): Promise<TestCharacter> {
-  await queryDb(`UPDATE players SET data = $1::jsonb WHERE player_id = $2`, [
-    JSON.stringify(TEST_CHARACTER),
-    playerId,
-  ]);
+function seedCharacter(playerId: string): TestCharacter {
+  const result = spawnSync(
+    "uv",
+    [
+      "run",
+      "--frozen",
+      "--project",
+      "../apps/agent",
+      "python",
+      "fixtures/seed-character.py",
+      playerId,
+      JSON.stringify(TEST_CHARACTER),
+    ],
+    { encoding: "utf8" },
+  );
+  if (result.status !== 0) {
+    throw new Error(`Could not seed character ${playerId}: ${result.error ?? result.stderr}`);
+  }
   return {
     playerId,
     name: TEST_CHARACTER.name,
@@ -94,7 +108,7 @@ export const test = authTest.extend<
 >({
   seededCharacter: [
     async ({ testUser }, use) => {
-      const character = await seedCharacter(testUser.playerId);
+      const character = seedCharacter(testUser.playerId);
       await use(character);
       await cleanupCharacterData(testUser.playerId);
     },

@@ -1,0 +1,24 @@
+"""Read committed table snapshots for the content seed tests."""
+
+import json
+
+import asyncpg
+from acceptance.test_creature_catalog import seed_content
+
+
+async def rows(dsn, sql=None):
+    conn = await asyncpg.connect(dsn)
+    try:
+        if sql:
+            await conn.execute(sql)
+        return {
+            table: [
+                json.loads(r["row"])
+                for r in await conn.fetch(
+                    f"SELECT row_to_json(t)::text AS row FROM {table} t ORDER BY row_to_json(t)::text"
+                )
+            ]
+            for table in set(seed_content.TABLE_MAP.values()) | {"player_map_progress"}
+        }
+    finally:
+        await conn.close()

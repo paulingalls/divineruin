@@ -5,8 +5,11 @@ import uuid
 
 import asyncpg
 import pytest
+from acceptance._seed_snapshot import rows
 from acceptance.test_creature_catalog import seed_content
 from pack_files import pack_file, scratch_pack
+
+from patron_passives import effective_hp
 
 pytestmark = pytest.mark.shipped_pack_pending
 
@@ -203,6 +206,9 @@ def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, ca
     snapshot = asyncio.run(rows(fresh_migrated_db))
     fixtures = json.loads((pack_file("players.json")).read_text())
     assert {r["player_id"] for r in snapshot["players"]} == {p["player_id"] for p in fixtures}
+    for row in snapshot["players"]:
+        player = row["data"]
+        assert player["hp"]["effective_max"] == effective_hp(player)["max"]
     assert {(r["player_id"], r["location_id"]) for r in snapshot["player_map_progress"]} == {
         (p["player_id"], p["location_id"]) for p in fixtures
     }
@@ -261,24 +267,6 @@ def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, ca
 def default_mode(monkeypatch):
     monkeypatch.delenv("SEED_PRODUCTION", raising=False)
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", "seed-atomic-" + uuid.uuid4().hex + ":")
-
-
-async def rows(dsn, sql=None):
-    conn = await asyncpg.connect(dsn)
-    try:
-        if sql:
-            await conn.execute(sql)
-        return {
-            table: [
-                json.loads(r["row"])
-                for r in await conn.fetch(
-                    f"SELECT row_to_json(t)::text AS row FROM {table} t ORDER BY row_to_json(t)::text"
-                )
-            ]
-            for table in set(seed_content.TABLE_MAP.values()) | {"player_map_progress"}
-        }
-    finally:
-        await conn.close()
 
 
 def test_reseed_replaces_a_renamed_action_sound(fresh_migrated_db, tmp_path, monkeypatch):

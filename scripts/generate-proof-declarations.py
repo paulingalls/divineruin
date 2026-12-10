@@ -168,28 +168,27 @@ def e2e_tasks():
                 "apps/web/package.json",
                 "apps/web/tsconfig.json",
             ]
-        if part == "chromium":
+        python_helpers = E2E_PYTHON.get(f"e2e:{part}", ())
+        if python_helpers:
             inputs += [
-                *({"imports-of": helper, "python-path": ["apps/agent"]} for helper in E2E_PYTHON),
+                *({"imports-of": helper, "python-path": ["apps/agent"]} for helper in python_helpers),
                 "apps/agent/pyproject.toml",
                 "apps/agent/uv.lock",
                 "apps/agent/.python-version",
             ]
         # Anchors prevent the chromium remainder from also matching home-character.
         filters = " ".join(shlex.quote("/" + p.name.replace(".", r"\.") + "$") for p in files)
-        # chromium specs read the Python inventory projection; a cold per-sandbox venv build
-        # inside their synchronous spawn exhausted the 120 s test budget (sprint close 11-04, 11-06).
-        python = part == "chromium"
+        # Prepare Python before Playwright worker fixtures invoke it.
         run = f"bash scripts/proof-e2e.sh {part} --project={project} {filters}"
         tasks[f"e2e:{part}"] = {
-            "run": agent_environment(run) if python else run,
+            "run": agent_environment(run) if python_helpers else run,
             "sets": ["sprint"],
             "lane": "e2e",
             "needs": ["e2e-stack"],
             "links": [
                 "node_modules",
                 "e2e/node_modules",
-                *(["apps/agent/.venv"] if python else []),
+                *(["apps/agent/.venv"] if python_helpers else []),
             ],
             "inputs": inputs,
             "keyed": [
@@ -248,7 +247,8 @@ def main():
         check=True,
     )
     paths = tracked("apps/agent", "scripts", suffix=".py")
-    paths.extend(E2E_PYTHON)
+    python_helpers = {path for helpers in E2E_PYTHON.values() for path in helpers}
+    paths.extend(sorted(python_helpers))
     result = subprocess.run(
         ["bun", "scripts/proof-python-closure.ts"],
         input=json.dumps(
@@ -263,7 +263,7 @@ def main():
     )
     resolved = json.loads(result.stdout)
     graph = resolved["graph"]
-    sources = set(paths) - set(E2E_PYTHON)
+    sources = set(paths) - python_helpers
     data = data_inventory()
     restored = sources | data | NON_PYTHON
     shared_key = sorted(

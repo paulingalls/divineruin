@@ -6,6 +6,7 @@ import pytest
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_db_mod
 
+from db_activity_queries import ActivitySlotFull
 from errand_tools import _resolve_companion_errand_impl
 from training_tools import _initiate_training_cycle_impl, _resolve_training_midpoint_impl
 
@@ -22,10 +23,15 @@ from . import (
 @pytest.mark.asyncio
 async def test_guest_training_begin_owns_cycle_and_host_cycle_does_not_block():
     context, actor = guest_context()
+
+    async def claim(player_id, activity_type, *, conn):
+        if player_id != "player_2":
+            raise ActivitySlotFull("Training slot is full")
+        return "training"
+
+    activity = module(claim_activity_slot=None)
+    activity.claim_activity_slot.side_effect = claim
     training = MagicMock(
-        get_player_active_training_activities=AsyncMock(
-            side_effect=lambda player_id, **_: [{"state": "in_progress"}] if player_id == "player_1" else []
-        ),
         create_training_activity=AsyncMock(return_value="guest_cycle"),
     )
     content = MagicMock(
@@ -41,6 +47,7 @@ async def test_guest_training_begin_owns_cycle_and_host_cycle_does_not_block():
                 "combat_basics",
                 db_mod=db_mod,
                 db_training_mod=training,
+                activity_mod=activity,
                 db_content_mod=content,
             )
         )
@@ -97,10 +104,15 @@ async def test_guest_cannot_resolve_host_training_or_errand():
 @pytest.mark.asyncio
 async def test_stale_training_create_activity():
     context, actor, revocation = revocable_context()
+
+    async def claim(player_id, activity_type, *, conn):
+        if player_id != "player_2":
+            raise ActivitySlotFull("Training slot is full")
+        return "training"
+
+    activity = module(claim_activity_slot=None)
+    activity.claim_activity_slot.side_effect = claim
     training = MagicMock(
-        get_player_active_training_activities=AsyncMock(
-            side_effect=lambda player_id, **_: [{"state": "in_progress"}] if player_id == "player_1" else []
-        ),
         create_training_activity=AsyncMock(return_value="guest_cycle"),
     )
     content = MagicMock(
@@ -108,7 +120,7 @@ async def test_stale_training_create_activity():
             return_value={"id": "combat_basics", "name": "Combat Basics", "training_activity_type": "technique_base"}
         )
     )
-    revoke_after(training.get_player_active_training_activities, revocation)
+    revoke_after(activity.claim_activity_slot, revocation)
     tx_db, tx_state = transaction_probe()
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _initiate_training_cycle_impl(
@@ -116,6 +128,7 @@ async def test_stale_training_create_activity():
             "combat_basics",
             db_mod=tx_db,
             db_training_mod=training,
+            activity_mod=activity,
             db_content_mod=content,
         )
     training.create_training_activity.assert_not_awaited()

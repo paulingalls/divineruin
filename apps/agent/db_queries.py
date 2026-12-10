@@ -6,6 +6,7 @@ All async, accept optional conn parameter.
 import json
 import logging
 from datetime import UTC
+from typing import cast
 
 import asyncpg
 
@@ -315,6 +316,11 @@ async def get_player_materials(
     return eligible_totals(rows, allow_tainted=allow_tainted, stolen_only=stolen_only)
 
 
+async def owns_portable_lab(player_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None) -> bool:
+    connection = conn or await db.get_pool()
+    return cast(bool, await connection.fetchval("SELECT owns_portable_lab($1)", player_id))
+
+
 async def get_accessible_workspaces(
     player_id: str,
     location_id: str,
@@ -329,7 +335,7 @@ async def get_accessible_workspaces(
 
     When has_portable_lab is True, grants Workshop + basic Laboratory ANYWHERE (NOT Forge),
     the Artificer Portable-Lab exception (ADR 0005), matching the TS twin's hasPortableLab
-    branch. The caller reads lab ownership once and passes it here AND to the slot validator."""
+    branch. Callers obtain lab ownership from the shared Postgres predicate."""
     _conn = conn or await db.get_pool()
     rows = await _conn.fetch(
         """

@@ -43,7 +43,9 @@ async def test_speed_backfill_preserves_data_and_is_idempotent(spatial_entry):
     ]
     ids = []
     for row in originals:
-        _, players = await spatial_entry(row, enter=False)
+        # Pre-migration rows, some malformed, that no product writer produces: write them raw.
+        _, players = await spatial_entry(enter=False)
+        await pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", players[0], json.dumps(row))
         ids.append(players[0])
     await pool.execute(MIGRATION.read_text())
     expected = [{**originals[0], "speed": 30}, *originals[1:]]

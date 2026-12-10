@@ -16,17 +16,17 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [x] Whole-silver rounding: A/workspace.py `whole_silver` is the sole implementation.
 - [x] Repair pricing is owned by Python. A/repair_item.py charges the price from A/durability.py and A/workspace.py using standing from A/disposition.py. The server quote reader and its route were deleted.
 - [x] Aethos day: A/aethos_clock.py owns the calculation. story-no-disk-readers-server removed the unused TypeScript copy and its tests.
-- [ ] Errand gate: S/errand_risk.ts and the errand branch of S/activity_create.ts ↔ A/errand_risk.py, A/errand_tools.py. Covers blocked danger combos, the danger mapping, valid destinations, blocked companions and duration. Owner: one gate. 9/2/0.
-- [ ] Slot model: S/slot_validation.ts ↔ A/crafting_tools.py `_resolve_crafting_slot`, A/errand_tools.py `_COMPANION_SLOT_CAP`. Covers 3 slots and the Portable-Lab borrow. 4/44/1.
-- [ ] Slot count and lock SQL: S/activity_create.ts `countActiveBySlot`, `lockPlayerSlotRows` ↔ A/db_activity_queries.py. Owner: one Postgres view or function. 15/9/0.
-- [ ] Craft duration: S/recipes.ts `craftingDurationSeconds` ↔ A/crafting_tools.py (14400 s per cycle, 900 s floor, max = 2 × min). Owner: duration stored on the recipe row. 5/33/0.
+- [x] Errand gate: Postgres `errand_dispatch_refusal` (migration 079) reads authored destinations, companion restrictions, and blocked levels against top-level location danger. `test_errand_dispatch_e2e.py` drives authenticated HTTP and registered voice dispatch against the seeded gate and checks the stored template duration bounds.
+- [x] Slot model: Postgres `claim_activity_slot` (migration 078) owns the three slots and the Portable Lab borrow. `test_artificer_slot_e2e.py` exercises authenticated HTTP and registered voice callers against the same rows.
+- [x] Slot count and lock SQL: `claim_activity_slot` serializes each player's claims before counting occupied slots. The cross-surface acceptance races two dispatches against an empty history.
+- [x] Craft duration: The recipe row owns both wait bounds. REST and registered voice creation persist them, and the REST template listing displays them. Seeded acceptance covers the shipped field-craft bounds and an independently authored interval.
 - [ ] Inventory allocation: S/inventory_allocation.ts ↔ A/inventory_allocation.py. Covers stolen excluded, tainted first. Owner: Py or SQL. 2/3/2.
 - [ ] Workspace tier: S/workspace.ts `accessibleWorkspaceTier` ↔ A/db_queries.py `get_accessible_workspaces`. Owner: Py or a DB view. 3/48/0.
 - [ ] Assigned companion: S/assigned_companion.ts ↔ A/companion_profiles.py `select_companion_for_archetype`. Owner: stored on the player row. 2/25/0. Sprint escalating-guidance added the refusal rule to both sides: S/assigned_companion.ts reads `flags.companion_refusal` and its presence, and A/companion_refusal.py decodes it for A/errand_tools.py and the A/db.py session-init.
 - [ ] Training cycle start: S/training_state_machine.ts `startTrainingCycle` ↔ A/training_rules.py `start_training_cycle`. Owner: Py, the worker. 7/6/2.
 - [ ] Spell-tier unlock: H/archetype_tiers.ts ↔ A/leveling.py. Owner: Py. 2/10/1.
 - [ ] Patron favor tier: S/activity_crafting_patron.ts ↔ A/patron_favor.py `tier_index`. Covers the 40% and 75% thresholds. Owner: Py. 2/4/0.
-- [ ] Effective max HP: S/character.ts ↔ A/patron_passives.py `effective_max_hp`. Covers Kaelen's endurance; TS skips Py's favor-row check. Owner: Py. 14/6/2.
+- [x] Effective max HP. Python stores its calculation in `players.data.hp.effective_max`. S/character.ts reads the stored value. 14/6/2.
 - [x] Creature tiers. `apps/agent/creature_tiers.py` owns the player-level bands. The shared TypeScript copy and its duplicate tests were removed.
 - [ ] Inventory snapshot: S/inventory_snapshot.ts ↔ A/db_inventory_snapshot.py, which run the same join and projection. Owner: a shared SQL view. 5/4/4.
 

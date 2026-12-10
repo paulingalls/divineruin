@@ -167,9 +167,6 @@
         "imports-of": "apps/server/src/env.test.ts"
       },
       {
-        "imports-of": "apps/server/src/errand_risk.test.ts"
-      },
-      {
         "imports-of": "apps/server/src/image-assets.test.ts"
       },
       {
@@ -235,9 +232,6 @@
       },
       {
         "imports-of": "apps/server/src/skill-tier-reader-guard.test.ts"
-      },
-      {
-        "imports-of": "apps/server/src/slot_validation.test.ts"
       },
       {
         "imports-of": "apps/server/src/spells-load.test.ts"

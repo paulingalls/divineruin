@@ -30,7 +30,7 @@ async def test_late_restore_failure_rolls_back_before_adoption(fight, monkeypatc
         await save(combat_id, data, conn=conn)
         tentative = await durable(fight, conn=conn)
         restored = tentative["players"][actor]["data"]
-        assert restored["hp"] == start["hp"]
+        assert {key: value for key, value in restored["hp"].items() if key != "effective_max"} == start["hp"]
         assert restored["resonance"]["current"] == start["resonance"]["current"] + 8
         assert restored["patron_gifts"][GIFT]["spent"]
         assert any(slot["player_id"] == guest for slot in tentative["slots"])

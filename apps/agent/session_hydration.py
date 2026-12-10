@@ -38,6 +38,7 @@ import oath_breach
 import patron_gift_tools
 import player_session
 import racial_resonance
+from player_hp_projection import stamp_effective_max
 from session_data import ConcentrationState, SessionData
 from veil_ward import WardScope
 
@@ -45,14 +46,10 @@ from veil_ward import WardScope
 async def apply_session_favor_decay(
     session: SessionData,
     player_id: str,
-    player: dict,
     *,
     now: datetime | None = None,
     conn: asyncpg.Pool | None = None,
 ) -> tuple[str, int] | None:
-    favor = player.get("divine_favor") or {}
-    if (favor.get("patron") or "none") == "none":
-        return None
     instant = now or datetime.now(UTC)
     source = conn or await db.get_pool()
     async with source.acquire() as connection:
@@ -71,14 +68,10 @@ async def _decay_locked(session: SessionData, player_id: str, connection, now: d
         favor = row["favor"]
         if isinstance(favor, str):
             favor = json.loads(favor)
-        if (favor.get("patron") or "none") == "none":
-            return
-        if "last_served_at" not in favor and "last_decay_at" not in favor:
-            await db_mutations_divine.initialize_favor_clock(player_id, now.isoformat(), conn=connection)
-            return
-        amount = favor_rules.neglect_decay(favor, now)
+        amount = await _session_decay_amount(player_id, favor or {}, connection, now)
         if not amount:
-            return
+            await stamp_effective_max(player_id, conn=connection)
+            return None
         previous = favor["level"]
         new_level = favor_rules.apply_favor_delta(previous, favor["max"], -amount)
         await db_mutations_divine.persist_favor_decay(player_id, new_level, now.isoformat(), conn=connection)
@@ -98,6 +91,15 @@ async def _decay_locked(session: SessionData, player_id: str, connection, now: d
         await game_events.publish_game_event(session.room, E.DIVINE_FAVOR_CHANGED, payload, session.event_bus)
         return payload["patron_id"], -payload["amount"]
     return None
+
+
+async def _session_decay_amount(player_id: str, favor: dict, connection: asyncpg.Connection, now: datetime) -> int:
+    if (favor.get("patron") or "none") == "none":
+        return 0
+    if "last_served_at" not in favor and "last_decay_at" not in favor:
+        await db_mutations_divine.initialize_favor_clock(player_id, now.isoformat(), conn=connection)
+        return 0
+    return favor_rules.neglect_decay(favor, now)
 
 
 async def hydrate_patron_ability_session(
@@ -175,4 +177,4 @@ async def hydrate_session_state(
     # default-inactive row. The cast path resolves its own ward from the DB (ward_resolution).
     session.location_ward = ward
     session.concentration = ConcentrationState.from_record(conc)
-    await apply_session_favor_decay(session, player_id, player, now=now, conn=conn)
+    await apply_session_favor_decay(session, player_id, now=now, conn=conn)

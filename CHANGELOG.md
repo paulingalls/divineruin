@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.108.0
+
+Voice and REST now share the same activity slots. Training respects a slot borrowed by an Artificer’s Portable Lab, and simultaneous companion dispatches can start only one errand.
+
+Release steps: From the deployed repository root, quiesce the existing activity writers with `docker compose -f deploy/compose.yml stop server agent` using the configured deployment environment. Run `bun run scripts/migrate.ts` against the configured production Postgres before starting the updated server and agent. Migration 078 writes the slot claim function and stamps in-flight activities. These commands call no paid providers.
+
+The home screen reads the same maximum HP that the game calculates, including patron bonuses and permanent death penalties.
+
+Release steps: none.
+
+Companion errands now give the same refusal reason through voice and REST. Both surfaces use the seeded errand restrictions and the destination's static danger level.
+
+Release steps: From the deployed repository root, run `bun run migrate` followed by `bun run seed` against the configured production database before starting the updated server and agent. Restart both processes so startup validates the new catalog and loads the reseeded templates. These commands call no paid providers.
+
+Craft waits now come from each recipe's authored bounds. Existing recipes keep their current wait times.
+
+Release steps:
+
+- Quiesce the server and agent readers. From the newly deployed checkout, with production `DATABASE_URL` and `REDIS_URL`, run `SEED_PRODUCTION=1 uv run --frozen --project scripts python scripts/seed_content.py` before starting the new readers. This unpaid command writes production content and invalidates its caches.
+- Start the server and agent readers after the seed completes.
+
+Starting an activity now follows one rule everywhere. Training, crafting and companion errands each claim their slot through one Postgres function, whether the player asks by voice or through the app. Voice training used to skip the slot check, and voice errands counted without a lock, so two requests at once could both start. Both are fixed. Voice refusals still tell the DM what to say: the player waits for the current activity to finish, and the DM offers to check on it. An Artificer with a Portable Lab can still borrow the training slot for a second craft. Errands are refused for the same reason on both surfaces, by one content-driven gate. A craft takes exactly the time its recipe row lists, and every shipped recipe keeps its current time. The home screen shows the same max HP the game uses, Kaelen's Warrior's Endurance included, because Python now stores it.
+
+Release steps: this list gives the whole order; the four card notes each list part of it. All steps run from the deployed release checkout against production with its `DATABASE_URL` and `REDIS_URL`. None of them calls a paid provider.
+
+1. Before deploy: stop the activity writers and readers with `docker compose -f deploy/compose.yml stop server agent`.
+2. Run `bun run scripts/migrate.ts`. Migration 078 adds the slot functions and stamps slots on in-flight activities; 079 adds the errand gate. This writes production.
+3. Run `SEED_PRODUCTION=1 bun run seed`. It loads recipe durations and errand templates, refreshes stored max HP, and invalidates cached content. This writes production.
+4. Start the updated server and agent.
+
 ## 0.107.0
 
 The game pack now carries every character's voice and the world's prompt text. Each voice row in `voice_registry.json` names its Inworld voice, speaking-rate offset and prompt order. That includes the roles and gods that used to fall back silently to the narrator. The fifty `INWORLD_VOICE_*` environment variables are gone. World news now speaks in the narrator's real voice instead of sending the literal `narrator_default` to TTS. The world's own strings in the Dungeon Master prompt are `prompt_world` content rows: the setting, place names, and the Greyvale decision knowledge, which now lives on the quest's option rows. The engine has no copies of the corpus left in its code: starting kits, culture affinities and the other rosters are read from the pack. A small fictional fixture pack (`games/fixture`) passes content check, and both languages' tests can select it with one helper. No test pins a count or a full list of shipped content anymore, so adding a spell, creature or place no longer breaks unrelated tests.

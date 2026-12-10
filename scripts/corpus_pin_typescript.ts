@@ -63,7 +63,6 @@ const projections = new Set([
 const catalogReaders = new Set([
   "listItems",
   "listSpells",
-  "listLocations",
   "getSpellsBySource",
   "getArchetypeAbilities",
   "getArchetypeMilestones",

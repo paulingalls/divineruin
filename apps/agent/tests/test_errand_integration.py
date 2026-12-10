@@ -6,10 +6,8 @@ from pack_files import pack_file
 
 pytestmark = pytest.mark.shipped_pack_pending
 
-# Read the block rule from the content the dispatch gates actually enforce
-# (errand_tools/_dispatch_companion_errand_impl and the server's validateErrandDispatch both
-# read `blocked_companions`). A hardcoded copy here cannot red when content unblocks a pair:
-# the gate would let it through and activity_templates renders an empty `Errand frame:`.
+# Read the companion restrictions enforced by errand_dispatch_refusal. Unblocking a pair
+# without adding its companion frame would produce an empty `Errand frame:`.
 _TEMPLATES = json.loads((pack_file("errand_templates.json")).read_text())
 VALID_ERRAND_TYPES = {t["id"] for t in _TEMPLATES}
 COMPANION_BLOCKED_ERRAND_TYPES: dict[str, frozenset[str]] = {}
