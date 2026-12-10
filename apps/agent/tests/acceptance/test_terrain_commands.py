@@ -148,9 +148,10 @@ async def test_terrain_commands(terrain, race, generated, ward_cost, livekit_ser
             ward_writes.assert_not_awaited()
         else:
             assert not receipt.is_error
-            assert json.loads(receipt.output)["deducted"]["focus"] == ward_cost
+            assert json.loads(receipt.output)["deducted"] == {"focus": ward_cost, "stamina": 0}
             assert ward_writes.await_count == 1
-            assert await pool.fetchval("SELECT source FROM veil_wards WHERE scope_id = $1", location_id) == "druid"
+            saved = await pool.fetchrow("SELECT source, expires_at FROM veil_wards WHERE scope_id = $1", location_id)
+            assert saved is not None and saved["source"] == "druid" and saved["expires_at"] is None
     assert resources.await_count == len(cast_ids) + int(ward_cost is not None)
     assert row["focus"]["current"] == focus - cast_cost - (ward_cost or 0)
 

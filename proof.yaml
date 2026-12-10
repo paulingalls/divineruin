@@ -90,6 +90,7 @@
       "apps/agent/action_contracts.py",
       "apps/agent/action_contracts_still.py",
       "apps/agent/archetypes.py",
+      "apps/agent/veil_ward.py",
       "apps/agent/catalog_parse.py",
       "apps/agent/check_resolution.py",
       "apps/agent/check_resolution_save.py",

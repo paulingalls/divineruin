@@ -6,8 +6,7 @@ faction's reputation_tiers). This module owns the deterministic magnitude of a r
 change: a named world event -> a fixed integer delta, the direct analogue of
 social_resolution.disposition_shift (LLM/engine decides *which* event fired; the rules own
 *how much*, per CLAUDE.md golden rule #3). The delta table is a code constant, not
-DB-loaded content — same closed-table discipline as veil_ward.WARD_SOURCES and
-social_resolution.DISPOSITION_SHIFT.
+DB-loaded content.
 
 The DM tool (reputation_tools), the quest-completion trigger (quest_tools), and the combat
 kill + de-escalation triggers (both in combat_end, gated on the victory/deescalated outcome

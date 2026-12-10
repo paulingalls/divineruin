@@ -168,6 +168,7 @@ _MAGE_ROW = {
     "weapon_proficiencies": ["staff"],
     "starting_skills": {"options": ["arcana"], "num_choices": 1},
     "magic_source": "arcane",
+    "veil_ward": None,
     "spell_tier_min_levels": {"cantrip": 1, "minor": 1, "standard": 3, "major": 5, "supreme": 9},
 }
 

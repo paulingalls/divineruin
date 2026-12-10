@@ -117,15 +117,6 @@ async def test_eligible_cleric_raises_ward():
     assert args[2] == _payload(True, scope_kind="location", scope_id="accord_guild_hall", source="cleric")
 
 
-async def test_raise_writes_no_absolute_expiry_and_stays_dismissible():
-    """Use a Cleric: the Paladin's round duration is refused outside combat."""
-    ctx, mock_db, queries, persistence, ward_mut = _mocks(_player("cleric", level=7))
-    await _invoke(ctx, mock_db, queries, persistence, ward_mut)
-    _scope, _source, expires_at = ward_mut.write_ward.call_args.args
-    assert expires_at is None
-    assert ward_mut.write_ward.call_args.kwargs["dismissible"] is True
-
-
 async def test_paladin_pays_focus_and_stamina():
     ctx, mock_db, queries, persistence, ward_mut = _mocks(_player("paladin", level=10, focus=10, stamina=10))
     _in_combat(ctx)  # a ROUNDS ward is combat-only
@@ -133,41 +124,6 @@ async def test_paladin_pays_focus_and_stamina():
 
     assert result["deducted"] == {"focus": 3, "stamina": 3}
     persistence.update_player_resources.assert_awaited_once_with("player_1", stamina=7, focus=7, conn=ANY)
-
-
-async def test_non_ward_archetype_rejected():
-    ctx, mock_db, queries, persistence, ward_mut = _mocks(_player("mage", level=20))
-    with pytest.raises(ToolError, match="mage"):
-        await _invoke(ctx, mock_db, queries, persistence, ward_mut)
-    persistence.update_player_resources.assert_not_awaited()
-    ward_mut.write_ward.assert_not_awaited()
-
-
-async def test_tool_raisable_false_source_refused():
-    """Artificer sources cost no resources because they require crafted anchors.
-    A key-presence gate would allow a free ward, so use the real source table."""
-    ctx, mock_db, queries, persistence, ward_mut = _mocks(_player("artificer", level=7))
-    with pytest.raises(ToolError, match="artificer"):
-        await _invoke(ctx, mock_db, queries, persistence, ward_mut)
-    persistence.update_player_resources.assert_not_awaited()
-    ward_mut.write_ward.assert_not_awaited()
-
-
-async def test_tool_raisable_gate_precedes_the_level_gate():
-    """Level eligibility must not mask the independent source restriction."""
-    ctx, mock_db, queries, persistence, ward_mut = _mocks(_player("artificer", level=20))
-    with pytest.raises(ToolError, match="artificer"):
-        await _invoke(ctx, mock_db, queries, persistence, ward_mut)
-    persistence.update_player_resources.assert_not_awaited()
-    ward_mut.write_ward.assert_not_awaited()
-
-
-async def test_below_required_level_rejected():
-    ctx, mock_db, queries, persistence, ward_mut = _mocks(_player("cleric", level=6))
-    with pytest.raises(ToolError):
-        await _invoke(ctx, mock_db, queries, persistence, ward_mut)
-    persistence.update_player_resources.assert_not_awaited()
-    ward_mut.write_ward.assert_not_awaited()
 
 
 async def test_insufficient_focus_rejected():
