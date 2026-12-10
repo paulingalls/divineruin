@@ -1,6 +1,3 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
-
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe, beforeEach } from "bun:test";
 import {
@@ -72,38 +69,11 @@ describe("training config seam", () => {
 });
 
 describe("getMidpointDecision", () => {
-  test("returns prompt and options for technique_base", () => {
-    const decision = getMidpointDecision("technique_base");
-    expect(decision.prompt).toBeTruthy();
-    expect(decision.options).toHaveLength(2);
-    expect(decision.options[0]!.id).toBe("aggressive");
-    expect(decision.options[0]!.label).toBeTruthy();
-    expect(decision.options[1]!.id).toBe("defensive");
-  });
-
-  test("returns prompt and options for skill_practice", () => {
-    const decision = getMidpointDecision("skill_practice");
-    expect(decision.options).toHaveLength(2);
-    expect(decision.options[0]!.id).toBe("fundamentals");
-    expect(decision.options[1]!.id).toBe("advanced");
-  });
-
-  test("returns prompt and options for spell_standard", () => {
-    const decision = getMidpointDecision("spell_standard");
-    expect(decision.options).toHaveLength(2);
-    expect(decision.options[0]!.id).toBe("power");
-    expect(decision.options[1]!.id).toBe("control");
-  });
-
-  test("returns prompt and options for spell_minor", () => {
-    const decision = getMidpointDecision("spell_minor");
-    expect(decision.prompt.length).toBeGreaterThan(0);
-    expect(decision.options).toHaveLength(2);
-    expect(decision.options[0]!.id).toBeTruthy();
-    expect(decision.options[1]!.id).toBeTruthy();
-  });
-
-  test("all activity types have decisions", () => {
+  test("each activity type exposes its authored midpoint choices", async () => {
+    const rows = (await Bun.file(packFile("training_activity_types.json")).json()) as {
+      id: string;
+      midpoint_decision: { prompt: string; options: { id: string; label: string }[] };
+    }[];
     const types = [
       "spell_cantrip",
       "spell_minor",
@@ -118,12 +88,13 @@ describe("getMidpointDecision", () => {
     ];
     for (const type of types) {
       const decision = getMidpointDecision(type);
+      const authored = rows.find((row) => row.id === type)!.midpoint_decision;
+      expect(decision).toEqual({
+        prompt: authored.prompt,
+        options: authored.options.map(({ id, label }) => ({ id, label })),
+      });
       expect(decision.prompt.length).toBeGreaterThan(0);
-      expect(decision.options.length).toBe(2);
-      for (const opt of decision.options) {
-        expect(opt.id).toBeTruthy();
-        expect(opt.label).toBeTruthy();
-      }
+      expect(decision.options).toHaveLength(2);
     }
   });
 

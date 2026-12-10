@@ -1,6 +1,3 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
-
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { describe, expect, test } from "bun:test";
 import { parseAbilityRow } from "./abilities.ts";

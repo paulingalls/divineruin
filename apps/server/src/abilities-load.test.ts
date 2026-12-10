@@ -1,6 +1,3 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
-
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe, afterAll, beforeAll } from "bun:test";
 import { parseAbilityRow, getAbility, getArchetypeAbilities, setAbilities } from "./abilities.ts";

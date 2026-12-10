@@ -1,5 +1,6 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
+import { packAcceptanceFile } from "../../../packages/shared/fixtures/pack-file";
+// Pins the authored Greyvale discovery links and seal alternatives.
+packAcceptanceFile();
 
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";

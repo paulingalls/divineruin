@@ -1,6 +1,3 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
-
 import { test, expect, describe } from "bun:test";
 import { assertDbRequired } from "@divineruin/shared/test-util";
 import { sql } from "./db.ts";
@@ -16,7 +13,7 @@ test("required DB is available", () => assertDbRequired(hasDb));
 
 describe.skipIf(!hasDb)("server location catalog", () => {
   test("rejects an invalid location condition at startup", async () => {
-    const id = "accord_market_square";
+    const id = "fixture_quay";
     const [row] = await sql<
       { data: Record<string, unknown> }[]
     >`SELECT data FROM locations WHERE id = ${id}`;
@@ -35,7 +32,7 @@ describe.skipIf(!hasDb)("server location catalog", () => {
         (reason: unknown) => reason,
       );
       expect(error).toBeInstanceOf(Error);
-      expect(String(error)).toMatch(/accord_market_square.*\/conditions\/time_night\/danger_level/);
+      expect(String(error)).toMatch(/fixture_quay.*\/conditions\/time_night\/danger_level/);
     } finally {
       await sql`UPDATE locations SET data = ${row!.data} WHERE id = ${id}`;
       if (originalPort === undefined) delete process.env.PORT;
@@ -72,7 +69,7 @@ describe.skipIf(!hasDb)("server catalog startup", () => {
         ["items", "stillheart", "/effects/0/save_advantages/0", true],
         ["items", "cloak_steppe_winds", "/effects/0/advantage_vs/0", "trip"],
         ["items", "cloak_steppe_winds", "/effects/0/advantage_vs", "prone"],
-        ["items", "greyvale_veil_fragment", "/damage_bonus", 1],
+        ["items", "fixture_bell_token", "/damage_bonus", 1],
         ["items", "quality_longsword", "/damage_bonus", 0],
         ["items", "stillheart", "/attunement/kind", "sometimes"],
         ["items", "stillheart", "/attunement", { kind: "class" }, "/attunement/class"],
@@ -125,8 +122,8 @@ describe.skipIf(!hasDb)("server catalog startup", () => {
         ["archetype_abilities", "warrior_devastating_strike", "/name", 7],
         ["archetype_abilities", "warrior_devastating_strike", "/schema_typo", true],
         ["archetype_milestones", "warrior_identity", "/patron_deferred", "false"],
-        ["mentor_variants", "warrior_cleaving_blow_drathian", "/cultural_attribution", 7],
-        ["role_archetypes", "merchant_general_goods", "/voice_id", "ROLE_?"],
+        ["mentor_variants", "fixture_wide_swing", "/cultural_attribution", 7],
+        ["role_archetypes", "fixture_quay_vendor", "/voice_id", "ROLE_?"],
         ["spells", "arcane_frost_touch", "/audio_cue", 7],
         ["spells", "arcane_frost_touch", "/voice_class", missing],
         ["archetype_abilities", "mage_arcane_bolt", "/voice_class", "both"],

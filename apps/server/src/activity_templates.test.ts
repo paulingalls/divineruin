@@ -1,6 +1,3 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
-
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import {
@@ -139,7 +136,7 @@ describe("errand template durations match spec", () => {
   const expected: Record<string, { min: number; max: number }> = {
     scout: { min: 4 * HOUR, max: 8 * HOUR }, // 4-8 hrs
     social: { min: 3 * HOUR, max: 6 * HOUR }, // 3-6 hrs
-    acquire: { min: 4 * HOUR, max: 10 * HOUR }, // 4-10 hrs
+    fixture_fetch_cord: { min: 4 * HOUR, max: 8 * HOUR },
     relationship: { min: 2 * HOUR, max: 4 * HOUR }, // 2-4 hrs
   };
 

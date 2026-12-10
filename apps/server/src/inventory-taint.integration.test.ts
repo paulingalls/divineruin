@@ -1,6 +1,3 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
-
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Recipe, TemplateGroup } from "@divineruin/shared";
 import { assertDbRequired } from "@divineruin/shared/test-util";
@@ -86,7 +83,7 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
       "async def main():\n try: print(json.dumps(await get_inventory_snapshot(sys.argv[1])))\n finally: await db.close_all()\nasyncio.run(main())";
     return JSON.parse(await agentPython(script, pid)) as Snapshot;
   }
-  const marks = ["", "accord_guild", "thornwatch"] as const;
+  const marks = ["", "fixture_ebb", "fixture_guide"] as const;
   async function seed(clean: number, tainted: number, equipment = false) {
     await sql`DELETE FROM async_activities WHERE player_id=${pid}`;
     await sql`DELETE FROM player_inventory WHERE player_id=${pid}`;
@@ -100,7 +97,7 @@ asyncio.run(main())`;
       script,
       pid,
       JSON.stringify([
-        ...(equipment ? [["greyvale_veil_fragment", false, null, 1]] : []),
+        ...(equipment ? [["fixture_bell_token", false, null, 1]] : []),
         ...(equipment ? ["oak_wood", "shortsword_basic"] : ["oak_wood"]).flatMap((item) =>
           [false, true].flatMap((taint) =>
             marks.map((mark, index) => [item, taint, mark, 7 + index]),
@@ -173,7 +170,7 @@ asyncio.run(main())`;
     const auth = (await res.json()) as { player_id: string; token: string };
     pid = auth.player_id;
     token = auth.token;
-    await sql`UPDATE players SET data=data || ${{ location_id: "accord_guild_hall", class: "warrior", proficiencies: ["crafting"] }}::jsonb WHERE player_id=${pid}`;
+    await sql`UPDATE players SET data=data || ${{ location_id: "fixture_quay", class: "warrior", proficiencies: ["crafting"] }}::jsonb WHERE player_id=${pid}`;
     await sql`INSERT INTO skill_advancement(player_id,skill_id,tier) VALUES(${pid},'crafting','expert')`;
   }, 60_000);
   afterAll(async () => {
@@ -202,7 +199,7 @@ asyncio.run(main())`;
     ).toEqual([
       ["crystal_flask", false],
       ["crystal_flask", true],
-      ["greyvale_veil_fragment", false],
+      ["fixture_bell_token", false],
       ["oak_wood", false],
       ["oak_wood", true],
       ["shortsword_basic", false],
@@ -225,7 +222,7 @@ asyncio.run(main())`;
         .map((i) => i.image_url),
     ).toEqual(["/api/assets/images/item_shortsword", "/api/assets/images/item_shortsword"]);
     for (const item of actual.inventory) {
-      if (item.id === "greyvale_veil_fragment" || item.id === "crystal_flask") {
+      if (item.id === "fixture_bell_token" || item.id === "crystal_flask") {
         expect(item).not.toHaveProperty("image_url");
       }
     }

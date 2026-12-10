@@ -612,5 +612,380 @@
     "hostile": false,
     "combat_aid": false,
     "healing": false
+  },
+  {
+    "id": "arcane_slow",
+    "voice_class": "non_area",
+    "max_targets": 3,
+    "save_condition": {
+      "save": "wisdom",
+      "attribute": "intelligence",
+      "condition": "slowed",
+      "resave": "wisdom"
+    },
+    "name": "Slow",
+    "source": "arcane",
+    "spell_tier": "major",
+    "focus_cost": 5,
+    "mechanics": "Up to 3 creatures make a WIS save. Fail: speed halved, -2 AC, no reactions, one action or quick action. Re-save each turn. Concentration.",
+    "narration_cue": "The air hums low. Every step drags.",
+    "resonance_by_source": {
+      "arcane": 3
+    },
+    "audio_cue": "Decelerating tone",
+    "concentration": true,
+    "concentration_duration_seconds": 60,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "arcane_power_word_stun",
+    "voice_class": "non_area",
+    "name": "Power Word: Stun",
+    "source": "arcane",
+    "spell_tier": "supreme",
+    "focus_cost": 7,
+    "save_condition": {
+      "save": null,
+      "condition": "stunned",
+      "resave": "constitution",
+      "hp_ceiling": 75
+    },
+    "mechanics": "If the target has 75 HP or fewer it is auto-stunned, CON save each turn. If it has more, the spell fails silently — the caster does not know.",
+    "narration_cue": "One word cuts through the noise. The target goes still.",
+    "resonance_by_source": {
+      "arcane": 4
+    },
+    "audio_cue": "Subsonic pulse",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "primal_faerie_fire",
+    "voice_class": "area",
+    "save_condition": {
+      "save": "dexterity",
+      "attribute": "wisdom",
+      "condition": "outlined",
+      "resave": null,
+      "recipients": {
+        "shape": "cube",
+        "side_ft": 20
+      }
+    },
+    "name": "Faerie Fire",
+    "source": "primal",
+    "spell_tier": "minor",
+    "focus_cost": 2,
+    "mechanics": "Creatures in a 20 ft cube make a DEX save or are outlined in light; they cannot be invisible and attacks against them have advantage. Concentration.",
+    "narration_cue": "Cold sparks crackle and cling to everything nearby.",
+    "resonance_by_source": {
+      "primal": 1
+    },
+    "audio_cue": "Shimmering bioluminescent hum",
+    "concentration": true,
+    "concentration_duration_seconds": 60,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_chain_lightning",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "4d6",
+          "damage_type": "lightning"
+        }
+      ],
+      "attribute": "intelligence",
+      "save": "dexterity",
+      "half": true,
+      "recipients": {
+        "shape": "chain",
+        "cap": 4,
+        "range_ft": 30,
+        "secondary_dice": "2d6"
+      }
+    },
+    "name": "Chain Lightning",
+    "source": "arcane",
+    "spell_tier": "supreme",
+    "focus_cost": 7,
+    "mechanics": "Primary target takes 4d6 lightning (DEX half), then it arcs to three others within 30 ft for 2d6 each. Cannot arc the same target.",
+    "narration_cue": "A crack splits the air. Another answers from the next target.",
+    "resonance_by_source": {
+      "arcane": 5
+    },
+    "audio_cue": "CMB-008 + arcs",
+    "concentration": false,
+    "sound_id": "spell_arcane_force",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false,
+    "max_targets": 4
+  },
+  {
+    "id": "divine_guiding_light",
+    "voice_class": "non_area",
+    "save_condition": {
+      "save": null,
+      "condition": "guiding_light_mark",
+      "resave": null
+    },
+    "name": "Guiding Light",
+    "source": "divine",
+    "spell_tier": "cantrip",
+    "focus_cost": 0,
+    "mechanics": "Mark one foe without a save. The next attack roll against it has advantage and consumes the mark. If unused, it expires at the end of your next turn. No damage.",
+    "narration_cue": "A warm note rings where the light lands.",
+    "resonance_by_source": {
+      "divine": 0
+    },
+    "audio_cue": "Soft radiant chime",
+    "concentration": false,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_mass_heal",
+    "voice_class": "area",
+    "name": "Mass Heal",
+    "source": "divine",
+    "spell_tier": "major",
+    "focus_cost": 6,
+    "mechanics": "Restore 2d8 + WIS mod HP to all living or dying allies in the fight. Outside combat, heal all party members at your location.",
+    "narration_cue": "A low chime rolls across the group. Breathing eases.",
+    "resonance_by_source": {
+      "divine": 2
+    },
+    "audio_cue": "CMB-009 (powerful, wide)",
+    "concentration": false,
+    "sound_id": "spell_heal",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": true,
+    "heal": {
+      "dice": "2d8",
+      "attribute": "wisdom",
+      "recipients": "all_allies"
+    }
+  },
+  {
+    "id": "divine_holy_aura",
+    "voice_class": "area",
+    "name": "Holy Aura",
+    "source": "divine",
+    "spell_tier": "supreme",
+    "focus_cost": 7,
+    "mechanics": "Allies within 30 ft gain advantage on saves and impose disadvantage on attacks; undead/Hollow hitting in melee make a CON save or are blinded. Concentration.",
+    "narration_cue": "A soft chord hangs over your allies.",
+    "resonance_by_source": {
+      "divine": 3
+    },
+    "audio_cue": "Sustained radiant harmonic",
+    "concentration": true,
+    "concentration_duration_seconds": 60,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_thorn_whip",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "resolution": "attack",
+      "components": [
+        {
+          "dice": "1d6",
+          "damage_type": "piercing"
+        }
+      ],
+      "attribute": "wisdom",
+      "damage_attribute": true,
+      "ranged": false,
+      "scaling": [
+        [5, 2],
+        [11, 3],
+        [17, 4]
+      ]
+    },
+    "name": "Thorn Whip",
+    "source": "primal",
+    "spell_tier": "cantrip",
+    "focus_cost": 0,
+    "mechanics": "Melee spell attack at range. 1d6 piercing, pull the target 10 ft closer, + WIS mod. Scales: 2d6 at L5, 3d6 at L11, 4d6 at L17.",
+    "narration_cue": "A thorny lash snaps taut.",
+    "resonance_by_source": {
+      "primal": 0
+    },
+    "audio_cue": "Whip crack + organic tearing",
+    "concentration": false,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_produce_flame",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "resolution": "attack",
+      "components": [
+        {
+          "dice": "1d6",
+          "damage_type": "fire"
+        }
+      ],
+      "attribute": "wisdom",
+      "damage_attribute": false,
+      "ranged": true,
+      "scaling": [
+        [5, 2],
+        [11, 3],
+        [17, 4]
+      ],
+      "optional_target": true
+    },
+    "name": "Produce Flame",
+    "source": "primal",
+    "spell_tier": "cantrip",
+    "focus_cost": 0,
+    "mechanics": "Conjure flame in your hand for light, or hurl it as a ranged spell attack for 1d6 fire. Scales with level.",
+    "narration_cue": "A flame crackles in your palm.",
+    "resonance_by_source": {
+      "primal": 0
+    },
+    "audio_cue": "Soft ignition + crackling",
+    "concentration": false,
+    "sound_id": "spell_fire",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_call_lightning",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "2d8",
+          "damage_type": "lightning"
+        }
+      ],
+      "attribute": "wisdom",
+      "save": "dexterity",
+      "half": true,
+      "deferred": "Later strikes are not affected: recurring spell actions are not implemented."
+    },
+    "name": "Call Lightning",
+    "source": "primal",
+    "spell_tier": "standard",
+    "focus_cost": 4,
+    "mechanics": "Outdoors, call a bolt for 2d8 lightning (DEX half); later rounds strike again for 2 Focus. 1 Resonance outdoors, 3 indoors. Concentration.",
+    "narration_cue": "Thunder rolls. The air smells of rain.",
+    "resonance_by_source": {
+      "primal": 1
+    },
+    "audio_cue": "Atmospheric charge then targeted strike",
+    "concentration": true,
+    "concentration_duration_seconds": 600,
+    "sound_id": "spell_arcane_force",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_natures_grasp",
+    "voice_class": "non_area",
+    "reaction_window": "on_enemy_move",
+    "name": "Nature's Grasp",
+    "source": "primal",
+    "spell_tier": "standard",
+    "focus_cost": 2,
+    "mechanics": "Reaction: an enemy moving through natural terrain near you is restrained by roots (STR save) until end of turn. 0 Resonance in nature.",
+    "narration_cue": "Roots scrape up through the ground.",
+    "resonance_by_source": {
+      "primal": 0
+    },
+    "audio_cue": "Sudden root eruption",
+    "concentration": false,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "primal_earthquake",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "deferred",
+      "deferred": "Damage requires a persistent zone and round trigger; no round damage is resolved on cast."
+    },
+    "name": "Earthquake",
+    "source": "primal",
+    "spell_tier": "supreme",
+    "focus_cost": 8,
+    "mechanics": "All creatures in a 100 ft radius make a DEX save each round or fall prone and take 2d6. Structures take massive damage, fissures open, concentration breaks. 3 Resonance in nature, 5 urban. Concentration.",
+    "narration_cue": "Stone grinds underfoot.",
+    "resonance_by_source": {
+      "primal": 3
+    },
+    "audio_cue": "Deep seismic rumble then cracking",
+    "concentration": true,
+    "concentration_duration_seconds": 60,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_regenerate",
+    "voice_class": "non_area",
+    "name": "Regenerate",
+    "source": "primal",
+    "spell_tier": "supreme",
+    "focus_cost": 7,
+    "mechanics": "Restore 4d8+15 HP immediately, then 1 HP per round for an hour, regrowing severed limbs over the full duration.",
+    "narration_cue": "Warmth spreads as the wounds knit.",
+    "resonance_by_source": {
+      "primal": 2
+    },
+    "audio_cue": "Sustained organic healing tone",
+    "concentration": false,
+    "sound_id": "spell_heal",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": true,
+    "heal": {
+      "dice": "4d8+15",
+      "recipients": "single",
+      "regeneration_rounds": 600
+    }
   }
 ]

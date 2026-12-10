@@ -1,5 +1,6 @@
-import { shippedPackPendingFile } from "../../fixtures/pack-file";
-shippedPackPendingFile();
+import { packAcceptanceFile } from "../../fixtures/pack-file";
+// Pins the authored Divine Ruin patron synergies.
+packAcceptanceFile();
 
 import { packFile } from "../../fixtures/pack-file.ts";
 import { expect, test } from "bun:test";

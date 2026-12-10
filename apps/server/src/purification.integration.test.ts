@@ -1,6 +1,3 @@
-import { shippedPackPendingFile } from "../../../packages/shared/fixtures/pack-file";
-shippedPackPendingFile();
-
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { assertDbRequired } from "@divineruin/shared/test-util";
 process.env.JWT_SECRET = "ab".repeat(32);
@@ -33,6 +30,7 @@ describe.skipIf(!hasDb)("purification over public command, worker and HTTP", () 
   let accountId: string;
   let token: string;
   const email = `purification_${crypto.randomUUID()}@example.com`;
+  const locationId = "fixture_quay";
   const oldPort = process.env.PORT;
   const oldHost = process.env.SERVER_HOST;
   const request = async (path: string, body?: unknown) => {
@@ -64,7 +62,7 @@ describe.skipIf(!hasDb)("purification over public command, worker and HTTP", () 
     const auth = (await response.json()) as { player_id: string; token: string };
     pid = auth.player_id;
     token = auth.token;
-    await sql`UPDATE players SET data=data || '{"class":"artificer","name":"Artificer","location_id":"accord_guild_hall"}'::jsonb WHERE player_id=${pid}`;
+    await sql`UPDATE players SET data=data || ${{ class: "artificer", name: "Artificer", location_id: locationId }}::jsonb WHERE player_id=${pid}`;
   });
   afterAll(async () => {
     if (pid) {
@@ -100,8 +98,9 @@ describe.skipIf(!hasDb)("purification over public command, worker and HTTP", () 
         "../agent",
         "python",
         "-c",
-        "import sys; sys.path[:0]=['../agent/tests','../agent']; from _paid_tests import install_paid_call_guard; install_paid_call_guard(); import asyncio; from acceptance.purification_harness import main; asyncio.run(main())",
+        "import sys; sys.path[:0]=['../agent/tests','../agent']; from _paid_tests import install_paid_call_guard; install_paid_call_guard(); import asyncio; from acceptance.purification_harness import main; asyncio.run(main(sys.argv[1], sys.argv[2]))",
         pid,
+        locationId,
       ],
       { cwd: `${import.meta.dir}/..`, stdin: "pipe", stdout: "pipe", stderr: "pipe", env },
     );
