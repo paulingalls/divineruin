@@ -36,12 +36,12 @@
 
 1. **Content ships as code.** `content/*.json` is baked into three images. Twelve readers load it from disk. The server loads 12 catalogs and the agent 18 once per process. There is no content version, hash or release record. Adding one NPC means an image build and a restart that cuts live sessions.
 2. **The app binary holds the world's sound.** Every soundscape, music track and location image is a Metro `require()`. A new region's ambience needs a store release. Two ambience ids in content (`forge_hammering`, `training_hall_practice`) have no asset and play silence today. No script records how the 11 loops were made.
-3. **Voices are code and secrets.** Each distinct NPC voice needs a `voices.py` entry and an `INWORLD_VOICE_*` env var. The seeded `voice_registry` table is never read.
+3. **Voice configuration lives in the pack.** The agent loads the seeded `voice_registry` and validates the voice links at startup.
 4. **Scripted moments are Python.** `games/divineruin/content/events.json` is seeded and never read. There is no trigger evaluator. The opening hour and the lost-scout scene are about 816 lines of code. `scene_tools.py:109-116` calls four boss and scene modules on every `enter_location`.
 5. **Unlocking is nearly absent.** Exit `requires` accepts a flag or an item and 1 of 54 exits uses it. Location conditions other than `time_night` are dead data. In-session time of day is the constant `"evening"`.
 6. **There is no world to run.** No `world_id`, season record or global story stage. State is per-player except merchant shelves, gathering nodes (which never respawn) and location wards. The event bus is in-process, so nothing crosses sessions.
 7. **Live content cannot be changed safely.** Seeding is upsert-only and never deletes. Quest progress is a stage index, so editing a live quest shifts players in progress. A production reseed overwrites `npc_state` and `god_agent_state`.
-8. **Validation has holes.** Schemas live in Python parsers, TypeScript parsers and about 35 test files. `location.region`, ambience ids, `voice_id`, scene ids and NPC schedules are unchecked. Tests pin the corpus (`LOCATION_COUNT = 28`), so each addition breaks them.
+8. **Validation has holes.** Schemas live in Python parsers, TypeScript parsers and about 35 test files. `location.region`, ambience ids, scene ids and NPC schedules are unchecked. Tests pin the corpus (`LOCATION_COUNT = 28`), so each addition breaks them.
 9. **An operator is blind.** Token counts and latency are log lines. No cost figure exists anywhere. Transcripts are files inside a container, lost on redeploy and named without a player id. Deaths carry no encounter. Combat rows are deleted. Of "what happened in X's session", "what did it cost", "which fights kill players" and "where do players stall", only the first is partly answerable.
 10. **An operator has no hands.** The only tool is `bun run allow`. No admin role, kill switch, ban, token revocation (JWTs last 30 days), broadcast, state edit, spend cap or daily cap. No staging stack, no backup script, no restore drill.
 11. **Balance and content tools are test-shaped.** No command takes an encounter id and reports win rates. No generic quest walker, economy or levelling simulator, simulated player or DM-quality score. No way to *hear* a location before it ships.
@@ -88,10 +88,12 @@ Each Measure is a proposal for `.xp/milestones.md`.
 - [x] No non-test code reads the game pack's `content/*.json` from disk at runtime. The migrate and agent deployment smokes inspect both runtime image payloads and exercise seeded startup. Mobile’s two bundled sound imports remain in M17.3.
 - [ ] No test pins the corpus by count or id list. Tests that need content use fixture packs.
 - [x] Regions, gathering DCs, location corruption, culture starts, NPC aliases and map positions are content rows. `content check` verifies their references. The gathering, creation and Greyvale acceptance tasks drive changed rows through registered tools, and Greyvale feeds the resulting map packets to the mobile handler.
-- [ ] The game is one pack directory (`games/divineruin/`: content rows, audio manifest, prompts, voices, and later its mechanics kits). The engine finds it through one configured path, and `content check` and the release build take that path as their only input.
-  The authored rows and audio manifest live under the pack’s `content/` directory and are selected through `GAME_PACK_DIR`. The engine contracts live in top-level `schema/`. Prompts and voices still need to move into the pack.
+- [x] The game is one pack directory (`games/divineruin/`: content rows, audio manifest, prompts, voices, and later its mechanics kits). The engine finds it through one configured path, and `content check` and the release build take that path as their only input.
+  The authored rows, prompt strings and audio manifest live under the pack’s `content/` directory. The deployment smoke selects an alternate `GAME_PACK_DIR`, seeds its rows and verifies its title after agent and worker preflight. The session walk verifies the authored text across DM modes, and the Greyvale walk verifies quest-option knowledge in live and resumed prompts. The engine contracts live in top-level `schema/`.
 
-**Measure:** direct disk readers plus unvalidated reference kinds plus closed world lists in code. Reads about 12 + 5 + 6 today.
+**Measure:** direct disk readers plus unvalidated reference kinds plus closed world lists in code.
+The corpus-copy census measures 6 production modules on `c4f46bc84703e2d43a25d5d866ae34eeebe50e23` and 0 after the row cutover. Creation reads seeded archetype kits, race traits and culture affinities. Delivery reads the authored spell or ability voice class.
+The first-share choices in `creation_subset.ALLOWED_IDS` and the archetype selector in `veil_ward` are remaining partial world lists.
 
 ### Milestone 17.2 — Content releases
 
@@ -115,7 +117,7 @@ Each Measure is a proposal for `.xp/milestones.md`.
 - [ ] An audio manifest in content maps every soundscape, music, texture and SFX id to a file and hash. `content check` fails on an id with no asset. The two silent ids are fixed.
 - [ ] The app fetches soundscapes, music and location art from object storage, caches them on device and prefetches a region's set on approach. A place never goes silent while a file downloads: a bundled bed plays until the real one arrives.
 - [ ] Latency-critical sounds (dice, UI, core combat hits) stay bundled.
-- [ ] An NPC's voice is a content row. Adding a voiced NPC touches no code and no env var.
+- [x] An NPC's voice is a content row. Adding a voiced NPC touches no code and no env var.
 - [ ] Every location has day and night ambience that resolves, and the session's time of day comes from the world clock (M11.1), so night is audible.
 - [ ] Soundscape and music generation is a script with the prompt stored beside the asset id, so any loop can be regenerated or matched.
 - [ ] The Hollow's rule-breaking audio stays expressible: a manifest entry can carry the mixing violations `audio_design.md` specifies.

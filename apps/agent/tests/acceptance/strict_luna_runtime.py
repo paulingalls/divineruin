@@ -21,15 +21,14 @@ from base_agent import BaseGameAgent
 from blacksmith_agent import BLACKSMITH_TOOLS
 from combat_agent import COMBAT_AGENT_TOOLS, CombatAgent
 from creation_agent import CREATION_TOOLS
-from creation_prompts import CREATION_SYSTEM_PROMPT
 from dispatch_agent import DISPATCH_TOOLS
 from exploration_agent import EXPLORATION_TOOLS, ExplorationAgent
 from gameplay_llm import LUNA_MODEL, create_gameplay_llm, is_luna
-from mode_prompts import BLACKSMITH_SYSTEM_PROMPT, DISPATCH_SYSTEM_PROMPT
 from onboarding_agent import ONBOARDING_TOOLS, OnboardingAgent
 from onboarding_prompt import build_onboarding_instructions
-from system_prompts import COMBAT_SYSTEM_PROMPT, build_system_prompt
-from voices import EMOTION_RATES, VOICE_ENV_VARS
+from prompt_world import prompts
+from system_prompts import build_system_prompt
+from voices import EMOTION_RATES, VOICES
 
 REPORT_PATH = Path(gettempdir()) / f"divineruin_strict_luna_gameplay-{uuid4().hex}.jsonl"
 PRICE_SOURCE = "https://developers.openai.com/api/docs/models/gpt-6-luna"
@@ -42,11 +41,11 @@ OUTPUT_PER_MILLION = 0.50
 def _profile(case, sd) -> tuple[str, list]:
     profiles = {
         "exploration": (build_system_prompt(sd.location_id), EXPLORATION_TOOLS),
-        "combat": (COMBAT_SYSTEM_PROMPT, COMBAT_AGENT_TOOLS),
-        "dispatch": (DISPATCH_SYSTEM_PROMPT, DISPATCH_TOOLS),
+        "combat": (prompts().combat, COMBAT_AGENT_TOOLS),
+        "dispatch": (prompts().dispatch, DISPATCH_TOOLS),
         "onboarding": (build_onboarding_instructions(sd.onboarding_beat or 1, None), ONBOARDING_TOOLS),
-        "blacksmith": (BLACKSMITH_SYSTEM_PROMPT, BLACKSMITH_TOOLS),
-        "creation": (CREATION_SYSTEM_PROMPT, CREATION_TOOLS),
+        "blacksmith": (prompts().blacksmith, BLACKSMITH_TOOLS),
+        "creation": (prompts().creation, CREATION_TOOLS),
     }
     return profiles[case.profile]
 
@@ -133,7 +132,7 @@ def grade_trace(case, events: list[Any]) -> tuple[Any | None, str]:
         sentences = [part for part in re.split(r"(?<=[.!?])\s+", narration) if part.strip()]
         assert 1 <= len(sentences) <= 4, f"voice response has {len(sentences)} sentences: {narration!r}"
         for voice, emotion in re.findall(r"\[([A-Z0-9_]+),\s*([a-z_]+)\]:", narration):
-            assert voice in VOICE_ENV_VARS, f"narration used unknown voice {voice!r}"
+            assert voice in VOICES, f"narration used unknown voice {voice!r}"
             assert emotion in EMOTION_RATES, f"narration used unknown emotion {emotion!r}"
     return expected, narration
 

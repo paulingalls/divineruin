@@ -1,0 +1,49 @@
+[
+  {
+    "id": "weapon",
+    "bonus_properties": [
+      {
+        "id": "keen_edge",
+        "name": "Keen Edge",
+        "description": "The blade hums a low note when it cuts the air."
+      },
+      {
+        "id": "balanced_heft",
+        "name": "Balanced Heft",
+        "description": "It sits in the hand like it was poured to fit your grip."
+      },
+      {
+        "id": "bright_ring",
+        "name": "Bright Ring",
+        "description": "Every parry answers with a clear, singing chime."
+      },
+      {
+        "id": "true_temper",
+        "name": "True Temper",
+        "description": "The steel takes a strike and gives back not a single shiver."
+      }
+    ],
+    "flaws": [
+      {
+        "id": "dull_bite",
+        "name": "Dull Bite",
+        "description": "The edge drags where it should slice; you feel it catch."
+      },
+      {
+        "id": "loose_tang",
+        "name": "Loose Tang",
+        "description": "A faint rattle in the hilt with every swing."
+      },
+      {
+        "id": "off_balance",
+        "name": "Off Balance",
+        "description": "It pulls forward, fighting your wrist on the return."
+      },
+      {
+        "id": "brittle_spine",
+        "name": "Brittle Spine",
+        "description": "A hairline creak runs the length when it bears weight."
+      }
+    ]
+  }
+]

@@ -19,7 +19,7 @@ import db
 import db_mutations_conditions
 import db_queries
 from check_tools import _check_save_impl
-from combat_prompts import COMBAT_PROMPT
+from prompt_world import prompts
 
 
 def _types(conds: list[dict]) -> list[str]:
@@ -127,7 +127,7 @@ async def test_multitarget_bless_voices_every_ally(reset_db_pool: str) -> None:
         assert "blessed" in await _read_types(pool, ally_a)
         assert "blessed" in await _read_types(pool, ally_b)
         # The beat consumer (the DM, per the Beat-3 prompt) is instructed to read condition_targets.
-        lowered = COMBAT_PROMPT.lower()
+        lowered = prompts().combat_guidance.lower()
         assert "condition_targets" in lowered or "condition_applied" in lowered
     finally:
         for pid in (caster_id, ally_a, ally_b):

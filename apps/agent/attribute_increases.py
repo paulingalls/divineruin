@@ -2,7 +2,7 @@
 
 from copy import deepcopy
 
-from creation_classes import CLASSES
+from archetypes import get_archetype_chassis
 from creation_rules import CATEGORY_ATTRIBUTE_ORDER, calculate_ac
 from hp_scaling import calculate_max_hp
 from patron_passives import effective_max_hp
@@ -93,7 +93,7 @@ def advance(player_id: str, player: dict, new_level: int) -> tuple[dict, list[di
     saved = records(player)
     increases, hp_gains = [], []
     validate_scores(working["attributes"])
-    order = CATEGORY_ATTRIBUTE_ORDER[CLASSES[player["class"]].category]
+    order = CATEGORY_ATTRIBUTE_ORDER[get_archetype_chassis(player["class"]).category]
     for level in range(player.get("level", 1) + 1, new_level + 1):
         before_hp = calculate_max_hp(
             player["class"], level - 1, attribute_modifier(working["attributes"]["constitution"])

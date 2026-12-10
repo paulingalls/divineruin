@@ -27,23 +27,6 @@ def _travel_locations() -> list[dict]:
     return out
 
 
-def test_navigation_preserves_travel_location_values():
-    assert {loc["id"]: loc["navigation"] for loc in _load_locations() if "navigation" in loc} == {
-        "greyvale_ruins_exterior": "unmarked_wilderness",
-        "greyvale_wilderness_north": "dense_forest",
-        "ashmark_corrupted_front": "unmarked_wilderness",
-        "ashmark_lost_voices": "unmarked_wilderness",
-        "ashmark_still": "unmarked_wilderness",
-        "ashmark_architect_works": "unmarked_wilderness",
-        "greyvale_south_road": "established_road",
-        "millhaven": "established_road",
-        "thornveld_old_growth_grove": "dense_forest",
-        "keldaran_southern_pass": "known_trail",
-        "sunward_tidal_shore": "known_trail",
-        "sunward_reed_marsh": "unmarked_wilderness",
-    }
-
-
 def test_every_travel_location_has_a_canonical_navigation():
     locations = _travel_locations()
     assert locations, "no travel-reachable locations matched the selector"

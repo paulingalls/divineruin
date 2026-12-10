@@ -13,42 +13,15 @@ from action_sound_content import ACTION_SOUND_EXPORTS, ACTION_SOUND_IDS, parse_a
 ROOT = Path(__file__).resolve().parents[3]
 CONTENT = pack_file("action_sounds.json")
 ASSETS = ROOT / "apps" / "mobile" / "assets" / "sounds"
-ROWS = {
-    ("ACTION_TRAVEL", "action_travel", "footstep_stone"),
-    ("ACTION_MOVE", "action_move", "footstep_stone"),
-    ("ACTION_VEIL_WARD_RAISE", "action_veil_ward_raise", "spell_arcane_force"),
-    ("ACTION_VEIL_WARD_DISMISS", "action_veil_ward_dismiss", "spell_arcane_force"),
-    ("ACTION_VEIL_ANCHOR", "action_veil_anchor", "spell_arcane_force"),
-    ("ACTION_ABILITY", "action_ability", "spell_cast"),
-    ("ACTION_GATHER", "action_gather", "item_pickup"),
-    ("ACTION_BEGIN_TRAINING", "action_begin_training", "sword_clash"),
-    ("ACTION_BEGIN_CRAFTING", "action_begin_crafting", "shield_block"),
-    ("ACTION_BEGIN_COMPANION_ERRAND", "action_begin_companion_errand", "footstep_stone"),
-    ("ACTION_BEGIN_EXPERIMENT", "action_begin_experiment", "spell_arcane_force"),
-    ("ACTION_BEGIN_WORKSPACE", "action_begin_workspace", "notification"),
-    ("ACTION_RESOLVE_COMPANION_ERRAND", "action_resolve_companion_errand", "notification"),
-    ("ACTION_RESOLVE_TRAINING_MIDPOINT", "action_resolve_training_midpoint", "notification"),
-    ("ACTION_LEARN_RECIPE", "action_learn_recipe", "discovery_chime"),
-    ("ACTION_LEARN_SPELL", "action_learn_spell", "discovery_chime"),
-    ("ACTION_DISCOVER_REVEAL", "action_discover_reveal", "discovery_chime"),
-    ("ACTION_REPAIR_ITEM", "action_repair_item", "shield_block"),
-    ("ACTION_ENTER_MODE_TRADE", "action_enter_mode_trade", "door_creak"),
-    ("ACTION_PURCHASE_ITEM", "action_purchase_item", "item_pickup"),
-    ("ACTION_SELL_ITEM", "action_sell_item", "item_pickup"),
-    ("ACTION_ENTER_MODE_BLACKSMITH", "action_enter_mode_blacksmith", "shield_block"),
-    ("ACTION_ENTER_MODE_DISPATCH", "action_enter_mode_dispatch", "notification"),
-    ("ACTION_ADVANCE_ONBOARDING_BEAT", "action_advance_onboarding_beat", "quest_sting"),
-    ("ACTION_FINALIZE_CHARACTER", "action_finalize_character", "level_up_sting"),
-}
 
 
-def test_catalog_and_python_exports_match_fixed_rows():
+def test_python_exports_and_assets_match_the_sound_catalog():
     rows = json.loads(CONTENT.read_text())
-    assert len(rows) == len(ROWS) == 25
-    assert {(row["export"], row["id"], row["asset"]) for row in rows} == ROWS
-    assert dict(ACTION_SOUND_EXPORTS) == {export: sound_id for export, sound_id, _ in ROWS}
-    assert {sound_id for _, sound_id, _ in ROWS} == ACTION_SOUND_IDS
-    for _, _, asset in ROWS:
+    assert rows
+    assert dict(ACTION_SOUND_EXPORTS) == {row["export"]: row["id"] for row in rows}
+    assert {row["id"] for row in rows} == ACTION_SOUND_IDS
+    for row in rows:
+        asset = row["asset"]
         assert (ASSETS / f"{asset}.mp3").is_file() or (ASSETS / "textures" / f"{asset}.mp3").is_file()
 
 

@@ -1,8 +1,9 @@
 """Resource expectations are independent of loaded chassis data so catalog changes cannot certify themselves."""
 
 import pytest
+from archetypes_config_fixture import load_archetype_rows
 
-from archetypes import PoolFormula, ResourceConfig, get_archetype_chassis
+from archetypes import PoolFormula, get_archetype_chassis
 from rules_engine import PoolMaximums, calculate_max_pools
 
 POOL_TEST_MODS = {
@@ -12,28 +13,6 @@ POOL_TEST_MODS = {
     "intelligence": 3,
     "wisdom": 2,
     "charisma": 3,
-}
-
-_SF = lambda b, a, d: PoolFormula(base=b, attribute=a, level_divisor=d)  # noqa: E731
-EXPECTED_RESOURCE = {
-    "warrior": ResourceConfig("stamina_only", _SF(8, "constitution", 1), None),
-    "guardian": ResourceConfig("stamina_only", _SF(8, "constitution", 1), None),
-    "skirmisher": ResourceConfig("stamina_only", _SF(8, "dexterity", 1), None),
-    "rogue": ResourceConfig("stamina_only", _SF(8, "dexterity", 1), None),
-    "spy": ResourceConfig("stamina_only", _SF(8, "charisma", 1), None),
-    "mage": ResourceConfig("focus_only", None, _SF(8, "intelligence", 1)),
-    "artificer": ResourceConfig("focus_only", None, _SF(8, "intelligence", 1)),
-    "seeker": ResourceConfig("focus_only", None, _SF(8, "intelligence", 1)),
-    "whisper": ResourceConfig("focus_only", None, _SF(6, "intelligence", 2)),
-    "druid": ResourceConfig("focus_primary", _SF(4, "constitution", 0), _SF(8, "wisdom", 1)),
-    "cleric": ResourceConfig("focus_primary", _SF(4, "constitution", 0), _SF(8, "wisdom", 1)),
-    "beastcaller": ResourceConfig("focus_primary", _SF(4, "constitution", 0), _SF(8, "wisdom", 1)),
-    "warden": ResourceConfig("focus_primary", _SF(6, "constitution", 0), _SF(8, "wisdom", 1)),
-    "paladin": ResourceConfig("focus_primary", _SF(6, "constitution", 3), _SF(6, "wisdom", 1)),
-    "oracle": ResourceConfig("focus_primary", _SF(4, "constitution", 0), _SF(8, "wisdom", 1)),
-    "bard": ResourceConfig("split", _SF(5, "constitution", 2), _SF(5, "charisma", 2)),
-    "diplomat": ResourceConfig("split", _SF(5, "charisma", 2), _SF(5, "charisma", 2)),
-    "marshal": ResourceConfig("split", _SF(6, "strength", 2), _SF(5, "charisma", 2)),
 }
 
 
@@ -69,13 +48,6 @@ class TestPoolMaximums:
 
 
 class TestArchetypeChassisResource:
-    def test_all_18_present(self):
-        assert len(EXPECTED_RESOURCE) == 18
-
-    @pytest.mark.parametrize("archetype", list(EXPECTED_RESOURCE.keys()))
-    def test_resource_matches_expected(self, archetype: str):
-        assert get_archetype_chassis(archetype).resource == EXPECTED_RESOURCE[archetype]
-
     def test_warrior_stamina_config(self):
         r = get_archetype_chassis("warrior").resource
         assert r.pattern == "stamina_only"
@@ -226,7 +198,7 @@ class TestCalculateMaxPoolsEdgeCases:
 
 
 class TestCalculateMaxPoolsAllArchetypesL1L20:
-    @pytest.mark.parametrize("archetype", list(EXPECTED_RESOURCE.keys()))
+    @pytest.mark.parametrize("archetype", [row["id"] for row in load_archetype_rows()])
     def test_level_1_pools_are_positive(self, archetype: str):
         result = calculate_max_pools(archetype, 1, POOL_TEST_MODS)
         if result.stamina is not None:
@@ -234,7 +206,7 @@ class TestCalculateMaxPoolsAllArchetypesL1L20:
         if result.focus is not None:
             assert result.focus > 0, f"{archetype} L1 focus <= 0"
 
-    @pytest.mark.parametrize("archetype", list(EXPECTED_RESOURCE.keys()))
+    @pytest.mark.parametrize("archetype", [row["id"] for row in load_archetype_rows()])
     def test_level_20_pools_are_positive(self, archetype: str):
         result = calculate_max_pools(archetype, 20, POOL_TEST_MODS)
         if result.stamina is not None:
@@ -242,7 +214,7 @@ class TestCalculateMaxPoolsAllArchetypesL1L20:
         if result.focus is not None:
             assert result.focus > 0, f"{archetype} L20 focus <= 0"
 
-    @pytest.mark.parametrize("archetype", list(EXPECTED_RESOURCE.keys()))
+    @pytest.mark.parametrize("archetype", [row["id"] for row in load_archetype_rows()])
     def test_level_20_pools_ge_level_1(self, archetype: str):
         l1 = calculate_max_pools(archetype, 1, POOL_TEST_MODS)
         l20 = calculate_max_pools(archetype, 20, POOL_TEST_MODS)

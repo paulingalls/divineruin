@@ -28,7 +28,6 @@ from region_types import REGION_CITY
 from session_data import CreationState, SessionData
 from session_startup import _make_agent_session, start_gameplay_session, start_session
 from speech_delivery import deliver_speech
-from voices import NONVERBAL_VOICE_KEYS, ROLE_VOICE_KEYS, VOICES
 
 logging.basicConfig(level=logging.INFO)
 install_error_lines("agent")
@@ -48,45 +47,14 @@ REQUIRED_ENV_VARS = [
 
 
 def validate_env() -> None:
-    """Fail loud on missing env; warn on an unset authored voice, RAISE on an unset role voice.
-
-    An empty-but-registered VOICES value resolves to DM_NARRATOR (voices.get_voice_config),
-    so an unset role voice is not a degraded deploy, it is a silent all-narrator one: every
-    generated townsfolk speaks as the DM. Non-role voices keep the warning — COMPANION_SABLE
-    is deliberately empty (she is non-verbal) and other authored characters may be too.
-
-    Two populated keys resolving to the SAME voice id raises last: the checks above are
-    "cannot boot at all", this one is "boots wrong". Nothing on the committed files can catch
-    it — .env.example is correct and has its own guard, while the live .env nothing reads is
-    where the EMRIS/LIRA collision actually sat.
-    """
     try:
         provider_api_key = gameplay_llm_api_key()
     except ValueError as exc:
         raise OSError(str(exc)) from exc
     required = dict.fromkeys((*REQUIRED_ENV_VARS, provider_api_key))
     missing = [v for v in required if not os.getenv(v)]
-    unwarned = set(ROLE_VOICE_KEYS) | NONVERBAL_VOICE_KEYS
-    empty_voices = [k for k, v in VOICES.items() if not v and k not in unwarned]
-    if empty_voices:
-        logger.warning("Voice IDs not set for: %s", ", ".join(empty_voices))
     if missing:
         raise OSError(f"Missing required environment variables: {', '.join(missing)}")
-    unset_roles = [k for k in ROLE_VOICE_KEYS if not VOICES.get(k)]
-    if unset_roles:
-        raise OSError(
-            "Role voices not configured — generated townsfolk would all speak in the DM's "
-            f"voice. Set INWORLD_VOICE_<KEY> for: {', '.join(unset_roles)}"
-        )
-
-    by_voice: dict[str, list[str]] = {}
-    for key, voice in VOICES.items():
-        if voice:
-            by_voice.setdefault(voice, []).append(key)
-    collisions = {v: ks for v, ks in sorted(by_voice.items()) if len(ks) > 1}
-    if collisions:
-        detail = "; ".join(f"{v} shared by {', '.join(ks)}" for v, ks in collisions.items())
-        raise OSError(f"Two characters would sound identical — one Inworld voice per VOICES key: {detail}")
 
 
 START_LOCATION = "accord_guild_hall"

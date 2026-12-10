@@ -449,6 +449,7 @@
     "layer_1_gift": {
       "id": "kaelen_iron_resolve",
       "name": "Iron Resolve",
+      "damage_packet_narration": "voice Kaelen's surge of resolve.",
       "effect": "Gain +2 to attack rolls and saving throws until the end of your next turn.",
       "trigger": "The first time you fall below 25% HP in an encounter.",
       "recharge": "per_encounter",

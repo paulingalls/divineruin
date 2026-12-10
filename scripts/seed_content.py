@@ -23,8 +23,10 @@ from content_world_rows import WORLD_SCHEMAS
 from game_pack import game_pack_dir
 
 from merchant_stock_reseed import drop_stale_merchant_stock
+from world_schema import ContentSchemaError
 
 TABLE_MAP = {
+    "prompt_world.json": "prompt_world",
     "world_clock.json": "world_clock",
     "unbound.json": "unbound",
     "combat_sounds.json": "combat_sounds",
@@ -82,7 +84,7 @@ PK_COLUMN = {
 MUTABLE_SEED_TABLES = frozenset({"players", "npc_state", "player_map_progress"})
 GATHERING_STATE_KEYS = ("quantity", "discovered")
 
-REPLACE_SEED_TABLES = frozenset({"action_sounds", "combat_sounds", "regions", "cultures"})
+REPLACE_SEED_TABLES = frozenset({"action_sounds", "combat_sounds", "regions", "cultures", "voice_registry"})
 
 UPSERT_SQL = """
     INSERT INTO {table} ({pk_col}, data)
@@ -197,8 +199,9 @@ async def seed(
         for entity_id, entity in rows:
             await conn.execute(query, entity_id, json.dumps(entity))
         if table in REPLACE_SEED_TABLES:
+            pk_column = PK_COLUMN.get(table, "id")
             await conn.execute(
-                f"DELETE FROM {table} WHERE id <> ALL($1::text[])",
+                f"DELETE FROM {table} WHERE {pk_column} <> ALL($1::text[])",
                 [entity_id for entity_id, _ in rows],
             )
         counts[table] = len(rows)
@@ -303,7 +306,11 @@ async def main() -> None:
                 sys.exit(1)
             from seed_catalogs import validate_runtime_catalogs
 
-            await validate_runtime_catalogs(conn, PK_COLUMN)
+            try:
+                await validate_runtime_catalogs(conn, PK_COLUMN)
+            except ContentSchemaError as error:
+                print(f"Validation FAILED: {error}")
+                sys.exit(1)
         if production:
             from seed_catalogs import invalidate_content_cache
 

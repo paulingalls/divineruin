@@ -24,7 +24,6 @@ from creature_spec_pins_underground_multi_region import LOOT as FINAL_LOOT
 from creature_spec_pins_underground_multi_region import MULTIATTACK as FINAL_MULTIATTACK
 from creature_spec_pins_underground_multi_region import SPEC as FINAL_SPEC
 from pack_files import pack_file
-from test_creature_distribution import FACTION_ENCOUNTER_IDS
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -384,14 +383,8 @@ def test_spec_stats_regions_and_behavior():
     assert {attack["name"] for attack in rows["bandit"]["attacks"]} == {"Short Sword", "Light Crossbow"}
     assert {attack["name"] for attack in rows["bandit_captain"]["attacks"]} == {"Longsword", "Heavy Crossbow"}
     assert {attack["name"] for attack in rows["troll"]["attacks"]} == {"Claw", "Bite"}
-    assert rows.keys() >= FACTION_ENCOUNTER_IDS
-    natural = [row for row in rows.values() if row["category"] != "hollow" and row["id"] not in FACTION_ENCOUNTER_IDS]
-    assert natural
-    greyvale = [row for row in natural if row["home_region"] == "greyvale"]
-    assert greyvale
-    assert all(row["tier"] == 1 for row in greyvale)
-    keldaran = [row for row in natural if row["home_region"] == "keldaran_mountains"]
-    assert any(row["id"] == "war_golem" and row["tier"] == 3 for row in keldaran)
+    assert rows["bandit"]["home_region"] == "greyvale" and rows["bandit"]["tier"] == 1
+    assert rows["war_golem"]["home_region"] == "keldaran_mountains" and rows["war_golem"]["tier"] == 3
 
 
 def drop_rows(table):

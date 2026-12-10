@@ -2,6 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "required": [
+    "name",
+    "description",
+    "card_description",
+    "category",
+    "primary_attribute",
+    "starting_gold",
+    "starting_kit",
+    "starting_spell_tiers",
     "id",
     "hp",
     "resource",
@@ -12,6 +20,59 @@
     "spell_tier_min_levels"
   ],
   "properties": {
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "card_description": { "type": "string", "minLength": 1 },
+    "category": { "enum": ["martial", "arcane", "primal", "divine", "shadow", "support"] },
+    "primary_attribute": {
+      "enum": ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
+    },
+    "starting_gold": { "type": "integer", "minimum": 0 },
+    "starting_kit": {
+      "type": "object",
+      "required": ["main_hand", "armor", "shield"],
+      "additionalProperties": false,
+      "properties": {
+        "main_hand": {
+          "type": ["object", "null"],
+          "properties": {
+            "item_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+            "name": { "type": "string", "minLength": 1 },
+            "damage": { "type": "string", "minLength": 1 },
+            "damage_type": { "type": "string", "minLength": 1 },
+            "properties": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+            "ranged": { "type": "boolean" }
+          },
+          "required": ["item_id", "name", "damage", "damage_type", "properties"],
+          "additionalProperties": false
+        },
+        "armor": {
+          "type": ["object", "null"],
+          "properties": {
+            "item_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+            "name": { "type": "string", "minLength": 1 },
+            "ac_bonus": { "type": "integer" }
+          },
+          "required": ["item_id", "name", "ac_bonus"],
+          "additionalProperties": false
+        },
+        "shield": {
+          "type": ["object", "null"],
+          "properties": {
+            "item_id": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+            "name": { "type": "string", "minLength": 1 },
+            "ac_bonus": { "type": "integer" }
+          },
+          "required": ["item_id", "name", "ac_bonus"],
+          "additionalProperties": false
+        }
+      }
+    },
+    "starting_spell_tiers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["cantrip", "minor", "standard", "major", "supreme"] }
+    },
     "id": {
       "type": "string",
       "minLength": 1,

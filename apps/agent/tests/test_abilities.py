@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from archetypes_config_fixture import load_archetype_rows
 from pack_files import pack_file
 
 from abilities import (
@@ -19,29 +20,11 @@ from abilities import (
 
 CONTENT_PATH = pack_file("archetype_abilities.json")
 
-ARCHETYPE_IDS = {
-    "warrior",
-    "guardian",
-    "skirmisher",
-    "mage",
-    "artificer",
-    "seeker",
-    "druid",
-    "beastcaller",
-    "warden",
-    "cleric",
-    "paladin",
-    "oracle",
-    "rogue",
-    "spy",
-    "whisper",
-    "bard",
-    "diplomat",
-    "marshal",
-}
+ARCHETYPE_IDS = {row["id"] for row in load_archetype_rows()}
 
 _SMITE_ROW = {
     "id": "paladin_divine_smite",
+    "voice_class": "neither",
     "archetype_id": "paladin",
     "name": "Divine Smite",
     "ability_type": "core",
@@ -57,6 +40,7 @@ _SMITE_ROW = {
 
 _CLEAVE_ROW = {
     "id": "warrior_cleaving_blow",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Cleaving Blow",
     "ability_type": "elective",
@@ -80,6 +64,7 @@ def test_cost_roundtrip_preserves_scaling():
 
 _SPELL_BACKED_SEEKER_ROW = {
     "id": "seeker_arcane_bolt",
+    "voice_class": "spell",
     "archetype_id": "seeker",
     "name": "Arcane Bolt",
     "ability_type": "core",
@@ -105,6 +90,7 @@ def test_spell_backed_row_composes_focus_cost_from_catalog():
 
 _BRACE_ROW = {
     "id": "warrior_brace_for_impact",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Brace for Impact",
     "ability_type": "reaction",
@@ -128,7 +114,7 @@ def test_get_archetype_abilities_filters_by_archetype():
     assert "elective" not in {a.ability_type for a in mage}
 
 
-def test_get_archetype_abilities_resolves_all_18():
+def test_get_archetype_abilities_resolves_authored_archetypes():
     _seed_from_content()
     for aid in ARCHETYPE_IDS:
         abilities = get_archetype_abilities(aid)
@@ -195,6 +181,7 @@ async def test_load_abilities_malformed_row_does_not_wipe_loaded_map(monkeypatch
 def _ability(ability_type, archetype_id="warrior"):
     """A minimal Ability of a given type/archetype for the ownership predicate."""
     return Ability(
+        voice_class="neither",
         id=f"{archetype_id}_x",
         archetype_id=archetype_id,
         name="X",

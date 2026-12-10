@@ -1,0 +1,12 @@
+[
+  {
+    "id": "fixture_path_brush",
+    "location_id": "fixture_path",
+    "node_type": "herb_garden",
+    "resource_type": "medicinal_herb",
+    "quantity": 2,
+    "discovered": false,
+    "respawn_days": 2,
+    "capacity": 3
+  }
+]

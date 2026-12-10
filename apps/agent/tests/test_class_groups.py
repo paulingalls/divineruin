@@ -2,20 +2,11 @@
 
 import pytest
 
+import archetypes
 import class_groups as cg
-import creation_classes as cc
-
-
-def _classes_in(*categories: str) -> frozenset[str]:
-    return frozenset(cid for cid, c in cc.CLASSES.items() if c.category in categories)
 
 
 class TestResolveAttunementClasses:
-    def test_caster_resolves_to_arcane_primal_divine_classes(self):
-        resolved = cg.resolve_attunement_classes("caster")
-        assert resolved == _classes_in("arcane", "primal", "divine")
-        assert len(resolved) == 9
-
     def test_caster_includes_known_casters(self):
         resolved = cg.resolve_attunement_classes("caster")
         for cid in ("mage", "cleric", "druid", "paladin", "oracle", "artificer"):
@@ -38,4 +29,4 @@ class TestResolveAttunementClasses:
             cg.resolve_attunement_classes("wizard")
 
     def test_resolved_ids_are_real_classes(self):
-        assert cg.resolve_attunement_classes("caster") <= frozenset(cc.CLASSES)
+        assert cg.resolve_attunement_classes("caster") <= archetypes.archetype_ids()

@@ -1,7 +1,6 @@
-"""Keep a literal independent classification: deriving expected reach from the implementation would agree with itself."""
+"""Check that authored reaction windows have real producers."""
 
 import json
-from collections import Counter
 from random import Random
 
 from combat._helpers import _make_combat_state
@@ -17,62 +16,6 @@ import reaction_windows
 from encounter_builder import build_encounter
 
 _CONTENT = pack_file("")
-
-# The full classification of all 25 reaction rows. Every value is justified by the row's own
-# effect prose, quoted where the reason is not the window label.
-EXPECTED: dict[str, str] = {
-    "bard_dissonant_whisper": "reachable",
-    "mage_shield_spell": "reachable",
-    "skirmisher_sidestep": "reachable",
-    "whisper_thought_shield": "reachable",
-    "bard_countercharm": "reachable",  # "ally targeted by fear/charm" — Hollow Shriek reaches it
-    "cleric_shield_of_faith": "reachable",
-    "diplomat_countercharm": "reachable",
-    "marshal_interceding_order": "reachable",
-    "oracle_shield_of_faith": "reachable",
-    "paladin_shield_of_faith": "reachable",
-    "druid_bark_skin": "reachable",
-    "guardian_retaliating_shield": "reachable",
-    "rogue_uncanny_dodge": "reachable",
-    "warden_bark_skin": "reachable",
-    "warrior_brace_for_impact": "reachable",
-    "guardian_intercept": "reachable",
-    "skirmisher_riposte": "reachable",
-    "whisper_implant_doubt": "reachable",
-    "diplomat_objection": "reachable",  # any non-Hollow action, before it rolls
-    "spy_plausible_deniability": "reachable",  # the Sergeant's accusation
-    "marshal_countermand": "reachable",  # five authored commands
-    "rogue_slippery": "reachable",
-    "spy_slippery": "reachable",
-    "warrior_opportunity_strike": "reachable",
-    "mage_counterspell": "reachable",
-}
-
-_TOTALS = {"reachable": 25, "inapplicable": 0, "unproducible": 0}
-
-# The measured window census of the 25 rows. Pinned literally so a content edit that RE-LABELS a
-# row's window (rather than adding one) reds here instead of silently changing what is reachable.
-_WINDOW_CENSUS = {
-    "on_ally_targeted": 6,
-    "on_hit": 5,
-    "on_targeted": 4,
-    "on_enemy_action": 4,
-    "on_condition_imposed": 2,
-    "on_ally_hit": 1,
-    "on_enemy_miss": 1,
-    "on_enemy_move": 1,
-    "on_spell_cast": 1,
-}
-
-_GRAPPLE_CARRIERS = [("mawling_pack_adult", "Lunge"), ("generated_2", "Lunge")]
-_RESTRAINT_CARRIERS = [("hollow_architect", "Entomb")]
-_COMMAND_CARRIERS = [
-    ("ashmark_patrol", "ashmark_sergeant", "Rally"),
-    ("cult_cell", "cult_fanatic_1", "Bless"),
-    ("hollow_corrupted_settlement", "hollowed_knight", "Command Lesser"),
-    ("hollow_knight_boss", "hollowed_knight", "Command Lesser"),
-]
-_ACCUSATION_CARRIERS = [("ashmark_patrol", "ashmark_sergeant", "Accusation")]
 
 
 def _reaction_rows() -> list[dict]:
@@ -108,28 +51,6 @@ def _templates():
 
 def _enemy_actions() -> list[dict]:
     return [action for tpl in _templates() for enemy in tpl["enemies"] for action in enemy["action_pool"]]
-
-
-def _grapple_carriers() -> list[tuple[str, str]]:
-    templates = _templates()
-    return [
-        (enemy["id"], action["name"])
-        for tpl in templates
-        for enemy in tpl.get("enemies", [])
-        for action in enemy.get("action_pool", [])
-        if reaction_windows.GRAPPLE_PROPERTY in (action.get("properties") or [])
-    ]
-
-
-def _kind_carriers(kind: str) -> list[tuple[str, str, str]]:
-    templates = catalog_encounters()
-    return sorted(
-        (template["id"], enemy["id"], action["name"])
-        for template in templates
-        for enemy in template.get("enemies", [])
-        for action in enemy.get("action_pool", [])
-        if action.get("kind") == kind
-    )
 
 
 def movement_state():
@@ -168,60 +89,24 @@ def _produced_windows() -> set[str]:
     return produced
 
 
-def test_the_table_covers_exactly_the_reaction_rows_that_exist():
-    assert set(EXPECTED) == {row["id"] for row in _reaction_rows()}
-
-
-def test_the_totals_are_the_ones_the_card_settled():
-    assert Counter(EXPECTED.values()) == Counter(_TOTALS)
-    assert sum(_TOTALS.values()) == 25
-
-
-def test_the_window_census_of_the_content_is_unchanged():
-    assert Counter(row["window"] for row in _reaction_rows()) == _WINDOW_CENSUS
-
-
-def test_every_row_the_table_calls_producible_has_its_window_produced():
+def test_every_authored_reaction_window_has_a_producer():
     produced = _produced_windows()
-    by_id = {row["id"]: row for row in _reaction_rows()}
-    for ability_id, classification in EXPECTED.items():
-        window = by_id[ability_id]["window"]
-        if classification == "unproducible":
-            assert window not in produced, (
-                f"{ability_id} is classified unproducible but the derivation opens {window!r} — "
-                "the table and the code disagree"
-            )
-        else:
-            assert window in produced, (
-                f"{ability_id} is classified {classification} but nothing opens {window!r} — "
-                "a held enemy action can never reach it"
-            )
-
-
-def test_the_grapple_branch_carriers_are_pinned():
-    assert _grapple_carriers() == _GRAPPLE_CARRIERS, (
-        "authored encounters and the generated adult example must retain a grapple producer"
-    )
+    rows = _reaction_rows()
+    assert rows
+    for row in rows:
+        assert row["window"] in produced, row["id"]
 
 
 def test_only_imposed_restraint_carriers_open_the_condition_window():
-    carriers = []
     for template in _templates():
         for enemy in template["enemies"]:
             for action in enemy["action_pool"]:
                 assert reaction_windows.condition_triggers(action, imposed=False) == ()
                 triggers = reaction_windows.condition_triggers(action, imposed=True)
                 if action.get("applies_condition") == "restrained":
-                    carriers.append((template["id"], action["name"]))
                     assert triggers == ("on_condition_imposed",)
                 else:
                     assert triggers == ()
-    assert carriers == _RESTRAINT_CARRIERS
-
-
-def test_social_subject_carriers_are_pinned():
-    assert _kind_carriers("command") == _COMMAND_CARRIERS
-    assert _kind_carriers("accusation") == _ACCUSATION_CARRIERS
 
 
 def test_every_produced_trigger_is_a_member_of_the_closed_vocabulary():

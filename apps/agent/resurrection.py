@@ -13,8 +13,8 @@ import db_content_queries
 import db_mutations_conditions
 import db_mutations_death
 import db_mutations_resurrection
+from archetypes import get_archetype_chassis, is_known
 from catalog_parse import ATTRIBUTE_KEYS
-from creation_classes import CLASSES
 from death_cost import DeathCost, determine_death_cost
 from hollowed_progression import cleanse_hollowed
 from patron_passives import effective_max_hp
@@ -45,9 +45,10 @@ def is_attribute_depleted(attributes: dict) -> bool:
 
 
 def _primary_attribute(player: dict) -> str:
-    """The character's class primary attribute (creation_classes), or the highest score as a
+    """The character's class primary attribute, or the highest score as a
     defensible fallback when the class is missing/unknown — resurrection must not crash on it."""
-    cls = CLASSES.get(player.get("class", ""))
+    class_id = player.get("class", "")
+    cls = get_archetype_chassis(class_id) if is_known(class_id) else None
     if cls is not None:
         return cls.primary_attribute
     return highest_attribute(player["attributes"])

@@ -1,0 +1,43 @@
+[
+  {
+    "id": "fixture_tidemenders_circle",
+    "name": "The Tide Menders",
+    "type": "adventuring_guild",
+    "description": "They keep the ferry bell and windlass working.",
+    "values": ["patience"],
+    "territory": ["fixture_isle"],
+    "leader": "fixture_guide",
+    "reputation_tiers": {
+      "hostile": {
+        "threshold": -10,
+        "effects": ["Ferry crews adjust their welcome."]
+      },
+      "unfriendly": {
+        "threshold": -5,
+        "effects": ["Ferry crews adjust their welcome."]
+      },
+      "neutral": {
+        "threshold": 0,
+        "effects": ["Ferry crews adjust their welcome."]
+      },
+      "friendly": {
+        "threshold": 5,
+        "effects": ["Ferry crews adjust their welcome."]
+      },
+      "trusted": {
+        "threshold": 15,
+        "effects": ["Ferry crews adjust their welcome."]
+      },
+      "honored": {
+        "threshold": 25,
+        "effects": ["Ferry crews adjust their welcome."]
+      }
+    },
+    "relationships": {},
+    "world_state": {
+      "current_strength": "steady",
+      "active_concerns": ["silent bell"],
+      "recent_events": []
+    }
+  }
+]

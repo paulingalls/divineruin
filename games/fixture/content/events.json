@@ -1,0 +1,18 @@
+[
+  {
+    "id": "fixture_bell_event",
+    "name": "The Bell Stirs",
+    "type": "scripted",
+    "trigger": "quest:fixture_bell:stage == 1 AND player_location == fixture_cave",
+    "description": "The bell rings once.",
+    "dm_instructions": {
+      "mood": "tense",
+      "pacing": "pause after the note",
+      "key_beats": ["A scrape answers the bell."],
+      "sound_effects": [],
+      "encounter_id": "fixture_bell_encounter"
+    },
+    "world_effects": ["start_combat:fixture_bell_encounter"],
+    "once": true
+  }
+]

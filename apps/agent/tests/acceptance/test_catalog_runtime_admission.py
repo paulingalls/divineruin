@@ -11,6 +11,7 @@ from uuid import uuid4
 import asyncpg
 import pytest
 
+import prompt_world
 from aethos_clock import load_world_clock
 from creature_catalog import encounter_template_summaries, query_creature_by_id, query_creatures_by_region
 from db_content_queries import (
@@ -37,6 +38,23 @@ MISSING = object()
 @pytest.mark.parametrize(
     "table, row_id, patch, pointer, diagnostic",
     [
+        ("voice_registry", "GUILDMASTER_TORIN", MISSING, "/inworld_voice", None),
+        ("voice_registry", "COMPANION_SABLE", "NonverbalProbe", "/inworld_voice", None),
+        ("voice_registry", "GUILDMASTER_TORIN", "Clive", "/inworld_voice", None),
+        ("voice_registry", "GUILDMASTER_TORIN", -0.21, "/rate_offset", None),
+        ("voice_registry", "GUILDMASTER_TORIN", True, "/rate_offset", None),
+        ("voice_registry", "GUILDMASTER_TORIN", -1, "/prompt_order", None),
+        ("voice_registry", "GUILDMASTER_TORIN", 35.5, "/prompt_order", None),
+        ("voice_registry", "GUILDMASTER_TORIN", "ELDER_YANNA", "/character_id", None),
+        ("voice_registry", "DM_NARRATOR", MISSING, "/", "/character_id"),
+        ("npcs", "guildmaster_torin", "COMPANION_SABLE", "/voice_id", None),
+        ("companions", "companion_kael", "COMPANION_SABLE", "/voice_id", None),
+        ("voice_registry", "GUILDMASTER_TORIN", " ", "/inworld_voice", None),
+        ("voice_registry", "GUILDMASTER_TORIN", 0.5, "/rate_offset", None),
+        ("npcs", "guildmaster_torin", "UNKNOWN_VOICE", "/voice_id", None),
+        ("companions", "companion_kael", "UNKNOWN_VOICE", "/voice_id", None),
+        ("role_archetypes", "merchant_general_goods", "ROLE_UNKNOWN", "/voice_id", None),
+        ("god_agent_state", "veythar", "UNKNOWN_VOICE", "/whisper_profile/voice_character", None),
         ("settlement_templates", "prosperous", "1.5", "/inventory_modifier", None),
         ("settlement_templates", "hamlet", True, "/role_counts/guard/min", None),
         ("settlement_templates", "default_names", " ", "/names/0", None),
@@ -48,9 +66,11 @@ MISSING = object()
         ("training_activity_types", "spell_minor", 0, "/cycles_required", None),
         ("combat_sounds", "combat_start_stinger", True, "/schema_typo", None),
         ("action_sounds", "action_travel", True, "/schema_typo", None),
+        ("prompt_world", "prompt_world", " ", "/title", None),
         ("world_clock", "world_clock", -1, "/day_start_hour", None),
         ("world_clock", "world_clock", 24, "/day_start_hour", None),
         ("archetypes", "warrior", "schema_probe", "/hp/category", None),
+        ("archetypes", "warrior", "hide_armor", "/starting_kit/armor/item_id", None),
         ("archetype_abilities", "warrior_devastating_strike", 7, "/name", None),
         ("archetype_milestones", "warrior_identity", "false", "/patron_deferred", None),
         ("mentor_variants", "warrior_cleaving_blow_drathian", 7, "/cultural_attribution", None),
@@ -66,6 +86,11 @@ MISSING = object()
         ("archetype_milestones", "warrior_power", None, "/grant", None),
         ("archetype_milestones", "warrior_power", True, "/patron_deferred", None),
         ("spells", "arcane_frost_touch", 7, "/audio_cue", None),
+        ("spells", "arcane_frost_touch", MISSING, "/voice_class", None),
+        ("spells", "arcane_frost_touch", "targeted", "/voice_class", None),
+        ("archetype_abilities", "mage_arcane_bolt", MISSING, "/voice_class", None),
+        ("archetype_abilities", "mage_arcane_bolt", "both", "/voice_class", None),
+        ("archetype_abilities", "warrior_devastating_strike", "spell", "/voice_class", None),
         ("god_agent_state", "veythar", "schema_probe", "/layer_4_synergy_matrix/mage/clauses/0/status", None),
         ("engine_implementations", "engine_implementations", 7, "/kaelen_iron_resolve", None),
         ("unbound", "unbound", True, "/autonomy_actions/0/amount", None),
@@ -90,11 +115,40 @@ async def test_agent_preflight_names_invalid_seeded_row(
     catalog = "gods" if table == "god_agent_state" else table
     command = "worker" if table == "training_activity_types" else "agent"
     async with corrupt_row(reset_db_pool, table, row_id, pointer, patch):
-        with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+        with (
+            prompt_world.cleared_prompt_world(),
+            caplog.at_level(logging.INFO, logger="divineruin.preflight"),
+            pytest.raises(SystemExit) as refusal,
+        ):
             await production_preflight(command)
         assert refusal.value.code == 1
         assert f"Content preflight failed: {catalog}.json: {row_id}: {diagnostic or pointer}:" in caplog.text
         assert "preflight complete" not in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("identity", ["PROBE_lower", "PROBE_ONE1", "PROBE_EXCLAIM!"])
+async def test_voice_preflight_refuses_incompatible_tag(
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    identity: str,
+) -> None:
+    monkeypatch.delenv("AGENT_ENV", raising=False)
+    connection = await asyncpg.connect(reset_db_pool)
+    try:
+        template = await connection.fetchval("SELECT data FROM voice_registry WHERE character_id = 'DM_NARRATOR'")
+        row = {**json.loads(template), "character_id": identity, "inworld_voice": "TagGrammarProbe"}
+        await connection.execute(
+            "INSERT INTO voice_registry (character_id, data) VALUES ($1, $2)", identity, json.dumps(row)
+        )
+        with pytest.raises(SystemExit) as refusal:
+            await production_preflight("agent")
+        assert refusal.value.code == 1
+        assert f"voice_registry.json: {identity}: /character_id: invalid dialogue tag" in caplog.text
+    finally:
+        await connection.execute("DELETE FROM voice_registry WHERE character_id = $1", identity)
+        await connection.close()
 
 
 @pytest.mark.asyncio
@@ -200,11 +254,18 @@ async def corrupt_row(
     pointer: str,
     patch: object,
 ) -> AsyncIterator[asyncpg.Connection]:
-    pk = "god_id" if table == "god_agent_state" else "id"
+    pk = {"god_agent_state": "god_id", "voice_registry": "character_id"}.get(table, "id")
     connection = await asyncpg.connect(url)
     try:
         original = await connection.fetchval(f"SELECT data FROM {table} WHERE {pk} = $1", row_id)
         assert original is not None
+        if pointer == "/":
+            try:
+                await connection.execute(f"DELETE FROM {table} WHERE {pk} = $1", row_id)
+                yield connection
+            finally:
+                await connection.execute(f"INSERT INTO {table} ({pk}, data) VALUES ($1, $2)", row_id, original)
+            return
         corrupt = json.loads(original)
         if table == "racial_resonance_bonuses" and pointer == "/id":
             corrupt["modifiers"] = {"primal_reduction": 1}
@@ -213,7 +274,7 @@ async def corrupt_row(
         for part in parents:
             target = target[int(part) if isinstance(target, list) else part]
         if patch is MISSING:
-            del cast(dict, target)[field]
+            cast(dict, target).pop(field, None)
         elif isinstance(target, list):
             target[int(field)] = patch
         else:
@@ -227,3 +288,64 @@ async def corrupt_row(
                 await load_world_clock()
     finally:
         await connection.close()
+
+
+async def test_loaded_voice_classes_change_combat_delivery(reset_db_pool: str) -> None:
+    from unittest.mock import AsyncMock, Mock
+
+    from combat.test_voice_condition_restrictions import charm_state
+    from livekit.agents.llm import ToolError
+    from sample_fixtures import make_context
+    from test_spoken_ability_packets import activate
+
+    import abilities
+    import ability_tools
+    import mentor_variants
+    import spells
+    from combat_turn import _declare_phase_impl
+
+    spell_id = "arcane_bolt"
+    ability_id = "guardian_fortify"
+    variant = mentor_variants.get_variants_for_ability(ability_id)[0]
+    declarations = {"player_1": {"type": "ability", "action": spell_id, "target_id": "other"}}
+    context = make_context()
+    context.userdata.combat_state = charm_state()
+    mutations = Mock(save_combat_state=AsyncMock())
+    assert await _declare_phase_impl(context, declarations, mutations=mutations)
+    with pytest.raises(ToolError, match=r"silenced|speak"):
+        await activate(
+            ability_id,
+            combat=True,
+            source_silent=True,
+            target_deaf=True,
+            variant=variant.id,
+            entry=ability_tools._request_ability_activation_unlocked,
+        )
+    try:
+        async with (
+            corrupt_row(reset_db_pool, "spells", spell_id, "/voice_class", "area"),
+            corrupt_row(reset_db_pool, "archetype_abilities", ability_id, "/voice_class", "neither"),
+        ):
+            await spells.load_spells()
+            await abilities.load_abilities()
+            for form in (None, variant):
+                packet, _, _ = await activate(
+                    ability_id,
+                    combat=True,
+                    source_silent=True,
+                    target_deaf=True,
+                    variant=form.id if form else None,
+                    entry=ability_tools._request_ability_activation_unlocked,
+                )
+                expected = form or abilities.get_ability(ability_id)
+                assert packet["effect"] == expected.effect
+                assert packet["deducted"] == {"stamina": expected.cost.stamina, "focus": expected.cost.focus}
+
+            context.userdata.combat_state = charm_state()
+            mutations.reset_mock()
+            with pytest.raises(ToolError, match=r"[Cc]harmed"):
+                await _declare_phase_impl(context, declarations, mutations=mutations)
+            mutations.save_combat_state.assert_not_awaited()
+    finally:
+        await spells.load_spells()
+        await abilities.load_abilities()

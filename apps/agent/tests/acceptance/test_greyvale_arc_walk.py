@@ -20,10 +20,20 @@ from acceptance.greyvale_finish_line import (
     start_warm,
 )
 from acceptance.journal_steps import *  # noqa: F403
+from acceptance.quest_decision_walk import (
+    assert_completed_decision_on_resume,
+    assert_remembered,
+    command,
+    decision_walk,
+)
 from acceptance.rest_walk import *  # noqa: F403
 from acceptance.ruins_fight_steps import *  # noqa: F403
+from acceptance.test_creature_catalog import seed_content
+from db_reset import reset_db_globals
+from pack_files import scratch_pack
 from pytest_bdd import given, parsers, scenarios, then, when
 
+import db
 import db_queries
 import event_types as E
 from background_process import BackgroundProcess
@@ -35,13 +45,43 @@ scenarios("features/greyvale_arc_walk.feature")
 
 @pytest.fixture(autouse=True)
 def current_arc_content(harness):
-    import db
-
     async def invalidate():
         prefix = os.environ.get("CONTENT_CACHE_PREFIX", "")
         await (await db.get_redis()).delete(prefix + "quest:greyvale_anomaly", prefix + "scene:scene_return_to_accord")
 
     harness.run_sync(invalidate())
+
+
+@pytest.mark.parametrize("option", ["keep_artifact", "show_companion"])
+def test_seeded_decision_knowledge_reaches_live_and_resumed_prompts(
+    fresh_migrated_db, harness, tmp_path, monkeypatch, option
+):
+    config = harness.stack.enter_context(monkeypatch.context())
+    pack = scratch_pack(tmp_path, config)
+    quests_path = pack / "quests.json"
+    quests = json.loads(quests_path.read_text())
+    quest = next(row for row in quests if row["id"] == "greyvale_anomaly")
+    options = quest["stages"][6]["completion_conditions"]["options"]
+    sentence = f"Remember the authored account of {option}."
+    options[option]["companion_knowledge"] = sentence
+    quests_path.write_text(json.dumps(quests))
+    config.setenv("DATABASE_URL", fresh_migrated_db)
+    config.setenv("CONTENT_CACHE_PREFIX", f"pack-decision:{option}:")
+    harness.run_sync(reset_db_globals())
+
+    async def walk():
+        await seed_content.main()
+        arc = await decision_walk(harness)
+        assert not (await command(arc, 7, option)).is_error
+        await assert_remembered(arc, option, sentence)
+        assert not (await command(arc, 8)).is_error
+        await assert_remembered(arc, option, sentence)
+        await assert_completed_decision_on_resume(arc, option, sentence)
+
+    # The autouse arc fixture opens the harness before this test's database.
+    harness.stack.callback(lambda: harness.run_sync(db.close_all()))
+    with harness.stack:
+        harness.run_sync(walk())
 
 
 @given(parsers.parse("a road quest holder using {tool}"))

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "title": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "short_title": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "example_beat": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "navigation_exit_example": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "navigation_blocked_example": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "travel_example": {
+      "type": "string",
+      "pattern": "\\S"
+    }
+  },
+  "required": [
+    "title",
+    "short_title",
+    "example_beat",
+    "navigation_exit_example",
+    "navigation_blocked_example",
+    "travel_example"
+  ],
+  "additionalProperties": false
+}

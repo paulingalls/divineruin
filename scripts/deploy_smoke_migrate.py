@@ -44,6 +44,7 @@ def run(h, override):
             lambda row: row.update(epoch="2026-01-03T00:00:00-05:00", day_start_hour=5),
         ),
         ("unbound", revise_unbound),
+        ("prompt_world", lambda row: row.update(title="Deployment smoke authored title")),
         ("action_sounds", lambda rows: revise_sound(rows, "ACTION_TRAVEL")),
         ("combat_sounds", lambda rows: revise_sound(rows, "SOUND_COMBAT_START")),
     ):

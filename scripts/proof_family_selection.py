@@ -7,7 +7,7 @@ from functools import cache
 from pathlib import Path
 
 from game_pack import pack_file, pack_input
-from proof_content_sql import content_literals, seed_tables, sql_reads
+from proof_content_sql import CONTENT_LOADERS, content_literals, seed_tables, sql_reads
 from proof_coverage_map import first_reader, ordinary_agent_source, ordinary_candidates
 from proof_source_cache import source_ast, source_text
 
@@ -33,61 +33,6 @@ PATH_LOADED = {
 }
 ABSENT_IMPORTS = {"apps/agent/tests/acceptance/test_exploration_collapse.py"}  # Asserts ModuleNotFoundError.
 
-
-# DB readers are explicit: importing db alone does not establish a catalog read.
-CONTENT_LOADERS = {
-    "action_sounds": ("action_sound_content",),
-    "combat_sounds": ("action_sound_content", "combat_sound_content"),
-    "archetype_abilities": ("abilities",),
-    "archetype_milestones": ("milestones",),
-    "archetypes": ("archetypes", "_gods_content"),
-    "companions": ("companion_profiles",),
-    "creatures": ("creature_catalog",),
-    "cultures": ("world_cultures",),
-    "regions": ("world_regions",),
-    "encounter_templates": ("db_content_queries",),
-    "errand_templates": ("db_content_queries",),
-    "factions": ("db_content_queries",),
-    "locations": ("db_content_queries",),
-    "lore_entries": ("db_content_queries",),
-    "scenes": ("db_content_queries",),
-    "training_programs": ("db_content_queries",),
-    "gathering_nodes": ("db_content_queries", "db_mutations_gathering"),
-    "items": ("db_content_queries", "db_queries", "db_inventory_snapshot"),
-    "materials_catalog": (
-        "materials",
-        "db_content_queries",
-        "db_queries",
-        "db_inventory_snapshot",
-    ),
-    "npcs": ("npcs", "db_content_queries", "db_queries"),
-    "npc_state": ("db_queries",),
-    "quests": ("db_content_queries", "db_queries"),
-    "loot_tables": ("db_content_queries", "creature_loot_catalog"),
-    "gods": ("_gods_content",),
-    "unbound": ("unbound_autonomy",),
-    "engine_implementations": ("_gods_content",),
-    "mentor_variants": ("mentor_variants",),
-    "pricing": ("pricing_queries",),
-    "quality_outcomes": ("quality_outcomes",),
-    "hollowed_hallucinations": ("hollowed_hallucinations",),
-    "racial_resonance_bonuses": ("racial_resonance",),
-    "recipes": ("recipes",),
-    "role_archetypes": ("role_archetypes",),
-    "settlement_templates": ("settlement_templates",),
-    "spells": ("spells",),
-    "training_activity_types": ("training_rules", "purification_tools"),
-    "world_clock": ("aethos_clock",),
-    "events": (),
-    "inventory_pools": (),
-    "level_progression": (),
-    "voice_registry": (),
-}
-CONTENT_LOADERS = {
-    pack_input(f"{name}.json"): {f"apps/agent/{module}.py" for module in modules}
-    for name, modules in CONTENT_LOADERS.items()
-}
-CONTENT_LOADERS[pack_input("audio_manifest.json")] = {"scripts/content_check.py"}
 
 SERVER_CATALOGS = {
     pack_input(f"{name}.json")
@@ -132,6 +77,7 @@ def behavioral_closure(entry, graph, roots):
 
 
 def load_families(content):
+    known_reads = content | {p.as_posix() for p in Path("games/fixture/content").glob("*.json") if p.is_file()}
     path = "scripts/proof-families.json"
     rows = json.loads(source_text(path))
     if not isinstance(rows, list) or not rows:
@@ -155,7 +101,7 @@ def load_families(content):
             except re.error as error:
                 raise ValueError(f"family {name}: invalid {field} regex: {error}") from error
         reads = row["reads"]
-        if not isinstance(reads, list) or any(not isinstance(v, str) or v not in content for v in reads):
+        if not isinstance(reads, list) or any(not isinstance(v, str) or v not in known_reads for v in reads):
             raise ValueError(f"family {name}: reads must name existing content JSON paths: {reads!r}")
         if len(set(reads)) != len(reads) or SHARED_CONTENT.intersection(reads):
             raise ValueError(f"family {name}: duplicate or shared reads: {reads!r}")

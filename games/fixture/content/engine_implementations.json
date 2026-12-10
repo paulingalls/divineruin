@@ -1,0 +1,8 @@
+{
+  "kaelen_iron_resolve": "kaelen_gift:trigger_iron_resolve",
+  "kaelen_tempered_resolve": "kaelen_gift:trigger_iron_resolve",
+  "kaelen_extra_attack_damage": "patron_synergy_combat:weapon_damage_bonus",
+  "kaelen_battle_cry_of_the_ironhand": "patron_combat_edges:battle_cry",
+  "kaelen_kaelens_judgment": "patron_combat_edges:kaelens_judgment",
+  "kaelen_warriors_endurance": "patron_passives:warriors_endurance"
+}

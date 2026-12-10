@@ -11,6 +11,7 @@ from activity_templates import get_companion_context
 from llm_config import AUDIO_DIR, MODEL, audio_url_for, extract_llm_text
 from llm_config import client as _client
 from tts_prerender import synthesize_to_file, tts_session
+from voices import get_voice_config
 
 logger = logging.getLogger("divineruin.companion_idle")
 
@@ -52,7 +53,7 @@ async def generate_idle_pool(companion_id: str, count: int = 5) -> list[dict]:
         response.usage.output_tokens,
     )
 
-    voice_id = get_companion_context(companion_id)["voice_id"]
+    voice = get_voice_config(get_companion_context(companion_id)["voice_id"])
 
     # Prepare clip metadata upfront
     clips = []
@@ -61,12 +62,12 @@ async def generate_idle_pool(companion_id: str, count: int = 5) -> list[dict]:
         clips.append((clip_id, line_text))
 
     # Synthesize all clips concurrently with a shared HTTP session
-    async with tts_session() as synth:
+    async with tts_session(speaking_rate=voice.speaking_rate) as synth:
 
         async def _synth_one(clip_id: str, text: str) -> str | None:
             audio_path = os.path.join(AUDIO_DIR, f"{clip_id}.mp3")
             try:
-                await synthesize_to_file(text, voice_id, audio_path, synthesize=synth)
+                await synthesize_to_file(text, voice.voice, audio_path, synthesize=synth)
                 return audio_url_for(f"{clip_id}.mp3")
             except Exception:
                 logger.warning("Failed to synthesize idle clip %s", clip_id)

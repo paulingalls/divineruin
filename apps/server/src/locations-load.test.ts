@@ -7,10 +7,6 @@ async function loadLocationsJson(): Promise<Location[]> {
 }
 
 describe("authored locations", () => {
-  test("has 28 entries", async () => {
-    expect(await loadLocationsJson()).toHaveLength(28);
-  });
-
   test("the infirmary connects to the guild hall in both directions", async () => {
     const rows = await loadLocationsJson();
     const hall = rows.find((r) => r.id === "accord_guild_hall")!;

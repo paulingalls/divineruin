@@ -34,6 +34,7 @@ class Spell:
     narration_cue: str
     verbal: bool
     hostile: bool
+    voice_class: str
     resonance_by_source: dict[str, int] = field(default_factory=dict)
     audio_cue: str = ""
     concentration: bool = False
@@ -89,6 +90,7 @@ def parse_spell_row(spell_id: str, data: dict) -> Spell:
         focus_cost=int(data["focus_cost"]),
         mechanics=data["mechanics"],
         narration_cue=data["narration_cue"],
+        voice_class=data["voice_class"],
         verbal=data["verbal"],
         hostile=data["hostile"],
         combat_aid=data["combat_aid"],

@@ -88,14 +88,8 @@ def test_first_slice_has_exact_structured_effects_and_required_attunement():
         assert combat_traits([item]) == EXPECTED_TRAITS[item_id]
 
 
-def test_every_other_utility_effect_is_explicitly_description_only():
+def test_named_description_only_items_have_no_mechanical_traits():
     items = _items()
-    utility_ids = {
-        item_id
-        for item_id, item in items.items()
-        if any(effect.get("type") == "utility" for effect in item.get("effects", []))
-    }
-    assert utility_ids == DESCRIPTION_ONLY | set(STRUCTURED)
     for item_id in DESCRIPTION_ONLY:
         for effect in items[item_id]["effects"]:
             assert not ({"condition_immunities", "save_advantages", "advantage_vs"} & effect.keys())

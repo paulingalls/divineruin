@@ -30,6 +30,7 @@ SOURCE_REPRESENTATIVE = {"arcane": "mage", "divine": "cleric", "primal": "druid"
 
 _FIREBALL_ROW = {
     "id": "arcane_fireball",
+    "voice_class": "area",
     "name": "Fireball",
     "source": "arcane",
     "spell_tier": "major",
@@ -48,6 +49,7 @@ _FIREBALL_ROW = {
 
 _BLESS_ROW = {
     "id": "divine_bless",
+    "voice_class": "non_area",
     "name": "Bless",
     "source": "divine",
     "spell_tier": "minor",
@@ -182,6 +184,7 @@ def test_spell_defaults_allow_in_code_construction_without_m33_args():
     # fixtures) keep working without supplying the M3.3 args; strictness lives in
     # parse_spell_row, not the dataclass.
     s = Spell(
+        voice_class="non_area",
         verbal=True,
         hostile=True,
         id="x",

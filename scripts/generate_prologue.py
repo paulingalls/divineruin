@@ -30,8 +30,9 @@ def _load_env(path: str) -> None:
 # Load .env from project root (must happen before importing agent modules)
 _load_env(os.path.join(os.path.dirname(__file__), "..", ".env"))
 
+from db import close_all  # noqa: E402
 from tts_prerender import synthesize_with_pauses  # noqa: E402
-from voices import get_voice_config  # noqa: E402
+from voices import get_voice_config, load_voices  # noqa: E402
 
 AUDIO_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "assets", "audio"))
 
@@ -65,10 +66,11 @@ PROLOGUE_TEXT = (
 
 
 async def main() -> None:
+    try:
+        await load_voices()
+    finally:
+        await close_all()
     voice_cfg = get_voice_config("DM_NARRATOR", "calm")
-    if not voice_cfg.voice:
-        print("ERROR: INWORLD_VOICE_DM not set in environment")
-        sys.exit(1)
 
     output_path = os.path.join(AUDIO_DIR, "prologue.mp3")
     print(f"Voice: {voice_cfg.voice} (rate: {voice_cfg.speaking_rate})")

@@ -1,6 +1,7 @@
 import json
 
 import pytest
+from archetypes_config_fixture import load_archetype_rows
 from pack_files import pack_file
 
 from milestones import (
@@ -16,26 +17,7 @@ from milestones import (
 
 CONTENT_PATH = pack_file("archetype_milestones.json")
 
-ARCHETYPE_IDS = {
-    "warrior",
-    "guardian",
-    "skirmisher",
-    "mage",
-    "artificer",
-    "seeker",
-    "druid",
-    "beastcaller",
-    "warden",
-    "cleric",
-    "paladin",
-    "oracle",
-    "rogue",
-    "spy",
-    "whisper",
-    "bard",
-    "diplomat",
-    "marshal",
-}
+ARCHETYPE_IDS = {row["id"] for row in load_archetype_rows()}
 
 _FORK_ROW = {
     "id": "warrior_identity",
@@ -149,7 +131,7 @@ def test_get_archetype_milestones_returns_four_tiers():
     assert all(m.archetype_id == "warrior" for m in warrior)
 
 
-def test_get_archetype_milestones_resolves_all_18():
+def test_get_archetype_milestones_resolves_authored_archetypes():
     _seed_from_content()
     for aid in ARCHETYPE_IDS:
         ms = get_archetype_milestones(aid)

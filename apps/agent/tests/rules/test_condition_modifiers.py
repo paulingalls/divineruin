@@ -143,7 +143,7 @@ def test_poisoned_does_not_disadvantage_charisma_skill():
 
 
 def _weapon():
-    return {"name": "Longsword", "damage": "1d6", "damage_type": "slashing", "properties": []}
+    return {"id": "longsword_guild", "name": "Longsword", "damage": "1d6", "damage_type": "slashing", "properties": []}
 
 
 def test_prone_attacker_rolls_attack_at_disadvantage():
@@ -243,7 +243,13 @@ async def test_combat_support_threads_attacker_conditions_and_target_ac():
     attacker.conditions = apply_condition([], "prone")
     target.conditions = apply_condition([], "enraged")  # -2 AC
     resolver = _capturing_attack_resolver()
-    action = {"name": "Longsword", "damage": "1d6", "damage_type": "slashing", "properties": []}
+    action = {
+        "id": "longsword_guild",
+        "name": "Longsword",
+        "damage": "1d6",
+        "damage_type": "slashing",
+        "properties": [],
+    }
 
     await _resolve_attack_packet(
         ctx.userdata,

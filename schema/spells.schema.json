@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "voice_class": { "enum": ["area", "non_area"] },
     "id": {
       "type": "string",
       "pattern": "\\S"
@@ -122,6 +123,7 @@
     }
   },
   "required": [
+    "voice_class",
     "id",
     "name",
     "source",

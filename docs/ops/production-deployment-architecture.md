@@ -55,7 +55,7 @@ The agent validates voice/session dependencies eagerly; production agent and wor
 
 ## Deploy checklist
 
-- Copy `deploy/env.production.example` to a private operator file, restrict it with `chmod 600`, and fill the active assignments. Configure distinct voice IDs. Leave optional/defaulted declarations commented unless intentionally overriding them.
+- Copy `deploy/env.production.example` to a private operator file, restrict it with `chmod 600`, and fill the active assignments. Leave optional/defaulted declarations commented unless intentionally overriding them.
 - Provision the managed Postgres, Valkey and LiveKit services. Verify the Resend sender domain for `RESEND_FROM_EMAIL` (default `auth@divineruin.com`); provide a real `RESEND_API_KEY`.
 - Set shell inputs and deploy: `DEPLOY_ENV_FILE=/absolute/private/production.env DEPLOY_HTTP_PORT=3001 COMPOSE_PROJECT_NAME=divineruin bash scripts/deploy-up.sh`. These three inputs control the deploy script/Compose interpolation; putting them inside the operator env file has no effect. The port is loopback-bound; expose it through the deployment's HTTPS proxy.
 - Confirm server health and agent/worker startup. Build the mobile client with the public HTTPS `EXPO_PUBLIC_API_URL`.

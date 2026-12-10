@@ -1,5 +1,6 @@
 import random
 from datetime import UTC, datetime
+from typing import get_args
 
 import pytest
 
@@ -21,18 +22,7 @@ from training_rules import (
     validate_training_activity_type,
 )
 
-ALL_ACTIVITY_TYPES: list[TrainingActivityType] = [
-    "spell_cantrip",
-    "spell_minor",
-    "spell_standard",
-    "spell_major",
-    "spell_supreme",
-    "recipe_study",
-    "technique_base",
-    "technique_mentor",
-    "technique_mentor_variant",
-    "skill_practice",
-]
+ALL_ACTIVITY_TYPES: tuple[TrainingActivityType, ...] = get_args(TrainingActivityType)
 
 
 class TestConfig:

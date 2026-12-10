@@ -1,71 +1,63 @@
 [
   {
     "character_id": "DM_NARRATOR",
+    "inworld_voice": "Clive",
+    "rate_offset": 0.0,
+    "prompt_order": 0,
     "name": "Dungeon Master",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "DM_NARRATOR",
-    "voice_settings": {
-      "base_temperature": 0.4,
-      "base_speed": 1.0,
-      "style": "authoritative, rich, measured"
-    },
     "notes": "Primary narrator voice. Warm baritone. Default for all untagged text."
   },
   {
     "character_id": "GUILDMASTER_TORIN",
+    "inworld_voice": "Hades",
+    "rate_offset": 0.1,
+    "prompt_order": 1,
     "name": "Guildmaster Torin",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "GUILDMASTER_TORIN",
-    "voice_settings": {
-      "base_temperature": 0.4,
-      "base_speed": 0.95,
-      "style": "deep baritone, clipped delivery"
-    },
     "notes": "Softens slightly when genuinely worried. Calls everyone 'recruit' until they earn a name."
   },
   {
     "character_id": "ELDER_YANNA",
+    "inworld_voice": "Deborah",
+    "rate_offset": 0.0,
+    "prompt_order": 6,
     "name": "Elder Yanna",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "ELDER_YANNA",
-    "voice_settings": {
-      "base_temperature": 0.5,
-      "base_speed": 0.85,
-      "style": "alto, gravelly, deliberate"
-    },
     "notes": "Speaks slowly. Rural accent. Drops questions she doesn't like."
   },
   {
     "character_id": "SCHOLAR_EMRIS",
+    "inworld_voice": "Elliot",
+    "rate_offset": 0.0,
+    "prompt_order": 7,
     "name": "Emris of the Diaspora",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "SCHOLAR_EMRIS",
-    "voice_settings": {
-      "base_temperature": 0.6,
-      "base_speed": 1.15,
-      "style": "soft, quick, precise"
-    },
     "notes": "Slightly breathless when excited. Elari accent — elongated vowels, precise consonants."
   },
   {
     "character_id": "COMPANION_KAEL",
+    "inworld_voice": "Blake",
+    "rate_offset": -0.05,
+    "prompt_order": 2,
     "name": "Kael",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "COMPANION_KAEL",
-    "voice_settings": {
-      "base_temperature": 0.5,
-      "base_speed": 0.95,
-      "style": "warm baritone, measured pace"
-    },
     "notes": "Gets quieter under stress not louder. Dry humor when comfortable."
   },
   {
     "character_id": "COMPANION_SABLE",
+    "rate_offset": 0.0,
+    "prompt_order": 5,
     "name": "Sable",
     "voice_provider": "none",
     "voice_tier": "none",
@@ -83,262 +75,472 @@
   },
   {
     "character_id": "COMPANION_LIRA",
+    "inworld_voice": "Olivia",
+    "rate_offset": 0.0,
+    "prompt_order": 3,
     "name": "Lira",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "COMPANION_LIRA",
-    "voice_settings": {
-      "base_temperature": 0.5,
-      "base_speed": 1.1,
-      "style": "alto, quick and precise"
-    },
     "notes": "Warms when a theory excites her. Goes flat and careful when frightened. Aelindran cadence."
   },
   {
     "character_id": "COMPANION_TAM",
+    "inworld_voice": "Mark",
+    "rate_offset": 0.0,
+    "prompt_order": 4,
     "name": "Tam",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "COMPANION_TAM",
-    "voice_settings": {
-      "base_temperature": 0.6,
-      "base_speed": 1.15,
-      "style": "bright tenor, fast and breathless"
-    },
     "notes": "Drops to a near-whisper in vulnerable moments. Frontier Vaelti accent."
   },
   {
     "character_id": "WOUNDED_RIDER",
+    "inworld_voice": "Conrad",
+    "rate_offset": 0.1,
+    "prompt_order": 9,
     "name": "Wounded Rider",
     "voice_provider": "inworld",
     "voice_tier": "mini",
     "voice_id": "WOUNDED_RIDER",
-    "voice_settings": {
-      "base_temperature": 0.8,
-      "base_speed": 1.2,
-      "style": "young, strained, breathless"
-    },
     "notes": "Voice cracks under pressure. Speaking fast, swallowing words."
   },
   {
     "character_id": "INNKEEPER_MAREN",
+    "inworld_voice": "Naomi",
+    "rate_offset": 0.05,
+    "prompt_order": 10,
     "name": "Maren",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "INNKEEPER_MAREN",
-    "voice_settings": {
-      "base_temperature": 0.5,
-      "base_speed": 1.0,
-      "style": "alto, brisk, northern accent"
-    },
     "notes": "Softens when talking about people she cares about."
   },
   {
     "character_id": "FACTION_VALDRIS",
+    "inworld_voice": "Tristan",
+    "rate_offset": -0.05,
+    "prompt_order": 11,
     "name": "Investigator Valdris",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "FACTION_VALDRIS",
-    "voice_settings": {
-      "base_temperature": 0.3,
-      "base_speed": 0.9,
-      "style": "baritone, precise enunciation"
-    },
     "notes": "Slight pause before important words. Occasionally drops formal register when surprised."
   },
   {
     "character_id": "GRIMJAW_BLACKSMITH",
+    "inworld_voice": "Mortimer",
+    "rate_offset": 0.0,
+    "prompt_order": 8,
     "name": "Grimjaw",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "GRIMJAW_BLACKSMITH",
-    "voice_settings": {
-      "base_temperature": 0.3,
-      "base_speed": 0.85,
-      "style": "deep gravelly bass, dwarvish accent"
-    },
     "notes": "Rolled Rs, clipped endings. Speaks like every word costs him something."
   },
   {
     "character_id": "TAVERN_BRYN",
+    "inworld_voice": "Ashley",
+    "rate_offset": 0.0,
+    "prompt_order": 12,
     "name": "Bryn",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "TAVERN_BRYN",
-    "voice_settings": {
-      "base_temperature": 0.5,
-      "base_speed": 1.0,
-      "style": "warm contralto, even-keeled"
-    },
     "notes": "Remembers every face. Warm but watchful. Hears everything."
   },
   {
     "character_id": "TEMPLE_SELENE",
+    "inworld_voice": "Elizabeth",
+    "rate_offset": 0.0,
+    "prompt_order": 13,
     "name": "Warden Selene",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "TEMPLE_SELENE",
-    "voice_settings": {
-      "base_temperature": 0.4,
-      "base_speed": 0.9,
-      "style": "clear soprano, measured, reverent"
-    },
     "notes": "Elari accent. Speaks with weight. Pauses before the divine."
   },
   {
     "character_id": "ALDRIC_HOLLOWED",
+    "inworld_voice": "Dominus",
+    "rate_offset": 0.0,
+    "prompt_order": 14,
     "name": "Aldric",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "ALDRIC_HOLLOWED",
-    "voice_settings": {
-      "base_temperature": 0.2,
-      "base_speed": 0.6,
-      "style": "hollow, distant, barely present"
-    },
     "notes": "Speaks rarely. When he does, words come from far away. Flat affect. Something is missing."
   },
   {
     "character_id": "SYRATH_NYX",
+    "inworld_voice": "Pixie",
+    "rate_offset": 0.0,
+    "prompt_order": 15,
     "name": "Nyx",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "SYRATH_NYX",
-    "voice_settings": {
-      "base_temperature": 0.4,
-      "base_speed": 0.95,
-      "style": "low, amused, intimate"
-    },
     "notes": "Speaks like sharing a secret even when saying nothing important."
   },
   {
     "character_id": "VEYTHAR_THERON",
+    "inworld_voice": "Edward",
+    "rate_offset": 0.0,
+    "prompt_order": 16,
     "name": "Archivist Theron",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "VEYTHAR_THERON",
-    "voice_settings": {
-      "base_temperature": 0.5,
-      "base_speed": 1.05,
-      "style": "tenor, earnest, scholarly"
-    },
     "notes": "Slightly too eager. Enthusiasm that masks nervousness."
   },
   {
     "character_id": "AELORA_DARA",
+    "inworld_voice": "Sarah",
+    "rate_offset": 0.0,
+    "prompt_order": 17,
     "name": "Guild Master Dara",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "AELORA_DARA",
-    "voice_settings": {
-      "base_temperature": 0.4,
-      "base_speed": 1.0,
-      "style": "warm alto, practical, direct"
-    },
     "notes": "No-nonsense. Cares about outcomes, not politics."
   },
   {
     "character_id": "DRATHIAN_HESSA",
+    "inworld_voice": "Bianca",
+    "rate_offset": 0.0,
+    "prompt_order": 18,
     "name": "Warleader Hessa Stormhand",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "DRATHIAN_HESSA",
-    "voice_settings": {
-      "base_temperature": 0.4,
-      "base_speed": 1.0,
-      "style": "low carrying alto, clipped, commanding"
-    },
     "notes": "Steppe roll on the r's. Never hesitates on tactics; softens and slows only when the dead come up."
   },
   {
     "character_id": "KELDARAN_DORAN",
+    "inworld_voice": "Dennis",
+    "rate_offset": 0.0,
+    "prompt_order": 19,
     "name": "Forge-Master Doran Ironvein",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "KELDARAN_DORAN",
-    "voice_settings": {
-      "base_temperature": 0.3,
-      "base_speed": 0.85,
-      "style": "steady gravelled baritone, slow, measured"
-    },
     "notes": "Faint metallic undertone. Warms only when the subject is good craft."
   },
   {
     "character_id": "THORNWARDEN_SENNA",
+    "inworld_voice": "Luna",
+    "rate_offset": 0.0,
+    "prompt_order": 20,
     "name": "Elder Senna Rootwarden",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "THORNWARDEN_SENNA",
-    "voice_settings": {
-      "base_temperature": 0.5,
-      "base_speed": 0.8,
-      "style": "soft, breathy, deliberate, the texture of wind in leaves"
-    },
     "notes": "Deliberate pauses. Disappointment drops the voice to a whisper rather than raising it."
   },
   {
     "character_id": "TIDECALLER_MAREK",
+    "inworld_voice": "Alex",
+    "rate_offset": 0.0,
+    "prompt_order": 21,
     "name": "Bosun Marek Tideborn",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "TIDECALLER_MAREK",
-    "voice_settings": {
-      "base_temperature": 0.5,
-      "base_speed": 1.05,
-      "style": "light musical baritone, relaxed, flowing"
-    },
     "notes": "Paced to long easy breaths. Quickens and sharpens when the talk turns to danger at sea."
   },
   {
     "character_id": "GOD_VEYTHAR",
+    "inworld_voice": "Graham",
+    "rate_offset": -0.1,
+    "prompt_order": 24,
     "name": "Veythar, the Lorekeeper",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "GOD_VEYTHAR",
-    "voice_settings": {
-      "base_temperature": 0.3,
-      "base_speed": 0.8,
-      "style": "ancient, warm, precise"
-    },
     "notes": "God voice. Scholarly warmth layered over ancient weight. Something like sorrow beneath it."
   },
   {
     "character_id": "GOD_KAELEN",
+    "inworld_voice": "Rupert",
+    "rate_offset": -0.15,
+    "prompt_order": 22,
     "name": "Kaelen, the Ironhand",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "GOD_KAELEN",
-    "voice_settings": {
-      "base_temperature": 0.3,
-      "base_speed": 0.85,
-      "style": "deep, direct, declarative"
-    },
     "notes": "God voice. Weight of a drawn blade. No questions, no uncertainty."
   },
   {
     "character_id": "GOD_AELORA",
+    "inworld_voice": "Loretta",
+    "rate_offset": -0.05,
+    "prompt_order": 27,
     "name": "Aelora, the Hearthkeeper",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "GOD_AELORA",
-    "voice_settings": {
-      "base_temperature": 0.4,
-      "base_speed": 0.9,
-      "style": "warm, grounding, practical"
-    },
     "notes": "God voice. Like a hearth fire given speech. Comforting but with iron beneath."
   },
   {
     "character_id": "GOD_SYRATH",
+    "inworld_voice": "Damon",
+    "rate_offset": -0.15,
+    "prompt_order": 23,
     "name": "Syrath, the Veilwatcher",
     "voice_provider": "inworld",
     "voice_tier": "max",
     "voice_id": "GOD_SYRATH",
-    "voice_settings": {
-      "base_temperature": 0.3,
-      "base_speed": 0.8,
-      "style": "intimate whisper, amused, knowing"
-    },
     "notes": "God voice. Speaks like a shadow leaning close. Questions, not answers."
+  },
+  {
+    "character_id": "GOD_MORTAEN",
+    "name": "Mortaen, the Threshold",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "GOD_MORTAEN",
+    "inworld_voice": "Levi",
+    "rate_offset": -0.2,
+    "prompt_order": 25
+  },
+  {
+    "character_id": "GOD_THYRA",
+    "name": "Thyra, the Wildmother",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "GOD_THYRA",
+    "inworld_voice": "Veronica",
+    "rate_offset": -0.05,
+    "prompt_order": 26
+  },
+  {
+    "character_id": "GOD_VALDRIS",
+    "name": "Valdris, the Scalebearer",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "GOD_VALDRIS",
+    "inworld_voice": "Cedric",
+    "rate_offset": -0.1,
+    "prompt_order": 28
+  },
+  {
+    "character_id": "GOD_NYTHERA",
+    "name": "Nythera, the Tidecaller",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "GOD_NYTHERA",
+    "inworld_voice": "Tessa",
+    "rate_offset": -0.05,
+    "prompt_order": 29
+  },
+  {
+    "character_id": "GOD_ORENTHEL",
+    "name": "Orenthel, the Dawnbringer",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "GOD_ORENTHEL",
+    "inworld_voice": "Brian",
+    "rate_offset": -0.1,
+    "prompt_order": 30
+  },
+  {
+    "character_id": "GOD_ZHAEL",
+    "name": "Zhael, the Fatespinner",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "GOD_ZHAEL",
+    "inworld_voice": "Victor",
+    "rate_offset": -0.1,
+    "prompt_order": 31
+  },
+  {
+    "character_id": "ROLE_MERCHANT_GENERAL_GOODS",
+    "name": "General Goods Merchant",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_MERCHANT_GENERAL_GOODS",
+    "inworld_voice": "Wade",
+    "rate_offset": 0.0,
+    "prompt_order": 32
+  },
+  {
+    "character_id": "ROLE_MERCHANT_WEAPONS_ARMOR",
+    "name": "Weapons & Armor Merchant",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_MERCHANT_WEAPONS_ARMOR",
+    "inworld_voice": "Brandon",
+    "rate_offset": 0.0,
+    "prompt_order": 33
+  },
+  {
+    "character_id": "ROLE_MERCHANT_ALCHEMIST",
+    "name": "Alchemist",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_MERCHANT_ALCHEMIST",
+    "inworld_voice": "Camille",
+    "rate_offset": 0.0,
+    "prompt_order": 34
+  },
+  {
+    "character_id": "ROLE_MERCHANT_JEWELER",
+    "name": "Jeweler",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_MERCHANT_JEWELER",
+    "inworld_voice": "Vincent",
+    "rate_offset": 0.0,
+    "prompt_order": 35
+  },
+  {
+    "character_id": "ROLE_MERCHANT_EXOTIC",
+    "name": "Exotic Goods Merchant",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_MERCHANT_EXOTIC",
+    "inworld_voice": "Victoria",
+    "rate_offset": 0.0,
+    "prompt_order": 36
+  },
+  {
+    "character_id": "ROLE_MERCHANT_TRAVELING",
+    "name": "Traveling Merchant",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_MERCHANT_TRAVELING",
+    "inworld_voice": "Carter",
+    "rate_offset": 0.0,
+    "prompt_order": 37
+  },
+  {
+    "character_id": "ROLE_MERCHANT_BLACK_MARKET",
+    "name": "Black Market Dealer",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_MERCHANT_BLACK_MARKET",
+    "inworld_voice": "Snik",
+    "rate_offset": 0.0,
+    "prompt_order": 38
+  },
+  {
+    "character_id": "ROLE_BLACKSMITH",
+    "name": "Blacksmith",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_BLACKSMITH",
+    "inworld_voice": "Theodore",
+    "rate_offset": 0.0,
+    "prompt_order": 39
+  },
+  {
+    "character_id": "ROLE_INNKEEPER",
+    "name": "Innkeeper",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_INNKEEPER",
+    "inworld_voice": "Hazel",
+    "rate_offset": 0.0,
+    "prompt_order": 40
+  },
+  {
+    "character_id": "ROLE_HEALER_TEMPLE",
+    "name": "Healer / Temple Attendant",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_HEALER_TEMPLE",
+    "inworld_voice": "Serena",
+    "rate_offset": 0.0,
+    "prompt_order": 41
+  },
+  {
+    "character_id": "ROLE_SCHOLAR_SAGE",
+    "name": "Scholar / Sage",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_SCHOLAR_SAGE",
+    "inworld_voice": "Alaric",
+    "rate_offset": 0.0,
+    "prompt_order": 42
+  },
+  {
+    "character_id": "ROLE_GUARD",
+    "name": "Guard",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_GUARD",
+    "inworld_voice": "Oliver",
+    "rate_offset": 0.0,
+    "prompt_order": 43
+  },
+  {
+    "character_id": "ROLE_SOLDIER_ASHMARK",
+    "name": "Ashmark Soldier",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_SOLDIER_ASHMARK",
+    "inworld_voice": "Sebastian",
+    "rate_offset": 0.0,
+    "prompt_order": 44
+  },
+  {
+    "character_id": "ROLE_ASSASSIN_ROGUE",
+    "name": "Assassin / Rogue",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_ASSASSIN_ROGUE",
+    "inworld_voice": "Lucian",
+    "rate_offset": 0.0,
+    "prompt_order": 45
+  },
+  {
+    "character_id": "ROLE_MAGE",
+    "name": "Mage",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_MAGE",
+    "inworld_voice": "Eldrin",
+    "rate_offset": 0.0,
+    "prompt_order": 46
+  },
+  {
+    "character_id": "ROLE_PRIEST",
+    "name": "Priest",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_PRIEST",
+    "inworld_voice": "Arthur",
+    "rate_offset": 0.0,
+    "prompt_order": 47
+  },
+  {
+    "character_id": "ROLE_FENCE",
+    "name": "Fence / Black Market Contact",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_FENCE",
+    "inworld_voice": "Malcolm",
+    "rate_offset": 0.0,
+    "prompt_order": 48
+  },
+  {
+    "character_id": "ROLE_STABLEMASTER",
+    "name": "Stablemaster / Animal Handler",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_STABLEMASTER",
+    "inworld_voice": "Hank",
+    "rate_offset": 0.0,
+    "prompt_order": 49
+  },
+  {
+    "character_id": "ROLE_SHIPWRIGHT",
+    "name": "Shipwright / Boatman",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_SHIPWRIGHT",
+    "inworld_voice": "Cooper",
+    "rate_offset": 0.0,
+    "prompt_order": 50
   }
 ]

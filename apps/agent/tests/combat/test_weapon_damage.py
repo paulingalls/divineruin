@@ -6,8 +6,8 @@ import pytest
 from test_content_validation import _load_json
 from test_rules_core import SAMPLE_PLAYER
 
+from archetypes import get_archetype_chassis
 from check_resolution_attack import resolve_attack
-from creation_classes import CLASSES
 from dice import roll as dice_roll
 from rules_engine import attribute_modifier
 
@@ -117,7 +117,7 @@ class TestHeavyWeaponCatalog:
 
 class TestWarriorHeavyLoadout:
     def test_warrior_starts_with_greataxe_and_no_shield(self) -> None:
-        warrior = CLASSES["warrior"]
+        warrior = get_archetype_chassis("warrior")
         main_hand = warrior.starting_equipment["main_hand"]
         assert main_hand["name"] == "Greataxe"
         assert main_hand["damage"] == "1d12"

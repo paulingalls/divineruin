@@ -1,0 +1,68 @@
+[
+  {
+    "id": "fixture_guide",
+    "name": "Neri",
+    "effect_shorthand": "fixture_guide",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "tide guide",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": true,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Salt on their sleeves.",
+    "personality": ["patient"],
+    "speech_style": "Quiet and brisk.",
+    "mannerisms": ["Taps a buckle twice."],
+    "backstory_summary": "Learned to count tides by ear.",
+    "knowledge": {
+      "free": ["The cave bell hums at low tide."],
+      "disposition >= friendly": ["The clapper needs oil."],
+      "disposition >= trusted": ["Ollo has a spare."]
+    },
+    "schedule": {
+      "00:00-24:00": "fixture_quay"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": null,
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "FIXTURE_GUIDE",
+    "voice_notes": "Quiet and brisk."
+  },
+  {
+    "id": "fixture_artisan",
+    "name": "Ollo",
+    "effect_shorthand": "fixture_artisan",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "bell mender",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "male",
+    "age": "40s",
+    "appearance": "Salt on their sleeves.",
+    "personality": ["patient"],
+    "speech_style": "Slow and precise.",
+    "mannerisms": ["Taps a buckle twice."],
+    "backstory_summary": "Learned to count tides by ear.",
+    "knowledge": {
+      "free": ["The cave bell hums at low tide."],
+      "disposition >= friendly": ["The clapper needs oil."],
+      "disposition >= trusted": ["Ollo has a spare."]
+    },
+    "schedule": {
+      "00:00-24:00": "fixture_quay"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": "fixture_quay_stock",
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "FIXTURE_ARTISAN",
+    "voice_notes": "Slow and precise."
+  }
+]

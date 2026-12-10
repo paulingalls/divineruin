@@ -17,23 +17,15 @@ spec.loader.exec_module(seed_content)
 async def test_seed_all_templates():
     conn = AsyncMock()
     counts = await seed_content.seed(conn)
-    assert counts["encounter_templates"] == 21
+    source = StoredConnection().encounters
+    assert source
+    assert counts["encounter_templates"] == len(source)
     writes = [
         json.loads(call.args[2])
         for call in conn.execute.call_args_list
         if "INSERT INTO encounter_templates" in call.args[0]
     ]
-    assert len(writes) == 21
-    assert all(set(enemy) == {"id", "creature_id", "role"} for row in writes for enemy in row["enemies"])
-    assert {
-        row["id"]: row["scene_placement"]["movement_areas"]
-        for row in writes
-        if "movement_areas" in row["scene_placement"]
-    } == {
-        row["id"]: row["scene_placement"]["movement_areas"]
-        for row in StoredConnection().encounters
-        if row["id"] in {"bandit_ambush", "hollow_mawling_pack"}
-    }
+    assert writes == source
 
 
 class StoredConnection:

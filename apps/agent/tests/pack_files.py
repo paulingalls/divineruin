@@ -10,6 +10,7 @@ _spec = importlib.util.spec_from_file_location(
 assert _spec is not None and _spec.loader is not None
 _pack = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_pack)
+FIXTURE_PACK = Path(__file__).resolve().parents[3] / "games/fixture"
 
 
 def pack_file(filename: str) -> Path:

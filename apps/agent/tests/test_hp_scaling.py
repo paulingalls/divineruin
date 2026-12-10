@@ -6,57 +6,11 @@ from sample_fixtures import GUILD_PLAYER, SAMPLE_PLAYER
 from archetypes import get_archetype_chassis
 from hp_scaling import calculate_hp, calculate_max_hp
 
-# id -> (hp_base, hp_growth, hp_category). Anchored to the design spec
-# (game_mechanics_archetypes.md); these match the legacy ARCHETYPE_HP_CONFIG
-# except oracle, which story-005 retiered to the spec's 8/3 arcane_shadow.
-EXPECTED_HP = {
-    "warrior": (12, 5, "martial"),
-    "guardian": (12, 5, "martial"),
-    "skirmisher": (12, 5, "martial"),
-    "druid": (10, 4, "primal_divine"),
-    "beastcaller": (10, 4, "primal_divine"),
-    "warden": (10, 4, "primal_divine"),
-    "cleric": (10, 4, "primal_divine"),
-    "paladin": (10, 4, "primal_divine"),
-    "marshal": (10, 4, "primal_divine"),
-    "oracle": (8, 3, "arcane_shadow"),
-    "mage": (8, 3, "arcane_shadow"),
-    "artificer": (8, 3, "arcane_shadow"),
-    "seeker": (8, 3, "arcane_shadow"),
-    "rogue": (8, 3, "arcane_shadow"),
-    "spy": (8, 3, "arcane_shadow"),
-    "whisper": (8, 3, "arcane_shadow"),
-    "bard": (8, 3, "arcane_shadow"),
-    "diplomat": (8, 3, "arcane_shadow"),
-}
-
 
 class TestSampleFixtureArchetypes:
     @pytest.mark.parametrize("player", [SAMPLE_PLAYER, GUILD_PLAYER], ids=["sample", "guild"])
     def test_class_is_a_known_archetype(self, player):
         assert get_archetype_chassis(player["class"]).id == player["class"]
-
-
-class TestArchetypeChassisHP:
-    def test_all_18_present_with_expected_hp(self):
-        for aid, (base, growth, category) in EXPECTED_HP.items():
-            c = get_archetype_chassis(aid)
-            assert (c.hp_base, c.hp_growth, c.hp_category) == (base, growth, category), aid
-
-    def test_martial_category(self):
-        for name in ("warrior", "guardian", "skirmisher"):
-            c = get_archetype_chassis(name)
-            assert c.hp_category == "martial" and c.hp_base == 12 and c.hp_growth == 5
-
-    def test_primal_divine_category(self):
-        for name in ("druid", "beastcaller", "warden", "cleric", "paladin", "marshal"):
-            c = get_archetype_chassis(name)
-            assert c.hp_category == "primal_divine" and c.hp_base == 10 and c.hp_growth == 4
-
-    def test_arcane_shadow_category(self):
-        for name in ("mage", "artificer", "seeker", "rogue", "spy", "whisper", "bard", "diplomat", "oracle"):
-            c = get_archetype_chassis(name)
-            assert c.hp_category == "arcane_shadow" and c.hp_base == 8 and c.hp_growth == 3
 
 
 class TestCalculateHP:

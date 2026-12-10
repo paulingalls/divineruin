@@ -6,12 +6,12 @@ from combat._helpers import _ctx_at_resolution, _make_combat_state, _resolve_dep
 from livekit.agents.llm import ToolError
 from voice_condition_fixtures import place_actors
 
-import combat_prompts
 import combat_turn
 import conditions
 from combat_support import _participant_summary
 from combat_wrap import next_envelope
 from declaration_payloads import ManeuverDecl
+from prompt_world import prompts
 from session_data import CombatParticipant, CombatState
 
 
@@ -174,7 +174,7 @@ def test_prone_state_and_maneuver_vocabulary_reach_the_dm():
         "Shove a target (contested Strength; a win knocks them prone), target yourself to stand up from prone, "
         "or target your grappler to break free."
     )
-    prompt = combat_prompts.COMBAT_PROMPT
+    prompt = prompts().combat_guidance
     assert "stands by declaring maneuver" in prompt
     assert "maneuver on anyone else is a shove" in prompt
     assert all(key in prompt for key in ("stood_up", "shove", "prone_immunity"))

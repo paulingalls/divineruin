@@ -1,0 +1,24 @@
+[
+  {
+    "id": "warrior_identity",
+    "archetype_id": "warrior",
+    "tier": "identity",
+    "level": 5,
+    "kind": "specialization_fork",
+    "patron_deferred": false,
+    "specialization_options": [
+      {
+        "id": "warrior_battle_master",
+        "name": "Battle Master",
+        "description": "Tactical maneuvers: reposition, disarm, and trip your foes."
+      },
+      {
+        "id": "warrior_berserker",
+        "name": "Berserker",
+        "description": "A rage state: bonus damage that burns Stamina each round."
+      }
+    ],
+    "grant": null,
+    "narration_cue": "The clash of war narrows to a single choice — cold tactics, or the red tide of rage."
+  }
+]

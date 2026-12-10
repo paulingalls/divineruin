@@ -1,0 +1,68 @@
+[
+  {
+    "character_id": "DM_NARRATOR",
+    "inworld_voice": "Clive",
+    "rate_offset": 0.0,
+    "prompt_order": 0,
+    "name": "Dungeon Master",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "DM_NARRATOR",
+    "notes": "Primary narrator voice. Warm baritone. Default for all untagged text."
+  },
+  {
+    "character_id": "FIXTURE_GUIDE",
+    "inworld_voice": "Hades",
+    "rate_offset": 0.1,
+    "prompt_order": 1,
+    "name": "Neri",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "FIXTURE_GUIDE",
+    "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "FIXTURE_ROOK",
+    "inworld_voice": "Blake",
+    "rate_offset": -0.05,
+    "prompt_order": 2,
+    "name": "Rook",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "FIXTURE_ROOK",
+    "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "FIXTURE_BRINDLE",
+    "inworld_voice": "Rupert",
+    "rate_offset": -0.15,
+    "prompt_order": 22,
+    "name": "Brindle",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "FIXTURE_BRINDLE",
+    "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "ROLE_FIXTURE_QUAY_VENDOR",
+    "name": "Quay Vendor",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_FIXTURE_QUAY_VENDOR",
+    "inworld_voice": "Wade",
+    "rate_offset": 0.0,
+    "prompt_order": 32,
+    "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "FIXTURE_ARTISAN",
+    "inworld_voice": "Deborah",
+    "rate_offset": 0.0,
+    "prompt_order": 6,
+    "name": "Ollo",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "FIXTURE_ARTISAN",
+    "notes": "Spindle Isle speaker."
+  }
+]

@@ -1,6 +1,7 @@
 [
   {
     "id": "warrior_devastating_strike",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Devastating Strike",
     "ability_type": "core",
@@ -11,6 +12,7 @@
   },
   {
     "id": "warrior_rallying_shout",
+    "voice_class": "both",
     "archetype_id": "warrior",
     "name": "Rallying Shout",
     "ability_type": "core",
@@ -22,6 +24,7 @@
   },
   {
     "id": "warrior_shield_bash",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Shield Bash",
     "ability_type": "core",
@@ -32,6 +35,7 @@
   },
   {
     "id": "warrior_second_wind",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Second Wind",
     "ability_type": "core",
@@ -42,6 +46,7 @@
   },
   {
     "id": "warrior_brace_for_impact",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Brace for Impact",
     "ability_type": "reaction",
@@ -53,6 +58,7 @@
   },
   {
     "id": "warrior_opportunity_strike",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Opportunity Strike",
     "ability_type": "reaction",
@@ -64,6 +70,7 @@
   },
   {
     "id": "warrior_cleaving_blow",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Cleaving Blow",
     "ability_type": "elective",
@@ -74,6 +81,7 @@
   },
   {
     "id": "warrior_precision_strike",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Precision Strike",
     "ability_type": "elective",
@@ -84,6 +92,7 @@
   },
   {
     "id": "warrior_taunt",
+    "voice_class": "both",
     "archetype_id": "warrior",
     "name": "Taunt",
     "ability_type": "elective",
@@ -97,6 +106,7 @@
   },
   {
     "id": "warrior_reckless_assault",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Reckless Assault",
     "ability_type": "elective",
@@ -107,6 +117,7 @@
   },
   {
     "id": "warrior_war_cry",
+    "voice_class": "both",
     "archetype_id": "warrior",
     "name": "War Cry",
     "ability_type": "elective",
@@ -120,6 +131,7 @@
   },
   {
     "id": "warrior_unstoppable_charge",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Unstoppable Charge",
     "ability_type": "elective",
@@ -133,6 +145,7 @@
   },
   {
     "id": "warrior_whirlwind",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Whirlwind",
     "ability_type": "elective",
@@ -143,6 +156,7 @@
   },
   {
     "id": "warrior_iron_stance",
+    "voice_class": "neither",
     "archetype_id": "warrior",
     "name": "Iron Stance",
     "ability_type": "elective",
@@ -155,6 +169,7 @@
 
   {
     "id": "guardian_protective_strike",
+    "voice_class": "neither",
     "archetype_id": "guardian",
     "name": "Protective Strike",
     "ability_type": "core",
@@ -165,6 +180,7 @@
   },
   {
     "id": "guardian_shield_wall",
+    "voice_class": "neither",
     "archetype_id": "guardian",
     "name": "Shield Wall",
     "ability_type": "core",
@@ -175,6 +191,7 @@
   },
   {
     "id": "guardian_stand_your_ground",
+    "voice_class": "neither",
     "archetype_id": "guardian",
     "name": "Stand Your Ground",
     "ability_type": "core",
@@ -185,6 +202,7 @@
   },
   {
     "id": "guardian_rallying_defense",
+    "voice_class": "both",
     "archetype_id": "guardian",
     "name": "Rallying Defense",
     "ability_type": "core",
@@ -195,6 +213,7 @@
   },
   {
     "id": "guardian_intercept",
+    "voice_class": "neither",
     "archetype_id": "guardian",
     "name": "Intercept",
     "ability_type": "reaction",
@@ -206,6 +225,7 @@
   },
   {
     "id": "guardian_retaliating_shield",
+    "voice_class": "neither",
     "archetype_id": "guardian",
     "name": "Retaliating Shield",
     "ability_type": "reaction",
@@ -217,6 +237,7 @@
   },
   {
     "id": "guardian_taunt",
+    "voice_class": "both",
     "archetype_id": "guardian",
     "name": "Taunt",
     "ability_type": "elective",
@@ -227,6 +248,7 @@
   },
   {
     "id": "guardian_body_block",
+    "voice_class": "neither",
     "archetype_id": "guardian",
     "name": "Body Block",
     "ability_type": "elective",
@@ -237,6 +259,7 @@
   },
   {
     "id": "guardian_challenging_shout",
+    "voice_class": "both",
     "archetype_id": "guardian",
     "name": "Challenging Shout",
     "ability_type": "elective",
@@ -247,6 +270,7 @@
   },
   {
     "id": "guardian_fortify",
+    "voice_class": "both",
     "archetype_id": "guardian",
     "name": "Fortify",
     "ability_type": "elective",
@@ -257,6 +281,7 @@
   },
   {
     "id": "guardian_unbreakable",
+    "voice_class": "neither",
     "archetype_id": "guardian",
     "name": "Unbreakable",
     "ability_type": "elective",
@@ -267,6 +292,7 @@
   },
   {
     "id": "guardian_inspiring_presence",
+    "voice_class": "hearing",
     "archetype_id": "guardian",
     "name": "Inspiring Presence",
     "ability_type": "elective",
@@ -277,6 +303,7 @@
   },
   {
     "id": "guardian_avengers_mark",
+    "voice_class": "neither",
     "archetype_id": "guardian",
     "name": "Avenger's Mark",
     "ability_type": "elective",
@@ -287,6 +314,7 @@
   },
   {
     "id": "guardian_living_fortress",
+    "voice_class": "neither",
     "archetype_id": "guardian",
     "name": "Living Fortress",
     "ability_type": "elective",
@@ -298,6 +326,7 @@
 
   {
     "id": "skirmisher_hit_and_run",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Hit and Run",
     "ability_type": "core",
@@ -308,6 +337,7 @@
   },
   {
     "id": "skirmisher_flanking_strike",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Flanking Strike",
     "ability_type": "core",
@@ -318,6 +348,7 @@
   },
   {
     "id": "skirmisher_disengage",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Disengage",
     "ability_type": "core",
@@ -328,6 +359,7 @@
   },
   {
     "id": "skirmisher_momentum",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Momentum",
     "ability_type": "core",
@@ -338,6 +370,7 @@
   },
   {
     "id": "skirmisher_sidestep",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Sidestep",
     "ability_type": "reaction",
@@ -349,6 +382,7 @@
   },
   {
     "id": "skirmisher_riposte",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Riposte",
     "ability_type": "reaction",
@@ -360,6 +394,7 @@
   },
   {
     "id": "skirmisher_hamstring",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Hamstring",
     "ability_type": "elective",
@@ -370,6 +405,7 @@
   },
   {
     "id": "skirmisher_dual_strike",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Dual Strike",
     "ability_type": "elective",
@@ -380,6 +416,7 @@
   },
   {
     "id": "skirmisher_throwing_mastery",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Throwing Mastery",
     "ability_type": "elective",
@@ -390,6 +427,7 @@
   },
   {
     "id": "skirmisher_tumbling_assault",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Tumbling Assault",
     "ability_type": "elective",
@@ -400,6 +438,7 @@
   },
   {
     "id": "skirmisher_spring_attack",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Spring Attack",
     "ability_type": "elective",
@@ -410,6 +449,7 @@
   },
   {
     "id": "skirmisher_whirlwind",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Whirlwind",
     "ability_type": "elective",
@@ -420,6 +460,7 @@
   },
   {
     "id": "skirmisher_predators_pursuit",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Predator's Pursuit",
     "ability_type": "elective",
@@ -430,6 +471,7 @@
   },
   {
     "id": "skirmisher_evasive_sprint",
+    "voice_class": "neither",
     "archetype_id": "skirmisher",
     "name": "Evasive Sprint",
     "ability_type": "elective",
@@ -441,6 +483,7 @@
 
   {
     "id": "rogue_cunning_action",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Cunning Action",
     "ability_type": "core",
@@ -451,6 +494,7 @@
   },
   {
     "id": "rogue_precise_strike",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Precise Strike",
     "ability_type": "core",
@@ -462,6 +506,7 @@
   },
   {
     "id": "rogue_uncanny_dodge",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Uncanny Dodge",
     "ability_type": "reaction",
@@ -473,6 +518,7 @@
   },
   {
     "id": "rogue_slippery",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Slippery",
     "ability_type": "reaction",
@@ -484,6 +530,7 @@
   },
   {
     "id": "rogue_dirty_trick",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Dirty Trick",
     "ability_type": "elective",
@@ -495,6 +542,7 @@
   },
   {
     "id": "rogue_quick_fingers",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Quick Fingers",
     "ability_type": "elective",
@@ -505,6 +553,7 @@
   },
   {
     "id": "rogue_smoke_bomb",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Smoke Bomb",
     "ability_type": "elective",
@@ -515,6 +564,7 @@
   },
   {
     "id": "rogue_crippling_strike",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Crippling Strike",
     "ability_type": "elective",
@@ -525,6 +575,7 @@
   },
   {
     "id": "rogue_shadow_step",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Shadow Step",
     "ability_type": "elective",
@@ -535,6 +586,7 @@
   },
   {
     "id": "rogue_exploit_weakness",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Exploit Weakness",
     "ability_type": "elective",
@@ -545,6 +597,7 @@
   },
   {
     "id": "rogue_vanish",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Vanish",
     "ability_type": "elective",
@@ -555,6 +608,7 @@
   },
   {
     "id": "rogue_blade_flurry",
+    "voice_class": "neither",
     "archetype_id": "rogue",
     "name": "Blade Flurry",
     "ability_type": "elective",
@@ -566,6 +620,7 @@
 
   {
     "id": "spy_honeyed_words",
+    "voice_class": "preparation",
     "archetype_id": "spy",
     "name": "Honeyed Words",
     "ability_type": "core",
@@ -576,6 +631,7 @@
   },
   {
     "id": "spy_backstab",
+    "voice_class": "neither",
     "archetype_id": "spy",
     "name": "Backstab",
     "ability_type": "core",
@@ -586,6 +642,7 @@
   },
   {
     "id": "spy_quick_change",
+    "voice_class": "neither",
     "archetype_id": "spy",
     "name": "Quick Change",
     "ability_type": "core",
@@ -596,6 +653,7 @@
   },
   {
     "id": "spy_extract_information",
+    "voice_class": "both",
     "archetype_id": "spy",
     "name": "Extract Information",
     "ability_type": "core",
@@ -606,6 +664,7 @@
   },
   {
     "id": "spy_plausible_deniability",
+    "voice_class": "both",
     "archetype_id": "spy",
     "name": "Plausible Deniability",
     "ability_type": "reaction",
@@ -617,6 +676,7 @@
   },
   {
     "id": "spy_slippery",
+    "voice_class": "neither",
     "archetype_id": "spy",
     "name": "Slippery",
     "ability_type": "reaction",
@@ -628,6 +688,7 @@
   },
   {
     "id": "spy_poison_craft",
+    "voice_class": "neither",
     "archetype_id": "spy",
     "name": "Poison Craft",
     "ability_type": "elective",
@@ -638,6 +699,7 @@
   },
   {
     "id": "spy_misdirection",
+    "voice_class": "neither",
     "archetype_id": "spy",
     "name": "Misdirection",
     "ability_type": "elective",
@@ -648,6 +710,7 @@
   },
   {
     "id": "spy_lip_reading",
+    "voice_class": "neither",
     "archetype_id": "spy",
     "name": "Lip Reading",
     "ability_type": "elective",
@@ -658,6 +721,7 @@
   },
   {
     "id": "spy_garrote",
+    "voice_class": "neither",
     "archetype_id": "spy",
     "name": "Garrote",
     "ability_type": "elective",
@@ -668,6 +732,7 @@
   },
   {
     "id": "spy_double_agent",
+    "voice_class": "both",
     "archetype_id": "spy",
     "name": "Double Agent",
     "ability_type": "elective",
@@ -678,6 +743,7 @@
   },
   {
     "id": "spy_vanish_in_plain_sight",
+    "voice_class": "neither",
     "archetype_id": "spy",
     "name": "Vanish in Plain Sight",
     "ability_type": "elective",
@@ -688,6 +754,7 @@
   },
   {
     "id": "spy_whisper_network",
+    "voice_class": "both",
     "archetype_id": "spy",
     "name": "Whisper Network",
     "ability_type": "elective",
@@ -698,6 +765,7 @@
   },
   {
     "id": "spy_sleeper_strike",
+    "voice_class": "neither",
     "archetype_id": "spy",
     "name": "Sleeper Strike",
     "ability_type": "elective",
@@ -709,6 +777,7 @@
 
   {
     "id": "mage_arcane_bolt",
+    "voice_class": "spell",
     "archetype_id": "mage",
     "name": "Arcane Bolt",
     "ability_type": "core",
@@ -719,6 +788,7 @@
   },
   {
     "id": "mage_shield_spell",
+    "voice_class": "neither",
     "archetype_id": "mage",
     "name": "Shield Spell",
     "ability_type": "reaction",
@@ -730,6 +800,7 @@
   },
   {
     "id": "mage_counterspell",
+    "voice_class": "source",
     "archetype_id": "mage",
     "name": "Counterspell",
     "ability_type": "reaction",
@@ -742,6 +813,7 @@
 
   {
     "id": "druid_thorn_whip",
+    "voice_class": "spell",
     "archetype_id": "druid",
     "name": "Thorn Whip",
     "ability_type": "core",
@@ -752,6 +824,7 @@
   },
   {
     "id": "druid_healing_touch",
+    "voice_class": "spell",
     "archetype_id": "druid",
     "name": "Healing Touch",
     "ability_type": "core",
@@ -762,6 +835,7 @@
   },
   {
     "id": "druid_bark_skin",
+    "voice_class": "neither",
     "archetype_id": "druid",
     "name": "Bark Skin",
     "ability_type": "reaction",
@@ -773,6 +847,7 @@
   },
   {
     "id": "druid_wild_shape",
+    "voice_class": "neither",
     "archetype_id": "druid",
     "name": "Wild Shape",
     "ability_type": "core",
@@ -784,6 +859,7 @@
 
   {
     "id": "cleric_sacred_flame",
+    "voice_class": "spell",
     "archetype_id": "cleric",
     "name": "Sacred Flame",
     "ability_type": "core",
@@ -794,6 +870,7 @@
   },
   {
     "id": "cleric_heal_wounds",
+    "voice_class": "spell",
     "archetype_id": "cleric",
     "name": "Heal Wounds",
     "ability_type": "core",
@@ -804,6 +881,7 @@
   },
   {
     "id": "cleric_shield_of_faith",
+    "voice_class": "neither",
     "archetype_id": "cleric",
     "name": "Shield of Faith",
     "ability_type": "reaction",
@@ -816,6 +894,7 @@
 
   {
     "id": "artificer_arcane_bolt",
+    "voice_class": "spell",
     "archetype_id": "artificer",
     "name": "Arcane Bolt",
     "ability_type": "core",
@@ -826,6 +905,7 @@
   },
   {
     "id": "artificer_deploy_construct",
+    "voice_class": "neither",
     "archetype_id": "artificer",
     "name": "Deploy Construct",
     "ability_type": "core",
@@ -836,6 +916,7 @@
   },
   {
     "id": "artificer_infuse_item",
+    "voice_class": "neither",
     "archetype_id": "artificer",
     "name": "Infuse Item",
     "ability_type": "core",
@@ -851,6 +932,7 @@
 
   {
     "id": "seeker_arcane_bolt",
+    "voice_class": "spell",
     "archetype_id": "seeker",
     "name": "Arcane Bolt",
     "ability_type": "core",
@@ -861,6 +943,7 @@
   },
   {
     "id": "seeker_detect_magic",
+    "voice_class": "neither",
     "archetype_id": "seeker",
     "name": "Detect Magic",
     "ability_type": "core",
@@ -871,6 +954,7 @@
   },
   {
     "id": "seeker_identify",
+    "voice_class": "neither",
     "archetype_id": "seeker",
     "name": "Identify",
     "ability_type": "core",
@@ -882,6 +966,7 @@
 
   {
     "id": "beastcaller_thorn_whip",
+    "voice_class": "spell",
     "archetype_id": "beastcaller",
     "name": "Thorn Whip",
     "ability_type": "core",
@@ -892,6 +977,7 @@
   },
   {
     "id": "beastcaller_command_companion",
+    "voice_class": "neither",
     "archetype_id": "beastcaller",
     "name": "Command Companion",
     "ability_type": "core",
@@ -902,6 +988,7 @@
   },
   {
     "id": "beastcaller_healing_touch",
+    "voice_class": "spell",
     "archetype_id": "beastcaller",
     "name": "Healing Touch",
     "ability_type": "core",
@@ -913,6 +1000,7 @@
 
   {
     "id": "warden_shillelagh",
+    "voice_class": "neither",
     "archetype_id": "warden",
     "name": "Shillelagh",
     "ability_type": "core",
@@ -923,6 +1011,7 @@
   },
   {
     "id": "warden_guardian_strike",
+    "voice_class": "neither",
     "archetype_id": "warden",
     "name": "Guardian Strike",
     "ability_type": "core",
@@ -933,6 +1022,7 @@
   },
   {
     "id": "warden_bark_skin",
+    "voice_class": "neither",
     "archetype_id": "warden",
     "name": "Bark Skin",
     "ability_type": "reaction",
@@ -945,6 +1035,7 @@
 
   {
     "id": "oracle_sacred_flame",
+    "voice_class": "spell",
     "archetype_id": "oracle",
     "name": "Sacred Flame",
     "ability_type": "core",
@@ -955,6 +1046,7 @@
   },
   {
     "id": "oracle_fates_nudge",
+    "voice_class": "neither",
     "archetype_id": "oracle",
     "name": "Fate's Nudge",
     "ability_type": "core",
@@ -965,6 +1057,7 @@
   },
   {
     "id": "oracle_shield_of_faith",
+    "voice_class": "source",
     "archetype_id": "oracle",
     "name": "Shield of Faith",
     "ability_type": "reaction",
@@ -977,6 +1070,7 @@
 
   {
     "id": "bard_cutting_words",
+    "voice_class": "both",
     "archetype_id": "bard",
     "name": "Cutting Words",
     "ability_type": "core",
@@ -987,6 +1081,7 @@
   },
   {
     "id": "bard_inspire",
+    "voice_class": "both",
     "archetype_id": "bard",
     "name": "Inspire",
     "ability_type": "core",
@@ -998,6 +1093,7 @@
   },
   {
     "id": "bard_mass_inspire",
+    "voice_class": "both",
     "archetype_id": "bard",
     "name": "Mass Inspire",
     "ability_type": "core",
@@ -1010,6 +1106,7 @@
   },
   {
     "id": "bard_dissonant_whisper",
+    "voice_class": "both",
     "archetype_id": "bard",
     "name": "Dissonant Whisper",
     "ability_type": "reaction",
@@ -1021,6 +1118,7 @@
   },
   {
     "id": "bard_countercharm",
+    "voice_class": "both",
     "archetype_id": "bard",
     "name": "Countercharm",
     "ability_type": "reaction",
@@ -1032,6 +1130,7 @@
   },
   {
     "id": "bard_song_of_rest",
+    "voice_class": "both",
     "archetype_id": "bard",
     "name": "Song of Rest",
     "ability_type": "elective",
@@ -1042,6 +1141,7 @@
   },
   {
     "id": "bard_cutting_retort",
+    "voice_class": "both",
     "archetype_id": "bard",
     "name": "Cutting Retort",
     "ability_type": "elective",
@@ -1052,6 +1152,7 @@
   },
   {
     "id": "bard_silver_tongue",
+    "voice_class": "preparation",
     "archetype_id": "bard",
     "name": "Silver Tongue",
     "ability_type": "elective",
@@ -1062,6 +1163,7 @@
   },
   {
     "id": "bard_mocking_flourish",
+    "voice_class": "both",
     "archetype_id": "bard",
     "name": "Mocking Flourish",
     "ability_type": "elective",
@@ -1073,6 +1175,7 @@
 
   {
     "id": "paladin_sacred_flame",
+    "voice_class": "spell",
     "archetype_id": "paladin",
     "name": "Sacred Flame",
     "ability_type": "core",
@@ -1083,6 +1186,7 @@
   },
   {
     "id": "paladin_divine_smite",
+    "voice_class": "neither",
     "archetype_id": "paladin",
     "name": "Divine Smite",
     "ability_type": "core",
@@ -1097,6 +1201,7 @@
   },
   {
     "id": "paladin_lay_on_hands",
+    "voice_class": "neither",
     "archetype_id": "paladin",
     "name": "Lay on Hands",
     "ability_type": "core",
@@ -1111,6 +1216,7 @@
   },
   {
     "id": "paladin_shield_of_faith",
+    "voice_class": "neither",
     "archetype_id": "paladin",
     "name": "Shield of Faith",
     "ability_type": "reaction",
@@ -1122,6 +1228,7 @@
   },
   {
     "id": "paladin_shield_bash",
+    "voice_class": "neither",
     "archetype_id": "paladin",
     "name": "Shield Bash",
     "ability_type": "core",
@@ -1132,6 +1239,7 @@
   },
   {
     "id": "paladin_zealous_charge",
+    "voice_class": "neither",
     "archetype_id": "paladin",
     "name": "Zealous Charge",
     "ability_type": "elective",
@@ -1142,6 +1250,7 @@
   },
   {
     "id": "paladin_cleansing_strike",
+    "voice_class": "neither",
     "archetype_id": "paladin",
     "name": "Cleansing Strike",
     "ability_type": "elective",
@@ -1152,6 +1261,7 @@
   },
   {
     "id": "paladin_sanctified_ground",
+    "voice_class": "neither",
     "archetype_id": "paladin",
     "name": "Sanctified Ground",
     "ability_type": "elective",
@@ -1162,6 +1272,7 @@
   },
   {
     "id": "paladin_commanding_presence",
+    "voice_class": "neither",
     "archetype_id": "paladin",
     "name": "Commanding Presence",
     "ability_type": "elective",
@@ -1173,6 +1284,7 @@
 
   {
     "id": "whisper_suggestion",
+    "voice_class": "neither",
     "archetype_id": "whisper",
     "name": "Suggestion",
     "ability_type": "core",
@@ -1183,6 +1295,7 @@
   },
   {
     "id": "whisper_mind_spike",
+    "voice_class": "neither",
     "archetype_id": "whisper",
     "name": "Mind Spike",
     "ability_type": "core",
@@ -1193,6 +1306,7 @@
   },
   {
     "id": "whisper_fog_of_mind",
+    "voice_class": "neither",
     "archetype_id": "whisper",
     "name": "Fog of Mind",
     "ability_type": "core",
@@ -1203,6 +1317,7 @@
   },
   {
     "id": "whisper_redirect_attention",
+    "voice_class": "neither",
     "archetype_id": "whisper",
     "name": "Redirect Attention",
     "ability_type": "core",
@@ -1213,6 +1328,7 @@
   },
   {
     "id": "whisper_thought_shield",
+    "voice_class": "neither",
     "archetype_id": "whisper",
     "name": "Thought Shield",
     "ability_type": "reaction",
@@ -1224,6 +1340,7 @@
   },
   {
     "id": "whisper_implant_doubt",
+    "voice_class": "neither",
     "archetype_id": "whisper",
     "name": "Implant Doubt",
     "ability_type": "reaction",
@@ -1236,6 +1353,7 @@
 
   {
     "id": "diplomat_compelling_argument",
+    "voice_class": "preparation",
     "archetype_id": "diplomat",
     "name": "Compelling Argument",
     "ability_type": "core",
@@ -1246,6 +1364,7 @@
   },
   {
     "id": "diplomat_de_escalate",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "De-escalate",
     "ability_type": "core",
@@ -1256,6 +1375,7 @@
   },
   {
     "id": "diplomat_cutting_words",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Cutting Words",
     "ability_type": "core",
@@ -1266,6 +1386,7 @@
   },
   {
     "id": "diplomat_inspire",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Inspire",
     "ability_type": "core",
@@ -1277,6 +1398,7 @@
   },
   {
     "id": "diplomat_objection",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Objection",
     "ability_type": "reaction",
@@ -1288,6 +1410,7 @@
   },
   {
     "id": "diplomat_countercharm",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Countercharm",
     "ability_type": "reaction",
@@ -1299,6 +1422,7 @@
   },
   {
     "id": "diplomat_mediators_presence",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Mediator's Presence",
     "ability_type": "elective",
@@ -1309,6 +1433,7 @@
   },
   {
     "id": "diplomat_intimidating_authority",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Intimidating Authority",
     "ability_type": "elective",
@@ -1319,6 +1444,7 @@
   },
   {
     "id": "diplomat_rumor_mill",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Rumor Mill",
     "ability_type": "elective",
@@ -1329,6 +1455,7 @@
   },
   {
     "id": "diplomat_alliance_broker",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Alliance Broker",
     "ability_type": "elective",
@@ -1339,6 +1466,7 @@
   },
   {
     "id": "diplomat_treaty",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Treaty",
     "ability_type": "elective",
@@ -1349,6 +1477,7 @@
   },
   {
     "id": "diplomat_incite",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Incite",
     "ability_type": "elective",
@@ -1359,6 +1488,7 @@
   },
   {
     "id": "diplomat_sanctuary_of_words",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Sanctuary of Words",
     "ability_type": "elective",
@@ -1369,6 +1499,7 @@
   },
   {
     "id": "diplomat_undermine",
+    "voice_class": "both",
     "archetype_id": "diplomat",
     "name": "Undermine",
     "ability_type": "elective",
@@ -1380,6 +1511,7 @@
 
   {
     "id": "marshal_direct_strike",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Direct Strike",
     "ability_type": "core",
@@ -1390,6 +1522,7 @@
   },
   {
     "id": "marshal_reposition",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Reposition",
     "ability_type": "core",
@@ -1400,6 +1533,7 @@
   },
   {
     "id": "marshal_rally",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Rally",
     "ability_type": "core",
@@ -1410,6 +1544,7 @@
   },
   {
     "id": "marshal_coordinated_assault",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Coordinated Assault",
     "ability_type": "core",
@@ -1420,6 +1555,7 @@
   },
   {
     "id": "marshal_interceding_order",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Interceding Order",
     "ability_type": "reaction",
@@ -1431,6 +1567,7 @@
   },
   {
     "id": "marshal_countermand",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Countermand",
     "ability_type": "reaction",
@@ -1442,6 +1579,7 @@
   },
   {
     "id": "marshal_overwatch",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Overwatch",
     "ability_type": "elective",
@@ -1452,6 +1590,7 @@
   },
   {
     "id": "marshal_exploit_opening",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Exploit Opening",
     "ability_type": "elective",
@@ -1462,6 +1601,7 @@
   },
   {
     "id": "marshal_war_cry",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "War Cry",
     "ability_type": "elective",
@@ -1475,6 +1615,7 @@
   },
   {
     "id": "marshal_field_medic_order",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Field Medic Order",
     "ability_type": "elective",
@@ -1485,6 +1626,7 @@
   },
   {
     "id": "marshal_grand_stratagem",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Grand Stratagem",
     "ability_type": "elective",
@@ -1495,6 +1637,7 @@
   },
   {
     "id": "marshal_sacrifice_play",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Sacrifice Play",
     "ability_type": "elective",
@@ -1505,6 +1648,7 @@
   },
   {
     "id": "marshal_inspire_defiance",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Inspire Defiance",
     "ability_type": "elective",
@@ -1515,6 +1659,7 @@
   },
   {
     "id": "marshal_tactical_withdrawal",
+    "voice_class": "both",
     "archetype_id": "marshal",
     "name": "Tactical Withdrawal",
     "ability_type": "elective",

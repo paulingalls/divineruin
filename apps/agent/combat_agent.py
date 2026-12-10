@@ -11,11 +11,11 @@ from choice_tools import select
 from combat_death_save import request_death_save
 from combat_end import end_combat
 from combat_turn import consume_legendary_action, declare_phase, resolve_phase
+from prompt_world import prompts
 from query_tools import query_info
 from session_data import SessionData
 from speaker_context import speaker_line
 from spell_info_tools import get_spell_info
-from system_prompts import COMBAT_SYSTEM_PROMPT
 from warm_prompts import format_combat_hot_line
 
 # The phase-loop drives combat (M4.1, story-003): declare_phase collects a round's
@@ -40,14 +40,14 @@ COMBAT_AGENT_TOOLS = [
 class CombatAgent(BaseGameAgent):
     """Specialized agent for running combat encounters.
 
-    Uses COMBAT_SYSTEM_PROMPT (staccato narration, initiative tracking) and
+    Uses the combat prompt for staccato narration and initiative tracking, and
     a focused tool set (no exploration or mutation tools). Handed off to by
     start_combat on DungeonMasterAgent, hands back via end_combat.
     """
 
     def __init__(self, chat_ctx: Any = None) -> None:
         super().__init__(
-            instructions=COMBAT_SYSTEM_PROMPT,
+            instructions=prompts().combat,
             tools=COMBAT_AGENT_TOOLS,
             chat_ctx=chat_ctx,
         )

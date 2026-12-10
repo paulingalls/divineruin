@@ -1,6 +1,7 @@
 [
   {
     "id": "arcane_frost_touch",
+    "voice_class": "non_area",
     "combat_damage": {
       "rider": { "condition": "frost_slowed", "expires": "target_turn_end" },
       "resolution": "attack",
@@ -33,6 +34,7 @@
   },
   {
     "id": "arcane_bolt",
+    "voice_class": "non_area",
     "combat_damage": {
       "resolution": "attack",
       "components": [{ "dice": "1d6", "damage_type": "force" }],
@@ -64,6 +66,7 @@
   },
   {
     "id": "arcane_spark",
+    "voice_class": "non_area",
     "combat_damage": {
       "rider": { "condition": "reactions_suppressed", "expires": "caster_turn_start" },
       "resolution": "attack",
@@ -96,6 +99,7 @@
   },
   {
     "id": "arcane_prestidigitation",
+    "voice_class": "non_area",
     "name": "Prestidigitation",
     "source": "arcane",
     "spell_tier": "cantrip",
@@ -115,6 +119,7 @@
   },
   {
     "id": "arcane_mage_light",
+    "voice_class": "non_area",
     "name": "Mage Light",
     "source": "arcane",
     "spell_tier": "cantrip",
@@ -134,6 +139,7 @@
   },
   {
     "id": "arcane_shield_spell",
+    "voice_class": "non_area",
     "reaction_window": "on_targeted",
     "name": "Shield Spell",
     "source": "arcane",
@@ -154,6 +160,7 @@
   },
   {
     "id": "arcane_detect_magic",
+    "voice_class": "non_area",
     "name": "Detect Magic",
     "source": "arcane",
     "spell_tier": "minor",
@@ -174,6 +181,7 @@
   },
   {
     "id": "arcane_mage_hand",
+    "voice_class": "non_area",
     "name": "Mage Hand",
     "source": "arcane",
     "spell_tier": "minor",
@@ -193,6 +201,7 @@
   },
   {
     "id": "arcane_magic_missile",
+    "voice_class": "non_area",
     "combat_damage": {
       "resolution": "automatic",
       "components": [{ "dice": "1d4+1", "damage_type": "force" }],
@@ -226,6 +235,7 @@
   },
   {
     "id": "arcane_mist_step",
+    "voice_class": "non_area",
     "name": "Mist Step",
     "source": "arcane",
     "spell_tier": "minor",
@@ -245,6 +255,7 @@
   },
   {
     "id": "arcane_arcane_lock",
+    "voice_class": "non_area",
     "name": "Arcane Lock",
     "source": "arcane",
     "spell_tier": "minor",
@@ -264,6 +275,7 @@
   },
   {
     "id": "arcane_elemental_burst",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "save",
       "components": [{ "dice": "2d6", "damage_type": "choice" }],
@@ -300,6 +312,7 @@
   },
   {
     "id": "arcane_hold_person",
+    "voice_class": "non_area",
     "name": "Hold Person",
     "source": "arcane",
     "spell_tier": "standard",
@@ -327,6 +340,7 @@
   },
   {
     "id": "arcane_counterspell",
+    "voice_class": "non_area",
     "reaction_window": "on_spell_cast",
     "name": "Counterspell",
     "source": "arcane",
@@ -347,6 +361,7 @@
   },
   {
     "id": "arcane_dispel_magic",
+    "voice_class": "non_area",
     "name": "Dispel Magic",
     "source": "arcane",
     "spell_tier": "standard",
@@ -366,6 +381,7 @@
   },
   {
     "id": "arcane_fly",
+    "voice_class": "non_area",
     "name": "Fly",
     "source": "arcane",
     "spell_tier": "standard",
@@ -386,6 +402,7 @@
   },
   {
     "id": "arcane_invisibility",
+    "voice_class": "non_area",
     "applies_condition": "invisible",
     "max_targets": 1,
     "name": "Invisibility",
@@ -408,6 +425,7 @@
   },
   {
     "id": "arcane_fireball",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "save",
       "components": [{ "dice": "3d6", "damage_type": "fire" }],
@@ -443,6 +461,7 @@
   },
   {
     "id": "arcane_lightning_bolt",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "save",
       "components": [{ "dice": "3d6", "damage_type": "lightning" }],
@@ -478,6 +497,7 @@
   },
   {
     "id": "arcane_wall_of_force",
+    "voice_class": "area",
     "name": "Wall of Force",
     "source": "arcane",
     "spell_tier": "major",
@@ -498,6 +518,7 @@
   },
   {
     "id": "arcane_haste",
+    "voice_class": "non_area",
     "name": "Haste",
     "source": "arcane",
     "spell_tier": "major",
@@ -518,6 +539,7 @@
   },
   {
     "id": "arcane_slow",
+    "voice_class": "non_area",
     "max_targets": 3,
     "save_condition": {
       "save": "wisdom",
@@ -545,6 +567,7 @@
   },
   {
     "id": "arcane_arcane_eye",
+    "voice_class": "non_area",
     "name": "Arcane Eye",
     "source": "arcane",
     "spell_tier": "major",
@@ -565,6 +588,7 @@
   },
   {
     "id": "arcane_chain_lightning",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "save",
       "components": [{ "dice": "4d6", "damage_type": "lightning" }],
@@ -598,6 +622,7 @@
   },
   {
     "id": "arcane_disintegrate",
+    "voice_class": "non_area",
     "combat_damage": {
       "resolution": "attack",
       "components": [{ "dice": "5d6+20", "damage_type": "force" }],
@@ -624,6 +649,7 @@
   },
   {
     "id": "arcane_teleport",
+    "voice_class": "non_area",
     "name": "Teleport",
     "source": "arcane",
     "spell_tier": "supreme",
@@ -643,6 +669,7 @@
   },
   {
     "id": "arcane_power_word_stun",
+    "voice_class": "non_area",
     "name": "Power Word: Stun",
     "source": "arcane",
     "spell_tier": "supreme",
@@ -668,6 +695,7 @@
   },
   {
     "id": "arcane_maze",
+    "voice_class": "non_area",
     "name": "Maze",
     "source": "arcane",
     "spell_tier": "supreme",
@@ -688,6 +716,7 @@
   },
   {
     "id": "arcane_meteor_swarm",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "save",
       "components": [
@@ -722,6 +751,7 @@
   },
   {
     "id": "arcane_time_stop",
+    "voice_class": "non_area",
     "name": "Time Stop",
     "source": "arcane",
     "spell_tier": "supreme",
@@ -741,6 +771,7 @@
   },
   {
     "id": "divine_sacred_flame",
+    "voice_class": "non_area",
     "combat_damage": {
       "resolution": "save",
       "components": [{ "dice": "1d6", "damage_type": "radiant" }],
@@ -773,6 +804,7 @@
   },
   {
     "id": "divine_guiding_light",
+    "voice_class": "non_area",
     "save_condition": {
       "save": null,
       "condition": "guiding_light_mark",
@@ -797,6 +829,7 @@
   },
   {
     "id": "divine_mend",
+    "voice_class": "non_area",
     "name": "Mend",
     "source": "divine",
     "spell_tier": "cantrip",
@@ -816,6 +849,7 @@
   },
   {
     "id": "divine_sacred_word",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "automatic",
       "components": [{ "dice": "1d4", "damage_type": "radiant" }],
@@ -849,6 +883,7 @@
   },
   {
     "id": "divine_heal_wounds",
+    "voice_class": "non_area",
     "name": "Heal Wounds",
     "source": "divine",
     "spell_tier": "minor",
@@ -873,6 +908,7 @@
   },
   {
     "id": "divine_shield_of_faith",
+    "voice_class": "non_area",
     "reaction_window": "on_ally_hit",
     "name": "Shield of Faith",
     "source": "divine",
@@ -893,6 +929,7 @@
   },
   {
     "id": "divine_bless",
+    "voice_class": "non_area",
     "name": "Bless",
     "source": "divine",
     "spell_tier": "minor",
@@ -915,6 +952,7 @@
   },
   {
     "id": "divine_sanctuary",
+    "voice_class": "non_area",
     "name": "Sanctuary",
     "source": "divine",
     "spell_tier": "minor",
@@ -934,6 +972,7 @@
   },
   {
     "id": "divine_detect_hollow",
+    "voice_class": "non_area",
     "name": "Detect Hollow",
     "source": "divine",
     "spell_tier": "minor",
@@ -954,6 +993,7 @@
   },
   {
     "id": "divine_command",
+    "voice_class": "non_area",
     "name": "Command",
     "source": "divine",
     "spell_tier": "minor",
@@ -973,6 +1013,7 @@
   },
   {
     "id": "divine_turn_undead_hollow",
+    "voice_class": "area",
     "name": "Turn Undead/Hollow",
     "source": "divine",
     "spell_tier": "standard",
@@ -992,6 +1033,7 @@
   },
   {
     "id": "divine_spiritual_weapon",
+    "voice_class": "non_area",
     "combat_damage": {
       "resolution": "deferred",
       "deferred": "Independent weapon attacks need a spell actor and lifetime; no attack lands on cast."
@@ -1015,6 +1057,7 @@
   },
   {
     "id": "divine_dispel_corruption",
+    "voice_class": "area",
     "name": "Dispel Corruption",
     "source": "divine",
     "spell_tier": "standard",
@@ -1034,6 +1077,7 @@
   },
   {
     "id": "divine_zone_of_truth",
+    "voice_class": "area",
     "name": "Zone of Truth",
     "source": "divine",
     "spell_tier": "standard",
@@ -1053,6 +1097,7 @@
   },
   {
     "id": "divine_prayer_of_healing",
+    "voice_class": "non_area",
     "name": "Prayer of Healing",
     "source": "divine",
     "spell_tier": "standard",
@@ -1079,6 +1124,7 @@
   },
   {
     "id": "divine_beacon_of_hope",
+    "voice_class": "non_area",
     "applies_condition": "beacon_of_hope",
     "max_targets": 3,
     "name": "Beacon of Hope",
@@ -1101,6 +1147,7 @@
   },
   {
     "id": "divine_mass_heal",
+    "voice_class": "area",
     "name": "Mass Heal",
     "source": "divine",
     "spell_tier": "major",
@@ -1125,6 +1172,7 @@
   },
   {
     "id": "divine_divine_ward",
+    "voice_class": "non_area",
     "applies_condition": "divine_ward",
     "max_targets": 1,
     "name": "Divine Ward",
@@ -1146,6 +1194,7 @@
   },
   {
     "id": "divine_flame_strike",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "save",
       "components": [
@@ -1181,6 +1230,7 @@
   },
   {
     "id": "divine_veil_ward",
+    "voice_class": "area",
     "name": "Veil Ward",
     "source": "divine",
     "spell_tier": "major",
@@ -1200,6 +1250,7 @@
   },
   {
     "id": "divine_revivify",
+    "voice_class": "non_area",
     "name": "Revivify",
     "source": "divine",
     "spell_tier": "major",
@@ -1219,6 +1270,7 @@
   },
   {
     "id": "divine_commune",
+    "voice_class": "non_area",
     "name": "Commune",
     "source": "divine",
     "spell_tier": "major",
@@ -1238,6 +1290,7 @@
   },
   {
     "id": "divine_banishment",
+    "voice_class": "non_area",
     "name": "Banishment",
     "source": "divine",
     "spell_tier": "supreme",
@@ -1258,6 +1311,7 @@
   },
   {
     "id": "divine_greater_restoration",
+    "voice_class": "non_area",
     "name": "Greater Restoration",
     "source": "divine",
     "spell_tier": "supreme",
@@ -1277,6 +1331,7 @@
   },
   {
     "id": "divine_resurrection",
+    "voice_class": "non_area",
     "name": "Resurrection",
     "source": "divine",
     "spell_tier": "supreme",
@@ -1296,6 +1351,7 @@
   },
   {
     "id": "divine_holy_aura",
+    "voice_class": "area",
     "name": "Holy Aura",
     "source": "divine",
     "spell_tier": "supreme",
@@ -1316,6 +1372,7 @@
   },
   {
     "id": "divine_divine_judgment",
+    "voice_class": "non_area",
     "combat_damage": {
       "rider": { "condition": "stunned", "expires": "target_turn_end" },
       "resolution": "save",
@@ -1344,6 +1401,7 @@
   },
   {
     "id": "divine_miracle",
+    "voice_class": "area",
     "name": "Miracle",
     "source": "divine",
     "spell_tier": "supreme",
@@ -1363,6 +1421,7 @@
   },
   {
     "id": "primal_thorn_whip",
+    "voice_class": "non_area",
     "combat_damage": {
       "resolution": "attack",
       "components": [{ "dice": "1d6", "damage_type": "piercing" }],
@@ -1394,6 +1453,7 @@
   },
   {
     "id": "primal_druidcraft",
+    "voice_class": "non_area",
     "name": "Druidcraft",
     "source": "primal",
     "spell_tier": "cantrip",
@@ -1413,6 +1473,7 @@
   },
   {
     "id": "primal_produce_flame",
+    "voice_class": "non_area",
     "combat_damage": {
       "resolution": "attack",
       "components": [{ "dice": "1d6", "damage_type": "fire" }],
@@ -1445,6 +1506,7 @@
   },
   {
     "id": "primal_shillelagh",
+    "voice_class": "non_area",
     "name": "Shillelagh",
     "source": "primal",
     "spell_tier": "cantrip",
@@ -1464,6 +1526,7 @@
   },
   {
     "id": "primal_gust",
+    "voice_class": "non_area",
     "name": "Gust",
     "source": "primal",
     "spell_tier": "cantrip",
@@ -1483,6 +1546,7 @@
   },
   {
     "id": "primal_healing_touch",
+    "voice_class": "non_area",
     "name": "Healing Touch",
     "source": "primal",
     "spell_tier": "minor",
@@ -1507,6 +1571,7 @@
   },
   {
     "id": "primal_bark_skin",
+    "voice_class": "non_area",
     "reaction_window": "on_hit",
     "name": "Bark Skin",
     "source": "primal",
@@ -1527,6 +1592,7 @@
   },
   {
     "id": "primal_entangle",
+    "voice_class": "area",
     "name": "Entangle",
     "source": "primal",
     "spell_tier": "minor",
@@ -1547,6 +1613,7 @@
   },
   {
     "id": "primal_speak_with_animals",
+    "voice_class": "non_area",
     "name": "Speak with Animals",
     "source": "primal",
     "spell_tier": "minor",
@@ -1566,6 +1633,7 @@
   },
   {
     "id": "primal_goodberry",
+    "voice_class": "non_area",
     "name": "Goodberry",
     "source": "primal",
     "spell_tier": "minor",
@@ -1589,6 +1657,7 @@
   },
   {
     "id": "primal_faerie_fire",
+    "voice_class": "area",
     "save_condition": {
       "save": "dexterity",
       "attribute": "wisdom",
@@ -1616,6 +1685,7 @@
   },
   {
     "id": "primal_call_lightning",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "save",
       "components": [{ "dice": "2d8", "damage_type": "lightning" }],
@@ -1644,6 +1714,7 @@
   },
   {
     "id": "primal_plant_growth",
+    "voice_class": "area",
     "name": "Plant Growth",
     "source": "primal",
     "spell_tier": "standard",
@@ -1663,6 +1734,7 @@
   },
   {
     "id": "primal_conjure_animals",
+    "voice_class": "non_area",
     "name": "Conjure Animals",
     "source": "primal",
     "spell_tier": "standard",
@@ -1683,6 +1755,7 @@
   },
   {
     "id": "primal_protection_from_hollow",
+    "voice_class": "non_area",
     "applies_condition": "protection_from_hollow",
     "max_targets": 1,
     "name": "Protection from Hollow",
@@ -1705,6 +1778,7 @@
   },
   {
     "id": "primal_water_breathing",
+    "voice_class": "non_area",
     "name": "Water Breathing",
     "source": "primal",
     "spell_tier": "standard",
@@ -1724,6 +1798,7 @@
   },
   {
     "id": "primal_natures_grasp",
+    "voice_class": "non_area",
     "reaction_window": "on_enemy_move",
     "name": "Nature's Grasp",
     "source": "primal",
@@ -1744,6 +1819,7 @@
   },
   {
     "id": "primal_wild_shape",
+    "voice_class": "non_area",
     "name": "Wild Shape",
     "source": "primal",
     "spell_tier": "major",
@@ -1772,6 +1848,7 @@
   },
   {
     "id": "primal_wall_of_thorns",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "deferred",
       "deferred": "Damage requires a barrier-crossing trigger; no crossing is resolved on cast."
@@ -1796,6 +1873,7 @@
   },
   {
     "id": "primal_commune_with_nature",
+    "voice_class": "non_area",
     "name": "Commune with Nature",
     "source": "primal",
     "spell_tier": "major",
@@ -1815,6 +1893,7 @@
   },
   {
     "id": "primal_blight",
+    "voice_class": "non_area",
     "combat_damage": {
       "resolution": "save",
       "components": [{ "dice": "4d8", "damage_type": "necrotic" }],
@@ -1841,6 +1920,7 @@
   },
   {
     "id": "primal_guardian_of_nature",
+    "voice_class": "area",
     "name": "Guardian of Nature",
     "source": "primal",
     "spell_tier": "major",
@@ -1861,6 +1941,7 @@
   },
   {
     "id": "primal_ice_storm",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "save",
       "components": [
@@ -1895,6 +1976,7 @@
   },
   {
     "id": "primal_earthquake",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "deferred",
       "deferred": "Damage requires a persistent zone and round trigger; no round damage is resolved on cast."
@@ -1919,6 +2001,7 @@
   },
   {
     "id": "primal_tsunami",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "save",
       "components": [{ "dice": "3d8", "damage_type": "bludgeoning" }],
@@ -1948,6 +2031,7 @@
   },
   {
     "id": "primal_regenerate",
+    "voice_class": "non_area",
     "name": "Regenerate",
     "source": "primal",
     "spell_tier": "supreme",
@@ -1972,6 +2056,7 @@
   },
   {
     "id": "primal_animal_shapes",
+    "voice_class": "non_area",
     "name": "Animal Shapes",
     "source": "primal",
     "spell_tier": "supreme",
@@ -1992,6 +2077,7 @@
   },
   {
     "id": "primal_feeblemind",
+    "voice_class": "non_area",
     "name": "Feeblemind",
     "source": "primal",
     "spell_tier": "supreme",
@@ -2011,6 +2097,7 @@
   },
   {
     "id": "primal_storm_of_vengeance",
+    "voice_class": "area",
     "combat_damage": {
       "resolution": "deferred",
       "deferred": "First round deafens; later damage requires a persistent zone and round trigger."

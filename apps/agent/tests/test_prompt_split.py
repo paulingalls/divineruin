@@ -1,14 +1,19 @@
 import json
 from pathlib import Path
-from unittest.mock import patch
 
 from companion_profiles_config_fixture import load_fixture_config, setup_companion_profiles_config_fixture
+from livekit.agents import Agent
 
 BASELINE = Path(__file__).parent / "fixtures/prompt_split_baseline.json"
 
 
-def render_prompts():
-    from base_agent import BaseGameAgent
+def text_instructions(agent: Agent) -> str:
+    instructions = agent.instructions
+    assert isinstance(instructions, str)
+    return instructions
+
+
+def render_prompts() -> dict[str, str]:
     from blacksmith_agent import BlacksmithAgent
     from combat_agent import CombatAgent
     from companion_prompts import (
@@ -24,13 +29,11 @@ def render_prompts():
     from merchant_agent import MerchantAgent
     from mode_prompts import (
         BLACKSMITH_PROMPT,
-        BLACKSMITH_SYSTEM_PROMPT,
         DISPATCH_MODE_PROMPT,
-        DISPATCH_SYSTEM_PROMPT,
         MERCHANT_PROMPT,
-        MERCHANT_SYSTEM_PROMPT,
     )
     from onboarding_agent import OnboardingAgent
+    from prompt_world import prompts
     from session_data import CompanionState
     from system_prompts import build_system_prompt
 
@@ -38,11 +41,11 @@ def render_prompts():
     profiles = load_fixture_config()
     result = {
         "mode/BLACKSMITH_PROMPT": BLACKSMITH_PROMPT,
-        "mode/BLACKSMITH_SYSTEM_PROMPT": BLACKSMITH_SYSTEM_PROMPT,
+        "mode/BLACKSMITH_SYSTEM_PROMPT": prompts().blacksmith,
         "mode/DISPATCH_MODE_PROMPT": DISPATCH_MODE_PROMPT,
-        "mode/DISPATCH_SYSTEM_PROMPT": DISPATCH_SYSTEM_PROMPT,
+        "mode/DISPATCH_SYSTEM_PROMPT": prompts().dispatch,
         "mode/MERCHANT_PROMPT": MERCHANT_PROMPT,
-        "mode/MERCHANT_SYSTEM_PROMPT": MERCHANT_SYSTEM_PROMPT,
+        "mode/MERCHANT_SYSTEM_PROMPT": prompts().merchant,
     }
     for companion_id, profile in sorted(profiles.items()):
         companion = CompanionState(companion_id, profile.name)
@@ -67,33 +70,22 @@ def render_prompts():
             )
             result[f"system/{region}/{presence}"] = build_system_prompt(location, companion)
 
-    captured = []
-
-    def capture(self, instructions, **kwargs):
-        captured.append(instructions)
-
-    with patch.object(BaseGameAgent, "__init__", capture):
-        for region, location in regions:
-            captured.clear()
-            ExplorationAgent(
-                initial_location=location,
-                companion=CompanionState("companion_kael", "Kael", 20),
-                region_type=region,
-            )
-            result[f"agent/exploration/{region}"] = captured.pop()
-        for name, cls in (
-            ("combat", CombatAgent),
-            ("dispatch", DispatchAgent),
-            ("blacksmith", BlacksmithAgent),
-            ("merchant", MerchantAgent),
-            ("creation", CreationAgent),
-        ):
-            captured.clear()
-            cls()
-            result[f"agent/{name}"] = captured.pop()
-        captured.clear()
-        OnboardingAgent(onboarding_beat=3, companion_id="companion_kael")
-        result["agent/onboarding"] = captured.pop()
+    for region, location in regions:
+        agent = ExplorationAgent(
+            initial_location=location,
+            companion=CompanionState("companion_kael", "Kael", 20),
+            region_type=region,
+        )
+        result[f"agent/exploration/{region}"] = text_instructions(agent)
+    for name, cls in (
+        ("combat", CombatAgent),
+        ("dispatch", DispatchAgent),
+        ("blacksmith", BlacksmithAgent),
+        ("merchant", MerchantAgent),
+        ("creation", CreationAgent),
+    ):
+        result[f"agent/{name}"] = text_instructions(cls())
+    result["agent/onboarding"] = text_instructions(OnboardingAgent(onboarding_beat=3, companion_id="companion_kael"))
     return result
 
 
@@ -108,4 +100,7 @@ def test_prompts_match_reviewed_baseline():
 
 if __name__ == "__main__":
     # Run with PYTHONPATH=apps/agent from the repo root; review the resulting diff.
+    from catalog_fixtures import load_runtime_catalog_fixtures
+
+    load_runtime_catalog_fixtures()
     BASELINE.write_text(json.dumps(render_prompts(), indent=2, ensure_ascii=False, sort_keys=True) + "\n")

@@ -2,6 +2,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from tts_prerender import tts_session
+from voices import get_voice_config
+
 
 def _mock_anthropic_response(text: str) -> MagicMock:
     mock_content = MagicMock()
@@ -35,12 +38,16 @@ class TestGenerateIdlePool:
         with (
             patch("companion_idle.db.get_pool", AsyncMock(return_value=mock_pool)),
             _patch_client(mock_response),
-            patch("companion_idle.synthesize_to_file", AsyncMock()),
+            patch("companion_idle.synthesize_to_file", AsyncMock()) as synthesize,
+            patch("companion_idle.tts_session", wraps=tts_session) as session,
         ):
             from companion_idle import generate_idle_pool
 
             result = await generate_idle_pool("companion_kael", count=3)
 
+        voice = get_voice_config("COMPANION_KAEL")
+        assert [call.args[1] for call in synthesize.await_args_list] == [voice.voice] * 3
+        session.assert_called_once_with(speaking_rate=voice.speaking_rate)
         assert len(result) == 3
         for clip in result:
             assert "id" in clip

@@ -12,9 +12,6 @@ from npcs import get_npc_sync
 _ROOT = Path(__file__).resolve().parents[3]
 _CONTENT = pack_file("")
 
-_VARIANT_COUNT = 88
-_MARTIAL_ARCHETYPES = {"warrior", "guardian", "skirmisher", "rogue", "spy", "bard"}
-
 
 def _load(name: str) -> list[dict]:
     return json.loads((_CONTENT / name).read_text())
@@ -24,27 +21,12 @@ def _variants() -> list[dict]:
     return _load("mentor_variants.json")
 
 
-def test_exact_entry_count():
-    rows = _variants()
-    assert len(rows) == _VARIANT_COUNT
-
-
-def test_ids_are_unique():
-    # Seed upserts by id, so a duplicate id silently seeds fewer distinct DB rows
-    # while the count and 2-per-technique checks still pass. Pin uniqueness here.
-    ids = [row["id"] for row in _variants()]
-    dupes = {i: n for i, n in Counter(ids).items() if n > 1}
-    assert not dupes, f"duplicate variant ids would seed <{_VARIANT_COUNT} distinct rows: {dupes}"
-
-
-def test_every_ability_id_is_a_real_martial_elective():
+def test_every_ability_id_is_a_real_elective():
     abilities = _load("archetype_abilities.json")
-    martial_electives = {
-        a["id"] for a in abilities if a["archetype_id"] in _MARTIAL_ARCHETYPES and a["ability_type"] == "elective"
-    }
+    electives = {a["id"] for a in abilities if a["ability_type"] == "elective"}
     for row in _variants():
         variant = parse_mentor_variant_row(row["id"], row)
-        assert variant.ability_id in martial_electives, f"{variant.id} -> unknown elective {variant.ability_id}"
+        assert variant.ability_id in electives, f"{variant.id} -> unknown elective {variant.ability_id}"
 
 
 def test_every_mentor_id_is_an_existing_npc():
@@ -54,9 +36,9 @@ def test_every_mentor_id_is_an_existing_npc():
         assert variant.mentor_id in npc_ids, f"{variant.id} -> unknown mentor {variant.mentor_id}"
 
 
-def test_every_martial_elective_has_exactly_two_variants():
+def test_every_referenced_elective_has_exactly_two_variants():
     counts = Counter(parse_mentor_variant_row(r["id"], r).ability_id for r in _variants())
-    assert len(counts) == 44
+    assert counts
     offenders = {ability: n for ability, n in counts.items() if n != 2}
     assert not offenders, f"expected 2 variants per technique, got {offenders}"
 

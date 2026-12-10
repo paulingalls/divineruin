@@ -9,17 +9,13 @@ future enforcement caller can match it against a player's class.
 ENFORCEMENT IS DEFERRED (decision, ties to debt d30d41fdb474): there is no
 equip/use caller checking attunement against player.class in M5.4, so building the
 check now would be speculative. This module provides only the resolution primitive.
-
-The class->category map is sourced from the single creation_classes.CLASSES SSOT —
-no second copy of the roster lives here, so adding/retiring a class can't drift the
-group membership.
 """
 
 from __future__ import annotations
 
-from creation_classes import CLASSES
+from archetypes import archetype_ids, get_archetype_chassis, is_known
 
-# Class-group token -> the creation_classes categories it spans. "caster" is every
+# Class-group token -> the creation categories it spans. "caster" is every
 # spellcasting tradition (arcane + primal + divine); martial/shadow/support are not
 # casters. Add a token here only when an item's attunement actually uses it.
 _GROUP_CATEGORIES: dict[str, frozenset[str]] = {
@@ -37,8 +33,8 @@ def resolve_attunement_classes(token: str) -> frozenset[str]:
     """
     categories = _GROUP_CATEGORIES.get(token)
     if categories is not None:
-        return frozenset(cid for cid, c in CLASSES.items() if c.category in categories)
-    if token in CLASSES:
+        return frozenset(cid for cid in archetype_ids() if get_archetype_chassis(cid).category in categories)
+    if is_known(token):
         return frozenset({token})
     known = ", ".join(sorted(_GROUP_CATEGORIES))
     raise ValueError(f"unknown attunement class token {token!r}; known groups: {known}; or a concrete class id")

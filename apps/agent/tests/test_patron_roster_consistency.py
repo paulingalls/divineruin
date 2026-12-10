@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import copy
-import json
-from pathlib import Path
 
 import pytest
 
@@ -12,32 +10,16 @@ from _gods_content import load_gods
 from creation_deities import DEITIES
 from god_whisper_data import GOD_WHISPER_PROFILES
 
-ROSTER = json.loads((Path(__file__).resolve().parents[3] / "packages/shared/fixtures/god_profiles.json").read_text())[
-    "patron_ids"
-]
-EXPECTED_PATRON_IDS = frozenset(ROSTER)
-assert len(ROSTER) == len(EXPECTED_PATRON_IDS) == 10
-
-
 GODS_ENTRIES: list[dict] = load_gods()
 GODS_BY_ID: dict[str, dict] = {entry["god_id"]: entry for entry in GODS_ENTRIES}
 
 
-def test_gods_json_has_all_ten_patrons():
-    assert set(GODS_BY_ID) == EXPECTED_PATRON_IDS
-
-
-def test_creation_deities_has_all_ten_patrons_plus_unbound():
-    ids = set(DEITIES.keys())
-    assert ids == EXPECTED_PATRON_IDS | {"none"}
-
-
-def test_god_whisper_profiles_has_all_ten_patrons():
-    assert set(GOD_WHISPER_PROFILES.keys()) == EXPECTED_PATRON_IDS
+def test_creation_offers_unbound():
+    assert DEITIES["none"].name
 
 
 def test_short_name_agrees_across_all_three_surfaces():
-    for patron_id in EXPECTED_PATRON_IDS:
+    for patron_id in GODS_BY_ID:
         gods_short = GODS_BY_ID[patron_id]["short_name"]
         deity_short = DEITIES[patron_id].name
         whisper_short = GOD_WHISPER_PROFILES[patron_id].short_name
@@ -50,7 +32,7 @@ def test_short_name_agrees_across_all_three_surfaces():
 
 
 def test_gods_json_name_matches_creation_deities_full_title():
-    for patron_id in EXPECTED_PATRON_IDS:
+    for patron_id in GODS_BY_ID:
         expected = f"{DEITIES[patron_id].name}, {DEITIES[patron_id].title}"
         actual = GODS_BY_ID[patron_id]["name"]
         assert actual == expected, (

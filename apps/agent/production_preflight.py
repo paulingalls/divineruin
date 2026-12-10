@@ -30,6 +30,8 @@ CATALOGS = (
     ("settlement_templates", "load_settlement_templates"),
     ("npcs", "load_npcs"),
     ("companion_profiles", "load_companion_profiles"),
+    ("voices", "load_voices"),
+    ("prompt_world", "load_prompt_world"),
 )
 
 

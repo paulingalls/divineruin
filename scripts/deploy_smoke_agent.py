@@ -34,12 +34,6 @@ def environment():
             "LIVEKIT_API_SECRET",
         )
     }
-    source = pathlib.Path("apps/agent/voices.py").read_text()
-    for name in re.findall(r'"(INWORLD_VOICE_[A-Z_]+)"', source):
-        result[name] = "smoke-" + name
-    roles = source.split("_ROLE_ARCHETYPE_IDS: tuple[str, ...] = (", 1)[1].split(")", 1)[0]
-    for role in re.findall(r'"([a-z_]+)"', roles):
-        result["INWORLD_VOICE_ROLE_" + role.upper()] = "smoke-role-" + role
     result.update(AGENT_ENV="production", LIVEKIT_URL="ws://127.0.0.1:1")
     return result
 
@@ -152,6 +146,7 @@ def content_receipts(h, corpus, *, revised=False):
                 if clause.get("kind") == "context_check"
             }
         ),
+        "prompt_title": read("prompt_world")["title"],
         "first_dawn": parse_world_clock(read("world_clock")).first_dawn.isoformat(),
         "action_sound": sound("action_sounds", "ACTION_TRAVEL"),
         "combat_sound": sound("combat_sounds", "SOUND_COMBAT_START"),

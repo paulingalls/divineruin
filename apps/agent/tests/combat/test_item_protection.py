@@ -9,13 +9,13 @@ from combat._helpers import _make_combat_state
 from pack_files import pack_file
 from sample_fixtures import make_context
 
-import combat_prompts
 import conditions
 from check_resolution_save import roll_participant_save
 from combat_enemy_action import _resolve_enemy_condition_packet
 from combat_init import _start_combat_impl
 from combat_maneuver import resolve_maneuver
 from declarations import Declaration, DeclarationType
+from prompt_world import prompts
 from session_data import CombatState
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
@@ -269,6 +269,6 @@ def test_a_won_shove_blocked_by_a_carried_item_names_that_item():
 
 def test_item_protection_packet_vocabulary_reaches_dm():
     assert all(
-        key in combat_prompts.COMBAT_PROMPT
+        key in prompts().combat_guidance
         for key in ("condition_immunity_source", "save_advantage_source", "advantage_vs")
     )

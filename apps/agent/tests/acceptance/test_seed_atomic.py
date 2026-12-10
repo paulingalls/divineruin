@@ -23,6 +23,7 @@ async def row_counts(dsn):
     [
         "creature",
         "unbound_pack_file",
+        "prompt_world",
         "gathering_node",
         "location_terrain",
         "production",
@@ -30,6 +31,7 @@ async def row_counts(dsn):
         "recipe_material",
         "training_first_half",
         "training_second_half",
+        "voice_provider_collision",
     ],
 )
 def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, monkeypatch, capsys, kind):
@@ -43,6 +45,28 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         rows[0]["level"] = "8"
         path.write_text(json.dumps(rows))
         expected = "hollow_shadeling: /level:"
+    elif kind == "voice_provider_collision":
+        seed = seed_content.seed
+
+        async def corrupt_seeded_voice(connection: asyncpg.Connection, **kwargs) -> dict[str, int]:
+            counts = await seed(connection, **kwargs)
+            await connection.execute(
+                """UPDATE voice_registry
+                   SET data = jsonb_set(data, '{inworld_voice}', (
+                       SELECT data->'inworld_voice' FROM voice_registry WHERE character_id = 'DM_NARRATOR'
+                   ))
+                   WHERE character_id = 'GUILDMASTER_TORIN'"""
+            )
+            return counts
+
+        monkeypatch.setattr(seed_content, "seed", corrupt_seeded_voice)
+        expected = "voice_registry.json: GUILDMASTER_TORIN: /inworld_voice:"
+    elif kind == "prompt_world":
+        path = pack / "prompt_world.json"
+        row = json.loads(path.read_text())
+        del row["title"]
+        path.write_text(json.dumps(row))
+        expected = "prompt_world.json: prompt_world: /title: required property is missing"
     elif kind == "unbound_pack_file":
         (pack / "schema_probe.json").write_text(json.dumps([{"id": "probe"}]))
         expected = "unbound: schema_probe.json"

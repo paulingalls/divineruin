@@ -1,0 +1,90 @@
+[
+  {
+    "id": "fixture_bell",
+    "name": "The Tide Bell",
+    "tier": 1,
+    "type": "main",
+    "description": "The ferry bell fell silent. Neri needs it ringing before the tide turns.",
+    "giver": "fixture_guide",
+    "global_hints": {
+      "fixture_find_bell": [
+        "The note comes from below.",
+        "Take the path east.",
+        "Follow the steps into Bell Cave."
+      ],
+      "fixture_clear_bell": [
+        "Something scrapes near the bell.",
+        "Wait for the scrape to pass.",
+        "Drive off the cave guard."
+      ],
+      "fixture_choose_bell": [
+        "The clapper still moves.",
+        "Try it here or carry it out.",
+        "Choose where the bell will ring."
+      ]
+    },
+    "stages": [
+      {
+        "id": "fixture_find_bell",
+        "name": "Follow the Note",
+        "objective": "Reach Bell Cave.",
+        "target_location_id": "fixture_cave",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_cave"
+        },
+        "on_complete": {
+          "xp": 10,
+          "world_effects": ["fixture_guide_disposition +1"],
+          "narrative_beat": "The bell hums close by."
+        }
+      },
+      {
+        "id": "fixture_clear_bell",
+        "name": "Clear the Bell",
+        "objective": "Defeat the cave guard.",
+        "completion_conditions": {
+          "type": "combat_completed",
+          "encounter": "fixture_bell_encounter",
+          "outcome": "victory"
+        },
+        "on_complete": {
+          "xp": 20,
+          "world_effects": [],
+          "narrative_beat": "The scraping stops."
+        }
+      },
+      {
+        "id": "fixture_choose_bell",
+        "name": "Sound the Bell",
+        "objective": "Choose where the bell should ring.",
+        "completion_conditions": {
+          "type": "decision_made",
+          "decision": "fixture_bell_choice",
+          "options": {
+            "fixture_ring": {
+              "description": "Ring it here.",
+              "effects": ["fixture_guide_disposition +1"]
+            },
+            "fixture_carry": {
+              "description": "Carry it to the quay.",
+              "effects": ["fixture_artisan_disposition +1"]
+            }
+          }
+        },
+        "on_complete": {
+          "xp": 10,
+          "world_effects": [],
+          "narrative_beat": "The ferry answers with two knocks."
+        }
+      }
+    ],
+    "scene_graph": [
+      {
+        "scene_id": "fixture_bell_scene",
+        "stage_refs": [0, 1, 2]
+      }
+    ],
+    "failure_conditions": {}
+  }
+]

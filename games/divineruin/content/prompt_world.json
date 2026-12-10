@@ -1,0 +1,8 @@
+{
+  "title": "Divine Ruin: The Sundered Veil",
+  "short_title": "Divine Ruin",
+  "example_beat": "Torin sets down his tankard. The guild hall goes quiet.\n[GUILDMASTER_TORIN, stern]: \"You've been asking questions that draw attention. The kind that gets people killed.\"",
+  "navigation_exit_example": "Not \"north: guild_hall\" but \"The road continues north toward the guild hall.\"",
+  "navigation_blocked_example": "\"The inner door is sealed — you feel a ward humming beneath the stone\" not \"requires veythar_seal_mark.discovered.\"",
+  "travel_example": "Example: player says \"go to Millhaven\" from Market Square — call move_player to the south road with a brief road sentence, then call move_player to Millhaven with the full arrival scene."
+}

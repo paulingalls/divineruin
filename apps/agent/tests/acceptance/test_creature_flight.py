@@ -151,17 +151,6 @@ async def test_thunderbird_melee_approach(enter_fight, separation, ceiling, mode
 
 async def test_catalog_flight_owners_and_hollowmoth_round_trip(enter_fight):
     fight, _ = await enter_fight("hollow_hollowmoth")
-    rows = await fight.pool.fetch("SELECT id, data FROM creatures")
-    catalog = {row["id"]: json.loads(row["data"]) for row in rows}
-    assert {key: row["fly_speed"] for key, row in catalog.items() if "fly_speed" in row} == {
-        "hollow_hollowmoth": 30,
-        "steppe_razorwing": 60,
-        "thunderbird": 80,
-    }
-    assert {key for key, row in catalog.items() if any(p.get("flyby") is True for p in row["passives"])} == {
-        "steppe_razorwing",
-        "thunderbird",
-    }
     moth = (await fight.reload()).get_participant("hollow_hollowmoth")
     assert moth.fly_speed == 30
     assert moth.flyby is False

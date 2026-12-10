@@ -56,6 +56,18 @@ CONFIG = [
 ]
 
 
+def agent_environment(run):
+    # Linked environments belong to the checkout, not the sandbox. Only uv may
+    # decide whether their installed distributions satisfy this tree's lock.
+    return (
+        "export PYTHONDONTWRITEBYTECODE=1; "
+        "if ! uv sync --check --frozen --project apps/agent; then "
+        "if [ -L apps/agent/.venv ]; then unlink apps/agent/.venv || exit; fi; "
+        "uv sync --frozen --project apps/agent || exit; fi; "
+        f"export UV_NO_SYNC=1; {run}"
+    )
+
+
 @cache
 def calls(path):
     nodes = list(ast.walk(source_ast(path)))
@@ -133,7 +145,10 @@ def runtime_inputs(inventory, runtime):
             callers = {
                 ACCEPTANCE + "test_quest_hints_seed.py",
                 ACCEPTANCE + "test_seed_atomic.py",
+                ACCEPTANCE + "test_seed_voice_replacement.py",
+                ACCEPTANCE + "test_pack_voice_session.py",
                 ACCEPTANCE + "test_creature_catalog.py",
+                ACCEPTANCE + "test_fixture_pack.py",
                 ACCEPTANCE + "test_seed_content_cache.py",
                 ACCEPTANCE + "test_traveling_merchant_seed.py",
             }
@@ -192,7 +207,7 @@ def runtime_inputs(inventory, runtime):
 def assign_runtime(tasks, inventory, runtime):
     readers = runtime_inputs(inventory, runtime)
     reached = set().union(*({m["path"]} | m["closure"] for m in inventory.values()))
-    for path, modules in readers.items():
+    for path, modules in sorted(readers.items()):
         if stale := modules - reached:
             raise ValueError(f"{path}: named reader reaches no task: {sorted(stale)}")
         direct = {t for t, m in inventory.items() if m["path"] in modules}

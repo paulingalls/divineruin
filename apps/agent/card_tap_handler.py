@@ -20,9 +20,9 @@ from livekit.agents import AgentSession
 from livekit.agents.llm import ToolError
 
 import event_types as E
-from creation_classes import CLASSES
+from archetypes import get_archetype_chassis, is_known
 from creation_deities import get_deities
-from creation_races import RACES
+from racial_resonance import get_race, is_known_race
 from session_data import SessionData
 from tool_support import _validate_id
 
@@ -66,15 +66,15 @@ def build_hint_instruction(card_id: str, category: str) -> str | None:
     """
     no_tools = "Do NOT call push_creation_cards or any other tool — just narrate."
 
-    if category == "race" and card_id in RACES:
-        item = RACES[card_id]
+    if category == "race" and is_known_race(card_id):
+        item = get_race(card_id)
         return (
-            f"The player tapped the {item.name} card. "
-            f"Describe what it feels like to be a {item.name} using this detail: {item.description} "
+            f"The player tapped the {item.creation_name} card. "
+            f"Describe what it feels like to be a {item.creation_name} using this detail: {item.description} "
             f"Keep it to two vivid sentences. Then ask if this is what they feel. {no_tools}"
         )
-    elif category == "class" and card_id in CLASSES:
-        item = CLASSES[card_id]
+    elif category == "class" and is_known(card_id):
+        item = get_archetype_chassis(card_id)
         return (
             f"The player tapped the {item.name} card ({item.category}). "
             f"Describe the {item.name} using this detail: {item.description} "

@@ -123,7 +123,7 @@ class BaseGameAgent(ReportingEntry):
 
         The BackgroundProcess is session-scoped and injects into whichever agent holds the
         floor, so the static half has to come from that agent: composing the exploration
-        prompt onto a CombatAgent would replace COMBAT_SYSTEM_PROMPT mid-fight.
+        prompt onto a CombatAgent would replace its combat instructions mid-fight.
         """
         return self._static_instructions
 

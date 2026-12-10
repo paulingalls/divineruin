@@ -165,10 +165,12 @@
           "decision": "artifact_choice",
           "options": {
             "keep_artifact": {
+              "companion_knowledge": "The companion does not know about the artifact; do not disclose it through companion speech.",
               "description": "Keep the artifact. Don't show it to anyone yet.",
               "effects": ["set_flag:player_has_veythar_artifact:true"]
             },
             "show_companion": {
+              "companion_knowledge": "The companion knows about the artifact.",
               "description": "Show the artifact to your companion immediately.",
               "effects": ["set_flag:companion_knows_artifact:true", "companion_disposition +3"]
             }

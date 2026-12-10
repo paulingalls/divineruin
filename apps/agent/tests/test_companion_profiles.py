@@ -25,7 +25,7 @@ from hp_scaling import calculate_max_hp
 _CONTENT_PATH = pack_file("companions.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
-_IDS = {"companion_kael", "companion_lira", "companion_tam", "companion_sable"}
+_IDS = {row["id"] for row in _RAW}
 
 
 def _row(rid: str) -> dict:
@@ -33,12 +33,6 @@ def _row(rid: str) -> dict:
 
 
 class TestParse:
-    def test_exact_entry_count(self):
-        assert len(_RAW) == 4
-
-    def test_ids(self):
-        assert {e["id"] for e in _RAW} == _IDS
-
     def test_ability_bucket_cardinality(self):
         for e in _RAW:
             c = parse_companion_row(e["id"], e)
@@ -165,18 +159,6 @@ class TestScaling:
         assert kael.base_attributes == before
 
 
-class TestVoiceRegistration:
-    def test_every_companion_voice_id_registered_in_voices(self):
-        """An empty registered voice intentionally falls back to the narrator."""
-        from voices import VOICES
-
-        for cid in _IDS:
-            voice_id = get_companion_profile(cid).voice_id
-            assert voice_id in VOICES, (
-                f"{cid} voice_id {voice_id!r} not in voices.VOICES -> would fall back to DM_NARRATOR"
-            )
-
-
 class TestActionPool:
     """Parsed governing attributes drive hit math; ranged delivery retains its range meaning."""
 
@@ -286,7 +268,7 @@ class TestLoader:
         assert not is_loaded()
         monkeypatch.setattr(db, "get_pool", _fake_get_pool)
         await load_companion_profiles()
-        assert {c for c in _IDS} <= set(companion_profiles._companion_profiles.keys())
+        assert set(companion_profiles._companion_profiles) == {row["id"] for row in rows}
 
 
 _ARCHETYPES_PATH = pack_file("archetypes.json")

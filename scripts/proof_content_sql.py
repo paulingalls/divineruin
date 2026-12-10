@@ -7,12 +7,70 @@ from functools import cache
 from pathlib import Path
 
 from game_pack import pack_input
+from pack_prompt_census import PROMPT_MODULES
 from proof_source_cache import source_ast, source_text
 
 SOUND_ASSET_KEYS = f"{{{pack_input('audio_manifest.json')},apps/mobile/assets/sounds/**}}"
 
 SQL_READ = re.compile(r"\b(?:FROM|JOIN)\s+([a-z_]+)", re.IGNORECASE)
 _TABLES = {}
+
+
+# DB readers are explicit: importing db alone does not establish a catalog read.
+CONTENT_LOADERS = {
+    "action_sounds": ("action_sound_content",),
+    "combat_sounds": ("action_sound_content", "combat_sound_content"),
+    "archetype_abilities": ("abilities",),
+    "archetype_milestones": ("milestones",),
+    "archetypes": ("archetypes", "_gods_content"),
+    "companions": ("companion_profiles", "voices"),
+    "creatures": ("creature_catalog",),
+    "cultures": ("world_cultures",),
+    "regions": ("world_regions",),
+    "encounter_templates": ("db_content_queries",),
+    "errand_templates": ("db_content_queries",),
+    "factions": ("db_content_queries",),
+    "locations": ("db_content_queries",),
+    "lore_entries": ("db_content_queries",),
+    "scenes": ("db_content_queries",),
+    "training_programs": ("db_content_queries",),
+    "gathering_nodes": ("db_content_queries", "db_mutations_gathering"),
+    "items": ("db_content_queries", "db_queries", "db_inventory_snapshot"),
+    "materials_catalog": (
+        "materials",
+        "db_content_queries",
+        "db_queries",
+        "db_inventory_snapshot",
+    ),
+    "npcs": ("npcs", "db_content_queries", "db_queries", "voices"),
+    "npc_state": ("db_queries",),
+    "quests": ("db_content_queries", "db_queries"),
+    "loot_tables": ("db_content_queries", "creature_loot_catalog"),
+    "gods": ("_gods_content", "voices"),
+    "unbound": ("unbound_autonomy",),
+    "engine_implementations": ("_gods_content",),
+    "mentor_variants": ("mentor_variants",),
+    "pricing": ("pricing_queries",),
+    "quality_outcomes": ("quality_outcomes",),
+    "hollowed_hallucinations": ("hollowed_hallucinations",),
+    "racial_resonance_bonuses": ("racial_resonance",),
+    "recipes": ("recipes",),
+    "role_archetypes": ("role_archetypes", "voices"),
+    "settlement_templates": ("settlement_templates",),
+    "spells": ("spells",),
+    "training_activity_types": ("training_rules", "purification_tools"),
+    "world_clock": ("aethos_clock",),
+    "prompt_world": ("prompt_world",),
+    "events": (),
+    "inventory_pools": (),
+    "level_progression": (),
+    "voice_registry": ("voices",),
+}
+CONTENT_LOADERS = {
+    pack_input(f"{name}.json"): {f"apps/agent/{module}.py" for module in modules}
+    for name, modules in CONTENT_LOADERS.items()
+}
+CONTENT_LOADERS[pack_input("audio_manifest.json")] = {"scripts/content_check.py"}
 
 
 def seed_tables():
@@ -60,17 +118,46 @@ def sql_reads(path, content):
     }
 
 
-def content_check_task(checker):
+def content_check_task(checker, *, pack=None):
     # The lexical closure follows gameplay-only imports. The seed provider
     # audits the imports actually loaded by the validator against seeded-data.
     audit = set(json.loads(source_text("proof.yaml"))["inputs"]["seeded-data"])
     if missing := set(checker["direct"]) - audit:
         raise ValueError(f"content checker imports missing from seeded-data: {sorted(missing)}")
     sources = sorted(audit.intersection(checker["closure"]))
+    run = "uv run --frozen --project scripts python scripts/content_check.py"
+    if pack:
+        run = f"GAME_PACK_DIR={pack} {run}"
     return {
-        "run": "uv run --frozen --project scripts python scripts/content_check.py",
+        "run": run,
         "sets": ["commit", "land", "super"],
         "links": ["scripts/.venv"],
-        "inputs": ["$content-check", *sources],
-        "keyed": [pack_input("*.json"), SOUND_ASSET_KEYS, *sources],
+        "inputs": [
+            f"{pack}/content/**" if pack else pack_input("**"),
+            "$content-check",
+            *sources,
+        ],
+        "keyed": [
+            *(["apps/mobile/assets/sounds/**"] if pack else [pack_input("*.json"), SOUND_ASSET_KEYS]),
+            *sources,
+        ],
+    }
+
+
+def content_validation_tasks(checker):
+    prompt_inputs = [
+        "scripts/pack_prompt_census.py",
+        "scripts/game_pack.py",
+        *(f"apps/agent/{module}.py" for module in PROMPT_MODULES),
+        pack_input("*.json"),
+    ]
+    return {
+        "content-check": content_check_task(checker),
+        "content-check-fixture": content_check_task(checker, pack="games/fixture"),
+        "pack-prompt-census": {
+            "run": "python3 scripts/pack_prompt_census.py --expect 0",
+            "sets": ["commit", "land", "super"],
+            "inputs": prompt_inputs,
+            "keyed": prompt_inputs,
+        },
     }

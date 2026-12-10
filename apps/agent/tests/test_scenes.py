@@ -164,7 +164,7 @@ class TestScenesJson:
 
     def test_scenes_file_is_valid(self):
         assert isinstance(self.scenes, list)
-        assert len(self.scenes) >= 6  # 5 quest scenes + rider event
+        assert self.scenes
 
     def test_each_scene_has_required_fields(self):
         for scene in self.scenes:
@@ -191,30 +191,14 @@ class TestScenesJson:
 
     def test_quest_scenes_have_beats(self):
         quest_scenes = [s for s in self.scenes if s["type"] == "quest"]
-        assert len(quest_scenes) == 5
+        assert quest_scenes
         for scene in quest_scenes:
             assert len(scene.get("beats", [])) >= 2, f"Quest scene {scene['id']} needs >= 2 beats"
-
-    def test_location_scenes_exist(self):
-        location_scenes = [s for s in self.scenes if s["type"] == "location"]
-        assert len(location_scenes) >= 2, "Need at least 2 location default scenes"
 
     def test_location_scenes_have_instructions(self):
         for scene in self.scenes:
             if scene["type"] == "location":
                 assert len(scene["instructions"]) > 20, f"Location scene {scene['id']} needs meaningful instructions"
-
-
-class TestLocationDefaultScenes:
-    @classmethod
-    def setup_class(cls):
-        with open(CONTENT_DIR / "locations.json") as f:
-            cls.locations = json.load(f)
-
-    def test_key_locations_have_default_scene(self):
-        loc_map = {loc["id"]: loc for loc in self.locations}
-        for loc_id in ["accord_market_square", "accord_guild_hall"]:
-            assert "default_scene" in loc_map[loc_id], f"{loc_id} missing default_scene"
 
 
 class TestGreyvaleSceneGraph:

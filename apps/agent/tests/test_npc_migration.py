@@ -29,11 +29,6 @@ def _parsed() -> dict[str, dict]:
     return {row["id"]: parse_npc_row(row["id"], row, day_start_hour=world_clock().day_start_hour) for row in _rows()}
 
 
-def test_every_npc_parses_fail_loud():
-    parsed = _parsed()
-    assert len(parsed) == 19
-
-
 def test_npc_ids_are_unique():
     rows = _rows()
     ids = [row["id"] for row in rows]

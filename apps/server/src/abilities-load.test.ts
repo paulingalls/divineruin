@@ -20,9 +20,6 @@ beforeAll(async () => {
   setSpells(map);
 });
 
-const ABILITY_COUNT = 145;
-const ARCHETYPE_COUNT = 18;
-
 async function loadAbilitiesJson(): Promise<Record<string, unknown>[]> {
   const raw: unknown = await Bun.file(ABILITIES_PATH).json();
   if (!Array.isArray(raw)) throw new Error("archetype_abilities.json is not an array");
@@ -30,11 +27,6 @@ async function loadAbilitiesJson(): Promise<Record<string, unknown>[]> {
 }
 
 describe("archetype_abilities.json — parseAbilityRow conformance", () => {
-  test(`exactly ${ABILITY_COUNT} entries`, async () => {
-    const rows = await loadAbilitiesJson();
-    expect(rows).toHaveLength(ABILITY_COUNT);
-  });
-
   test("martial elective conditions and stamina costs come from the catalog", async () => {
     const rows = await loadAbilitiesJson();
     const load = (id: string) =>
@@ -132,13 +124,15 @@ describe("abilities accessors — loadAbilities consumer chain", () => {
   // registry so later tests see startup state, not this catalog.
   afterAll(() => setAbilities(new Map()));
 
-  test("getArchetypeAbilities is non-empty for all 18 archetypes", async () => {
+  test("getArchetypeAbilities returns loaded rows for each archetype", async () => {
     const map = await loadParsedMap();
     setAbilities(map);
     const archetypeIds = new Set(Array.from(map.values()).map((a) => a.archetype_id));
-    expect(archetypeIds.size).toBe(ARCHETYPE_COUNT);
+    expect(archetypeIds.size).toBeGreaterThan(0);
     for (const id of archetypeIds) {
-      expect(getArchetypeAbilities(id).length, `${id} has no abilities`).toBeGreaterThan(0);
+      expect(getArchetypeAbilities(id)).toEqual(
+        [...map.values()].filter((ability) => ability.archetype_id === id),
+      );
     }
   });
 

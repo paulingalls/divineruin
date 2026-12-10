@@ -6,6 +6,7 @@ import abilities
 def _row(**overrides):
     row = {
         "id": "test_charge",
+        "voice_class": "neither",
         "archetype_id": "warrior",
         "name": "Test Charge",
         "ability_type": "elective",

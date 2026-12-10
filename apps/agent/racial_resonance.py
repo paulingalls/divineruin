@@ -15,6 +15,11 @@ class RacialResonance:
     race: str
     name: str
     modifiers: dict[str, object]
+    creation_name: str
+    description: str
+    card_description: str
+    attribute_bonuses: dict[str, int]
+    class_primary_bonus: int
 
 
 # Module-level runtime-loaded bonuses, keyed by race id. Populated by load_racial_resonance()
@@ -29,6 +34,11 @@ def parse_racial_resonance_row(race_id: str, data: dict) -> RacialResonance:
     return RacialResonance(
         race=race_id,
         name=data["name"],
+        creation_name=data["creation_name"],
+        description=data["description"],
+        card_description=data["card_description"],
+        attribute_bonuses={key: int(value) for key, value in data["attribute_bonuses"].items()},
+        class_primary_bonus=int(data["class_primary_bonus"]),
         modifiers={key: int(value) if isinstance(value, float) else value for key, value in data["modifiers"].items()},
     )
 
@@ -37,6 +47,16 @@ def set_racial_bonuses(config: dict[str, RacialResonance]) -> None:
     """Test seam: populate _bonuses directly without going through the DB."""
     _bonuses.clear()
     _bonuses.update(config)
+
+
+def get_race(race_id: str) -> RacialResonance:
+    if race_id not in _bonuses:
+        raise ValueError(f"Unknown race: {race_id!r}")
+    return _bonuses[race_id]
+
+
+def is_known_race(race_id: str) -> bool:
+    return race_id in _bonuses
 
 
 def get_racial_resonance_modifier(race: str, modifier_type: str) -> object:

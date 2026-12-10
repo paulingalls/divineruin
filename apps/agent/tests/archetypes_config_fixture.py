@@ -11,14 +11,12 @@ from pack_files import pack_file
 
 from archetypes import parse_archetype_row, set_archetypes
 
-_CONTENT_PATH = pack_file("archetypes.json")
-
 
 def load_archetype_rows() -> list[dict]:
     """Read archetypes.json with the floor constraint 12 demands of a corpus
     walk: a file that came back empty, or one with duplicate ids, must not read as a
     clean sweep. Every walk over the authored archetypes goes through here."""
-    rows = json.loads(_CONTENT_PATH.read_text())
+    rows = json.loads(pack_file("archetypes.json").read_text())
     assert rows, "archetypes.json came back empty"
     assert all(isinstance(row.get("id"), str) for row in rows)
     assert len({row["id"] for row in rows}) == len(rows), "archetypes.json has duplicate ids"

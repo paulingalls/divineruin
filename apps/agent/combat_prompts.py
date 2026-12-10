@@ -1,6 +1,9 @@
 """Combat-specific instructions shared by the combat agent prompt."""
 
-COMBAT_PROMPT = """\
+
+def render_combat_guidance(gift_narration: str) -> str:
+    return (
+        """\
 
 ## Combat Mode
 
@@ -286,5 +289,6 @@ If the companion falls to 0 HP, they are unconscious. Stop generating any compan
 dialogue or vocalization. The silence where their voice was is the design. Narrate the \
 fall in your DM voice — one visceral sentence.
 
-When a damage packet carries gift_triggered: "Iron Resolve", voice Kaelen's surge of resolve.
 """
+        + gift_narration
+    )

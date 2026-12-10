@@ -39,6 +39,7 @@ class Ability:
     cost: Cost
     effect: str
     narration_cue: str
+    voice_class: str
     # Set on caster CORE rows that are spell-backed (Arcane Bolt, Sacred Flame, …).
     # The row is the archetype ACCESS grant + narration flavor; the cast DATA
     # (cost/effect/level) is composed from spells.json via this id, so the
@@ -91,6 +92,7 @@ def parse_ability_row(ability_id: str, data: dict) -> Ability:
         cost=cost,
         effect=data["effect"],
         narration_cue=data["narration_cue"],
+        voice_class=data["voice_class"],
         spell_id=spell_id,
         applies_condition=applies_condition,
         save=data.get("save"),

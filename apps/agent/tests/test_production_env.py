@@ -11,8 +11,6 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from voices import VOICE_ENV_VARS
-
 AGENT = Path(__file__).resolve().parents[1]
 
 
@@ -38,7 +36,6 @@ def startup_env():
             )
         }
     )
-    env.update({var: "smoke-" + var for var in VOICE_ENV_VARS.values()})
     env.update(
         DATABASE_URL="postgresql://smoke:smoke@127.0.0.1:1/smoke",
         REDIS_URL="redis://127.0.0.1:1",

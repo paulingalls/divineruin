@@ -1,0 +1,44 @@
+[
+  {
+    "id": "warrior_cleaving_blow",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Cleaving Blow",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Sweep at up to two foes within main-hand melee reach. Roll two d20s once. Each foe uses the higher die with advantage, the lower with disadvantage, or the first otherwise. Roll damage for each hit.",
+    "narration_cue": "One sweeping arc bites through two foes at once."
+  },
+  {
+    "id": "rogue_precise_strike",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Precise Strike",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "applies_condition": "precise_strike",
+    "effect": "Gain advantage on your next attack. Enables Sneak Attack solo.",
+    "narration_cue": "You find the soft spot and wait for the opening."
+  },
+  {
+    "id": "mage_arcane_bolt",
+    "voice_class": "spell",
+    "archetype_id": "mage",
+    "name": "Arcane Bolt",
+    "ability_type": "core",
+    "spell_id": "arcane_bolt",
+    "level_requirement": 1,
+    "effect": "Free baseline ranged arcane attack. Cantrip; scales with level.",
+    "narration_cue": "A spoken word, and a lance of raw force snaps outward."
+  }
+]

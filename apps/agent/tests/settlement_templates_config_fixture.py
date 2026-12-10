@@ -13,12 +13,10 @@ from pack_files import pack_file
 
 from settlement_templates import parse_settlement_template_row, set_settlement_templates
 
-_CONTENT_PATH = pack_file("settlement_templates.json")
-
 
 def load_fixture_config() -> tuple[dict, dict, dict]:
     """Read settlement_templates.json and return each kind's catalog."""
-    raw = json.loads(_CONTENT_PATH.read_text())
+    raw = json.loads(pack_file("settlement_templates.json").read_text())
     tiers: dict[str, dict] = {}
     personalities: dict[str, dict] = {}
     name_pools: dict[str, dict] = {}

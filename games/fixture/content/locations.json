@@ -1,0 +1,95 @@
+[
+  {
+    "id": "fixture_quay",
+    "name": "Spindle Quay",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Spindle Quay",
+      "x": 10,
+      "y": 10,
+      "region": "Spindle Isle"
+    },
+    "tags": [],
+    "description": "Rope creaks against the pilings. The air smells of salt.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {
+      "east": {
+        "destination": "fixture_path"
+      }
+    },
+    "settlement_tier": "hamlet",
+    "personality": "frontier"
+  },
+  {
+    "id": "fixture_path",
+    "name": "Windlass Path",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "wilderness",
+    "terrain": "grassland",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Windlass Path",
+      "x": 20,
+      "y": 10,
+      "region": "Spindle Isle"
+    },
+    "tags": [],
+    "description": "Dry stalks rattle along the path. A bell hums downwind.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "wind_ruins",
+    "exits": {
+      "west": {
+        "destination": "fixture_quay"
+      },
+      "down": {
+        "destination": "fixture_cave"
+      }
+    }
+  },
+  {
+    "id": "fixture_cave",
+    "name": "Bell Cave",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "dungeon",
+    "terrain": "underground",
+    "corruption_level": 2,
+    "map_position": {
+      "label": "Bell Cave",
+      "x": 30,
+      "y": 10,
+      "region": "Spindle Isle"
+    },
+    "tags": [],
+    "description": "Water ticks on stone. Every drop carries a thin ringing note.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "dungeon_ancient_hum",
+    "exits": {
+      "up": {
+        "destination": "fixture_path"
+      }
+    },
+    "default_scene": "fixture_bell_scene"
+  }
+]

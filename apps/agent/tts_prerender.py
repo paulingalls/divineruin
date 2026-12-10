@@ -22,7 +22,7 @@ import aiohttp
 
 from dialogue_parser import Segment
 from tts_pauses import chunk_text_with_pauses
-from voices import INWORLD_MARKUPS, INWORLD_MODEL, VoiceConfig, apply_markup, get_voice_config
+from voices import INWORLD_MARKUPS, INWORLD_MODEL, VoiceConfig, apply_markup, get_voice_config, load_voices
 
 logger = logging.getLogger("divineruin.tts_prerender")
 
@@ -210,7 +210,17 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if not args.smoke_tts2:
         parser.error("--smoke-tts2 is required")
-    asyncio.run(run_tts2_smoke())
+    asyncio.run(_seeded_smoke())
+
+
+async def _seeded_smoke() -> None:
+    from db import close_all
+
+    try:
+        await load_voices()
+    finally:
+        await close_all()
+    await run_tts2_smoke()
 
 
 @contextlib.asynccontextmanager

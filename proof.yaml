@@ -36,7 +36,6 @@
       "tsconfig.json"
     ],
     "content-check": [
-      "games/divineruin/content/**",
       "schema/**",
       "apps/mobile/assets/sounds/**",
       "scripts/pyproject.toml",
@@ -80,7 +79,6 @@
       "scripts/.python-version",
       "apps/agent/_gods_content.py",
       "apps/agent/creation_deities.py",
-      "apps/agent/culture_affinities.py",
       "apps/agent/god_whisper_data.py",
       "apps/agent/npcs.py",
       "apps/agent/action_sound_content.py",
@@ -204,6 +202,7 @@
       "bun.lock",
       "e2e/specs/*.e2e.ts",
       "scripts/proof-families.json",
+      "games/fixture/**",
       "games/divineruin/content/*.json",
       "schema/*.json",
       "e2e/fixtures/*.py",

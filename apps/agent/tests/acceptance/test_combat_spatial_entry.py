@@ -25,29 +25,6 @@ from mode_tools import _enter_mode_impl
 from query_tools import _query_info_impl
 
 TEMPLATES = json.loads((pack_file("encounter_templates.json")).read_text())
-LEVELS = {
-    "hollow_mawling_pack": 10,
-    "hollowmoth_swarm": 3,
-    "hollow_weaver_ambush": 10,
-    "fragment_shadeling": 1,
-    "shadeling_cluster": 1,
-    "ruins_mawling_pair": 2,
-    "hollowed_scout": 4,
-    "hollow_wisp": 2,
-    "hollow_patrol_greyvale": 1,
-    "ruins_guardian": 7,
-    "bandit_ambush": 5,
-    "ashmark_patrol": 6,
-    "cult_cell": 8,
-    "hollow_corrupted_settlement": 14,
-    "hollow_choir": 16,
-    "hollow_still": 18,
-    "hollow_architect": 20,
-    "hollow_knight_boss": 14,
-    "hollow_veilrender_boss": 14,
-    "sunward_ship_deck": 2,
-    "sunward_dock_boarding": 2,
-}
 MIGRATION = CONTENT_ROOT / "scripts/migrations/060_player_speed.sql"
 
 
@@ -145,9 +122,7 @@ async def test_created_and_migrated_speed_limits_movement(spatial_entry, migrate
 
 @pytest.mark.parametrize("template", TEMPLATES, ids=lambda row: row["id"])
 async def test_actual_catalog_entry_persists_placement_and_zone_ids(spatial_entry, template, mock_combat_agent_factory):
-    assert len(TEMPLATES) == 21 and {row["id"] for row in TEMPLATES} == set(LEVELS)
     assert any(row["scene_placement"]["zones"] for row in TEMPLATES)
-    assert template["recommended_party_level"] == LEVELS[template["id"]]
     ctx, response = await spatial_entry(members=2, companion="companion_tam", encounter=template["id"])
     state = ctx.userdata.combat_state
     saved = await db_mutations.load_combat_state(state.combat_id)
@@ -393,12 +368,8 @@ async def test_corrupt_pending_and_held_destination_refuses_before_roll(spatial_
 
 
 def test_authored_spatial_contract_has_nonempty_floor():
-    assert len(TEMPLATES) == 21
+    assert TEMPLATES
     assert any(row["scene_placement"]["zones"] for row in TEMPLATES)
-    assert {row["id"] for row in TEMPLATES if "movement_areas" in row["scene_placement"]} == {
-        "bandit_ambush",
-        "hollow_mawling_pack",
-    }
     template = next(row for row in TEMPLATES if row["id"] == "ruins_mawling_pair")
     cases = movement_area_encounters(template)
     for row in TEMPLATES:

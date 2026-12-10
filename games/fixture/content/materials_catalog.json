@@ -1,0 +1,22 @@
+[
+  {
+    "id": "oak_wood",
+    "name": "Oak Wood",
+    "category": "wood",
+    "tier": 1,
+    "rarity": "common",
+    "source": "Felled in the temperate woods around the river settlements.",
+    "weight": 1.5,
+    "description": "Pale close-grained timber that smells of sap and rain."
+  },
+  {
+    "id": "medicinal_herb",
+    "name": "Medicinal Herb",
+    "category": "herb",
+    "tier": 1,
+    "rarity": "common",
+    "source": "Foraged in meadows and forest verges.",
+    "weight": 0.1,
+    "description": "A bitter green sprig that stings the nose when crushed."
+  }
+]

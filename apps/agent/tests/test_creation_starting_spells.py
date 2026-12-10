@@ -2,6 +2,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from archetypes_config_fixture import load_archetype_rows
 
 import spell_knowledge
 from archetypes import get_archetype_chassis, parse_archetype_row
@@ -54,6 +55,7 @@ class TestSelectStartingSpells:
             set_spells(
                 {
                     "arcane_only_cantrip": Spell(
+                        voice_class="non_area",
                         verbal=True,
                         hostile=True,
                         id="arcane_only_cantrip",
@@ -112,7 +114,7 @@ _PAYLOAD = {
 class TestFinalizeGrantsStartingSpells:
     @pytest.mark.parametrize(
         "archetype_id",
-        ["mage", "artificer", "seeker", "cleric", "paladin", "oracle", "druid", "beastcaller", "warden"],
+        [row["id"] for row in load_archetype_rows() if row["starting_spell_tiers"]],
     )
     @patch("creation_tools.character_spells.record_learned", new_callable=AsyncMock)
     @patch("creation_tools.db_session_queries.get_session_init_payload", new_callable=AsyncMock)
@@ -125,9 +127,9 @@ class TestFinalizeGrantsStartingSpells:
         ) as source_guard:
             await _finalize(_ctx(_caster_state(archetype_id)))
 
-        assert source_guard.call_count == 2
-        assert mock_record.await_count == 2
         chassis = get_archetype_chassis(archetype_id)
+        assert source_guard.call_count == len(chassis.starting_spell_tiers)
+        assert mock_record.await_count == len(chassis.starting_spell_tiers)
         for guard_call, write_call in zip(source_guard.call_args_list, mock_record.await_args_list, strict=True):
             spell = get_spell(write_call.args[1])
             assert guard_call.args == (chassis.magic_source, spell.source)
@@ -147,6 +149,14 @@ class TestFinalizeGrantsStartingSpells:
 
 _MAGE_ROW = {
     "id": "mage",
+    "name": "Mage",
+    "category": "arcane",
+    "description": "A test archetype.",
+    "card_description": "A test archetype.",
+    "primary_attribute": "intelligence",
+    "starting_gold": 0,
+    "starting_kit": {"main_hand": None, "armor": None, "shield": None},
+    "starting_spell_tiers": [],
     "hp": {"base": 8, "growth": 3, "category": "arcane_shadow"},
     "resource": {
         "pattern": "focus_only",

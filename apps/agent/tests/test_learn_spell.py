@@ -13,6 +13,7 @@ from spells import Spell, SpellSource, SpellTier
 
 def _spell(spell_id="arcane_fireball", *, tier: SpellTier = "standard", source: SpellSource = "arcane"):
     return Spell(
+        voice_class="non_area",
         verbal=True,
         hostile=True,
         id=spell_id,

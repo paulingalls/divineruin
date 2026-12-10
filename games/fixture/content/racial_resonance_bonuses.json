@@ -1,0 +1,21 @@
+[
+  {
+    "id": "human",
+    "description": "Steady, capable hands — unremarkable except for the determination behind them. No innate magic, no physical extremes. But an urgency others lack — shorter lives mean you push harder, learn faster, and refuse to accept limits.",
+    "card_description": "Adaptable and determined. No extremes, but thrives anywhere and learns anything.",
+    "attribute_bonuses": {
+      "strength": 1,
+      "dexterity": 1,
+      "constitution": 1,
+      "intelligence": 1,
+      "wisdom": 1,
+      "charisma": 1
+    },
+    "creation_name": "Human",
+    "class_primary_bonus": 0,
+    "name": "Adaptive Resonance",
+    "modifiers": {
+      "decay_bonus": 1
+    }
+  }
+]

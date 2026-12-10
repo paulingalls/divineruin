@@ -6,17 +6,6 @@ from pack_files import pack_file
 
 import db_content_queries
 
-HEAL_ITEMS = {
-    "healing_potion",
-    "healing_potion_minor",
-    "healing_potion_standard",
-    "healing_potion_greater",
-    "healing_salve",
-    "healing_poultice",
-    "restoration_salve",
-    "goodberry",
-}
-
 
 @pytest.mark.parametrize(
     "effects,index",
@@ -42,7 +31,6 @@ async def test_item_reader_rejects_invalid_heals(dev_db_pool, effects, index):
 async def test_authored_heals_survive_python_item_loading(dev_db_pool):
     path = pack_file("items.json")
     rows = {row["id"]: row for row in json.loads(path.read_text()) if any(e["type"] == "heal" for e in row["effects"])}
-    assert rows.keys() >= HEAL_ITEMS
     assert next(e["amount"] for e in rows["goodberry"]["effects"] if e["type"] == "heal") == "1d1"
     for item_id, row in rows.items():
         item = await db_content_queries.get_item(item_id)

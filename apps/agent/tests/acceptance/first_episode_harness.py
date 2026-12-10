@@ -22,6 +22,7 @@ from acceptance._livekit_client import (
     play_audio_frames,
     register_data_packet_collector,
     unpublish_audio,
+    wait_for_peer,
 )
 from acceptance.multiplayer_voice._harness import PLAYER_TWO_SPEECH
 from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
@@ -72,11 +73,17 @@ class EpisodeStream(llm.LLMStream):
         else:
             model.narrated = True
             content = model.render(self._chat_ctx) if model.render is not None else "The mist stirs around you."
+            if model.fragment_narration:
+                for character in content:
+                    delta = llm.ChoiceDelta(role="assistant", content=character)
+                    self._event_ch.send_nowait(llm.ChatChunk(id=uuid.uuid4().hex, delta=delta))
+                return
             delta = llm.ChoiceDelta(role="assistant", content=content)
         self._event_ch.send_nowait(llm.ChatChunk(id=uuid.uuid4().hex, delta=delta))
 
 
 class EpisodeModel(ScenarioModel):
+    fragment_narration = False
     render: Callable[[llm.ChatContext], str] | None = None
 
     def chat(self, *, chat_ctx, tools=None, conn_options=DEFAULT_API_CONNECT_OPTIONS, tool_choice=None, **kwargs):
@@ -110,6 +117,8 @@ class Episode:
     def make_session(self, _model, userdata: SessionData, **session_options):
         if self.world_time is not None:
             userdata.world_time = self.world_time
+        if self.model.fragment_narration:
+            session_options.setdefault("tts_text_transforms", None)
         self.session = AgentSession(
             userdata=userdata,
             stt=self.stt,
@@ -212,8 +221,11 @@ async def episode(
     room_name=None,
     preserve=False,
     world_time: str | None = None,
+    tts_factory: Callable[..., ToneTTS] | None = None,
+    fragment_narration: bool = False,
 ):
     run = Episode(world_time)
+    run.model.fragment_narration = fragment_narration
     if player_id is not None:
         run.player_id = player_id
     # The acceptance fixture opens a new event loop per case; initialize before
@@ -322,13 +334,18 @@ async def episode(
     with (
         patch("agent._make_agent_session", side_effect=run.make_session),
         patch.object(BackgroundProcess, "_queue_speech", capture_speech),
-        patch("base_agent._make_tts", return_value=ToneTTS()),
+        patch("base_agent._make_tts", side_effect=tts_factory, return_value=ToneTTS()),
         patch("session_startup.deepgram.STT", return_value=run.stt),
         patch("prologue.PROLOGUE_PATH", str(clip)),
         patch.object(run.model, "chat", side_effect=capture),
         patch("session_summary._call_llm_summary", new_callable=AsyncMock, return_value=None),
     ):
         try:
+            # The first session_init can be sent during dm_session startup.
+            await asyncio.gather(
+                wait_for_peer(room, identity=run.player_id),
+                wait_for_peer(player, identity="episode-agent"),
+            )
             with fake_job_context(room=room, job_metadata=json.dumps({"player_id": run.player_id})) as ctx:
                 await agent.dm_session(ctx)
                 if prepare is None and player_id is None:

@@ -1,4 +1,4 @@
-from system_prompts import VOICE_STYLE_PROMPT
+from system_prompts import voice_style_prompt
 
 DISPATCH_MODE_PROMPT = """\
 
@@ -69,11 +69,12 @@ takes them back out into the world.\
 """
 
 
-DISPATCH_SYSTEM_PROMPT = f"""\
+def render_dispatch(title: str) -> str:
+    return f"""\
 You are the narrator for the player's deliberate between-adventure activities in \
-Divine Ruin: The Sundered Veil.
+{title}.
 
-{VOICE_STYLE_PROMPT}
+{voice_style_prompt()}
 
 {DISPATCH_MODE_PROMPT}
 """
@@ -109,11 +110,11 @@ to return them to where they were. Do not try to move them yourself.\
 """
 
 
-BLACKSMITH_SYSTEM_PROMPT = f"""\
-You are the narrator for a visit to a settlement blacksmith in Divine Ruin: The \
-Sundered Veil.
+def render_blacksmith(title: str) -> str:
+    return f"""\
+You are the narrator for a visit to a settlement blacksmith in {title}.
 
-{VOICE_STYLE_PROMPT}
+{voice_style_prompt()}
 
 {BLACKSMITH_PROMPT}
 """
@@ -132,10 +133,11 @@ For a consignment offer, say what the merchant takes and that the player comes b
 """
 
 
-MERCHANT_SYSTEM_PROMPT = f"""\
-You are the narrator for a conversation with a merchant in Divine Ruin: The Sundered Veil.
+def render_merchant(title: str) -> str:
+    return f"""\
+You are the narrator for a conversation with a merchant in {title}.
 
-{VOICE_STYLE_PROMPT}
+{voice_style_prompt()}
 
 {MERCHANT_PROMPT}
 """

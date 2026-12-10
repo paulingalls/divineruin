@@ -1,16 +1,4 @@
 {
-  "patron_ids": [
-    "veythar",
-    "kaelen",
-    "aelora",
-    "syrath",
-    "mortaen",
-    "thyra",
-    "valdris",
-    "nythera",
-    "orenthel",
-    "zhael"
-  ],
   "honest_hustle": {
     "type": "unexpected",
     "name": "Honest Hustle",

@@ -5,18 +5,6 @@ from creature_combat_helpers import validate_creature_stat_block
 from pack_files import pack_file
 
 ROOT = Path(__file__).resolve().parents[3]
-SPEC_IDS = {
-    "hollow_shadeling",
-    "hollow_hollowmoth",
-    "hollow_mawling",
-    "hollow_mawling_young",
-    "hollow_weaver",
-    "hollow_knight",
-    "hollow_veilrender",
-    "hollow_choir",
-    "hollow_still",
-    "hollow_architect",
-}
 
 
 def hollow_rows():
@@ -24,10 +12,9 @@ def hollow_rows():
 
 
 def assert_complete(rows):
-    for creature_id in SPEC_IDS:
-        matches = [row for row in rows if row["id"] == creature_id]
-        assert len(matches) == 1, creature_id
-        row = matches[0]
+    assert rows
+    for row in rows:
+        creature_id = row["id"]
         assert validate_creature_stat_block(row) == [], creature_id
         hollow = row.get("hollow")
         assert isinstance(hollow, dict), creature_id
@@ -50,7 +37,7 @@ def assert_distinct(rows):
     assert len(vulnerabilities) == len(set(vulnerabilities))
 
 
-def test_all_spec_hollow_ids_have_complete_blocks():
+def test_all_hollow_rows_have_complete_blocks():
     assert_complete(hollow_rows())
 
 

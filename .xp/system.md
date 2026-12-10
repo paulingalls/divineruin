@@ -154,6 +154,11 @@ without certifying paid speech-recognition accuracy.
 - `e2e/specs` — Playwright specs; `scripts/` — `migrate.ts`, `seed_content.py`
 
 **Conventions**:
+- Engine tests use `games/fixture` through Python's `fixture_pack` selector
+  or TypeScript's `fixturePackFile` helper. Shipped-pack acceptance may name
+  real ids and checks row properties instead of counts or full rosters.
+  `packages/shared/src/entities/god_synergy_clauses.test.ts` is a shipped-pack
+  acceptance test.
 - **spell-core-pilot — public core and IO shell.** For every card, choose the
   public behavioral boundary before replacing tests. Put deterministic
   decisions behind plain-data APIs that take loaded facts and explicit rolls.
@@ -318,9 +323,11 @@ without certifying paid speech-recognition accuracy.
   dependency trees. (sprint-046: a reviewer ran a whole-filesystem walk to find a
   file whose path it had already been given.)
 - Ventriloquism: `[CHARACTER_NAME, emotion_hint]: "dialogue"`; untagged is the
-  narrator. `CHARACTER_NAME` must be a registered key in `apps/agent/voices.py`
-  (`VOICES`) — an unregistered tag silently falls back to `DM_NARRATOR`. An NPC's
-  `voice_id` in `content/npcs.json` must equal a `VOICES` key.
+  narrator. `CHARACTER_NAME` must be a `character_id` row in the pack's
+  `voice_registry.json`, which the agent loads from the seeded database at startup
+  and which supplies `inworld_voice` and `rate_offset`. An unregistered tag silently
+  falls back to `DM_NARRATOR`. An NPC's `voice_id` must equal a registry row's
+  `character_id`; content check enforces it.
 - Client sound ids are content-registered aliases: `content/combat_sounds.json`
   and `content/action_sounds.json` map an id to a bundled stem, loaded by Python
   and `sound-registry.ts`. A card adding an id or a new publish site names

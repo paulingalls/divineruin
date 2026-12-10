@@ -1,0 +1,100 @@
+[
+  {
+    "id": "fixture_rook",
+    "name": "Rook",
+    "species": "human",
+    "gender": "male",
+    "age": "early 30s",
+    "appearance": "Waxed sleeves and a coil of cord.",
+    "portrait": {
+      "primary": "fixture_rook_primary",
+      "alert": "fixture_rook_alert"
+    },
+    "personality": ["patient"],
+    "speech_style": "Short phrases, softly spoken.",
+    "onboarding_meeting": "A pulley squeals. Rook oils it and offers you the rope.",
+    "mannerisms": ["Counts knots by touch."],
+    "backstory_summary": "Rook worked the tide winch.",
+    "knowledge": {
+      "free": ["The quay bell keeps the ferry on time."]
+    },
+    "default_disposition": "friendly",
+    "disposition_modifiers": {
+      "shared_danger": 1
+    },
+    "secrets": ["Rook keeps a spare clapper under the winch."],
+    "tactical_preference": "protective",
+    "speed": 30,
+    "base_attributes": {
+      "strength": 15,
+      "dexterity": 12,
+      "constitution": 14,
+      "intelligence": 10,
+      "wisdom": 12,
+      "charisma": 10
+    },
+    "save_proficiencies": ["strength", "constitution"],
+    "scaling_rules": {
+      "hp_factor": 0.75,
+      "ac_thresholds": [
+        {
+          "min_level": 1,
+          "ac": 15
+        },
+        {
+          "min_level": 10,
+          "ac": 17
+        }
+      ],
+      "attribute_scaling": [
+        {
+          "level": 4,
+          "attribute": "strength",
+          "amount": 1
+        },
+        {
+          "level": 8,
+          "attribute": "constitution",
+          "amount": 1
+        },
+        {
+          "level": 12,
+          "attribute": "strength",
+          "amount": 1
+        },
+        {
+          "level": 16,
+          "attribute": "constitution",
+          "amount": 1
+        },
+        {
+          "level": 20,
+          "attribute": "wisdom",
+          "amount": 1
+        }
+      ]
+    },
+    "attacks": [
+      {
+        "name": "Longsword",
+        "type": "melee",
+        "reach": "5 ft",
+        "hit": "STR+prof",
+        "damage": "1d8+STR",
+        "damage_type": "slashing",
+        "scaling": "+1 damage die at L11 (2d8)"
+      }
+    ],
+    "passives": [],
+    "actives": [],
+    "reactions": [],
+    "progression": [],
+    "relationship_unlocks": {
+      "trusted": ["Rook shows you the spare clapper."]
+    },
+    "errand_injury_reduction": 5,
+    "complements": ["mage"],
+    "voice_id": "FIXTURE_ROOK",
+    "voice_notes": "Low and patient."
+  }
+]

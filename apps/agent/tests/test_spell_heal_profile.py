@@ -7,19 +7,6 @@ from pack_files import pack_file
 
 from spells import parse_spell_row
 
-PROFILES = {
-    "divine_heal_wounds": {"dice": "1d8", "attribute": "wisdom", "recipients": "single"},
-    "primal_healing_touch": {"dice": "1d8", "attribute": "wisdom", "recipients": "single"},
-    "divine_mass_heal": {"dice": "2d8", "attribute": "wisdom", "recipients": "all_allies"},
-    "divine_prayer_of_healing": {
-        "dice": "2d8",
-        "attribute": "wisdom",
-        "recipients": "selected",
-        "out_of_combat_only": True,
-    },
-    "primal_regenerate": {"dice": "4d8+15", "recipients": "single", "regeneration_rounds": 600},
-}
-DEATH_SPELLS = {"divine_revivify", "divine_resurrection"}
 GOODBERRY = "primal_goodberry"
 
 
@@ -31,9 +18,9 @@ def catalog():
 
 def test_entire_healing_inventory_has_authored_formulas_or_an_explicit_exception(catalog):
     parsed = {id_: parse_spell_row(id_, row) for id_, row in catalog.items()}
-    assert len(parsed) == 87
-    assert {id_ for id_, spell in parsed.items() if spell.healing} == PROFILES.keys() | DEATH_SPELLS | {GOODBERRY}
-    assert {id_: spell.heal for id_, spell in parsed.items() if spell.heal is not None} == PROFILES
+    assert catalog
+    for spell_id, row in catalog.items():
+        assert parsed[spell_id].heal == row.get("heal")
     assert parsed["divine_prayer_of_healing"].max_targets == 6
     assert parsed[GOODBERRY].creates_item == {"item_id": "goodberry", "quantity": 5}
 

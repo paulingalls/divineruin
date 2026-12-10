@@ -23,15 +23,6 @@ def test_livekit_default_voice_uses_tts2_and_preserves_defaults():
     assert actual._opts.speaking_rate == 1.0
 
 
-def test_livekit_character_voice_uses_tts2_and_preserves_voice_and_rate():
-    with patch.dict("os.environ", {"INWORLD_API_KEY": "test-key"}):
-        actual = _make_tts(voice="character-voice", speaking_rate=0.85)
-
-    assert actual.model == "inworld-tts-2"
-    assert actual._opts.voice == "character-voice"
-    assert actual._opts.speaking_rate == 0.85
-
-
 @pytest.mark.asyncio
 async def test_rest_request_uses_tts2_and_preserves_voice_rate_and_format(monkeypatch):
     """A real aiohttp server exercises the vendor NDJSON response contract without inventing it."""

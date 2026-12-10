@@ -11,12 +11,10 @@ from pack_files import pack_file
 
 from milestones import parse_milestone_row, set_milestones
 
-_CONTENT_PATH = pack_file("archetype_milestones.json")
-
 
 def load_fixture_config() -> dict:
     """Read archetype_milestones.json and return the typed milestone dict."""
-    raw = json.loads(_CONTENT_PATH.read_text())
+    raw = json.loads(pack_file("archetype_milestones.json").read_text())
     return {entry["id"]: parse_milestone_row(entry["id"], entry) for entry in raw}
 
 
