@@ -154,6 +154,13 @@ def runtime_inputs(inventory, runtime):
             }
             readers.setdefault(path, set()).update(callers if module == "scripts/seed_catalogs.py" else {module})
     readers["apps/server/src/activity_create.ts"].add(ACCEPTANCE + "test_artificer_slot_e2e.py")
+    for path in (
+        "apps/agent/crafting_tools.py",
+        "apps/server/src/activity_create.ts",
+        "apps/server/src/activity-templates-api.ts",
+        "apps/server/src/recipes.ts",
+    ):
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_crafting_resolution_gate_e2e.py")
     # The crafting boundary test exercises the server producer through real HTTP.
     for path in (
         "apps/server/src/activity_create.ts",

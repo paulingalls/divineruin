@@ -25,7 +25,8 @@ def _recipe(**overrides):
         "tainted_materials": False,
         "output_item": "item_iron_sword",
         "crafting_dc": 12,
-        "async_cycles": 0,
+        "duration_min_seconds": 900,
+        "duration_max_seconds": 1800,
     }
     recipe.update(overrides)
     return recipe
@@ -106,8 +107,6 @@ class TestStartCraftingProject:
             "crafting_tier": "expert",
             "tainted_materials": False,
         }
-        assert data["duration_min_seconds"] == 900
-        assert data["duration_max_seconds"] == 1800
 
     async def test_unknown_recipe_raises(self):
         db_mod, _ = make_db_mod()

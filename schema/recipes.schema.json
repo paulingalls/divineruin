@@ -74,9 +74,13 @@
     "time": {
       "type": "string"
     },
-    "async_cycles": {
+    "duration_min_seconds": {
       "type": "integer",
-      "minimum": 0
+      "minimum": 1
+    },
+    "duration_max_seconds": {
+      "type": "integer",
+      "minimum": 1
     },
     "output_item": {
       "type": "string",
@@ -131,7 +135,8 @@
     "workspace_required",
     "crafting_dc",
     "time",
-    "async_cycles",
+    "duration_min_seconds",
+    "duration_max_seconds",
     "output_item",
     "output_quantity",
     "study_cost",

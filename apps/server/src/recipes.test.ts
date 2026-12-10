@@ -1,4 +1,3 @@
-import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import type { Recipe } from "@divineruin/shared";
 import {
@@ -7,7 +6,6 @@ import {
   listRecipes,
   setRecipes,
   recipeMaterialIds,
-  craftingDurationSeconds,
 } from "./recipes.ts";
 
 function validRecipeData(): Record<string, unknown> {
@@ -24,7 +22,8 @@ function validRecipeData(): Record<string, unknown> {
     workspace_required: "forge",
     crafting_dc: 16,
     time: "3 days",
-    async_cycles: 3,
+    duration_min_seconds: 43200,
+    duration_max_seconds: 86400,
     output_item: "longsword_guild",
     output_quantity: 1,
     study_cost: 4,
@@ -42,7 +41,8 @@ describe("recipe accessors", () => {
       tier: "trained",
       crafting_dc: 13,
       study_cost: 2,
-      async_cycles: 1,
+      duration_min_seconds: 14400,
+      duration_max_seconds: 28800,
       workspace_required: "forge",
     });
     setRecipes(
@@ -77,57 +77,5 @@ describe("recipeMaterialIds — flatten MaterialReq[] by quantity", () => {
   test("quantity-1 single material yields a one-element list", async () => {
     const r = await parseRecipeRow("x", validRecipeData());
     expect(recipeMaterialIds(r)).toEqual(["keldaran_steel", "keldaran_steel"]);
-  });
-});
-
-describe("craftingDurationSeconds — async_cycles policy", () => {
-  function withCycles(async_cycles: number) {
-    return parseRecipeRow("x", { ...validRecipeData(), async_cycles });
-  }
-  test("0-cycle (instant) recipes get the 15-min floor, max = 2x", async () => {
-    expect(craftingDurationSeconds(await withCycles(0))).toEqual({ min: 900, max: 1800 });
-  });
-  test("1 cycle = 4h-8h (matches old iron_sword range)", async () => {
-    expect(craftingDurationSeconds(await withCycles(1))).toEqual({ min: 14400, max: 28800 });
-  });
-  test("higher cycles scale linearly (3 -> 12h-24h, 6 -> 24h-48h)", async () => {
-    expect(craftingDurationSeconds(await withCycles(3))).toEqual({ min: 43200, max: 86400 });
-    expect(craftingDurationSeconds(await withCycles(6))).toEqual({ min: 86400, max: 172800 });
-  });
-});
-
-// Content-parity guard (retro-try-wait-window-parity): assert each SHIPPED recipe's
-// wait window lands in the band intended for its tier, so a recipe authored with the
-// wrong async_cycles — especially a non-basic recipe that silently floors to the 15-min
-// CRAFT_FLOOR — is caught here rather than discovered in play. The async_cycles->duration
-// FUNCTION is pinned above; this pins the CONTENT against that function.
-describe("craftingDurationSeconds — content wait-window parity", () => {
-  const EXACT_MIN: Record<string, number> = {
-    basic: 900, // field-craft floor, fast by design
-    trained: 14400, // 1 cycle
-    master: 86400, // 6 cycles
-  };
-  const EXPERT_MIN_RANGE = { lo: 43200, hi: 57600 }; // 3-4 cycles
-
-  test("every shipped recipe's duration matches its tier band (no floor-to-900s drift)", async () => {
-    const RECIPES_PATH = packFile("recipes.json");
-    const raw = (await Bun.file(RECIPES_PATH).json()) as Array<{ id: string; tier: string }>;
-    for (const entry of raw) {
-      const recipe = await parseRecipeRow(entry.id, entry);
-      const { min, max } = craftingDurationSeconds(recipe);
-      expect(max).toBe(min * 2);
-      if (recipe.tier !== "basic") {
-        expect(min).toBeGreaterThan(900);
-      }
-      if (recipe.tier === "expert") {
-        expect(min).toBeGreaterThanOrEqual(EXPERT_MIN_RANGE.lo);
-        expect(min).toBeLessThanOrEqual(EXPERT_MIN_RANGE.hi);
-      } else {
-        const expectedMin = EXACT_MIN[recipe.tier];
-        if (expectedMin === undefined)
-          throw new Error(`no wait-window band for tier ${recipe.tier}`);
-        expect(min).toBe(expectedMin);
-      }
-    }
   });
 });

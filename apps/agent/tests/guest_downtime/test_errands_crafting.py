@@ -165,7 +165,8 @@ async def test_guest_crafts_from_own_recipe_materials_and_slot():
         "tainted_materials": False,
         "output_item": "iron_sword",
         "crafting_dc": 12,
-        "async_cycles": 0,
+        "duration_min_seconds": 900,
+        "duration_max_seconds": 1800,
     }
     with actor:
         result = json.loads(
@@ -335,7 +336,8 @@ async def test_stale_crafting_create_activity():
         "tainted_materials": False,
         "output_item": "iron_sword",
         "crafting_dc": 12,
-        "async_cycles": 0,
+        "duration_min_seconds": 900,
+        "duration_max_seconds": 1800,
     }
     revoke_after(mutations.consume_player_materials, revocation)
     tx_db, tx_state = transaction_probe()

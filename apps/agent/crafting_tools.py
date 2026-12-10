@@ -58,9 +58,6 @@ CRAFT_BLESSING = "aelora_craft_blessing"
 
 logger = logging.getLogger("divineruin.crafting_tools")
 
-_SECONDS_PER_CYCLE = 14400  # 4h per async cycle; mirrors recipes.ts craftingDurationSeconds
-_FIELD_CRAFT_FLOOR_SECONDS = 900  # 15-min floor for 0-cycle (field) recipes
-
 
 _PORTABLE_LAB_ITEM_ID = "artificers_portable_lab"
 
@@ -357,9 +354,8 @@ async def _start_crafting_project_impl(
                 player_id, alloc.by_id, allow_tainted=recipe["tainted_materials"], conn=conn
             )
 
-            cycles = recipe["async_cycles"]
-            min_seconds = cycles * _SECONDS_PER_CYCLE if cycles > 0 else _FIELD_CRAFT_FLOOR_SECONDS
-            max_seconds = min_seconds * 2
+            min_seconds = recipe["duration_min_seconds"]
+            max_seconds = recipe["duration_max_seconds"]
             blessing = {}
             if favor is not None and favor.get("patron") == "aelora":
                 blessing["craft_blessing"] = {
