@@ -172,12 +172,19 @@ def get_training_mentor(mentor_id: str) -> dict:
 
 
 def get_companion_context(companion_id: str) -> dict:
-    """Narration persona for a companion. Raises on an unknown id: falling back to Kael
-    would voice another player's companion in Kael's registered voice, silently."""
-    try:
+    """Resolve a narration persona from the selected companion catalog."""
+    if companion_id in COMPANION_CONTEXT:
         return COMPANION_CONTEXT[companion_id]
-    except KeyError as e:
-        raise ValueError(f"unknown companion {companion_id!r}") from e
+    try:
+        profile = get_companion_profile(companion_id)
+    except ValueError as error:
+        raise ValueError(f"unknown companion {companion_id!r}") from error
+    return {
+        "name": profile.name,
+        "personality": ", ".join(profile.personality),
+        "speech_style": profile.speech_style,
+        "voice_id": profile.voice_id,
+    }
 
 
 def _format_recipe_cue(ctx: dict) -> str:

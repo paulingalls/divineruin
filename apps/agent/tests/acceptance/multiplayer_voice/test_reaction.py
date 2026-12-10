@@ -162,10 +162,18 @@ async def test_two_real_voices_spend_separately_in_one_reaction_window(
     lifecycle: PartyLifecycle | None = None
 
     schema = ToolContext([activate]).parse_function_tools("anthropic", strict=True)[0]["input_schema"]
-    assert set(schema["properties"]) == {"id", "target_id", "target_ids"}
+    assert set(schema["properties"]) == {
+        "id",
+        "target_id",
+        "target_ids",
+        "offer_id",
+        "keep",
+        "condition",
+        "destination",
+    }
 
-    await seed_player_with_pools(pool, player_id=one, class_="guardian", stamina_current=10)
-    await seed_player_with_pools(pool, player_id=two, class_="guardian", stamina_current=10)
+    await seed_player_with_pools(pool, player_id=one, class_="guardian", location_id="fixture_quay", stamina_current=10)
+    await seed_player_with_pools(pool, player_id=two, class_="guardian", location_id="fixture_quay", stamina_current=10)
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', '5'::jsonb) WHERE player_id = ANY($1)",
         [one, two],

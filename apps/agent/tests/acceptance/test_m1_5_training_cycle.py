@@ -46,6 +46,7 @@ from training_rules import get_midpoint_decision
 from warm_prompts import format_training_section
 
 pytestmark = [
+    pytest.mark.shipped_pack_pending,
     # The skipif is the not-opted-in path (automatic tiers keep paid approval empty).
     # REQUIRE_REAL_LLM=1 suppresses it so the real_llm fixture can fail the lane LOUD instead
     # — a skipif firing first would keep the false green (story-019 AC1).
@@ -84,7 +85,7 @@ scenarios("features/m1_5_training_cycle.feature")
 
 
 async def _start_training_session(harness: SimpleNamespace, chat_ctx: ChatContext | None = None) -> None:
-    session_data = SessionData(player_id="player_1", location_id="fixture_training_yard", room=make_mock_room())
+    session_data = SessionData(player_id="player_1", location_id="accord_training_hall", room=make_mock_room())
     session = AgentSession(
         # Parity with agent.py: strict schemas are interim-OFF. At the plugin default this
         # dispatch session 400s before any turn runs ("compiled grammar is too large").
@@ -106,7 +107,7 @@ async def _seed_training_player(harness: SimpleNamespace, *, class_: str, level:
         pool,
         player_id="player_1",
         class_=class_,
-        location_id="fixture_training_yard",
+        location_id="accord_training_hall",
     )
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', $2::jsonb) WHERE player_id = $1",
