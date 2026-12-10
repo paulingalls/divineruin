@@ -101,7 +101,9 @@
       "min_level": 4,
       "focus": 2,
       "stamina": 0,
-      "duration": { "kind": "encounter" }
+      "duration": {
+        "kind": "encounter"
+      }
     },
     "name": "Mage",
     "category": "arcane",
@@ -152,6 +154,882 @@
     "weapon_proficiencies": ["staff", "dagger", "light_crossbow"],
     "starting_skills": {
       "options": ["arcana", "history", "investigation", "nature"],
+      "num_choices": 4
+    }
+  },
+  {
+    "id": "guardian",
+    "veil_ward": null,
+    "name": "Guardian",
+    "category": "martial",
+    "description": "The protector. You read threats before they land and step between danger and those you shield. Reactive, patient — your strength is knowing when to brace.",
+    "card_description": "Protector of allies. Absorbs punishment, controls the battlefield.",
+    "primary_attribute": "constitution",
+    "starting_gold": 10,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "longsword_guild",
+        "name": "Longsword",
+        "damage": "1d8",
+        "damage_type": "slashing",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "half_plate",
+        "name": "Half Plate",
+        "ac_bonus": 15
+      },
+      "shield": {
+        "item_id": "shield_wooden",
+        "name": "Wooden Shield",
+        "ac_bonus": 1
+      }
+    },
+    "starting_spell_tiers": [],
+    "spell_tier_min_levels": {},
+    "hp": {
+      "base": 12,
+      "growth": 5,
+      "category": "martial"
+    },
+    "resource": {
+      "pattern": "stamina_only",
+      "stamina_formula": {
+        "base": 8,
+        "attribute": "constitution",
+        "level_divisor": 1
+      },
+      "focus_formula": null
+    },
+    "save_proficiencies": ["constitution", "wisdom"],
+    "armor_proficiencies": ["heavy", "medium", "light", "shield"],
+    "weapon_proficiencies": ["martial", "simple"],
+    "starting_skills": {
+      "options": ["athletics", "perception", "insight", "intimidation"],
+      "num_choices": 4
+    }
+  },
+  {
+    "id": "skirmisher",
+    "veil_ward": null,
+    "name": "Skirmisher",
+    "category": "martial",
+    "description": "The mobile fighter. You wait for the opening, then strike like a whip crack — in, out, gone before the enemy turns. Speed and precision over brute force.",
+    "card_description": "Mobile fighter. Quick strikes, flanking, exploiting every opening.",
+    "primary_attribute": "dexterity",
+    "starting_gold": 15,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "shortsword_basic",
+        "name": "Shortsword",
+        "damage": "1d6",
+        "damage_type": "piercing",
+        "properties": ["finesse"]
+      },
+      "armor": {
+        "item_id": "leather_armor_basic",
+        "name": "Leather Armor",
+        "ac_bonus": 11
+      },
+      "shield": null
+    },
+    "starting_spell_tiers": [],
+    "spell_tier_min_levels": {},
+    "hp": {
+      "base": 12,
+      "growth": 5,
+      "category": "martial"
+    },
+    "resource": {
+      "pattern": "stamina_only",
+      "stamina_formula": {
+        "base": 8,
+        "attribute": "dexterity",
+        "level_divisor": 1
+      },
+      "focus_formula": null
+    },
+    "save_proficiencies": ["dexterity", "strength"],
+    "armor_proficiencies": ["medium", "light"],
+    "weapon_proficiencies": ["martial", "simple"],
+    "starting_skills": {
+      "options": ["athletics", "acrobatics", "perception", "survival"],
+      "num_choices": 4
+    }
+  },
+  {
+    "id": "artificer",
+    "veil_ward": null,
+    "name": "Artificer",
+    "category": "arcane",
+    "description": "The maker of magical things. You craft enchanted items, deploy constructs, solve problems through invention. Between sessions, your workshop never sleeps.",
+    "card_description": "Magical inventor. Crafts enchanted items and deploys constructs.",
+    "primary_attribute": "intelligence",
+    "starting_gold": 20,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "warhammer_common",
+        "name": "Warhammer",
+        "damage": "1d8",
+        "damage_type": "bludgeoning",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "chain_shirt",
+        "name": "Chain Shirt",
+        "ac_bonus": 13
+      },
+      "shield": null
+    },
+    "starting_spell_tiers": ["cantrip", "minor"],
+    "magic_source": "arcane",
+    "spell_tier_min_levels": {
+      "cantrip": 1,
+      "minor": 1,
+      "standard": 3,
+      "major": 5,
+      "supreme": 9
+    },
+    "hp": {
+      "base": 8,
+      "growth": 3,
+      "category": "arcane_shadow"
+    },
+    "resource": {
+      "pattern": "focus_only",
+      "stamina_formula": null,
+      "focus_formula": {
+        "base": 8,
+        "attribute": "intelligence",
+        "level_divisor": 1
+      }
+    },
+    "save_proficiencies": ["intelligence", "constitution"],
+    "armor_proficiencies": ["medium", "light"],
+    "weapon_proficiencies": ["simple", "hand_crossbow", "tools", "warhammer"],
+    "starting_skills": {
+      "options": ["arcana", "crafting", "investigation", "sleight_of_hand"],
+      "num_choices": 4
+    }
+  },
+  {
+    "id": "seeker",
+    "veil_ward": null,
+    "name": "Seeker",
+    "category": "arcane",
+    "description": "The arcane investigator. You use magic to perceive, analyze, and uncover — the detective who finds what's hidden. Central to any mystery worth solving.",
+    "card_description": "Arcane investigator. Uses magic to perceive and uncover hidden truths.",
+    "primary_attribute": "intelligence",
+    "starting_gold": 15,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "quarterstaff_oak",
+        "name": "Quarterstaff",
+        "damage": "1d6",
+        "damage_type": "bludgeoning",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "leather_armor_basic",
+        "name": "Leather Armor",
+        "ac_bonus": 11
+      },
+      "shield": null
+    },
+    "starting_spell_tiers": ["cantrip", "minor"],
+    "magic_source": "arcane",
+    "spell_tier_min_levels": {
+      "cantrip": 1,
+      "minor": 1,
+      "standard": 3,
+      "major": 5,
+      "supreme": 9
+    },
+    "hp": {
+      "base": 8,
+      "growth": 3,
+      "category": "arcane_shadow"
+    },
+    "resource": {
+      "pattern": "focus_only",
+      "stamina_formula": null,
+      "focus_formula": {
+        "base": 8,
+        "attribute": "intelligence",
+        "level_divisor": 1
+      }
+    },
+    "save_proficiencies": ["intelligence", "wisdom"],
+    "armor_proficiencies": ["light"],
+    "weapon_proficiencies": ["simple", "hand_crossbow"],
+    "starting_skills": {
+      "options": ["arcana", "investigation", "perception", "history", "insight"],
+      "num_choices": 5
+    }
+  },
+  {
+    "id": "druid",
+    "veil_ward": {
+      "min_level": 9,
+      "focus": 5,
+      "stamina": 0,
+      "duration": {
+        "kind": "encounter"
+      }
+    },
+    "name": "Druid",
+    "category": "primal",
+    "description": "You channel the power of the natural world. Shape terrain, command weather, speak to the ecosystem — and it answers. You don't cast spells. You have a conversation with the earth.",
+    "card_description": "Channels nature's power. Shapes terrain, commands weather, speaks to the wild.",
+    "primary_attribute": "wisdom",
+    "starting_gold": 10,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "quarterstaff_oak",
+        "name": "Quarterstaff",
+        "damage": "1d6",
+        "damage_type": "bludgeoning",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "hide_armor",
+        "name": "Hide Armor",
+        "ac_bonus": 12
+      },
+      "shield": null
+    },
+    "starting_spell_tiers": ["cantrip", "minor"],
+    "magic_source": "primal",
+    "spell_tier_min_levels": {
+      "cantrip": 1,
+      "minor": 1,
+      "standard": 3,
+      "major": 5,
+      "supreme": 9
+    },
+    "hp": {
+      "base": 10,
+      "growth": 4,
+      "category": "primal_divine"
+    },
+    "resource": {
+      "pattern": "focus_primary",
+      "stamina_formula": {
+        "base": 4,
+        "attribute": "constitution",
+        "level_divisor": 0
+      },
+      "focus_formula": {
+        "base": 8,
+        "attribute": "wisdom",
+        "level_divisor": 1
+      }
+    },
+    "save_proficiencies": ["wisdom", "intelligence"],
+    "armor_proficiencies": ["medium_nonmetal", "light", "shield_nonmetal"],
+    "weapon_proficiencies": ["staff", "scimitar", "sling", "spear"],
+    "starting_skills": {
+      "options": ["nature", "survival", "animal_handling", "perception"],
+      "num_choices": 4
+    }
+  },
+  {
+    "id": "beastcaller",
+    "veil_ward": null,
+    "name": "Beastcaller",
+    "category": "primal",
+    "description": "You bond with the creatures of this world. Your companion fights beside you, warns you, and adds a second voice to the party. The bond runs deeper than words.",
+    "card_description": "Bonds with creatures. Commands animal companions and draws on bestial instinct.",
+    "primary_attribute": "wisdom",
+    "starting_gold": 10,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "shortbow_common",
+        "name": "Shortbow",
+        "damage": "1d6",
+        "damage_type": "piercing",
+        "properties": [],
+        "ranged": true
+      },
+      "armor": {
+        "item_id": "hide_armor",
+        "name": "Hide Armor",
+        "ac_bonus": 12
+      },
+      "shield": null
+    },
+    "starting_spell_tiers": ["cantrip", "minor"],
+    "magic_source": "primal",
+    "spell_tier_min_levels": {
+      "cantrip": 1,
+      "minor": 1,
+      "standard": 3,
+      "major": 5,
+      "supreme": 9
+    },
+    "hp": {
+      "base": 10,
+      "growth": 4,
+      "category": "primal_divine"
+    },
+    "resource": {
+      "pattern": "focus_primary",
+      "stamina_formula": {
+        "base": 4,
+        "attribute": "constitution",
+        "level_divisor": 0
+      },
+      "focus_formula": {
+        "base": 8,
+        "attribute": "wisdom",
+        "level_divisor": 1
+      }
+    },
+    "save_proficiencies": ["wisdom", "dexterity"],
+    "armor_proficiencies": ["medium_nonmetal", "light"],
+    "weapon_proficiencies": ["simple", "spear", "shortbow"],
+    "starting_skills": {
+      "options": ["animal_handling", "nature", "perception", "survival"],
+      "num_choices": 4
+    }
+  },
+  {
+    "id": "warden",
+    "veil_ward": null,
+    "name": "Warden",
+    "category": "primal",
+    "description": "Guardian of a place — a forest, a mountain, a stretch of coast. Your strength is tied to the land. In your territory, you are nearly unstoppable.",
+    "card_description": "Primal guardian bound to the land. Strongest in their home territory.",
+    "primary_attribute": "wisdom",
+    "starting_gold": 10,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "spear_common",
+        "name": "Spear",
+        "damage": "1d6",
+        "damage_type": "piercing",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "hide_armor",
+        "name": "Hide Armor",
+        "ac_bonus": 12
+      },
+      "shield": {
+        "item_id": "shield_wooden",
+        "name": "Wooden Shield",
+        "ac_bonus": 1
+      }
+    },
+    "starting_spell_tiers": ["cantrip", "minor"],
+    "magic_source": "primal",
+    "spell_tier_min_levels": {
+      "cantrip": 1,
+      "minor": 1,
+      "standard": 3,
+      "major": 5,
+      "supreme": 9
+    },
+    "hp": {
+      "base": 10,
+      "growth": 4,
+      "category": "primal_divine"
+    },
+    "resource": {
+      "pattern": "focus_primary",
+      "stamina_formula": {
+        "base": 6,
+        "attribute": "constitution",
+        "level_divisor": 0
+      },
+      "focus_formula": {
+        "base": 8,
+        "attribute": "wisdom",
+        "level_divisor": 1
+      }
+    },
+    "save_proficiencies": ["wisdom", "constitution"],
+    "armor_proficiencies": ["heavy_nonmetal", "medium", "light", "shield"],
+    "weapon_proficiencies": ["simple", "martial_polearms", "martial_hammers"],
+    "starting_skills": {
+      "options": ["nature", "survival", "athletics", "perception"],
+      "num_choices": 4
+    }
+  },
+  {
+    "id": "cleric",
+    "veil_ward": {
+      "min_level": 7,
+      "focus": 4,
+      "stamina": 0,
+      "duration": {
+        "kind": "encounter"
+      }
+    },
+    "name": "Cleric",
+    "category": "divine",
+    "description": "You channel power directly from your patron god. Your deity choice shapes everything — a Cleric of Orenthel heals, a Cleric of Kaelen inspires warriors, a Cleric of Syrath works in shadow.",
+    "card_description": "Divine channeler. Your patron god shapes your abilities entirely.",
+    "primary_attribute": "wisdom",
+    "starting_gold": 15,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "mace_common",
+        "name": "Mace",
+        "damage": "1d6",
+        "damage_type": "bludgeoning",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "chain_shirt",
+        "name": "Chain Shirt",
+        "ac_bonus": 13
+      },
+      "shield": {
+        "item_id": "shield_wooden",
+        "name": "Wooden Shield",
+        "ac_bonus": 1
+      }
+    },
+    "starting_spell_tiers": ["cantrip", "minor"],
+    "magic_source": "divine",
+    "spell_tier_min_levels": {
+      "cantrip": 1,
+      "minor": 1,
+      "standard": 3,
+      "major": 5,
+      "supreme": 9
+    },
+    "hp": {
+      "base": 10,
+      "growth": 4,
+      "category": "primal_divine"
+    },
+    "resource": {
+      "pattern": "focus_primary",
+      "stamina_formula": {
+        "base": 4,
+        "attribute": "constitution",
+        "level_divisor": 0
+      },
+      "focus_formula": {
+        "base": 8,
+        "attribute": "wisdom",
+        "level_divisor": 1
+      }
+    },
+    "save_proficiencies": ["wisdom", "charisma"],
+    "armor_proficiencies": ["medium", "light", "shield"],
+    "weapon_proficiencies": ["mace", "warhammer", "light_crossbow"],
+    "starting_skills": {
+      "options": ["religion", "medicine", "insight", "persuasion"],
+      "num_choices": 4
+    }
+  },
+  {
+    "id": "paladin",
+    "veil_ward": {
+      "min_level": 10,
+      "focus": 3,
+      "stamina": 3,
+      "duration": {
+        "kind": "rounds",
+        "rounds": 3
+      }
+    },
+    "name": "Paladin",
+    "category": "divine",
+    "description": "The sworn champion. Martial prowess meets divine mandate. If you follow Valdris or Zhael, ask what oath you can swear during play.",
+    "card_description": "Sworn champion. Combines martial skill with a divine oath.",
+    "primary_attribute": "strength",
+    "starting_gold": 15,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "longsword_guild",
+        "name": "Longsword",
+        "damage": "1d8",
+        "damage_type": "slashing",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "chain_shirt",
+        "name": "Chain Shirt",
+        "ac_bonus": 13
+      },
+      "shield": {
+        "item_id": "shield_wooden",
+        "name": "Wooden Shield",
+        "ac_bonus": 1
+      }
+    },
+    "starting_spell_tiers": ["cantrip", "minor"],
+    "magic_source": "divine",
+    "spell_tier_min_levels": {
+      "minor": 3,
+      "standard": 5,
+      "major": 9
+    },
+    "hp": {
+      "base": 10,
+      "growth": 4,
+      "category": "primal_divine"
+    },
+    "resource": {
+      "pattern": "focus_primary",
+      "stamina_formula": {
+        "base": 6,
+        "attribute": "constitution",
+        "level_divisor": 3
+      },
+      "focus_formula": {
+        "base": 6,
+        "attribute": "wisdom",
+        "level_divisor": 1
+      }
+    },
+    "save_proficiencies": ["strength", "charisma"],
+    "armor_proficiencies": ["heavy", "medium", "light", "shield"],
+    "weapon_proficiencies": ["martial", "simple"],
+    "starting_skills": {
+      "options": ["athletics", "religion", "persuasion", "medicine"],
+      "num_choices": 4
+    }
+  },
+  {
+    "id": "oracle",
+    "veil_ward": null,
+    "name": "Oracle",
+    "category": "divine",
+    "description": "Touched by fate itself. You receive visions, read patterns, speak prophecy. Unpredictable — your abilities shift probability and twist destiny. The DM channels plot through you.",
+    "card_description": "Fate-touched prophet. Receives visions and manipulates probability.",
+    "primary_attribute": "wisdom",
+    "starting_gold": 10,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "quarterstaff_oak",
+        "name": "Quarterstaff",
+        "damage": "1d6",
+        "damage_type": "bludgeoning",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "robes_common",
+        "name": "Robes",
+        "ac_bonus": 10
+      },
+      "shield": null
+    },
+    "starting_spell_tiers": ["cantrip", "minor"],
+    "magic_source": "divine",
+    "spell_tier_min_levels": {
+      "cantrip": 1,
+      "minor": 1,
+      "standard": 3,
+      "major": 5,
+      "supreme": 9
+    },
+    "hp": {
+      "base": 8,
+      "growth": 3,
+      "category": "arcane_shadow"
+    },
+    "resource": {
+      "pattern": "focus_primary",
+      "stamina_formula": {
+        "base": 4,
+        "attribute": "constitution",
+        "level_divisor": 0
+      },
+      "focus_formula": {
+        "base": 8,
+        "attribute": "wisdom",
+        "level_divisor": 1
+      }
+    },
+    "save_proficiencies": ["wisdom", "charisma"],
+    "armor_proficiencies": ["light"],
+    "weapon_proficiencies": ["simple"],
+    "starting_skills": {
+      "options": ["religion", "insight", "perception", "arcana"],
+      "num_choices": 4
+    }
+  },
+  {
+    "id": "spy",
+    "veil_ward": null,
+    "name": "Spy",
+    "category": "shadow",
+    "description": "The social infiltrator. Disguise, deception, intelligence gathering. In a voice game, you're remarkable — using your actual voice to deceive NPCs, talk past guards, and extract secrets through conversation.",
+    "card_description": "Social infiltrator. Deceives, disguises, and extracts secrets through talk.",
+    "primary_attribute": "charisma",
+    "starting_gold": 25,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "rapier_dueling",
+        "name": "Rapier",
+        "damage": "1d8",
+        "damage_type": "piercing",
+        "properties": ["finesse"]
+      },
+      "armor": {
+        "item_id": "leather_armor_basic",
+        "name": "Leather Armor",
+        "ac_bonus": 11
+      },
+      "shield": null
+    },
+    "starting_spell_tiers": [],
+    "spell_tier_min_levels": {},
+    "hp": {
+      "base": 8,
+      "growth": 3,
+      "category": "arcane_shadow"
+    },
+    "resource": {
+      "pattern": "stamina_only",
+      "stamina_formula": {
+        "base": 8,
+        "attribute": "charisma",
+        "level_divisor": 1
+      },
+      "focus_formula": null
+    },
+    "save_proficiencies": ["charisma", "dexterity"],
+    "armor_proficiencies": ["light"],
+    "weapon_proficiencies": ["light_weapons", "hand_crossbow", "garrote", "rapier"],
+    "starting_skills": {
+      "options": ["deception", "persuasion", "insight", "stealth", "performance"],
+      "num_choices": 5
+    }
+  },
+  {
+    "id": "whisper",
+    "veil_ward": null,
+    "name": "Whisper",
+    "category": "shadow",
+    "description": "Shadow-magic hybrid. Your spells are subtle, undetectable — not fireballs but influence, misdirection, planted suggestions, erased memories. Ethically complex and narratively rich.",
+    "card_description": "Shadow-magic hybrid. Subtle spells of influence and misdirection.",
+    "primary_attribute": "charisma",
+    "starting_gold": 15,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "dagger_bone",
+        "name": "Dagger",
+        "damage": "1d4",
+        "damage_type": "piercing",
+        "properties": ["finesse"]
+      },
+      "armor": {
+        "item_id": "robes_common",
+        "name": "Robes",
+        "ac_bonus": 10
+      },
+      "shield": null
+    },
+    "starting_spell_tiers": [],
+    "magic_source": "arcane",
+    "spell_tier_min_levels": {
+      "minor": 1,
+      "standard": 4,
+      "major": 7,
+      "supreme": 13
+    },
+    "hp": {
+      "base": 8,
+      "growth": 3,
+      "category": "arcane_shadow"
+    },
+    "resource": {
+      "pattern": "focus_only",
+      "stamina_formula": null,
+      "focus_formula": {
+        "base": 6,
+        "attribute": "intelligence",
+        "level_divisor": 2
+      }
+    },
+    "save_proficiencies": ["charisma", "wisdom"],
+    "armor_proficiencies": ["light"],
+    "weapon_proficiencies": ["light_weapons", "hand_crossbow"],
+    "starting_skills": {
+      "options": ["arcana", "deception", "stealth", "insight", "investigation"],
+      "num_choices": 5
+    }
+  },
+  {
+    "id": "bard",
+    "veil_ward": null,
+    "name": "Bard",
+    "category": "support",
+    "description": "The performer. In a voice game, you're the most natural class there is — you literally perform. Sing to inspire, tell stories to demoralize, play music to heal. Your voice is your weapon.",
+    "card_description": "Performer and storyteller. Inspires allies, demoralizes foes with voice.",
+    "primary_attribute": "charisma",
+    "starting_gold": 15,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "lute_common",
+        "name": "Lute",
+        "damage": "1d4",
+        "damage_type": "bludgeoning",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "leather_armor_basic",
+        "name": "Leather Armor",
+        "ac_bonus": 11
+      },
+      "shield": null
+    },
+    "starting_spell_tiers": [],
+    "magic_source": "cross",
+    "spell_tier_min_levels": {
+      "cantrip": 1,
+      "minor": 1,
+      "standard": 3,
+      "major": 5,
+      "supreme": 10
+    },
+    "hp": {
+      "base": 8,
+      "growth": 3,
+      "category": "arcane_shadow"
+    },
+    "resource": {
+      "pattern": "split",
+      "stamina_formula": {
+        "base": 5,
+        "attribute": "constitution",
+        "level_divisor": 2
+      },
+      "focus_formula": {
+        "base": 5,
+        "attribute": "charisma",
+        "level_divisor": 2
+      }
+    },
+    "save_proficiencies": ["charisma", "dexterity"],
+    "armor_proficiencies": ["light"],
+    "weapon_proficiencies": ["light_weapons", "hand_crossbow", "longsword", "rapier", "lute"],
+    "starting_skills": {
+      "options": ["persuasion", "performance", "deception", "insight", "history"],
+      "num_choices": 5
+    }
+  },
+  {
+    "id": "diplomat",
+    "veil_ward": null,
+    "name": "Diplomat",
+    "category": "support",
+    "description": "The negotiator. You solve encounters through conversation — talking enemies into surrendering, brokering alliances, defusing conflicts through pure roleplay. You may never swing a sword and still be the most valuable party member.",
+    "card_description": "Master negotiator. Solves encounters through persuasion and social leverage.",
+    "primary_attribute": "charisma",
+    "starting_gold": 25,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "quarterstaff_oak",
+        "name": "Quarterstaff",
+        "damage": "1d6",
+        "damage_type": "bludgeoning",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "robes_common",
+        "name": "Robes",
+        "ac_bonus": 10
+      },
+      "shield": null
+    },
+    "starting_spell_tiers": [],
+    "magic_source": "divine",
+    "spell_tier_min_levels": {
+      "minor": 3,
+      "standard": 5,
+      "major": 9
+    },
+    "hp": {
+      "base": 8,
+      "growth": 3,
+      "category": "arcane_shadow"
+    },
+    "resource": {
+      "pattern": "split",
+      "stamina_formula": {
+        "base": 5,
+        "attribute": "charisma",
+        "level_divisor": 2
+      },
+      "focus_formula": {
+        "base": 5,
+        "attribute": "charisma",
+        "level_divisor": 2
+      }
+    },
+    "save_proficiencies": ["charisma", "wisdom"],
+    "armor_proficiencies": ["light"],
+    "weapon_proficiencies": ["simple"],
+    "starting_skills": {
+      "options": ["persuasion", "insight", "deception", "history", "performance"],
+      "num_choices": 5
+    }
+  },
+  {
+    "id": "marshal",
+    "veil_ward": null,
+    "name": "Marshal",
+    "category": "support",
+    "description": "The battlefield leader. You don't fight alone — you command. Every ally near you fights better, moves smarter, and survives longer because you told them exactly what to do.",
+    "card_description": "Tactical commander. Leads allies in battle through voice and presence.",
+    "primary_attribute": "charisma",
+    "starting_gold": 15,
+    "starting_kit": {
+      "main_hand": {
+        "item_id": "longsword_guild",
+        "name": "Longsword",
+        "damage": "1d8",
+        "damage_type": "slashing",
+        "properties": []
+      },
+      "armor": {
+        "item_id": "chain_shirt",
+        "name": "Chain Shirt",
+        "ac_bonus": 13
+      },
+      "shield": {
+        "item_id": "shield_wooden",
+        "name": "Wooden Shield",
+        "ac_bonus": 1
+      }
+    },
+    "starting_spell_tiers": [],
+    "magic_source": "divine",
+    "spell_tier_min_levels": {
+      "minor": 3,
+      "standard": 5,
+      "major": 9
+    },
+    "hp": {
+      "base": 10,
+      "growth": 4,
+      "category": "primal_divine"
+    },
+    "resource": {
+      "pattern": "split",
+      "stamina_formula": {
+        "base": 6,
+        "attribute": "strength",
+        "level_divisor": 2
+      },
+      "focus_formula": {
+        "base": 5,
+        "attribute": "charisma",
+        "level_divisor": 2
+      }
+    },
+    "save_proficiencies": ["charisma", "wisdom"],
+    "armor_proficiencies": ["medium", "shield"],
+    "weapon_proficiencies": ["martial_melee", "simple_ranged"],
+    "starting_skills": {
+      "options": ["intimidation", "insight", "perception", "history"],
       "num_choices": 4
     }
   }

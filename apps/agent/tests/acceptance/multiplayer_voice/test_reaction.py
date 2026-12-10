@@ -36,7 +36,6 @@ from session_startup import gameplay_room_options
 # .env.example's placeholder); REQUIRE_REAL_LLM=1 suppresses it so the conftest fixture
 # fails this lane LOUD rather than letting it absent itself from the boundary.
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     pytest.mark.live_voice,
     pytest.mark.skipif(
         not has_live_voice_key(os.environ) and not os.environ.get("REQUIRE_REAL_LLM"),
@@ -114,7 +113,7 @@ def _combat(player_one: str, player_two: str) -> CombatState:
         initiative_order=[player_one, player_two, enemy.id],
         round_number=1,
         current_turn_index=2,
-        location_id="accord_guild_hall",
+        location_id="fixture_quay",
         beat="narration",
     )
     state.held_actions = [
@@ -151,7 +150,7 @@ async def test_two_real_voices_spend_separately_in_one_reaction_window(
 ) -> None:
     harness = MultiplayerVoiceHarness(livekit_server)
     one, two = harness.player_one_identity, harness.player_two_identity
-    userdata = SessionData(player_id=one, location_id="accord_guild_hall")
+    userdata = SessionData(player_id=one, location_id="fixture_quay")
     state = _combat(one, two)
     userdata.combat_state = state
     assert state.open_window is not None

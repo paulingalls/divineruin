@@ -29,7 +29,10 @@ def death_ward_ready(player: dict) -> bool:
 
 
 def _gift_ready(player: dict, gift_id: str) -> bool:
-    patron, required, ability = catalog()[gift_id]
+    entry = catalog().get(gift_id)
+    if entry is None:
+        return False
+    patron, required, ability = entry
     favor = player.get("divine_favor") or {}
     return (
         favor.get("patron") == patron

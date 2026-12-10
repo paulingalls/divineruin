@@ -22,8 +22,6 @@ import milestones
 import progression_tools
 import quest_tools
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture(scope="module")
 def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:
@@ -37,7 +35,7 @@ async def _seed_warrior(pool, player_id: str, level: int, xp: int) -> None:
     seed_player defaults to level 2 and sets no xp key; the M4 Resolve reads both
     player['level'] and player['xp'], so jsonb_set both (create_missing creates xp).
     """
-    await seed_player(pool, player_id=player_id, class_="warrior")
+    await seed_player(pool, player_id=player_id, location_id="fixture_quay", class_="warrior")
     await pool.execute(
         "UPDATE players SET data = jsonb_set(jsonb_set(data, '{level}', $2::jsonb), '{xp}', $3::jsonb) "
         "WHERE player_id = $1",
@@ -100,7 +98,7 @@ async def test_select_persists_specialization_immutably(reset_db_pool: str) -> N
     pid = "cap_select"
     await _seed_warrior(pool, pid, level=5, xp=1050)
     await milestones.load_milestones()
-    ctx = make_context(player_id=pid, room=make_mock_room())
+    ctx = make_context(player_id=pid, location_id="fixture_quay", room=make_mock_room())
 
     raw = await choice_tools._select_impl(ctx, "warrior_identity", "warrior_battle_master")
     assert json.loads(raw)["chosen"] == "warrior_battle_master"
@@ -123,7 +121,7 @@ async def test_select_invalid_option_rejected_without_mutating(reset_db_pool: st
     pid = "cap_select_invalid"
     await _seed_warrior(pool, pid, level=5, xp=1050)
     await milestones.load_milestones()
-    ctx = make_context(player_id=pid, room=make_mock_room())
+    ctx = make_context(player_id=pid, location_id="fixture_quay", room=make_mock_room())
 
     with pytest.raises(ToolError):
         await choice_tools._select_impl(ctx, "warrior_identity", "warrior_nonsense")
@@ -186,7 +184,7 @@ async def test_update_quest_crossing_milestone_applies_grant(reset_db_pool: str)
         }
     )
     content.get_item = AsyncMock(return_value=None)
-    ctx = make_context(player_id=pid, room=make_mock_room())
+    ctx = make_context(player_id=pid, location_id="fixture_quay", room=make_mock_room())
     raw = await quest_tools._update_quest_impl(ctx, "q1", 1, content=content)
     result = json.loads(raw if isinstance(raw, str) else raw[1])
     assert any(g["name"] == "Extra Attack" for g in result["milestone_grants"])

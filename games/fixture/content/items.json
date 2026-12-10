@@ -210,5 +210,919 @@
     "value_modifiers": {},
     "lore": "Always carry rope. Everyone who forgot wishes they hadn't.",
     "found_in": []
+  },
+  {
+    "id": "veythar_sealed_artifact",
+    "name": "Sealed Research Tablet",
+    "tier": 3,
+    "type": "quest_item",
+    "rarity": "rare",
+    "description": "A smooth stone tablet the size of your palm. It's warm to the touch and covered in precise, tiny notation that shifts when you're not looking directly at it. A seal mark on the reverse — not a temple seal. Something personal.",
+    "tags": ["aelindran", "veythar", "mystery", "quest"],
+    "weight": 0.5,
+    "effects": [
+      {
+        "type": "passive_detect",
+        "trigger": "near_veil_weakness",
+        "description": "the tablet grows warmer and the notation glows faintly"
+      }
+    ],
+    "value_base": 0,
+    "value_modifiers": {},
+    "lore": "Research notes from an Aelindran outpost that was sealed long before the Sundering. The notation system is non-standard — personal, not academic. Whoever wrote this didn't want it found in the official archives.",
+    "found_in": ["greyvale_ruins_inner"],
+    "art_template": {
+      "asset_id": "item_sealed_research_tablet",
+      "template_id": "item_quest",
+      "vars": {
+        "item_description": "a sealed stone tablet covered in ancient runes",
+        "item_features": "the chisel marks, weathered edges, and faintly glowing inscriptions"
+      }
+    }
+  },
+  {
+    "id": "healing_potion",
+    "name": "Healing Potion",
+    "tier": 1,
+    "type": "consumable",
+    "rarity": "common",
+    "description": "A small clay vial sealed with wax. The liquid inside is faintly warm and smells of copper and something sweet you can't name.",
+    "tags": ["healing", "consumable", "potion"],
+    "weight": 0.3,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": "2d4+2",
+        "description": "Restores health when consumed"
+      }
+    ],
+    "value_base": 50,
+    "value_modifiers": {},
+    "lore": "Standard healing draught, brewed by temple herbalists. The recipe hasn't changed in centuries.",
+    "found_in": ["accord_market_square", "millhaven_inn"],
+    "art_template": {
+      "asset_id": "item_healing_potion",
+      "template_id": "item_quest",
+      "vars": {
+        "item_description": "a small clay vial sealed with wax",
+        "item_features": "the rough clay texture, wax seal, and faint warmth from the liquid within"
+      }
+    }
+  },
+  {
+    "id": "shortsword_basic",
+    "name": "Shortsword",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "shortsword",
+    "rarity": "common",
+    "description": "A simple blade, well-balanced and sharp enough. Nothing fancy — the kind of sword that does its job without complaining about it.",
+    "tags": ["weapon", "melee", "basic"],
+    "weight": 2.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": ["light", "finesse"]
+      }
+    ],
+    "value_base": 100,
+    "value_modifiers": {},
+    "lore": "Standard-issue for guild recruits and city guards.",
+    "found_in": ["accord_market_square", "accord_forge"],
+    "art_template": {
+      "asset_id": "item_shortsword",
+      "template_id": "item_weapon",
+      "vars": {
+        "weapon_type": "shortsword"
+      }
+    },
+    "damage_dice": "1d6",
+    "properties": ["light", "finesse"],
+    "durability_tier": "standard",
+    "crafting_use": "trade"
+  },
+  {
+    "id": "longsword_guild",
+    "name": "Guild Longsword",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "longsword",
+    "rarity": "common",
+    "description": "A well-made longsword bearing a small guild mark near the crossguard. Heavier than it looks, balanced for someone who means business.",
+    "tags": ["weapon", "melee", "guild"],
+    "weight": 3.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "slashing",
+        "properties": ["versatile"]
+      }
+    ],
+    "value_base": 200,
+    "value_modifiers": {},
+    "lore": "Grimjaw's standard work. Functional, reliable, and as honest as the dwarf who forged it.",
+    "found_in": ["accord_forge"],
+    "art_template": {
+      "asset_id": "item_guild_longsword",
+      "template_id": "item_weapon",
+      "vars": {
+        "weapon_type": "longsword with a small guild mark near the crossguard"
+      }
+    },
+    "damage_dice": "1d8",
+    "properties": ["versatile"],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "dagger_balanced",
+    "name": "Balanced Dagger",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "melee",
+    "weapon_kind": "dagger",
+    "rarity": "common",
+    "description": "Light and well-weighted, suitable for close quarters or throwing. The edge catches lamplight.",
+    "tags": ["weapon", "melee", "ranged", "basic"],
+    "weight": 1.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": ["light", "finesse", "thrown"]
+      }
+    ],
+    "value_base": 50,
+    "value_modifiers": {},
+    "lore": "A simple dagger. Every adventurer carries one.",
+    "found_in": ["accord_market_square", "accord_forge"],
+    "art_template": {
+      "asset_id": "item_balanced_dagger",
+      "template_id": "item_weapon",
+      "vars": {
+        "weapon_type": "balanced throwing dagger"
+      }
+    },
+    "damage_dice": "1d4",
+    "properties": ["light", "finesse", "thrown"],
+    "durability_tier": "standard",
+    "crafting_use": "trade"
+  },
+  {
+    "id": "shield_iron",
+    "name": "Iron Shield",
+    "tier": 2,
+    "type": "shield",
+    "rarity": "common",
+    "description": "A round shield with an iron boss and wooden body. Dented from the proving rack. Solid.",
+    "tags": ["shield", "basic"],
+    "weight": 6.0,
+    "effects": [
+      {
+        "type": "shield",
+        "properties": []
+      }
+    ],
+    "value_base": 120,
+    "value_modifiers": {},
+    "lore": "A reliable shield. Not decorative, not special. Just good work.",
+    "found_in": ["accord_forge"],
+    "art_template": {
+      "asset_id": "item_iron_shield",
+      "template_id": "item_quest",
+      "vars": {
+        "item_description": "a round shield with an iron boss and wooden body",
+        "item_features": "the iron boss, dented rim, and grain of the wooden body"
+      }
+    },
+    "ac": 2,
+    "armor_properties": [],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "travelers_cloak",
+    "name": "Traveler's Cloak",
+    "tier": 2,
+    "type": "armor",
+    "rarity": "uncommon",
+    "description": "A heavy wool cloak, dark grey, with a deep hood and an inner pocket sewn shut with precise stitches. It's warmer than it should be and seems to drink shadow.",
+    "tags": ["armor", "cloak", "stealth"],
+    "weight": 2.0,
+    "effects": [
+      {
+        "type": "armor",
+        "properties": ["stealth_advantage_dim_light", "cold_resistance"]
+      }
+    ],
+    "value_base": 200,
+    "value_modifiers": {},
+    "lore": "Bryn sold it from under the bar without explanation. It smells faintly of foreign smoke and old secrets. She didn't say where she got it. You didn't ask.",
+    "found_in": ["accord_hearthstone_tavern"],
+    "art_template": {
+      "asset_id": "item_travelers_cloak",
+      "template_id": "item_quest",
+      "vars": {
+        "item_description": "a heavy dark wool cloak with a deep hood",
+        "item_features": "the dense weave, deep hood shadow, and folds that seem to absorb light"
+      }
+    },
+    "ac": 0,
+    "armor_properties": ["stealth_advantage_dim_light", "cold_resistance"],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "hollow_edge_blade",
+    "name": "Hollow-Edge Blade",
+    "tier": 3,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "shortsword",
+    "rarity": "rare",
+    "description": "A short blade forged from an alloy of steel and processed Hollow-bone. The edge has a faint teal sheen that shifts when you move it. It's lighter than it should be and hums — not audibly, but in your wrist, in your teeth. It wants to cut.",
+    "tags": ["weapon", "melee", "hollow", "experimental", "grimjaw"],
+    "weight": 2.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "magical": true,
+        "damage_type": "slashing",
+        "properties": ["light", "finesse"],
+        "bonus_damage": "1d4",
+        "bonus_damage_type": "necrotic",
+        "bonus_condition": "vs_hollow"
+      },
+      {
+        "type": "passive_aura",
+        "description": "The blade hums faintly at night. Dreams are sharper when it's nearby."
+      }
+    ],
+    "value_base": 0,
+    "value_modifiers": {},
+    "lore": "Grimjaw told Torin the first batch failed. He kept this one. It works — too well. The Hollow material makes it effective against the creatures it came from, but something about the alloy feels alive. He'll only give it to someone he trusts to use it right.",
+    "found_in": ["accord_forge"],
+    "art_template": {
+      "asset_id": "item_hollow_edge_blade",
+      "template_id": "item_corrupted_artifact",
+      "vars": {
+        "item_description": "a short blade with a faint teal sheen along the edge",
+        "item_features": "the dark steel-and-bone alloy, the shifting teal edge, and runes etched into the fuller"
+      }
+    },
+    "damage_dice": "1d8",
+    "properties": ["light", "finesse"],
+    "durability_tier": "reinforced",
+    "crafting_use": "trade"
+  },
+  {
+    "id": "battleaxe_common",
+    "name": "Battleaxe",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "battleaxe",
+    "rarity": "common",
+    "description": "A solid working axe, heavy at the head. Bites deep, swings either grip.",
+    "tags": ["weapon", "melee"],
+    "weight": 4,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "slashing",
+        "properties": ["versatile"],
+        "versatile_damage": "1d10"
+      }
+    ],
+    "value_base": 8,
+    "damage_dice": "1d8",
+    "properties": ["versatile"],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "spear_common",
+    "name": "Spear",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "melee",
+    "weapon_kind": "spear",
+    "rarity": "common",
+    "description": "A simple shaft and a point, quiet until it isn't. Keeps trouble at arm's length, or flies when you let it.",
+    "tags": ["weapon", "melee"],
+    "weight": 3,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": ["versatile", "thrown"],
+        "versatile_damage": "1d8",
+        "range": "20/60"
+      }
+    ],
+    "value_base": 1,
+    "damage_dice": "1d6",
+    "properties": ["versatile", "thrown"],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "padded_armor",
+    "name": "Padded Armor",
+    "tier": 1,
+    "type": "armor",
+    "subtype": "light",
+    "rarity": "common",
+    "description": "Quilted cloth that rustles when you move and soaks up a glancing blow. Cheap, warm, and loud in the dark.",
+    "tags": ["armor", "light"],
+    "weight": 8,
+    "effects": [
+      {
+        "type": "armor",
+        "properties": ["stealth_disadvantage"]
+      }
+    ],
+    "value_base": 3,
+    "ac": 11,
+    "armor_properties": ["stealth_disadvantage"],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "hide_armor",
+    "name": "Hide Armor",
+    "tier": 1,
+    "type": "armor",
+    "subtype": "medium",
+    "rarity": "common",
+    "description": "Thick cured hide that smells of the beast it came from. Heavy on the shoulders, generous against claws.",
+    "tags": ["armor", "medium"],
+    "weight": 12,
+    "effects": [
+      {
+        "type": "armor",
+        "properties": []
+      }
+    ],
+    "value_base": 5,
+    "ac": 12,
+    "armor_properties": [],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "half_plate",
+    "name": "Half Plate",
+    "tier": 3,
+    "type": "armor",
+    "subtype": "medium",
+    "rarity": "rare",
+    "description": "Fitted plates over the chest and arms that clink with every stride. Strong enough to matter, loud enough to notice.",
+    "tags": ["armor", "medium"],
+    "weight": 40,
+    "effects": [
+      {
+        "type": "armor",
+        "properties": ["stealth_disadvantage"]
+      }
+    ],
+    "value_base": 500,
+    "ac": 15,
+    "armor_properties": ["stealth_disadvantage"],
+    "durability_tier": "reinforced"
+  },
+  {
+    "id": "chain_mail",
+    "name": "Chain Mail",
+    "tier": 2,
+    "type": "armor",
+    "subtype": "heavy",
+    "rarity": "uncommon",
+    "description": "A curtain of linked rings that whispers and drags. Turns edges, tires the back, asks for strength.",
+    "tags": ["armor", "heavy"],
+    "weight": 55,
+    "effects": [
+      {
+        "type": "armor",
+        "properties": ["str_13", "stealth_disadvantage"]
+      }
+    ],
+    "value_base": 50,
+    "ac": 16,
+    "armor_properties": ["str_13", "stealth_disadvantage"],
+    "durability_tier": "reinforced"
+  },
+  {
+    "id": "plate_armor",
+    "name": "Plate Armor",
+    "tier": 3,
+    "type": "armor",
+    "subtype": "heavy",
+    "rarity": "rare",
+    "description": "A second skin of shaped steel — the wearer sounds like a slow bell. Almost nothing gets through; almost nothing sneaks by.",
+    "tags": ["armor", "heavy"],
+    "weight": 65,
+    "effects": [
+      {
+        "type": "armor",
+        "properties": ["str_15", "stealth_disadvantage"]
+      }
+    ],
+    "value_base": 1000,
+    "ac": 18,
+    "armor_properties": ["str_15", "stealth_disadvantage"],
+    "durability_tier": "reinforced"
+  },
+  {
+    "id": "healers_kit",
+    "name": "Healer's Kit",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "A roll of bandages and bitter salves that smell of pine tar. Ten uses before the pouch comes up empty.",
+    "tags": ["gear", "medicine"],
+    "weight": 3,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "10 uses; required to stabilize with Medicine."
+      }
+    ],
+    "value_base": 5
+  },
+  {
+    "id": "artificers_portable_lab",
+    "name": "Artificer's Portable Lab",
+    "tier": 3,
+    "type": "tool",
+    "rarity": "rare",
+    "description": "A folding case of glass, burners, and brass that chimes when it opens. A whole workshop that travels on your back.",
+    "tags": ["tool", "workspace", "artificer"],
+    "weight": 15,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Portable Laboratory workspace; Artificer-only; Laboratory-tier crafting in the field."
+      }
+    ],
+    "value_base": 500,
+    "durability_tier": "reinforced",
+    "attunement": {
+      "kind": "class",
+      "class": "artificer"
+    }
+  },
+  {
+    "id": "veil_ward_anchor_small",
+    "name": "Veil-Ward Anchor (small)",
+    "tier": 3,
+    "type": "tool",
+    "rarity": "rare",
+    "description": "A fist-sized stone that hums against the Veil's pull. Set it down and the air goes quiet for a while.",
+    "tags": ["tool", "veil", "ward"],
+    "weight": 1,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Creates a 15 ft Veil Ward for 1 hour; consumed on use; Cleric/Artificer only."
+      }
+    ],
+    "value_base": 50,
+    "durability_tier": "standard",
+    "attunement": {
+      "kind": "class",
+      "class": "caster"
+    }
+  },
+  {
+    "id": "veil_ward_anchor_large",
+    "name": "Veil-Ward Anchor (large)",
+    "tier": 4,
+    "type": "tool",
+    "rarity": "legendary",
+    "description": "A carved monolith that drones low enough to feel in the teeth. Where it stands, the Veil holds still.",
+    "tags": ["tool", "veil", "ward"],
+    "weight": 8,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Permanent 30 ft Veil Ward at a location; not consumed; relocatable with 1 day's work."
+      }
+    ],
+    "value_base": 400,
+    "durability_tier": "masterwork",
+    "attunement": {
+      "kind": "class",
+      "class": "caster"
+    }
+  },
+  {
+    "id": "greatsword_steel",
+    "name": "Steel Greatsword",
+    "tier": 3,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "greatsword",
+    "rarity": "rare",
+    "description": "A long two-handed blade of folded steel, balanced for the broad arc. It hums when it moves.",
+    "tags": ["weapon", "melee"],
+    "weight": 6.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "slashing",
+        "properties": ["heavy", "two-handed"]
+      }
+    ],
+    "value_base": 400,
+    "audio_cue": "A wide, singing sweep through the air.",
+    "damage_dice": "2d6",
+    "properties": ["heavy", "two-handed"],
+    "durability_tier": "reinforced"
+  },
+  {
+    "id": "reinforced_shield",
+    "name": "Reinforced Shield",
+    "tier": 2,
+    "type": "shield",
+    "rarity": "uncommon",
+    "description": "A round shield faced with riveted steel over hardwood. It takes a beating and keeps its shape.",
+    "tags": ["shield"],
+    "weight": 6.0,
+    "effects": [
+      {
+        "type": "shield",
+        "properties": ["reinforced"]
+      }
+    ],
+    "value_base": 70,
+    "audio_cue": "A solid metallic bang that rattles the arm.",
+    "ac": 2,
+    "armor_properties": ["reinforced"],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "healing_poultice",
+    "name": "Healing Poultice",
+    "tier": 1,
+    "type": "consumable",
+    "rarity": "common",
+    "description": "A wad of crushed herbs bound in cloth, pressed to a wound. Smells of crushed green and pine resin.",
+    "tags": ["consumable"],
+    "weight": 0.3,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": "1d4",
+        "description": "Restores a small amount of health when applied."
+      }
+    ],
+    "value_base": 20,
+    "audio_cue": "A wet press and a sharp herbal smell."
+  },
+  {
+    "id": "quality_longsword",
+    "name": "Quality Longsword",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "longsword",
+    "rarity": "uncommon",
+    "description": "A well-balanced longsword carried by a bandit captain.",
+    "tags": ["weapon", "melee"],
+    "weight": 3.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "slashing",
+        "properties": ["versatile"]
+      }
+    ],
+    "value_base": 400,
+    "value_modifiers": {},
+    "damage_dice": "1d8",
+    "properties": ["versatile"],
+    "durability_tier": "standard",
+    "crafting_use": "trade",
+    "damage_bonus": 1
+  },
+  {
+    "id": "salvageable_weapon",
+    "name": "Salvageable Weapon",
+    "tier": 3,
+    "rarity": "uncommon",
+    "weight": 2.0,
+    "description": "Its blade rings dully and smells of old ash; purification yields a standard martial weapon.",
+    "crafting_use": "trade",
+    "type": "equipment",
+    "tags": ["equipment", "salvage"],
+    "effects": [],
+    "value_base": 100
+  },
+  {
+    "id": "goodberry",
+    "name": "Goodberry",
+    "tier": 1,
+    "type": "consumable",
+    "rarity": "common",
+    "description": "A sweet berry that tastes of rain. One berry nourishes you for a full day.",
+    "tags": ["healing", "consumable"],
+    "weight": 0.01,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": "1d1"
+      }
+    ],
+    "value_base": 0,
+    "value_modifiers": {},
+    "found_in": []
+  },
+  {
+    "id": "mace_common",
+    "name": "Mace",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "melee",
+    "weapon_kind": "mace",
+    "rarity": "common",
+    "description": "A flanged iron head on a short haft. It thuds more than it rings.",
+    "tags": ["weapon", "melee", "basic"],
+    "weight": 4,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "bludgeoning",
+        "properties": []
+      }
+    ],
+    "value_base": 5,
+    "damage_dice": "1d6",
+    "properties": [],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "lute_common",
+    "name": "Lute",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "melee",
+    "weapon_kind": "lute",
+    "rarity": "common",
+    "description": "A pear-bodied lute with a sturdy neck. Strings hum when you lift it. In a pinch it swings like a club.",
+    "tags": ["weapon", "melee", "instrument", "basic"],
+    "weight": 2,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "bludgeoning",
+        "properties": []
+      }
+    ],
+    "value_base": 35,
+    "damage_dice": "1d4",
+    "properties": [],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "shield_wooden",
+    "name": "Wooden Shield",
+    "tier": 1,
+    "type": "shield",
+    "rarity": "common",
+    "description": "Planks bound with rawhide. It knocks hollow when struck, and it holds.",
+    "tags": ["shield", "basic"],
+    "weight": 5,
+    "effects": [
+      {
+        "type": "shield",
+        "properties": []
+      }
+    ],
+    "value_base": 10,
+    "ac": 1,
+    "armor_properties": [],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "rapier_dueling",
+    "name": "Rapier",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "rapier",
+    "rarity": "uncommon",
+    "description": "A needle of steel that sings when it clears the scabbard. Light in the hand, deadly at the point.",
+    "tags": ["weapon", "melee"],
+    "weight": 2,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": ["finesse"]
+      }
+    ],
+    "value_base": 15,
+    "damage_dice": "1d8",
+    "properties": ["finesse"],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "warhammer_common",
+    "name": "Warhammer",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "warhammer",
+    "rarity": "common",
+    "description": "A blunt iron head that lands with a crack you feel in your shoulders. Crushes what blades skate off.",
+    "tags": ["weapon", "melee"],
+    "weight": 3,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "bludgeoning",
+        "properties": ["versatile"],
+        "versatile_damage": "1d10"
+      }
+    ],
+    "value_base": 10,
+    "damage_dice": "1d8",
+    "properties": ["versatile"],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "shortbow_common",
+    "name": "Shortbow",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "ranged",
+    "weapon_kind": "shortbow",
+    "rarity": "common",
+    "description": "A taut creak, a whisper of fletching, gone. Quick to draw, kind to tired arms.",
+    "tags": ["weapon", "ranged"],
+    "weight": 2,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": ["two-handed", "ammunition"],
+        "range": "80/320"
+      }
+    ],
+    "value_base": 15,
+    "damage_dice": "1d6",
+    "properties": ["two-handed", "ammunition"],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "crystal_flask",
+    "name": "Crystal Flask",
+    "tier": 1,
+    "type": "equipment",
+    "rarity": "common",
+    "description": "Thin glass that rings like a bell when you flick it. Holds a brew without tainting it, again and again.",
+    "tags": ["gear", "alchemy"],
+    "weight": 0.2,
+    "effects": [
+      {
+        "type": "utility",
+        "description": "Required for potion crafting; reusable after the potion is consumed."
+      }
+    ],
+    "value_base": 3
+  },
+  {
+    "id": "hollow_bone_fragment",
+    "name": "Hollow-Bone Fragment",
+    "tier": 1,
+    "type": "material",
+    "rarity": "uncommon",
+    "description": "A shard of something that might be bone. It's cold — not room-temperature cold, actively cold, as if it's drawing heat from the air around it. It makes a sound like a tuning fork when struck, but the pitch is wrong. Not a frequency you've heard before.",
+    "tags": ["hollow", "material", "unsettling", "crafting"],
+    "weight": 0.3,
+    "effects": [
+      {
+        "type": "passive_aura",
+        "description": "nearby plants wilt slowly; animals avoid the carrier"
+      }
+    ],
+    "value_base": 50,
+    "value_modifiers": {
+      "faction:aelindran_diaspora": 2.0,
+      "npc:scholar_emris": 3.0
+    },
+    "lore": "Salvaged from a Hollow creature after combat. Scholars in the Accord would pay well for a sample — intact Hollow material is rare this far south.",
+    "found_in": ["hollow_incursion_site"],
+    "art_template": {
+      "asset_id": "item_hollow_bone_fragment",
+      "template_id": "item_corrupted_artifact",
+      "vars": {
+        "item_description": "a fragment of bone with an unnatural crystalline growth",
+        "item_features": "the porous bone texture and the faceted crystal emerging from within"
+      }
+    },
+    "crafting_use": "trade"
+  },
+  {
+    "id": "healing_potion_minor",
+    "name": "Healing Potion (Minor)",
+    "tier": 2,
+    "type": "consumable",
+    "rarity": "uncommon",
+    "description": "A warm vial that tastes of copper and honey. The ache fades a breath after it goes down.",
+    "tags": ["consumable", "potion", "healing"],
+    "weight": 0.3,
+    "effects": [
+      {
+        "type": "heal",
+        "amount": "2d4+2",
+        "description": "Restores HP."
+      }
+    ],
+    "value_base": 13,
+    "crafting_use": "trade"
+  },
+  {
+    "id": "bone_fang_t1",
+    "name": "Worked Bone Token",
+    "tier": 1,
+    "type": "material",
+    "material_category": "bones",
+    "rarity": "common",
+    "description": "A polished sliver of bone, drilled through one end. Cold, smooth, and lighter than it looks.",
+    "tags": ["material", "crafting", "bone"],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 1,
+    "craft_value": 8,
+    "value_modifiers": {},
+    "crafting_use": "trade"
+  },
+  {
+    "id": "hollow_residue_t1",
+    "name": "Hollow Residue",
+    "tier": 1,
+    "type": "material",
+    "material_category": "hollow_residue",
+    "rarity": "uncommon",
+    "description": "A pinch of grey dust that drinks the warmth from your fingers. It drifts upward, very slightly, before it settles.",
+    "tags": ["material", "crafting", "hollow"],
+    "weight": 0.1,
+    "effects": [],
+    "value_base": 10,
+    "craft_value": 50,
+    "value_modifiers": {
+      "npc:scholar_emris": 2.0
+    },
+    "crafting_use": "trade",
+    "kind": "hollow_residue"
+  },
+  {
+    "id": "treasure_map_intel",
+    "name": "Treasure Map or Intel",
+    "tier": 2,
+    "type": "quest_item",
+    "rarity": "uncommon",
+    "description": "A stolen map or written intelligence carried by a bandit captain.",
+    "tags": ["quest"],
+    "weight": 0.1,
+    "effects": [],
+    "value_base": 50,
+    "value_modifiers": {},
+    "crafting_use": "trade"
+  },
+  {
+    "id": "rare_gem",
+    "name": "Rare Gem",
+    "tier": 3,
+    "type": "material",
+    "rarity": "rare",
+    "description": "The stone is cool and surprisingly heavy. A thin vein catches the light.",
+    "tags": ["material", "trade"],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 240
+  },
+  {
+    "id": "tainted_hollow_materials",
+    "name": "Tainted Hollow Materials",
+    "tier": 3,
+    "type": "material",
+    "rarity": "rare",
+    "description": "The sealed jar gives off a smell of wet ash. Dark grit clings to the stopper.",
+    "tags": ["material", "trade"],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 65
   }
 ]

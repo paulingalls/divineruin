@@ -7,5 +7,37 @@
     "valid_destinations": ["fixture_quay"],
     "blocked_danger_levels": [],
     "blocked_companions": []
+  },
+  {
+    "id": "relationship",
+    "name": "Build Relationship",
+    "duration_min_seconds": 7200,
+    "duration_max_seconds": 14400,
+    "valid_destinations": [
+      "fixture_quay",
+      "fixture_inn",
+      "fixture_outer_quay",
+      "fixture_training_yard"
+    ],
+    "blocked_danger_levels": [2, 3],
+    "blocked_companions": ["fixture_kite"]
+  },
+  {
+    "id": "scout",
+    "name": "Scouting Mission",
+    "duration_min_seconds": 14400,
+    "duration_max_seconds": 28800,
+    "valid_destinations": ["fixture_cave", "fixture_outer_quay", "fixture_training_yard"],
+    "blocked_danger_levels": [],
+    "blocked_companions": []
+  },
+  {
+    "id": "social",
+    "name": "Social Inquiry",
+    "duration_min_seconds": 10800,
+    "duration_max_seconds": 21600,
+    "valid_destinations": ["fixture_quay", "fixture_inn", "fixture_outer_quay"],
+    "blocked_danger_levels": [3],
+    "blocked_companions": ["fixture_kite"]
   }
 ]

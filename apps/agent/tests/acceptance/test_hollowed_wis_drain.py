@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from acceptance.rest_walk import RestWalk
+from acceptance.seeds import seed_off_catalog_wilds
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
 
@@ -17,8 +18,6 @@ from attribute_increase_persistence import patch_player
 from attribute_increases import recompute
 from combat_end import end_combat
 from session_data import CombatParticipant, CombatState
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 OTHER_CONDITION = {"type": "exhausted", "stacks": 1}
 HOLLOWED = {"type": "hollowed", "stage": 3, "source": "knight", "duration": 8}
@@ -47,7 +46,14 @@ async def rest(walk: RestWalk, kind: str = "long") -> list[dict]:
 
 def test_registered_rests_drain_wisdom_and_publish_committed_pools(harness: SimpleNamespace) -> None:
     async def check() -> None:
-        walk = await RestWalk().setup(harness)
+        walk = await RestWalk().setup(
+            harness,
+            "fixture_inn",
+            anchor="fixture_quay",
+            remote="fixture_outer_quay",
+            alternative="fixture_outer_quay",
+            road="fixture_road",
+        )
         host, guest, remote, offline, warrior = walk.ids
         for pid in (host, guest, remote, offline):
             await seed_bearer(walk, pid, 12)
@@ -104,7 +110,14 @@ def test_registered_rests_drain_wisdom_and_publish_committed_pools(harness: Simp
 
 def test_rest_at_wisdom_floor_preserves_the_ledger_and_the_player(harness: SimpleNamespace) -> None:
     async def check() -> None:
-        walk = await RestWalk().setup(harness)
+        walk = await RestWalk().setup(
+            harness,
+            "fixture_inn",
+            anchor="fixture_quay",
+            remote="fixture_outer_quay",
+            alternative="fixture_outer_quay",
+            road="fixture_road",
+        )
         await walk.solo()
         await seed_bearer(walk, walk.player, 2, drained=4)
         for expected_loss in (1, 0):
@@ -169,7 +182,14 @@ def test_death_clears_hollowed_and_restores_only_its_wisdom_loss(
     focus_max: int,
 ) -> None:
     async def check() -> None:
-        walk = await RestWalk().setup(harness)
+        walk = await RestWalk().setup(
+            harness,
+            "fixture_inn",
+            anchor="fixture_quay",
+            remote="fixture_outer_quay",
+            alternative="fixture_outer_quay",
+            road="fixture_road",
+        )
         await walk.solo()
         pid = walk.player
         await seed_bearer(walk, pid, start)
@@ -188,6 +208,8 @@ def test_death_clears_hollowed_and_restores_only_its_wisdom_loss(
             updates["death_history"] = {"count": previous_deaths, "costs": []}
         await patch_player(pid, updates, conn=walk.pool)
 
+        walk.sd.location_id = await seed_off_catalog_wilds(walk.pool)
+        await db_mutations.update_player_location(pid, walk.sd.location_id)
         revived = await defeat(walk, row)
         assert revived["attributes"] == {**row["attributes"], "wisdom": expected}
         assert revived["conditions"] == [OTHER_CONDITION]

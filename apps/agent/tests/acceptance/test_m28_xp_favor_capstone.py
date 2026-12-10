@@ -21,10 +21,8 @@ from combat_end import _end_combat_db
 from combat_events import EventSink
 from session_data import CombatParticipant, CombatState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-# Greyvale's final return pays both XP and favor.
-_QUEST_ID = "greyvale_anomaly"
+# Lamp Rounds's final return pays both XP and favor.
+_QUEST_ID = "fixture_lamp_rounds"
 _FINAL_STAGE = 8
 
 # A 2-seat party turns the authored 200 into an exact boundary landing:
@@ -111,7 +109,7 @@ async def test_the_authored_stage_still_declares_the_seed(reset_db_pool: str) ->
     assert len(stages) == _FINAL_STAGE, f"stage count moved: {len(stages)} != {_FINAL_STAGE}"
     on_complete = stages[_FINAL_STAGE - 1]["on_complete"]
     assert (on_complete.get("xp"), on_complete.get("favor")) == (_STAGE_XP, _FAVOR_AWARD), (
-        "greyvale_anomaly's final stage was rebalanced; re-derive _QUEST_XP_SHARE and the seeds"
+        "fixture_lamp_rounds's final stage was rebalanced; re-derive _QUEST_XP_SHARE and the seeds"
     )
     assert int(_STAGE_XP * 1.5 / 2) == _QUEST_XP_SHARE, "the hand-written share no longer matches the seed"
 
@@ -128,7 +126,7 @@ async def test_quest_completion_splits_xp_and_pays_favor_undivided(reset_db_pool
         await _seed_hero(pool, second, level=9, xp=_SECOND_SEED_XP, patron=_PATRON)
         await milestones.load_milestones()
         await db_mutations.set_player_quest(
-            primary, _QUEST_ID, {"current_stage": _FINAL_STAGE - 1, "quest_name": "The Greyvale Anomaly"}
+            primary, _QUEST_ID, {"current_stage": _FINAL_STAGE - 1, "quest_name": "The Lamp Rounds"}
         )
 
         ctx = make_context(player_id=primary, room=make_mock_room(), party_member_ids=[second])
@@ -192,7 +190,7 @@ async def test_combat_victory_grants_xp_through_the_resolve(reset_db_pool: str) 
             initiative_order=[fighter, enemy.id],
         )
 
-        session = SessionData(player_id=fighter, location_id="greyvale_ruins_entrance", room=None)
+        session = SessionData(player_id=fighter, location_id="fixture_cave", room=None)
         sink = EventSink()
         async with db.transaction() as conn:
             end_data = await _end_combat_db(
@@ -221,7 +219,7 @@ async def test_a_member_without_a_patron_is_skipped_not_fatal(reset_db_pool: str
         await _seed_hero(pool, godless, level=9, xp=_SECOND_SEED_XP, patron=None)
         await milestones.load_milestones()
         await db_mutations.set_player_quest(
-            primary, _QUEST_ID, {"current_stage": _FINAL_STAGE - 1, "quest_name": "The Greyvale Anomaly"}
+            primary, _QUEST_ID, {"current_stage": _FINAL_STAGE - 1, "quest_name": "The Lamp Rounds"}
         )
 
         ctx = make_context(player_id=primary, room=make_mock_room(), party_member_ids=[godless])
@@ -249,7 +247,7 @@ async def test_a_rolled_back_stage_grants_and_publishes_nothing(reset_db_pool: s
         await _seed_hero(pool, primary, level=11, xp=4450, patron=_PATRON)
         await milestones.load_milestones()
         await db_mutations.set_player_quest(
-            primary, _QUEST_ID, {"current_stage": _FINAL_STAGE - 1, "quest_name": "The Greyvale Anomaly"}
+            primary, _QUEST_ID, {"current_stage": _FINAL_STAGE - 1, "quest_name": "The Lamp Rounds"}
         )
 
         before = await db_queries.get_player(primary)

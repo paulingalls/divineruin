@@ -27,5 +27,586 @@
       "success": "A blunt heft of oak, balanced for a swing.",
       "failure": "The grain splits and the haft snaps in two."
     }
+  },
+  {
+    "id": "shortsword_basic",
+    "name": "Short Sword",
+    "category": "weapon",
+    "tier": "trained",
+    "materials": [
+      {
+        "material_id": "iron_ingot",
+        "quantity": 2,
+        "tier_minimum": 1,
+        "substitutable": false
+      },
+      {
+        "material_id": "leather_strip",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "forge",
+    "crafting_dc": 12,
+    "time": "1 day",
+    "duration_min_seconds": 14400,
+    "duration_max_seconds": 28800,
+    "output_item": "shortsword_basic",
+    "output_quantity": 1,
+    "study_cost": 2,
+    "discovery_sources": ["grimjaw_blacksmith"],
+    "narration_cues": {
+      "success": "A short, honest blade, quick out of the sheath.",
+      "failure": "The tang is set crooked and the grip rattles."
+    }
+  },
+  {
+    "id": "padded_armor",
+    "name": "Padded Armor",
+    "category": "armor",
+    "tier": "basic",
+    "materials": [
+      {
+        "material_id": "plant_fiber",
+        "quantity": 2,
+        "tier_minimum": 1,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "field",
+    "crafting_dc": 8,
+    "time": "2 hours",
+    "duration_min_seconds": 900,
+    "duration_max_seconds": 1800,
+    "output_item": "padded_armor",
+    "output_quantity": 1,
+    "study_cost": 1,
+    "discovery_sources": ["experimentation", "field_craft"],
+    "narration_cues": {
+      "success": "Layered and quilted, soft but stubborn against a blow.",
+      "failure": "The stitching pulls loose and the padding sags."
+    }
+  },
+  {
+    "id": "hide_armor",
+    "name": "Hide Armor",
+    "category": "armor",
+    "tier": "trained",
+    "materials": [
+      {
+        "material_id": "wolf_pelt",
+        "quantity": 2,
+        "tier_minimum": 1,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "workshop",
+    "crafting_dc": 12,
+    "time": "1 day",
+    "duration_min_seconds": 14400,
+    "duration_max_seconds": 28800,
+    "output_item": "hide_armor",
+    "output_quantity": 1,
+    "study_cost": 2,
+    "discovery_sources": ["tanner_npc", "dungeon_schematic"],
+    "narration_cues": {
+      "success": "Cured hides lapped and laced into a supple shell.",
+      "failure": "The hide cures stiff and cracks at the shoulders."
+    }
+  },
+  {
+    "id": "chain_shirt",
+    "name": "Chain Shirt",
+    "category": "armor",
+    "tier": "expert",
+    "materials": [
+      {
+        "material_id": "iron_ingot",
+        "quantity": 4,
+        "tier_minimum": 1,
+        "substitutable": false
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "forge",
+    "crafting_dc": 16,
+    "time": "3 days",
+    "duration_min_seconds": 43200,
+    "duration_max_seconds": 86400,
+    "output_item": "chain_shirt",
+    "output_quantity": 1,
+    "study_cost": 4,
+    "discovery_sources": ["grimjaw_blacksmith", "dungeon_schematic"],
+    "narration_cues": {
+      "exceptional": "Every link closed flush — it pours like water over the arm.",
+      "success": "A shirt of riveted rings, supple and whispering.",
+      "partial": "A few links sit open and snag against themselves.",
+      "failure": "The weave fails and the shirt comes apart in the hands."
+    }
+  },
+  {
+    "id": "iron_shield",
+    "name": "Iron Shield",
+    "category": "armor",
+    "tier": "trained",
+    "materials": [
+      {
+        "material_id": "iron_ingot",
+        "quantity": 2,
+        "tier_minimum": 1,
+        "substitutable": false
+      },
+      {
+        "material_id": "leather_strip",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "forge",
+    "crafting_dc": 13,
+    "time": "1 day",
+    "duration_min_seconds": 14400,
+    "duration_max_seconds": 28800,
+    "output_item": "shield_iron",
+    "output_quantity": 1,
+    "study_cost": 2,
+    "discovery_sources": ["grimjaw_blacksmith"],
+    "narration_cues": {
+      "success": "A banded iron shield, the boss riveted dead-center.",
+      "failure": "The boss caves on the first hard knock."
+    }
+  },
+  {
+    "id": "reinforced_shield",
+    "name": "Reinforced Shield",
+    "category": "armor",
+    "tier": "trained",
+    "materials": [
+      {
+        "material_id": "iron_ingot",
+        "quantity": 2,
+        "tier_minimum": 1,
+        "substitutable": false
+      },
+      {
+        "material_id": "leather_strip",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [
+      {
+        "material_id": "keldaran_steel",
+        "quantity": 1,
+        "tier_minimum": 2,
+        "substitutable": false
+      }
+    ],
+    "tainted_materials": false,
+    "workspace_required": "forge",
+    "crafting_dc": 14,
+    "time": "1 day",
+    "duration_min_seconds": 14400,
+    "duration_max_seconds": 28800,
+    "output_item": "reinforced_shield",
+    "output_quantity": 1,
+    "study_cost": 2,
+    "discovery_sources": ["grimjaw_blacksmith"],
+    "narration_cues": {
+      "success": "Double-banded and rimmed in iron — it shrugs off the heaviest swing.",
+      "failure": "The reinforcing band buckles and warps the face."
+    }
+  },
+  {
+    "id": "travelers_cloak",
+    "name": "Traveler's Cloak",
+    "category": "armor",
+    "tier": "basic",
+    "materials": [
+      {
+        "material_id": "wolf_pelt",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": true
+      },
+      {
+        "material_id": "plant_fiber",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "field",
+    "crafting_dc": 8,
+    "time": "2 hours",
+    "duration_min_seconds": 900,
+    "duration_max_seconds": 1800,
+    "output_item": "travelers_cloak",
+    "output_quantity": 1,
+    "study_cost": 1,
+    "discovery_sources": ["experimentation", "field_craft"],
+    "narration_cues": {
+      "success": "A heavy weather-cloak that sheds rain and wind alike.",
+      "failure": "The seams gape and the cloak hangs lopsided."
+    }
+  },
+  {
+    "id": "healing_potion",
+    "name": "Healing Potion",
+    "category": "consumable",
+    "tier": "basic",
+    "materials": [
+      {
+        "material_id": "medicinal_herb",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": true
+      },
+      {
+        "material_id": "crystal_flask",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": false
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "laboratory",
+    "crafting_dc": 10,
+    "time": "1 hour",
+    "duration_min_seconds": 900,
+    "duration_max_seconds": 1800,
+    "output_item": "healing_potion",
+    "output_quantity": 1,
+    "study_cost": 1,
+    "discovery_sources": ["alchemist_npc", "experimentation"],
+    "narration_cues": {
+      "success": "The vial warms in your palm, copper and something sweet rising off it.",
+      "failure": "The draught clouds, then settles grey and smells of wet iron."
+    }
+  },
+  {
+    "id": "healing_poultice",
+    "name": "Healing Poultice",
+    "category": "consumable",
+    "tier": "basic",
+    "materials": [
+      {
+        "material_id": "herb_bundle",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "field",
+    "crafting_dc": 8,
+    "time": "2 hours",
+    "duration_min_seconds": 900,
+    "duration_max_seconds": 1800,
+    "output_item": "healing_poultice",
+    "output_quantity": 2,
+    "study_cost": 1,
+    "discovery_sources": ["grimjaw_blacksmith", "experimentation"],
+    "narration_cues": {
+      "success": "A warm mash bound in cloth, drawing the ache from a wound.",
+      "failure": "The bundle molds before it sets and must be thrown out."
+    }
+  },
+  {
+    "id": "artificers_portable_lab",
+    "name": "Artificer's Portable Lab",
+    "category": "tool",
+    "tier": "expert",
+    "materials": [
+      {
+        "material_id": "keldaran_steel",
+        "quantity": 3,
+        "tier_minimum": 2,
+        "substitutable": false
+      },
+      {
+        "material_id": "alchemical_reagent",
+        "quantity": 2,
+        "tier_minimum": 2,
+        "substitutable": false
+      },
+      {
+        "material_id": "cave_gemstone",
+        "quantity": 1,
+        "tier_minimum": 2,
+        "substitutable": false
+      },
+      {
+        "material_id": "quality_leather",
+        "quantity": 1,
+        "tier_minimum": 2,
+        "substitutable": false
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "laboratory",
+    "crafting_dc": 18,
+    "time": "1 week (forge + laboratory)",
+    "duration_min_seconds": 57600,
+    "duration_max_seconds": 115200,
+    "output_item": "artificers_portable_lab",
+    "output_quantity": 1,
+    "study_cost": 4,
+    "discovery_sources": ["artificer_training", "dungeon_schematic"],
+    "narration_cues": {
+      "exceptional": "It folds shut to a satchel and unfolds to a full laboratory in moments.",
+      "success": "A leather case of nested vials and tools — a Laboratory you can carry.",
+      "partial": "Functional, but a tray sticks and the burner runs cold.",
+      "failure": "The gemstone focus cracks and the kit is so much scrap."
+    }
+  },
+  {
+    "id": "veil_ward_anchor_small",
+    "name": "Veil-Ward Anchor (Small)",
+    "category": "tool",
+    "tier": "expert",
+    "materials": [
+      {
+        "material_id": "spatial_residue",
+        "quantity": 1,
+        "tier_minimum": 2,
+        "substitutable": false
+      },
+      {
+        "material_id": "blessed_oil",
+        "quantity": 1,
+        "tier_minimum": 2,
+        "substitutable": false
+      },
+      {
+        "material_id": "enchanted_stone",
+        "quantity": 1,
+        "tier_minimum": 3,
+        "substitutable": false
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": true,
+    "workspace_required": "laboratory",
+    "crafting_dc": 18,
+    "time": "1 day",
+    "duration_min_seconds": 57600,
+    "duration_max_seconds": 115200,
+    "output_item": "veil_ward_anchor_small",
+    "output_quantity": 1,
+    "study_cost": 4,
+    "discovery_sources": ["dungeon_schematic"],
+    "narration_cues": {
+      "exceptional": "The anchor hums a steady note — the Veil lies smooth around it.",
+      "success": "A palm-sized ward stone that quiets the Hollow nearby.",
+      "partial": "It wards a small room, but flickers at the edges.",
+      "failure": "The residue destabilizes and the stone goes inert and cold."
+    }
+  },
+  {
+    "id": "veil_ward_anchor_large",
+    "name": "Veil-Ward Anchor (Large)",
+    "category": "tool",
+    "tier": "master",
+    "materials": [
+      {
+        "material_id": "veilrender_carapace",
+        "quantity": 1,
+        "tier_minimum": 3,
+        "substitutable": false
+      },
+      {
+        "material_id": "named_fragment",
+        "quantity": 1,
+        "tier_minimum": 4,
+        "substitutable": false
+      },
+      {
+        "material_id": "divine_material",
+        "quantity": 2,
+        "tier_minimum": 4,
+        "substitutable": false
+      },
+      {
+        "material_id": "veil_shard",
+        "quantity": 1,
+        "tier_minimum": 3,
+        "substitutable": false
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": true,
+    "workspace_required": "laboratory",
+    "crafting_dc": 20,
+    "time": "1 week",
+    "duration_min_seconds": 86400,
+    "duration_max_seconds": 172800,
+    "output_item": "veil_ward_anchor_large",
+    "output_quantity": 1,
+    "study_cost": 6,
+    "discovery_sources": ["dungeon_schematic"],
+    "narration_cues": {
+      "exceptional": "It anchors the Veil over a whole settlement — the Hollow simply cannot enter.",
+      "success": "A great warding stone that holds the corruption at bay for miles.",
+      "partial": "It holds, but the named fragment's whisper never fully stills.",
+      "failure": "The fragment and the shard war, and the anchor detonates inward."
+    }
+  },
+  {
+    "id": "rapier_dueling",
+    "name": "Dueling Rapier",
+    "category": "weapon",
+    "tier": "expert",
+    "materials": [
+      {
+        "material_id": "keldaran_steel",
+        "quantity": 1,
+        "tier_minimum": 2,
+        "substitutable": false
+      },
+      {
+        "material_id": "quality_leather",
+        "quantity": 1,
+        "tier_minimum": 2,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "forge",
+    "crafting_dc": 16,
+    "time": "3 days",
+    "duration_min_seconds": 43200,
+    "duration_max_seconds": 86400,
+    "output_item": "rapier_dueling",
+    "output_quantity": 1,
+    "study_cost": 4,
+    "discovery_sources": ["grimjaw_blacksmith"],
+    "narration_cues": {
+      "success": "A slender blade that flexes and snaps back like a struck wire.",
+      "failure": "The thin steel takes a set and never springs true again."
+    }
+  },
+  {
+    "id": "leather_armor_basic",
+    "name": "Leather Armor",
+    "category": "armor",
+    "tier": "basic",
+    "materials": [
+      {
+        "material_id": "quality_leather",
+        "quantity": 1,
+        "tier_minimum": 2,
+        "substitutable": true
+      },
+      {
+        "material_id": "leather_strip",
+        "quantity": 2,
+        "tier_minimum": 1,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "workshop",
+    "crafting_dc": 10,
+    "time": "1 hour",
+    "duration_min_seconds": 900,
+    "duration_max_seconds": 1800,
+    "output_item": "leather_armor_basic",
+    "output_quantity": 1,
+    "study_cost": 1,
+    "discovery_sources": ["tanner_npc", "field_craft"],
+    "narration_cues": {
+      "success": "Oiled leather creaks once, then goes quiet against the ribs.",
+      "failure": "The stitching pulls and the shoulder seam gapes open."
+    }
+  },
+  {
+    "id": "warhammer",
+    "name": "Warhammer",
+    "category": "weapon",
+    "tier": "trained",
+    "materials": [
+      {
+        "material_id": "iron_ingot",
+        "quantity": 3,
+        "tier_minimum": 1,
+        "substitutable": false
+      },
+      {
+        "material_id": "quality_wood",
+        "quantity": 1,
+        "tier_minimum": 2,
+        "substitutable": true
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "forge",
+    "crafting_dc": 13,
+    "time": "1 day",
+    "duration_min_seconds": 14400,
+    "duration_max_seconds": 28800,
+    "output_item": "warhammer_common",
+    "output_quantity": 1,
+    "study_cost": 2,
+    "discovery_sources": ["grimjaw_blacksmith"],
+    "narration_cues": {
+      "success": "A blunt iron head on a long haft, made to break shields.",
+      "failure": "The haft cracks under the head's weight on the first swing."
+    }
+  },
+  {
+    "id": "healing_potion_minor",
+    "name": "Healing Potion (Minor)",
+    "category": "consumable",
+    "tier": "trained",
+    "materials": [
+      {
+        "material_id": "medicinal_herb",
+        "quantity": 2,
+        "tier_minimum": 1,
+        "substitutable": true
+      },
+      {
+        "material_id": "crystal_flask",
+        "quantity": 1,
+        "tier_minimum": 1,
+        "substitutable": false
+      }
+    ],
+    "optional_materials": [],
+    "tainted_materials": false,
+    "workspace_required": "laboratory",
+    "crafting_dc": 13,
+    "time": "1 day",
+    "duration_min_seconds": 14400,
+    "duration_max_seconds": 28800,
+    "output_item": "healing_potion_minor",
+    "output_quantity": 1,
+    "study_cost": 2,
+    "discovery_sources": ["alchemist_npc"],
+    "narration_cues": {
+      "success": "A ruby draught that knits flesh with a spreading warmth.",
+      "failure": "The brew separates into a grey, inert sludge."
+    }
   }
 ]

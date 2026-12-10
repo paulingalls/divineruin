@@ -10,7 +10,6 @@ from acceptance.multiplayer_voice._harness import PLAYER_ONE_SPEECH, PLAYER_TWO_
 # .env.example's placeholder); REQUIRE_REAL_LLM=1 suppresses it so the conftest fixture
 # fails this lane LOUD rather than letting it absent itself from the boundary.
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     pytest.mark.live_voice,
     pytest.mark.skipif(
         not has_live_voice_key(os.environ) and not os.environ.get("REQUIRE_REAL_LLM"),

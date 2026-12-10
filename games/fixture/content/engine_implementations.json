@@ -4,5 +4,9 @@
   "kaelen_extra_attack_damage": "patron_synergy_combat:weapon_damage_bonus",
   "kaelen_battle_cry_of_the_ironhand": "patron_combat_edges:battle_cry",
   "kaelen_kaelens_judgment": "patron_combat_edges:kaelens_judgment",
-  "kaelen_warriors_endurance": "patron_passives:warriors_endurance"
+  "kaelen_warriors_endurance": "patron_passives:warriors_endurance",
+  "kaelen_war_songs": "patron_synergy_combat:inspire_attack_upgrade",
+  "kaelen_last_salute": "patron_synergy:context_skill_bonus",
+  "kaelen_battle_omen": "patron_synergy:context_skill_bonus",
+  "kaelen_oath_of_valor": "patron_synergy_combat:outnumbered_rider"
 }

@@ -20,12 +20,10 @@ from combat_durability import _accrue_durability
 from recipe_validation import validate_magic_item_craft_tier
 from repair_item import _repair_item_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-# grimjaw_blacksmith's daytime post (npcs.json schedule); default_disposition
+# fixture_artisan's daytime post (npcs.json schedule); default_disposition
 # is `neutral`, which clears the repair tool's "refuse below Neutral" gate.
-FORGE = "accord_forge"
-SMITH = "grimjaw_blacksmith"
+FORGE = "fixture_smithy"
+SMITH = "fixture_artisan"
 
 # One real catalog item per durability tier (id, item type, max hits) — items.json.
 TIER_ITEMS: dict[str, tuple[str, str, int]] = {
@@ -96,12 +94,14 @@ async def test_hollow_zone_doubles_durability_loss_via_session_state(reset_db_po
     """Drive corruption through session state rather than precomputing a hollow-zone flag."""
     player_id = "player_hollow"
     pool = await db.get_pool()
-    await seed_player(pool, player_id=player_id, location_id=FORGE)
+    await seed_player(pool, player_id=player_id, location_id="fixture_cave")
     item_id, item_type, full = TIER_ITEMS["standard"]
-    session = make_context(player_id=player_id, location_id=FORGE, room=make_mock_room()).userdata
+    session = make_context(player_id=player_id, location_id="fixture_cave", room=make_mock_room()).userdata
 
     # Hollow zone (corruption 2): 1 base hit -> 2 lost.
-    session.corruption_level = 2
+    location = await db_content_queries.get_location("fixture_cave")
+    assert location is not None
+    session.corruption_level = location["corruption_level"]
     is_hollow = combat_resolution.is_hollow_zone(session.corruption_level)
     assert is_hollow is True
     await _seed_inventory_item(pool, player_id, item_id, current_hits=full)

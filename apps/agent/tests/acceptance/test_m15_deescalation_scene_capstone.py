@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
-import pytest
 from acceptance._capstone_helpers import _d20, _dice_events, _enemy, _player, _resolve_round
 from acceptance.seeds import seed_player, seed_player_with_pools
 from sample_fixtures import make_context, make_mock_room
@@ -20,11 +19,9 @@ from caster_state import ConcentrationState, ResonanceTrack
 from party_state import PartyMember
 from session_data import CombatParticipant, CombatState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _PRIMARY = "cap_m15_primary"
 _ALLY = "cap_m15_ally"
-_ANCHOR = "millhaven"  # a real seeded settlement (present on the ally row; unused by the stabilize path)
+_ANCHOR = "fixture_outer_quay"  # a real seeded settlement (present on the ally row; unused by the stabilize path)
 _MAX_ROUNDS = 4  # combat_deescalation.MAX_DEESCALATION_ROUNDS
 
 
@@ -65,10 +62,12 @@ def _fallen_ally_participant(player_id: str) -> CombatParticipant:
 async def test_m15_group_deescalation_stabilizes_fallen_ally(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     # Primary: a Diplomat with Focus for several rounds (3/round) and the charisma to argue.
-    await seed_player_with_pools(pool, player_id=_PRIMARY, class_="diplomat", focus_current=10)
+    await seed_player_with_pools(
+        pool, player_id=_PRIMARY, class_="diplomat", location_id="fixture_quay", focus_current=10
+    )
     await _raise_charisma(pool, _PRIMARY, 26)
     # Ally: a second party member, downed but savable.
-    await seed_player(pool, player_id=_ALLY, class_="skirmisher")
+    await seed_player(pool, player_id=_ALLY, class_="skirmisher", location_id="fixture_quay")
     await _fell_ally(pool, _ALLY)
 
     # A GROUP of two hostile enemies with DIFFERING resistance profiles vs a `threat` argument:
@@ -90,7 +89,7 @@ async def test_m15_group_deescalation_stabilizes_fallen_ally(reset_db_pool: str)
             initiative_order=[_PRIMARY, _ALLY, "cultist_a", "cultist_b"],
             round_number=1,
             current_turn_index=0,
-            location_id="accord_guild_hall",
+            location_id="fixture_quay",
             beat="declaration",
         )
     )

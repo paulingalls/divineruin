@@ -6,7 +6,6 @@ import json
 import random
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
 from acceptance._capstone_helpers import _resolve_round
 from acceptance.seeds import seed_off_catalog_wilds, seed_player
 from combat._helpers import _damage_resolver
@@ -19,8 +18,6 @@ import db
 import db_queries
 import event_types as E
 from check_resolution_attack import AttackResult
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 _WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 _DEFEND = {"type": "defend"}
@@ -104,10 +101,10 @@ def _participants(ctx):
 async def test_real_2pc_victory_attributes_loot_and_scopes_primary_haul(reset_db_pool):
     pool = await db.get_pool()
     pc_a, pc_b = "cap_m20_vic_pc_a", "cap_m20_vic_pc_b"  # pc_a < pc_b so seat_order == [pc_a, pc_b]
-    await _seed_pc(pool, pc_a, location_id="accord_guild_hall", hp_current=40)
-    await _seed_pc(pool, pc_b, location_id="accord_guild_hall", hp_current=40)
+    await _seed_pc(pool, pc_a, location_id="fixture_quay", hp_current=40)
+    await _seed_pc(pool, pc_b, location_id="fixture_quay", hp_current=40)
 
-    ctx = make_context(pc_a, location_id="accord_guild_hall", room=make_mock_room(), party_member_ids=[pc_b])
+    ctx = make_context(pc_a, location_id="fixture_quay", room=make_mock_room(), party_member_ids=[pc_b])
 
     with (
         patch.object(combat_end.db_content_queries, "get_loot_table", AsyncMock(return_value=_LOOT_STUB)),
@@ -162,10 +159,10 @@ async def test_real_echo_destroyed_while_ally_stands_defers_defeat(reset_db_pool
         pc_a,
         location_id="off_catalog_wilds",
         hp_current=3,
-        last_rested="millhaven",
+        last_rested="fixture_outer_quay",
         conditions=[_HOLLOWED_STAGE2],
     )
-    await _seed_pc(pool, pc_b, location_id="off_catalog_wilds", hp_current=28, last_rested="accord_guild_hall")
+    await _seed_pc(pool, pc_b, location_id="off_catalog_wilds", hp_current=28, last_rested="fixture_quay")
 
     ctx = make_context(pc_a, location_id="off_catalog_wilds", room=make_mock_room(), party_member_ids=[pc_b])
     raw = await combat_init._start_combat_impl(ctx, _ENCOUNTER, "A Thornwatch patrol turns hostile.")
@@ -206,7 +203,7 @@ async def test_real_echo_destroyed_while_ally_stands_defers_defeat(reset_db_pool
     row_a = await db_queries.get_player(pc_a, conn=pool)
     row_b = await db_queries.get_player(pc_b, conn=pool)
     assert row_a is not None and row_b is not None
-    assert row_a["location_id"] == "millhaven"  # pc_a (the Hollowed echo-player) at its own anchor
-    assert row_b["location_id"] == "accord_guild_hall"  # pc_b at its divergent anchor
+    assert row_a["location_id"] == "fixture_outer_quay"  # pc_a (the Hollowed echo-player) at its own anchor
+    assert row_b["location_id"] == "fixture_quay"  # pc_b at its divergent anchor
     assert row_a["death_history"]["count"] == 1
     assert row_b["death_history"]["count"] == 1

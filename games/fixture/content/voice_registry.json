@@ -64,5 +64,74 @@
     "voice_tier": "max",
     "voice_id": "FIXTURE_ARTISAN",
     "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "ROLE_FIXTURE_SMITH",
+    "name": "Blacksmith",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_FIXTURE_SMITH",
+    "inworld_voice": "Theodore",
+    "rate_offset": 0.0,
+    "prompt_order": 39
+  },
+  {
+    "character_id": "ROLE_FIXTURE_WATCHKEEPER",
+    "name": "Guard",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "ROLE_FIXTURE_WATCHKEEPER",
+    "inworld_voice": "Oliver",
+    "rate_offset": 0.0,
+    "prompt_order": 43
+  },
+  {
+    "character_id": "FIXTURE_LAMPLIGHTER",
+    "inworld_voice": "Elliot",
+    "rate_offset": 0.1,
+    "prompt_order": 1,
+    "name": "Neri",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "FIXTURE_LAMPLIGHTER",
+    "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "FIXTURE_MENTOR",
+    "inworld_voice": "Olivia",
+    "rate_offset": 0.1,
+    "prompt_order": 1,
+    "name": "Neri",
+    "voice_provider": "inworld",
+    "voice_tier": "max",
+    "voice_id": "FIXTURE_MENTOR",
+    "notes": "Spindle Isle speaker."
+  },
+  {
+    "character_id": "FIXTURE_KITE",
+    "rate_offset": 0,
+    "prompt_order": 2,
+    "name": "Kite",
+    "voice_provider": "none",
+    "voice_tier": "none",
+    "voice_id": "FIXTURE_KITE",
+    "notes": "Spindle Isle speaker.",
+    "non_verbal": true,
+    "sound_palette": {
+      "chirp": "curious",
+      "trill": "content",
+      "screech": "alert"
+    }
+  },
+  {
+    "character_id": "FIXTURE_PEDDLER",
+    "inworld_voice": "Conrad",
+    "rate_offset": 0.1,
+    "prompt_order": 11,
+    "name": "Miri",
+    "voice_provider": "inworld",
+    "voice_tier": "mini",
+    "voice_id": "FIXTURE_PEDDLER",
+    "notes": "Voice cracks under pressure. Speaking fast, swallowing words."
   }
 ]

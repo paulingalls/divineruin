@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from unittest.mock import MagicMock
 
-import pytest
 from acceptance._capstone_helpers import _resolve_round
 from acceptance.seeds import seed_off_catalog_wilds, seed_player
 from combat._helpers import _damage_resolver
@@ -17,8 +16,6 @@ import db
 import db_mutations_concentration
 import db_queries
 from check_resolution_attack import AttackResult
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 _WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 _CONC_SPELL = "arcane_hold_person"  # a real concentration spell with no applied condition
@@ -85,10 +82,10 @@ def _attack(action: str, target_id: str) -> dict:
 async def test_all_players_down_gate_holds_one_down_one_up(reset_db_pool):
     pool = await db.get_pool()
     pc1, pc2 = "cap_m18_gate_pc1", "cap_m18_gate_pc2"
-    await _seed_pc(pool, pc1, location_id="accord_guild_hall", hp_current=3)
-    await _seed_pc(pool, pc2, location_id="accord_guild_hall", hp_current=28)  # healthy, survives the phase
+    await _seed_pc(pool, pc1, location_id="fixture_quay", hp_current=3)
+    await _seed_pc(pool, pc2, location_id="fixture_quay", hp_current=28)  # healthy, survives the phase
 
-    ctx = make_context(pc1, location_id="accord_guild_hall", room=make_mock_room(), party_member_ids=[pc2])
+    ctx = make_context(pc1, location_id="fixture_quay", room=make_mock_room(), party_member_ids=[pc2])
     raw = await combat_init._start_combat_impl(ctx, _ENCOUNTER, "A hollow wisp coalesces from the drift.")
     assert isinstance(raw, tuple)  # hostile encounter -> combat handoff
     enemy = _enemy_of(ctx.userdata.combat_state)
@@ -113,8 +110,8 @@ async def test_all_players_down_gate_holds_one_down_one_up(reset_db_pool):
 async def test_real_phase_loop_wipe_resurrects_each_member(reset_db_pool):
     pool = await db.get_pool()
     pc1, pc2 = "cap_m18_wipe_pc1", "cap_m18_wipe_pc2"
-    await _seed_pc(pool, pc1, location_id="off_catalog_wilds", last_rested="millhaven", hp_current=3)
-    await _seed_pc(pool, pc2, location_id="off_catalog_wilds", last_rested="accord_guild_hall", hp_current=3)
+    await _seed_pc(pool, pc1, location_id="off_catalog_wilds", last_rested="fixture_outer_quay", hp_current=3)
+    await _seed_pc(pool, pc2, location_id="off_catalog_wilds", last_rested="fixture_quay", hp_current=3)
 
     ctx = make_context(pc1, location_id="off_catalog_wilds", room=make_mock_room(), party_member_ids=[pc2])
     raw = await combat_init._start_combat_impl(ctx, _ENCOUNTER, "A hollow wisp coalesces from the drift.")
@@ -147,8 +144,8 @@ async def test_real_phase_loop_wipe_resurrects_each_member(reset_db_pool):
     row1 = await db_queries.get_player(pc1, conn=pool)
     row2 = await db_queries.get_player(pc2, conn=pool)
     assert row1 is not None and row2 is not None
-    assert row1["location_id"] == "millhaven"  # pc1's own tier-3 anchor
-    assert row2["location_id"] == "accord_guild_hall"  # pc2's own tier-3 anchor (divergent)
+    assert row1["location_id"] == "fixture_outer_quay"  # pc1's own tier-3 anchor
+    assert row2["location_id"] == "fixture_quay"  # pc2's own tier-3 anchor (divergent)
     assert row1["death_history"]["count"] == 1
     assert row2["death_history"]["count"] == 1
 
@@ -156,10 +153,10 @@ async def test_real_phase_loop_wipe_resurrects_each_member(reset_db_pool):
 async def test_non_primary_concentration_breaks_through_real_flow(reset_db_pool):
     pool = await db.get_pool()
     pc1, pc2 = "cap_m18_conc_pc1", "cap_m18_conc_pc2"
-    await _seed_pc(pool, pc1, location_id="accord_guild_hall", hp_current=28)  # primary, healthy, not targeted
-    await _seed_pc(pool, pc2, location_id="accord_guild_hall", hp_current=3)  # non-primary, dropped
+    await _seed_pc(pool, pc1, location_id="fixture_quay", hp_current=28)  # primary, healthy, not targeted
+    await _seed_pc(pool, pc2, location_id="fixture_quay", hp_current=3)  # non-primary, dropped
 
-    ctx = make_context(pc1, location_id="accord_guild_hall", room=make_mock_room(), party_member_ids=[pc2])
+    ctx = make_context(pc1, location_id="fixture_quay", room=make_mock_room(), party_member_ids=[pc2])
     raw = await combat_init._start_combat_impl(ctx, _ENCOUNTER, "A hollow wisp coalesces from the drift.")
     assert isinstance(raw, tuple)
     enemy = _enemy_of(ctx.userdata.combat_state)

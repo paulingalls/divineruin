@@ -25,10 +25,7 @@ from companion_refusal import assigned_companion_id
 from db_mutations import set_player_flag
 from dispatch_agent import DispatchAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-
-RUINS = "greyvale_ruins_entrance"
+RUINS = "fixture_cave"
 MISSING = "missing_errand_location"
 DURATION = (37, 43)
 ERRAND = "companion_errand"
@@ -105,7 +102,7 @@ def _blocked(value: str | None) -> tuple[str, str, str, str | None]:
 
 
 async def _player(pool: asyncpg.Pool, player_id: str, class_: str, kind: str, destination: str) -> dict[str, str]:
-    await seed_player(pool, player_id=player_id, class_=class_)
+    await seed_player(pool, player_id=player_id, class_=class_, location_id="fixture_training_yard")
     await set_player_flag(player_id, "companion_met", True, conn=pool)
     await load_companion_profiles()
     companion_id = assigned_companion_id({"class": class_})
@@ -123,7 +120,7 @@ async def _http(server: dict[str, str], player_id: str, params: dict[str, str]) 
 
 
 async def _voice(player_id: str, params: dict[str, str]) -> dict[str, Any]:
-    session = make_context(player_id, location_id="accord_training_hall").userdata
+    session = make_context(player_id, location_id="fixture_training_yard").userdata
     call = game_tools(session, agent=DispatchAgent())
     with session._bind_authenticated_actor(player_id, 1, lambda *_: None):
         return await call("begin_activity", activity={"kind": ERRAND, **params})
@@ -136,15 +133,15 @@ async def _rows(pool: asyncpg.Pool, player_id: str) -> list[asyncpg.Record]:
 @pytest.mark.parametrize(
     "case, kind, destination, class_, edit, reason",
     [
-        ("unknown_type", "unknown.errand", "millhaven", "mage", None, "Unknown errand type"),
-        ("unlisted", "relationship", "accord_market_square", "mage", None, "Invalid destination for errand type"),
+        ("unknown_type", "unknown.errand", "fixture_outer_quay", "mage", None, "Unknown errand type"),
+        ("unlisted", "relationship", "fixture_smithy", "mage", None, "Invalid destination for errand type"),
         (
             "blocked_companion",
             "social",
-            "millhaven_inn",
+            "fixture_inn",
             "beastcaller",
             None,
-            "Companion companion_sable cannot perform social errands",
+            "Companion fixture_kite cannot perform social errands",
         ),
         ("relationship_2", "relationship", RUINS, "mage", None, "relationship errands not available at danger level 2"),
         (

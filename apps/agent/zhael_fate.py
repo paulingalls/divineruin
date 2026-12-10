@@ -82,7 +82,9 @@ async def candidates(
 ) -> Candidates:
     if not session.fate_lock.locked():
         return Candidates()
-    patron = next(god for god in load_gods() if god["god_id"] == "zhael")
+    patron = next((god for god in load_gods() if god["god_id"] == "zhael"), None)
+    if patron is None:
+        return Candidates()
     lucky = patron["layer_3_tier_abilities"]["acknowledged"]
     fate_followers = []
     lucky_followers = []

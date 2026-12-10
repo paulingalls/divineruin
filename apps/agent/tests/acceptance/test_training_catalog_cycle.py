@@ -21,15 +21,13 @@ from dialogue_parser import Segment
 from dispatch_agent import DispatchAgent
 from training_rules import load_training_activity_types
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_perception_drills_fundamentals_advance_the_seeded_skill(
     reset_db_pool: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     player_id = "player_training_catalog_cycle"
     pool = await db.get_pool()
-    await seed_player(pool, player_id=player_id)
+    await seed_player(pool, player_id=player_id, location_id="fixture_quay")
     await load_training_activity_types()
     starting = await db_queries.get_single_skill_advancement(player_id, "perception")
 
@@ -64,7 +62,7 @@ async def test_perception_drills_fundamentals_advance_the_seeded_skill(
         "stat": "wisdom",
         "skill": "perception",
         "dc": 12,
-        "mentor_id": "guildmaster_torin",
+        "mentor_id": "fixture_guide",
     }
 
     segment = Segment("DM_NARRATOR", "neutral", "The guild hall falls quiet.")
@@ -78,7 +76,7 @@ async def test_perception_drills_fundamentals_advance_the_seeded_skill(
             "wisdom",
             "perception",
             12,
-            "guildmaster_torin",
+            "fixture_guide",
         )
         return [segment], segment.text, "Training complete."
 
@@ -100,7 +98,7 @@ async def test_perception_drills_fundamentals_advance_the_seeded_skill(
         {"id": "advanced", "label": "Experiment with advanced technique"},
     ]
 
-    call = game_tools(make_context(player_id).userdata, agent=DispatchAgent())
+    call = game_tools(make_context(player_id, location_id="fixture_quay").userdata, agent=DispatchAgent())
     decision = await call("resolve_activity", kind="training", id=activity_id, decision="fundamentals")
     assert (decision["activity_id"], decision["state"], decision["decision_id"]) == (
         activity_id,

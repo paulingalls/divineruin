@@ -161,21 +161,28 @@ class Episode:
         return [event for event, sender in self.events if event["type"] == event_type and sender == "episode-agent"]
 
 
-async def prepare_persisted_player(player_id: str, beat: int = 4, *, archetype: str = "warrior") -> None:
+async def prepare_persisted_player(
+    player_id: str,
+    beat: int = 4,
+    *,
+    archetype: str = "warrior",
+    location: str = "accord_market_square",
+    companion: str = "companion_lira",
+) -> None:
     import db_mutations
     import db_mutations_companion
     from creation_rules import build_character_data
 
     data = build_character_data("Vale", "human", archetype, "kaelen", "", created_at=datetime.now(UTC))
     data["session_count"] = 7
-    data["location_id"] = "accord_market_square"
+    data["location_id"] = location
     await db_mutations.create_player(player_id, None, data)
     await db_mutations.set_player_flag(player_id, "onboarding_beat", beat)
     if beat > 3:
         await db_mutations.set_player_flag(player_id, "companion_met", True)
         await db_mutations_companion.upsert_companion_relationship(
             player_id,
-            "companion_lira",
+            companion,
             relationship_tier=1,
             session_count=4,
             affinity=12,

@@ -15,7 +15,7 @@
       "y": 10,
       "region": "Spindle Isle"
     },
-    "tags": [],
+    "tags": ["settlement", "starting_area"],
     "description": "Rope creaks against the pilings. The air smells of salt.",
     "atmosphere": "windworn",
     "key_features": [],
@@ -25,6 +25,21 @@
     "exits": {
       "east": {
         "destination": "fixture_path"
+      },
+      "south": {
+        "destination": "fixture_inn"
+      },
+      "north": {
+        "destination": "fixture_outer_quay"
+      },
+      "west": {
+        "destination": "fixture_smithy"
+      },
+      "yard": {
+        "destination": "fixture_training_yard"
+      },
+      "road": {
+        "destination": "fixture_road"
       }
     },
     "settlement_tier": "hamlet",
@@ -59,6 +74,9 @@
       },
       "down": {
         "destination": "fixture_cave"
+      },
+      "south": {
+        "destination": "fixture_watch"
       }
     }
   },
@@ -66,7 +84,7 @@
     "id": "fixture_cave",
     "name": "Bell Cave",
     "tier": 1,
-    "danger_level": 1,
+    "danger_level": 2,
     "district": "fixture_spindle",
     "region": "fixture_isle",
     "region_type": "dungeon",
@@ -78,7 +96,7 @@
       "y": 10,
       "region": "Spindle Isle"
     },
-    "tags": [],
+    "tags": ["dungeon"],
     "description": "Water ticks on stone. Every drop carries a thin ringing note.",
     "atmosphere": "windworn",
     "key_features": [],
@@ -88,8 +106,271 @@
     "exits": {
       "up": {
         "destination": "fixture_path"
+      },
+      "north": {
+        "destination": "fixture_road"
+      },
+      "east": {
+        "destination": "fixture_wood"
+      },
+      "deeper": {
+        "destination": "fixture_depths"
       }
     },
-    "default_scene": "fixture_bell_scene"
+    "default_scene": "fixture_bell_scene",
+    "navigation": "underground"
+  },
+  {
+    "id": "fixture_inn",
+    "name": "The Lantern Inn",
+    "tier": 1,
+    "danger_level": 0,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "city",
+    "terrain": "village",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "The Lantern Inn",
+      "x": 10,
+      "y": 20,
+      "region": "Spindle Isle"
+    },
+    "tags": ["inn", "rest"],
+    "description": "A kettle ticks on the stove. Toast and woodsmoke fill the room.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {
+      "west": {
+        "destination": "fixture_quay"
+      }
+    },
+    "settlement_tier": "hamlet",
+    "personality": "frontier"
+  },
+  {
+    "id": "fixture_outer_quay",
+    "name": "Far Quay",
+    "tier": 1,
+    "danger_level": 0,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Far Quay",
+      "x": 10,
+      "y": 0,
+      "region": "Spindle Isle"
+    },
+    "tags": ["settlement"],
+    "description": "Ropes creak along a quiet landing. Nets dry in salt air.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {
+      "south": {
+        "destination": "fixture_quay"
+      }
+    },
+    "settlement_tier": "city",
+    "personality": "frontier"
+  },
+  {
+    "id": "fixture_smithy",
+    "name": "The Rivet Shed",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "The Rivet Shed",
+      "x": 0,
+      "y": 10,
+      "region": "Spindle Isle"
+    },
+    "tags": ["forge", "laboratory", "crafting", "commerce"],
+    "description": "A hammer rings against an anvil. Hot oil hangs in the air.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {
+      "out": {
+        "destination": "fixture_quay"
+      }
+    },
+    "settlement_tier": "city",
+    "personality": "frontier"
+  },
+  {
+    "id": "fixture_training_yard",
+    "name": "The Capstan Yard",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "city",
+    "terrain": "city",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "The Capstan Yard",
+      "x": 5,
+      "y": 15,
+      "region": "Spindle Isle"
+    },
+    "tags": ["training"],
+    "description": "Boots scuff the packed sand. A wooden shield clacks.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {
+      "out": {
+        "destination": "fixture_quay"
+      }
+    },
+    "settlement_tier": "hamlet",
+    "personality": "frontier"
+  },
+  {
+    "id": "fixture_road",
+    "name": "Lime Road",
+    "tier": 1,
+    "danger_level": 0,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "wilderness",
+    "terrain": "grassland",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Lime Road",
+      "x": 20,
+      "y": 0,
+      "region": "Spindle Isle"
+    },
+    "tags": ["road", "travel"],
+    "description": "Wheels rumble over crushed shell. Salt lifts from the ruts.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {
+      "west": {
+        "destination": "fixture_quay"
+      },
+      "east": {
+        "destination": "fixture_wood"
+      },
+      "south": {
+        "destination": "fixture_cave"
+      }
+    },
+    "navigation": "established_road"
+  },
+  {
+    "id": "fixture_wood",
+    "name": "The Closewood",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "wilderness",
+    "terrain": "forest",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "The Closewood",
+      "x": 30,
+      "y": 0,
+      "region": "Spindle Isle"
+    },
+    "tags": ["travel"],
+    "description": "Wet leaves muffle each footfall. Fir resin scents the air.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {
+      "west": {
+        "destination": "fixture_road"
+      },
+      "south": {
+        "destination": "fixture_cave"
+      }
+    },
+    "navigation": "dense_forest"
+  },
+  {
+    "id": "fixture_watch",
+    "name": "Kite Watch",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "wilderness",
+    "terrain": "grassland",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Kite Watch",
+      "x": 30,
+      "y": 20,
+      "region": "Spindle Isle"
+    },
+    "tags": ["watch"],
+    "description": "A pennant snaps overhead. The stair smells of damp hemp.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {
+      "north": {
+        "destination": "fixture_path"
+      }
+    },
+    "recommended_level": 14
+  },
+  {
+    "id": "fixture_depths",
+    "name": "The Turning Cellar",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "dungeon",
+    "terrain": "underground",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "The Turning Cellar",
+      "x": 40,
+      "y": 10,
+      "region": "Spindle Isle"
+    },
+    "tags": ["dungeon"],
+    "description": "Water thumps behind the wall. The floor tastes of brine.",
+    "atmosphere": "windworn",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {
+      "west": {
+        "destination": "fixture_cave"
+      }
+    },
+    "recommended_level": 18
   }
 ]

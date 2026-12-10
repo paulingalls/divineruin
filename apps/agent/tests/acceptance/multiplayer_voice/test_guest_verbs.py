@@ -32,8 +32,6 @@ from session_data import CombatParticipant, CombatState, SessionData
 from session_startup import gameplay_room_options
 from travel_tools import travel
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CALLS = [
     ("activate", {"id": "warrior_second_wind"}),
     (
@@ -42,7 +40,7 @@ CALLS = [
             "roll": {
                 "kind": "social",
                 "synergy_context": "none",
-                "npc_id": "guildmaster_torin",
+                "npc_id": "fixture_guide",
                 "skill": "persuasion",
                 "difficulty": "easy",
             }
@@ -50,8 +48,8 @@ CALLS = [
     ),
     ("query_info", {"kind": "inventory"}),
     ("begin_activity", {"activity": {"kind": "training", "program_id": "combat_basics"}}),
-    ("travel", {"destination_id": "greyvale_ruins_exterior", "mode": "scenic"}),
-    ("update_quest", {"quest_id": "greyvale_anomaly", "new_stage_id": 8}),
+    ("travel", {"destination_id": "fixture_cave", "mode": "scenic"}),
+    ("update_quest", {"quest_id": "fixture_lamp_rounds", "new_stage_id": 8}),
     ("end_combat", {"outcome": "victory"}),
 ]
 TOOLS: list[llm.Tool | llm.Toolset] = [activate, check, query_info, begin_activity, travel, update_quest, end_combat]
@@ -100,7 +98,7 @@ async def _player(pool, player_id: str) -> dict:
 
 async def _disposition(pool, player_id: str) -> str:
     data = await pool.fetchval(
-        "SELECT data FROM npc_dispositions WHERE player_id = $1 AND npc_id = 'guildmaster_torin'", player_id
+        "SELECT data FROM npc_dispositions WHERE player_id = $1 AND npc_id = 'fixture_guide'", player_id
     )
     return json.loads(data)["disposition"]
 
@@ -118,14 +116,14 @@ async def test_guest_verbs_reach_persisted_party_rows(
     harness = MultiplayerVoiceHarness(livekit_server)
     host, guest = harness.player_one_identity, harness.player_two_identity
     for player_id in (host, guest):
-        await seed_player_with_pools(pool, player_id=player_id, class_="warrior")
+        await seed_player_with_pools(pool, player_id=player_id, location_id="fixture_quay", class_="warrior")
         await pool.execute(
             "UPDATE players SET data = jsonb_set(data, '{xp}', $2::jsonb) WHERE player_id = $1",
             player_id,
             "100" if player_id == host else "200",
         )
         await pool.execute(
-            "INSERT INTO npc_dispositions (npc_id, player_id, data) VALUES ('guildmaster_torin', $1, $2::jsonb)",
+            "INSERT INTO npc_dispositions (npc_id, player_id, data) VALUES ('fixture_guide', $1, $2::jsonb)",
             player_id,
             json.dumps({"disposition": "hostile" if player_id == guest else "friendly"}),
         )
@@ -147,7 +145,7 @@ async def test_guest_verbs_reach_persisted_party_rows(
     )
     await db_mutations.add_inventory_item(guest, "healing_potion", 2, tainted=False, conn=pool)
     await milestones.load_milestones()
-    userdata = SessionData(player_id=host, location_id="accord_guild_hall")
+    userdata = SessionData(player_id=host, location_id="fixture_quay")
     model = ScriptedModel()
     transcripts = TranscriptQueue()
     dm_session: AgentSession | None = None
@@ -244,28 +242,28 @@ async def test_guest_verbs_reach_persisted_party_rows(
         await pool.execute(
             "UPDATE players SET data = jsonb_set(data, '{location_id}', $2::jsonb) WHERE player_id = ANY($1::text[])",
             [host, guest],
-            json.dumps("greyvale_south_road"),
+            json.dumps("fixture_road"),
         )
-        userdata.location_id = "greyvale_south_road"
+        userdata.location_id = "fixture_road"
         outsider = f"outsider-{uuid.uuid4().hex[:8]}"
-        await seed_player_with_pools(pool, player_id=outsider)
+        await seed_player_with_pools(pool, player_id=outsider, location_id="fixture_quay")
         outsider_before = await _player(pool, outsider)
         travel_output = json.loads(await turn(4, generation))
         assert travel_output["total"] > 20
-        assert (await _player(pool, host))["location_id"] == "greyvale_ruins_exterior"
-        assert (await _player(pool, guest))["location_id"] == "greyvale_ruins_exterior"
+        assert (await _player(pool, host))["location_id"] == "fixture_cave"
+        assert (await _player(pool, guest))["location_id"] == "fixture_cave"
         assert await _player(pool, outsider) == outsider_before
 
         for player_id in (host, guest):
             await db_mutations.set_player_quest(
-                player_id, "greyvale_anomaly", {"current_stage": 7, "quest_name": "The Greyvale Anomaly"}
+                player_id, "fixture_lamp_rounds", {"current_stage": 7, "quest_name": "The Lamp Rounds"}
             )
         host_before, guest_before = await _player(pool, host), await _player(pool, guest)
         quest_output = json.loads(await turn(5, generation))
         assert any(reward["type"] == "favor" for reward in quest_output["rewards_applied"])
         for player_id, before_player in ((host, host_before), (guest, guest_before)):
             quest = await pool.fetchval(
-                "SELECT data FROM player_quests WHERE player_id = $1 AND quest_id = 'greyvale_anomaly'", player_id
+                "SELECT data FROM player_quests WHERE player_id = $1 AND quest_id = 'fixture_lamp_rounds'", player_id
             )
             assert json.loads(quest)["current_stage"] == 8
             assert json.loads(quest)["status"] == "completed"

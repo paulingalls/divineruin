@@ -15,8 +15,6 @@ import db
 import event_types as E
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _PLAYER_ID = "player_m7_capstone"
 _CITY_ID = "test_m7_city"
 _WILD_ID = "test_m7_wilderness"
@@ -178,9 +176,7 @@ async def m7_world(reset_db_pool: str) -> AsyncIterator[str]:
             """,
             loc["id"],
             json.dumps(loc),
-            {_CITY_ID: "accord_market_square", _WILD_ID: "greyvale_south_road", _DUNGEON_ID: "greyvale_ruins_inner"}[
-                loc["id"]
-            ],
+            {_CITY_ID: "fixture_quay", _WILD_ID: "fixture_path", _DUNGEON_ID: "fixture_cave"}[loc["id"]],
         )
     await pool.execute(
         "INSERT INTO npcs (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO UPDATE SET data = $2::jsonb",
@@ -242,7 +238,9 @@ async def test_ac6_activate_raises_an_ooc_location_ward_via_exploration(reset_db
     from activate_tools import _activate_impl
 
     pool = await db.get_pool()
-    await seed_player_with_pools(pool, player_id=_OOC_WARD_PLAYER_ID, class_="cleric", focus_current=20)
+    await seed_player_with_pools(
+        pool, player_id=_OOC_WARD_PLAYER_ID, class_="cleric", location_id=_OOC_WARD_LOCATION_ID, focus_current=20
+    )
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', $2::jsonb) WHERE player_id = $1",
         _OOC_WARD_PLAYER_ID,

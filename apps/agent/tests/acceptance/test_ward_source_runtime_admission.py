@@ -9,8 +9,6 @@ import prompt_world
 from archetypes import load_archetypes
 from production_preflight import production_preflight
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.parametrize(
     ("field", "value", "diagnostic"),

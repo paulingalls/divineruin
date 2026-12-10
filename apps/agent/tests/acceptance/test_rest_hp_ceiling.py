@@ -99,13 +99,17 @@ async def test_production_reseed_refreshes_home_ceiling_after_catalog_change(fre
         install_gods(*previous_gods)
 
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-
 @pytest.mark.parametrize("penalty", [7, 100])
 def test_long_rest_preserves_the_effective_hp_ceiling(harness, penalty, character_server):
     async def check():
-        walk = await RestWalk().setup(harness)
+        walk = await RestWalk().setup(
+            harness,
+            "fixture_inn",
+            anchor="fixture_quay",
+            remote="fixture_outer_quay",
+            alternative="fixture_outer_quay",
+            road="fixture_road",
+        )
         other_player = walk.ids[1]
         other_hp = (await walk.row(other_player))["hp"]
         await walk.solo()
@@ -137,7 +141,14 @@ def test_long_rest_preserves_the_effective_hp_ceiling(harness, penalty, characte
 
 def test_failed_hp_projection_rolls_back_the_penalty(harness):
     async def check():
-        walk = await RestWalk().setup(harness)
+        walk = await RestWalk().setup(
+            harness,
+            "fixture_inn",
+            anchor="fixture_quay",
+            remote="fixture_outer_quay",
+            alternative="fixture_outer_quay",
+            road="fixture_road",
+        )
         await walk.pool.execute(
             """UPDATE players SET data=jsonb_set(data, '{divine_favor}',
                '{"patron":"kaelen","level":101,"max":100}'::jsonb) WHERE player_id=$1""",

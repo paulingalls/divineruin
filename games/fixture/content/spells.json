@@ -35,5 +35,480 @@
     "hostile": true,
     "combat_aid": true,
     "healing": false
+  },
+  {
+    "id": "arcane_frost_touch",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "rider": {
+        "condition": "frost_slowed",
+        "expires": "target_turn_end"
+      },
+      "resolution": "attack",
+      "components": [
+        {
+          "dice": "1d6",
+          "damage_type": "cold"
+        }
+      ],
+      "attribute": "intelligence",
+      "damage_attribute": false,
+      "ranged": false,
+      "scaling": [
+        [5, 2],
+        [11, 3],
+        [17, 4]
+      ]
+    },
+    "name": "Frost Touch",
+    "source": "arcane",
+    "spell_tier": "cantrip",
+    "focus_cost": 0,
+    "mechanics": "Melee spell attack. 1d6 cold and the target's speed drops 10 ft until the end of its next turn. Scales with level.",
+    "narration_cue": "Your hand closes and the cold bites deep — frost crackles across skin.",
+    "resonance_by_source": {
+      "arcane": 0
+    },
+    "audio_cue": "CMB-007",
+    "concentration": false,
+    "sound_id": "spell_ice",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_mage_hand",
+    "voice_class": "non_area",
+    "name": "Mage Hand",
+    "source": "arcane",
+    "spell_tier": "minor",
+    "focus_cost": 1,
+    "mechanics": "A spectral hand manipulates objects up to 10 lbs at range. It cannot attack.",
+    "narration_cue": "A translucent hand materializes, fingers flexing with your intent.",
+    "resonance_by_source": {
+      "arcane": 1
+    },
+    "audio_cue": "Soft hum",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "arcane_magic_missile",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "resolution": "automatic",
+      "components": [
+        {
+          "dice": "1d4+1",
+          "damage_type": "force"
+        }
+      ],
+      "projectiles": 3,
+      "projectile_scaling": [
+        [5, 4],
+        [11, 5],
+        [17, 6]
+      ],
+      "recipients": {
+        "shape": "projectiles"
+      }
+    },
+    "name": "Magic Missile",
+    "source": "arcane",
+    "spell_tier": "minor",
+    "focus_cost": 2,
+    "mechanics": "Three darts auto-hit for 1d4+1 force each, split between targets as you choose. More darts at higher levels.",
+    "narration_cue": "Darts of light streak out, each finding its mark with perfect inevitability.",
+    "resonance_by_source": {
+      "arcane": 1
+    },
+    "audio_cue": "CMB-008 (triple)",
+    "concentration": false,
+    "sound_id": "spell_arcane_force",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false,
+    "max_targets": 6
+  },
+  {
+    "id": "arcane_elemental_burst",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "2d6",
+          "damage_type": "choice"
+        }
+      ],
+      "attribute": "intelligence",
+      "save": "dexterity",
+      "half": true,
+      "scaling": [
+        [7, 3],
+        [13, 4]
+      ],
+      "choices": ["fire", "cold", "lightning"],
+      "recipients": {
+        "shape": "radius",
+        "radius_ft": 15,
+        "placements": 1
+      }
+    },
+    "name": "Elemental Burst",
+    "source": "arcane",
+    "spell_tier": "standard",
+    "focus_cost": 3,
+    "mechanics": "Choose fire, ice, or lightning. DEX save in a 15 ft sphere. Fail: 2d6, half on success. L7: 3d6, L13: 4d6.",
+    "narration_cue": "Fire erupts, ice crystallizes, or lightning arcs across the space.",
+    "resonance_by_source": {
+      "arcane": 2
+    },
+    "audio_cue": "CMB-006/7/8",
+    "concentration": false,
+    "sound_id": "spell_arcane_force",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_hold_person",
+    "voice_class": "non_area",
+    "name": "Hold Person",
+    "source": "arcane",
+    "spell_tier": "standard",
+    "focus_cost": 3,
+    "save_condition": {
+      "save": "wisdom",
+      "condition": "paralyzed",
+      "resave": "wisdom",
+      "attribute": "intelligence",
+      "target_category": "humanoid"
+    },
+    "mechanics": "One humanoid makes a WIS save or is paralyzed; it re-saves each turn. Attacks against it have advantage. Concentration.",
+    "narration_cue": "They freeze mid-motion, eyes still moving, mouth struggling.",
+    "resonance_by_source": {
+      "arcane": 2
+    },
+    "audio_cue": "Low thrum + lock",
+    "concentration": true,
+    "concentration_duration_seconds": 60,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "arcane_invisibility",
+    "voice_class": "non_area",
+    "applies_condition": "invisible",
+    "max_targets": 1,
+    "name": "Invisibility",
+    "source": "arcane",
+    "spell_tier": "standard",
+    "focus_cost": 3,
+    "mechanics": "The target becomes invisible until it attacks or casts an offensive spell. It has advantage on Stealth checks, and attacks against it have disadvantage. Concentration.",
+    "narration_cue": "Light bends around you — first translucent, then gone.",
+    "resonance_by_source": {
+      "arcane": 2
+    },
+    "audio_cue": "Displacement hiss",
+    "concentration": true,
+    "concentration_duration_seconds": 3600,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_fireball",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "3d6",
+          "damage_type": "fire"
+        }
+      ],
+      "attribute": "intelligence",
+      "save": "dexterity",
+      "half": true,
+      "scaling": [
+        [11, 4],
+        [17, 5]
+      ],
+      "recipients": {
+        "shape": "radius",
+        "radius_ft": 20,
+        "placements": 1
+      }
+    },
+    "name": "Fireball",
+    "source": "arcane",
+    "spell_tier": "major",
+    "focus_cost": 5,
+    "mechanics": "A bead of flame detonates in a 20 ft sphere. DEX save, 3d6 fire on a fail, half on a success. L11: 4d6, L17: 5d6.",
+    "narration_cue": "A bead of light detonates — heat, light, the roar of air consumed.",
+    "resonance_by_source": {
+      "arcane": 3
+    },
+    "audio_cue": "CMB-006 (powerful)",
+    "concentration": false,
+    "sound_id": "spell_fire",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_sacred_flame",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "1d6",
+          "damage_type": "radiant"
+        }
+      ],
+      "attribute": "wisdom",
+      "save": "wisdom",
+      "half": false,
+      "damage_attribute": true,
+      "scaling": [
+        [5, 2],
+        [11, 3],
+        [17, 4]
+      ]
+    },
+    "name": "Sacred Flame",
+    "source": "divine",
+    "spell_tier": "cantrip",
+    "focus_cost": 0,
+    "mechanics": "WIS save, ignoring armor. 1d6 radiant + WIS mod. Scales: 2d6 at L5, 3d6 at L11, 4d6 at L17.",
+    "narration_cue": "A pillar of golden light descends — not from the sky, but from somewhere beyond it.",
+    "resonance_by_source": {
+      "divine": 0
+    },
+    "audio_cue": "CMB-009 variant (offensive radiance)",
+    "concentration": false,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_bless",
+    "voice_class": "non_area",
+    "name": "Bless",
+    "source": "divine",
+    "spell_tier": "minor",
+    "focus_cost": 2,
+    "mechanics": "Up to three allies add 1d4 to every attack roll and saving throw while sustained by concentration.",
+    "narration_cue": "You speak their names and your patron hears — warmth settling into bones.",
+    "resonance_by_source": {
+      "divine": 1
+    },
+    "audio_cue": "Ascending choral tone",
+    "concentration": true,
+    "concentration_duration_seconds": 60,
+    "applies_condition": "blessed",
+    "max_targets": 3,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_spiritual_weapon",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "resolution": "deferred",
+      "deferred": "Independent weapon attacks need a spell actor and lifetime; no attack lands on cast."
+    },
+    "name": "Spiritual Weapon",
+    "source": "divine",
+    "spell_tier": "standard",
+    "focus_cost": 4,
+    "mechanics": "A spectral weapon themed to your patron attacks independently each round for 1d8 + WIS. No concentration.",
+    "narration_cue": "A weapon forms from light and will — not yours, but your god's.",
+    "resonance_by_source": {
+      "divine": 2
+    },
+    "audio_cue": "Weapon SFX + radiant shimmer",
+    "concentration": false,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_healing_touch",
+    "voice_class": "non_area",
+    "name": "Healing Touch",
+    "source": "primal",
+    "spell_tier": "minor",
+    "focus_cost": 2,
+    "mechanics": "Restore 1d8 + WIS mod HP. Primal healing — the body remembers wholeness.",
+    "narration_cue": "Your hand presses to the wound and the flesh remembers what it was.",
+    "resonance_by_source": {
+      "primal": 1
+    },
+    "audio_cue": "CMB-009 variant (organic)",
+    "concentration": false,
+    "sound_id": "spell_heal",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": true,
+    "heal": {
+      "dice": "1d8",
+      "attribute": "wisdom",
+      "recipients": "single"
+    }
+  },
+  {
+    "id": "primal_goodberry",
+    "voice_class": "non_area",
+    "name": "Goodberry",
+    "source": "primal",
+    "spell_tier": "minor",
+    "focus_cost": 1,
+    "mechanics": "Create five berries; each restores 1 HP and a full day's nourishment. 0 Resonance — growth magic.",
+    "narration_cue": "You cup your hands and life gathers — five small berries, warm, faintly glowing.",
+    "resonance_by_source": {
+      "primal": 0
+    },
+    "audio_cue": "Soft organic growth chime",
+    "concentration": false,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": true,
+    "creates_item": {
+      "item_id": "goodberry",
+      "quantity": 5
+    }
+  },
+  {
+    "id": "primal_wild_shape",
+    "voice_class": "non_area",
+    "name": "Wild Shape",
+    "source": "primal",
+    "spell_tier": "major",
+    "focus_cost": 4,
+    "wild_shape": {
+      "stamina_cost": 3,
+      "forms": [
+        {
+          "creature_id": "grey_wolf",
+          "min_level": 5
+        },
+        {
+          "creature_id": "wild_boar",
+          "min_level": 5
+        },
+        {
+          "creature_id": "steppe_bison",
+          "min_level": 5
+        },
+        {
+          "creature_id": "dire_bear",
+          "min_level": 10
+        }
+      ]
+    },
+    "mechanics": "Transform into a beast form with its own HP pool, natural attacks, and beast senses. Costs Focus and Stamina. No spellcasting in form until L10.",
+    "narration_cue": "Bones shift. Skin ripples. One terrible, exhilarating moment of being neither — then something new.",
+    "resonance_by_source": {
+      "primal": 1
+    },
+    "audio_cue": "Organic transformation",
+    "concentration": false,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_ice_storm",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "2d8",
+          "damage_type": "bludgeoning"
+        },
+        {
+          "dice": "2d6",
+          "damage_type": "cold"
+        }
+      ],
+      "attribute": "wisdom",
+      "save": "dexterity",
+      "half": true,
+      "recipients": {
+        "shape": "radius",
+        "radius_ft": 20,
+        "placements": 1
+      }
+    },
+    "name": "Ice Storm",
+    "source": "primal",
+    "spell_tier": "major",
+    "focus_cost": 5,
+    "mechanics": "A 20 ft radius. DEX save, 2d8 bludgeoning + 2d6 cold on a fail, half on a success. The area becomes difficult terrain for a round.",
+    "narration_cue": "The temperature drops. Fist-sized hail hammers everything below.",
+    "resonance_by_source": {
+      "primal": 2
+    },
+    "audio_cue": "CMB-007 variant + hail impact",
+    "concentration": false,
+    "sound_id": "spell_ice",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_heal_wounds",
+    "voice_class": "non_area",
+    "name": "Heal Wounds",
+    "source": "divine",
+    "spell_tier": "minor",
+    "focus_cost": 2,
+    "mechanics": "Restore 1d8 + WIS mod HP. The fundamental healing spell.",
+    "narration_cue": "Warmth flows from your hands into the wound. Flesh knits. Color returns.",
+    "resonance_by_source": {
+      "divine": 1
+    },
+    "audio_cue": "CMB-009 (healing)",
+    "concentration": false,
+    "sound_id": "spell_heal",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": true,
+    "heal": {
+      "dice": "1d8",
+      "attribute": "wisdom",
+      "recipients": "single"
+    }
   }
 ]

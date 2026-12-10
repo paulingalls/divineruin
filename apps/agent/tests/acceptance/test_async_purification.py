@@ -15,12 +15,10 @@ import training_rules
 from db_inventory_snapshot import get_inventory_snapshot
 from db_mutations import add_inventory_item
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 async def h(reset_db_pool):
-    harness = await PurificationHarness().start()
+    harness = await PurificationHarness().start(location="fixture_quay")
     try:
         yield harness
     finally:
@@ -30,7 +28,7 @@ async def h(reset_db_pool):
 async def test_escrow_uses_three_independent_persisted_training_cycles(h, monkeypatch):
     import purification_tools
 
-    await add_inventory_item(h.pid, h.item, 7, tainted=True, stolen_from="thornwatch")
+    await add_inventory_item(h.pid, h.item, 7, tainted=True, stolen_from="fixture_tidemenders_circle")
 
     original = await h.pool.fetchval("SELECT data FROM training_activity_types WHERE id='skill_practice'")
     config = json.loads(original)
@@ -71,16 +69,16 @@ async def test_escrow_uses_three_independent_persisted_training_cycles(h, monkey
     "item,output,clean", [("rend_shard", "rend_shard", 5), ("salvageable_weapon", "battleaxe_common", 0)]
 )
 async def test_worker_credits_escrow_once_after_due(reset_db_pool, item, output, clean):
-    h = await PurificationHarness().start(item=item, clean=clean)
+    h = await PurificationHarness().start(item=item, clean=clean, location="fixture_quay")
     try:
-        for mark, quantity in [("", 4), ("thornwatch", 7)]:
+        for mark, quantity in [("", 4), ("fixture_tidemenders_circle", 7)]:
             await add_inventory_item(h.pid, item, quantity, tainted=True, stolen_from=mark)
         result = await h.begin(5)
         with worker_services():
             await async_worker.resolve_due_activities()
             assert (await h.activity(result["activity_id"]))["status"] == "in_progress"
             assert [(r["stolen_from"], json.loads(r["data"])["quantity"]) for r in await h.rows()] == (
-                ([(None, clean)] if clean else []) + [("", 2), ("thornwatch", 7)]
+                ([(None, clean)] if clean else []) + [("", 2), ("fixture_tidemenders_circle", 7)]
             )
             await h.due(result["activity_id"])
             await async_worker.resolve_due_activities()
@@ -95,7 +93,7 @@ async def test_worker_credits_escrow_once_after_due(reset_db_pool, item, output,
             (output, False, None): clean + 3,
             (output, False, ""): 2,
             (item, True, ""): 2,
-            (item, True, "thornwatch"): 7,
+            (item, True, "fixture_tidemenders_circle"): 7,
         }
     finally:
         await h.close()
@@ -114,7 +112,7 @@ async def test_worker_credits_escrow_once_after_due(reset_db_pool, item, output,
     ],
 )
 async def test_refusal_preserves_inventory(reset_db_pool, class_, item, held, quantity, message):
-    h = await PurificationHarness().start(class_=class_, item=item, held=held)
+    h = await PurificationHarness().start(class_=class_, item=item, held=held, location="fixture_quay")
     try:
         before = await get_inventory_snapshot(h.pid)
         rows = await h.rows()
