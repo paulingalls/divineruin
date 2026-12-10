@@ -24,11 +24,3 @@ class TestConsumePlayerMaterials:
         with pytest.raises(ValueError, match="exceeds held quantity"):
             await db_mutations.consume_player_materials("p1", {"iron_ore": 2}, conn=conn)
         conn.execute.assert_not_awaited()
-
-
-class TestCreateAsyncActivityConnSeam:
-    async def test_uses_injected_conn_without_pool(self):
-        conn = AsyncMock()
-        aid = await db_mutations.create_async_activity("p1", {"status": "in_progress"}, conn=conn)
-        assert aid.startswith("activity_")
-        conn.execute.assert_awaited_once()

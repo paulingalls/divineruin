@@ -87,6 +87,6 @@ Python produces these unless noted. The consumer validates against the producer'
 - [ ] Player hints, taps and leave requests (mobile produces these): M/hooks/use-creation-hints.ts, M/audio/specialization-hint.ts, M/session/leave-request.ts ↔ A/card_tap_handler.py, A/leave_request_handler.py. 7/14/4.
 - [ ] Session init: M/audio/game-event-session-init.ts, M/utils/spell-display.ts ↔ A/db_session_queries.py, A/session_hydration.py. 8/25/4.
 - [ ] Valkey room and outcome keys (TS sets the room): S/session-rooms.ts ↔ A/session_outcome.py. 1/5/0.
-- [ ] Async activity data shape: S/activity_create.ts, S/catchup_items.ts ↔ A/crafting_tools.py, A/errand_tools.py, A/training_tools.py, A/async_worker.py. 15/58/8.
+- [x] Async activity data shape: crafting, companion errands, purification, and idle clips share `schema/async_activity.schema.json` across the REST server and DM agent.
 
 **Out of scope:** infra pairs with no game knowledge (db, error_line, media_dir, push) and test-harness probes.

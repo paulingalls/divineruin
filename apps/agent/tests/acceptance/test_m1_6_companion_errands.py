@@ -25,7 +25,7 @@ from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from acceptance.seeds import clear_async_activities, seed_async_activity, seed_player
+from acceptance.seeds import clear_async_activities, dispatch_due_errand, seed_player
 from livekit.agents.llm import ChatContext
 from livekit.agents.voice import AgentSession
 from livekit.plugins import anthropic
@@ -139,17 +139,7 @@ def _given_due_errand(harness: SimpleNamespace) -> None:
         pool = await db.get_pool()
         await seed_player(pool, player_id="player_1", class_="mage")
         await clear_async_activities(pool, "player_1")
-        # resolve_at in the past so get_due_activities() picks it up.
-        await seed_async_activity(
-            pool,
-            activity_id="activity_errand01",
-            player_id="player_1",
-            errand_type="scout",
-            destination="millhaven",
-            status="in_progress",
-            resolve_at="2020-01-01T00:00:00+00:00",
-        )
-        harness.state["errand_id"] = "activity_errand01"
+        harness.state["errand_id"] = await dispatch_due_errand(pool, "player_1", "2020-01-01T00:00:00+00:00")
 
     harness.run_sync(_setup())
 

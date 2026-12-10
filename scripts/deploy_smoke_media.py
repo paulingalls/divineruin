@@ -92,8 +92,17 @@ def worker_write(h):
 const id = """
         + json.dumps(activity_id)
         + """;
-const data = {player_id: id, activity_type: "crafting", status: "in_progress",
- resolve_at: "2099-01-01T00:00:00Z", outcome: {tier: "success"},
+const choices = [{id: "keep", label: "Keep the item"}];
+const data = {activity_type: "crafting", status: "in_progress", slot: "crafting",
+ start_time: "2098-12-31T23:30:00Z", resolve_at: "2099-01-01T00:00:00Z",
+ duration_min_seconds: 1800, duration_max_seconds: 1800,
+ parameters: {recipe_id: "wooden_club", result_item_id: "club_wooden", result_item_name: "Wooden Club",
+   required_materials: ["oak_wood"], dc: 8, workspace_required: "field", workspace_access: ["field"],
+   crafting_tier: "trained", tainted_materials: false},
+ outcome: {tier: "success", crafted_item_id: "club_wooden", crafted_item_name: "Wooden Club",
+   bonus_property: null, flaw: null, materials_consumed: ["oak_wood"], materials_returned: [],
+   narrative_context: {}, decision_options: choices},
+ decision_options: choices,
  narration_text: "A hammer rings.", narration_segments: [{character: "DM_NARRATOR", emotion: "neutral", text: "A hammer rings."}]};
 await s`INSERT INTO players (player_id, data) VALUES (${id}, ${JSON.stringify({id})}::jsonb)`;
 await s`INSERT INTO async_activities (id, player_id, data) VALUES (${id}, ${id}, ${data})`;

@@ -51,11 +51,6 @@ function activityTitle(data: Record<string, unknown>): string {
   if (type === "crafting") {
     return str(params.result_item_name, "Crafting");
   }
-  if (type === "training") {
-    if (typeof params.name === "string") return params.name;
-    const stat = typeof params.stat === "string" ? params.stat : "";
-    return stat ? `${stat.charAt(0).toUpperCase() + stat.slice(1)} Training` : "Training";
-  }
   if (type === "companion_errand") {
     const errandType = typeof params.errand_type === "string" ? params.errand_type : "";
     return errandType

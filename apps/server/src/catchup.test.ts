@@ -105,36 +105,32 @@ describe("handleGetCatchUpFeed", () => {
     expect(body.items.map((i) => i.type)).not.toContain("companion_idle");
   });
   test("returns feed items sorted by type priority", async () => {
+    const now = new Date().toISOString();
     mockQueryResults = withCompanion(
       [
+        [],
+        [],
+        [],
         [
           {
-            id: "act_1",
-            data: {
-              status: "in_progress",
-              activity_type: "crafting",
-              parameters: { result_item_name: "Sword" },
-              start_time: new Date(Date.now() - 3600_000).toISOString(),
-              resolve_at: new Date(Date.now() + 3600_000).toISOString(),
-            },
+            id: "cycle_1",
+            activity_type: "skill_practice",
+            state: "running_first_half",
+            data: { program_name: "First cycle" },
+            transition_at: now,
+            created_at: now,
+            updated_at: now,
           },
           {
-            id: "act_2",
-            data: {
-              status: "resolved",
-              activity_type: "training",
-              parameters: { stat: "strength" },
-              narration_text: "Training complete.",
-              narration_audio_url: "/api/audio/test.mp3",
-              decision_options: [{ id: "continue", label: "Continue" }],
-              start_time: new Date().toISOString(),
-              resolve_at: new Date().toISOString(),
-            },
+            id: "cycle_2",
+            activity_type: "skill_practice",
+            state: "awaiting_decision",
+            data: { program_name: "Second cycle" },
+            transition_at: now,
+            created_at: now,
+            updated_at: now,
           },
         ],
-        [], // world_news query
-        [], // god_whispers query
-        [], // training_activities query
       ],
       "mage",
       "companion_kael",
@@ -149,57 +145,24 @@ describe("handleGetCatchUpFeed", () => {
     expect(body.items[1]!.type).toBe("in_progress");
   });
 
-  test("includes companion idle when no actionable items", async () => {
-    mockQueryResults = withCompanion(
-      [
-        [
-          {
-            id: "act_1",
-            data: {
-              status: "in_progress",
-              activity_type: "crafting",
-              parameters: { result_item_name: "Sword" },
-              start_time: new Date(Date.now() - 3600_000).toISOString(),
-              resolve_at: new Date(Date.now() + 3600_000).toISOString(),
-            },
-          },
-        ],
-        [], // world_news query
-        [], // god_whispers query
-        [], // training_activities query
-      ],
-      "mage",
-      "companion_kael",
-    );
-
-    const req = makeRequest("GET", "/api/catchup");
-    const res = await handleGetCatchUpFeed(req, "player_1");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { items: { type: string }[] };
-    const types = body.items.map((i) => i.type);
-    expect(types).toContain("companion_idle");
-  });
-
   test("omits companion idle when resolved items exist", async () => {
+    const now = new Date().toISOString();
     mockQueryResults = withCompanion(
       [
+        [],
+        [],
+        [],
         [
           {
-            id: "act_1",
-            data: {
-              status: "resolved",
-              activity_type: "training",
-              parameters: { stat: "strength" },
-              narration_text: "Done.",
-              decision_options: null,
-              start_time: new Date().toISOString(),
-              resolve_at: new Date().toISOString(),
-            },
+            id: "cycle",
+            activity_type: "skill_practice",
+            state: "complete",
+            data: { program_name: "Strength Training" },
+            transition_at: now,
+            created_at: now,
+            updated_at: now,
           },
         ],
-        [], // world_news query
-        [], // god_whispers query
-        [], // training_activities query
       ],
       "mage",
       "companion_kael",

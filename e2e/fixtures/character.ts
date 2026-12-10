@@ -52,44 +52,6 @@ function seedCharacter(playerId: string): TestCharacter {
   };
 }
 
-export async function seedActivity(
-  playerId: string,
-  opts: {
-    id: string;
-    type: string;
-    status: string;
-    narrationText?: string;
-    narrationSummary?: string;
-    decisionOptions?: { id: string; label: string }[];
-    parameters?: Record<string, unknown>;
-    startTime?: Date;
-    resolveAt?: Date;
-    progressStages?: string[];
-  },
-): Promise<void> {
-  const now = new Date();
-  const data: Record<string, unknown> = {
-    status: opts.status,
-    activity_type: opts.type,
-    start_time: (opts.startTime ?? new Date(now.getTime() - 3_600_000)).toISOString(),
-    resolve_at: (opts.resolveAt ?? new Date(now.getTime() - 60_000)).toISOString(),
-    narration_text: opts.narrationText ?? null,
-    narration_summary: opts.narrationSummary ?? opts.narrationText ?? null,
-    narration_audio_url: null,
-    decision_options: opts.decisionOptions ?? null,
-    parameters: opts.parameters ?? {},
-  };
-  if (opts.progressStages) {
-    data.progress_stages = opts.progressStages;
-  }
-  await queryDb(
-    `INSERT INTO async_activities (id, player_id, data)
-     VALUES ($1, $2, $3::jsonb)
-     ON CONFLICT (id) DO UPDATE SET data = $3::jsonb`,
-    [opts.id, playerId, JSON.stringify(data)],
-  );
-}
-
 async function cleanupCharacterData(playerId: string): Promise<void> {
   try {
     await queryDb(`DELETE FROM async_activities WHERE player_id = $1`, [playerId]);

@@ -1,3 +1,4 @@
+import { validateContentRow } from "./content-schema.ts";
 import { getAllErrandTemplates, getAllTrainingPrograms } from "./activity_templates.ts";
 import { listRecipes } from "./recipes.ts";
 import { getActivityTypeConfig } from "./training_state_machine.ts";
@@ -80,10 +81,10 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
         : Promise.resolve([] as InventoryStack[]);
 
     const activePromise = sql`
-      SELECT data FROM async_activities
+      SELECT id, data FROM async_activities
       WHERE player_id = ${playerId} AND data->>'status' IN ('in_progress', 'resolving')
       LIMIT 50
-    ` as Promise<{ data: unknown }[]>;
+    ` as Promise<{ id: string; data: unknown }[]>;
 
     // Show the same in-flight cycles that occupy a slot in claim_activity_slot.
     const trainingPromise = sql`
@@ -115,7 +116,17 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
     // Build active map: template key → ActiveStatus
     const activeMap = new Map<string, ActiveStatus>();
     const allActiveRows = [
-      ...activeRows.map((row) => ({ ...row, isAwaitingDecision: false })),
+      ...(await Promise.all(
+        activeRows.map(async (row) => ({
+          data: await validateContentRow<Record<string, unknown>>(
+            "async_activity",
+            "async_activities",
+            row.id,
+            parseJsonb(row.data),
+          ),
+          isAwaitingDecision: false,
+        })),
+      )),
       ...trainingRows.map((row) => ({
         data: {
           activity_type: "training",

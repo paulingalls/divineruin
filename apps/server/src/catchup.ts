@@ -1,3 +1,4 @@
+import { validateContentRow } from "./content-schema.ts";
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 import { logError, logDiag } from "./env.ts";
@@ -157,7 +158,12 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
     const items: FeedItem[] = [];
 
     for (const row of rows) {
-      const data = parseJsonb(row.data);
+      const data = await validateContentRow<Record<string, unknown>>(
+        "async_activity",
+        "async_activities",
+        row.id,
+        parseJsonb(row.data),
+      );
       items.push(activityToFeedItem(row.id, data));
     }
 

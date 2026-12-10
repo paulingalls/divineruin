@@ -57,7 +57,31 @@ function craftStubs() {
     { match: "LEFT JOIN items", result: snapshotRows },
   ]);
 }
-function decisionStubs(overrides: Record<string, unknown> = {}) {
+async function decisionStubs(overrides: Record<string, unknown> = {}) {
+  craftStubs();
+  expect((await create()).status).toBe(200);
+  const insert = getCapturedQueries().find((query) =>
+    query.sql.includes("INSERT INTO async_activities"),
+  )!;
+  const launch = insert.values[2] as Record<string, unknown>;
+  const decision_options = [
+    { id: "keep", label: "Keep it" },
+    { id: "sell", label: "Sell it" },
+  ];
+  const outcome = {
+    crafted_item_id: "sword",
+    crafted_item_name: "Sword",
+    tier: "success",
+    bonus_property: null,
+    flaw: null,
+    materials_consumed: ["iron_ingot", "leather_strip"],
+    materials_returned: [],
+    narrative_context: {},
+    decision_options,
+    price_sp: 81,
+    gold: 8.1,
+  };
+  resetMockDb();
   setQueryStubs([
     {
       match: "FROM async_activities",
@@ -65,13 +89,7 @@ function decisionStubs(overrides: Record<string, unknown> = {}) {
         {
           id: "craft",
           player_id: "owner",
-          data: {
-            status: "resolved",
-            activity_type: "crafting",
-            decision_options: [{ id: "keep" }, { id: "sell" }],
-            outcome: { crafted_item_id: "sword" },
-            ...overrides,
-          },
+          data: { ...launch, status: "resolved", decision_options, outcome, ...overrides },
         },
       ],
     },
@@ -103,9 +121,9 @@ describe("committed crafting inventory", () => {
     const committed = new Promise<void>((r) => {
       release = r;
     });
-    controlCommit(() => committed);
     if (kind === "creation") craftStubs();
-    else decisionStubs();
+    else await decisionStubs();
+    controlCommit(() => committed);
     let settled = false;
     const response = (kind === "creation" ? create() : decide()).then((r) => {
       settled = true;
@@ -121,9 +139,9 @@ describe("committed crafting inventory", () => {
     });
   });
   test.each(["creation", "keep"])("%s failed commit exposes no snapshot", async (kind) => {
-    controlCommit(() => Promise.reject(new Error("commit rejected")));
     if (kind === "creation") craftStubs();
-    else decisionStubs();
+    else await decisionStubs();
+    controlCommit(() => Promise.reject(new Error("commit rejected")));
     const res = await (kind === "creation" ? create() : decide());
     expect(res.status).toBe(500);
     expect(await res.json()).not.toHaveProperty("inventory");
@@ -131,7 +149,7 @@ describe("committed crafting inventory", () => {
 });
 describe("handleActivityDecision inventory", () => {
   test.each(["in_progress", "collected"])("%s refuses grant and refresh", async (status) => {
-    decisionStubs({ status });
+    await decisionStubs({ status, ...(status === "collected" ? { decision: "keep" } : {}) });
     const res = await decide();
     expect(res.status).toBe(400);
     expect(await res.json()).not.toHaveProperty("inventory");
@@ -140,38 +158,35 @@ describe("handleActivityDecision inventory", () => {
     );
   });
   test("wrong owner refuses grant and refresh", async () => {
-    decisionStubs();
+    await decisionStubs();
     expect((await decide("keep", "other")).status).toBe(404);
     expect(getCapturedQueries().some((q) => q.sql.includes("INSERT INTO player_inventory"))).toBe(
       false,
     );
   });
   test("invalid choice refuses grant and refresh", async () => {
-    decisionStubs();
+    await decisionStubs();
     expect((await decide("invalid")).status).toBe(400);
     expect(getCapturedQueries().some((q) => q.sql.includes("INSERT INTO player_inventory"))).toBe(
       false,
     );
   });
   test("crafted sale with no player row to credit fails before collecting", async () => {
-    decisionStubs({ outcome: { crafted_item_id: "sword", price_sp: 81, gold: 8.1 } });
+    await decisionStubs();
     const res = await decide("sell");
     expect(res.status).toBe(500);
     expect(getCapturedQueries().some((q) => q.sql.includes("UPDATE players"))).toBe(true);
     expect(getCapturedQueries().some((q) => q.sql.includes("UPDATE async_activities"))).toBe(false);
   });
-  test.each([{ outcome: null }, { activity_type: "training" }])(
-    "non-grant decision does not claim an inventory refresh: %j",
-    async (overrides) => {
-      decisionStubs(overrides);
-      const res = await decide();
-      expect(res.status).toBe(200);
-      expect(await res.json()).not.toHaveProperty("inventory");
-      expect(getCapturedQueries().some((q) => q.sql.includes("INSERT INTO player_inventory"))).toBe(
-        false,
-      );
-    },
-  );
+  test("a non-grant decision does not claim an inventory refresh", async () => {
+    await decisionStubs({ decision_options: [{ id: "abandon", label: "Walk away" }] });
+    const res = await decide("abandon");
+    expect(res.status).toBe(200);
+    expect(await res.json()).not.toHaveProperty("inventory");
+    expect(getCapturedQueries().some((q) => q.sql.includes("INSERT INTO player_inventory"))).toBe(
+      false,
+    );
+  });
 });
 
 test.each(["workspace", "materials"])(

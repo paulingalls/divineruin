@@ -107,6 +107,9 @@
         "imports-of": "apps/server/src/activities.test.ts"
       },
       {
+        "imports-of": "apps/server/src/async_activity_shape.test.ts"
+      },
+      {
         "imports-of": "apps/server/src/activity_create.test.ts"
       },
       {
