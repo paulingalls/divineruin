@@ -15,6 +15,8 @@ import db
 import traveling_merchant
 from aethos_clock import aethos_dawn
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd):
     pack = scratch_pack(tmp_path, monkeypatch)

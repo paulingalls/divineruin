@@ -13,6 +13,8 @@ from syrath_valdris_fixtures import world as world
 
 import db_mutations
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "patron,key,value,message",

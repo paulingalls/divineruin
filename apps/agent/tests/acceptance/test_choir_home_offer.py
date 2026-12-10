@@ -7,6 +7,8 @@ from acceptance.mawling_harness import MawlingHarness
 import choir_scene
 import db_mutations
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     ("location", "destroyed"),

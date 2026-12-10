@@ -28,6 +28,8 @@ from combat_wrongdoing import aggression_facts
 from db_mutations_concentration import update_player_concentration
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_ordered_attempts_and_retaliation(world: SimpleNamespace) -> None:
     async with fight(world, "mortaen", ally_hp=20) as f:

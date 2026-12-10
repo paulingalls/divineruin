@@ -38,6 +38,8 @@ import db_queries
 import event_types as E
 from background_process import BackgroundProcess
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 MOBILE = Path(__file__).resolve().parents[4] / "apps/mobile"
 
 scenarios("features/greyvale_arc_walk.feature")

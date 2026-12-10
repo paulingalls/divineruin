@@ -21,6 +21,8 @@ from travel_tools import _travel_impl
 from veil_anchor_tools import _deploy_veil_anchor_impl
 from veil_ward_tools import _activate_veil_ward_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CASES = {
     "travel": "action_travel",
     "move": "action_move",

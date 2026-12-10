@@ -12,6 +12,8 @@ from sample_fixtures import published_payloads
 from combat_agent import CombatAgent
 from encounter_roles import ROLE_MODIFIERS, derive_role_stats
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

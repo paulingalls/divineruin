@@ -3,6 +3,8 @@ from pack_files import pack_file
 
 import recipe_validation as rv
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SLOTS = {
     "untrained": {"max_recipe_tier": "basic", "known_recipe_slots": 3},
     "trained": {"max_recipe_tier": "trained", "known_recipe_slots": 8},

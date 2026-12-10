@@ -3,6 +3,8 @@ from test_reaction_actor import _context, _deps, _row
 
 from ability_tools import _request_ability_activation_unlocked
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_reaction_checkpoint_refuses_to_save_without_the_session_lock() -> None:
     ctx = _context()

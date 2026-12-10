@@ -20,6 +20,8 @@ from combat_turn import declare_phase, resolve_phase
 from creature_combat_loader import load_creature_enemy
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 MYSTERIES = "veythar_simplest_mysteries"
 FORMULA = "mortaen_ashen_formula"
 MERCY = "mortaen_threshold_mercy"

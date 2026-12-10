@@ -33,6 +33,8 @@ from gathering_tools import _check_gather_impl
 from quest_tools import _update_quest_impl
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def material_rooms(livekit_server):

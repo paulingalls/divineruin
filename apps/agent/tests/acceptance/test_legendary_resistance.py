@@ -12,6 +12,8 @@ from acceptance.test_still_anchors import fresh_session
 
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def charge(fight, owner, *, face=1):
     await fight.command(

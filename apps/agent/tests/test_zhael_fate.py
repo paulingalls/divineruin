@@ -26,6 +26,8 @@ from check_tools import check
 from query_tools import query_info
 from rest_tools import rest
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_unanswered_reroll_settles_original_before_query(world):
     await seed_player_with_pools(world.pool, player_id=world.ids[0], class_="mage")

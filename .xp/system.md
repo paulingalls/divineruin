@@ -691,4 +691,10 @@ reds on "installed package is missing". A story worktree cut before a
 worktree-validator change tears down with its old scripts and fails; run
 `bun run worktree:teardown --sweep` from the primary checkout afterwards.
 
-Manual full lanes remain available through `bun run test:all`, `bun run test:python`, and `bun run test:acceptance`.
+Manual Python lanes use Proof via `bun run test:python` and `bun run test:acceptance:nollm`.
+Unmarked Python files select `games/fixture`. Module-level `pytestmark` with
+`pack_acceptance` or `shipped_pack_pending` selects `games/divineruin`, the
+production default. Each process selects its pack before collection, with
+separate seeded databases and Valkey storage. Mixed direct pytest selections
+refuse and point to Proof. `python3 scripts/shipped_pack_census.py` lists pending
+files, including paid files recorded as unobserved.

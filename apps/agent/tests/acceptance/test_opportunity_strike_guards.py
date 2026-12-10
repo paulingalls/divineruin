@@ -22,6 +22,8 @@ from combat_structures import THORNWALL, add_wall
 from dice import DiceResult
 from encounter_facts import party_victims
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "fight,ceiling,reacts",

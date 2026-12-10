@@ -16,6 +16,8 @@ import world_regions
 from creature_catalog import CreatureNotFoundError, query_creature_by_id, query_creatures_by_region
 from terrain import TerrainType
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(ROOT / "scripts"))
 seed_content = importlib.import_module("seed_content")

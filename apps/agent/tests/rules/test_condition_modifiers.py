@@ -10,6 +10,7 @@ thread the participant's conditions. Out-of-combat skill-check threading is defe
 import random
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
 from combat._helpers import _make_combat_state
 from sample_fixtures import make_context
 
@@ -25,6 +26,8 @@ from concentration_break import break_concentration_on_damage
 from conditions import apply_condition, get_condition_effects
 from rules_engine import has_iron_constitution
 from session_data import SessionData
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 class _ScriptedRNG(random.Random):

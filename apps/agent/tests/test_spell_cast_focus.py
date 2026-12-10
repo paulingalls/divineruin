@@ -7,6 +7,8 @@ from sample_fixtures import make_context, make_db_mod
 
 from spell_casting import _cast_spell_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestCastSpellFocusGate:
     async def test_unknown_player_none_raises(self):

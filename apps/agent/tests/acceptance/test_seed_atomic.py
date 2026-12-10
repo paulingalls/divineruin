@@ -8,6 +8,8 @@ import pytest
 from acceptance.test_creature_catalog import seed_content
 from pack_files import pack_file, scratch_pack
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def row_counts(dsn):
     conn = await asyncpg.connect(dsn)

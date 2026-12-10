@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import pytest
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_self_buff_electives import (
@@ -16,6 +17,8 @@ import ability_persistence
 import check_resolution
 import db_mutations
 from combat_events import EventSink
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_unowned_precision_refuses_before_earlier_ally_writes(electives: MawlingHarness) -> None:

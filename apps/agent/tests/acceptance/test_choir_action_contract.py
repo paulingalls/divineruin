@@ -13,6 +13,8 @@ import db_mutations
 from declaration_payloads import AbilityDecl, DefendDecl
 from spell_voice_rules import is_silenced
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def choir(runtime):
     return await runtime("hollow_choir", None)

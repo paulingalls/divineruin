@@ -41,6 +41,8 @@ from participant_lifecycle import _setup_party_join
 from session_data import CompanionState
 from session_hydration import hydrate_patron_ability_session
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 JOINER_REFUSAL = "Unravel Fate cannot rewind this round. Someone joined the fight after it began."
 
 

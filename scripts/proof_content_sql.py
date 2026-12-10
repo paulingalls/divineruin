@@ -6,11 +6,11 @@ import re
 from functools import cache
 from pathlib import Path
 
-from game_pack import pack_input
 from pack_prompt_census import PROMPT_MODULES
+from pack_selection import FIXTURE, SHIPPED, content_path
 from proof_source_cache import source_ast, source_text
 
-SOUND_ASSET_KEYS = f"{{{pack_input('audio_manifest.json')},apps/mobile/assets/sounds/**}}"
+SOUND_ASSET_KEYS = f"{{{content_path(SHIPPED, 'audio_manifest.json')},apps/mobile/assets/sounds/**}}"
 
 SQL_READ = re.compile(r"\b(?:FROM|JOIN)\s+([a-z_]+)", re.IGNORECASE)
 _TABLES = {}
@@ -68,10 +68,9 @@ CONTENT_LOADERS = {
     "voice_registry": ("voices",),
 }
 CONTENT_LOADERS = {
-    pack_input(f"{name}.json"): {f"apps/agent/{module}.py" for module in modules}
-    for name, modules in CONTENT_LOADERS.items()
+    f"{name}.json": {f"apps/agent/{module}.py" for module in modules} for name, modules in CONTENT_LOADERS.items()
 }
-CONTENT_LOADERS[pack_input("audio_manifest.json")] = {"scripts/content_check.py"}
+CONTENT_LOADERS["audio_manifest.json"] = {"scripts/content_check.py"}
 
 
 def seed_tables():
@@ -107,9 +106,9 @@ def content_literals(path, content):
     return {source for source in content if source in literals or Path(source).name in literals}
 
 
-def sql_reads(path, content):
+def sql_reads(path, content, pack):
     """Exclude INSERT and DELETE statements that set up test-owned fixture rows."""
-    files = {table: pack_input(name) for name, table in seed_tables().items()}
+    files = {table: content_path(pack, name) for name, table in seed_tables().items()}
     return {
         files[table]
         for text in string_literals(path)
@@ -119,27 +118,26 @@ def sql_reads(path, content):
     }
 
 
-def content_check_task(checker, *, pack=None):
+def content_check_task(checker, pack):
     # The lexical closure follows gameplay-only imports. The seed provider
     # audits the imports actually loaded by the validator against seeded-data.
     audit = set(json.loads(source_text("proof.yaml"))["inputs"]["seeded-data"])
     if missing := set(checker["direct"]) - audit:
         raise ValueError(f"content checker imports missing from seeded-data: {sorted(missing)}")
     sources = sorted(audit.intersection(checker["closure"]))
-    run = "uv run --frozen --project scripts python scripts/content_check.py"
-    if pack:
-        run = f"GAME_PACK_DIR={pack} {run}"
+    run = f"GAME_PACK_DIR={pack} uv run --frozen --project scripts python scripts/content_check.py"
     return {
         "run": run,
         "sets": ["commit", "land", "super"],
         "links": ["scripts/.venv"],
         "inputs": [
-            f"{pack}/content/**" if pack else pack_input("**"),
+            content_path(pack, "**"),
             "$content-check",
             *sources,
         ],
         "keyed": [
-            *(["apps/mobile/assets/sounds/**"] if pack else [pack_input("*.json"), SOUND_ASSET_KEYS]),
+            content_path(pack, "*.json"),
+            "apps/mobile/assets/sounds/**" if pack == FIXTURE else SOUND_ASSET_KEYS,
             *sources,
         ],
     }
@@ -150,13 +148,13 @@ def content_validation_tasks(checker):
         "scripts/pack_prompt_census.py",
         "scripts/game_pack.py",
         *(f"apps/agent/{module}.py" for module in PROMPT_MODULES),
-        pack_input("*.json"),
+        content_path(SHIPPED, "*.json"),
     ]
     return {
-        "content-check": content_check_task(checker),
-        "content-check-fixture": content_check_task(checker, pack="games/fixture"),
+        "content-check": content_check_task(checker, SHIPPED),
+        "content-check-fixture": content_check_task(checker, FIXTURE),
         "pack-prompt-census": {
-            "run": "python3 scripts/pack_prompt_census.py --expect 0",
+            "run": f"GAME_PACK_DIR={SHIPPED} python3 scripts/pack_prompt_census.py --expect 0",
             "sets": ["commit", "land", "super"],
             "inputs": prompt_inputs,
             "keyed": prompt_inputs,

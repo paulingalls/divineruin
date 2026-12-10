@@ -5,6 +5,7 @@ import pytest
 import narration
 
 pytestmark = [
+    pytest.mark.shipped_pack_pending,
     pytest.mark.real_llm,
     pytest.mark.skipif(
         not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("REQUIRE_REAL_LLM"),

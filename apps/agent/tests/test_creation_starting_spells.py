@@ -11,6 +11,8 @@ from creation_tools import finalize_character
 from session_data import CreationState, SessionData
 from spells import get_spell
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _finalize: Any = finalize_character._func
 
 

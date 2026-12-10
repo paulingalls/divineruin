@@ -6,6 +6,8 @@ import pytest
 from acceptance.mawling_harness import MawlingHarness
 from pack_files import pack_file
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

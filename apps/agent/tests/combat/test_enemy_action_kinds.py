@@ -14,6 +14,8 @@ from combat_packet import _resolve_one_packet
 from combat_phase import ResolutionPacket
 from declarations import Declaration, DeclarationType
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CATALOG = catalog_encounters()
 
 

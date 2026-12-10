@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
@@ -20,6 +21,8 @@ from combat_init_participants import class_reaction_ids
 from combat_state import CombatState
 from combat_turn import declare_phase, resolve_phase
 from query_tools import query_info
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 CLAUSE = "mortaen_threshold_shield"
 

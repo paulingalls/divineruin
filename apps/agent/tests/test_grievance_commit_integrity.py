@@ -9,6 +9,8 @@ import db_mutations
 import db_queries
 import session_tools
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_revocation_during_disposition_rolls_back_both_writes(world):
     w = world

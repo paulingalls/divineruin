@@ -34,6 +34,8 @@ from creature_catalog import query_creature_by_id
 from declaration_payloads import MoveDecl
 from dice import scripted_rolls
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 JUDGMENT = "divine_divine_judgment"
 FROST = "arcane_frost_touch"
 SPARK = "arcane_spark"

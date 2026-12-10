@@ -22,6 +22,8 @@ import db_mutations
 import db_queries
 import temp_hp
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     ("exclusion", "reason"),

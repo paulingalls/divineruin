@@ -10,6 +10,8 @@ import traveling_merchant
 from aethos_clock import aethos_dawn
 from db_mutations import set_player_quest
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GREYVALE = ("greyvale_anomaly", "stage_2_gather_intel", 1, "greyvale_road_sighting_notes")
 MILLHAVEN = ("defend_millhaven", "stage_1_assess_defenses", 0, "millhaven_defense_sketch")
 

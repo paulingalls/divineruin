@@ -15,6 +15,8 @@ from voice_condition_fixtures import participant, place_actors
 import combat_turn
 from declaration_payloads import AbilityDecl, AttackDecl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def prepare_absorb(ctx, spell_id="arcane_magic_missile", hp=70, targets=None):
     spell = await prepare_spell(ctx, spell_id)

@@ -71,6 +71,7 @@ from combat_support import _participant_roster
 from session_data import SessionData
 
 pytestmark = [
+    pytest.mark.shipped_pack_pending,
     # The skipif is the not-opted-in path; REQUIRE_REAL_LLM=1 suppresses it so the real_llm
     # fixture fails the lane LOUD instead of keeping a false green (story-019 AC1).
     pytest.mark.skipif(

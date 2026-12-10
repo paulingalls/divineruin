@@ -7,6 +7,8 @@ import pytest
 from archetypes_config_fixture import load_archetype_rows
 from pack_files import pack_file
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ABILITIES_JSON = pack_file("archetype_abilities.json")
 
 ARCHETYPE_IDS = {row["id"] for row in load_archetype_rows()}

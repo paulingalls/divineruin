@@ -37,6 +37,8 @@ import db_mutations
 from activate_tools import activate
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def walk_outside_combat(world):
     await configure(world, "mortaen", "warrior", divine_favor={"patron": "mortaen", "level": 75, "max": 100})

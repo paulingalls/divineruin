@@ -11,6 +11,8 @@ from combat_init import _start_combat_impl
 from combat_ui_update import build_combat_ui_update
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _START_ATTRS = {
     "strength": 14,
     "dexterity": 12,

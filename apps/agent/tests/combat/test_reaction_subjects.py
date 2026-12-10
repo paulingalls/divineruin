@@ -10,6 +10,8 @@ import reaction_windows
 from reaction_gate import HOLLOW_CATEGORIES, is_hollow, offered_reactions, validate_reaction_activation
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CONTENT = pack_file("encounter_templates.json")
 
 

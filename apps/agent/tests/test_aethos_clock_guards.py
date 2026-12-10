@@ -4,6 +4,8 @@ import pytest
 
 from aethos_clock import aethos_day, parse_world_clock
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class NoOffset(tzinfo):
     def utcoffset(self, dt: datetime | None) -> timedelta | None:

@@ -6,6 +6,8 @@ import pytest
 
 from aethos_clock import aethos_day
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROOT = Path(__file__).resolve().parents[3]
 CASES = json.loads((ROOT / "packages/shared/fixtures/aethos-day-cases.json").read_text())
 CASE_IDS = [case["id"] for case in CASES]

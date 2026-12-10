@@ -16,6 +16,8 @@ import combat_turn
 from combat_deescalation import MAX_DEESCALATION_ROUNDS, _gate_deescalation, _resolve_deescalation_packet
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _d20(face: int):
     """A check_resolution.dice_roll stand-in forcing the persuasion d20 to `face` (reads .total)."""

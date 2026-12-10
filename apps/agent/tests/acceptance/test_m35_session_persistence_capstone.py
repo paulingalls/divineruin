@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from acceptance.seeds import _set_race, seed_player, seed_player_with_pools
 from sample_fixtures import make_context
 
@@ -15,6 +16,8 @@ import session_hydration
 import spells
 from session_data import SessionData
 from spell_casting import _cast_spell_impl
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def _set_session_count(pool, player_id: str, n: int) -> None:

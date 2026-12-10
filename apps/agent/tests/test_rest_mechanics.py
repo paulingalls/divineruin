@@ -4,6 +4,8 @@ import pytest
 
 from rest_mechanics import apply_rest, apply_short_rest, swap_elective_on_long_rest
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestApplyShortRest:
     def test_pools_already_full(self) -> None:

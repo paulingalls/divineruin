@@ -12,6 +12,8 @@ from query_tools import _query_info_impl
 from session_data import SessionData
 from system_prompts import build_system_prompt
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_context():

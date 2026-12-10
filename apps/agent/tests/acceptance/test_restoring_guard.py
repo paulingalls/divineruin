@@ -21,6 +21,8 @@ import db_mutations_concentration
 import db_queries
 from combat_init_participants import class_reaction_ids
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "aelora_restoring_guard"
 INTERCEPT = "guardian_intercept"
 BARK_SKIN = "warden_bark_skin"

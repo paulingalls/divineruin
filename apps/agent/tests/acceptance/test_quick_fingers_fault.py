@@ -14,6 +14,8 @@ import db_mutations
 import event_types as E
 from combat_events import EventSink
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("leg", ["plant", "steal"])
 async def test_swap_rolls_back_both_legs_and_buffered_events(fingers: FingersFight, leg: str):

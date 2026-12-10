@@ -16,6 +16,7 @@ import docker
 import pytest
 from acceptance._livekit import _handle_docker_unavailable, checkout_livekit_settings
 from docker.errors import DockerException
+from pack_files import pack_file, selection
 
 if TYPE_CHECKING:
     from testcontainers.community.postgres import PostgresContainer
@@ -72,9 +73,10 @@ def _owned_postgres_container() -> PostgresContainer:
 
 def provider_database() -> Iterator[str]:
     admin = os.environ["PROOF_ACCEPTANCE_ADMIN"]
-    template = os.environ["PROOF_ACCEPTANCE_TEMPLATE"]
-    if template != "proof_template":
-        raise RuntimeError("unexpected proof template")
+    pack = pack_file("").parent.relative_to(selection.ROOT).as_posix()
+    template = os.environ["PROOF_TEST_TEMPLATE"]
+    if template != selection.acceptance_template(pack):
+        raise RuntimeError("Proof acceptance template does not match the selected pack")
     name = f"proof_task_{uuid4().hex}"
     dsn = urlunsplit(urlsplit(admin)._replace(path=f"/{name}"))
 

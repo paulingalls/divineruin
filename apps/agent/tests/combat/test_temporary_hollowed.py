@@ -12,6 +12,8 @@ import conditions
 from check_resolution_attack import AttackResult
 from combat_support import _resolve_attack_packet
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _resolver(*, damage: int, hp_remaining: int, overkill: int):
     result = AttackResult(

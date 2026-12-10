@@ -20,6 +20,8 @@ import mentor_variant_progress
 import mentor_variant_tools
 import mentor_variants
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _BASE = "warrior_cleaving_blow"
 _DRATHIAN = "warrior_cleaving_blow_drathian"  # cost {stamina: 5}
 _KELDARAN = "warrior_cleaving_blow_keldaran"  # cost {stamina: 3, focus: 1}

@@ -24,6 +24,8 @@ from combat_turn import declare_phase, resolve_phase
 from equipment_rules import loadout_entry
 from session_data import CombatParticipant, CombatState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 BOLT = "arcane_bolt"
 CLEAVE = "warrior_cleaving_blow"
 

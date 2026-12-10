@@ -11,6 +11,8 @@ from bg_speech import PendingSpeech, SpeechPriority
 from companion_prompts import build_companion_cue
 from session_data import CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _session_data() -> SessionData:
     companion = CompanionState(id="companion_sable", name="Sable")

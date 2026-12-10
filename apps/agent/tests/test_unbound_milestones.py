@@ -6,6 +6,8 @@ import pytest
 from _unbound_path_fixtures import MilestoneWalk
 from _unbound_path_fixtures import world as world
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SAVES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
 SAVE_IDS = [f"unbound_self_reliant_{save}" for save in SAVES]
 IMMUNITY = "unbound_divine_immunity"

@@ -13,6 +13,8 @@ from acceptance.seeds import seed_player
 import db
 from db_mutations import add_inventory_item
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FIELD_RECIPE = "wooden_club"  # workspace_required=field (always accessible), needs oak_wood
 FIELD_RECIPE_MATERIAL = "oak_wood"
 TRAINING_PROGRAM = "combat_basics"

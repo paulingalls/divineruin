@@ -12,6 +12,8 @@ from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_zero_hp import _handle_hp_zero
 from session_data import CombatParticipant, CombatState, CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _AGENT_ROOT = Path(__file__).resolve().parents[2]
 
 

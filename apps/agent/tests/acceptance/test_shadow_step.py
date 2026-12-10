@@ -18,6 +18,8 @@ import concealment
 import db_queries
 import mentor_variant_progress
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("cover", ["wall", "endpoint", "chamber", "smoke", "variant"])
 async def test_step_commits_and_survives_reconnect(shadow_fight: MawlingHarness, cover: str) -> None:

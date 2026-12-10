@@ -13,6 +13,8 @@ from pack_files import pack_file
 from voice_condition_fixtures import participant
 from weapon_fixtures import DAGGER
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CATALOG = pack_file("creatures.json")
 
 

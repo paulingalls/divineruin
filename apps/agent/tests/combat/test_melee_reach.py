@@ -8,6 +8,8 @@ from acceptance.mawling_harness import MawlingHarness
 
 from combat_spatial import distance
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

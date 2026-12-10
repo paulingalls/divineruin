@@ -24,6 +24,8 @@ from encounter_scene import validate_scene
 from mode_tools import _enter_mode_impl
 from query_tools import _query_info_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 TEMPLATES = json.loads((pack_file("encounter_templates.json")).read_text())
 MIGRATION = CONTENT_ROOT / "scripts/migrations/060_player_speed.sql"
 

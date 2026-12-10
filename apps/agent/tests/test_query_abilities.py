@@ -15,6 +15,8 @@ from combat_spatial import add_smoke, position, require_spatial
 from query_tools import _query_abilities_impl
 from session_data import CombatParticipant, CombatState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _solo_player_state() -> CombatState:
     return place_actors(

@@ -13,6 +13,8 @@ from livekit.agents.llm import ToolError
 
 import concealment
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_failure_after_both_writes_rolls_back(veil):
     h = veil

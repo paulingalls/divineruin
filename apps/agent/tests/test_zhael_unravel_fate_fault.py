@@ -4,6 +4,8 @@ from _zhael_unravel_fixtures import fight as fight
 
 import db_mutations
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_late_restore_failure_rolls_back_before_adoption(fight, monkeypatch) -> None:
     actor, guest = fight.ids

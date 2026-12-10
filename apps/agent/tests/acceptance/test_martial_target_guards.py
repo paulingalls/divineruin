@@ -7,6 +7,8 @@ from acceptance.test_martial_core_kit import warriors as warriors
 
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     ("ability", "target", "reason"),

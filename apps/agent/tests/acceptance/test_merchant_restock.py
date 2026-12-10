@@ -28,6 +28,8 @@ import db_mutations_merchant
 from merchant_restock import daily_restock_at_dawn
 from pricing_queries import get_economy_pricing
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 POOL = "weapons_armor_basic"
 SPEAR = "spear_common"
 PLATE = "plate_armor"

@@ -14,6 +14,8 @@ import db_queries
 import spells
 from dice import scripted_rolls
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def heal_die(*faces):
     return scripted_rolls({8: list(faces)})

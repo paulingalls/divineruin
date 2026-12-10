@@ -2,6 +2,7 @@
 
 from copy import deepcopy
 
+import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
 from test_aelora_gift import _live_party
@@ -9,6 +10,8 @@ from test_unbound_alone_bonus import check
 
 import patron_synergy
 from session_data import CompanionState
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_pending_registered_clause_retains_base(world, monkeypatch):

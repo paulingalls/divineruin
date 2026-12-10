@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
+import pytest
 from acceptance._capstone_helpers import (
     _build_state,
     _d20,
@@ -22,6 +23,8 @@ from sample_fixtures import make_context, make_mock_room
 import combat_death_save
 import db
 import db_mutations
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 # --- AC1 + AC4: combat DICE_ROLL dramatic chain (evaluator -> packet -> event -> summary) ---
 

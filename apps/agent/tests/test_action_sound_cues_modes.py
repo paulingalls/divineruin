@@ -15,6 +15,8 @@ from mode_tools import _enter_mode_impl
 from onboarding_tools import advance_onboarding_beat
 from session_data import CompanionState, CreationState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CASES = {
     "blacksmith": "action_enter_mode_blacksmith",
     "dispatch": "action_enter_mode_dispatch",

@@ -17,6 +17,8 @@ from check_resolution_attack import AttackResult
 from combat_packet import _resolve_one_packet
 from declarations import Declaration, DeclarationType
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FIXTURE_PATH = Path(__file__).resolve().parents[4] / "packages" / "shared" / "fixtures" / "enemy_action_shapes.json"
 ACTIONS = json.loads(FIXTURE_PATH.read_text())
 REAL_ROLL_PARTICIPANT_SAVE = check_resolution_save.roll_participant_save

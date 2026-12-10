@@ -22,6 +22,8 @@ from combat_end import end_combat
 from combat_turn import declare_phase, resolve_phase
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "syrath_two_round_veil"
 GIFT = "syrath_shadow_veil"
 SPELL = "arcane_magic_missile"

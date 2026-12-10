@@ -22,6 +22,8 @@ import spells
 import veil_anchor_tools
 import veil_ward_tools
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 _SPELL_ID = "arcane_fireball"
 _HALLS = (

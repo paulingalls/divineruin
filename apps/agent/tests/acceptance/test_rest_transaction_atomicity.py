@@ -3,11 +3,14 @@
 import asyncio
 from unittest.mock import patch
 
+import pytest
 from acceptance.rest_walk import RestWalk
 from acceptance.test_hollowed_wis_drain import seed_bearer
 
 import db_mutations
 import db_mutations_conditions
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 def test_second_member_failure_rolls_back_every_member(harness):

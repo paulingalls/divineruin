@@ -6,6 +6,8 @@ from sample_fixtures import GUILD_PLAYER, SAMPLE_PLAYER
 from archetypes import get_archetype_chassis
 from hp_scaling import calculate_hp, calculate_max_hp
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestSampleFixtureArchetypes:
     @pytest.mark.parametrize("player", [SAMPLE_PLAYER, GUILD_PLAYER], ids=["sample", "guild"])

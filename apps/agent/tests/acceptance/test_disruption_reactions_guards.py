@@ -13,6 +13,8 @@ from acceptance.disruption_reactions_harness import (
 from acceptance.test_bark_skin import blow, keep_original
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("route", ["immediate", "reload"])
 async def test_implant_doubt_keeps_miss(reset_db_pool, route):

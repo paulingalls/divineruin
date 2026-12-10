@@ -21,6 +21,8 @@ from combat_ability_gate import MARSHAL_RALLY
 from combat_ability_save import requires_hostile_target
 from conditions import apply_condition
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CONTENT = pack_file("")
 ROWS = json.loads((CONTENT / "archetype_abilities.json").read_text())
 SEPARATE_ENTRY_POINTS = {"bard_song_of_rest", MARSHAL_RALLY, wild_shape.DRUID_ABILITY}

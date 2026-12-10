@@ -31,6 +31,7 @@ from token_tracker import TokenTracker
 from warm_prompts import build_full_prompt, format_combat_hot_line
 
 pytestmark = [
+    pytest.mark.shipped_pack_pending,
     pytest.mark.skipif(
         not os.environ.get("ANTHROPIC_API_KEY") and not os.environ.get("REQUIRE_REAL_LLM"),
         reason="LLM acceptance runs require ANTHROPIC_API_KEY (ADR 0003 pre-sprint-close schedule)",

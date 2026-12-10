@@ -20,6 +20,8 @@ from creation_deities import DEITIES
 from exploration_agent import ExplorationAgent
 from patron_passives import effective_hp
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

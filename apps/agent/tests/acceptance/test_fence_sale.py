@@ -38,6 +38,8 @@ from db_mutations import add_inventory_item, create_player, set_player_flag, upd
 from db_mutations_conditions import read_player_conditions, save_player_conditions
 from session_data import CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FENCE = "dockside_fence_nella"
 DOCKS = "accord_dockside"
 POTION = "healing_potion_minor"

@@ -17,6 +17,8 @@ from declarations import Declaration, DeclarationType
 from query_tools import _query_info_impl
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _player(player_class: str, *, focus: int = 18, level: int = 1) -> dict:
     return {

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from acceptance.seeds import seed_player
 from sample_fixtures import FixedRng, make_context, make_mock_room, published_payloads
 
@@ -11,6 +12,8 @@ import db
 import db_queries
 import event_types as E
 import travel_tools
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _ROAD = "greyvale_south_road"
 _DENSE = "greyvale_wilderness_north"

@@ -27,6 +27,8 @@ from dispatch_agent import DispatchAgent
 from quality_outcomes import get_quality_outcomes
 from recipes import get_recipe
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "aelora_common_bond_crafting"
 RECEIPT = {"id": CLAUSE, "name": "Common Bond", "bonus": 1}
 ARCHETYPES = ("artificer", "bard", "diplomat")

@@ -3,6 +3,7 @@
 import json
 from datetime import UTC, datetime
 
+import pytest
 from acceptance.test_inventory_taint import InventoryHarness, assert_published
 from acceptance.test_inventory_taint import mock_combat_agent_factory as mock_combat_agent_factory
 
@@ -11,6 +12,8 @@ from creation_rules import build_character_data
 from db_inventory_snapshot import get_inventory_snapshot
 from db_mutations import add_inventory_item
 from db_mutations_inventory import transact_inventory
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 ITEM = "shortsword_basic"
 MARKS = (None, "", "thornwatch", "accord_guild")

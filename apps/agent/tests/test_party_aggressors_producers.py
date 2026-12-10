@@ -15,6 +15,8 @@ from voice_condition_fixtures import participant, place_actors
 
 from check_resolution import D20Roll
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("species,action", [("bandit", "Dirty Fighting"), ("hollow_choir", "Stolen Melody")])
 async def test_resisted_condition_attempt(runtime, species: str, action: str) -> None:

@@ -15,6 +15,8 @@ from milestones import (
     set_milestones,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CONTENT_PATH = pack_file("archetype_milestones.json")
 
 ARCHETYPE_IDS = {row["id"] for row in load_archetype_rows()}

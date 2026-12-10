@@ -20,6 +20,8 @@ from activate_tools import activate
 from combat_spatial import require_spatial
 from inventory_tools import transact
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ASHMARK = "blade_of_the_ashmark"
 DEVASTATING = "warrior_devastating_strike"
 

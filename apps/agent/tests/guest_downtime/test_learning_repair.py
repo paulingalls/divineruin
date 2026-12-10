@@ -21,6 +21,8 @@ from . import (
     transaction_probe,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.asyncio
 async def test_guest_learns_recipe_from_own_slots():

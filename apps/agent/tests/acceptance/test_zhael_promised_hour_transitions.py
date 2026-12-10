@@ -21,6 +21,8 @@ import db_queries
 from mode_tools import enter_mode
 from oaths import TimedOath, receipt
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def assert_change(f, result, oath, status, reason, round_number):
     record = await oath_record(f)

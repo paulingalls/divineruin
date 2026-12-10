@@ -6,6 +6,8 @@ from sample_fixtures import make_context
 
 from query_tools import _query_abilities_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.asyncio
 async def test_owned_charge_id_is_handed_to_the_dm():

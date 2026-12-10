@@ -16,6 +16,8 @@ from check_resolution_save import SavingThrowResult
 from combat_ability_gate import declared_ability
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _BASE = "warrior_unstoppable_charge"
 _KELDARAN = "warrior_unstoppable_charge_keldaran"
 _THORNWARDEN = "warrior_unstoppable_charge_thornwarden"

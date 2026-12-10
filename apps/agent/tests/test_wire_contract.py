@@ -47,6 +47,8 @@ from session_data import CompanionState
 from spells import Spell
 from veil_ward import WardScope
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FIXTURE_PATH = Path(__file__).resolve().parents[3] / "packages" / "shared" / "fixtures" / "event_wire.json"
 FIXTURE = json.loads(FIXTURE_PATH.read_text())
 

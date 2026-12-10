@@ -9,6 +9,8 @@ from sample_fixtures import FIXED_NOW, make_context, make_db_mod
 from training_rules import TrainingCycleInit
 from training_tools import _initiate_training_cycle_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SAMPLE_PROGRAM = {
     "id": "combat_basics",
     "name": "Combat Fundamentals",

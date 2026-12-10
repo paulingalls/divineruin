@@ -11,6 +11,8 @@ import db_queries
 import event_types as E
 import spells
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("hp,healed,maximum", [(5, 7, 20), (19, 1, 20), (23, 2, 25), (14, 3, 17)])
 async def test_consume_from_registered_inventory_query(walk, hp, healed, maximum):

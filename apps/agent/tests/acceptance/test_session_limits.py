@@ -16,6 +16,8 @@ import event_types as E
 from creation_agent import CreationAgent
 from multiplayer_transcription import _TranscriberAgent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

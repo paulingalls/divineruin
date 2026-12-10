@@ -18,6 +18,8 @@ from attribute_increases import recompute
 from combat_end import end_combat
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 OTHER_CONDITION = {"type": "exhausted", "stacks": 1}
 HOLLOWED = {"type": "hollowed", "stage": 3, "source": "knight", "duration": 8}
 

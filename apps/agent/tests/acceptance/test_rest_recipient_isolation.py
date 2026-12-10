@@ -6,6 +6,7 @@ from typing import cast
 from unittest.mock import MagicMock
 from uuid import uuid4
 
+import pytest
 from acceptance._livekit_client import (
     aclose_room,
     connect_room,
@@ -17,6 +18,8 @@ from acceptance.rest_walk import RestWalk
 
 import event_types as E
 from event_bus import EventBus
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 def test_rest_snapshots_are_private_to_each_owner(harness, livekit_server):

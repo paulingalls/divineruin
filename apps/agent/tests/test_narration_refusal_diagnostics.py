@@ -12,6 +12,8 @@ from anthropic.types import Message, ToolUseBlock, Usage
 
 import narration
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _OUTCOME = {
     "tier": "success",
     "narrative_context": {

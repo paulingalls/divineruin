@@ -9,6 +9,8 @@ from progression_tools import _award_xp_core
 from session_data import CompanionState
 from system_prompts import build_system_prompt
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def test_progression_gains_stop_at_the_player_level():
     profile = get_companion_profile("companion_lira")

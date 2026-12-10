@@ -7,6 +7,7 @@ import json
 import random
 from unittest.mock import patch
 
+import pytest
 from acceptance._capstone_helpers import _resolve_round
 from acceptance.seeds import seed_player_with_pools
 from combat._helpers import _damage_resolver
@@ -19,6 +20,8 @@ import db_mutations
 from check_resolution_attack import attack_modifier, resolve_attack, weapon_attribute_modifier
 from combat_spatial import require_spatial
 from dice import roll as dice_roll
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 # A 1d12 Heavy weapon (STR-governed: no finesse/ranged/override). combat_init synthesizes the
 # player's action_pool from equipment entries carrying `damage`, so this becomes the "Greataxe"

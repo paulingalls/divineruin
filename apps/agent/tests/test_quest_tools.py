@@ -19,6 +19,8 @@ from sample_fixtures import (
 import event_types as E
 from quest_tools import _update_quest_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture(autouse=True)
 def committed_snapshots(monkeypatch):

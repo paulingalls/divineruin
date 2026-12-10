@@ -8,6 +8,8 @@ from economy_pricing import parse_economy_pricing
 from inventory_pools import InventoryPoolTier2, InventoryPoolTier3, parse_inventory_pools
 from stock_matrix import stock_quantity, stock_range, tier_3_chance, tier_3_limit
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROOT = Path(__file__).parents[3]
 CASES = json.loads((ROOT / "packages/shared/fixtures/stock-matrix-cases.json").read_text())
 FIXED: InventoryPoolTier2 = {

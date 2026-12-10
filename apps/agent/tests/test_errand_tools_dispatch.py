@@ -9,6 +9,8 @@ from sample_fixtures import FIXED_NOW, make_context
 
 from errand_tools import _dispatch_companion_errand_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SCOUT_TEMPLATE = {
     "id": "scout",
     "name": "Scouting Mission",

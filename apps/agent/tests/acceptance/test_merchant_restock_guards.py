@@ -11,6 +11,8 @@ from acceptance.merchant_harness import (
 
 import db_mutations_merchant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "inventory",

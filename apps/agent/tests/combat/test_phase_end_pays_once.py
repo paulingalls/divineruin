@@ -21,6 +21,8 @@ import db_mutations
 import event_types as E
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _tx_e2e_state(combat_id: str, player_id: str, enemy_id: str, companion_id: str) -> CombatState:
     """Two rounds exercising all three seams: the player's swings set weapon_used (end_combat then

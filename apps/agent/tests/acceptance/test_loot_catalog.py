@@ -8,6 +8,8 @@ import pytest
 
 from materials import parse_material_row
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # Bestiary Harvesting Skill Requirements (:1173-1183); kind is finer than category.
 KIND_PAIRS = {
     "pelt": ("survival", "trained"),

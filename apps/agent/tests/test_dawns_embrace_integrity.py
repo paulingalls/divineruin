@@ -13,6 +13,8 @@ import db_mutations
 import db_queries
 import patron_zero_hp
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("case", ["absent", "patron", "tier", "spent", "already-zero", "nonlethal", "hollowed"])
 async def test_ineligible_damage_does_not_spend(world, case):

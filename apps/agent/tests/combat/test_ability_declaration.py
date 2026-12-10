@@ -16,6 +16,8 @@ from combat_phase import PhaseBeat, advance_combat_phase
 from query_tools import _query_abilities_impl
 from session_data import CombatParticipant, CombatState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def _seed_player(pool, player_id: str, *, player_class: str, focus: int, resonance: int) -> None:
     await pool.execute(

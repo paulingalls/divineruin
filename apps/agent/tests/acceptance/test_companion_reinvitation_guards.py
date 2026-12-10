@@ -11,7 +11,7 @@ from acceptance.test_companion_reinvitation import HALL, move, snapshot
 import db
 import event_types as E
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.shipped_pack_pending]
 
 
 @pytest.fixture

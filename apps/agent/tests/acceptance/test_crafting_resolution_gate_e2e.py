@@ -16,6 +16,8 @@ import db
 import recipes
 from async_rules import resolve_crafting
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # A seeded TAINTED laboratory recipe. The player rents a laboratory so the story-006
 # workspace gate passes; being sub-Expert, the resolution tainted-Expert gate must fail.
 TAINTED_LAB_RECIPE = "ward_stone"

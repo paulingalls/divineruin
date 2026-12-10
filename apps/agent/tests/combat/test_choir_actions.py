@@ -10,6 +10,8 @@ from voice_condition_fixtures import spatial_record
 
 from combat_packet import _resolve_one_packet
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SAVE_ROLL = "check_resolution_save.roll_participant_save"
 FAILED_SAVE = save_result(False)
 

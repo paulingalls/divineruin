@@ -13,6 +13,8 @@ from livekit.agents.llm import ToolError
 import db_mutations
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_failure_after_checkpoint_rolls_back_grant_and_spend(world: SimpleNamespace) -> None:
     async with shield_setup(world, combat=True) as call:

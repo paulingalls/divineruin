@@ -11,6 +11,8 @@ from weapon_fixtures import LONGSWORD
 
 import combat_spatial
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def swear(fight, deadline: int, *, actor=None, objective="defeat_target") -> dict:
     offer = (await fight.call("query_info", kind="combat", actor=actor))["oath_choice"]

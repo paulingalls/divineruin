@@ -16,6 +16,8 @@ import db_mutations
 import event_types as E
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _tx_resolution_state(combat_id: str, player_id: str, enemy_id: str) -> CombatState:
     """A RESOLUTION-beat state with unique participant ids (the dev DB is shared across the -n8

@@ -22,6 +22,8 @@ from companion_scaling import (
 )
 from hp_scaling import calculate_max_hp
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CONTENT_PATH = pack_file("companions.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 

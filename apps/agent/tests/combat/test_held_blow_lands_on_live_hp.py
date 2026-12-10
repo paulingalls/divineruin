@@ -5,6 +5,8 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from combat._helpers import _call, _ctx_at_resolution, _resolve_deps
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _deps(damage=3):
     """resolve_phase deps plus the resonance module the WRAP's per-member decay writes through."""

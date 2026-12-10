@@ -11,6 +11,8 @@ from creature_combat_helpers import validate_creature_stat_block
 
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FIELD = {"trigger": "grappled_by_source", "damage": "1d6", "damage_type": "necrotic"}
 INVALID = [
     None,

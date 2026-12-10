@@ -28,6 +28,7 @@ class GuestTrainingNotReached(TimeoutError):
 
 
 pytestmark = [
+    pytest.mark.shipped_pack_pending,
     pytest.mark.openai_real_llm,
     pytest.mark.live_voice,
     pytest.mark.xfail(

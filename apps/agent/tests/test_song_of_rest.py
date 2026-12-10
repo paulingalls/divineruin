@@ -19,6 +19,8 @@ import song_of_rest
 from activate_tools import activate
 from rest_tools import rest
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SONG = "bard_song_of_rest"
 TIDECALLER = "bard_song_of_rest_tidecaller"
 THORNWARDEN = "bard_song_of_rest_thornwarden"

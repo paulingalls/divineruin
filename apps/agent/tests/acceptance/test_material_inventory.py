@@ -13,6 +13,8 @@ import db_session_queries
 from query_tools import _query_info_impl
 from world_schema import ContentSchemaError
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def _seed_inventory(pool, player_id, entries):
     await seed_player(pool, player_id=player_id)

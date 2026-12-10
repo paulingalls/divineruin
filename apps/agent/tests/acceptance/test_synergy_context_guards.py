@@ -43,6 +43,8 @@ from check_tools import check
 from patron_gifts import VEYTHAR_INSIGHT
 from zhael_fate import FATE
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def rejected(tag: str, clause: Clause | None = None) -> dict:
     if clause is not None:

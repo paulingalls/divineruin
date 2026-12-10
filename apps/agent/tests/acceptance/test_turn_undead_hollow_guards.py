@@ -17,6 +17,8 @@ import check_resolution_save
 from combat_spatial import require_spatial
 from conditions import apply_condition
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_absolute_authority_does_not_raise_sacred_flame_dc(fight: TurnFight) -> None:
     flame = "divine_sacred_flame"

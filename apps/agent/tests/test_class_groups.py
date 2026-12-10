@@ -5,6 +5,8 @@ import pytest
 import archetypes
 import class_groups as cg
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestResolveAttunementClasses:
     def test_caster_includes_known_casters(self):

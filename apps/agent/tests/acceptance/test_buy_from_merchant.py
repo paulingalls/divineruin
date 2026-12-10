@@ -33,6 +33,8 @@ from creation_rules import build_character_data
 from exploration_agent import ExplorationAgent
 from merchant_agent import MerchantAgent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SPEAR = "spear_common"
 CUE = "action_purchase_item"
 

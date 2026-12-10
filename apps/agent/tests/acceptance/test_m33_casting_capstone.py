@@ -26,6 +26,8 @@ from participant_lifecycle import PartyLifecycle
 from session_hydration import hydrate_session_state
 from spell_casting import _cast_spell_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _M33_FIELDS = ("resonance_by_source", "audio_cue", "concentration")
 
 _SPELL_ID = "arcane_fireball"

@@ -14,6 +14,8 @@ import db_queries
 from abilities import Ability, Cost, parse_ability_row
 from session_data import CombatParticipant, CombatState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _INSPIRE_ROW = {
     "id": "bard_inspire",
     "voice_class": "both",

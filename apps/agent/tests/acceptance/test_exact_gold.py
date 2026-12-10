@@ -31,6 +31,8 @@ from party_state import PartyState
 from repair_item import repair_item
 from session_data import CombatParticipant, CombatState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GAINED = "currency_gained"
 SPENT = "currency_spent"
 

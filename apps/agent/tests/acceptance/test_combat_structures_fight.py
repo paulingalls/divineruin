@@ -18,6 +18,8 @@ from combat_turn import declare_phase, resolve_phase
 from declaration_payloads import DefendDecl, InteractDecl, ManeuverDecl
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 WALL = "stone_wall"
 NAME = "Stone Wall"
 START = pos(10, -5)

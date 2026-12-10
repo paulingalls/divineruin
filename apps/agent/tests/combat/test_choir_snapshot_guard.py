@@ -9,6 +9,8 @@ from combat_damage import apply_attack_result
 from combat_damage_results import AutomaticDamageResult
 from session_data import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_old_choir_snapshot_requires_reset(mock_combat_agent_factory):
     ctx, _, mutations, queries = await start_choir()

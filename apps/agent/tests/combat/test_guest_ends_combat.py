@@ -23,6 +23,8 @@ from combat_rewards import EncounterSpoils
 from session_end import run_guest_departure, run_session_end
 from session_summary import generate_session_summary
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def snapshot_queries():
     return combat_end_queries(

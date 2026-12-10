@@ -12,6 +12,8 @@ from test_crafting_tools_workspaces import _content, _pricing, _queries
 import workspace as ws
 from crafting_tools import _query_available_workspaces_impl, _rent_workspace_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 BUNDLE = ws.COMBINED_FORGE_LAB_TOKEN
 
 

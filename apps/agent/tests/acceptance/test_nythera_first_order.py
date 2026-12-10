@@ -20,6 +20,8 @@ from creation_rules import build_character_data
 from mode_tools import enter_mode
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "nythera_first_order"
 LANDFALL = {"id": CLAUSE, "name": "Landfall Orders", "bonus": 1}
 PROFILE = json.loads((CONTENT_ROOT / "packages/shared/fixtures/god_profiles.json").read_text())["first_order"]

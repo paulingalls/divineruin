@@ -27,6 +27,8 @@ from combat_turn import declare_phase, resolve_phase
 from condition_restrictions import cannot_act
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 MORTAEN = "mortaen_last_vigil"
 ZHAEL = "zhael_threaded_blade"
 GOBLIN, OTHER = "goblin_one", "goblin_two"

@@ -40,6 +40,8 @@ from activate_tools import activate
 from combat_structures import add_wall
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("spell", [False, True])
 async def test_marked_attack_resumes_once_after_fate(spell_fight, spell, rolls):

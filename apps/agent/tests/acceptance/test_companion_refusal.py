@@ -18,7 +18,7 @@ import event_types as E
 from dice import scripted_rolls
 from rules_engine import XP_FOR_LEVEL
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.shipped_pack_pending]
 
 
 @pytest.fixture

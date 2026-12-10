@@ -8,6 +8,8 @@ import event_types as E
 from combat_init import _start_combat_impl
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _make_context(player_id="player_1", location_id="accord_guild_hall"):
     ctx = MagicMock()

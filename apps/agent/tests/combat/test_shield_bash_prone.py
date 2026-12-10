@@ -11,6 +11,8 @@ import conditions
 from combat_init import _start_combat_impl
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _ashmark_patrol():
     path = pack_file("encounter_templates.json")

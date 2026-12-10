@@ -8,6 +8,8 @@ import archetypes
 import leveling
 import spell_tools
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _queries(archetype_id: str) -> MagicMock:
     queries = MagicMock()

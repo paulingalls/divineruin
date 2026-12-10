@@ -13,6 +13,8 @@ import db_training
 from mentor_variant_tools import _learn_variant_impl
 from training_tools import _initiate_training_cycle_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def player_with_long_history(dev_db_pool):

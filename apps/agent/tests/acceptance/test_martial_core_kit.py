@@ -18,6 +18,8 @@ import db_mutations
 import db_queries
 from activate_tools import activate
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SECOND_WIND = "warrior_second_wind"
 RALLY = "warrior_rallying_shout"
 

@@ -16,6 +16,8 @@ import settlement_templates
 from role_archetypes import DISPOSITIONS
 from settlement_generation import generate_settlement_npcs, generate_settlement_roster, instantiate_npc_from_template
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture(scope="module")
 def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:

@@ -10,6 +10,8 @@ from combat.test_spell_damage_lands import declare_spell, load_combat, minimum_r
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from voice_condition_fixtures import participant, place_actors
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def add_enemies(ctx, points):
     state = ctx.userdata.combat_state

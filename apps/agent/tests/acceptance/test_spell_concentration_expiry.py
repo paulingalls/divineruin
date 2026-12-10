@@ -30,6 +30,8 @@ from participant_lifecycle import PartyLifecycle
 from session_hydration import hydrate_session_state
 from travel_tools import _travel_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 INVISIBILITY = "arcane_invisibility"
 ANIMAL_SHAPES = "primal_animal_shapes"
 

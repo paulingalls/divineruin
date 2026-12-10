@@ -24,6 +24,8 @@ import combat_spatial
 import conditions
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def enter_fight(reset_db_pool):

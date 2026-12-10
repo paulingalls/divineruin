@@ -165,6 +165,7 @@
       "apps/agent/uv.lock",
       "apps/agent/.python-version",
       "games/divineruin/content/*.json",
+      "games/fixture/content/*.json",
       "schema/*.json",
       "scripts/migrations/**",
       "scripts/pyproject.toml",

@@ -14,6 +14,8 @@ import db_mutations
 from combat_participant import CombatParticipant
 from creature_combat_loader import load_creature_enemy
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "orenthel_undead_wrath"
 
 

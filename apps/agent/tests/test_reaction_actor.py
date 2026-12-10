@@ -17,6 +17,8 @@ import reaction_windows
 from ability_tools import _request_ability_activation_impl
 from combat_phase import PhaseBeat
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _row(player_id: str, *, stamina: int = 10, class_: str = "guardian") -> dict:
     return {

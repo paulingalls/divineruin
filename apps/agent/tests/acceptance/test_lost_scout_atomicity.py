@@ -3,6 +3,7 @@
 import json
 from unittest.mock import patch
 
+import pytest
 from acceptance.test_lost_scout import (
     mock_combat_agent_factory as mock_combat_agent_factory,
 )
@@ -10,6 +11,8 @@ from acceptance.test_lost_scout import scout as scout
 
 import db_mutations
 import db_queries
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_phase_save_rolls_back_residue_and_retries(scout):

@@ -23,6 +23,8 @@ from llm_config import MAX_STRICT_TOOLS
 from onboarding_agent import ONBOARDING_TOOLS
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _FOLDED_NOUNS = frozenset(
     {
         "cast_spell",

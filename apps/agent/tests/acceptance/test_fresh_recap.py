@@ -16,6 +16,8 @@ import db_queries
 import session_outcome
 from session_end import run_guest_departure
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 STALE = "Stale gulls cried."
 FRESH = "Fresh bells rang."
 

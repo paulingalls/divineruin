@@ -16,7 +16,7 @@ from dialogue_parser import Segment
 from errand_resolution import companion_errand_data, resolve_errand_outcome
 from errand_tools import _resolve_companion_errand_impl
 
-pytestmark = pytest.mark.usefixtures("stub_companion_errand_affinity_io")
+pytestmark = [pytest.mark.usefixtures("stub_companion_errand_affinity_io"), pytest.mark.shipped_pack_pending]
 
 ASSIGNMENTS = [
     ("mage", "companion_kael", "Kael"),

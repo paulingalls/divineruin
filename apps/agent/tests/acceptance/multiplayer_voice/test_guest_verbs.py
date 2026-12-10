@@ -32,6 +32,8 @@ from session_data import CombatParticipant, CombatState, SessionData
 from session_startup import gameplay_room_options
 from travel_tools import travel
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CALLS = [
     ("activate", {"id": "warrior_second_wind"}),
     (

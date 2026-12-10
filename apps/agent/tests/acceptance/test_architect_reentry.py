@@ -15,6 +15,8 @@ import db_mutations
 import db_queries
 from party_state import PartyState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def fight(reset_db_pool):

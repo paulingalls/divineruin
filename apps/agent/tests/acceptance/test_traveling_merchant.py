@@ -33,6 +33,8 @@ from creation_rules import build_character_data
 from db_content_queries import get_item, get_npc
 from voices import VOICES
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 TRAVELER = "traveling_merchant"
 TOWN = "millhaven"
 BROWSE = "query_merchant_inventory"

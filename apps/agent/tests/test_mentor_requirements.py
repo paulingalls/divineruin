@@ -7,6 +7,8 @@ from pack_files import pack_file
 
 import mentor_requirements as mr
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CONTENT = pack_file("")
 
 _REQS_OPEN = {"disposition": "neutral", "quest": None, "gold": 0, "skill": None}

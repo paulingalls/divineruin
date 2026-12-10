@@ -1,9 +1,12 @@
+import pytest
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import adjacent_foe, weapon_attack
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 from combat_agent import CombatAgent
 from dice import scripted_rolls
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_registered_attack_and_save_use_scripted_rolls(reset_db_pool: str) -> None:

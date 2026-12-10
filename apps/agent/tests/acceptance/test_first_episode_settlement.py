@@ -9,6 +9,8 @@ from combat_end import end_combat
 from mode_tools import enter_mode
 from quest_tools import update_quest
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def quest_starts(monkeypatch):

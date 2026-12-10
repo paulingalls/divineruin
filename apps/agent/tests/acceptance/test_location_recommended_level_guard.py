@@ -8,6 +8,8 @@ import pytest
 import db
 from db_content_queries import get_all_locations, get_location
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FRONT = "ashmark_corrupted_front"
 STILL = "ashmark_still"
 NORTH = "greyvale_wilderness_north"

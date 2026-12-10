@@ -23,6 +23,8 @@ import conditions
 import event_types
 from combat_structures import add_wall
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 STANCE = "warrior_iron_stance"
 
 

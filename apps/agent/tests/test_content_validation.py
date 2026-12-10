@@ -6,6 +6,8 @@ from sample_fixtures import catalog_encounters
 
 from creature_tiers import tier_for_player_level
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CONTENT_DIR = pack_file("")
 
 

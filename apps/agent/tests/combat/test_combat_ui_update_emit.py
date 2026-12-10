@@ -1,6 +1,7 @@
 import json
 from unittest.mock import MagicMock
 
+import pytest
 from _combat_end_fixtures import combat_end_queries
 from combat._helpers import (
     _call,
@@ -18,6 +19,8 @@ import event_types as E
 import reaction_windows
 from party_state import PartyState
 from session_data import SessionData
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def _seed_player(pool, player_id: str) -> None:

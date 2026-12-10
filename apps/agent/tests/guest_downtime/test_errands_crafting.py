@@ -17,6 +17,8 @@ from . import (
     transaction_probe,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.asyncio
 async def test_guest_dispatch_uses_own_companion_and_slot():

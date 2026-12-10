@@ -14,6 +14,8 @@ from sample_fixtures import make_context
 import db
 from crafting_tools import _query_available_workspaces_impl, _rent_workspace_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # A forge recipe an untrained crafter can still CREATE (the REST create gate checks
 # workspace access only; crafting tier is captured for resolution, not gated here).
 CAPSTONE_RECIPE = "iron_shield"  # forge | iron_ingot x2 + leather_strip x1

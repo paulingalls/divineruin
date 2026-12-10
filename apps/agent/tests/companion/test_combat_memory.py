@@ -10,6 +10,8 @@ from voice_condition_fixtures import place_actors
 
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _make_context(player_id="player_1", location_id="accord_guild_hall", room=None):
     ctx = MagicMock()

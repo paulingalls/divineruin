@@ -11,6 +11,8 @@ import event_types as E
 from exploration_agent import ExplorationAgent
 from game_events import publish_game_event
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_exploration_handback_targets_the_payload_player(dev_db_pool):
     async with AbilityWalk(dev_db_pool) as w:

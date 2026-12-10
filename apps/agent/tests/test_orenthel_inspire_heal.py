@@ -24,6 +24,8 @@ from dice import DiceResult, roll
 from query_tools import query_info
 from session_data import CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 HEAL = "orenthel_inspire_heal"
 BUFF = "bard_inspire"
 FOCUS = 10

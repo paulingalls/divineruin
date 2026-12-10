@@ -17,6 +17,8 @@ import spell_casting
 import spells
 from activate_tools import _activate_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def cast(
     patron,

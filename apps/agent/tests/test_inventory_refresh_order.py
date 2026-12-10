@@ -6,6 +6,8 @@ from sample_fixtures import make_context, make_mock_room, published_payloads
 
 from tools.test_gathering_tools import _NODE, _gather_mocks, _run
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("guest", [False, True])
 @pytest.mark.parametrize("node", [False, True])

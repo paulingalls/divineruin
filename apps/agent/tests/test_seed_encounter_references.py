@@ -7,6 +7,8 @@ from acceptance._spatial_helpers import AREA_CASES, add_movement_areas
 from pack_files import pack_file, scratch_pack
 from test_encounter_references import CASES, ROOT, _placed
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 spec = importlib.util.spec_from_file_location("seed_references", ROOT / "scripts/seed_content.py")
 assert spec is not None and spec.loader is not None
 seed_content = importlib.util.module_from_spec(spec)

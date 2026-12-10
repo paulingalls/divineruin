@@ -19,6 +19,8 @@ import db_queries
 from db_mutations_resonance import read_player_resonance
 from declarations import DEFEND_AC_BONUS
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 TREANT = "treant"
 SLAM = "Slam"
 SPELL = "arcane_fly"

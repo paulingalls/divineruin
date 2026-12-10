@@ -3,6 +3,7 @@
 import json
 from random import Random
 
+import pytest
 from combat._helpers import _make_combat_state
 from creature_combat_helpers import translate_creature
 from pack_files import pack_file
@@ -14,6 +15,8 @@ import combat_opportunity
 import combat_spatial
 import reaction_windows
 from encounter_builder import build_encounter
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _CONTENT = pack_file("")
 

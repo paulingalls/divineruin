@@ -39,6 +39,8 @@ from activate_tools import activate
 from combat_structures import add_wall
 from declaration_payloads import AbilityDecl, RetreatDecl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("retreat", [False, True])
 async def test_live_slow_refuses_predeclared_cunning_action(spell_fight, retreat):

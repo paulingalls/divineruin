@@ -14,6 +14,8 @@ import combat_hold
 import condition_voice_rules
 from declarations import resolve_declaration
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture(autouse=True)
 def skill_transaction_seams(monkeypatch):

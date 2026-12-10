@@ -14,6 +14,8 @@ import db_mutations_resurrection as dmr
 import db_queries
 from spell_casting import _cast_spell_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _REVIVAL = "divine_revivify"  # real catalog spell, focus_cost 5
 _REVIVAL_FOCUS_COST = 5
 _NON_REVIVAL = "arcane_bolt"  # real catalog cantrip, focus_cost 0, not in REVIVAL_SPELL_IDS

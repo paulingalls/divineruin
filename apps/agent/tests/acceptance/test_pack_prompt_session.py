@@ -24,6 +24,8 @@ from merchant_agent import MerchantAgent
 from onboarding_agent import OnboardingAgent
 from production_preflight import production_preflight
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # Canonical JSON digest of the independent reviewed render at c4f46bc84703e2d43a25d5d866ae34eeebe50e23.
 PINNED_RENDER = "6eea5364f71a9d29ab9b31311bb5a157341dcb43f8028335dd4e5509d0f65e19"
 

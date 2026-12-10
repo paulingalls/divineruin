@@ -3,11 +3,14 @@
 import json
 from unittest.mock import AsyncMock
 
+import pytest
 from first_blood_harness import ARCHETYPES, win_counts
 from pack_files import pack_file
 
 import db
 import db_content_queries
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_lost_scout_balance(dev_db_pool, monkeypatch):

@@ -15,6 +15,8 @@ import db_mutations_conditions
 import still_charm
 from attribute_increases import recompute_pools
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SPELL = "divine_greater_restoration"
 OTHER = {"type": "exhausted", "stacks": 1, "duration": None}
 HOLLOWED = {"type": "hollowed", "stage": 3, "wis_drained": 2, "source": "knight"}

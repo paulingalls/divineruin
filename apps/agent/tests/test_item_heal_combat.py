@@ -9,6 +9,8 @@ import event_types as E
 import spells
 from session_data import CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("hp,healed", [(5, 7), (19, 1)])
 async def test_consume_is_a_combat_action_with_one_committed_spend(walk, hp, healed):

@@ -13,6 +13,8 @@ import db_queries
 from combat_agent import CombatAgent
 from session_data import CombatParticipant, CombatState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CASES = ("deafened_sight", "silenced_cast", "silenced_legal", "outside_cast", "guest_sight", "silenced_social")
 
 

@@ -23,6 +23,8 @@ import experimentation_db
 from check_tools import check
 from dispatch_agent import DispatchAgent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 EXHAUSTED = {"type": "exhausted", "duration": None, "source": "march", "stacks": 2}
 INSPIRED = {"type": "inspired", "duration": 2, "source": "ally"}
 

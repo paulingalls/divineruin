@@ -18,6 +18,8 @@ import db_queries
 import spell_casting
 import spells
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("spell_id,expected", [("arcane_fireball", 1), ("arcane_magic_missile", 0)])
 async def test_hide_cast_and_reload(world, spell_id, expected):

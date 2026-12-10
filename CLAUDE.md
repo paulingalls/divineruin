@@ -83,7 +83,9 @@ Proof chooses acceptance representatives for shared agent Python sources from th
 
 Rules engine must be exhaustively tested (pure functions, deterministic).
 
-**Run every lane check through Proof, never the `bun run test:*` scripts or a bare lane `pytest`.** `bunx proof run --set land` runs the fast lanes; `--set sprint` adds acceptance and Playwright; `--fresh` revalidates instead of reusing keyed proofs; `--tasks <id> ...` runs named tasks (e.g. `agent-acceptance:test_vanish`). Proof runs tasks in parallel across the machine and records results that later tiers reuse; `test:acceptance:nollm` is one serial pytest process. Export `ALLOW_PAID_TESTS= REQUIRE_REAL_LLM=` empty. Reserve targeted `cd apps/agent && uv run pytest tests/<path>` for the inner TDD loop.
+**Run lane checks through Proof.** `bunx proof run --set land` runs the fast lanes; `--set sprint` adds acceptance and Playwright; `--fresh` revalidates instead of reusing keyed proofs; `--tasks <id> ...` runs named tasks (e.g. `agent-acceptance:test_vanish`). Proof runs tasks in parallel across the machine and records results that later tiers reuse. The `test:python` and `test:acceptance:nollm` aliases delegate to pack-partitioned Proof selections. Export `ALLOW_PAID_TESTS= REQUIRE_REAL_LLM=` empty. Reserve targeted `cd apps/agent && uv run pytest tests/<path>` for the inner TDD loop.
+
+Python files use `games/fixture` by default. Declare `pack_acceptance` or `shipped_pack_pending` in module-level `pytestmark` to use `games/divineruin`. Pack selection precedes collection and isolates catalog, PostgreSQL and Valkey reads in separate processes. Bare pytest accepts homogeneous file selections and refuses mixed packs. Production defaults to `games/divineruin`. Run `python3 scripts/shipped_pack_census.py` for the pending file inventory.
 
 ## Settled Decisions
 

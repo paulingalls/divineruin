@@ -21,6 +21,8 @@ from dialogue_parser import Segment
 from dispatch_agent import DispatchAgent
 from quality_outcomes import get_quality_outcomes
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 BLESSING = {"id": "aelora_craft_blessing", "name": "Craft Blessing", "patron": "aelora"}
 BLESSING_HIT_SEED = 4192
 BLESSING_MISS_SEED = 118797

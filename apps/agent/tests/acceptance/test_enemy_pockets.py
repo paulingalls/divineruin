@@ -27,6 +27,8 @@ from caster_state import ConcentrationState, ResonanceTrack
 from creature_loot_catalog import install_loot_ids, load_loot_ids, loot_ids
 from party_state import PartyMember
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROLES = ["standard", "standard", "standard", "elite"]
 DROPS = [
     [

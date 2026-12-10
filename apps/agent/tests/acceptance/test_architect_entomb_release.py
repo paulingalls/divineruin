@@ -14,6 +14,8 @@ from combat_structures import add_wall
 from conditions import apply_condition
 from declarations import ManeuverIntent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def escape(victim, chamber):
     return {"reshape": [], "kind": "maneuver", "actor_id": victim, "target_id": chamber}

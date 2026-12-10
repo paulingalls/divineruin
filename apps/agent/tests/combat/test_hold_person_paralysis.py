@@ -14,6 +14,8 @@ from combat_phase import ResolutionPacket
 from conditions import apply_condition, tick_conditions
 from declarations import Declaration, DeclarationType
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CATALOG = catalog_encounters()
 
 

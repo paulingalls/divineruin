@@ -7,10 +7,13 @@ key, so it runs on sprint close and free-patch Acceptance under REQUIRE_DOCKER w
 
 from __future__ import annotations
 
+import pytest
 from acceptance.seeds import clear_training_activities, seed_player
 
 import db
 import db_training
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_migrations_seed_and_training_roundtrip(reset_db_pool: str) -> None:

@@ -1,6 +1,10 @@
+import pytest
+
 from activity_templates import build_narration_prompt
 from async_worker_training import build_training_completion_outcome
 from training_rules import CompletionResult
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 def _variant_outcome(cultural_attribution: str | None = "Drathian Clans technique") -> dict:

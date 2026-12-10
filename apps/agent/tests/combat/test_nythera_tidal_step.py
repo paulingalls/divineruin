@@ -21,6 +21,8 @@ from combat_state import CombatState
 from combat_structures import THORNWALL, add_wall
 from reaction_spend import unspent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 STEP = "nythera_tidal_step"
 EFFECT = "Once per encounter, one of your moves, up to your normal movement, provokes no opportunity attacks"
 

@@ -15,6 +15,8 @@ import db_queries
 import event_types as E
 from declarations import resolve_declaration
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

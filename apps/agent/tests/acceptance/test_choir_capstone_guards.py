@@ -14,6 +14,8 @@ from acceptance.seeds import seed_player_with_pools
 
 import db
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # Hydration's session_init can land after the collector registers; it is not an effect of a command.
 NON_EFFECT_EVENTS = {"transcript_entry", "session_init"}
 

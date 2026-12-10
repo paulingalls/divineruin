@@ -11,6 +11,8 @@ from abilities import Cost, get_ability
 from ability_tools import _request_ability_activation_impl
 from mentor_variants import MentorVariant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _player(stamina: int = 10, focus: int = 10) -> dict:
     return {

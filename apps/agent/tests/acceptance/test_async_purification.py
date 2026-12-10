@@ -15,6 +15,8 @@ import training_rules
 from db_inventory_snapshot import get_inventory_snapshot
 from db_mutations import add_inventory_item
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def h(reset_db_pool):

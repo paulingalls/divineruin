@@ -8,6 +8,8 @@ import pytest
 from acceptance.test_seed_atomic import rows, seed_content
 from pack_files import scratch_pack
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def test_quest_hints_commit_and_invalid_maps_roll_back(
     fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]

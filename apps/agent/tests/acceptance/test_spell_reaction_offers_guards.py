@@ -21,6 +21,8 @@ import resonance_events
 import spell_cast_effects
 from activate_tools import activate
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ORDINARY = "arcane_mage_hand"
 
 

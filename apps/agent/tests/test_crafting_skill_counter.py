@@ -10,6 +10,8 @@ import db_queries
 from async_worker import _resolve_single_activity
 from dialogue_parser import Segment
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CRAFTING_ACTIVITY = {
     "id": "activity_craft1",
     "player_id": "player_1",

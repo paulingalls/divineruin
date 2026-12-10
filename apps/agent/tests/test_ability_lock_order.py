@@ -18,6 +18,8 @@ from combat_phase import PhaseBeat
 from spell_casting import _resolve_cast
 from spells import Spell
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _player_row(player_id: str, *, class_: str = "bard") -> dict:
     return {

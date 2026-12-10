@@ -6,6 +6,8 @@ from archetypes_config_fixture import load_archetype_rows
 from archetypes import PoolFormula, get_archetype_chassis
 from rules_engine import PoolMaximums, calculate_max_pools
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 POOL_TEST_MODS = {
     "strength": 2,
     "dexterity": 1,

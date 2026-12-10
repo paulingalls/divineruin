@@ -6,6 +6,7 @@ import json
 import random
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from acceptance.seeds import seed_player
 from dice_seeds import seed_for_d20
 from sample_fixtures import make_context
@@ -18,6 +19,8 @@ from crafting_resolution import resolve_crafting_outcome
 from dialogue_parser import Segment
 from experimentation_tools import _experiment_with_materials_impl
 from quality_outcomes import get_quality_outcomes
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 # SAMPLE_PLAYER + PARAMS mirror test_async_rules.py: arcana modifier +3 and dc=11 make
 # margin = d20 - 8, so d20 20/12/5/1 land in exceptional/success/partial/failure.

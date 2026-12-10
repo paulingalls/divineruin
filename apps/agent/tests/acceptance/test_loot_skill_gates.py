@@ -11,6 +11,8 @@ import db_queries
 from caster_state import ConcentrationState, ResonanceTrack
 from party_state import PartyMember
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

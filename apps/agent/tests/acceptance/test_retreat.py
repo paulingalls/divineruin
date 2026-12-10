@@ -15,6 +15,8 @@ import db_queries
 from combat_spatial import require_spatial
 from combat_structures import add_wall
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SINGLE = {"placements": {"bandit": pos(0)}}
 CLERIC = {**SINGLE, "ally": {"class": "cleric"}}
 ROGUE = {**SINGLE, "player": {"class": "rogue", "stamina": {"current": 2, "max": 10}}}

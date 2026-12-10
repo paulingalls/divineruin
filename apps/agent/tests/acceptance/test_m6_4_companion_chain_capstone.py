@@ -25,6 +25,8 @@ from companion_scaling import (
 )
 from hp_scaling import calculate_max_hp
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _COMPANION_IDS = tuple(row["id"] for row in json.loads(pack_file("companions.json").read_text()))
 _HP_FACTORS = {
     "companion_kael": 0.75,

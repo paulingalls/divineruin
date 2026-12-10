@@ -21,6 +21,8 @@ from combat_participant import CombatParticipant
 from combat_state import CombatState
 from combat_structures import Point, add_wall, line_blocker
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 WAR_CRY = "warrior_war_cry"
 WALL = "war_cry_wall"
 

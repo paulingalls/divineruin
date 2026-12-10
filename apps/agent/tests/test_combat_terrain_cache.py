@@ -11,6 +11,8 @@ from combat_state import CombatState
 from spell_casting import _resolve_cast
 from veil_ward_tools import _activate_veil_ward_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_legacy_cache_floor_refuses_cast_and_ward_without_writes():
     ctx = make_context()

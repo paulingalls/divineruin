@@ -14,6 +14,8 @@ from combat_spatial_entry import build_spatial
 from combat_state import CombatState
 from encounter_scene import validate_scene
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.asyncio
 async def test_reentry_discards_old_silence_exposure_without_extending_suppression(mock_combat_agent_factory):

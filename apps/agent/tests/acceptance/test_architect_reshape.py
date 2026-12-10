@@ -11,6 +11,8 @@ import combat_spatial
 import combat_structures
 from declarations import DEFEND_AC_BONUS
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def declare(fight, owner_action, *, error=False):
     return await fight.command(

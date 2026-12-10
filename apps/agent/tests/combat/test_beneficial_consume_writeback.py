@@ -14,6 +14,8 @@ from tools._discover_fixtures import LOCATION_WITH_HIDDEN, _roll
 from tools._discover_fixtures import mock_discovery_events as mock_discovery_events
 from tools._helpers import SAMPLE_PLAYER, _ctx_with_bus, _make_context
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 INSPIRED = apply_condition([], "inspired")
 _ATTRS = {"strength": 12, "dexterity": 12, "constitution": 12, "wisdom": 12, "charisma": 12, "intelligence": 12}
 

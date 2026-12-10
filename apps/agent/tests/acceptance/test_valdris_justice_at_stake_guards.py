@@ -28,6 +28,8 @@ from dice import DiceResult
 from encounter_testimony import Testimony as EncounterTestimony
 from mode_tools import enter_mode
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_combat_skill_has_zero_receipt(world) -> None:
     async with fight(world, "valdris", archetype="paladin") as f:

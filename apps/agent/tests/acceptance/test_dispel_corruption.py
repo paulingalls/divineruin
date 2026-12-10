@@ -22,6 +22,8 @@ from party_state import PartyMember
 from query_tools import query_info
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SPELL = "divine_dispel_corruption"
 
 

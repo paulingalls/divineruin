@@ -18,6 +18,8 @@ from combat_zero_hp import _handle_hp_zero
 from declarations import Declaration, DeclarationType
 from session_data import CombatParticipant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CATALOG = catalog_encounters()
 
 

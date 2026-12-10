@@ -1,5 +1,9 @@
+import pytest
+
 from prompt_world import prompts
 from system_prompts import build_system_prompt
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 def _onboarding_prompt_surface() -> str:
