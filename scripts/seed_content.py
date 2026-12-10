@@ -24,8 +24,9 @@ from content_world_rows import WORLD_SCHEMAS
 from game_pack import game_pack_dir
 
 from _gods_content import install_gods, parse_engine_implementations
+from db_transactions import write_transaction
 from merchant_stock_reseed import drop_stale_merchant_stock
-from player_projections import player_write_transaction, stamp_player_projections
+from player_projections import stamp_player_projections
 from world_schema import ContentSchemaError
 
 TABLE_MAP = {
@@ -223,7 +224,7 @@ async def seed(
             frozenset(row["id"] for row in snapshot["archetypes.json"]),
             parse_engine_implementations(snapshot["engine_implementations.json"]),
         )
-        async with player_write_transaction(conn) as connection:
+        async with write_transaction(conn) as connection:
             if not production and "players.json" in snapshot:
                 fixtures = catalog_rows(snapshot, "players.json", "players")
                 query = upsert_query("players")

@@ -6,7 +6,6 @@ import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import cast
 
 import asyncpg
 import redis.asyncio as aioredis
@@ -15,6 +14,7 @@ import npcs
 from asset_utils import slug_asset_url
 from companion_profiles import get_companion_profile
 from companion_refusal import assigned_companion_id
+from db_transactions import write_transaction
 
 logger = logging.getLogger("divineruin.db")
 
@@ -120,10 +120,8 @@ async def transaction() -> AsyncIterator[asyncpg.Connection]:
     All reads/writes using the yielded connection share a single transaction.
     Commits on clean exit, rolls back on exception.
     """
-    pool = await get_pool()
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            yield cast(asyncpg.Connection, conn)
+    async with write_transaction(await get_pool()) as conn:
+        yield conn
 
 
 DESYNCED_REPLY_LOG = "Redis GET %s answered %r, not a string: discarding the desynced client (pool %r, loop %#x)"

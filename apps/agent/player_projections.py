@@ -1,24 +1,11 @@
 """Persist gameplay projections alongside the player data that determines them."""
 
 import json
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
-from typing import cast
 
 import asyncpg
 
 from patron_favor import get_patron_tier
 from patron_passives import effective_max_hp
-
-
-@asynccontextmanager
-async def player_write_transaction(source: asyncpg.Connection | asyncpg.Pool) -> AsyncIterator[asyncpg.Connection]:
-    if isinstance(source, asyncpg.Pool):
-        async with source.acquire() as connection, connection.transaction():
-            yield cast(asyncpg.Connection, connection)
-    else:
-        async with source.transaction():
-            yield source
 
 
 async def stamp_player_projections(player_id: str, *, conn: asyncpg.Connection) -> dict:

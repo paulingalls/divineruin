@@ -21,8 +21,8 @@ import experimentation
 import experimentation_db
 from attribute_increase_persistence import patch_player
 from check_tools import check
+from db_transactions import write_transaction
 from dispatch_agent import DispatchAgent
-from player_projections import player_write_transaction
 
 EXHAUSTED = {"type": "exhausted", "duration": None, "source": "march", "stacks": 2}
 INSPIRED = {"type": "inspired", "duration": 2, "source": "ally"}
@@ -42,7 +42,7 @@ async def set_conditions(world: SimpleNamespace, conditions: list[dict]) -> None
 
 
 async def survey(world: SimpleNamespace) -> None:
-    async with player_write_transaction(world.pool) as conn:
+    async with write_transaction(world.pool) as conn:
         await patch_player(
             world.ids[0],
             {

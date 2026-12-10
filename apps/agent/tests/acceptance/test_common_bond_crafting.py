@@ -24,9 +24,9 @@ import experimentation
 from attribute_increase_persistence import patch_player
 from check_tools import check
 from db_mutations_divine import update_divine_favor
+from db_transactions import write_transaction
 from dispatch_agent import DispatchAgent
 from patron_favor import get_patron_tier
-from player_projections import player_write_transaction
 from quality_outcomes import get_quality_outcomes
 from recipes import get_recipe
 
@@ -45,7 +45,7 @@ async def dev_db_pool(reset_db_pool: str) -> asyncpg.Pool:
 async def setup(
     world: SimpleNamespace, patron: str, archetype: str, *, trained: bool = False, wisdom: int = 10
 ) -> None:
-    async with player_write_transaction(world.pool) as conn:
+    async with write_transaction(world.pool) as conn:
         await patch_player(
             world.ids[0],
             {
@@ -270,7 +270,7 @@ async def test_craft_blessing_reads_the_same_stored_tier(
     location = world.ctx.userdata.location_id
     rest_player, voice_player = world.ids
     for player_id in world.ids:
-        async with player_write_transaction(world.pool) as conn:
+        async with write_transaction(world.pool) as conn:
             await patch_player(
                 player_id,
                 {"name": "Vale", "location_id": location, "divine_favor": {"patron": "aelora", "level": 24, "max": 61}},

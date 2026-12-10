@@ -11,7 +11,8 @@ import uuid
 import asyncpg
 
 import db
-from player_projections import player_write_transaction, stamp_player_projections
+from db_transactions import write_transaction
+from player_projections import stamp_player_projections
 
 
 async def update_divine_favor(
@@ -22,7 +23,7 @@ async def update_divine_favor(
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> None:
     """Update divine_favor.level and, on a real gain, its service clock."""
-    async with player_write_transaction(conn or await db.get_pool()) as connection:
+    async with write_transaction(conn or await db.get_pool()) as connection:
         if last_served_at is not None:
             await connection.execute(
                 """
@@ -51,7 +52,7 @@ async def update_divine_favor(
 
 
 async def persist_favor_decay(player_id: str, level: int, stamp: str, *, conn=None) -> None:
-    async with player_write_transaction(conn or await db.get_pool()) as connection:
+    async with write_transaction(conn or await db.get_pool()) as connection:
         await connection.execute(
             """
             UPDATE players SET data = jsonb_set(

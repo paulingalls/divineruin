@@ -16,9 +16,9 @@ import db_queries
 import recipes
 from activity_templates import build_narration_prompt
 from attribute_increase_persistence import patch_player
+from db_transactions import write_transaction
 from dialogue_parser import Segment
 from dispatch_agent import DispatchAgent
-from player_projections import player_write_transaction
 from quality_outcomes import get_quality_outcomes
 
 BLESSING = {"id": "aelora_craft_blessing", "name": "Craft Blessing", "patron": "aelora"}
@@ -28,7 +28,7 @@ BLESSING_MISS_SEED = 118797
 
 async def prepare(world, recipe_id: str, patron: str, level: int, maximum: int) -> None:
     pid = world.ids[0]
-    async with player_write_transaction(world.pool) as conn:
+    async with write_transaction(world.pool) as conn:
         await patch_player(
             pid,
             {
@@ -122,7 +122,7 @@ async def poll(world, row: dict, seed: int) -> tuple[dict, str, random.Random]:
 
 async def set_patron(world, patron: str) -> None:
     player_id = world.ids[0]
-    async with player_write_transaction(world.pool) as conn:
+    async with write_transaction(world.pool) as conn:
         player = await db_queries.get_player(player_id, conn=conn, for_update=True)
         assert player is not None
         await patch_player(player_id, {"divine_favor": {**player["divine_favor"], "patron": patron}}, conn=conn)

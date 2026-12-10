@@ -4,6 +4,7 @@ import json
 import os
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import asyncpg
 import pytest
 from pack_files import pack_file
 
@@ -376,7 +377,7 @@ class TestTransactionContext:
         mock_txn.__aexit__ = AsyncMock(return_value=None)
         mock_conn.transaction.return_value = mock_txn
 
-        mock_pool = MagicMock()
+        mock_pool = MagicMock(spec=asyncpg.Pool)
         mock_acquire = MagicMock()
         mock_acquire.__aenter__ = AsyncMock(return_value=mock_conn)
         mock_acquire.__aexit__ = AsyncMock(return_value=None)

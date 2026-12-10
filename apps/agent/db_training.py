@@ -9,9 +9,9 @@ from datetime import datetime
 from typing import TYPE_CHECKING, cast
 
 import asyncpg
-from asyncpg.pool import PoolConnectionProxy
 
 import db
+from db_transactions import write_transaction
 from world_schema import validate_world_row
 
 if TYPE_CHECKING:
@@ -203,33 +203,28 @@ async def update_training_activity(
     transition_at: datetime | None = None,
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> None:
-    async def update(connection: asyncpg.Connection | PoolConnectionProxy) -> None:
-        async with connection.transaction():
-            row = await connection.fetchrow(
-                f"""
-                UPDATE training_activities
-                SET state = $2,
-                    data = data || $3::jsonb,
-                    transition_at = COALESCE($4, transition_at),
-                    updated_at = NOW()
-                WHERE id = $1
-                RETURNING {_COLUMNS}
-                """,
-                activity_id,
-                state,
-                json.dumps(data_updates),
-                transition_at,
-            )
-            if row is None:
-                raise ValueError(f"Training activity {activity_id} disappeared before update")
-            _to_dict(row)
-
-    connection = conn or await db.get_pool()
-    if isinstance(connection, asyncpg.Pool):
-        async with connection.acquire() as acquired:
-            await update(acquired)
-    else:
-        await update(connection)
+    async with write_transaction(conn or await db.get_pool()) as connection:
+        row = await connection.fetchrow(
+            """
+            UPDATE training_activities
+            SET state = $2,
+                data = data || $3::jsonb,
+                transition_at = COALESCE($4, transition_at),
+                updated_at = NOW()
+            WHERE id = $1
+            RETURNING id, activity_type, state, data
+            """,
+            activity_id,
+            state,
+            json.dumps(data_updates),
+            transition_at,
+        )
+        if row is None:
+            raise ValueError(f"Training activity {activity_id} disappeared before update")
+        raw = row["data"]
+        _validate_activity(
+            row["id"], row["activity_type"], row["state"], json.loads(raw) if isinstance(raw, str) else raw
+        )
 
 
 # Per-cycle learning-progress tables share one upsert engine; they differ only in the

@@ -23,10 +23,11 @@ import db
 import db_session_queries
 import event_types as E
 from activate_tools import activate
+from db_transactions import write_transaction
 from game_events import publish_game_event
 from native_transport.lifecycle import run_cancellable
 from participant_lifecycle import _setup_party_join
-from player_projections import player_write_transaction, stamp_player_projections
+from player_projections import stamp_player_projections
 from progression_tools import _award_divine_favor_core
 from query_tools import query_info
 from rest_tools import rest
@@ -62,7 +63,7 @@ async def run(args):
     observed = []
 
     async def patch_player(pid, **data):
-        async with player_write_transaction(pool) as conn:
+        async with write_transaction(pool) as conn:
             await conn.execute("UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", pid, json.dumps(data))
             await stamp_player_projections(pid, conn=conn)
 

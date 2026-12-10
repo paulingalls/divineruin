@@ -14,10 +14,10 @@ import db_mutations_resonance
 import db_queries
 import event_types as E
 from attribute_increase_persistence import patch_player
+from db_transactions import write_transaction
 from participant_lifecycle import _setup_party_join
 from patron_action_tools import record_patron_action
 from patron_favor import get_patron_tier
-from player_projections import player_write_transaction
 from query_tools import query_info
 from session_data import SessionData
 from session_hydration import hydrate_session_state
@@ -45,7 +45,7 @@ async def test_favor_and_selection_round_trip_by_action_and_neglect(dev_db_pool)
     player_id = f"favor_round_trip_{uuid4().hex}"
     try:
         await seed_player(dev_db_pool, player_id=player_id)
-        async with player_write_transaction(dev_db_pool) as conn:
+        async with write_transaction(dev_db_pool) as conn:
             await patch_player(
                 player_id,
                 {
