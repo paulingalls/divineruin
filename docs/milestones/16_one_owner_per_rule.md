@@ -16,7 +16,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [x] Whole-silver rounding: A/workspace.py `whole_silver` is the sole implementation.
 - [x] Repair pricing is owned by Python. A/repair_item.py charges the price from A/durability.py and A/workspace.py using standing from A/disposition.py. The server quote reader and its route were deleted.
 - [x] Aethos day: A/aethos_clock.py owns the calculation. story-no-disk-readers-server removed the unused TypeScript copy and its tests.
-- [ ] Errand gate: S/errand_risk.ts and the errand branch of S/activity_create.ts ↔ A/errand_risk.py, A/errand_tools.py. Covers blocked danger combos, the danger mapping, valid destinations, blocked companions and duration. Owner: one gate. 9/2/0.
+- [x] Errand gate: Postgres `errand_dispatch_refusal` (migration 079) reads authored destinations, companion restrictions, and blocked levels against top-level location danger. `test_errand_dispatch_e2e.py` drives authenticated HTTP and registered voice dispatch against the seeded gate and checks the stored template duration bounds.
 - [x] Slot model: Postgres `claim_activity_slot` (migration 078) owns the three slots and the Portable Lab borrow. `test_artificer_slot_e2e.py` exercises authenticated HTTP and registered voice callers against the same rows.
 - [x] Slot count and lock SQL: `claim_activity_slot` serializes each player's claims before counting occupied slots. The cross-surface acceptance races two dispatches against an empty history.
 - [ ] Craft duration: S/recipes.ts `craftingDurationSeconds` ↔ A/crafting_tools.py (14400 s per cycle, 900 s floor, max = 2 × min). Owner: duration stored on the recipe row. 5/33/0.

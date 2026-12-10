@@ -11,7 +11,6 @@ import {
 } from "./activity_templates.ts";
 import { getRecipe, recipeMaterialIds, craftingDurationSeconds } from "./recipes.ts";
 import { isSpellTierUnlocked } from "@divineruin/shared";
-import { validateErrandDispatch } from "./errand_risk.ts";
 import { accessibleWorkspaceTier } from "./workspace.ts";
 import { startTrainingCycle } from "./training_state_machine.ts";
 import { resolveAssignedCompanion } from "./assigned_companion.ts";
@@ -261,18 +260,10 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
       if (!errandType) {
         return Response.json({ error: "errand_type is required" }, { status: 400 });
       }
-      const template = getErrandTemplate(errandType);
-      if (!template) {
-        return Response.json({ error: "Unknown errand type" }, { status: 400 });
-      }
       if (!destination) {
         return Response.json({ error: "destination is required" }, { status: 400 });
       }
-      if (!template.valid_destinations.includes(destination)) {
-        return Response.json({ error: "Invalid destination for errand type" }, { status: 400 });
-      }
 
-      // The blocked_companions gate is checked against the player's ASSIGNED companion.
       const assigned = await resolveAssignedCompanion(playerId, { requireMeeting: true });
       if (!assigned.ok) {
         return Response.json({ error: assigned.error }, { status: assigned.status });
@@ -287,9 +278,15 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
           { status: 400 },
         );
       }
-      const validation = validateErrandDispatch(errandType, destination, companionId);
-      if (!validation.valid) {
-        return Response.json({ error: validation.error }, { status: 400 });
+      const [{ refusal }] = await sql<[{ refusal: string | null }]>`
+        SELECT errand_dispatch_refusal(${errandType}, ${destination}, ${companionId}) AS refusal
+      `;
+      if (refusal !== null) {
+        return Response.json({ error: refusal }, { status: 400 });
+      }
+      const template = getErrandTemplate(errandType);
+      if (!template) {
+        throw new Error(`Admitted errand template is missing from the catalog: ${errandType}`);
       }
 
       durationMin = template.duration_min_seconds;

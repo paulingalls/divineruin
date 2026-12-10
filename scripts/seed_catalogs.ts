@@ -1,6 +1,5 @@
 import { parseGodCatalog } from "../apps/server/src/gods.ts";
-import { parseLocationRow } from "../apps/server/src/locations.ts";
-import { numericToDangerLevel } from "../apps/server/src/errand_risk.ts";
+import { validateLocationRow } from "../apps/server/src/locations.ts";
 import { parseSpellCatalog, setSpells } from "../apps/server/src/spells.ts";
 import { parseActivityTypeRows } from "../apps/server/src/training_state_machine.ts";
 import { parseProgramRows, parseErrandRow } from "../apps/server/src/activity_templates.ts";
@@ -29,7 +28,7 @@ setSpells(await parseSpellCatalog(rows("spells")));
 await parseActivityTypeRows(rows("training_activity_types"));
 await parseProgramRows(rows("training_programs"));
 for (const { id, data } of rows("locations")) {
-  numericToDangerLevel((await parseLocationRow(id, data)).danger_level);
+  await validateLocationRow(id, data);
 }
 const parsers: [string, (id: string, data: unknown) => unknown][] = [
   ["errand_templates", parseErrandRow],

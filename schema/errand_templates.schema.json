@@ -21,6 +21,14 @@
         "type": "string"
       }
     },
+    "blocked_danger_levels": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 3
+      }
+    },
     "blocked_companions": {
       "type": "array",
       "items": {
@@ -34,6 +42,7 @@
     "duration_min_seconds",
     "duration_max_seconds",
     "valid_destinations",
-    "blocked_companions"
+    "blocked_companions",
+    "blocked_danger_levels"
   ]
 }

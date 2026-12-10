@@ -338,7 +338,7 @@
   {
     "name": "npc-dispatch",
     "tests": [
-      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:m26_dispatch_verbs_capstone)\\.py"
+      "apps/agent/tests/acceptance/(?:multiplayer_voice/)?test_(?:errand_dispatch_e2e|m26_dispatch_verbs_capstone)\\.py"
     ],
     "owns": [
       "apps/agent/(?:voice[^/]*|audio[^/]*|narrat[^/]*|tts[^/]*|stt[^/]*|tool[^/]*|verb[^/]*)\\.py",

@@ -18,7 +18,6 @@ void mock.module("./db.ts", dbMockFactory);
 
 const { handleCreateActivity } = await import("./activity_create.ts");
 
-const { setupDangerLevelFixture } = await import("./test-fixtures/danger-levels.ts");
 const { setupTrainingConfigFixture } = await import("./test-fixtures/training-config.ts");
 const { setupRecipesFixture } = await import("./test-fixtures/recipes.ts");
 
@@ -33,7 +32,6 @@ const skillExpert = { match: "FROM skill_advancement", result: [{ tier: "expert"
 const slotClaim = { match: "claim_activity_slot", result: [{ slot: "crafting" }] };
 beforeEach(() => {
   resetMockDb();
-  setupDangerLevelFixture();
   setupTrainingConfigFixture();
   setupRecipesFixture();
 });
