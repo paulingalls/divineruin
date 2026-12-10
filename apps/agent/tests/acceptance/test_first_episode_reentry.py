@@ -2,7 +2,8 @@
 
 import pytest
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises the authored saved-rider reentry and defeat wrap.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

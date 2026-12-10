@@ -12,7 +12,8 @@ import db_queries
 from combat_end import end_combat
 from mode_tools import enter_mode
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises once-only fragment and Greyvale quest settlement.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_episode_rolls_back_with_combat_and_can_retry(fragment_player):

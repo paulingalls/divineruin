@@ -28,7 +28,8 @@ import event_types as E
 from companion_profiles import get_companion_profile
 from dice import scripted_rolls
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.shipped_pack_pending]
+# Exercises the authored guild-hall and refusal travel sites.
+pytestmark = [pytest.mark.asyncio, pytest.mark.pack_acceptance]
 
 HALL = "accord_guild_hall"
 MARKET = "accord_market_square"

@@ -19,7 +19,8 @@ from combat_agent import CombatAgent
 from movement_tools import move_player
 from npcs import parse_npc_row
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises the authored lost-scout token, Torin report, and residue.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

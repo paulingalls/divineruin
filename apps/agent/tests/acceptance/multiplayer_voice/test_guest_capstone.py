@@ -27,8 +27,9 @@ class GuestTrainingNotReached(TimeoutError):
     pass
 
 
+# The recorded utterances name Torin, Greyvale, and a shipped program.
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
+    pytest.mark.pack_acceptance,
     pytest.mark.openai_real_llm,
     pytest.mark.live_voice,
     pytest.mark.xfail(

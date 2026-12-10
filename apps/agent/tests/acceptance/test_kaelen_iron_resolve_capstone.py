@@ -22,7 +22,8 @@ import event_types as E
 from kaelen_gift import trigger_iron_resolve
 from session_data import CombatParticipant, CombatState
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Pins Kaelen's gift magnitude, expiry, and recharge.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def required_player(state: CombatState | None, pid: str) -> CombatParticipant:

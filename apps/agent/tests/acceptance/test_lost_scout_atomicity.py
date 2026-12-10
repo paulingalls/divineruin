@@ -12,7 +12,8 @@ from acceptance.test_lost_scout import scout as scout
 import db_mutations
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises the authored scout residue transaction.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_phase_save_rolls_back_residue_and_retries(scout):

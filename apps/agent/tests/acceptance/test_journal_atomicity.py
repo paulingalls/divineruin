@@ -13,7 +13,8 @@ import db_mutations
 import db_queries
 import event_types as E
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises Aldric's authored journal discovery and reward.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("entry", [False, True])
