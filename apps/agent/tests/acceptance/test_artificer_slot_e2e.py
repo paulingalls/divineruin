@@ -172,34 +172,58 @@ async def _wait_for_blocker(
     return None
 
 
-@pytest.mark.parametrize("first", ["voice", "http"])
-async def test_empty_companion_slot_serializes_voice_and_http(
-    slot_server: dict[str, str], reset_db_pool: str, first: str
+@pytest.mark.parametrize(
+    ("starter", "first"),
+    [
+        ("companion_errand", "voice"),
+        ("companion_errand", "http"),
+        ("crafting", "voice"),
+        ("training", "voice"),
+        ("mentor", "voice"),
+    ],
+)
+async def test_empty_slot_serializes_voice_and_http(
+    slot_server: dict[str, str], reset_db_pool: str, starter: str, first: str
 ) -> None:
     pool = await db.get_pool()
-    player_id = f"player_slot_race_{first}"
-    errand = await _errand_setup(pool, player_id)
+    player_id = f"player_slot_race_{starter}_{first}"
+    training = starter in {"training", "mentor"}
+    if training:
+        await seed_warrior_owning_base(pool, player_id, "warrior_cleaving_blow")
+        await _mentor_setup(pool, player_id)
+        kind, params, slot = "training", TRAIN, "training"
+        reason, voice_refusal = "Training slot is full", VOICE_TRAINING_REFUSAL
+    elif starter == "crafting":
+        await _craft_setup(pool, player_id, "warrior")
+        kind, params, slot = starter, CRAFT, "crafting"
+        reason, voice_refusal = "Crafting slot is full", r"^Crafting slot is full\. .*Wait for it to finish"
+    else:
+        kind, params, slot = starter, await _errand_setup(pool, player_id), "companion"
+        reason, voice_refusal = "Companion slot is full", VOICE_COMPANION_REFUSAL
     assert not await _slots(pool, player_id)
     assert not await _slots(pool, player_id, training=True)
 
     async def dispatch(surface: str) -> dict:
         if surface == "voice":
             try:
-                return await _begin(player_id, "companion_errand", errand)
+                if starter == "mentor":
+                    return await _voice(player_id)("learn", kind="variant", id=VARIANT, source="")
+                return await _begin(player_id, kind, params)
             except ToolError as exc:
                 return {"error": str(exc)}
-        response = await _post(slot_server, player_id, "companion_errand", errand)
+        response = await _post(slot_server, player_id, kind, params)
         if response.status_code != 200:
-            _http_refused(response, "Companion slot is full")
+            _http_refused(response, reason)
         return response.json()
 
     second = "http" if first == "voice" else "voice"
+    table = "training_activities" if training else "async_activities"
     tasks: list[asyncio.Task] = []
     try:
         async with asyncio.timeout(10):
             async with db.transaction() as coordinator:
                 # SHARE permits the claim's reads and pauses either writer at the actual insert.
-                await coordinator.execute("LOCK TABLE async_activities IN SHARE MODE")
+                await coordinator.execute(f"LOCK TABLE {table} IN SHARE MODE")
                 coordinator_pid = coordinator.get_server_pid()
                 winner = asyncio.create_task(dispatch(first))
                 tasks.append(winner)
@@ -215,11 +239,11 @@ async def test_empty_companion_slot_serializes_voice_and_http(
                 task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
 
-    assert await _slots(pool, player_id) == {started["activity_id"]: "companion"}
+    assert await _slots(pool, player_id, training=training) == {started["activity_id"]: slot}
     if second == "voice":
-        assert re.match(VOICE_COMPANION_REFUSAL, refused["error"]), refused
+        assert re.match(voice_refusal, refused["error"]), refused
     else:
-        assert refused == {"error": "Companion slot is full"}
+        assert refused == {"error": reason}
 
 
 @pytest.mark.parametrize("borrower", ["http", "voice"])
