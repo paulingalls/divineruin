@@ -26,6 +26,8 @@ from training_rules import TrainingState, load_training_activity_types
 from warm_prompts import format_training_section
 from world_schema import ContentSchemaError
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 READ = "SELECT * FROM training_activities WHERE id = $1"
 SAVE = "UPDATE training_activities SET data = $2 WHERE id = $1"
 PLAYER = "player_training_shape"

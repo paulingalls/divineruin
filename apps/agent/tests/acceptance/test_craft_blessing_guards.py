@@ -15,6 +15,8 @@ import db_activity_queries
 import db_queries
 from db_mutations_divine import update_divine_favor
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def dev_db_pool(reset_db_pool: str) -> asyncpg.Pool:

@@ -25,6 +25,8 @@ from db_inventory_snapshot import get_inventory_snapshot
 from db_training import get_due_training_transitions
 from world_schema import ContentSchemaError
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ACTIVITIES = "/api/activities"
 CATCHUP = "/api/catchup"
 TEMPLATES = "/api/activity-templates"
