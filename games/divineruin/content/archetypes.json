@@ -224,6 +224,8 @@
       "min_level": 9,
       "focus": 5,
       "stamina": 0,
+      "natural_terrain_only": true,
+      "terrain_focus": { "ancient_forest": 3 },
       "duration": { "kind": "encounter" }
     },
     "name": "Druid",

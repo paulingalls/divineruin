@@ -1,6 +1,6 @@
 """Pure Veil Ward effects, scope types, duration rules, and engine-owned sources."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
 
@@ -90,12 +90,14 @@ class WardDuration:
 
 @dataclass(frozen=True)
 class WardSource:
-    """Level, resource cost, and clock for a ward source."""
+    """Admission, resource cost, and clock for a ward source."""
 
     min_level: int
     duration: WardDuration
     focus: int
     stamina: int
+    natural_terrain_only: bool = False
+    terrain_focus: dict[str, int] = field(default_factory=dict)
 
 
 # Every deployed anchor's ward is sourced to the artificer who crafted it — both the hour-long

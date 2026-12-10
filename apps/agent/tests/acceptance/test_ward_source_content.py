@@ -22,6 +22,7 @@ import db_queries
 import event_types as E
 from activate_tools import activate
 from db_mutations_veil_ward import read_active_ward
+from movement_tools import move_player
 from production_preflight import load_catalogs
 from session_data import SessionData
 from session_hydration import hydrate_session_state
@@ -46,12 +47,17 @@ def author_wards(pack: Path) -> None:
         (ROUNDS_SOURCE, {"kind": "rounds", "rounds": 2}),
         (TIME_SOURCE, {"kind": "real_time", "seconds": 37}),
     ):
+        ward = {"min_level": 6, "focus": 2, "stamina": 1, "duration": duration}
+        if identity == ROUNDS_SOURCE:
+            ward["terrain_focus"] = {"city": 1}
+        else:
+            ward["natural_terrain_only"] = True
         archetypes.append(
             paladin
             | {
                 "id": identity,
                 "name": identity.replace("_", " ").title(),
-                "veil_ward": {"min_level": 6, "focus": 2, "stamina": 1, "duration": duration},
+                "veil_ward": ward,
             }
         )
     archetype_path.write_text(json.dumps(archetypes))
@@ -95,7 +101,7 @@ async def test_seeded_archetypes_raise_wards_with_authored_costs_and_clocks(
         try:
             await seed_content.main()
             await load_catalogs("agent")
-            await walk.prepare(levels=(5,), companion=None, location="fixture_wood", tools=(activate,))
+            await walk.prepare(levels=(5,), companion=None, location="fixture_quay", tools=(activate, move_player))
             await check_encounter_ward(walk, rolls)
             await check_location_ward(walk)
         finally:
@@ -124,11 +130,11 @@ async def check_encounter_ward(walk: MawlingHarness, rolls: Rolls) -> None:
         "active": True,
         "source": ROUNDS_SOURCE,
         "scope": "encounter",
-        "deducted": {"focus": 2, "stamina": 1},
+        "deducted": {"focus": 1, "stamina": 1},
     }
     paid = await db_queries.get_player(player_id)
     assert paid is not None
-    assert paid["focus"]["current"] == before["focus"]["current"] - 2
+    assert paid["focus"]["current"] == before["focus"]["current"] - 1
     assert paid["stamina"]["current"] == before["stamina"]["current"] - 1
     assert (await walk.reload()).veil_ward == {"source": ROUNDS_SOURCE, "rounds_remaining": 2}
     assert ward_events(walk)[-1]["source"] == ROUNDS_SOURCE
@@ -147,7 +153,7 @@ async def check_encounter_ward(walk: MawlingHarness, rolls: Rolls) -> None:
 
 async def check_location_ward(walk: MawlingHarness) -> None:
     player_id = walk.players[0]
-    scope = WardScope.location(walk.sd.location_id)
+    city_scope = WardScope.location(walk.sd.location_id)
     for archetype, level, message in (
         ("druid", 8, "requires level 9"),
         ("artificer", 6, "The artificer archetype cannot raise a Veil Ward at will."),
@@ -157,9 +163,14 @@ async def check_location_ward(walk: MawlingHarness) -> None:
         assert before is not None
         assert message in await walk.command("activate", RAISE_WARD, error=True)
         assert await db_queries.get_player(player_id) == before
-        assert await read_active_ward(scope) is None
+        assert await read_active_ward(city_scope) is None
 
     await select_class(walk, TIME_SOURCE, 6)
+    assert "requires natural terrain" in await walk.command("activate", RAISE_WARD, error=True)
+    assert await read_active_ward(city_scope) is None
+    assert (await walk.command("move_player", {"destination_id": "fixture_road"}))["moved"]
+    scope = WardScope.location(walk.sd.location_id)
+
     start = datetime.now(UTC)
     receipt = await walk.command("activate", RAISE_WARD)
     finish = datetime.now(UTC)

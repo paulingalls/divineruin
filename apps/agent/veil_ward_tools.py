@@ -114,7 +114,8 @@ async def _activate_veil_ward_locked(
         # nothing). Archetype + level come from the already-fetched player; the already-active
         # check (no double-charge) reads ward state only once the caster is eligible.
         archetype = player["class"]
-        source = get_archetype_chassis(archetype).veil_ward
+        chassis = get_archetype_chassis(archetype)
+        source = chassis.veil_ward
         if source is None:
             raise ToolError(f"The {archetype} archetype cannot raise a Veil Ward at will.")
         level = player.get("level", 1)
@@ -122,14 +123,11 @@ async def _activate_veil_ward_locked(
             raise ToolError(f"A Veil Ward requires level {source.min_level}; you are level {level}.")
 
         focus_cost = source.focus
-        if archetype == "druid":
-            try:
-                terrain = await resolve_terrain(session, content_mod=content_mod)
-                if not is_natural(terrain):
-                    raise ToolError("A Druid Veil Ward requires natural terrain.")
-            except ValueError as error:
-                raise ToolError(str(error)) from error
-            focus_cost = 3 if terrain == "ancient_forest" else source.focus
+        if source.natural_terrain_only or source.terrain_focus:
+            terrain = await resolve_terrain(session, content_mod=content_mod)
+            if source.natural_terrain_only and not is_natural(terrain):
+                raise ToolError(f"A {chassis.name} Veil Ward requires natural terrain.")
+            focus_cost = source.terrain_focus.get(terrain, focus_cost)
 
         # A ROUNDS ward is combat-only: 3 rounds are meaningless where no rounds elapse (§4).
         # This must precede the write — location_expires_at RAISES on a ROUNDS duration, so
