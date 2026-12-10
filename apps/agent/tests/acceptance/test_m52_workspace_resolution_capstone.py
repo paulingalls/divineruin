@@ -14,17 +14,15 @@ from sample_fixtures import make_context
 import db
 from crafting_tools import _query_available_workspaces_impl, _rent_workspace_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 # A forge recipe an untrained crafter can still CREATE (the REST create gate checks
 # workspace access only; crafting tier is captured for resolution, not gated here).
 CAPSTONE_RECIPE = "iron_shield"  # forge | iron_ingot x2 + leather_strip x1
-CAPSTONE_LOCATION = "millhaven"
+CAPSTONE_LOCATION = "fixture_outer_quay"
 
-# The authored accord_forge row hosts both bundle workspace tags, and
-# grimjaw_blacksmith's schedule puts the rentable NPC there.
-BUNDLE_LOCATION = "accord_forge"
-BUNDLE_NPC = "grimjaw_blacksmith"
+# The authored fixture_smithy row hosts both bundle workspace tags, and
+# fixture_artisan's schedule puts the rentable NPC there.
+BUNDLE_LOCATION = "fixture_smithy"
+BUNDLE_NPC = "fixture_artisan"
 
 
 @pytest.fixture(scope="module")

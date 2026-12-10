@@ -17,6 +17,7 @@ from acceptance.multiplayer_voice._harness import (
     SpeechFixture,
     normalized,
 )
+from acceptance.seeds import seed_player
 from livekit import rtc
 from livekit.agents import Agent, AgentSession, RunContext, llm
 from livekit.agents.llm import function_tool
@@ -24,6 +25,7 @@ from livekit.agents.testing import fake_job_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
 from livekit.plugins import deepgram
 
+import db
 from multiplayer_input import MultiplayerInput
 from participant_lifecycle import _setup_party_join
 from session_data import SessionData
@@ -33,7 +35,6 @@ from session_startup import gameplay_room_options
 # .env.example's placeholder); REQUIRE_REAL_LLM=1 suppresses it so the conftest fixture
 # fails this lane LOUD rather than letting it absent itself from the boundary.
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     pytest.mark.live_voice,
     pytest.mark.skipif(
         not has_live_voice_key(os.environ) and not os.environ.get("REQUIRE_REAL_LLM"),
@@ -79,21 +80,6 @@ class ArbitrationLLM(llm.LLM):
         return ArbitrationLLMStream(self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options)
 
 
-class Queries:
-    async def get_player(self, player_id: str) -> dict[str, str]:
-        return {"player_id": player_id}
-
-
-class Resonance:
-    async def read_player_resonance(self, _player_id: str) -> dict[str, int]:
-        return {"current": 0, "flickering_bonus": 0}
-
-
-class Concentration:
-    async def read_player_concentration(self, _player_id: str) -> dict[str, None]:
-        return {"spell_id": None}
-
-
 def recognized_fixture(text: str) -> SpeechFixture:
     heard = set(normalized(text).split())
     fixtures = (PLAYER_ONE_SPEECH, PLAYER_TWO_SPEECH)
@@ -128,10 +114,13 @@ def trace_record(trace: PlayTrace, dm_start: float, *, queued: bool) -> dict[str
 
 
 async def test_real_overlapping_speech_serializes_authenticated_tool_turns(
-    livekit_server: dict[str, str],
+    livekit_server: dict[str, str], reset_db_pool: str
 ) -> None:
     harness = MultiplayerVoiceHarness(livekit_server)
-    userdata = SessionData(player_id=harness.player_one_identity, location_id="acceptance")
+    pool = await db.get_pool()
+    for player_id in (harness.player_one_identity, harness.player_two_identity):
+        await seed_player(pool, player_id=player_id, class_="warrior", location_id="fixture_quay")
+    userdata = SessionData(player_id=harness.player_one_identity, location_id="fixture_quay")
     model = ArbitrationLLM()
     probes: list[tuple[str, str, str]] = []
     gate_enabled = False
@@ -153,13 +142,7 @@ async def test_real_overlapping_speech_serializes_authenticated_tool_turns(
 
     async def prepare_listener(room: rtc.Room):
         nonlocal dm_session, lifecycle
-        lifecycle = _setup_party_join(
-            room,
-            userdata,
-            queries=Queries(),
-            resonance_mod=Resonance(),
-            concentration_mod=Concentration(),
-        )
+        lifecycle = _setup_party_join(room, userdata)
         dm_session = AgentSession(
             llm=model,
             stt=deepgram.STT(model="nova-3", language="en-US", endpointing_ms=300),

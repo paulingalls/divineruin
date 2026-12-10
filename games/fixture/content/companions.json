@@ -90,11 +90,128 @@
     "reactions": [],
     "progression": [],
     "relationship_unlocks": {
-      "trusted": ["Rook shows you the spare clapper."]
+      "trusted": ["Rook tells you about the lost ferry."],
+      "bonded": ["Rook shows you the spare clapper he hid beneath the winch."],
+      "legendary": ["The deckhands trust your signal."]
     },
     "errand_injury_reduction": 5,
-    "complements": ["mage"],
+    "complements": [
+      "mage",
+      "warrior",
+      "rogue",
+      "skirmisher",
+      "guardian",
+      "diplomat",
+      "bard",
+      "oracle",
+      "cleric",
+      "druid",
+      "paladin",
+      "marshal",
+      "artificer",
+      "seeker"
+    ],
     "voice_id": "FIXTURE_ROOK",
     "voice_notes": "Low and patient."
+  },
+  {
+    "id": "fixture_kite",
+    "name": "Kite",
+    "species": "hawk",
+    "gender": "female",
+    "age": "adult",
+    "appearance": "A small hawk with a band of copper at her ankle.",
+    "portrait": {
+      "primary": "fixture_kite_primary",
+      "alert": "fixture_kite_alert"
+    },
+    "personality": ["curious"],
+    "speech_style": "No speech. Answers with a sharp trill.",
+    "onboarding_meeting": "Wings beat against the rope. Kite settles on the rail.",
+    "mannerisms": ["Rakes the rail with her talons."],
+    "backstory_summary": "Kite learned to carry ferry signals.",
+    "knowledge": {
+      "free": ["Kite circles over the occupied pier."]
+    },
+    "default_disposition": "friendly",
+    "disposition_modifiers": {
+      "shared_danger": 1
+    },
+    "secrets": ["Kite hides copper rings by the beacon."],
+    "tactical_preference": "protective",
+    "speed": 30,
+    "base_attributes": {
+      "strength": 15,
+      "dexterity": 12,
+      "constitution": 14,
+      "intelligence": 10,
+      "wisdom": 12,
+      "charisma": 10
+    },
+    "save_proficiencies": ["strength", "constitution"],
+    "scaling_rules": {
+      "hp_factor": 0.5,
+      "ac_thresholds": [
+        {
+          "min_level": 1,
+          "ac": 15
+        },
+        {
+          "min_level": 10,
+          "ac": 17
+        }
+      ],
+      "attribute_scaling": [
+        {
+          "level": 4,
+          "attribute": "strength",
+          "amount": 1
+        },
+        {
+          "level": 8,
+          "attribute": "constitution",
+          "amount": 1
+        },
+        {
+          "level": 12,
+          "attribute": "strength",
+          "amount": 1
+        },
+        {
+          "level": 16,
+          "attribute": "constitution",
+          "amount": 1
+        },
+        {
+          "level": 20,
+          "attribute": "wisdom",
+          "amount": 1
+        }
+      ]
+    },
+    "attacks": [
+      {
+        "name": "Thrown Clasp",
+        "type": "ranged",
+        "hit": "DEX+prof",
+        "damage": "1d6+DEX",
+        "damage_type": "bludgeoning",
+        "reach": "30 ft"
+      }
+    ],
+    "passives": [],
+    "actives": [],
+    "reactions": [],
+    "progression": [],
+    "relationship_unlocks": {
+      "trusted": ["Kite hops toward the beacon."],
+      "bonded": ["Kite reveals her cache of copper."],
+      "legendary": ["Kite brings back a lost ferry signal."]
+    },
+    "errand_injury_reduction": 5,
+    "complements": ["spy", "whisper", "beastcaller", "warden"],
+    "voice_id": "FIXTURE_KITE",
+    "voice_notes": "A short trill.",
+    "non_verbal": true
   }
 ]

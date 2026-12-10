@@ -38,7 +38,8 @@ import db_queries
 import event_types as E
 from background_process import BackgroundProcess
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Pins the Greyvale quest decisions, aliases, and story prompts.
+pytestmark = pytest.mark.pack_acceptance
 
 MOBILE = Path(__file__).resolve().parents[4] / "apps/mobile"
 

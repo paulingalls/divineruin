@@ -86,5 +86,233 @@
       }
     ],
     "failure_conditions": {}
+  },
+  {
+    "id": "fixture_beacon_watch",
+    "name": "Watch the Beacon",
+    "tier": 1,
+    "type": "side",
+    "description": "A lamp sputters at the landing. Take the watch until it burns steady.",
+    "giver": "fixture_guide",
+    "stages": [
+      {
+        "id": "fixture_take_watch",
+        "name": "Take the Watch",
+        "objective": "Report to the quay.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_quay"
+        },
+        "on_complete": {
+          "xp": 200,
+          "favor": 0,
+          "world_effects": [],
+          "narrative_beat": "The lamp burns steady."
+        }
+      },
+      {
+        "id": "fixture_end_watch",
+        "name": "End the Watch",
+        "objective": "Return to the quay.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_quay"
+        },
+        "on_complete": {
+          "xp": 0,
+          "favor": 0,
+          "world_effects": [],
+          "narrative_beat": "The lamp burns steady."
+        }
+      }
+    ],
+    "global_hints": {
+      "fixture_take_watch": [
+        "Look for a lamp at the landing.",
+        "Neri keeps watch at Spindle Quay.",
+        "Report to Neri at the quay."
+      ],
+      "fixture_end_watch": [
+        "Look for a lamp at the landing.",
+        "Neri keeps watch at Spindle Quay.",
+        "Report to Neri at the quay."
+      ]
+    },
+    "scene_graph": [],
+    "failure_conditions": {}
+  },
+  {
+    "id": "fixture_lamp_rounds",
+    "name": "The Lamp Rounds",
+    "tier": 1,
+    "type": "side",
+    "description": "A lamp sputters at the landing. Take the watch until it burns steady.",
+    "giver": "fixture_guide",
+    "stages": [
+      {
+        "id": "fixture_lamp_round_1",
+        "name": "Lamp Round 1",
+        "objective": "Check the lamps and report to the quay.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_quay"
+        },
+        "on_complete": {
+          "xp": 0,
+          "favor": 0,
+          "world_effects": [],
+          "narrative_beat": "The lamp burns steady."
+        }
+      },
+      {
+        "id": "fixture_lamp_round_2",
+        "name": "Lamp Round 2",
+        "objective": "Check the lamps and report to the quay.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_quay"
+        },
+        "on_complete": {
+          "xp": 0,
+          "favor": 0,
+          "world_effects": [],
+          "narrative_beat": "The lamp burns steady."
+        }
+      },
+      {
+        "id": "fixture_lamp_round_3",
+        "name": "Lamp Round 3",
+        "objective": "Check the lamps and report to the quay.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_quay"
+        },
+        "on_complete": {
+          "xp": 0,
+          "favor": 0,
+          "world_effects": [],
+          "narrative_beat": "The lamp burns steady."
+        }
+      },
+      {
+        "id": "fixture_lamp_round_4",
+        "name": "Lamp Round 4",
+        "objective": "Check the lamps and report to the quay.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_quay"
+        },
+        "on_complete": {
+          "xp": 0,
+          "favor": 0,
+          "world_effects": [],
+          "narrative_beat": "The lamp burns steady."
+        }
+      },
+      {
+        "id": "fixture_lamp_round_5",
+        "name": "Lamp Round 5",
+        "objective": "Check the lamps and report to the quay.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_quay"
+        },
+        "on_complete": {
+          "xp": 0,
+          "favor": 0,
+          "world_effects": [],
+          "narrative_beat": "The lamp burns steady."
+        }
+      },
+      {
+        "id": "fixture_lamp_round_6",
+        "name": "Lamp Round 6",
+        "objective": "Check the lamps and report to the quay.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_quay"
+        },
+        "on_complete": {
+          "xp": 0,
+          "favor": 0,
+          "world_effects": [],
+          "narrative_beat": "The lamp burns steady."
+        }
+      },
+      {
+        "id": "fixture_lamp_round_7",
+        "name": "Lamp Round 7",
+        "objective": "Check the lamps and report to the quay.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_quay"
+        },
+        "on_complete": {
+          "xp": 0,
+          "favor": 0,
+          "world_effects": [],
+          "narrative_beat": "The lamp burns steady."
+        }
+      },
+      {
+        "id": "fixture_lamp_round_8",
+        "name": "Lamp Round 8",
+        "objective": "Check the lamps and report to the quay.",
+        "completion_conditions": {
+          "type": "location_reached",
+          "location": "fixture_quay"
+        },
+        "on_complete": {
+          "xp": 200,
+          "favor": 5,
+          "world_effects": [],
+          "narrative_beat": "The lamp burns steady."
+        }
+      }
+    ],
+    "global_hints": {
+      "fixture_lamp_round_1": [
+        "Look for a lamp at the landing.",
+        "Neri keeps watch at Spindle Quay.",
+        "Report to Neri at the quay."
+      ],
+      "fixture_lamp_round_2": [
+        "Look for a lamp at the landing.",
+        "Neri keeps watch at Spindle Quay.",
+        "Report to Neri at the quay."
+      ],
+      "fixture_lamp_round_3": [
+        "Look for a lamp at the landing.",
+        "Neri keeps watch at Spindle Quay.",
+        "Report to Neri at the quay."
+      ],
+      "fixture_lamp_round_4": [
+        "Look for a lamp at the landing.",
+        "Neri keeps watch at Spindle Quay.",
+        "Report to Neri at the quay."
+      ],
+      "fixture_lamp_round_5": [
+        "Look for a lamp at the landing.",
+        "Neri keeps watch at Spindle Quay.",
+        "Report to Neri at the quay."
+      ],
+      "fixture_lamp_round_6": [
+        "Look for a lamp at the landing.",
+        "Neri keeps watch at Spindle Quay.",
+        "Report to Neri at the quay."
+      ],
+      "fixture_lamp_round_7": [
+        "Look for a lamp at the landing.",
+        "Neri keeps watch at Spindle Quay.",
+        "Report to Neri at the quay."
+      ],
+      "fixture_lamp_round_8": [
+        "Look for a lamp at the landing.",
+        "Neri keeps watch at Spindle Quay.",
+        "Report to Neri at the quay."
+      ]
+    },
+    "scene_graph": [],
+    "failure_conditions": {}
   }
 ]

@@ -20,5 +20,363 @@
     ],
     "grant": null,
     "narration_cue": "The clash of war narrows to a single choice — cold tactics, or the red tide of rage."
+  },
+  {
+    "id": "warrior_power",
+    "archetype_id": "warrior",
+    "tier": "power",
+    "level": 10,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Extra Attack",
+      "effect": "Make 2 attacks per round instead of 1.",
+      "flag": "extra_attack"
+    },
+    "narration_cue": "Your blade strikes twice where once it struck once."
+  },
+  {
+    "id": "warrior_mastery",
+    "archetype_id": "warrior",
+    "tier": "mastery",
+    "level": 15,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Indomitable",
+      "effect": "Reroll a failed saving throw, once per combat.",
+      "flag": null
+    },
+    "narration_cue": "Where lesser warriors falter, you set your jaw and refuse to fall."
+  },
+  {
+    "id": "warrior_legend",
+    "archetype_id": "warrior",
+    "tier": "legend",
+    "level": 20,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Legendary Action",
+      "effect": "Take a full extra action, once per combat.",
+      "flag": null
+    },
+    "narration_cue": "For a heartbeat the battlefield bends to your will, and you act beyond mortal limit."
+  },
+  {
+    "id": "skirmisher_identity",
+    "archetype_id": "skirmisher",
+    "tier": "identity",
+    "level": 5,
+    "kind": "specialization_fork",
+    "patron_deferred": false,
+    "specialization_options": [
+      {
+        "id": "skirmisher_blade_dancer",
+        "name": "Blade Dancer",
+        "description": "Dual-wield mastery: bonus attacks and flowing, unbroken movement."
+      },
+      {
+        "id": "skirmisher_outrider",
+        "name": "Outrider",
+        "description": "A ranged-and-melee hybrid with mounted bonuses and longer reach."
+      }
+    ],
+    "grant": null,
+    "narration_cue": "The wind of the fight asks which dance you'll lead — close and whirling, or swift and far-ranging."
+  },
+  {
+    "id": "skirmisher_power",
+    "archetype_id": "skirmisher",
+    "tier": "power",
+    "level": 10,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Extra Attack",
+      "effect": "Make 2 attacks per round instead of 1.",
+      "flag": "extra_attack"
+    },
+    "narration_cue": "Your strikes blur — two falling in the space of one."
+  },
+  {
+    "id": "skirmisher_mastery",
+    "archetype_id": "skirmisher",
+    "tier": "mastery",
+    "level": 15,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Uncatchable",
+      "effect": "Attacks against you have disadvantage; a miss lets you move 10 feet for free.",
+      "flag": null
+    },
+    "narration_cue": "Blades pass through the space you just left, and you are already gone."
+  },
+  {
+    "id": "skirmisher_legend",
+    "archetype_id": "skirmisher",
+    "tier": "legend",
+    "level": 20,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Perfect Strike",
+      "effect": "Turn one hit into a critical hit, once per combat.",
+      "flag": null
+    },
+    "narration_cue": "Between breaths you find the perfect line, and the strike lands true."
+  },
+  {
+    "id": "mage_identity",
+    "archetype_id": "mage",
+    "tier": "identity",
+    "level": 5,
+    "kind": "specialization_fork",
+    "patron_deferred": false,
+    "specialization_options": [
+      {
+        "id": "mage_elementalist",
+        "name": "Elementalist",
+        "description": "Bigger blast damage, elemental resistances, and reshaped terrain."
+      },
+      {
+        "id": "mage_arcanist",
+        "name": "Arcanist",
+        "description": "Utility, control, counterspelling, and a wider spell selection."
+      }
+    ],
+    "grant": null,
+    "narration_cue": "The Weave offers two grips — raw elemental fury, or subtle mastery of the arcane."
+  },
+  {
+    "id": "mage_power",
+    "archetype_id": "mage",
+    "tier": "power",
+    "level": 10,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Spell Mastery",
+      "effect": "One spell costing 3 or less Focus becomes a 0-cost cantrip.",
+      "flag": null
+    },
+    "narration_cue": "A favored spell sinks into your bones, free to cast as easily as breathing."
+  },
+  {
+    "id": "mage_mastery",
+    "archetype_id": "mage",
+    "tier": "mastery",
+    "level": 15,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Arcane Recovery",
+      "effect": "Recover Focus equal to your INT modifier, once per combat.",
+      "flag": null
+    },
+    "narration_cue": "The Weave flows back into you, refilling the well you drew from."
+  },
+  {
+    "id": "mage_legend",
+    "archetype_id": "mage",
+    "tier": "legend",
+    "level": 20,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Reality Bend",
+      "effect": "Change any d20 result to any value, once per session.",
+      "flag": null
+    },
+    "narration_cue": "For one moment the Weave answers a whisper, and what is becomes what you will."
+  },
+  {
+    "id": "cleric_identity",
+    "archetype_id": "cleric",
+    "tier": "identity",
+    "level": 5,
+    "kind": "specialization_fork",
+    "patron_deferred": true,
+    "specialization_options": [],
+    "grant": null,
+    "narration_cue": "Your domain is shaped by your patron — the path will reveal itself when that bond is forged."
+  },
+  {
+    "id": "cleric_power",
+    "archetype_id": "cleric",
+    "tier": "power",
+    "level": 10,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Channel Divinity",
+      "effect": "Unleash a powerful patron-themed effect, once per combat.",
+      "flag": null
+    },
+    "narration_cue": "Your patron's power floods through you, ready to be unleashed."
+  },
+  {
+    "id": "cleric_mastery",
+    "archetype_id": "cleric",
+    "tier": "mastery",
+    "level": 15,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Greater Restoration",
+      "effect": "Remove curses, disease, and level drain, and cure the Hollowed.",
+      "flag": null
+    },
+    "narration_cue": "Your touch mends what darker powers have broken."
+  },
+  {
+    "id": "cleric_legend",
+    "archetype_id": "cleric",
+    "tier": "legend",
+    "level": 20,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Avatar",
+      "effect": "Channel your deity for 3 rounds: spells cost 0 Focus, gain 60 ft flight, +2d8 radiant on hits, and allies heal 10 HP per hit.",
+      "flag": null
+    },
+    "narration_cue": "For three rounds the divine wears your face, and the battlefield bathes in holy light."
+  },
+  {
+    "id": "paladin_identity",
+    "archetype_id": "paladin",
+    "tier": "identity",
+    "level": 5,
+    "kind": "specialization_fork",
+    "patron_deferred": true,
+    "specialization_options": [],
+    "grant": null,
+    "narration_cue": "Your oath is bound to your patron — the path will reveal itself when that bond is forged."
+  },
+  {
+    "id": "paladin_power",
+    "archetype_id": "paladin",
+    "tier": "power",
+    "level": 10,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Extra Attack",
+      "effect": "Make 2 attacks per round instead of 1; each can trigger Divine Smite.",
+      "flag": "extra_attack"
+    },
+    "narration_cue": "Your blade falls twice, and holy fire answers each stroke."
+  },
+  {
+    "id": "paladin_mastery",
+    "archetype_id": "paladin",
+    "tier": "mastery",
+    "level": 15,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Cleansing Aura",
+      "effect": "Allies within 10 feet gain advantage against the Hollowed.",
+      "flag": null
+    },
+    "narration_cue": "A radiance spills from you, and the Hollow recoils from those you shield."
+  },
+  {
+    "id": "paladin_legend",
+    "archetype_id": "paladin",
+    "tier": "legend",
+    "level": 20,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Divine Champion",
+      "effect": "Manifest wings of light for 1 minute: 60 ft flight, +2d8 radiant, and heal allies within 30 ft for 10 HP per hit.",
+      "flag": null
+    },
+    "narration_cue": "Wings of light unfurl, and you become the wrath and mercy of the heavens."
+  },
+  {
+    "id": "oracle_identity",
+    "archetype_id": "oracle",
+    "tier": "identity",
+    "level": 5,
+    "kind": "specialization_fork",
+    "patron_deferred": false,
+    "specialization_options": [
+      {
+        "id": "oracle_fateseer",
+        "name": "Fateseer",
+        "description": "Divination and foresight — the supportive oracle who guides allies."
+      },
+      {
+        "id": "oracle_doomcaller",
+        "name": "Doomcaller",
+        "description": "Curses and probability turned weapon — the offensive oracle."
+      }
+    ],
+    "grant": null,
+    "narration_cue": "The threads of fate split before you — to guide what comes, or to unmake it."
+  },
+  {
+    "id": "oracle_power",
+    "archetype_id": "oracle",
+    "tier": "power",
+    "level": 10,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Temporal Echo",
+      "effect": "Take a full second turn immediately after your first, once per combat.",
+      "flag": null
+    },
+    "narration_cue": "Time stutters, and you move twice in the space meant for one."
+  },
+  {
+    "id": "oracle_mastery",
+    "archetype_id": "oracle",
+    "tier": "mastery",
+    "level": 15,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Weave Reading",
+      "effect": "Your visions turn specific, granting advantage on everything for 1 round, once per session.",
+      "flag": null
+    },
+    "narration_cue": "The future sharpens into focus, and for a moment nothing can surprise you."
+  },
+  {
+    "id": "oracle_legend",
+    "archetype_id": "oracle",
+    "tier": "legend",
+    "level": 20,
+    "kind": "auto_grant",
+    "patron_deferred": false,
+    "specialization_options": [],
+    "grant": {
+      "name": "Master of Fate",
+      "effect": "Declare a physically possible outcome and it happens, costing 6 Resonance, once per session.",
+      "flag": null
+    },
+    "narration_cue": "You speak a possibility aloud, and fate bends to make it so."
   }
 ]

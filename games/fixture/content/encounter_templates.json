@@ -33,5 +33,335 @@
       "locations": {},
       "zones": {}
     }
+  },
+  {
+    "id": "shadeling_cluster",
+    "name": "Shadeling Cluster",
+    "description": "Two smears of wrongness drifting low across the ground. They move like smoke — formless, slow, but the grass withers beneath them and the air goes cold where they pass. Individually fragile. Together, a creeping threat that dissolves what it touches.",
+    "difficulty": "easy",
+    "enemies": [
+      {
+        "id": "shadeling_1",
+        "creature_id": "hollow_shadeling",
+        "role": "standard"
+      },
+      {
+        "id": "shadeling_2",
+        "creature_id": "hollow_shadeling",
+        "role": "standard"
+      }
+    ],
+    "recommended_party_level": 1,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "shadeling_1": {
+          "x": 20,
+          "y": -5,
+          "z": 0
+        },
+        "shadeling_2": {
+          "x": 20,
+          "y": 5,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {}
+    }
+  },
+  {
+    "id": "ruins_mawling_pair",
+    "name": "Mawling Ambush",
+    "description": "Light claws scrape the stone in two places. A pair of young mawlings probe forward on limbs too long for their bodies, feinting and retreating. Their little maws rasp like wet cloth tearing; the air around them tastes of iron.",
+    "difficulty": "moderate",
+    "enemies": [
+      {
+        "id": "mawling_1",
+        "creature_id": "hollow_mawling_young",
+        "role": "standard"
+      },
+      {
+        "id": "mawling_2",
+        "creature_id": "hollow_mawling_young",
+        "role": "minion"
+      }
+    ],
+    "recommended_party_level": 2,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "mawling_1": {
+          "x": 25,
+          "y": -10,
+          "z": 0
+        },
+        "mawling_2": {
+          "x": 25,
+          "y": 10,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {
+        "mawling_1_corruption_aura": {
+          "center_id": "mawling_1",
+          "radius_ft": 5
+        },
+        "mawling_2_corruption_aura": {
+          "center_id": "mawling_2",
+          "radius_ft": 5
+        }
+      }
+    }
+  },
+  {
+    "id": "hollowed_scout",
+    "name": "The Lost Scout",
+    "description": "Her boots drag, then fall into a scout's measured cadence. Ressa Corrow wore Ashmark-issue gear when Torin sent her north from the Accord guild. The body inside it moves with terrible precision.",
+    "difficulty": "hard",
+    "enemies": [
+      {
+        "id": "hollowed_scout_1",
+        "creature_id": "hollowed_scout",
+        "role": "elite"
+      }
+    ],
+    "recommended_party_level": 4,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "hollowed_scout_1": {
+          "x": 30,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {
+        "hollowed_scout_1_corruption_aura": {
+          "center_id": "hollowed_scout_1",
+          "radius_ft": 30
+        }
+      }
+    }
+  },
+  {
+    "id": "hollow_wisp",
+    "name": "Hollow Wisp",
+    "description": "A flickering mote of corrupt light, drawn to the living. Its touch drains warmth and will.",
+    "difficulty": "moderate",
+    "enemies": [
+      {
+        "id": "hollow_wisp_1",
+        "creature_id": "hollow_wisp",
+        "role": "standard"
+      }
+    ],
+    "recommended_party_level": 2,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "hollow_wisp_1": {
+          "x": 20,
+          "y": 0,
+          "z": 10
+        }
+      },
+      "locations": {},
+      "zones": {
+        "hollow_wisp_1_corruption_aura": {
+          "center_id": "hollow_wisp_1",
+          "radius_ft": 15
+        }
+      }
+    }
+  },
+  {
+    "id": "bandit_ambush",
+    "name": "Bandit Ambush",
+    "description": "Boots suck at the mud on the slope above. Crossbows click as a captain steps onto the road. \"Coin and cargo,\" he calls, almost bored. \"Or we do this the loud way.\"",
+    "difficulty": "moderate",
+    "enemies": [
+      {
+        "id": "bandit_captain",
+        "creature_id": "bandit_captain",
+        "role": "elite"
+      },
+      {
+        "id": "bandit_1",
+        "creature_id": "bandit",
+        "role": "minion"
+      },
+      {
+        "id": "bandit_2",
+        "creature_id": "bandit",
+        "role": "minion"
+      },
+      {
+        "id": "bandit_3",
+        "creature_id": "bandit",
+        "role": "minion"
+      },
+      {
+        "id": "bandit_4",
+        "creature_id": "bandit",
+        "role": "minion"
+      }
+    ],
+    "recommended_party_level": 5,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "bandit_captain": {
+          "x": 25,
+          "y": 0,
+          "z": 0
+        },
+        "bandit_1": {
+          "x": 20,
+          "y": -15,
+          "z": 10
+        },
+        "bandit_2": {
+          "x": 20,
+          "y": 15,
+          "z": 10
+        },
+        "bandit_3": {
+          "x": 35,
+          "y": -15,
+          "z": 10
+        },
+        "bandit_4": {
+          "x": 35,
+          "y": 15,
+          "z": 10
+        }
+      },
+      "locations": {},
+      "zones": {},
+      "movement_areas": {
+        "muddy_slope": {
+          "shape": "rectangle",
+          "kind": "mud",
+          "min": {
+            "x": 20,
+            "y": -20,
+            "z": 10
+          },
+          "max": {
+            "x": 30,
+            "y": -10,
+            "z": 10
+          },
+          "excluded_actor_ids": []
+        }
+      }
+    }
+  },
+  {
+    "id": "ashmark_patrol",
+    "name": "Tidemender Patrol",
+    "description": "A patrol bars the road with leveled spears.",
+    "difficulty": "moderate",
+    "stance_gate": {
+      "faction": "fixture_tidemenders_circle",
+      "allied_at_or_above": "friendly"
+    },
+    "enemies": [
+      {
+        "id": "ashmark_sergeant",
+        "creature_id": "ashmark_sergeant",
+        "role": "elite"
+      },
+      {
+        "id": "ashmark_soldier_1",
+        "creature_id": "ashmark_soldier",
+        "role": "standard"
+      },
+      {
+        "id": "ashmark_soldier_2",
+        "creature_id": "ashmark_soldier",
+        "role": "standard"
+      }
+    ],
+    "recommended_party_level": 6,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "ashmark_sergeant": {
+          "x": 25,
+          "y": 0,
+          "z": 0
+        },
+        "ashmark_soldier_1": {
+          "x": 20,
+          "y": -10,
+          "z": 0
+        },
+        "ashmark_soldier_2": {
+          "x": 20,
+          "y": 10,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {}
+    }
   }
 ]

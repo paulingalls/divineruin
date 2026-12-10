@@ -20,7 +20,8 @@ import db_queries
 import event_types as E
 from event_bus import GameEvent
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises authored Kaelen, Zhael, and Unbound deeds and gifts.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

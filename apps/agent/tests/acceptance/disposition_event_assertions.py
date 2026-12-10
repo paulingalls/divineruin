@@ -6,8 +6,8 @@ from event_bus import EventBus
 from session_data import CompanionState, SessionData
 
 
-def listen(sd: SessionData) -> EventBus:
-    sd.companion = CompanionState(id="companion_sable", name="Sable")
+def listen(sd: SessionData, *, companion: CompanionState | None = None) -> EventBus:
+    sd.companion = companion or CompanionState(id="companion_sable", name="Sable")
     sd.event_bus = EventBus()
     return sd.event_bus
 

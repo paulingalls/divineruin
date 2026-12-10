@@ -26,7 +26,7 @@ async def test_selected_pack_reaches_runtime_catalogs(fixture_pack: object) -> N
     assert [option["id"] for option in classes["options"]] == ["warrior", "rogue", "mage"]
     assert [option["id"] for option in deities["options"]] == ["kaelen"]
     assert is_known("warrior")
-    assert not is_known("paladin")
+    assert is_known("paladin")
     assert "fixture_isle" in region_ids()
     assert "greyvale" not in region_ids()
     assert get_starting_location("fixture_tidemenders") == "fixture_quay"

@@ -20,7 +20,8 @@ from creation_deities import DEITIES
 from exploration_agent import ExplorationAgent
 from patron_passives import effective_hp
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Pins first-share choices, assigned companions, and onboarding.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 import uuid
 
-import pytest
 from acceptance.seeds import seed_async_activity, seed_player, seed_training_activity
 from sample_fixtures import make_context
 
@@ -18,8 +17,6 @@ from exploration_agent import EXPLORATION_TOOLS
 from llm_config import MAX_STRICT_TOOLS
 from onboarding_agent import ONBOARDING_TOOLS
 from query_tools import _query_info_impl
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 _FOLDED_NOUNS = frozenset(
     {
@@ -83,9 +80,11 @@ async def test_begin_activity_training_creates_a_real_training_activity_row(rese
     pool = await db.get_pool()
     player_id = "cap_m26_begin_training"
     try:
-        await seed_player(pool, player_id=player_id)
+        await seed_player(pool, player_id=player_id, location_id="fixture_quay")
 
-        raw = await _begin_activity_impl(make_context(player_id), "training", program_id="combat_basics")
+        raw = await _begin_activity_impl(
+            make_context(player_id, location_id="fixture_quay"), "training", program_id="combat_basics"
+        )
         result = json.loads(raw)
 
         rows = await db_training.get_player_training_activities(player_id, conn=pool)
@@ -102,7 +101,7 @@ async def test_begin_activity_crafting_creates_an_in_progress_crafting_activity(
     pool = await db.get_pool()
     player_id = "cap_m26_begin_crafting"
     try:
-        await seed_player(pool, player_id=player_id)
+        await seed_player(pool, player_id=player_id, location_id="fixture_quay")
         await pool.execute(
             "INSERT INTO player_known_recipes (player_id, recipe_id, learned_via) VALUES ($1, $2, $3)",
             player_id,
@@ -116,7 +115,9 @@ async def test_begin_activity_crafting_creates_an_in_progress_crafting_activity(
             json.dumps({"quantity": 2}),
         )
 
-        raw = await _begin_activity_impl(make_context(player_id), "crafting", recipe_id="wooden_club")
+        raw = await _begin_activity_impl(
+            make_context(player_id, location_id="fixture_quay"), "crafting", recipe_id="wooden_club"
+        )
         result = json.loads(raw)
 
         row = await pool.fetchrow("SELECT data FROM async_activities WHERE id = $1", result["activity_id"])
@@ -143,7 +144,7 @@ async def test_begin_activity_workspace_rents_and_debits_gold(reset_db_pool: str
     pool = await db.get_pool()
     player_id = "cap_m26_begin_workspace"
     try:
-        await seed_player(pool, player_id=player_id)
+        await seed_player(pool, player_id=player_id, location_id="fixture_quay")
         await pool.execute(
             "UPDATE players SET data = jsonb_set(data, '{gold}', $2::jsonb) WHERE player_id = $1",
             player_id,
@@ -151,10 +152,10 @@ async def test_begin_activity_workspace_rents_and_debits_gold(reset_db_pool: str
         )
 
         raw = await _begin_activity_impl(
-            make_context(player_id),
+            make_context(player_id, location_id="fixture_quay"),
             "workspace",
             workspace_type="workshop",
-            npc_id="guildmaster_torin",
+            npc_id="fixture_guide",
             days=1,
         )
         result = json.loads(raw)
@@ -165,7 +166,7 @@ async def test_begin_activity_workspace_rents_and_debits_gold(reset_db_pool: str
         )
         assert row is not None
         assert row["workspace_type"] == "workshop"
-        assert row["location_id"] == "accord_guild_hall"
+        assert row["location_id"] == "fixture_quay"
 
         gold = await pool.fetchval("SELECT (data->>'gold')::float FROM players WHERE player_id = $1", player_id)
         assert gold == 9.8  # 10 - (2sp workshop / 10sp-per-gold, neutral == 1.0x)
@@ -178,7 +179,7 @@ async def test_begin_activity_experiment_records_a_no_match(reset_db_pool: str) 
     pool = await db.get_pool()
     player_id = "cap_m26_begin_experiment"
     try:
-        await seed_player(pool, player_id=player_id)
+        await seed_player(pool, player_id=player_id, location_id="fixture_quay")
         await pool.execute(
             "INSERT INTO player_inventory (player_id, item_id, data) VALUES ($1, $2, $3::jsonb)",
             player_id,
@@ -187,7 +188,7 @@ async def test_begin_activity_experiment_records_a_no_match(reset_db_pool: str) 
         )
 
         raw = await _begin_activity_impl(
-            make_context(player_id),
+            make_context(player_id, location_id="fixture_quay"),
             "experiment",
             material_ids=["iron_ingot"],
             quantities=[1],
@@ -217,10 +218,12 @@ async def test_resolve_activity_training_advances_past_the_midpoint(reset_db_poo
     player_id = "cap_m26_resolve_training"
     activity_id = "cap_m26_resolve_training_activity"
     try:
-        await seed_player(pool, player_id=player_id)
+        await seed_player(pool, player_id=player_id, location_id="fixture_quay")
         await seed_training_activity(pool, activity_id=activity_id, player_id=player_id, state="awaiting_decision")
 
-        raw = await _resolve_activity_impl(make_context(player_id), "training", activity_id, decision="aggressive")
+        raw = await _resolve_activity_impl(
+            make_context(player_id, location_id="fixture_quay"), "training", activity_id, decision="aggressive"
+        )
         result = json.loads(raw)
         assert result["state"] == "running_second_half"
         assert result["decision_id"] == "aggressive"
@@ -239,18 +242,20 @@ async def test_resolve_activity_companion_errand_resolves_the_outcome(reset_db_p
     player_id = "cap_m26_resolve_errand"
     activity_id = "cap_m26_resolve_errand_activity"
     try:
-        await seed_player(pool, player_id=player_id, class_="mage")
+        await seed_player(pool, player_id=player_id, location_id="fixture_quay", class_="mage")
         await seed_async_activity(
             pool,
             activity_id=activity_id,
             player_id=player_id,
             errand_type="scout",
-            destination="millhaven",
+            destination="fixture_outer_quay",
             status="in_progress",
             resolve_at="2026-01-01T00:00:00+00:00",
         )
 
-        raw = await _resolve_activity_impl(make_context(player_id), "companion_errand", activity_id)
+        raw = await _resolve_activity_impl(
+            make_context(player_id, location_id="fixture_quay"), "companion_errand", activity_id
+        )
         result = json.loads(raw)
         assert "tier" in result
 
@@ -272,13 +277,17 @@ async def test_query_info_training_programs_scopes_choices_to_the_player(reset_d
     player_id = f"cap_m26_query_training_{uuid.uuid4().hex}"
     known_spell = "arcane_hold_person"
     try:
-        await seed_player(pool, player_id=player_id, class_="mage", known_spells=(known_spell,))
+        await seed_player(
+            pool, player_id=player_id, location_id="fixture_quay", class_="mage", known_spells=(known_spell,)
+        )
         await pool.execute(
             "UPDATE players SET data = jsonb_set(data, '{level}', '3'::jsonb) WHERE player_id = $1",
             player_id,
         )
 
-        result = json.loads(await _query_info_impl(make_context(player_id), "training_programs"))
+        result = json.loads(
+            await _query_info_impl(make_context(player_id, location_id="fixture_quay"), "training_programs")
+        )
         programs = {row["id"]: row for row in result["programs"]}
         choices = programs["arcane_study"]["studiable_spell_ids"]
         assert "arcane_elemental_burst" in choices
@@ -292,7 +301,7 @@ async def test_query_info_training_programs_scopes_choices_to_the_player(reset_d
 
 
 async def test_query_info_workspaces_reports_field_as_always_accessible(reset_db_pool: str) -> None:
-    raw = await _query_info_impl(make_context(), "workspaces")
+    raw = await _query_info_impl(make_context(location_id="fixture_quay"), "workspaces")
     result = json.loads(raw)
     assert "field" in result["accessible"]
     rentable_types = {r["workspace_type"] for r in result["rentable"]}
@@ -301,7 +310,7 @@ async def test_query_info_workspaces_reports_field_as_always_accessible(reset_db
 
 
 async def test_query_info_recipe_returns_seeded_requirements(reset_db_pool: str) -> None:
-    raw = await _query_info_impl(make_context(), "recipe", target_id="wooden_club")
+    raw = await _query_info_impl(make_context(location_id="fixture_quay"), "recipe", target_id="wooden_club")
     result = json.loads(raw)
     assert result["recipe_id"] == "wooden_club"
     assert result["workspace_required"] == "field"

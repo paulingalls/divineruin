@@ -2,5 +2,17 @@
   {
     "id": "fixture_false_knock",
     "description": "Two knocks answer from under the water."
+  },
+  {
+    "id": "fixture_echo_steps",
+    "description": "Footsteps echo under the floorboards. They stop a breath before you do."
+  },
+  {
+    "id": "fixture_foghorn",
+    "description": "A foghorn pulses under your ribs. Salt gathers on your tongue."
+  },
+  {
+    "id": "fixture_rope_whistle",
+    "description": "A taut rope whistles in an empty room. The note follows you to the door."
   }
 ]

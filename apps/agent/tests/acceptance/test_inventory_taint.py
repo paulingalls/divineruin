@@ -23,8 +23,6 @@ from query_tools import query_info
 from repair_item import repair_item
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 def mock_combat_agent_factory():
@@ -62,15 +60,15 @@ async def assert_published(h):
 
 
 class InventoryHarness(MawlingHarness):
-    async def start_inventory(self, *, class_: str = "warrior"):
+    async def start_inventory(self, *, class_: str = "warrior", location: str = "fixture_quay"):
         self.pool = await db.get_pool()
         self.players = [f"taint_{uuid4().hex}"]
         self.encounter_id = "ruins_mawling_pair"
-        await seed_player_with_pools(self.pool, player_id=self.players[0], class_=class_)
+        await seed_player_with_pools(self.pool, player_id=self.players[0], class_=class_, location_id=location)
         await self.pool.execute(
             "INSERT INTO skill_advancement(player_id,skill_id,tier) VALUES($1,'crafting','expert')", self.players[0]
         )
-        self.sd = SessionData(player_id=self.players[0], location_id="accord_guild_hall", room=make_mock_room())
+        self.sd = SessionData(player_id=self.players[0], location_id=location, room=make_mock_room())
         self.model = ScenarioModel([])
         self.session = AgentSession(llm=self.model, max_tool_steps=5, userdata=self.sd)
         await self.session.start(
@@ -89,7 +87,7 @@ class InventoryHarness(MawlingHarness):
 async def test_victory_preserves_drop_taint(reset_db_pool, creature, skill, seed, item, clean, tainted):
     h = LootHarness()
     try:
-        await h.start_loot(creature, [{skill: "expert"}], 1, random.Random(seed))
+        await h.start_loot(creature, [{skill: "expert"}], 1, random.Random(seed), location="fixture_quay")
         if tainted:
             await seed_stack(h.pool, h.players[0], item, 2, False)
         await h.victory(random.Random(seed))
@@ -156,7 +154,7 @@ async def test_craft_recipe_stack_policy(reset_db_pool, allow, clean, tainted, e
         await seed_stack(h.pool, pid, "oak_wood", tainted, True)
         if clean:
             await seed_stack(h.pool, pid, "oak_wood", clean, False)
-        for quantity, mark in enumerate(("", "accord_guild", "thornwatch"), 7):
+        for quantity, mark in enumerate(("", "fixture_lamplighters", "fixture_tidemenders_circle"), 7):
             await add_inventory_item(pid, "oak_wood", quantity, tainted=False, stolen_from=mark)
         marked = [row for row in await rows(h.pool, pid) if row["stolen_from"] is not None]
         before = await get_inventory_snapshot(pid)
@@ -182,23 +180,22 @@ async def test_craft_recipe_stack_policy(reset_db_pool, allow, clean, tainted, e
 
 
 async def test_repair_targets_clean_gear_only(reset_db_pool):
-    h = await InventoryHarness().start_inventory()
+    h = await InventoryHarness().start_inventory(location="fixture_smithy")
     try:
-        h.sd.location_id = "accord_forge"
         pid = h.players[0]
         await h.pool.execute("UPDATE players SET data=data || '{\"gold\":100}'::jsonb WHERE player_id=$1", pid)
         await h.pool.execute(
-            "INSERT INTO npc_dispositions(npc_id,player_id,data) VALUES('grimjaw_blacksmith',$1,'{\"disposition\":\"friendly\"}')",
+            "INSERT INTO npc_dispositions(npc_id,player_id,data) VALUES('fixture_artisan',$1,'{\"disposition\":\"friendly\"}')",
             pid,
         )
         for tainted, hits in [(False, 3), (True, 2)]:
             await seed_stack(h.pool, pid, "shortsword_basic", 1, tainted, current_hits=hits)
-        for mark in ("", "thornwatch"):
+        for mark in ("", "fixture_tidemenders_circle"):
             await add_inventory_item(pid, "shortsword_basic", 1, tainted=False, stolen_from=mark)
             await update_item_durability(pid, "shortsword_basic", 4, stolen_from=mark)
-        for mark in (None, "", "thornwatch"):
+        for mark in (None, "", "fixture_tidemenders_circle"):
             original = await rows(h.pool, pid)
-            receipt = await h.command("repair_item", {"item_id": "shortsword_basic", "npc_id": "grimjaw_blacksmith"})
+            receipt = await h.command("repair_item", {"item_id": "shortsword_basic", "npc_id": "fixture_artisan"})
             actual = await rows(h.pool, pid)
             assert receipt["stolen_from"] == mark
             assert actual[1:] == original[1:]
@@ -207,9 +204,7 @@ async def test_repair_targets_clean_gear_only(reset_db_pool):
         before = await get_inventory_snapshot(pid)
         inventory = await rows(h.pool, pid)
         gold = await h.pool.fetchval("SELECT data->'gold' FROM players WHERE player_id=$1", pid)
-        error = await h.command(
-            "repair_item", {"item_id": "shortsword_basic", "npc_id": "grimjaw_blacksmith"}, error=True
-        )
+        error = await h.command("repair_item", {"item_id": "shortsword_basic", "npc_id": "fixture_artisan"}, error=True)
         assert "aren't carrying" in error
         assert await get_inventory_snapshot(pid) == before
         assert await rows(h.pool, pid) == inventory
@@ -242,7 +237,7 @@ async def test_ordered_pool_keeps_same_id_provenance(reset_db_pool):
                 json.dumps({**base, "id": creature, "loot_table_id": creature}),
             )
         await load_loot_ids()
-        await h.start_loot(creatures, [{}, {}], 3, random.Random(1))
+        await h.start_loot(creatures, [{}, {}], 3, random.Random(1), location="fixture_quay")
         await h.victory(random.Random(1))
         for index, expected in enumerate([[(False, 4)], [(True, 2)]]):
             actual = await rows(pool, h.players[index])
@@ -282,7 +277,7 @@ async def test_experiment_recipe_or_clean_default(reset_db_pool, matched, allow)
         await seed_stack(h.pool, pid, "oak_wood", 2 if allow else 3, True)
         if allow:
             await seed_stack(h.pool, pid, "oak_wood", 2, False)
-        for quantity, mark in enumerate(("", "accord_guild", "thornwatch"), 7):
+        for quantity, mark in enumerate(("", "fixture_lamplighters", "fixture_tidemenders_circle"), 7):
             await add_inventory_item(pid, "oak_wood", quantity, tainted=False, stolen_from=mark)
         marked = [row for row in await rows(h.pool, pid) if row["stolen_from"] is not None]
         before = await get_inventory_snapshot(pid)

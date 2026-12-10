@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import AbstractContextManager, ExitStack
 from pathlib import Path
@@ -45,6 +46,8 @@ def _is_xdist_worker(config: pytest.Config) -> bool:
 
 
 def pytest_configure(config: pytest.Config) -> None:
+    # An unawaited coroutine's warning names its creator only with origin tracking.
+    sys.set_coroutine_origin_tracking_depth(16)
     pack = select_pack(config)
     provider = os.environ.get("PROOF_AGENT_PROVIDER")
     if provider == "dev" and pack == selection.FIXTURE:

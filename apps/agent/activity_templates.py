@@ -1,62 +1,36 @@
 """NPC context data for async activity narration prompts.
 
 Crafting/training personas derive from the canonical NPC record (npcs.get_npc_sync)
-via _npc_persona — no duplicated literals (story-004 shim consolidation). Companion
-errand context stays inline instead: companions are a separate entity and NONE of the
-four is an npcs.json row (tests/test_content_validation.py asserts that), so
-_npc_persona has nothing to derive from.
+via _npc_persona. Companion personas derive from the companion catalog
+(get_companion_profile); only their errand frames stay inline here.
 """
 
 from companion_profiles import get_companion_profile
 from npcs import get_npc_sync
 
-# Companion errand context
-COMPANION_CONTEXT = {
+# Companion errand frames; persona fields come from the companion catalog.
+COMPANION_ERRAND_FRAMES = {
     "companion_kael": {
-        "name": "Kael",
-        "personality": "steady, practical, quietly haunted, dry humor when relaxed",
-        "speech_style": "measured and deliberate, short sentences when tense, warmer when relaxed",
-        "voice_id": "COMPANION_KAEL",
-        "errand_frames": {
-            "scout": "Kael moves through the area with the quiet efficiency of a former caravan guard, eyes tracking every shadow.",
-            "social": "Kael settles into a corner, listening more than talking, picking up threads of conversation.",
-            "acquire": "Kael browses the stalls with a practiced eye, weighing value against need.",
-            "relationship": "Kael takes the time to simply be present, sharing stories over a drink.",
-        },
+        "scout": "Kael moves through the area with the quiet efficiency of a former caravan guard, eyes tracking every shadow.",
+        "social": "Kael settles into a corner, listening more than talking, picking up threads of conversation.",
+        "acquire": "Kael browses the stalls with a practiced eye, weighing value against need.",
+        "relationship": "Kael takes the time to simply be present, sharing stories over a drink.",
     },
     "companion_lira": {
-        "name": "Lira",
-        "personality": "brilliant, curious, socially cautious, excited by discovery",
-        "speech_style": "precise and rapid when discussing findings, halting in casual talk",
-        "voice_id": "COMPANION_LIRA",
-        "errand_frames": {
-            "scout": "Lira surveys the area methodically, pausing to examine anything that glows, hums, or feels wrong.",
-            "social": "Lira listens carefully, asking pointed questions that make people reveal more than they intended.",
-            "acquire": "Lira checks every vendor for arcane reagents and forgotten texts, ignoring mundane stock entirely.",
-            "relationship": "Lira brings a small gift — a pressed flower or a copied passage — and asks earnest questions.",
-        },
+        "scout": "Lira surveys the area methodically, pausing to examine anything that glows, hums, or feels wrong.",
+        "social": "Lira listens carefully, asking pointed questions that make people reveal more than they intended.",
+        "acquire": "Lira checks every vendor for arcane reagents and forgotten texts, ignoring mundane stock entirely.",
+        "relationship": "Lira brings a small gift — a pressed flower or a copied passage — and asks earnest questions.",
     },
     "companion_tam": {
-        "name": "Tam",
-        "personality": "energetic, impulsive, warm-hearted, easily distracted",
-        "speech_style": "fast and enthusiastic, jumps between topics, speaks with hands",
-        "voice_id": "COMPANION_TAM",
-        "errand_frames": {
-            "scout": "Tam covers ground fast, climbing anything climbable and poking into places others would avoid.",
-            "social": "Tam charms their way into conversations easily, though sometimes says the wrong thing at the wrong time.",
-            "acquire": "Tam knows every back trail and hidden grove, but gets lost in cities and comes back with the wrong thing.",
-            "relationship": "Tam shows up with food, sits too close, and talks until the other person can't help but laugh.",
-        },
+        "scout": "Tam covers ground fast, climbing anything climbable and poking into places others would avoid.",
+        "social": "Tam charms their way into conversations easily, though sometimes says the wrong thing at the wrong time.",
+        "acquire": "Tam knows every back trail and hidden grove, but gets lost in cities and comes back with the wrong thing.",
+        "relationship": "Tam shows up with food, sits too close, and talks until the other person can't help but laugh.",
     },
     "companion_sable": {
-        "name": "Sable",
-        "personality": "alert, protective, primal intelligence, distrustful of strangers",
-        "speech_style": "communicates through body language, growls, and pointed looks",
-        "voice_id": "COMPANION_SABLE",
-        "errand_frames": {
-            "scout": "Sable moves low through the underbrush, nose to the ground, ears tracking every sound.",
-            "acquire": "Sable follows scent trails to find natural materials — herbs, bones, mineral deposits.",
-        },
+        "scout": "Sable moves low through the underbrush, nose to the ground, ears tracking every sound.",
+        "acquire": "Sable follows scent trails to find natural materials — herbs, bones, mineral deposits.",
     },
 }
 
@@ -175,9 +149,16 @@ def get_companion_context(companion_id: str) -> dict:
     """Narration persona for a companion. Raises on an unknown id: falling back to Kael
     would voice another player's companion in Kael's registered voice, silently."""
     try:
-        return COMPANION_CONTEXT[companion_id]
-    except KeyError as e:
-        raise ValueError(f"unknown companion {companion_id!r}") from e
+        profile = get_companion_profile(companion_id)
+    except ValueError as error:
+        raise ValueError(f"unknown companion {companion_id!r}") from error
+    return {
+        "name": profile.name,
+        "personality": ", ".join(profile.personality),
+        "speech_style": profile.speech_style,
+        "voice_id": profile.voice_id,
+        "errand_frames": COMPANION_ERRAND_FRAMES.get(companion_id, {}),
+    }
 
 
 def _format_recipe_cue(ctx: dict) -> str:

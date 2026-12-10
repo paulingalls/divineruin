@@ -126,6 +126,11 @@ def content_check_task(checker, pack):
         raise ValueError(f"content checker imports missing from seeded-data: {sorted(missing)}")
     sources = sorted(audit.intersection(checker["closure"]))
     run = f"GAME_PACK_DIR={pack} uv run --frozen --project scripts python scripts/content_check.py"
+    identity_inputs = []
+    if pack == FIXTURE:
+        identity_check = "scripts/fixture_world_ids.py"
+        identity_inputs = [identity_check, content_path(SHIPPED, "*.json")]
+        run += f" && uv run --frozen --project scripts python {identity_check} {FIXTURE} {SHIPPED}"
     return {
         "run": run,
         "sets": ["commit", "land", "super"],
@@ -134,11 +139,13 @@ def content_check_task(checker, pack):
             content_path(pack, "**"),
             "$content-check",
             *sources,
+            *identity_inputs,
         ],
         "keyed": [
             content_path(pack, "*.json"),
             "apps/mobile/assets/sounds/**" if pack == FIXTURE else SOUND_ASSET_KEYS,
             *sources,
+            *identity_inputs,
         ],
     }
 

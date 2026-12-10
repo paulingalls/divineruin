@@ -2,7 +2,7 @@
   {
     "id": "fixture_wide_swing",
     "ability_id": "warrior_cleaving_blow",
-    "mentor_id": "fixture_artisan",
+    "mentor_id": "fixture_mentor",
     "cost": {
       "stamina": 5,
       "focus": 0,
@@ -11,5 +11,31 @@
     "effect": "Sweep at up to two foes within main-hand melee reach. Roll two d20s once. Each foe uses the higher die with advantage, the lower with disadvantage, or the first otherwise. Roll damage for each hit.",
     "narration_cue": "The axe whips through a wide arc.",
     "cultural_attribution": "Spindle quay practice"
+  },
+  {
+    "id": "fixture_close_swing",
+    "ability_id": "warrior_cleaving_blow",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 3,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Sweep at up to two foes within main-hand melee reach. Roll two d20s once. Each foe uses the higher die with advantage, the lower with disadvantage, or the first otherwise. Roll damage for each hit.",
+    "narration_cue": "The blade finds a seam with a short snap.",
+    "cultural_attribution": "Far Quay drill"
+  },
+  {
+    "id": "fixture_braced_guard",
+    "ability_id": "guardian_fortify",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Grant one ally within 30 ft resistance to the next damage instance (half damage).",
+    "narration_cue": "Set your feet. Let the next blow come.",
+    "cultural_attribution": "Spindle Isle drill"
   }
 ]

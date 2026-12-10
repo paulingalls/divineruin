@@ -3,18 +3,15 @@
 import json
 from unittest.mock import patch
 
-import pytest
 from acceptance.purification_harness import PurificationHarness, worker_services
 
 import async_worker
 import db_mutations
 import inventory_allocation
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_terminal_cas_loss_cannot_credit(reset_db_pool):
-    h = await PurificationHarness().start()
+    h = await PurificationHarness().start(location="fixture_quay")
     try:
         result = await h.begin()
         activity_id = result["activity_id"]
@@ -40,7 +37,7 @@ async def test_terminal_cas_loss_cannot_credit(reset_db_pool):
 
 
 async def test_credit_failure_rolls_back_credit_and_terminal_status(reset_db_pool):
-    h = await PurificationHarness().start()
+    h = await PurificationHarness().start(location="fixture_quay")
     try:
         result = await h.begin()
         activity_id = result["activity_id"]
@@ -67,7 +64,7 @@ async def test_credit_failure_rolls_back_credit_and_terminal_status(reset_db_poo
 
 
 async def test_command_insert_failure_rolls_back_escrow(reset_db_pool):
-    h = await PurificationHarness().start()
+    h = await PurificationHarness().start(location="fixture_quay")
     try:
         original = await h.rows()
         create = db_mutations.create_async_activity

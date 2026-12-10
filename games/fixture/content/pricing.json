@@ -93,7 +93,12 @@
       },
       "military": {
         "quantity_multiplier": {
-          "fixture_quay_stock": 1
+          "fixture_quay_stock": 1,
+          "fixture_supply_stock": 1,
+          "fixture_smith_stock": 1,
+          "fixture_quality_stock": 1,
+          "fixture_hidden_stock": 1,
+          "fixture_lamp_stock": 1
         },
         "tier_3_allowed": true,
         "tier_3_chance_bonus": 0

@@ -130,5 +130,46 @@
     "kind": "soundscape",
     "status": "bundled",
     "asset": "apps/mobile/assets/sounds/soundscapes/wind_ruins.mp3"
+  },
+  {
+    "id": "forge_hammering",
+    "kind": "soundscape",
+    "status": "owed"
+  },
+  {
+    "id": "spell_fire",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_fire.mp3"
+  },
+  {
+    "id": "spell_generic",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_generic.mp3"
+  },
+  {
+    "id": "spell_heal",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_heal.mp3"
+  },
+  {
+    "id": "spell_ice",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_ice.mp3"
+  },
+  {
+    "id": "spell_nature",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_nature.mp3"
+  },
+  {
+    "id": "spell_radiant",
+    "kind": "sfx",
+    "status": "bundled",
+    "asset": "apps/mobile/assets/sounds/spell_radiant.mp3"
   }
 ]

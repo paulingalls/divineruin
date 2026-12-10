@@ -13,6 +13,7 @@ from acceptance.multiplayer_voice._harness import (
     MultiplayerVoiceHarness,
     SpeechFixture,
 )
+from acceptance.seeds import seed_player
 from livekit import rtc
 from livekit.agents import Agent, AgentSession, RunContext, llm
 from livekit.agents.llm import ToolContext, function_tool
@@ -20,6 +21,7 @@ from livekit.agents.testing import fake_job_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
 from livekit.plugins import deepgram
 
+import db
 from multiplayer_input import MultiplayerInput
 from participant_lifecycle import _setup_party_join
 from session_data import SessionData
@@ -29,7 +31,6 @@ from session_startup import gameplay_room_options
 # .env.example's placeholder); REQUIRE_REAL_LLM=1 suppresses it so the conftest fixture
 # fails this lane LOUD rather than letting it absent itself from the boundary.
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     pytest.mark.live_voice,
     pytest.mark.skipif(
         not has_live_voice_key(os.environ) and not os.environ.get("REQUIRE_REAL_LLM"),
@@ -75,26 +76,14 @@ class ProbeLLM(llm.LLM):
         return ProbeLLMStream(self, chat_ctx=chat_ctx, tools=tools or [], conn_options=conn_options)
 
 
-class Queries:
-    async def get_player(self, player_id: str) -> dict[str, str]:
-        return {"player_id": player_id}
-
-
-class Resonance:
-    async def read_player_resonance(self, _player_id: str) -> dict[str, Any]:
-        return {"current": 0, "flickering_bonus": 0}
-
-
-class Concentration:
-    async def read_player_concentration(self, _player_id: str) -> dict[str, Any]:
-        return {"spell_id": None}
-
-
 async def test_dm_turn_routes_each_real_microphone_once_with_authenticated_actor(
-    livekit_server: dict[str, str],
+    livekit_server: dict[str, str], reset_db_pool: str
 ) -> None:
     harness = MultiplayerVoiceHarness(livekit_server)
-    userdata = SessionData(player_id=harness.player_one_identity, location_id="acceptance")
+    pool = await db.get_pool()
+    for player_id in (harness.player_one_identity, harness.player_two_identity):
+        await seed_player(pool, player_id=player_id, class_="warrior", location_id="fixture_quay")
+    userdata = SessionData(player_id=harness.player_one_identity, location_id="fixture_quay")
     model = ProbeLLM()
     probes: list[str] = []
     dm_session: AgentSession | None = None
@@ -113,13 +102,7 @@ async def test_dm_turn_routes_each_real_microphone_once_with_authenticated_actor
 
     async def prepare_listener(room: rtc.Room):
         nonlocal dm_session, lifecycle
-        lifecycle = _setup_party_join(
-            room,
-            userdata,
-            queries=Queries(),
-            resonance_mod=Resonance(),
-            concentration_mod=Concentration(),
-        )
+        lifecycle = _setup_party_join(room, userdata)
         options = gameplay_room_options(userdata)
         assert options.get_audio_input_options() is None
         assert options.get_text_input_options() is None

@@ -11,7 +11,8 @@ from acceptance.test_companion_reinvitation import HALL, move, snapshot
 import db
 import event_types as E
 
-pytestmark = [pytest.mark.asyncio, pytest.mark.shipped_pack_pending]
+# Exercises the authored reinvitation choice and prompt.
+pytestmark = [pytest.mark.asyncio, pytest.mark.pack_acceptance]
 
 
 @pytest.fixture

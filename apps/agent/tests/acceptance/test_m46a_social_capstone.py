@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
-import pytest
 from acceptance._capstone_helpers import _build_state, _d20, _dice_events, _enemy, _resolve_round
 from acceptance.disposition_event_assertions import assert_named_disposition, listen
 from acceptance.seeds import seed_player, seed_player_with_pools
@@ -18,10 +17,9 @@ from background_process import BackgroundProcess
 from check_payloads import SocialCheck
 from combat_agent import COMBAT_AGENT_TOOLS
 from exploration_agent import EXPLORATION_TOOLS
+from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-_NPC_ID = "guildmaster_torin"  # a real seeded NPC (npcs.json)
+_NPC_ID = "fixture_guide"  # a real seeded NPC (npcs.json)
 
 
 async def _raise_charisma(pool, player_id: str, score: int) -> None:
@@ -35,7 +33,7 @@ async def _raise_charisma(pool, player_id: str, score: int) -> None:
 async def test_m46a_social_check_shifts_and_persists_disposition(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m46a_social"
-    await seed_player(pool, player_id=player_id, class_="diplomat")
+    await seed_player(pool, player_id=player_id, class_="diplomat", location_id="fixture_quay")
     await _raise_charisma(pool, player_id, 18)
     # Start the NPC hostile (the hardest social DC) so a landed persuasion produces a visible shift.
     await pool.execute(
@@ -46,8 +44,8 @@ async def test_m46a_social_check_shifts_and_persists_disposition(reset_db_pool: 
         json.dumps({"disposition": "hostile"}),
     )
 
-    ctx = make_context(player_id, room=make_mock_room())
-    bus = listen(ctx.userdata)
+    ctx = make_context(player_id, location_id="fixture_quay", room=make_mock_room())
+    bus = listen(ctx.userdata, companion=CompanionState(id="fixture_kite", name="Kite"))
     check = next(tool for tool in EXPLORATION_TOOLS if tool.__name__ == "check")
     roll = SocialCheck(kind="social", npc_id=_NPC_ID, skill="persuasion", difficulty="easy", synergy_context="none")
     with patch("check_resolution.dice_roll", return_value=_d20(8)):
@@ -85,7 +83,7 @@ async def test_m46a_social_check_shifts_and_persists_disposition(reset_db_pool: 
         bus,
         published_payloads(ctx.userdata.room),
         npc_id=_NPC_ID,
-        npc_name="Guildmaster Torin",
+        npc_name="Neri",
         previous="hostile",
         new=result["new_disposition"],
         reason="social_check: persuasion",
@@ -96,12 +94,12 @@ async def test_m46a_social_check_against_creature_combatant(reset_db_pool: str) 
     """A creature combatant has no npcs row; the participant is the disposition target."""
     pool = await db.get_pool()
     player_id = "cap_m46a_social_combat"
-    await seed_player(pool, player_id=player_id, class_="diplomat")
+    await seed_player(pool, player_id=player_id, class_="diplomat", location_id="fixture_quay")
     state = _build_state("combat_cap_m46a_social", player_id, [_enemy("goblin_scout_1", hp=7)])
-    ctx = make_context(player_id, room=make_mock_room())
+    ctx = make_context(player_id, location_id="fixture_quay", room=make_mock_room())
     await db_mutations.save_combat_state(state.combat_id, state.to_dict(), conn=pool)
     ctx.userdata.combat_state = state
-    bus = listen(ctx.userdata)
+    bus = listen(ctx.userdata, companion=CompanionState(id="fixture_kite", name="Kite"))
     check = next(tool for tool in COMBAT_AGENT_TOOLS if tool.__name__ == "check")
     roll = SocialCheck(
         kind="social", npc_id="goblin_scout_1", skill="intimidation", difficulty="easy", synergy_context="none"
@@ -129,7 +127,9 @@ async def test_m46a_diplomat_deescalation_ends_combat(reset_db_pool: str) -> Non
     pool = await db.get_pool()
     player_id = "cap_m46a_deesc"
     # A Diplomat with enough Focus for several rounds (3/round) and the charisma to argue well.
-    await seed_player_with_pools(pool, player_id=player_id, class_="diplomat", focus_current=12)
+    await seed_player_with_pools(
+        pool, player_id=player_id, class_="diplomat", location_id="fixture_quay", focus_current=12
+    )
     await _raise_charisma(pool, player_id, 18)
 
     # A cowardly foe is vulnerable to a `threat` argument (social_resolution.ARGUMENT_RESISTANCE),
@@ -137,7 +137,7 @@ async def test_m46a_diplomat_deescalation_ends_combat(reset_db_pool: str) -> Non
     cultist = _enemy("cultist_1", hp=10)
     cultist.resistance_tags = ["cowardly"]
     state = _build_state("combat_cap_m46a_deesc", player_id, [cultist])
-    ctx = make_context(player_id, room=make_mock_room())
+    ctx = make_context(player_id, location_id="fixture_quay", room=make_mock_room())
     await db_mutations.save_combat_state(state.combat_id, state.to_dict(), conn=pool)
     ctx.userdata.combat_state = state
     try:

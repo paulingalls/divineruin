@@ -17,8 +17,6 @@ import event_types as E
 import room_admin
 import session_end
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CANCELLED = json.loads((Path(__file__).resolve().parents[4] / "packages/shared/fixtures/event_wire.json").read_text())[
     "events"
 ]["session_end_cancelled"]
@@ -54,7 +52,7 @@ async def join_end(sd):
 
 
 async def test_solo_leave_once(livekit_server, reset_db_pool):
-    async with RecapHarness(livekit_server) as harness:
+    async with RecapHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player()
         job = await harness.start(pid)
         sd = await job.wait()
@@ -174,7 +172,7 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch, delivery
     for key, value in (("URL", "ws_url"), ("API_KEY", "api_key"), ("API_SECRET", "api_secret")):
         monkeypatch.setenv(f"LIVEKIT_{key}", livekit_server[value])
     for primary_leaves in (False,) if delivery == "takeover" else (False, True):
-        async with RecapHarness(livekit_server) as harness:
+        async with RecapHarness(livekit_server, location="fixture_quay") as harness:
             host, guest = await harness.player(), await harness.player()
             job = await harness.start(host)
             sd = await job.wait()
@@ -334,7 +332,7 @@ async def test_sender_authorization_survives_handoff(livekit_server, reset_db_po
 
     from exploration_agent import ExplorationAgent
 
-    async with RecapHarness(livekit_server) as harness:
+    async with RecapHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player()
         job = await harness.start(pid)
         sd = await job.wait()
@@ -382,7 +380,7 @@ async def test_sender_authorization_survives_handoff(livekit_server, reset_db_po
 
 
 async def test_failed_recap_still_closes(livekit_server, reset_db_pool):
-    async with RecapHarness(livekit_server) as harness:
+    async with RecapHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player()
         job = await harness.start(pid)
         sd = await job.wait()
@@ -404,7 +402,7 @@ async def test_failed_recap_still_closes(livekit_server, reset_db_pool):
 async def test_leave_before_gameplay_ends_the_room(livekit_server, reset_db_pool, monkeypatch):
     for key, value in (("URL", "ws_url"), ("API_KEY", "api_key"), ("API_SECRET", "api_secret")):
         monkeypatch.setenv(f"LIVEKIT_{key}", livekit_server[value])
-    async with RecapHarness(livekit_server) as harness:
+    async with RecapHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player(beat=1)
         job = await harness.start(pid)
         sd = await job.wait()

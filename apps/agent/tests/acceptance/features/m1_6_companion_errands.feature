@@ -9,8 +9,8 @@ Feature: M1.6 companion errands — dispatch + worker resolution end-to-end
   is set (pre-sprint-close / test-creation schedule — see ADR 0003).
 
   Scenario: DM dispatches a companion on a scouting errand
-    Given a player in the dispatch scene with companion Kael and a free companion slot
-    When the player says "Send Kael to scout Millhaven for me"
+    Given a player in the dispatch scene with companion Rook and a free companion slot
+    When the player says "Send Rook to scout Far Quay for me"
     Then the agent calls the "begin_activity" tool
     And an in-progress companion errand row exists for the player
 

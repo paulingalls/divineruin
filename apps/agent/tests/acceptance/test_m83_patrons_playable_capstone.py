@@ -11,7 +11,8 @@ import db_mutations
 import event_types as E
 from _gods_content import load_god_catalog, load_gods
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises each shipped patron's gifts, tiers, and synergies.
+pytestmark = pytest.mark.pack_acceptance
 
 WALKS = {
     "veythar": walk.veythar,

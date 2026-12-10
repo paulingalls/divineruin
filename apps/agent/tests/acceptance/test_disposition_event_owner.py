@@ -18,7 +18,8 @@ from background_process import BackgroundProcess
 from exploration_agent import EXPLORATION_TOOLS
 from party_state import PartyState
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises the authored artifact choice and Sable's effects.
+pytestmark = pytest.mark.pack_acceptance
 
 TORIN = "guildmaster_torin"
 

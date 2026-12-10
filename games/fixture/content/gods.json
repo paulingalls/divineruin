@@ -24,6 +24,11 @@
           "action": "won_combat",
           "amount": 2,
           "description": "Stand firm when the tide turns."
+        },
+        {
+          "action": "offered_mercy",
+          "amount": 2,
+          "description": "Spare a foe who lays down their weapon."
         }
       ],
       "negative": [
@@ -100,6 +105,208 @@
       }
     },
     "layer_4_synergy_matrix": {
+      "artificer": {
+        "type": "unexpected",
+        "name": "Arsenal Memory",
+        "clauses": [
+          {
+            "effect": "Learn the intended battlefield purpose of a damaged weapon you examine.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "bard": {
+        "type": "unexpected",
+        "name": "War Songs",
+        "clauses": [
+          {
+            "effect": "War songs: Inspire dice for attack rolls upgraded one die size (d6→d8, etc.)",
+            "status": "active",
+            "resolution": "engine",
+            "implementation_id": "kaelen_war_songs"
+          }
+        ]
+      },
+      "beastcaller": {
+        "type": "unexpected",
+        "name": "Pack Discipline",
+        "clauses": [
+          {
+            "effect": "Recognize whether a trained beast’s warning concerns a threat to its handler or its pack.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "cleric": {
+        "type": "divine",
+        "name": "Last Salute",
+        "clauses": [
+          {
+            "effect": "Gain +1 Religion when conducting a fallen soldier’s funeral rites.",
+            "status": "active",
+            "resolution": "engine",
+            "implementation_id": "kaelen_last_salute",
+            "kind": "context_check",
+            "synergy_context": "fallen_soldier_rites",
+            "skill": "religion",
+            "bonus": 1
+          }
+        ]
+      },
+      "diplomat": {
+        "type": "unexpected",
+        "name": "Terms of Honor",
+        "clauses": [
+          {
+            "effect": "Learn the traditional form of a challenge used by a war band you address.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "druid": {
+        "type": "unexpected",
+        "name": "War Scar",
+        "clauses": [
+          {
+            "effect": "Sense whether a clearing’s damaged growth comes from battle or natural disaster.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "guardian": {
+        "type": "natural",
+        "name": "Tempered Resolve",
+        "clauses": [
+          {
+            "effect": "Iron Resolve triggers at 40% HP.",
+            "status": "active",
+            "resolution": "engine",
+            "implementation_id": "kaelen_tempered_resolve"
+          },
+          {
+            "effect": "Extra Attack (L10) grants +1d4 permanent weapon damage",
+            "status": "active",
+            "resolution": "engine",
+            "implementation_id": "kaelen_extra_attack_damage"
+          }
+        ]
+      },
+      "mage": {
+        "type": "unexpected",
+        "name": "Soldier’s Spellcraft",
+        "clauses": [
+          {
+            "effect": "Recognize the battlefield role of an unfamiliar military spell when its effects are described.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "marshal": {
+        "type": "unexpected",
+        "name": "Commanding Heritage",
+        "clauses": [
+          {
+            "effect": "Hear the story behind an allied company’s battle cry before rallying it.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "oracle": {
+        "type": "divine",
+        "name": "Battle Omen",
+        "clauses": [
+          {
+            "effect": "Gain +1 History when interpreting a martial omen.",
+            "status": "active",
+            "resolution": "engine",
+            "implementation_id": "kaelen_battle_omen",
+            "kind": "context_check",
+            "synergy_context": "martial_omen",
+            "skill": "history",
+            "bonus": 1
+          }
+        ]
+      },
+      "paladin": {
+        "type": "divine",
+        "name": "Oath of Valor",
+        "clauses": [
+          {
+            "effect": "Oath of Valor: sworn strikes deal +1d6 radiant vs foes that outnumber the party",
+            "status": "active",
+            "resolution": "engine",
+            "implementation_id": "kaelen_oath_of_valor"
+          }
+        ]
+      },
+      "rogue": {
+        "type": "unexpected",
+        "name": "Soldier’s Tell",
+        "clauses": [
+          {
+            "effect": "Recognize military training in a stranger’s habitual handling of weapons.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "seeker": {
+        "type": "unexpected",
+        "name": "Campaign Trail",
+        "clauses": [
+          {
+            "effect": "Recognize whether abandoned tracks belong to a retreat or an organized march.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "skirmisher": {
+        "type": "natural",
+        "name": "Tempered Resolve",
+        "clauses": [
+          {
+            "effect": "Iron Resolve triggers at 40% HP.",
+            "status": "active",
+            "resolution": "engine",
+            "implementation_id": "kaelen_tempered_resolve"
+          },
+          {
+            "effect": "Extra Attack (L10) grants +1d4 permanent weapon damage",
+            "status": "active",
+            "resolution": "engine",
+            "implementation_id": "kaelen_extra_attack_damage"
+          }
+        ]
+      },
+      "spy": {
+        "type": "unexpected",
+        "name": "Orders Remembered",
+        "clauses": [
+          {
+            "effect": "Recognize whether a discovered military order uses the issuing force’s customary form.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "warden": {
+        "type": "unexpected",
+        "name": "Sentinel’s Charge",
+        "clauses": [
+          {
+            "effect": "Learn whom an abandoned watchpost was sworn to protect.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
       "warrior": {
         "type": "natural",
         "name": "Tempered Resolve",
@@ -118,23 +325,12 @@
           }
         ]
       },
-      "rogue": {
+      "whisper": {
         "type": "unexpected",
-        "name": "Soldier’s Tell",
+        "name": "Unspoken Retreat",
         "clauses": [
           {
-            "effect": "Recognize military training in a stranger’s habitual handling of weapons.",
-            "status": "active",
-            "resolution": "narrated"
-          }
-        ]
-      },
-      "mage": {
-        "type": "unexpected",
-        "name": "Soldier’s Spellcraft",
-        "clauses": [
-          {
-            "effect": "Recognize the battlefield role of an unfamiliar military spell when its effects are described.",
+            "effect": "Sense whether a deserted barracks was abandoned in panic or discipline.",
             "status": "active",
             "resolution": "narrated"
           }

@@ -35,7 +35,8 @@ from resource_costs import gate_pool
 from rules_engine import attribute_modifier, calculate_max_pools
 from session_data import CreationState
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Pins the shipped creation roster, cultures, and defaults.
+pytestmark = pytest.mark.pack_acceptance
 
 MIGRATION = Path(__file__).resolve().parents[4] / "scripts/migrations/063_player_resource_pools.sql"
 

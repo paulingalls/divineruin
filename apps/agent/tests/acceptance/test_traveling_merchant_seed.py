@@ -16,7 +16,8 @@ import db
 import traveling_merchant
 from aethos_clock import aethos_dawn
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Pins the shipped cart, restock, and sale catalog upgrades.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def test_invalid_itinerary_rolls_back(fresh_migrated_db, tmp_path, monkeypatch, capfd):

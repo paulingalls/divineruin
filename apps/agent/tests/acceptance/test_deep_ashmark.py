@@ -14,7 +14,8 @@ from query_tools import query_info
 from scene_tools import enter_location
 from travel_tools import travel
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Pins the authored Ashmark route, Still discovery, and recommended levels.
+pytestmark = pytest.mark.pack_acceptance
 
 FRONT = "ashmark_corrupted_front"
 STILL = "ashmark_still"

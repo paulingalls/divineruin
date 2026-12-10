@@ -7,18 +7,15 @@ key, so it runs on sprint close and free-patch Acceptance under REQUIRE_DOCKER w
 
 from __future__ import annotations
 
-import pytest
 from acceptance.seeds import clear_training_activities, seed_player
 
 import db
 import db_training
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_migrations_seed_and_training_roundtrip(reset_db_pool: str) -> None:
     pool = await db.get_pool()
-    await seed_player(pool, player_id="player_1")
+    await seed_player(pool, player_id="player_1", location_id="fixture_quay")
     await clear_training_activities(pool, "player_1")
     program = await pool.fetchrow("SELECT data FROM training_programs WHERE id = $1", "combat_basics")
 
@@ -41,7 +38,7 @@ async def test_migrations_seed_and_training_roundtrip(reset_db_pool: str) -> Non
 
 async def test_active_training_query_excludes_completed_rows(reset_db_pool: str) -> None:
     pool = await db.get_pool()
-    await seed_player(pool, player_id="player_1")
+    await seed_player(pool, player_id="player_1", location_id="fixture_quay")
     await clear_training_activities(pool, "player_1")
     running = await db_training.create_training_activity("player_1", "technique_base", "running_first_half", {})
     completed = await db_training.create_training_activity("player_1", "technique_base", "complete", {})

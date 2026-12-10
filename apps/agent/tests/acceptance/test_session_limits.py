@@ -16,8 +16,6 @@ import event_types as E
 from creation_agent import CreationAgent
 from multiplayer_transcription import _TranscriberAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 def mock_combat_agent_factory():
@@ -36,7 +34,7 @@ def stub_companion_hydrate_io():
 
 @pytest.mark.parametrize("mode", ["creation", "onboarding", "gameplay"])
 async def test_no_speech_expires_from_start(livekit_server, reset_db_pool, mode):
-    async with LimitsHarness(livekit_server) as harness:
+    async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player(beat=1 if mode == "onboarding" else "complete")
         if mode == "creation":
             await (await db.get_pool()).execute("UPDATE players SET data='{}'::jsonb WHERE player_id=$1", pid)
@@ -75,7 +73,7 @@ async def test_no_speech_expires_from_start(livekit_server, reset_db_pool, mode)
 
 @pytest.mark.parametrize("mode", ["onboarding", "gameplay"])
 async def test_player_resets_silence_agent_does_not(livekit_server, reset_db_pool, mode):
-    async with LimitsHarness(livekit_server) as harness:
+    async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player(beat=1 if mode == "onboarding" else "complete")
         job = await harness.start(pid)
         sd = await job.wait()
@@ -107,7 +105,7 @@ async def test_guest_speech_ingress_precedes_blocked_dm_turn(livekit_server, res
     from acceptance._livekit_client import aclose_room
     from acceptance.test_leave_summary import join
 
-    async with LimitsHarness(livekit_server) as harness:
+    async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
         host, guest = await harness.player(), await harness.player()
         job = await harness.start(host)
         sd = await job.wait()
@@ -170,7 +168,7 @@ async def test_guest_speech_ingress_precedes_blocked_dm_turn(livekit_server, res
 
 @pytest.mark.parametrize("silent", [False, True])
 async def test_cap_steers_once_through_paused_combat(livekit_server, reset_db_pool, silent):
-    async with LimitsHarness(livekit_server) as harness:
+    async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player()
         job = await harness.start(pid)
         sd = await job.wait()
@@ -179,7 +177,7 @@ async def test_cap_steers_once_through_paused_combat(livekit_server, reset_db_po
         await harness.microphone(job)
         owner = limits
         # A deterministic tool turn, through the authenticated microphone, enters combat.
-        receipt = await job.episode.turn("enter_mode", mode="combat", encounter_id="fragment_shadeling")
+        receipt = await job.episode.turn("enter_mode", mode="combat", encounter_id="fixture_bell_encounter")
         assert not receipt.is_error, receipt.output
         assert sd.in_combat
         assert sd.background is not None
@@ -206,7 +204,7 @@ async def test_cap_steers_once_through_paused_combat(livekit_server, reset_db_po
 
 
 async def test_creation_handoffs_keep_original_cap(livekit_server, reset_db_pool):
-    async with LimitsHarness(livekit_server) as harness:
+    async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player()
         await (await db.get_pool()).execute("UPDATE players SET data='{}'::jsonb WHERE player_id=$1", pid)
         job = await harness.start(pid)
@@ -259,7 +257,7 @@ async def test_end_triggers_share_one_task(livekit_server, reset_db_pool, early,
 
     for key, value in (("URL", "ws_url"), ("API_KEY", "api_key"), ("API_SECRET", "api_secret")):
         monkeypatch.setenv(f"LIVEKIT_{key}", livekit_server[value])
-    async with LimitsHarness(livekit_server) as harness:
+    async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player(beat=1 if early else "complete")
         job = await harness.start(pid)
         sd = await job.wait()
@@ -325,7 +323,7 @@ async def test_idle_cues_are_revoked_and_fresh_silence_resets(livekit_server, re
     from bg_speech import SpeechPriority
     from session_data import CompanionState
 
-    async with LimitsHarness(livekit_server) as harness:
+    async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player()
         job = await harness.start(pid)
         sd = await job.wait()
@@ -335,7 +333,7 @@ async def test_idle_cues_are_revoked_and_fresh_silence_resets(livekit_server, re
         bg = sd.background
         assert bg is not None
         bg.pause()
-        sd.companion = CompanionState(id="companion_kael", name="Kael", last_speech_time=1)
+        sd.companion = CompanionState(id="fixture_rook", name="Rook", last_speech_time=1)
         bg._quest_cache = [
             {"quest_id": "q", "current_stage": 0, "scene_graph": [{"scene_id": "limit-scene", "stage_refs": [0]}]}
         ]
@@ -395,7 +393,7 @@ async def test_selected_and_livekit_queued_idle_speech_are_cancelled(livekit_ser
     from bg_speech import SpeechPriority
     from session_data import CompanionState
 
-    async with LimitsHarness(livekit_server) as harness:
+    async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player()
         job = await harness.start(pid)
         sd = await job.wait()
@@ -405,7 +403,7 @@ async def test_selected_and_livekit_queued_idle_speech_are_cancelled(livekit_ser
         assert bg is not None
         bg.pause()
         await until(lambda: session.current_speech is None)
-        sd.companion = CompanionState(id="companion_kael", name="Kael", last_speech_time=1)
+        sd.companion = CompanionState(id="fixture_rook", name="Rook", last_speech_time=1)
         entered, release = asyncio.Event(), asyncio.Event()
         publish = __import__("background_process").publish_companion_cue
 
@@ -466,7 +464,7 @@ async def test_selected_and_livekit_queued_idle_speech_are_cancelled(livekit_ser
 async def test_speech_during_prologue_resets_idle(livekit_server, reset_db_pool):
     from base_agent import _silence
 
-    async with LimitsHarness(livekit_server) as harness:
+    async with LimitsHarness(livekit_server, location="fixture_quay") as harness:
         pid = await harness.player()
         await (await db.get_pool()).execute("UPDATE players SET data='{}'::jsonb WHERE player_id=$1", pid)
         release = asyncio.Event()

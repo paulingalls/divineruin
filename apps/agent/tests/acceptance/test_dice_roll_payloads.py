@@ -11,7 +11,8 @@ import combat_turn
 import db
 import db_mutations
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Pins the Choir's authored aura DC, cue, and save packet.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_choir_turn_start_publishes_the_aura_save(started) -> None:
