@@ -1,18 +1,21 @@
-"""Both languages must execute the expires_at predicate against the same rows; a mocked query cannot prove the timestamp/NULL arms."""
+"""Crafting workspace access through registered tools and HTTP against real rentals."""
 
 from __future__ import annotations
 
 import json
+from collections import deque
 from collections.abc import Iterator
 
 import httpx
 import pytest
+from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.seeds import seed_player
 from sample_fixtures import make_context
 
 import db
-from crafting_tools import _query_available_workspaces_impl, _rent_workspace_impl
+from crafting_tools import _rent_workspace_impl
+from dispatch_agent import DispatchAgent
 
 # A forge recipe an untrained crafter can still CREATE (the REST create gate checks
 # workspace access only; crafting tier is captured for resolution, not gated here).
@@ -23,12 +26,13 @@ CAPSTONE_LOCATION = "millhaven"
 # grimjaw_blacksmith's schedule puts the rentable NPC there.
 BUNDLE_LOCATION = "accord_forge"
 BUNDLE_NPC = "grimjaw_blacksmith"
+SERVER_LOG: deque[str] = deque(maxlen=200)
 
 
 @pytest.fixture(scope="module")
 def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:
     """Bun REST server bound to the migrated testcontainer, for the module."""
-    yield from start_server(migrated_db)
+    yield from start_server(migrated_db, log_tail=SERVER_LOG)
 
 
 async def _seed_forge_crafter(player_id: str) -> None:
@@ -135,15 +139,18 @@ async def test_message_event_query_workspaces_honors_expiry(reset_db_pool: str) 
     # parallelizes (pytest-xdist is installed; test:python already runs -n 4).
     player_id = "player_capstone_m52_msg"
     await _seed_forge_crafter(player_id)
-    ctx = make_context(player_id=player_id, location_id=CAPSTONE_LOCATION)
+    session = make_context(player_id=player_id, location_id=CAPSTONE_LOCATION).userdata
+    call = game_tools(session, agent=DispatchAgent())
 
     await _set_forge_rental(player_id, expires_sql="NOW() - INTERVAL '1 hour'")
-    expired = json.loads(await _query_available_workspaces_impl(ctx))
+    with session._bind_authenticated_actor(player_id, 1, lambda *_: None):
+        expired = await call("query_info", kind="workspaces")
     assert "forge" not in expired["accessible"], expired
     assert "field" in expired["accessible"]  # field floor is always present
 
     await _set_forge_rental(player_id, expires_sql="NOW() + INTERVAL '1 day'")
-    active = json.loads(await _query_available_workspaces_impl(ctx))
+    with session._bind_authenticated_actor(player_id, 1, lambda *_: None):
+        active = await call("query_info", kind="workspaces")
     assert "forge" in active["accessible"], active
 
 
