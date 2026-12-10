@@ -19,7 +19,6 @@ from livekit.agents import ToolError
 from sample_fixtures import make_context
 
 import db
-from crafting_tools import _rent_workspace_impl
 from db_mutations import add_inventory_item, add_player_known_recipe
 from dispatch_agent import DispatchAgent
 
@@ -222,10 +221,11 @@ async def test_python_bundle_rental_is_read_by_the_ts_gate_as_forge_access(
         )
         await add_inventory_item(player_id, "artificers_portable_lab", 1, tainted=False, conn=pool)
         await (await db.get_redis()).delete(f"location:{BUNDLE_LOCATION}")
-        rental = json.loads(
-            await _rent_workspace_impl(
-                make_context(player_id=player_id, location_id=BUNDLE_LOCATION), "forge_laboratory", BUNDLE_NPC, 1
-            )
+        rental = await _voice(
+            player_id,
+            BUNDLE_LOCATION,
+            "begin_activity",
+            activity={"kind": "workspace", "workspace_type": "forge_laboratory", "npc_id": BUNDLE_NPC, "days": 1},
         )
         assert rental["price_sp"] == 12.0, rental
         rows = await pool.fetch(
