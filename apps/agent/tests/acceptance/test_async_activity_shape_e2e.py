@@ -100,6 +100,29 @@ async def save(activity_id: str, data: dict) -> None:
     await pool.execute("UPDATE async_activities SET data=$2 WHERE id=$1", activity_id, json.dumps(data))
 
 
+async def assert_invalid_field(
+    server: tuple[dict[str, str], deque[str]], player: str, row: dict, field: str, *, null: bool = False
+) -> None:
+    app, log = server
+    activity_id = row["id"]
+    data = {key: value for key, value in row.items() if key not in ("id", "player_id")}
+    corrupted = dict(data)
+    if null:
+        corrupted[field] = None
+    else:
+        del corrupted[field]
+    await save(activity_id, corrupted)
+    try:
+        diagnostic = f"{activity_id}: /{field}"
+        with pytest.raises(ContentSchemaError, match=diagnostic):
+            await get_activity(activity_id)
+        response = await request(app, player, f"{ACTIVITIES}/{activity_id}")
+        assert response.status_code == 500, response.text
+        assert diagnostic in "\n".join(log)
+    finally:
+        await save(activity_id, data)
+
+
 async def assert_visible(app: dict[str, str], player: str, activity_id: str, kind: str) -> None:
     listing = await request(app, player, f"{ACTIVITIES}?status=in_progress")
     assert listing.status_code == 200, listing.text
@@ -322,8 +345,10 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
         claimed = await get_activity(activity_id)
         assert claimed is not None and claimed["status"] == "resolving"
         assert await reset_stale_resolving() == 0
-        claims.append(claimed)
         await assert_visible(app, crafter, activity_id, "crafting")
+        if not claims:
+            await assert_invalid_field(server, crafter, claimed, "resolving_at")
+        claims.append(claimed)
         http = await request(app, crafter, f"{ACTIVITIES}/{activity_id}")
         assert not ({"slot", "resolving_at", "resolve_attempts", "narration_segments"} & http.json().keys())
         if len(claims) == 1:
@@ -335,6 +360,7 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
         retry = await get_activity(activity_id)
         assert retry is not None and retry["status"] == "in_progress"
         assert retry["resolve_attempts"] == 1 and "resolving_at" not in retry
+        assert len(claims) == 1
         assert retry["outcome"] == claims[0]["outcome"]
         assert retry["narration_segments"] == claims[0]["narration_segments"]
         async with db.transaction() as conn:
@@ -354,6 +380,8 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
     item = next(item for item in response.json()["items"] if item["id"] == activity_id)
     assert item["audioUrl"] == resolved["narration_audio_url"]
     assert item["decisionOptions"] == resolved["decision_options"]
+    await assert_invalid_field(server, crafter, resolved, "decision_options", null=True)
+    await assert_invalid_field(server, crafter, resolved, "outcome", null=True)
     before = await get_inventory_snapshot(crafter)
 
     decision = await request(app, crafter, f"{ACTIVITIES}/{activity_id}/decide", "keep")
@@ -366,6 +394,7 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
     )
     collected = await get_activity(activity_id)
     assert collected is not None and (collected["status"], collected["decision"]) == ("collected", "keep")
+    await assert_invalid_field(server, crafter, collected, "decision")
 
 
 @pytest.mark.parametrize(
