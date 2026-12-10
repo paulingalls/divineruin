@@ -156,10 +156,8 @@ def worker_services(*, craft_face: int | None = None):
     return stack
 
 
-async def main():
-    import sys
-
-    h = await PurificationHarness().start(pid=sys.argv[1])
+async def main(player_id: str, location: str) -> None:
+    h = await PurificationHarness().start(pid=player_id, location=location)
     try:
         result = await h.begin()
         print(json.dumps(result), flush=True)

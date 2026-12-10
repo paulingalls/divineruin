@@ -18,8 +18,16 @@
     "tags": ["settlement", "starting_area"],
     "description": "Rope creaks against the pilings. The air smells of salt.",
     "atmosphere": "windworn",
-    "key_features": [],
-    "hidden_elements": [],
+    "key_features": ["a tarred piling beside the ferry steps"],
+    "hidden_elements": [
+      {
+        "id": "fixture_tide_notches",
+        "discover_skill": "perception",
+        "dc": 10,
+        "description": "Your fingers catch on tide notches cut into the piling.",
+        "attaches_to": "piling"
+      }
+    ],
     "conditions": {},
     "ambient_sounds": "harbor_quiet",
     "exits": {
