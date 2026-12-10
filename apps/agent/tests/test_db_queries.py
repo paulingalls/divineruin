@@ -1,8 +1,6 @@
 import json
 from unittest.mock import AsyncMock, patch
 
-import pytest
-
 import db_queries
 
 
@@ -46,60 +44,6 @@ class TestGetPlayerMaterials:
         mock_db.get_pool = AsyncMock(return_value=pool)
         await db_queries.get_player_materials("p1")
         assert "FOR UPDATE" not in pool.fetch.call_args.args[0]
-
-
-class TestGetAccessibleWorkspaces:
-    @patch("db_queries.db")
-    async def test_always_includes_field_floor(self, mock_db):
-        mock_db.get_pool = AsyncMock(return_value=_pool_with_fetch([]))
-        assert await db_queries.get_accessible_workspaces("p1", "loc1") == {"field"}
-
-    @patch("db_queries.db")
-    async def test_adds_active_rental_types(self, mock_db):
-        pool = _pool_with_fetch([{"workspace_type": "forge"}, {"workspace_type": "workshop"}])
-        mock_db.get_pool = AsyncMock(return_value=pool)
-        assert await db_queries.get_accessible_workspaces("p1", "loc1") == {"field", "forge", "workshop"}
-
-    @patch("db_queries.db")
-    async def test_fails_loud_on_unknown_workspace_type(self, mock_db):
-        pool = _pool_with_fetch([{"workspace_type": "kitchen"}])
-        mock_db.get_pool = AsyncMock(return_value=pool)
-        with pytest.raises(ValueError):
-            await db_queries.get_accessible_workspaces("p1", "loc1")
-
-    @patch("db_queries.db")
-    async def test_query_filters_by_player_location_and_expiry(self, mock_db):
-        pool = _pool_with_fetch([])
-        mock_db.get_pool = AsyncMock(return_value=pool)
-        await db_queries.get_accessible_workspaces("p42", "millhaven")
-        sql = pool.fetch.call_args.args[0]
-        assert "expires_at IS NULL OR expires_at > NOW()" in sql
-        assert pool.fetch.call_args.args[1:] == ("p42", "millhaven")
-
-    @patch("db_queries.db")
-    async def test_portable_lab_grants_workshop_and_laboratory_anywhere(self, mock_db):
-        mock_db.get_pool = AsyncMock(return_value=_pool_with_fetch([]))
-        assert await db_queries.get_accessible_workspaces("p1", "loc1", has_portable_lab=True) == {
-            "field",
-            "workshop",
-            "laboratory",
-        }
-
-    @patch("db_queries.db")
-    async def test_no_lab_grant_by_default(self, mock_db):
-        mock_db.get_pool = AsyncMock(return_value=_pool_with_fetch([]))
-        assert await db_queries.get_accessible_workspaces("p1", "loc1") == {"field"}
-
-    @patch("db_queries.db")
-    async def test_portable_lab_grant_merges_with_active_rentals(self, mock_db):
-        pool = _pool_with_fetch([{"workspace_type": "forge"}])
-        mock_db.get_pool = AsyncMock(return_value=pool)
-        assert await db_queries.get_accessible_workspaces("p1", "loc1", has_portable_lab=True) == {
-            "field",
-            "forge",
-            "workshop",
-            "laboratory",
-        }
 
 
 class TestGetPlayerFactionReputation:

@@ -21,13 +21,6 @@ const { handleCreateActivity } = await import("./activity_create.ts");
 const { setupTrainingConfigFixture } = await import("./test-fixtures/training-config.ts");
 const { setupRecipesFixture } = await import("./test-fixtures/recipes.ts");
 
-// Common stub fragments (matched by SQL substring, order-independent). Only
-// row-returning queries need a stub; locks/deletes/inserts resolve to [].
-const playerWarrior = {
-  match: "FROM players",
-  result: [{ location_id: "millhaven", class: "warrior" }],
-};
-const forgeRental = { match: "FROM workspace_rentals", result: [{ workspace_type: "forge" }] };
 const skillExpert = { match: "FROM skill_advancement", result: [{ tier: "expert" }] };
 const slotClaim = { match: "claim_activity_slot", result: [{ slot: "crafting" }] };
 beforeEach(() => {
@@ -60,12 +53,11 @@ test.each([
       match: "data->'divine_favor'",
       result: [
         {
-          ...playerWarrior.result[0],
+          workspace_access: ["field", "forge"],
           divine_favor: patron === undefined ? undefined : { patron, level, max },
         },
       ],
     },
-    forgeRental,
     skillExpert,
     slotClaim,
     {

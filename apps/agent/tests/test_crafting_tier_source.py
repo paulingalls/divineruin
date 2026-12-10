@@ -33,9 +33,8 @@ def _queries(player: dict, row_tier: str) -> MagicMock:
 def _start_project_case(player: dict, row_tier: str, required_tier: str):
     db_mod, _ = make_db_mod()
     queries = _queries(player, row_tier)
-    queries.owns_portable_lab = AsyncMock(return_value=False)
     queries.get_player_known_recipe_ids = AsyncMock(return_value={"test_recipe"})
-    queries.get_accessible_workspaces = AsyncMock(return_value={"forge"})
+    queries.read_workspace_access = AsyncMock(return_value=["field", "forge"])
     queries.get_player_inventory = AsyncMock(return_value=[])
     queries.get_inventory_snapshot = snapshot_query([])
     queries.get_player_materials = AsyncMock(return_value={"iron_ingot": 2})

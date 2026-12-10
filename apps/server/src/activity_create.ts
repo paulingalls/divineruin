@@ -11,7 +11,6 @@ import {
 } from "./activity_templates.ts";
 import { getRecipe, recipeMaterialIds } from "./recipes.ts";
 import { isSpellTierUnlocked } from "@divineruin/shared";
-import { accessibleWorkspaceTier } from "./workspace.ts";
 import { startTrainingCycle } from "./training_state_machine.ts";
 import { resolveAssignedCompanion } from "./assigned_companion.ts";
 import { getSpell } from "./spells.ts";
@@ -174,42 +173,23 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
 
       materialsToConsume = recipeMaterialIds(recipe);
 
-      // Capture the resolution gate inputs (story-005) so resolve_crafting can
-      // re-check workspace access + tainted-Expert at completion — the live REST
-      // path skips pre-flight, so these are its only gate evidence. Snapshot reads
-      // outside the txn (parity with the in-memory recipe fetch); mirrors the
-      // Python producer (crafting_tools.py) for a byte-identical parameters shape.
-      // workspace_access is sorted so the stored JSONB is deterministic.
-      const playerRows = await sql<
-        {
-          location_id: string | null;
-          proficiencies: unknown;
-          divine_favor: unknown;
-          has_portable_lab: boolean;
-        }[]
+      // The resolver uses the access snapshot captured at creation, even if a rental later expires.
+      const [player] = await sql<
+        { proficiencies: unknown; divine_favor: unknown; workspace_access: string[] }[]
       >`
-        SELECT data->>'location_id' AS location_id,
-               data->'proficiencies' AS proficiencies, data->'divine_favor' AS divine_favor,
-               owns_portable_lab(player_id) AS has_portable_lab
+        SELECT data->'proficiencies' AS proficiencies, data->'divine_favor' AS divine_favor,
+               accessible_workspaces(player_id, data->>'location_id') AS workspace_access
         FROM players WHERE player_id = ${playerId}
       `;
-      const blessing = captureCraftBlessing(playerRows[0]?.divine_favor);
+      if (!player) throw new Error(`No player row for craft request (${playerId})`);
+      const blessing = captureCraftBlessing(player.divine_favor);
       const durationMultiplier = blessing ? 0.75 : 1;
       durationMin = recipe.duration_min_seconds * durationMultiplier;
       durationMax = recipe.duration_max_seconds * durationMultiplier;
-      const locationId = playerRows[0]?.location_id ?? "unknown";
-      const parsedProficiencies = parseJsonb<unknown>(playerRows[0]?.proficiencies);
+      const parsedProficiencies = parseJsonb<unknown>(player.proficiencies);
       const proficiencies = Array.isArray(parsedProficiencies) ? parsedProficiencies : [];
 
-      const workspaceAccess = [
-        ...(await accessibleWorkspaceTier(playerId, locationId, {
-          hasPortableLab: playerRows[0]?.has_portable_lab,
-        })),
-      ].sort();
-
-      // Workspace gate (story-006, AC#3): reject before the txn — before any material
-      // consumption — when the recipe's required workspace is not accessible. Exact-type
-      // membership, matching the agent-tool pre-flight Check 3 (crafting_gates.workspace_accessible).
+      const workspaceAccess = player.workspace_access;
       if (!workspaceAccess.includes(recipe.workspace_required)) {
         return Response.json(
           { error: `no access to a ${recipe.workspace_required} workspace` },

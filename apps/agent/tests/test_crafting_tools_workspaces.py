@@ -39,13 +39,12 @@ def _content(settlement_tier: str = "city", *, location: dict | EllipsisType | N
     return mod
 
 
-def _queries(*, accessible=None, disposition="neutral", player=None, present_npc_ids=("grimjaw",), has_lab=False):
+def _queries(*, accessible=None, disposition="neutral", player=None, present_npc_ids=("grimjaw",)):
     mod = MagicMock()
-    mod.get_accessible_workspaces = AsyncMock(return_value=accessible or {"field"})
+    mod.read_workspace_access = AsyncMock(return_value=accessible or ["field"])
     mod.get_npc_disposition = AsyncMock(return_value=disposition)
     mod.get_player = AsyncMock(return_value=player or {"player_id": "player_1", "gold": 15})
     mod.get_npcs_at_location = AsyncMock(return_value=[{"id": nid} for nid in present_npc_ids])
-    mod.owns_portable_lab = AsyncMock(return_value=has_lab)
     return mod
 
 
@@ -57,8 +56,7 @@ class TestQueryAvailableWorkspaces:
             await _query_available_workspaces_impl(
                 make_context(), "bad npc", queries_mod=queries, pricing_mod=pricing, content_mod=_content()
             )
-        queries.owns_portable_lab.assert_not_awaited()
-        queries.get_accessible_workspaces.assert_not_awaited()
+        queries.read_workspace_access.assert_not_awaited()
         pricing.get_economy_pricing.assert_not_awaited()
 
     async def test_without_target_returns_disposition_prices_and_no_bare_base(self):
@@ -66,7 +64,7 @@ class TestQueryAvailableWorkspaces:
         result = json.loads(
             await _query_available_workspaces_impl(
                 ctx,
-                queries_mod=_queries(accessible={"field", "forge"}),
+                queries_mod=_queries(accessible=["field", "forge"]),
                 pricing_mod=_pricing(),
                 content_mod=_content(),
             )
@@ -125,7 +123,7 @@ class TestQueryAvailableWorkspaces:
             await _query_available_workspaces_impl(
                 make_context(),
                 "grimjaw",
-                queries_mod=_queries(accessible={"field", "forge"}, disposition="hostile"),
+                queries_mod=_queries(accessible=["field", "forge"], disposition="hostile"),
                 pricing_mod=_pricing(),
                 content_mod=_content(),
             )
@@ -186,24 +184,6 @@ class TestQueryAvailableWorkspaces:
             inventory.debit_player_gold.assert_not_awaited()
         else:
             assert inventory.debit_player_gold.await_args.args[1] == pytest.approx(daily_quote * days / 10)
-
-    async def test_portable_lab_owner_reported_via_grant(self):
-        # Read-path parity with start_crafting_project: a Portable-Lab owner's "what can
-        # I craft here" answer must include the lab grant, not under-report (concern
-        # 6a1b99cd6ac7). The grant itself is get_accessible_workspaces' job; assert the
-        # query path passes lab ownership through to it.
-        queries = _queries(has_lab=True)
-        await _query_available_workspaces_impl(
-            make_context(), queries_mod=queries, pricing_mod=_pricing(), content_mod=_content()
-        )
-        assert queries.get_accessible_workspaces.call_args.kwargs.get("has_portable_lab") is True
-
-    async def test_no_lab_passes_false_through(self):
-        queries = _queries(has_lab=False)
-        await _query_available_workspaces_impl(
-            make_context(), queries_mod=queries, pricing_mod=_pricing(), content_mod=_content()
-        )
-        assert queries.get_accessible_workspaces.call_args.kwargs.get("has_portable_lab") is False
 
 
 class TestRentWorkspace:

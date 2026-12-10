@@ -17,7 +17,6 @@ from db_inventory_snapshot import get_player_inventory as get_player_inventory
 from inventory_allocation import consumable_stacks as consumable_stacks
 from inventory_allocation import first_consumable_stack as first_consumable_stack
 from npc_presence import npcs_at_location, project_refused_companion
-from workspace import WorkspaceType
 
 logger = logging.getLogger("divineruin.db")
 
@@ -316,44 +315,11 @@ async def get_player_materials(
     return eligible_totals(rows, allow_tainted=allow_tainted, stolen_only=stolen_only)
 
 
-async def owns_portable_lab(player_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None) -> bool:
+async def read_workspace_access(
+    player_id: str, location_id: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
+) -> list[str]:
     connection = conn or await db.get_pool()
-    return cast(bool, await connection.fetchval("SELECT owns_portable_lab($1)", player_id))
-
-
-async def get_accessible_workspaces(
-    player_id: str,
-    location_id: str,
-    *,
-    conn: asyncpg.Connection | asyncpg.Pool | None = None,
-    has_portable_lab: bool = False,
-) -> set[str]:
-    """The workspace types a player can use at location_id right now — pre-flight Check 3.
-    Always includes 'field' (the universal floor); adds each active (unexpired or standing)
-    location-bound rental's workspace_type. Python mirror of the TS accessibleWorkspaceTier
-    (apps/server/src/workspace.ts); converts via WorkspaceType to fail loud on a typo'd type.
-
-    When has_portable_lab is True, grants Workshop + basic Laboratory ANYWHERE (NOT Forge),
-    the Artificer Portable-Lab exception (ADR 0005), matching the TS twin's hasPortableLab
-    branch. Callers obtain lab ownership from the shared Postgres predicate."""
-    _conn = conn or await db.get_pool()
-    rows = await _conn.fetch(
-        """
-        SELECT workspace_type FROM workspace_rentals
-        WHERE player_id = $1
-          AND location_id = $2
-          AND (expires_at IS NULL OR expires_at > NOW())
-        """,
-        player_id,
-        location_id,
-    )
-    accessible = {WorkspaceType.FIELD.value}
-    for row in rows:
-        accessible.add(WorkspaceType(row["workspace_type"]).value)
-    if has_portable_lab:
-        accessible.add(WorkspaceType.WORKSHOP.value)
-        accessible.add(WorkspaceType.LABORATORY.value)
-    return accessible
+    return cast(list[str], await connection.fetchval("SELECT accessible_workspaces($1, $2)", player_id, location_id))
 
 
 # --- Quest state ---

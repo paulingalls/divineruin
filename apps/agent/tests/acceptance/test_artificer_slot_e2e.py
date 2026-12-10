@@ -49,8 +49,8 @@ async def _post(server: dict[str, str], player_id: str, kind: str, params: dict)
         )
 
 
-def _voice(player_id: str) -> Any:
-    session = make_context(player_id, location_id="accord_training_hall").userdata
+def _voice(player_id: str, location_id: str = "accord_training_hall") -> Any:
+    session = make_context(player_id, location_id=location_id).userdata
     call = game_tools(session, agent=DispatchAgent())
 
     async def authenticated(name: str, **arguments: Any) -> dict:
@@ -303,8 +303,16 @@ async def test_crafting_claim_reads_lab_eligibility(
             player_id,
             LAB,
         )
+    access = ["field", "laboratory", "workshop"] if ineligible == "class" else ["field"]
+    receipt = await _voice(player_id, "accord_guild_hall")("query_info", kind="workspaces")
+    assert receipt["accessible"] == access
     first = await _post(slot_server, player_id, "crafting", CRAFT)
     assert first.status_code == 200, first.text
+    snapshot = await pool.fetchval(
+        "SELECT data->'parameters'->'workspace_access' FROM async_activities WHERE id = $1",
+        first.json()["activity_id"],
+    )
+    assert json.loads(snapshot) == access
     before = await _side_effects(pool, player_id)
     with pytest.raises(ToolError, match=r"^Crafting slot is full\. .*Wait for it to finish"):
         await _begin(player_id, "crafting", CRAFT)
