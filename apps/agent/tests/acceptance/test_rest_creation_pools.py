@@ -2,14 +2,21 @@
 
 import json
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from dataclasses import asdict
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from acceptance.first_episode_harness import episode, until
+from acceptance.first_episode_harness import Episode, episode, until
 from acceptance.rest_walk import RestWalk
+from acceptance.test_creature_catalog import seed_content
+from catalog_fixtures import install_session_catalogs, install_test_catalogs
+from db_reset import reset_db_globals
+from pack_files import scratch_pack
 from sample_fixtures import make_context
 
 import character_spells
@@ -21,7 +28,7 @@ import event_types as E
 import world_cultures
 from archetypes import archetype_ids
 from creation_rules import build_character_data
-from creation_subset import ALLOWED_IDS
+from creation_subset import load_creation_offer
 from creation_tools import finalize_character, set_creation_choice
 from production_preflight import load_catalogs
 from resource_costs import gate_pool
@@ -89,6 +96,29 @@ def test_created_and_legacy_characters_can_recover_their_declared_pools(harness)
     harness.run_sync(check())
 
 
+@asynccontextmanager
+async def extend_seeded_offer(
+    races: list[str], classes: list[str], *, default_race: str | None = None
+) -> AsyncIterator[None]:
+    pool = await db.get_pool()
+    original = await pool.fetchval("SELECT data FROM creation_offer WHERE id = 'creation_offer'")
+    offer = json.loads(original)
+    offer["offers"]["race"] = list(dict.fromkeys([*offer["offers"]["race"], *races]))
+    offer["offers"]["class"] = list(dict.fromkeys([*offer["offers"]["class"], *classes]))
+    for class_id in classes:
+        offer["default_patrons"].setdefault(class_id, offer["offers"]["deity"][0])
+    if default_race is not None:
+        offer["default_race"] = default_race
+    query = "UPDATE creation_offer SET data = $1::jsonb WHERE id = 'creation_offer'"
+    try:
+        await pool.execute(query, json.dumps(offer))
+        await load_creation_offer()
+        yield
+    finally:
+        await pool.execute(query, original)
+        await load_creation_offer()
+
+
 @pytest.mark.parametrize(
     ("culture", "race", "class_id", "deity", "affinities"),
     [
@@ -104,11 +134,8 @@ def test_created_and_legacy_characters_can_recover_their_declared_pools(harness)
     ],
 )
 async def test_creation_starts_at_the_culture_row(
-    livekit_server, reset_db_pool, tmp_path, monkeypatch, culture, race, class_id, deity, affinities
+    livekit_server, reset_db_pool, tmp_path, culture, race, class_id, deity, affinities
 ):
-    # Exercise the full culture catalog while the first-share UI offers a smaller roster.
-    monkeypatch.setitem(ALLOWED_IDS, "race", tuple(dict.fromkeys((*ALLOWED_IDS["race"], race))))
-    monkeypatch.setitem(ALLOWED_IDS, "class", tuple(dict.fromkeys((*ALLOWED_IDS["class"], class_id))))
     start = "accord_guild_hall"
     pool = await db.get_pool()
     original = await pool.fetchval("SELECT data FROM cultures WHERE id = $1", culture)
@@ -121,7 +148,7 @@ async def test_creation_starts_at_the_culture_row(
         await world_cultures.load_cultures()
         rows = world_cultures.catalog.rows
         world_cultures.catalog.replace(dict(sorted(rows.items(), key=lambda entry: -entry[1]["tie_order"])))
-        async with episode(livekit_server, tmp_path) as run:
+        async with extend_seeded_offer([race], [class_id]), episode(livekit_server, tmp_path) as run:
             run.model.commands.extend(
                 ("set_creation_choice", {"category": category, "value": value})
                 for category, value in (("race", race), ("class", class_id), ("deity", deity), ("name", "Vale"))
@@ -203,14 +230,13 @@ async def test_persisted_creation_catalog(reset_db_pool, monkeypatch) -> None:
     monkeypatch.setattr(creation_tools, "generate_player_portrait", AsyncMock())
     await load_catalogs("agent")
     pool = await db.get_pool()
-    races = await pool.fetch("SELECT id FROM racial_resonance_bonuses ORDER BY id")
-    archetypes = await pool.fetch("SELECT id FROM archetypes ORDER BY id")
-    monkeypatch.setitem(ALLOWED_IDS, "race", tuple(row["id"] for row in races))
-    monkeypatch.setitem(ALLOWED_IDS, "class", tuple(row["id"] for row in archetypes))
+    races = [row["id"] for row in await pool.fetch("SELECT id FROM racial_resonance_bonuses ORDER BY id")]
+    archetypes = [row["id"] for row in await pool.fetch("SELECT id FROM archetypes ORDER BY id")]
     actual = {}
-    for race in ALLOWED_IDS["race"]:
-        for archetype in ALLOWED_IDS["class"]:
-            actual[f"{race}/{archetype}"] = await create_from_choices(race, archetype)
+    async with extend_seeded_offer(races, archetypes):
+        for race in races:
+            for archetype in archetypes:
+                actual[f"{race}/{archetype}"] = await create_from_choices(race, archetype)
     expected = json.loads((Path(__file__).parents[1] / "fixtures/creation_base_c4f46bc8.json").read_text())
     mismatches = {
         pair: {"expected": expected[pair], "actual": created}
@@ -223,8 +249,6 @@ async def test_persisted_creation_catalog(reset_db_pool, monkeypatch) -> None:
 
 async def test_creation_reads_changed_kit_and_traits(reset_db_pool, monkeypatch) -> None:
     monkeypatch.setattr(creation_tools, "generate_player_portrait", AsyncMock())
-    monkeypatch.setitem(ALLOWED_IDS, "class", ("skirmisher",))
-    monkeypatch.setitem(ALLOWED_IDS, "race", ("thessyn",))
     pool = await db.get_pool()
     archetype = "skirmisher"
     race = "thessyn"
@@ -244,8 +268,10 @@ async def test_creation_reads_changed_kit_and_traits(reset_db_pool, monkeypatch)
             json.dumps({"attribute_bonuses": {"dexterity": 3, "constitution": 4}, "class_primary_bonus": 2}),
         )
         await load_catalogs("agent")
-        result = await create_from_choices(race, archetype)
+        async with extend_seeded_offer([race, "korath"], [archetype], default_race="korath"):
+            result = await create_from_choices(race, archetype)
         saved = result["player"]
+        assert saved["race"] == "thessyn"
         assert saved["equipment"]["armor"] == {"id": "hide_armor", "name": "Hide Armor", "ac_bonus": 12}
         assert saved["gold"] == 22
         assert saved["attributes"]["dexterity"] == 18
@@ -257,3 +283,102 @@ async def test_creation_reads_changed_kit_and_traits(reset_db_pool, monkeypatch)
         await pool.execute("UPDATE archetypes SET data = $2::jsonb WHERE id = $1", archetype, before_class)
         await pool.execute("UPDATE racial_resonance_bonuses SET data = $2::jsonb WHERE id = $1", race, before_race)
         await load_catalogs("agent")
+
+
+async def test_seeded_pack_controls_creation_offers_and_defaults(
+    livekit_server, fresh_migrated_db, tmp_path, monkeypatch
+) -> None:
+    with monkeypatch.context() as config:
+        pack = scratch_pack(tmp_path, config)
+        (pack / "creation_offer.json").write_text(
+            json.dumps(
+                {
+                    "offers": {
+                        "race": ["korath", "thessyn"],
+                        "class": ["paladin", "mage"],
+                        "deity": ["zhael", "valdris"],
+                    },
+                    "default_race": "korath",
+                    "default_patrons": {"paladin": "zhael", "mage": "valdris"},
+                }
+            )
+        )
+        config.setenv("DATABASE_URL", fresh_migrated_db)
+        config.setenv("CONTENT_CACHE_PREFIX", f"creation-offer:{uuid4()}:")
+        config.setattr(creation_tools, "generate_player_portrait", AsyncMock())
+        await reset_db_globals()
+        try:
+            await seed_content.main()
+            await load_catalogs("agent")
+            async with episode(livekit_server, tmp_path) as run:
+                await until(lambda: run.packets(E.CREATION_CARDS))
+                assert [card["id"] for card in run.packets(E.CREATION_CARDS)[0]["cards"]] == ["paladin", "mage"]
+                for category, expected in (
+                    ("class", ["paladin", "mage"]),
+                    ("race", ["korath", "thessyn"]),
+                    ("deity", ["zhael", "valdris"]),
+                ):
+                    receipt = await run.command("push_creation_cards", {"category": category})
+                    assert [row["id"] for row in receipt["options"]] == expected
+                    assert [card["id"] for card in run.packets(E.CREATION_CARDS)[-1]["cards"]] == expected
+                    if category == "class":
+                        description = receipt["options"][0]["description"]
+                        assert "Valdris" in description and "Zhael" in description and "ask" in description
+
+                for category, value, valid in (
+                    ("race", "human", "korath, thessyn"),
+                    ("class", "warrior", "paladin, mage"),
+                ):
+                    state = run.session.userdata.creation_state
+                    assert state is not None
+                    before = asdict(state)
+                    events = len(run.events)
+                    error = await run.command("set_creation_choice", {"category": category, "value": value}, error=True)
+                    assert error.endswith(f"Valid: {valid}")
+                    state = run.session.userdata.creation_state
+                    assert state is not None
+                    assert asdict(state) == before
+                    assert not [
+                        event
+                        for event, _ in run.events[events:]
+                        if event["type"] in (E.CREATION_CARD_SELECTED, E.CREATION_CARDS)
+                    ]
+                await finish_scratch_creation(run, "paladin", "zhael", "Zhael")
+                await until(lambda: run.instructed("deliver Beat 1: the Arrival"))
+                await until(lambda: run.session.current_speech is None)
+                snapshots = len(run.packets(E.SESSION_INIT))
+                await run.reconnect()
+                await until(lambda: len(run.packets(E.SESSION_INIT)) > snapshots)
+                assert_scratch_snapshot(run, "paladin", "zhael")
+
+            async with episode(livekit_server, tmp_path) as run:
+                await finish_scratch_creation(run, "mage", "valdris", "Valdris")
+        finally:
+            await db.close_all()
+            config.undo()
+            install_session_catalogs()
+            install_test_catalogs()
+
+
+async def finish_scratch_creation(run: Episode, calling: str, patron: str, patron_name: str) -> None:
+    await run.command("set_creation_choice", {"category": "class", "value": calling})
+    await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
+    receipt = await run.command("finalize_character", {})
+    assert receipt["character"]["race"] == "Korath"
+    assert receipt["character"]["deity"] == patron_name
+    saved = await db_queries.get_player(run.player_id)
+    assert saved is not None
+    assert (saved["race"], saved["class"], saved["deity"]) == ("korath", calling, patron)
+    assert saved["divine_favor"]["patron"] == run.session.userdata.patron_id == patron
+    await until(lambda: run.packets(E.SESSION_INIT))
+    assert_scratch_snapshot(run, calling, patron)
+
+
+def assert_scratch_snapshot(run, calling: str, patron: str) -> None:
+    player = run.packets(E.SESSION_INIT)[-1]["character"]
+    assert (player["player_id"], player["race"], player["class"], player["deity"]) == (
+        run.player_id,
+        "korath",
+        calling,
+        patron,
+    )

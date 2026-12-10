@@ -33,9 +33,12 @@ async def probe(command: str, expected: dict) -> None:
         assert expected["prompt_title"] in CreationAgent().instructions
         session = SessionData("smoke-content", "accord_guild_hall", creation_state=CreationState())
         context = SimpleNamespace(userdata=session)
-        cards = json.loads(await push_creation_cards(context, "deity"))
-        chosen = next(option for option in cards["options"] if option["id"] == "kaelen")
-        assert chosen["name"] == expected["kaelen"]
+        for category in ("race", "class", "deity"):
+            cards = json.loads(await push_creation_cards(context, category))
+            assert [option["id"] for option in cards["options"]] == expected["creation_offers"][category]
+            if category == "deity" and "kaelen" in expected["creation_offers"][category]:
+                chosen = next(option for option in cards["options"] if option["id"] == "kaelen")
+                assert chosen["name"] == expected["kaelen"]
         choice = json.loads(await set_creation_choice(context, "deity", "kaelen"))
         assert choice["value"] == "kaelen"
         assert get_god_profile("kaelen").displeasure_prompt == expected["displeasure"]
@@ -96,7 +99,7 @@ async def probe(command: str, expected: dict) -> None:
             assert state["patron_deeds"] == {}
             await conn.execute("DELETE FROM players WHERE player_id = $1", session.player_id)
         print(
-            f"{command} content receipts for {expected['prompt_title']}: {chosen['name']}, {dawn.isoformat()}, {state['unbound_autonomy']}"
+            f"{command} content receipts for {expected['prompt_title']}: {expected['kaelen']}, {dawn.isoformat()}, {state['unbound_autonomy']}"
         )
     finally:
         await db.close_all()

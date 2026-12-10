@@ -1,0 +1,13 @@
+{
+  "offers": {
+    "race": ["human"],
+    "class": ["warrior", "rogue", "mage"],
+    "deity": ["kaelen"]
+  },
+  "default_race": "human",
+  "default_patrons": {
+    "warrior": "kaelen",
+    "rogue": "kaelen",
+    "mage": "kaelen"
+  }
+}

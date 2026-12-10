@@ -19,6 +19,7 @@ from world_content_references import itinerary_errors, voice_reference_errors
 
 from aethos_clock import parse_world_clock
 from archetypes import starter_item_aliases
+from creation_subset import admit_creation_offer
 from creature_schema import validate_creature_stat_block
 from encounter_references import encounter_reference_errors
 from encounter_scene import validate_scene
@@ -438,6 +439,14 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
     if unbound := rows.keys() - WORLD_SCHEMAS.keys():
         check.errors.extend(f"unbound: {filename}" for filename in sorted(unbound))
         return check.errors, check.notices
+    roster, races, classes, gods = (
+        check.indexes[kind] for kind in ("creation_offer", "racial_resonance_bonuses", "archetypes", "gods")
+    )
+    if roster is not None and races is not None and classes is not None and gods is not None:
+        try:
+            admit_creation_offer(roster["creation_offer"], races, classes, gods)
+        except ContentSchemaError as error:
+            check.errors.append(str(error))
     check_economy_catalogs(check.indexes, check.error)
     check.errors.extend(voice_reference_errors(check.indexes))
     if check_assets:

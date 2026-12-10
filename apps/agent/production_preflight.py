@@ -23,6 +23,7 @@ CATALOGS = (
     ("unbound_autonomy", "load_unbound_catalog"),
     ("spells", "load_spells"),
     ("racial_resonance", "load_racial_resonance"),
+    ("creation_subset", "load_creation_offer"),
     ("abilities", "load_abilities"),
     ("milestones", "load_milestones"),
     ("mentor_variants", "load_mentor_variants"),

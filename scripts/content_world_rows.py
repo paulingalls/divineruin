@@ -20,6 +20,7 @@ WORLD_SCHEMAS = {
     "training_activity_types.json": ("training_activity_types.schema.json", "id"),
     "training_programs.json": ("training_programs.schema.json", "id"),
     "errand_templates.json": ("errand_templates.schema.json", "id"),
+    "creation_offer.json": ("creation_offer.schema.json", None),
     "world_clock.json": ("world_clock.schema.json", None),
     "regions.json": ("region.schema.json", "id"),
     "cultures.json": ("culture.schema.json", "id"),

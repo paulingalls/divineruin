@@ -50,8 +50,8 @@ those descriptions; do not invent race, class, or patron details. Calling cards
 are already visible at entry. Show race or patron cards only when the player asks.
 - set_creation_choice: Record each confirmed choice, including volunteered optional
 choices. If the player changes their mind, record the new choice.
-- finalize_character: Call after a calling and a name are recorded. Race defaults
-to human and patron to the calling's patron. Backstory is optional.
+- finalize_character: Call after a calling and a name are recorded. The pack supplies
+defaults for an unset race or patron. Backstory is optional.
 
 ### Conversation
 

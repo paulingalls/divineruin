@@ -146,6 +146,9 @@ def content_receipts(h, corpus, *, revised=False):
                 if clause.get("kind") == "context_check"
             }
         ),
+        "creation_offers": {
+            category: list(dict.fromkeys(ids)) for category, ids in read("creation_offer")["offers"].items()
+        },
         "prompt_title": read("prompt_world")["title"],
         "first_dawn": parse_world_clock(read("world_clock")).first_dawn.isoformat(),
         "action_sound": sound("action_sounds", "ACTION_TRAVEL"),
@@ -181,6 +184,7 @@ def content_receipts(h, corpus, *, revised=False):
 
 def missing_catalogs(h):
     tables = (
+        "creation_offer",
         "world_clock",
         "combat_sounds",
         "action_sounds",
@@ -189,7 +193,7 @@ def missing_catalogs(h):
         "engine_implementations",
         "loot_tables",
     )
-    for table, absent in [(table, False) for table in tables] + [("world_clock", True)]:
+    for table, absent in [(table, False) for table in tables] + [("world_clock", True), ("creation_offer", True)]:
         rename = f"ALTER TABLE {table} RENAME TO smoke_saved_catalog;"
         replacement = "" if absent else f"CREATE TABLE {table} (LIKE smoke_saved_catalog);"
         h.bun(
