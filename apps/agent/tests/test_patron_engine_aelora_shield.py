@@ -28,6 +28,8 @@ import event_types as E
 from session_data import CompanionState
 from zhael_fate import FATE, FateOffer, Resumed
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def shield_scenario(
     world: SimpleNamespace, combat: bool, pool: int, level: int, charisma: int, queued: bool, amount: int

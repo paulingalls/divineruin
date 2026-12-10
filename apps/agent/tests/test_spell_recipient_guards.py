@@ -17,6 +17,8 @@ import db_mutations
 from combat_action_availability import action_summary
 from spells import parse_spell_row
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CONTENT = pack_file("spells.json")
 
 

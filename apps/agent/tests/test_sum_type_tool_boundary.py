@@ -39,6 +39,8 @@ from combat_turn import declare_phase
 from mode_tools import enter_mode
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _call_ctx() -> RunContext:
     """A context `prepare_function_arguments` will actually inject.

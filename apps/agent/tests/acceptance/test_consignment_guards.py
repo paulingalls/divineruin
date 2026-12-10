@@ -5,8 +5,8 @@ from random import Random
 
 import pytest
 from acceptance.merchant_harness import (
-    INN,
-    MAREN,
+    PIP,
+    SUPPLY_HOUSE,
     SWORD,
     catalog_override,
     fund_merchant,
@@ -33,19 +33,19 @@ async def test_ineligible_confirmation(reset_db_pool: str, change: str) -> None:
     quantity = 2 if change == "over_remaining" else 1
     async with AsyncExitStack() as stack:
         sale = await stack.enter_async_context(
-            merchant_session(npc=MAREN, location=INN, disposition="friendly", held=quantity)
+            merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=quantity)
         )
-        await fund_merchant(MAREN, 13)
+        await fund_merchant(PIP, 13)
         offer_id = await consignment_offer(sale, quantity)
         pool = await db.get_pool()
         if change in ("neutral", "unfriendly"):
-            await set_npc_disposition(MAREN, sale.player_id, change, "fixture", conn=pool)
+            await set_npc_disposition(PIP, sale.player_id, change, "fixture", conn=pool)
         elif change in ("capped", "capped_empty", "over_remaining"):
             buyback = 2 if change == "over_remaining" else 3
             purse = 0 if change == "capped_empty" else 13
             await pool.execute(
                 "UPDATE merchant_state SET data=data || $2::jsonb WHERE npc_id=$1",
-                MAREN,
+                PIP,
                 json.dumps({"buyback_history": {SWORD: buyback}, "current_gold_sp": purse}),
             )
         elif change == "damaged":
@@ -57,12 +57,12 @@ async def test_ineligible_confirmation(reset_db_pool: str, change: str) -> None:
         else:
             await stack.enter_async_context(catalog_override(SWORD, quest_only=True))
 
-        before = await merchant_row(MAREN), await rows(sale.player_id)
-        result = await sale.sell(SWORD, MAREN, quantity, offer_id)
+        before = await merchant_row(PIP), await rows(sale.player_id)
+        result = await sale.sell(SWORD, PIP, quantity, offer_id)
         assert result.is_error, result.output
         if change == "damaged":
             assert "get it mended first" in result.output
-        assert (await merchant_row(MAREN), await rows(sale.player_id)) == before
+        assert (await merchant_row(PIP), await rows(sale.player_id)) == before
         assert not sale.packets
 
 
@@ -74,12 +74,12 @@ async def test_settlement_failure_rolls_back_every_owner(
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(0)))
     async with (
-        merchant_session(npc=MAREN, location=INN, disposition="friendly", held=1) as one,
-        merchant_session(npc=MAREN, location=INN, disposition="friendly", held=1, own_merchant=False) as two,
-        merchant_session(npc=MAREN, location=INN, disposition="friendly", held=1, own_merchant=False) as three,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1) as one,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1, own_merchant=False) as two,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1, own_merchant=False) as three,
     ):
         actor, first, second = sorted((one, two, three), key=lambda sale: sale.player_id, reverse=True)
-        await fund_merchant(MAREN, 13)
+        await fund_merchant(PIP, 13)
         first_entry = await consign(first)
         second_entry = await consign(second)
         actor_entry_id = ""
@@ -89,7 +89,7 @@ async def test_settlement_failure_rolls_back_every_owner(
         day = first_entry["expiry_day"]
         assert second_entry["expiry_day"] == day
         pool = await db.get_pool()
-        before = await merchant_row(MAREN), [await rows(sale.player_id) for sale in (first, second, actor)]
+        before = await merchant_row(PIP), [await rows(sale.player_id) for sale in (first, second, actor)]
         packets = actor.packets.copy()
         check = f"SELECT 1 FROM player_inventory WHERE player_id='{first.player_id}' AND item_id='{SWORD}'"
         if failure == "restore":
@@ -101,7 +101,7 @@ async def test_settlement_failure_rolls_back_every_owner(
         else:
             check = f"""{check} AND NOT EXISTS (
                 SELECT 1 FROM merchant_state m, jsonb_array_elements(m.data->'consigned_items') AS entry
-                WHERE m.npc_id='{MAREN}' AND entry->>'consignment_id'='{actor_entry_id}'
+                WHERE m.npc_id='{PIP}' AND entry->>'consignment_id'='{actor_entry_id}'
             )"""
             trigger = f"""
                 CREATE TRIGGER reject_settlement BEFORE UPDATE ON players
@@ -117,7 +117,7 @@ async def test_settlement_failure_rolls_back_every_owner(
         """)
         try:
             await pool.execute(trigger)
-            result = await actor.ledger(MAREN) if failure == "restore" else await actor.collect(MAREN, actor_entry_id)
+            result = await actor.ledger(PIP) if failure == "restore" else await actor.collect(PIP, actor_entry_id)
             assert result.is_error
             assert any(
                 f"injected {failure} settlement failure" in str(record.exc_info[1])
@@ -125,7 +125,7 @@ async def test_settlement_failure_rolls_back_every_owner(
                 if record.exc_info
             )
             assert (
-                await merchant_row(MAREN),
+                await merchant_row(PIP),
                 [await rows(sale.player_id) for sale in (first, second, actor)],
             ) == before
             assert actor.packets == packets
@@ -133,11 +133,11 @@ async def test_settlement_failure_rolls_back_every_owner(
             await pool.execute("DROP FUNCTION reject_settlement() CASCADE")
 
         if failure == "restore":
-            assert receipt_data(await actor.ledger(MAREN))["entries"] == []
+            assert receipt_data(await actor.ledger(PIP))["entries"] == []
         else:
-            assert receipt_data(await actor.collect(MAREN, actor_entry_id))["status"] == "collected"
+            assert receipt_data(await actor.collect(PIP, actor_entry_id))["status"] == "collected"
             assert (await rows(actor.player_id))[0]["gold"] == 11.95
-        state, *_ = await merchant_row(MAREN) or ({},)
+        state, *_ = await merchant_row(PIP) or ({},)
         assert state["consigned_items"] == []
         owner_packets = [
             (packet, snapshot) for packet, snapshot in actor.publications if packet["type"] == E.INVENTORY_UPDATED
@@ -151,17 +151,17 @@ async def test_settlement_failure_rolls_back_every_owner(
 
 
 async def test_changed_stack_requires_new_consignment_consent(reset_db_pool: str) -> None:
-    async with merchant_session(npc=MAREN, location=INN, disposition="friendly", held=1) as sale:
-        await fund_merchant(MAREN, 13)
+    async with merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1) as sale:
+        await fund_merchant(PIP, 13)
         initial = await consignment_offer(sale)
         pool = await db.get_pool()
         await pool.execute(
             """UPDATE player_inventory SET data=data || '{"source":"replacement"}' WHERE player_id=$1""",
             sale.player_id,
         )
-        before = await merchant_row(MAREN), await rows(sale.player_id)
-        response = receipt_data(await sale.sell(SWORD, MAREN, 1, initial))
+        before = await merchant_row(PIP), await rows(sale.player_id)
+        response = receipt_data(await sale.sell(SWORD, PIP, 1, initial))
         assert response["status"] == "offer" and "changed" in response["reason"]
         assert initial not in {option["offer_id"] for option in response["options"]}
-        assert (await merchant_row(MAREN), await rows(sale.player_id)) == before
+        assert (await merchant_row(PIP), await rows(sale.player_id)) == before
         assert not sale.packets

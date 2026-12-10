@@ -1,7 +1,7 @@
 [
   {
     "id": "fixture_tidemenders",
-    "races": ["human"],
+    "races": ["draethar", "elari", "human", "korath", "thessyn", "vaelti"],
     "categories": ["martial"],
     "deities": ["kaelen"],
     "weight": 1,

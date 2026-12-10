@@ -20,6 +20,8 @@ from check_tools import check
 from combat_turn import declare_phase, resolve_phase
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FATE = "zhael_fates_thread"
 SAVE = {"kind": "save", "save_type": "wisdom", "dc": 15, "effect_on_fail": "frightened"}
 

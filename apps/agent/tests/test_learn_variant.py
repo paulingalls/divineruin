@@ -10,6 +10,8 @@ from sample_fixtures import make_context, make_db_mod, training_start_stub
 from mentor_requirements import MentorRequirementsResult
 from mentor_variant_tools import _learn_variant_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _variant(ability_id="warrior_cleaving_blow", mentor_id="guildmaster_torin"):
     return MagicMock(

@@ -11,6 +11,8 @@ from creature_schema import validate_creature_stat_block as validate_with_facts
 from encounter_actions import ACTION_KINDS
 from social_resolution import RESISTANCE_TAGS
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROOT = Path(__file__).resolve().parents[3]
 CORPUS = ROOT / "packages/shared/fixtures/creature_blocks.json"
 CATALOG = pack_file("loot_tables.json")

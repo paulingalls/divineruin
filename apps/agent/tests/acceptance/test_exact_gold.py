@@ -12,7 +12,7 @@ from uuid import uuid4
 import asyncpg
 import pytest
 from acceptance.first_episode_harness import EpisodeModel
-from acceptance.merchant_harness import FORGE, GRIMJAW, SWORD
+from acceptance.merchant_harness import SWORD
 from acceptance.seeds import seed_gold, seed_player
 from livekit.agents import Agent, AgentSession, llm
 from sample_fixtures import make_mock_room
@@ -33,6 +33,10 @@ from session_data import CombatParticipant, CombatState, SessionData
 
 GAINED = "currency_gained"
 SPENT = "currency_spent"
+
+
+FORGE = "fixture_smithy"
+ARTISAN = "fixture_artisan"
 
 
 class GoldSession:
@@ -110,12 +114,12 @@ class GoldSession:
 
     async def debit(self, service: str, *, days: int = 1) -> llm.FunctionCallOutput:
         if service == "repair":
-            return await self.command("repair_item", {"item_id": SWORD, "npc_id": GRIMJAW})
-        rental = WorkspaceRental(kind="workspace", workspace_type="workshop", npc_id=GRIMJAW, days=days)
+            return await self.command("repair_item", {"item_id": SWORD, "npc_id": ARTISAN})
+        rental = WorkspaceRental(kind="workspace", workspace_type="workshop", npc_id=ARTISAN, days=days)
         return await self.command("begin_activity", {"activity": rental.model_dump()})
 
     async def damaged_item(self, disposition: str = "neutral") -> None:
-        await db_mutations.set_npc_disposition(GRIMJAW, self.actor, disposition, "fixture")
+        await db_mutations.set_npc_disposition(ARTISAN, self.actor, disposition, "fixture")
         await self.pool.execute(
             "INSERT INTO player_inventory (player_id, item_id, data) VALUES ($1,$2,$3::jsonb)",
             self.actor,

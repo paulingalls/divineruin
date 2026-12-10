@@ -4,8 +4,9 @@ from pathlib import Path
 
 from acceptance.first_episode_harness import episode
 from acceptance.merchant_harness import (
-    FORGE,
-    GRIMJAW,
+    EBB,
+    EXCHANGE,
+    SMITH_POOL,
     SWORD,
     fund_merchant,
     merchant_row,
@@ -24,7 +25,6 @@ from exploration_agent import ExplorationAgent
 from merchant_agent import MerchantAgent
 
 BROWSE = "query_merchant_inventory"
-POOL = "weapons_armor_basic"
 SHELF = {
     "spear_common": 0,
     "handaxe_common": 1,
@@ -49,28 +49,28 @@ async def test_spoken_browse_handoff_reads_persisted_stock(
 ) -> None:
     async def prepare(pid: str) -> None:
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
-        data.update(session_count=7, location_id=FORGE, gold=7)
+        data.update(session_count=7, location_id=EXCHANGE, gold=7)
         await db_mutations.create_player(pid, None, data)
         await db_mutations.set_player_flag(pid, "onboarding_beat", 5)
         await stock(pid, "rope_hemp", 1)
 
     async with (
-        merchant_scope(GRIMJAW),
+        merchant_scope(EBB),
         episode(livekit_server, tmp_path, prepare=prepare, initial_agent="ExplorationAgent") as run,
     ):
-        await fund_merchant(GRIMJAW, 600, current_inventory=SHELF)
-        before = await merchant_row(GRIMJAW), await rows(run.player_id)
-        utterance = "I want to look at what Grimjaw has."
+        await fund_merchant(EBB, 600, current_inventory=SHELF)
+        before = await merchant_row(EBB), await rows(run.player_id)
+        utterance = "I want to look at what Ebb has."
         run.stt.transcript = utterance
         assert isinstance(run.session.current_agent, ExplorationAgent)
         start = len(run.requests)
         entry = result(await run.turn("enter_mode", mode="trade", encounter_id=""))
         assert entry["status"] == "entered_trade"
         assert isinstance(run.session.current_agent, MerchantAgent)
-        npc_id = next(npc["id"] for npc in entry["present_npcs"] if npc["name"] == "Grimjaw")
+        npc_id = next(npc["id"] for npc in entry["present_npcs"] if npc["name"] == "Ebb")
 
         assert result(await run.turn(BROWSE, npc_id=npc_id, item_name="")) == {
-            "npc_id": GRIMJAW,
+            "npc_id": EBB,
             "highlights": [
                 item("handaxe_common", "Handaxe", 2),
                 item("mace_common", "Mace", 2),
@@ -97,7 +97,7 @@ async def test_spoken_browse_handoff_reads_persisted_stock(
         run.stt.transcript = inquiry
         start = len(run.requests)
         assert result(await run.turn(BROWSE, npc_id=npc_id, item_name="Guild Longsword")) == {
-            "npc_id": GRIMJAW,
+            "npc_id": EBB,
             **item("longsword_guild", "Guild Longsword", 2),
         }
         assert any(
@@ -105,7 +105,7 @@ async def test_spoken_browse_handoff_reads_persisted_stock(
             for request in run.requests[start:]
             for message in request["chat_ctx"].messages()
         )
-        assert (await merchant_row(GRIMJAW), await rows(run.player_id)) == before
+        assert (await merchant_row(EBB), await rows(run.player_id)) == before
 
 
 async def test_browse_tiers_and_spoken_names(reset_db_pool: str) -> None:
@@ -115,13 +115,13 @@ async def test_browse_tiers_and_spoken_names(reset_db_pool: str) -> None:
     ]
     async with (
         pool_override(
-            POOL,
+            SMITH_POOL,
             tier_1_items=["rope_hemp", "rations_basic", "enchant_fireproof", "waterskin", "waterskin_full"],
             tier_3_items=tier_3,
         ),
-        merchant_session(item="healing_potion_minor", held=1) as sale,
+        merchant_session(npc=EBB, location=EXCHANGE, item="healing_potion_minor", held=1) as sale,
     ):
-        await fund_merchant(GRIMJAW, 600, current_inventory={**SHELF, "masterwork_spear": 1, "plate_armor": 1})
+        await fund_merchant(EBB, 600, current_inventory={**SHELF, "masterwork_spear": 1, "plate_armor": 1})
         summary = {
             "line": "I carry Hemp Rope, Trail Rations, and other everyday supplies.",
             "items": [
@@ -129,8 +129,8 @@ async def test_browse_tiers_and_spoken_names(reset_db_pool: str) -> None:
                 {"item_id": "rations_basic", "name": "Trail Rations"},
             ],
         }
-        assert result(await sale.browse(GRIMJAW)) == {
-            "npc_id": GRIMJAW,
+        assert result(await sale.browse(EBB)) == {
+            "npc_id": EBB,
             "highlights": [
                 item("plate_armor", "Plate Armor", 3),
                 item("masterwork_spear", "Masterwork Spear", 3),
@@ -150,29 +150,30 @@ async def test_browse_tiers_and_spoken_names(reset_db_pool: str) -> None:
             ("masterwork-spear", item("masterwork_spear", "Masterwork Spear", 3)),
             ("half plate", item("half_plate", "Half Plate", 3, False)),
         ]:
-            assert result(await sale.browse(GRIMJAW, query)) == {"npc_id": GRIMJAW, **expected}, query
+            assert result(await sale.browse(EBB, query)) == {"npc_id": EBB, **expected}, query
         for query, refusal in [
             ("sword", ("Shortsword", "Guild Longsword")),
             ("Waterskin", ("Waterskin (waterskin)", "Waterskin (waterskin_full)")),
             ("Healing Potion (Minor)", ("doesn't carry", "Healing Potion (Minor)")),
             ("...?", ("doesn't carry", "...?")),
         ]:
-            response = await sale.browse(GRIMJAW, query)
+            response = await sale.browse(EBB, query)
             assert response.is_error, response.output
             assert all(part in response.output for part in refusal), response.output
 
         pool = await db.get_pool()
         await pool.execute(
-            "UPDATE merchant_state SET data=jsonb_set(data, '{current_inventory}', '{}') WHERE npc_id=$1", GRIMJAW
+            "UPDATE merchant_state SET data=jsonb_set(data, '{current_inventory}', '{}') WHERE npc_id=$1", EBB
         )
-        assert result(await sale.browse(GRIMJAW)) == {
-            "npc_id": GRIMJAW,
+        assert result(await sale.browse(EBB)) == {
+            "npc_id": EBB,
             "highlights": [],
             "tier_1_summary": summary,
         }
-        assert result(await sale.browse(GRIMJAW, "Spear")) == {
-            "npc_id": GRIMJAW,
+        assert result(await sale.browse(EBB, "Spear")) == {
+            "npc_id": EBB,
             **item("spear_common", "Spear", 2, False),
         }
-        refusal = await sale.browse("mentor_keldaran_forgemaster")
+    async with merchant_session(npc="fixture_guide", location="fixture_quay", held=0) as visitor:
+        refusal = await visitor.browse("fixture_guide")
         assert refusal.is_error and "doesn't trade goods" in refusal.output, refusal.output

@@ -30,20 +30,22 @@ describe("items.json — parseItemRow conformance", () => {
 
   test("every authored healing item preserves its amount", async () => {
     const rows = await loadItemsJson();
-    for (const row of rows) {
-      const id = row.id as string;
-      const effects = row.effects as { type: string; amount?: string }[];
-      if (effects.some((effect) => effect.type === "heal")) {
-        expect((await parseItemRow(id, row)).effects).toEqual(effects);
-      }
+    const healing = rows.filter((row) =>
+      (row.effects as { type: string }[]).some((effect) => effect.type === "heal"),
+    );
+    expect(healing.length).toBeGreaterThan(0);
+    for (const row of healing) {
+      expect((await parseItemRow(String(row.id), row)).effects).toEqual(
+        row.effects as Item["effects"],
+      );
     }
   });
 
-  test("the veil fragment carries quest-only metadata and zero value", async () => {
+  test("the bell token carries quest-only metadata and zero value", async () => {
     const rows = await loadItemsJson();
-    const row = rows.find((r) => r.id === "greyvale_veil_fragment");
+    const row = rows.find((r) => r.id === "fixture_bell_token");
     expect(row).toBeDefined();
-    const item = await parseItemRow("greyvale_veil_fragment", row!);
+    const item = await parseItemRow("fixture_bell_token", row!);
     expect(item.type).toBe("quest_item");
     expect(item.tags).toContain("quest");
     expect(item.value_base).toBe(0);
@@ -68,7 +70,7 @@ describe("items.json — parseItemRow conformance", () => {
     expect(parsed.get("stillheart")?.effects[0]?.save_advantages).toEqual(["wisdom"]);
   });
 
-  test("magic items have an audio cue and Thornridge is quest only", async () => {
+  test("magic items have an audio cue and the watch token is quest only", async () => {
     const items = await loadItemsJson();
     const magic = (await Promise.all(items.map((i) => parseItemRow(i.id as string, i)))).filter(
       (i) => i.tags.includes("magic"),
@@ -79,8 +81,8 @@ describe("items.json — parseItemRow conformance", () => {
         `magic item ${m.id} missing audio_cue (audio-first invariant)`,
       ).toBeTruthy();
     }
-    const thornridge = magic.find((m) => m.id === "thornridges_stand");
-    expect(thornridge?.quest_only).toBe(true);
+    const watchToken = magic.find((m) => m.id === "fixture_watch_token");
+    expect(watchToken?.quest_only).toBe(true);
   });
 
   test("no effects[] entry duplicates a structured damage_dice/ac (legacy copies stripped)", async () => {

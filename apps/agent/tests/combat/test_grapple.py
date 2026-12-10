@@ -21,6 +21,8 @@ from declarations import ManeuverIntent
 from prompt_world import prompts
 from tests.combat.test_start_combat import _make_start_combat_mocks
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _encounter() -> dict:
     return adult_encounter()

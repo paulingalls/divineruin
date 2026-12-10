@@ -20,6 +20,8 @@ from combat_participant import CombatParticipant
 from condition_catalog import TAUNTED
 from condition_restrictions import required_attack_sources
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 TAUNT = "warrior_taunt"
 
 

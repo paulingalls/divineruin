@@ -1,6 +1,8 @@
 import pytest
 from acceptance.merchant_harness import (
-    GRIMJAW,
+    EBB,
+    EXCHANGE,
+    SMITH_POOL,
     SWORD,
     fund_merchant,
     merchant_row,
@@ -33,9 +35,12 @@ async def test_corrupt_inventory_rejects_ledger_without_rewriting_rows(
 ) -> None:
     day = 15
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
-    async with pool_override("weapons_armor_basic", tier_1_items=["crystal_flask"]), merchant_session(held=0) as sale:
+    async with (
+        pool_override(SMITH_POOL, tier_1_items=["crystal_flask"]),
+        merchant_session(npc=EBB, location=EXCHANGE, held=0) as sale,
+    ):
         await fund_merchant(
-            GRIMJAW,
+            EBB,
             600,
             current_gold_sp=13,
             current_inventory=inventory,
@@ -51,18 +56,18 @@ async def test_corrupt_inventory_rejects_ledger_without_rewriting_rows(
                 }
             ],
         )
-        before = await merchant_row(GRIMJAW), await rows(sale.player_id)
-        receipt = await sale.ledger(GRIMJAW)
+        before = await merchant_row(EBB), await rows(sale.player_id)
+        receipt = await sale.ledger(EBB)
         assert receipt.is_error, receipt.output
-        assert (await merchant_row(GRIMJAW), await rows(sale.player_id)) == before
+        assert (await merchant_row(EBB), await rows(sale.player_id)) == before
         assert not sale.packets
 
 
 @pytest.mark.parametrize("inventory", [{}, {SWORD: 0}, {SWORD: 2}])
 async def test_valid_inventory_is_left_alone_on_same_day(reset_db_pool: str, inventory: dict[str, int]) -> None:
-    async with merchant_session(held=0) as sale:
-        await fund_merchant(GRIMJAW, 13, current_inventory=inventory)
-        before = await merchant_row(GRIMJAW)
-        receipt = await sale.ledger(GRIMJAW)
+    async with merchant_session(npc=EBB, location=EXCHANGE, held=0) as sale:
+        await fund_merchant(EBB, 13, current_inventory=inventory)
+        before = await merchant_row(EBB)
+        receipt = await sale.ledger(EBB)
         assert not receipt.is_error, receipt.output
-        assert await merchant_row(GRIMJAW) == before
+        assert await merchant_row(EBB) == before

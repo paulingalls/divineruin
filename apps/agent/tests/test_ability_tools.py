@@ -20,6 +20,8 @@ from combat_phase import PhaseBeat, advance_combat_phase
 from combat_spatial import add_smoke, position, require_spatial
 from session_data import CombatParticipant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _player(stamina: int = 10, focus: int = 10, class_: str = "paladin") -> dict:
     return {

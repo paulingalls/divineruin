@@ -5,6 +5,8 @@ from unittest.mock import patch
 import pytest
 from acceptance.test_mawling_multiattack import maw as maw
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

@@ -20,6 +20,8 @@ from conditions import apply_condition
 from db_mutations_concentration import update_player_concentration
 from dice import scripted_rolls
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def discover(fight):
     return next(

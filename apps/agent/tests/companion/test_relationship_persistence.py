@@ -14,6 +14,8 @@ import pytest
 
 import companion_relationship_queries as crq
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture(autouse=True)
 def stub_companion_hydrate_io():

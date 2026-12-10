@@ -35,7 +35,7 @@ async def seed(pid, state, sid="older", *, row=True):
 
 
 async def overlapping(server, caplog, failure):
-    async with RecapHarness(server) as harness:
+    async with RecapHarness(server, location="fixture_quay") as harness:
         pid = await harness.player()
         await seed(pid, None)
         first = await harness.start(pid)
@@ -92,7 +92,7 @@ async def overlapping(server, caplog, failure):
                 if failure != "timeout":
                     release.set()
                 second_sd = await second.wait()
-                assert second_sd.location_id == "accord_guild_hall"
+                assert second_sd.location_id == "fixture_quay"
                 greeting = second.greetings[0]
                 assert STALE not in greeting
                 if failure:
@@ -136,8 +136,8 @@ async def test_resuming_in_hollow_location_doubles_armor_wear(livekit_server, re
     from db_mutations_inventory import set_equipped_flags, update_item_durability
     from session_data import CombatParticipant
 
-    async with RecapHarness(livekit_server) as harness:
-        pid = await harness.player(location="hollow_incursion_site")
+    async with RecapHarness(livekit_server, location="fixture_quay") as harness:
+        pid = await harness.player(location="fixture_cave")
         armor = "plate_armor"
         async with db.transaction() as conn:
             await db_mutations.add_inventory_item(pid, armor, 1, tainted=False, conn=conn)
@@ -169,17 +169,17 @@ async def test_resuming_in_hollow_location_doubles_armor_wear(livekit_server, re
 
 async def compatibility(server, caplog):
     cases = [
-        ("saved", "accord_guild_hall", True, True),
-        ("failed", "accord_guild_hall", True, False),
-        (None, "accord_guild_hall", True, True),
+        ("saved", "fixture_quay", True, True),
+        ("failed", "fixture_quay", True, False),
+        (None, "fixture_quay", True, True),
         ("mismatch", None, True, False),
-        ("missing", "accord_guild_hall", False, False),
-        (None, "accord_guild_hall", False, False),
+        ("missing", "fixture_quay", False, False),
+        (None, "fixture_quay", False, False),
         (None, None, True, True),
         (None, None, False, False),
     ]
     for state, location, history, recap in cases:
-        async with RecapHarness(server) as harness:
+        async with RecapHarness(server, location="fixture_quay") as harness:
             pid = await harness.player(location=location)
             await seed(pid, "saved" if state in ("mismatch", "missing") else state, row=history)
             if state == "mismatch":
@@ -202,7 +202,7 @@ async def compatibility(server, caplog):
 
 async def early_close(server):
     for create, beat in ((False, "complete"), (True, 3)):
-        async with RecapHarness(server) as harness:
+        async with RecapHarness(server, location="fixture_quay") as harness:
             pid = await harness.player(create=create, beat=beat)
             with patch("session_outcome.asyncio.sleep", wraps=asyncio.sleep) as sleep:
                 job = await harness.start(pid)
@@ -219,7 +219,7 @@ async def early_close(server):
 
 
 async def guest_recap(server):
-    async with RecapHarness(server) as harness:
+    async with RecapHarness(server, location="fixture_quay") as harness:
         host, guest = await harness.player(), await harness.player()
         await seed(guest, "saved")
         job = await harness.start(host)
@@ -257,7 +257,7 @@ async def guest_recap(server):
 async def startup_failures(server):
     import pytest
 
-    async with RecapHarness(server) as harness:
+    async with RecapHarness(server, location="fixture_quay") as harness:
         pid = await harness.player()
         resolve = session_outcome.resolve_predecessor
 
@@ -272,7 +272,7 @@ async def startup_failures(server):
                 await job.wait()
         assert await outcome(pid) == {"session_id": "third-owner", "state": "live"}
 
-    async with RecapHarness(server) as harness:
+    async with RecapHarness(server, location="fixture_quay") as harness:
         pid = await harness.player()
         with patch("session_hydration.hydrate_session_state", side_effect=RuntimeError("startup interrupted")):
             job = await harness.start(pid)
@@ -292,14 +292,14 @@ async def taken_over(server):
         assert job.started_agent == ""
 
     redis = await db.get_redis()
-    async with RecapHarness(server) as harness:
+    async with RecapHarness(server, location="fixture_quay") as harness:
         pid = await harness.player()
         await seed(pid, "saved")
         await redis.set(f"player_room:{pid}", "newer-room", ex=7200)
         await finished_quietly(await harness.start(pid))
         assert await outcome(pid) == {"session_id": "older", "state": "saved"}
 
-    async with RecapHarness(server) as harness:
+    async with RecapHarness(server, location="fixture_quay") as harness:
         pid = await harness.player()
         await seed(pid, "live")
         job = await harness.start(pid)
@@ -325,7 +325,7 @@ async def test_failed_guest_reentry_skips_old_recap(livekit_server, reset_db_poo
     from party_state import PartyState
     from session_end import run_session_end
 
-    async with RecapHarness(livekit_server) as harness:
+    async with RecapHarness(livekit_server, location="fixture_quay") as harness:
         host, guest = await harness.player(), await harness.player()
         await seed(guest, "saved")
         job = await harness.start(host)

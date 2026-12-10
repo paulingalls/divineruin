@@ -58,12 +58,12 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
                    SET data = jsonb_set(data, '{inworld_voice}', (
                        SELECT data->'inworld_voice' FROM voice_registry WHERE character_id = 'DM_NARRATOR'
                    ))
-                   WHERE character_id = 'GUILDMASTER_TORIN'"""
+                   WHERE character_id = 'FIXTURE_GUIDE'"""
             )
             return counts
 
         monkeypatch.setattr(seed_content, "seed", corrupt_seeded_voice)
-        expected = "voice_registry.json: GUILDMASTER_TORIN: /inworld_voice:"
+        expected = "voice_registry.json: FIXTURE_GUIDE: /inworld_voice:"
     elif kind == "prompt_world":
         path = pack / "prompt_world.json"
         row = json.loads(path.read_text())
@@ -137,14 +137,14 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
     [
         (
             "locations",
-            "accord_market_square",
+            "fixture_quay",
             '{"exits":{"east":{"destination":"missing_persisted_location"}}}',
             "",
             "exits.east.destination: unknown destination 'missing_persisted_location'",
         ),
         (
             "scenes",
-            "scene_lost_scout",
+            "fixture_bell_scene",
             "{}",
             "instructions",
             "/instructions: required property is missing",
@@ -164,7 +164,7 @@ def test_reseed_rolls_back_on_invalid_persisted_row(
             SELECT 'persisted_orphan', (data || '{patch}'::jsonb) - '{omit}' || '{{"id":"persisted_orphan"}}'
             FROM {table} WHERE id = '{source}';
             UPDATE locations SET data = data || '{{"description":"before reseed"}}'
-            WHERE id = 'accord_market_square';
+            WHERE id = 'fixture_quay';
             """,
         )
     )
@@ -185,9 +185,9 @@ def test_reseed_rolls_back_when_typescript_refuses_persisted_pool(fresh_migrated
             """
             INSERT INTO inventory_pools (id, data)
             SELECT 'persisted_pool', data || '{"id":"persisted_pool","tier_1_items":false}'::jsonb
-            FROM inventory_pools WHERE id = 'general_supplies';
+            FROM inventory_pools WHERE id = 'fixture_supply_stock';
             UPDATE locations SET data = data || '{"description":"before reseed"}'
-            WHERE id = 'accord_market_square';
+            WHERE id = 'fixture_quay';
             """,
         )
     )
@@ -300,7 +300,7 @@ def test_production_reseed_preserves_rows_and_deploys_authored_edits(fresh_migra
             """
         INSERT INTO players (player_id, data) VALUES ('live_player', '{"name":"Live","level":3}');
         INSERT INTO player_map_progress (player_id, location_id, data)
-        VALUES ('live_player', 'accord_guild_hall', '{"connections":["live"]}');
+        VALUES ('live_player', 'fixture_quay', '{"connections":["live"]}');
         UPDATE gathering_nodes SET data = data || '{"quantity":0,"discovered":true}';
     """,
         )

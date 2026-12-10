@@ -15,6 +15,8 @@ from async_worker_training import (
 from dialogue_parser import Segment
 from training_rules import CompletionResult
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SAMPLE_TRAINING_DATA = {
     "mentor_id": "guildmaster_torin",
     "stat": "constitution",

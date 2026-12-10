@@ -13,6 +13,9 @@ import db_mutations
 import db_queries
 import event_types as E
 
+# Exercises Aldric's authored journal discovery and reward.
+pytestmark = pytest.mark.pack_acceptance
+
 
 @pytest.mark.parametrize("entry", [False, True])
 def test_journal_rollback_and_retry(harness, entry):

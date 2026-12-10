@@ -2,7 +2,7 @@
 minimumReleaseAge = 604800
 
 [test]
-preload = ["./apps/mobile/test-preload.ts"]
+preload = ["./scripts/bun-pack-preload.ts", "./apps/mobile/test-preload.ts"]
 
 [loader]
 ".mp3" = "file"

@@ -15,6 +15,9 @@ import db_activity_queries
 import db_queries
 from db_mutations_divine import update_divine_favor
 
+# Exercises the authored Aelora Craft Blessing tier gates.
+pytestmark = pytest.mark.pack_acceptance
+
 
 @pytest.fixture
 async def dev_db_pool(reset_db_pool: str) -> asyncpg.Pool:

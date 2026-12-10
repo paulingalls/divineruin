@@ -7,6 +7,8 @@ from voice_condition_fixtures import participant
 import reaction_spend
 from conditions import apply_condition
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("ability_id", ["marshal_countermand", "spy_plausible_deniability", "diplomat_objection"])
 @pytest.mark.parametrize("restriction", ["source_silence", "recipient_silence", "recipient_deafened"])

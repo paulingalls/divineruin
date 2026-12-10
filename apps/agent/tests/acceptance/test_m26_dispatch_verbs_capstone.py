@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import uuid
 
+import pytest
 from _training_cycle_fixtures import reach_midpoint, start_program
 from acceptance.seeds import dispatch_due_errand, seed_player
 from sample_fixtures import make_context
@@ -18,6 +19,8 @@ from exploration_agent import EXPLORATION_TOOLS
 from llm_config import MAX_STRICT_TOOLS
 from onboarding_agent import ONBOARDING_TOOLS
 from query_tools import _query_info_impl
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _FOLDED_NOUNS = frozenset(
     {

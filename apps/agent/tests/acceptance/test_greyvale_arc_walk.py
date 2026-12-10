@@ -38,6 +38,9 @@ import db_queries
 import event_types as E
 from background_process import BackgroundProcess
 
+# Pins the Greyvale quest decisions, aliases, and story prompts.
+pytestmark = pytest.mark.pack_acceptance
+
 MOBILE = Path(__file__).resolve().parents[4] / "apps/mobile"
 
 scenarios("features/greyvale_arc_walk.feature")

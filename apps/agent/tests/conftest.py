@@ -3,8 +3,10 @@
 import asyncio
 import json
 import os
+import sys
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from contextlib import AbstractContextManager
+from contextlib import AbstractContextManager, ExitStack
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 import pytest
@@ -26,7 +28,8 @@ from catalog_fixtures import (
     seed_catalogs as seed_catalogs,
 )
 from db_reset import reset_db_globals
-from pack_files import pack_file
+from pack_files import pack_file, selection
+from pytest_pack import select_pack
 
 import db
 from dice import scripted_rolls
@@ -37,20 +40,28 @@ def rolls() -> Callable[[Mapping[int, int | Sequence[int]]], AbstractContextMana
     return scripted_rolls
 
 
-# Tracks whether THIS process started docker compose, so sessionfinish only
-# stops what sessionstart started, plus the DSN sessionstart resolved — the
-# acceptance bdd fixture overwrites os.environ["DATABASE_URL"] and never
-# restores it, so sessionfinish must not re-resolve.
-_started_db = False
-_db_url: str | None = None
-
-
 def _is_xdist_worker(config: pytest.Config) -> bool:
     """True on an xdist worker subprocess; False on the controller / serial run."""
     return hasattr(config, "workerinput")
 
 
 def pytest_configure(config: pytest.Config) -> None:
+    # An unawaited coroutine's warning names its creator only with origin tracking.
+    sys.set_coroutine_origin_tracking_depth(16)
+    pack = select_pack(config)
+    provider = os.environ.get("PROOF_AGENT_PROVIDER")
+    if provider == "dev" and pack == selection.FIXTURE:
+        from _pack_storage import clean_fixture_cache
+
+        cache_url = os.environ["PROOF_FIXTURE_REDIS_URL"]
+        if not _is_xdist_worker(config):
+            cleanup = ExitStack()
+            config.add_cleanup(cleanup.close)
+            cleanup.enter_context(clean_fixture_cache(cache_url))
+        os.environ["DATABASE_URL"] = os.environ["PROOF_FIXTURE_DATABASE_URL"]
+        os.environ["REDIS_URL"] = cache_url
+    if provider == "acceptance":
+        os.environ["PROOF_TEST_TEMPLATE"] = selection.acceptance_template(pack)
     install_paid_call_guard()
     snapshot_repository()
     if not _is_xdist_worker(config):
@@ -59,21 +70,7 @@ def pytest_configure(config: pytest.Config) -> None:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_sessionstart(session: pytest.Session) -> None:
-    """Ensure the dev DB and its seeded catalog are ready before tests start.
-
-    Many non-acceptance tests connect to this checkout's dev Postgres, so a bare
-    `pytest` would fail when docker isn't running. ensure_db_up() is a fast
-    no-op when the DB is already reachable (the common dev case) and only starts
-    docker compose when it's down. See _db_lifecycle.py.
-
-    The DSN is resolved ONCE here and handed to both ends of the pair, because
-    fixtures reassign os.environ["DATABASE_URL"] mid-session.
-
-    Under pytest-xdist (-n N) every worker runs its own session; gating on the
-    controller (no `workerinput`) ensures docker is started/stopped exactly once
-    so a worker that finishes early can't stop the DB while others still query.
-    """
-    global _started_db, _db_url
+    """Install the selected catalogs and prepare storage once on the controller."""
     install_session_catalogs()
     if _is_xdist_worker(session.config):
         return
@@ -83,23 +80,37 @@ def pytest_sessionstart(session: pytest.Session) -> None:
         if os.environ["PROOF_AGENT_PROVIDER"] == "dev" and not os.environ.get("REDIS_URL"):
             raise RuntimeError("proof dev provider omitted REDIS_URL")
         return
-    _db_url = resolve_database_url()
-    _started_db = ensure_db_up(_db_url)
-    try:
+    from _pack_storage import (
+        clean_fixture_cache,
+        create_fixture_database,
+        drop_fixture_database,
+        fixture_cache_url,
+        inherits_fixture_cache,
+    )
+
+    fixture_selected = pack_file("").parent == Path(selection.ROOT, selection.FIXTURE)
+    if fixture_selected and inherits_fixture_cache(os.environ["REDIS_URL"]):
+        return
+    checkout_dsn = resolve_database_url()
+    started = ensure_db_up(checkout_dsn)
+    cleanup = ExitStack()
+    session.config.add_cleanup(cleanup.close)
+    cleanup.callback(stop_if_started, started, checkout_dsn)
+    if fixture_selected:
+        cache_url = fixture_cache_url(os.environ["REDIS_URL"])
+        cleanup.enter_context(clean_fixture_cache(cache_url))
+        os.environ["REDIS_URL"] = cache_url
+        target = asyncio.run(create_fixture_database(checkout_dsn))
+        cleanup.callback(lambda: asyncio.run(drop_fixture_database(checkout_dsn, target)))
+        os.environ["DATABASE_URL"] = target
+    else:
         from _seed_drift import refresh_seeded_catalog
 
-        asyncio.run(refresh_seeded_catalog(_db_url))
-    except BaseException:
-        stop_if_started(_started_db, _db_url)
-        raise
+        asyncio.run(refresh_seeded_catalog(checkout_dsn))
 
 
 def pytest_sessionfinish(session: pytest.Session) -> None:
-    """Stop docker compose iff this run started it (never `down -v`).
-
-    Runs only on the controller / serial run, mirroring pytest_sessionstart, so
-    the dev DB is preserved and workers never tear it down mid-run.
-    """
+    """Turn unauthorized provider calls into a failed session."""
     attempts = finish_paid_calls()
     if attempts:
         session.exitstatus = pytest.ExitCode.TESTS_FAILED
@@ -108,10 +119,6 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
         reporter = session.config.pluginmanager.get_plugin("terminalreporter")
         if reporter is not None:
             reporter.write_sep("!", "\n".join(attempts))
-    if _is_xdist_worker(session.config):
-        return
-    if not os.environ.get("PROOF_AGENT_PROVIDER"):
-        stop_if_started(_started_db, _db_url)
 
 
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:

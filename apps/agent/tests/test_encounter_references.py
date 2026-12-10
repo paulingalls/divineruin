@@ -6,6 +6,8 @@ from pack_files import pack_file
 
 from encounter_references import validate_encounter_references
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROOT = Path(__file__).resolve().parents[3]
 CASES = json.loads((ROOT / "packages/shared/fixtures/encounter_references.json").read_text())
 CATALOG = {row["id"] for row in json.loads((pack_file("creatures.json")).read_text())}

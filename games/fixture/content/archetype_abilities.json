@@ -40,5 +40,1154 @@
     "level_requirement": 1,
     "effect": "Free baseline ranged arcane attack. Cantrip; scales with level.",
     "narration_cue": "A spoken word, and a lance of raw force snaps outward."
+  },
+  {
+    "id": "warrior_devastating_strike",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Devastating Strike",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "+1d8 bonus damage on a melee attack. Scales: 2d8 at L10, 3d8 at L17.",
+    "narration_cue": "Steel meets flesh with a bone-jarring crunch."
+  },
+  {
+    "id": "warrior_second_wind",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Second Wind",
+    "ability_type": "core",
+    "level_requirement": 6,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Heal self 1d10 + level HP. Once per combat.",
+    "narration_cue": "A ragged breath, a surge of grit, wounds knitting shut."
+  },
+  {
+    "id": "warrior_precision_strike",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Precision Strike",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Gain advantage on your next attack. Best against high-AC targets.",
+    "narration_cue": "Eyes narrow, finding the gap in the armor."
+  },
+  {
+    "id": "warrior_taunt",
+    "voice_class": "both",
+    "archetype_id": "warrior",
+    "name": "Taunt",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "applies_condition": "taunted",
+    "save": "wisdom",
+    "dc_attribute": "strength",
+    "effect": "Through the next round, one foe must aim new attacks at you while you are standing and it can target you. A Wisdom save negates this.",
+    "narration_cue": "A jeer cuts deep and the foe turns, seeing only you."
+  },
+  {
+    "id": "warrior_reckless_assault",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Reckless Assault",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Advantage on all attacks this round, but attacks against you also have advantage.",
+    "narration_cue": "All caution thrown aside, a furious, open-guard onslaught."
+  },
+  {
+    "id": "warrior_war_cry",
+    "voice_class": "both",
+    "archetype_id": "warrior",
+    "name": "War Cry",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 5,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "All enemies in earshot: WIS save or Frightened 1 round.",
+    "narration_cue": "A roar that rattles the ribs of everyone who hears it.",
+    "applies_condition": "frightened",
+    "save": "wisdom",
+    "dc_attribute": "strength"
+  },
+  {
+    "id": "warrior_unstoppable_charge",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Unstoppable Charge",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Double-speed move in a straight line + attack. Target STR save or knocked prone.",
+    "narration_cue": "A thundering rush that bowls the enemy off their feet.",
+    "applies_condition": "prone",
+    "save": "strength",
+    "dc_attribute": "strength"
+  },
+  {
+    "id": "warrior_whirlwind",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Whirlwind",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 5,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Attack every enemy within melee range (one roll per target).",
+    "narration_cue": "A spinning storm of steel, striking all around."
+  },
+  {
+    "id": "warrior_iron_stance",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Iron Stance",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "applies_condition": "iron_stance",
+    "effect": "Until next turn: can't be moved, advantage on saves, resistance to all damage.",
+    "narration_cue": "Feet planted like roots, an immovable wall of iron."
+  },
+  {
+    "id": "guardian_intercept",
+    "voice_class": "neither",
+    "archetype_id": "guardian",
+    "name": "Intercept",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when an ally within 5 ft is hit: take the damage instead (your damage reductions apply).",
+    "narration_cue": "A body thrown into the path of the blow.",
+    "window": "on_ally_hit"
+  },
+  {
+    "id": "guardian_taunt",
+    "voice_class": "both",
+    "archetype_id": "guardian",
+    "name": "Taunt",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Force one enemy to attack you for 1 round (WIS save negates).",
+    "narration_cue": "A goading bellow that fixes the foe's gaze on you."
+  },
+  {
+    "id": "guardian_body_block",
+    "voice_class": "neither",
+    "archetype_id": "guardian",
+    "name": "Body Block",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Move 10 ft and block a passage. No creature can pass your space until next turn.",
+    "narration_cue": "A broad frame fills the doorway; none shall pass."
+  },
+  {
+    "id": "guardian_challenging_shout",
+    "voice_class": "both",
+    "archetype_id": "guardian",
+    "name": "Challenging Shout",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "All enemies within 15 ft: WIS save or must include you as a target if attacking this round.",
+    "narration_cue": "A thunderous challenge that no foe can ignore."
+  },
+  {
+    "id": "guardian_fortify",
+    "voice_class": "both",
+    "archetype_id": "guardian",
+    "name": "Fortify",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Grant one ally within 30 ft resistance to the next damage instance (half damage).",
+    "narration_cue": "A shouted warning braces an ally against the coming hit."
+  },
+  {
+    "id": "guardian_unbreakable",
+    "voice_class": "neither",
+    "archetype_id": "guardian",
+    "name": "Unbreakable",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 5,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "For 2 rounds all damage to you is halved; you can't attack during this time.",
+    "narration_cue": "Teeth gritted, weathering the storm by sheer will."
+  },
+  {
+    "id": "guardian_inspiring_presence",
+    "voice_class": "hearing",
+    "archetype_id": "guardian",
+    "name": "Inspiring Presence",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "All allies in earshot gain +1 to attack rolls. Lasts 3 rounds.",
+    "narration_cue": "Your steadiness spreads; the whole party fights bolder."
+  },
+  {
+    "id": "guardian_avengers_mark",
+    "voice_class": "neither",
+    "archetype_id": "guardian",
+    "name": "Avenger's Mark",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "When an ally drops to 0 HP, your next attack deals double damage.",
+    "narration_cue": "A comrade falls, and cold fury sharpens your strike."
+  },
+  {
+    "id": "guardian_living_fortress",
+    "voice_class": "neither",
+    "archetype_id": "guardian",
+    "name": "Living Fortress",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 5,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "10 ft zone for 2 rounds: allies +2 AC and advantage on saves, enemies -2 to attacks. Can't move.",
+    "narration_cue": "You become the eye of the storm, a bastion of calm."
+  },
+  {
+    "id": "skirmisher_hamstring",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Hamstring",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "On hit, target's speed is halved for 2 rounds (CON save each turn).",
+    "narration_cue": "A low cut across the leg; the foe staggers, slowed."
+  },
+  {
+    "id": "skirmisher_dual_strike",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Dual Strike",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Two attacks with light weapons, same or different targets.",
+    "narration_cue": "Both blades flash in a single breath."
+  },
+  {
+    "id": "skirmisher_throwing_mastery",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Throwing Mastery",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Throw a weapon at range with no disadvantage and draw another for free.",
+    "narration_cue": "A blade spins out; another's already in hand."
+  },
+  {
+    "id": "skirmisher_tumbling_assault",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Tumbling Assault",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Move through enemy spaces; each enemy passed takes a free attack at -2.",
+    "narration_cue": "You roll and weave through the melee, blade trailing."
+  },
+  {
+    "id": "skirmisher_spring_attack",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Spring Attack",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Move, attack at any point, then move again. Total up to double speed.",
+    "narration_cue": "A darting strike between two bursts of motion."
+  },
+  {
+    "id": "skirmisher_whirlwind",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Whirlwind",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 5,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Attack every enemy in melee range (one roll per target).",
+    "narration_cue": "A spinning flurry that touches everyone near."
+  },
+  {
+    "id": "skirmisher_predators_pursuit",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Predator's Pursuit",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Mark an enemy: always know its position, +1d6 damage against it. Until death or combat ends.",
+    "narration_cue": "You lock onto your prey; there is nowhere it can hide."
+  },
+  {
+    "id": "skirmisher_evasive_sprint",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Evasive Sprint",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Dash + advantage on DEX saves + 4 AC until next turn.",
+    "narration_cue": "A breathless, weaving sprint no attack can pin down."
+  },
+  {
+    "id": "rogue_dirty_trick",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Dirty Trick",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "applies_condition": "shaken",
+    "effect": "Target has disadvantage on their next action.",
+    "narration_cue": "Sand in the eyes, a stomped foot, a cheap shot."
+  },
+  {
+    "id": "rogue_quick_fingers",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Quick Fingers",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Before swinging a melee weapon, roll Sleight of Hand against 10 plus the standing foe's Wisdom modifier to steal, plant, or swap a carried item.",
+    "narration_cue": "A hand darts in and out; something has changed."
+  },
+  {
+    "id": "rogue_smoke_bomb",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Smoke Bomb",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Throw a fixed 10-foot-radius smoke cloud at your position. Attacks with either endpoint inside have disadvantage until the next round starts.",
+    "narration_cue": "A glass vial shatters and grey smoke billows up."
+  },
+  {
+    "id": "rogue_crippling_strike",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Crippling Strike",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "On hit, target's speed is halved until the end of their next turn.",
+    "narration_cue": "A precise cut to the tendon leaves the foe limping."
+  },
+  {
+    "id": "rogue_shadow_step",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Shadow Step",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Move up to your speed using normal movement rules. End within 5 feet of a wall segment or standing structure, or inside smoke. You provoke no opportunity attacks and finish concealed.",
+    "narration_cue": "You melt into one shadow and emerge from another."
+  },
+  {
+    "id": "rogue_exploit_weakness",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Exploit Weakness",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Study for 1 round, then a Sneak Attack deals maximum damage (no roll).",
+    "narration_cue": "You watch, you learn, and then you strike true."
+  },
+  {
+    "id": "rogue_vanish",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Vanish",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 5,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Become fully hidden mid-combat. Break all targeting.",
+    "narration_cue": "Between one heartbeat and the next, you simply aren't there."
+  },
+  {
+    "id": "rogue_blade_flurry",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Blade Flurry",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "3 quick attacks at -2 each. Each can trigger Sneak Attack if conditions are met.",
+    "narration_cue": "A rapid triple cut, blades singing."
+  },
+  {
+    "id": "spy_poison_craft",
+    "voice_class": "neither",
+    "archetype_id": "spy",
+    "name": "Poison Craft",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Apply poison to weapon or drink. Next hit: 2d6 poison + Poisoned (CON save).",
+    "narration_cue": "A bead of something dark, smeared along the edge."
+  },
+  {
+    "id": "spy_misdirection",
+    "voice_class": "neither",
+    "archetype_id": "spy",
+    "name": "Misdirection",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Plant false evidence or a trail. Investigators follow the planted lead (Deception vs Investigation).",
+    "narration_cue": "A dropped token, a forged note, a trail leading nowhere."
+  },
+  {
+    "id": "spy_lip_reading",
+    "voice_class": "neither",
+    "archetype_id": "spy",
+    "name": "Lip Reading",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 1,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Understand visible conversations you can't hear — through glass, across rooms.",
+    "narration_cue": "Across the crowded hall, you read every silent word."
+  },
+  {
+    "id": "spy_garrote",
+    "voice_class": "neither",
+    "archetype_id": "spy",
+    "name": "Garrote",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "From hidden: a silent attack that grapples and silences. 1d6/round. STR save to escape.",
+    "narration_cue": "A wire loops the throat; no cry escapes."
+  },
+  {
+    "id": "spy_double_agent",
+    "voice_class": "both",
+    "archetype_id": "spy",
+    "name": "Double Agent",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 5,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "In a cover identity: convince an NPC to switch allegiance for the encounter. Contested CHA.",
+    "narration_cue": "A whispered offer, and a loyalty quietly changes hands."
+  },
+  {
+    "id": "spy_vanish_in_plain_sight",
+    "voice_class": "neither",
+    "archetype_id": "spy",
+    "name": "Vanish in Plain Sight",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "End combat by disappearing into a crowd or environment. Requires 3+ non-hostiles or cover.",
+    "narration_cue": "You step into the throng and become no one at all."
+  },
+  {
+    "id": "spy_whisper_network",
+    "voice_class": "both",
+    "archetype_id": "spy",
+    "name": "Whisper Network",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "In a settlement: learn 2 rumors (1 true, 1 partial) and who is asking about you.",
+    "narration_cue": "A few coins, a few contacts, and the city starts talking."
+  },
+  {
+    "id": "spy_sleeper_strike",
+    "voice_class": "neither",
+    "archetype_id": "spy",
+    "name": "Sleeper Strike",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 5,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Social scene: mark a target (Sleight of Hand). Within 1 hour, trigger unconsciousness for 1 min (CON save).",
+    "narration_cue": "A brush of contact now; an hour later, they crumple."
+  },
+  {
+    "id": "cleric_heal_wounds",
+    "voice_class": "spell",
+    "archetype_id": "cleric",
+    "name": "Heal Wounds",
+    "ability_type": "core",
+    "spell_id": "divine_heal_wounds",
+    "level_requirement": 1,
+    "effect": "Heal a target. The Cleric's primary identity.",
+    "narration_cue": "Warm light pours from your palms and flesh mends."
+  },
+  {
+    "id": "bard_song_of_rest",
+    "voice_class": "both",
+    "archetype_id": "bard",
+    "name": "Song of Rest",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 0,
+      "focus": 3,
+      "scaling": null
+    },
+    "effect": "During a short rest: all allies regain an extra 1d8 HP. The support bard.",
+    "narration_cue": "A soft lullaby eases the aches of the road."
+  },
+  {
+    "id": "bard_cutting_retort",
+    "voice_class": "both",
+    "archetype_id": "bard",
+    "name": "Cutting Retort",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "When an enemy hits an ally: deal 1d6 psychic + target has disadvantage on next attack. The combat bard.",
+    "narration_cue": "A withering comeback snaps the attacker's focus."
+  },
+  {
+    "id": "bard_silver_tongue",
+    "voice_class": "preparation",
+    "archetype_id": "bard",
+    "name": "Silver Tongue",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Outside combat: advantage on your next Persuasion or Deception check. Reusable. The social bard.",
+    "narration_cue": "Words flow like honey; doors and hearts open."
+  },
+  {
+    "id": "bard_mocking_flourish",
+    "voice_class": "both",
+    "archetype_id": "bard",
+    "name": "Mocking Flourish",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "After an ally hits a target: deal 1d4 psychic and the target can't take reactions. The coordination bard.",
+    "narration_cue": "A mocking flourish leaves the foe too rattled to respond."
+  },
+  {
+    "id": "paladin_lay_on_hands",
+    "voice_class": "neither",
+    "archetype_id": "paladin",
+    "name": "Lay on Hands",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 0,
+      "scaling": "Stamina-pool ability: healing pool = 5 x level HP; or spend 5 pts to cure disease/poison. Resets on long rest."
+    },
+    "effect": "Touch to heal from a dedicated pool, or spend points to cure disease/poison.",
+    "narration_cue": "You lay calloused hands on the wound and warmth flows in."
+  },
+  {
+    "id": "paladin_zealous_charge",
+    "voice_class": "neither",
+    "archetype_id": "paladin",
+    "name": "Zealous Charge",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Double-speed line move + melee at the end. On hit: +1d6 radiant.",
+    "narration_cue": "A headlong, righteous charge trailing holy light."
+  },
+  {
+    "id": "paladin_cleansing_strike",
+    "voice_class": "neither",
+    "archetype_id": "paladin",
+    "name": "Cleansing Strike",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "On hit: remove one negative condition from yourself.",
+    "narration_cue": "The strike lands and a corruption sloughs away from you."
+  },
+  {
+    "id": "paladin_sanctified_ground",
+    "voice_class": "neither",
+    "archetype_id": "paladin",
+    "name": "Sanctified Ground",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 3,
+      "scaling": null
+    },
+    "effect": "Create a Veil Ward (15 ft, 3 rounds). Emergency Veil reinforcement.",
+    "narration_cue": "You plant your blade and hallowed ground spreads outward."
+  },
+  {
+    "id": "paladin_commanding_presence",
+    "voice_class": "neither",
+    "archetype_id": "paladin",
+    "name": "Commanding Presence",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "All enemies within 15 ft: WIS save or can't move away for 1 round.",
+    "narration_cue": "Your presence roots the foes where they stand."
+  },
+  {
+    "id": "diplomat_mediators_presence",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Mediator's Presence",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 0,
+      "focus": 3,
+      "scaling": null
+    },
+    "effect": "Two NPCs in conflict: Persuasion vs both. Success: both accept a compromise. Faction rep unchanged.",
+    "narration_cue": "You step between the two and lower the temperature of the room."
+  },
+  {
+    "id": "diplomat_intimidating_authority",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Intimidating Authority",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Intimidation vs all enemies in earshot. Success: -2 to attacks for 1 round.",
+    "narration_cue": "A commanding rebuke that makes foes second-guess themselves."
+  },
+  {
+    "id": "diplomat_rumor_mill",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Rumor Mill",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 0,
+      "focus": 3,
+      "scaling": null
+    },
+    "effect": "In a settlement: plant a rumor that spreads within 24 hours. All local NPCs hear it.",
+    "narration_cue": "A word here, a word there, and the city starts to talk."
+  },
+  {
+    "id": "diplomat_alliance_broker",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Alliance Broker",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 0,
+      "focus": 4,
+      "scaling": null
+    },
+    "effect": "Convince an NPC to ally for one encounter or task. Advantage if you offer something they want.",
+    "narration_cue": "A handshake sealed on mutual interest."
+  },
+  {
+    "id": "diplomat_treaty",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Treaty",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 0,
+      "focus": 5,
+      "scaling": null
+    },
+    "effect": "Binding agreement between two parties. CHA save to resist. Breaking it: disadvantage on all rolls for 24 hours.",
+    "narration_cue": "Terms spoken aloud and sworn; the pact takes hold."
+  },
+  {
+    "id": "diplomat_incite",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Incite",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 0,
+      "focus": 4,
+      "scaling": null
+    },
+    "effect": "Turn a crowd to a specific emotion. Persuasion vs highest WIS. Lasts 10 minutes.",
+    "narration_cue": "Your words catch like fire and the crowd ignites."
+  },
+  {
+    "id": "diplomat_sanctuary_of_words",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Sanctuary of Words",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 0,
+      "focus": 5,
+      "scaling": null
+    },
+    "effect": "While speaking: no creature in earshot can take a hostile action (WIS save each round). Must keep talking.",
+    "narration_cue": "As long as you keep speaking, no blade is drawn."
+  },
+  {
+    "id": "diplomat_undermine",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Undermine",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 0,
+      "focus": 4,
+      "scaling": null
+    },
+    "effect": "Target an authority figure: contested CHA. Success: their subordinates doubt their judgment for 1 hour.",
+    "narration_cue": "A few well-placed words, and the leader's grip slips."
+  },
+  {
+    "id": "marshal_overwatch",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Overwatch",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 0,
+      "focus": 3,
+      "scaling": null
+    },
+    "effect": "Designate a 15 ft area. Any ally in it gains +2 AC and advantage on saves until your next turn.",
+    "narration_cue": "'Stay behind that wall — I've got you covered.'"
+  },
+  {
+    "id": "marshal_exploit_opening",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Exploit Opening",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "When an ally crits: grant a different ally an immediate free attack against the same target.",
+    "narration_cue": "'Now — while it's staggered!'"
+  },
+  {
+    "id": "marshal_war_cry",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "War Cry",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "All enemies within 30 ft: WIS save or Frightened 1 round. Allies also gain +1 to attacks that round.",
+    "narration_cue": "A rallying roar that shakes the foe and lifts your own.",
+    "applies_condition": "frightened",
+    "save": "wisdom",
+    "dc_attribute": "strength"
+  },
+  {
+    "id": "marshal_field_medic_order",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Field Medic Order",
+    "ability_type": "elective",
+    "level_requirement": 4,
+    "cost": {
+      "stamina": 0,
+      "focus": 3,
+      "scaling": null
+    },
+    "effect": "Command one player ally to attack and use one held healing item in the same phase. The order lasts through the end of the following round.",
+    "narration_cue": "'Drink the potion — I'll cover you.'"
+  },
+  {
+    "id": "marshal_grand_stratagem",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Grand Stratagem",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 0,
+      "focus": 5,
+      "scaling": "Requires 1 round of setup."
+    },
+    "effect": "Declare a tactical plan. For 3 rounds, all allies within 30 ft gain +2 to attacks and +1 AC.",
+    "narration_cue": "'Listen carefully — on my signal...'"
+  },
+  {
+    "id": "marshal_sacrifice_play",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Sacrifice Play",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Command an ally to take a risky action: they take 2d6 damage but their next attack automatically crits.",
+    "narration_cue": "'Take the hit — make it count!'"
+  },
+  {
+    "id": "marshal_inspire_defiance",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Inspire Defiance",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 0,
+      "focus": 4,
+      "scaling": null
+    },
+    "effect": "All allies within 30 ft: advantage on saves vs Fear, Charm, and Stun for 2 rounds.",
+    "narration_cue": "'They want us afraid? Show them what afraid looks like.'"
+  },
+  {
+    "id": "marshal_tactical_withdrawal",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Tactical Withdrawal",
+    "ability_type": "elective",
+    "level_requirement": 8,
+    "cost": {
+      "stamina": 0,
+      "focus": 4,
+      "scaling": null
+    },
+    "effect": "All allies disengage simultaneously without provoking reactions. The whole party repositions.",
+    "narration_cue": "'Fall back — now, together!'"
+  },
+  {
+    "id": "druid_healing_touch",
+    "voice_class": "spell",
+    "archetype_id": "druid",
+    "name": "Healing Touch",
+    "ability_type": "core",
+    "spell_id": "primal_healing_touch",
+    "level_requirement": 1,
+    "effect": "Heal a touched ally. Core to the Primal source identity.",
+    "narration_cue": "Green light blooms beneath your hand and wounds close."
+  },
+  {
+    "id": "druid_bark_skin",
+    "voice_class": "neither",
+    "archetype_id": "druid",
+    "name": "Bark Skin",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Reaction when hit: gain +2 AC through the end of the round, including against the triggering attack. Recheck that attack's original roll against the raised AC. A natural 20 still hits.",
+    "narration_cue": "Your skin crackles and hardens into ridged bark.",
+    "window": "on_hit"
+  },
+  {
+    "id": "cleric_sacred_flame",
+    "voice_class": "spell",
+    "archetype_id": "cleric",
+    "name": "Sacred Flame",
+    "ability_type": "core",
+    "spell_id": "divine_sacred_flame",
+    "level_requirement": 1,
+    "effect": "Free divine cantrip. WIS save; ignores armor (divine magic bypasses physical defense).",
+    "narration_cue": "A column of pale fire falls from nowhere onto the foe."
+  },
+  {
+    "id": "beastcaller_healing_touch",
+    "voice_class": "spell",
+    "archetype_id": "beastcaller",
+    "name": "Healing Touch",
+    "ability_type": "core",
+    "spell_id": "primal_healing_touch",
+    "level_requirement": 1,
+    "effect": "Shared Primal healing. Can target yourself or your companion.",
+    "narration_cue": "Green warmth flows from your hand into fur or flesh."
+  },
+  {
+    "id": "oracle_sacred_flame",
+    "voice_class": "spell",
+    "archetype_id": "oracle",
+    "name": "Sacred Flame",
+    "ability_type": "core",
+    "spell_id": "divine_sacred_flame",
+    "level_requirement": 1,
+    "effect": "Free shared divine cantrip. WIS save; ignores armor.",
+    "narration_cue": "A shaft of cold starlight strikes down on the foe."
+  },
+  {
+    "id": "paladin_sacred_flame",
+    "voice_class": "spell",
+    "archetype_id": "paladin",
+    "name": "Sacred Flame",
+    "ability_type": "core",
+    "spell_id": "divine_sacred_flame",
+    "level_requirement": 1,
+    "effect": "Divine ranged cantrip option.",
+    "narration_cue": "A pillar of holy light crashes down on the foe."
+  },
+  {
+    "id": "diplomat_de_escalate",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "De-escalate",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 3,
+      "scaling": null
+    },
+    "effect": "Target a hostile: CHA vs WIS. Success: combat pauses 1 round and you speak. May end combat.",
+    "narration_cue": "Open hands, a calm voice: let's not do this."
+  },
+  {
+    "id": "skirmisher_sidestep",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Sidestep",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when targeted by a melee attack: move up to 5 ft without provoking opportunity attacks. If out of reach, the attack auto-misses.",
+    "narration_cue": "You step aside. The attacker may still be able to reach you.",
+    "window": "on_targeted"
+  },
+  {
+    "id": "rogue_uncanny_dodge",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Uncanny Dodge",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when hit by a visible attack: halve the damage.",
+    "narration_cue": "You twist with the blow, robbing it of force.",
+    "window": "on_hit"
   }
 ]

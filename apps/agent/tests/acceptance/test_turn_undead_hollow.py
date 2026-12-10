@@ -21,6 +21,8 @@ from combat_turn import declare_phase, resolve_phase
 from conditions import apply_condition
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "valdris_absolute_authority"
 BONUS = {"id": CLAUSE, "name": "Absolute Authority", "bonus": 1}
 

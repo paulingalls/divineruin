@@ -16,7 +16,7 @@ const HEARTBEAT_MS = 15_000;
 
 const lanes: Lane[] = [
   { name: "bun (every workspace lane in `bun run test`)", cmd: ["bun", "run", "test"] },
-  { name: "python", cmd: ["bun", "run", "test:python"] },
+  { name: "python (Proof agent-python)", cmd: ["bun", "run", "test:python"] },
 ];
 
 async function runLane(lane: Lane): Promise<Result> {

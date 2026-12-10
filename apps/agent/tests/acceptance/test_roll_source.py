@@ -9,7 +9,7 @@ from dice import scripted_rolls
 async def test_registered_attack_and_save_use_scripted_rolls(reset_db_pool: str) -> None:
     walk = MawlingHarness()
     try:
-        await walk.prepare((1,), companion=None)
+        await walk.prepare((1,), companion=None, location="fixture_quay")
         entry = await walk.command("enter_mode", {"mode": "combat", "encounter_id": "bandit_ambush"})
         assert isinstance(walk.session.current_agent, CombatAgent)
 

@@ -2,10 +2,13 @@ import json
 import re
 from pathlib import Path
 
+import pytest
 from pack_files import pack_file
 
 import travel
 from terrain import TerrainType
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _REPO_ROOT = Path(__file__).parent.parent.parent.parent
 _LOCATIONS = pack_file("locations.json")

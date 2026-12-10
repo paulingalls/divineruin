@@ -34,11 +34,11 @@ def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:
 async def test_activation_deducts_stamina_from_real_db(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     pid = "cap_warrior"
-    await seed_player_with_pools(pool, player_id=pid, class_="warrior")
+    await seed_player_with_pools(pool, player_id=pid, location_id="fixture_quay", class_="warrior")
     await abilities.load_abilities()  # story-002 loader over the seeded testcontainer
     assert abilities.is_loaded()
 
-    ctx = make_context(player_id=pid)
+    ctx = make_context(player_id=pid, location_id="fixture_quay")
     raw = await ability_tools._request_ability_activation_impl(ctx, "warrior_devastating_strike")
     result = json.loads(raw)  # tool returns a JSON string
     assert result["deducted"] == {"stamina": 3, "focus": 0}
@@ -54,10 +54,10 @@ async def test_activation_deducts_stamina_from_real_db(reset_db_pool: str) -> No
 async def test_pool_cost_ability_surfaces_scaling_and_is_not_free(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     pid = "cap_paladin"
-    await seed_player_with_pools(pool, player_id=pid, class_="paladin")
+    await seed_player_with_pools(pool, player_id=pid, location_id="fixture_quay", class_="paladin")
     await abilities.load_abilities()
 
-    ctx = make_context(player_id=pid)
+    ctx = make_context(player_id=pid, location_id="fixture_quay")
     raw = await ability_tools._request_ability_activation_impl(ctx, "paladin_lay_on_hands")
     result = json.loads(raw)
     # cost{0,0}+scaling: scaling surfaced, deducted reads {0,0}, NOT treated as free.
@@ -76,10 +76,10 @@ async def test_pool_cost_ability_surfaces_scaling_and_is_not_free(reset_db_pool:
 async def test_insufficient_focus_rejects_without_mutating(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     pid = "cap_cleric"
-    await seed_player_with_pools(pool, player_id=pid, class_="cleric", focus_current=1)
+    await seed_player_with_pools(pool, player_id=pid, location_id="fixture_quay", class_="cleric", focus_current=1)
     await abilities.load_abilities()
 
-    ctx = make_context(player_id=pid)
+    ctx = make_context(player_id=pid, location_id="fixture_quay")
     with pytest.raises(ToolError):
         await ability_tools._request_ability_activation_impl(ctx, "cleric_heal_wounds")  # focus 2
 
@@ -93,7 +93,7 @@ async def test_insufficient_focus_rejects_without_mutating(reset_db_pool: str) -
 async def test_elective_swap_persists_transactionally(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     pid = "cap_swapper"
-    await seed_player_with_pools(pool, player_id=pid, class_="warrior")
+    await seed_player_with_pools(pool, player_id=pid, location_id="fixture_quay", class_="warrior")
     # Character currently has the L4 elective warrior_cleaving_blow equipped.
     await ability_persistence.set_elective_equipped(pid, "warrior_cleaving_blow", True, conn=pool)
     await abilities.load_abilities()
@@ -134,7 +134,7 @@ class _FailOnEquip:
 async def test_swap_rolls_back_on_mid_swap_failure(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     pid = "cap_rollback"
-    await seed_player_with_pools(pool, player_id=pid, class_="warrior")
+    await seed_player_with_pools(pool, player_id=pid, location_id="fixture_quay", class_="warrior")
     await ability_persistence.set_elective_equipped(pid, "warrior_cleaving_blow", True, conn=pool)
     await abilities.load_abilities()
 

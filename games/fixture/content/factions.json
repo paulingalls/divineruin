@@ -39,5 +39,46 @@
       "active_concerns": ["silent bell"],
       "recent_events": []
     }
+  },
+  {
+    "id": "fixture_lamplighters",
+    "name": "The Lamplighters",
+    "type": "adventuring_guild",
+    "description": "The Lamplighters tend the road beacons and keep the ferries on time.",
+    "values": ["patience"],
+    "territory": ["fixture_road", "fixture_outer_quay"],
+    "leader": null,
+    "reputation_tiers": {
+      "hostile": {
+        "threshold": -10,
+        "effects": ["Ferry crews adjust their welcome."]
+      },
+      "unfriendly": {
+        "threshold": -5,
+        "effects": ["Ferry crews adjust their welcome."]
+      },
+      "neutral": {
+        "threshold": 0,
+        "effects": ["Ferry crews adjust their welcome."]
+      },
+      "friendly": {
+        "threshold": 5,
+        "effects": ["Ferry crews adjust their welcome."]
+      },
+      "trusted": {
+        "threshold": 15,
+        "effects": ["Ferry crews adjust their welcome."]
+      },
+      "honored": {
+        "threshold": 25,
+        "effects": ["Ferry crews adjust their welcome."]
+      }
+    },
+    "relationships": {},
+    "world_state": {
+      "current_strength": "steady",
+      "active_concerns": ["silent bell"],
+      "recent_events": []
+    }
   }
 ]

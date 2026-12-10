@@ -24,6 +24,8 @@ import db_mutations
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 from rest_tools import rest
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 WARD = "mortaen_death_ward"
 SPENT = {WARD: {"spent": True}}
 

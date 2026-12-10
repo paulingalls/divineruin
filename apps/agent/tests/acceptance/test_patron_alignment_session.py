@@ -20,6 +20,9 @@ import db_queries
 import event_types as E
 from event_bus import GameEvent
 
+# Exercises authored Kaelen, Zhael, and Unbound deeds and gifts.
+pytestmark = pytest.mark.pack_acceptance
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

@@ -9,7 +9,10 @@ from async_rules import resolve_crafting
 from async_worker import _resolve_single_activity, resolve_due_activities
 from dialogue_parser import Segment
 
-pytestmark = pytest.mark.usefixtures("stub_companion_errand_affinity_io", "stub_crafting_worker_io")
+pytestmark = [
+    pytest.mark.usefixtures("stub_companion_errand_affinity_io", "stub_crafting_worker_io"),
+    pytest.mark.shipped_pack_pending,
+]
 
 SAMPLE_PLAYER = {
     "divine_favor": {"patron": "valdris", "level": 0, "max": 100},

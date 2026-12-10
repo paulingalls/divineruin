@@ -14,7 +14,8 @@ async function loadSpellsJson(): Promise<Record<string, unknown>[]> {
 describe("spells.json — parseSpellRow conformance", () => {
   test("the reader preserves authored casting fields", async () => {
     const rows = await loadSpellsJson();
-    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.some((row) => row.concentration_duration_seconds !== undefined)).toBe(true);
+    expect(rows.some((row) => row.reaction_window !== undefined)).toBe(true);
     for (const row of rows) {
       const spell = await parseSpellRow(String(row.id), row);
       expect(spell.hostile).toBe(row.hostile as boolean);

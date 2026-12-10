@@ -1,22 +1,31 @@
 """A selected engine fixture reaches catalogs and seeded runtime readers."""
 
+import json
 from uuid import uuid4
 
 import pytest
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
+from sample_fixtures import make_context
 
 import db
 import prompt_world
-from archetypes import is_known
+from archetypes import get_archetype_chassis
+from creation_tools import push_creation_cards
 from db_content_queries import get_all_locations, get_location
+from session_data import CreationState
 from world_cultures import get_starting_location
 from world_regions import region_ids
 
 
-def test_selected_pack_reaches_runtime_catalogs(fixture_pack: object) -> None:
-    assert is_known("warrior")
-    assert not is_known("paladin")
+async def test_selected_pack_reaches_runtime_catalogs(fixture_pack: object) -> None:
+    context = make_context()
+    context.userdata.creation_state = CreationState()
+    classes = json.loads(await push_creation_cards(context, "class"))
+    deities = json.loads(await push_creation_cards(context, "deity"))
+    assert [option["id"] for option in classes["options"]] == ["warrior", "rogue", "mage"]
+    assert [option["id"] for option in deities["options"]] == ["kaelen"]
+    assert get_archetype_chassis("mage").veil_ward is not None
     assert "fixture_isle" in region_ids()
     assert "greyvale" not in region_ids()
     assert get_starting_location("fixture_tidemenders") == "fixture_quay"

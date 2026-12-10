@@ -10,6 +10,8 @@ import pytest
 import db_queries
 from inventory_refresh import inventory_payload
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def owners(dev_db_pool):

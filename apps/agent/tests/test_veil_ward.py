@@ -1,4 +1,4 @@
-"""Ward modifiers and source costs are deterministic code constants rather than DB-loaded content."""
+"""Veil Ward scope, duration, and deterministic effects."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -74,85 +74,6 @@ def test_ward_modifier_constants():
     assert veil_ward.WARD_DC_PENALTY == -1
 
 
-@pytest.mark.parametrize(
-    "archetype,min_level,focus,stamina",
-    [
-        ("cleric", 7, 4, 0),
-        ("druid", 9, 5, 0),
-        ("paladin", 10, 3, 3),
-    ],
-)
-def test_ward_sources_costs(archetype, min_level, focus, stamina):
-    source = veil_ward.WARD_SOURCES[archetype]
-    assert source.min_level == min_level
-    assert source.focus == focus
-    assert source.stamina == stamina
-
-
-@pytest.mark.parametrize("archetype", ["mage", "warrior", "rogue", "bard"])
-def test_non_ward_archetypes_absent_from_table(archetype):
-    # A class with no ward source at all. Artificer IS in the table (story-005) but is
-    # refused by the tool on tool_raisable, not by absence — see the tool's own suite.
-    assert archetype not in veil_ward.WARD_SOURCES
-
-
-def test_ward_sources_table_has_exactly_five_keys():
-    assert set(veil_ward.WARD_SOURCES.keys()) == {
-        "cleric",
-        "druid",
-        "paladin",
-        "artificer",
-        "sacred_site",
-    }
-
-
-@pytest.mark.parametrize(
-    "archetype,kind,rounds",
-    [
-        ("cleric", WardDurationKind.ENCOUNTER, None),
-        ("druid", WardDurationKind.ENCOUNTER, None),
-        ("paladin", WardDurationKind.ROUNDS, 3),
-    ],
-)
-def test_ward_sources_durations(archetype, kind, rounds):
-    source = veil_ward.WARD_SOURCES[archetype]
-    assert source.duration.kind == kind
-    assert source.duration.rounds == rounds
-
-
-@pytest.mark.parametrize("archetype", ["cleric", "druid", "paladin"])
-def test_ward_sources_tool_raisable(archetype):
-    assert veil_ward.WARD_SOURCES[archetype].tool_raisable is True
-
-
-# --- The two non-tool sources (story-005) -------------------------------------
-#
-# Both exist so the crafted anchor (story-007) and Phase-11 world entities have a modeled
-# source. Neither may be raised through the DM tool: the Artificer's ward is bought with a
-# crafted item, and a Sacred site is a property of the world, not an action.
-
-
-@pytest.mark.parametrize("archetype", ["artificer", "sacred_site"])
-def test_non_tool_sources_are_not_tool_raisable(archetype):
-    assert veil_ward.WARD_SOURCES[archetype].tool_raisable is False
-
-
-def test_artificer_source_is_a_one_hour_placed_object():
-    source = veil_ward.WARD_SOURCES["artificer"]
-    assert source.min_level == 7
-    assert source.focus == 0
-    assert source.stamina == 0
-    assert source.duration == WardDuration(WardDurationKind.REAL_TIME, seconds=3600)
-
-
-def test_sacred_site_source_is_a_free_permanent_hook():
-    source = veil_ward.WARD_SOURCES["sacred_site"]
-    assert source.focus == 0
-    assert source.stamina == 0
-    assert source.duration == WardDuration(WardDurationKind.PERMANENT)
-    assert source.min_level == 0
-
-
 def test_tick_ward_rounds_none_passes_through():
     assert veil_ward.tick_ward_rounds(None) is None
 
@@ -218,20 +139,6 @@ def test_location_expires_at_fails_loud_on_naive_now():
         veil_ward.location_expires_at(duration, datetime(2026, 7, 8, 12, 0, 0))
 
 
-def test_ward_effect_constants_unchanged_by_m24():
-    assert veil_ward.WARD_ECHO_BONUS == 4
-    assert veil_ward.WARD_DAMAGE_DIE_PENALTY == -1
-    assert veil_ward.WARD_DC_PENALTY == -1
-
-
-@pytest.mark.parametrize(
-    "generated,expected",
-    [(5, 2), (4, 2), (1, 0), (0, 0), (10, 5), (7, 3)],
-)
-def test_halve_generation_unchanged_by_m24(generated, expected):
-    assert veil_ward.halve_generation(generated) == expected
-
-
 def test_ward_scope_kinds():
     assert WardScopeKind.ENCOUNTER == "encounter"
     assert WardScopeKind.LOCATION == "location"
@@ -275,40 +182,3 @@ def test_ward_scope_fails_loud_on_empty_id(bad_id):
         WardScope.location(bad_id)
     with pytest.raises(ValueError):
         WardScope.encounter(bad_id)
-
-
-class TestVeilAnchors:
-    """The large anchor is permanent, so its duration cannot come from the timed Artificer source.
-    Consumption exists only in item effect prose and is translated by this table."""
-
-    def test_both_anchors_are_sourced_to_the_artificer(self):
-        assert veil_ward.ANCHOR_SOURCE == "artificer"
-        assert veil_ward.ANCHOR_SOURCE in veil_ward.WARD_SOURCES
-
-    def test_small_anchor_wards_for_one_hour_and_is_consumed(self):
-        anchor = veil_ward.VEIL_ANCHORS["veil_ward_anchor_small"]
-        assert anchor.duration.kind is veil_ward.WardDurationKind.REAL_TIME
-        assert anchor.duration.seconds == 3600
-        assert anchor.consumed is True
-        assert anchor.dismissible is True
-
-    def test_large_anchor_is_permanent_undismissible_and_not_consumed(self):
-        anchor = veil_ward.VEIL_ANCHORS["veil_ward_anchor_large"]
-        assert anchor.duration.kind is veil_ward.WardDurationKind.PERMANENT
-        assert anchor.consumed is False
-        assert anchor.dismissible is False
-
-    def test_small_anchor_expiry_is_an_hour_out_large_anchor_has_none(self):
-        # The whole reason duration lives on the anchor: location_expires_at fed the artificer
-        # SOURCE duration would hand the large anchor a 1-hour clock instead of a permanent row.
-        now = datetime(2026, 7, 9, 12, 0, tzinfo=UTC)
-        small = veil_ward.VEIL_ANCHORS["veil_ward_anchor_small"]
-        large = veil_ward.VEIL_ANCHORS["veil_ward_anchor_large"]
-        assert veil_ward.location_expires_at(small.duration, now) == now + timedelta(hours=1)
-        assert veil_ward.location_expires_at(large.duration, now) is None
-
-    def test_the_artificer_source_row_still_carries_the_small_anchors_hour(self):
-        source = veil_ward.WARD_SOURCES["artificer"]
-        assert source.duration.kind is veil_ward.WardDurationKind.REAL_TIME
-        assert source.duration.seconds == 3600
-        assert source.tool_raisable is False

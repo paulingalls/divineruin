@@ -10,6 +10,8 @@ from pack_files import pack_file
 import db
 import db_content_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "encounter_id,level,policy",

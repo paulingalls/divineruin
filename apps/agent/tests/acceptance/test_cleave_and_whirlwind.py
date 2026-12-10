@@ -19,6 +19,8 @@ import combat_enhancers
 import combat_spatial
 import conditions
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLEAVE = "warrior_cleaving_blow"
 WHIRLWIND = "warrior_whirlwind"
 

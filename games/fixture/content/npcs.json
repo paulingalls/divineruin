@@ -38,8 +38,8 @@
     "effect_shorthand": "fixture_artisan",
     "resistance_tags": [],
     "tier": 1,
-    "role": "bell mender",
-    "role_archetype": "fixture_quay_vendor",
+    "role": "blacksmith, bell mender",
+    "role_archetype": "fixture_smith",
     "quest_giver": false,
     "species": "human",
     "gender": "male",
@@ -55,14 +55,338 @@
       "disposition >= trusted": ["Ollo has a spare."]
     },
     "schedule": {
-      "00:00-24:00": "fixture_quay"
+      "00:00-24:00": "fixture_smithy"
     },
     "default_disposition": "neutral",
     "disposition_modifiers": {},
-    "inventory_pool": "fixture_quay_stock",
+    "inventory_pool": "fixture_smith_stock",
     "secrets": [],
     "faction": "fixture_tidemenders_circle",
     "voice_id": "FIXTURE_ARTISAN",
     "voice_notes": "Slow and precise."
+  },
+  {
+    "id": "fixture_lamplighter",
+    "name": "Tavi",
+    "effect_shorthand": "fixture_lamplighter",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "lamplighter",
+    "role_archetype": "fixture_watchkeeper",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "A chipped brass lamp hangs at their hip.",
+    "personality": ["patient"],
+    "speech_style": "Quiet and brisk.",
+    "mannerisms": ["Taps a buckle twice."],
+    "backstory_summary": "A chipped brass lamp hangs at their hip.",
+    "knowledge": {
+      "free": ["The aid station keeps a lamp by the door."],
+      "disposition >= friendly": ["The back pier stays dry at high tide."],
+      "disposition >= trusted": ["The third lamp holds a spare wick."]
+    },
+    "schedule": {
+      "00:00-24:00": "fixture_outer_quay"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": "fixture_lamp_stock",
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "FIXTURE_LAMPLIGHTER",
+    "voice_notes": "Quiet and brisk."
+  },
+  {
+    "id": "fixture_mentor",
+    "name": "Venn",
+    "effect_shorthand": "fixture_mentor",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "yard instructor",
+    "role_archetype": "fixture_watchkeeper",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "They wrap the practice blades in old sailcloth.",
+    "personality": ["patient"],
+    "speech_style": "Quiet and brisk.",
+    "mannerisms": ["Taps a buckle twice."],
+    "backstory_summary": "They wrap the practice blades in old sailcloth.",
+    "knowledge": {
+      "free": ["The aid station keeps a lamp by the door."],
+      "disposition >= friendly": ["The back pier stays dry at high tide."],
+      "disposition >= trusted": ["The third lamp holds a spare wick."]
+    },
+    "schedule": {
+      "00:00-24:00": "fixture_training_yard"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": null,
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "FIXTURE_MENTOR",
+    "voice_notes": "Quiet and brisk.",
+    "mentor": {
+      "culture": "Spindle Isle",
+      "training_cycles": 3,
+      "requirements": {
+        "disposition": "friendly",
+        "quest": null,
+        "gold": 50,
+        "skill": "Athletics: Trained"
+      }
+    }
+  },
+  {
+    "id": "fixture_peddler",
+    "name": "Miri",
+    "effect_shorthand": "fixture_peddler",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "supply keeper",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Salt on their sleeves.",
+    "personality": ["patient"],
+    "speech_style": "Quiet and brisk.",
+    "mannerisms": ["Taps a buckle twice."],
+    "backstory_summary": "Learned to count tides by ear.",
+    "knowledge": {
+      "free": ["The cave bell hums at low tide."],
+      "disposition >= friendly": ["The clapper needs oil."],
+      "disposition >= trusted": ["Ollo has a spare."]
+    },
+    "schedule": {
+      "00:00-24:00": "fixture_smithy"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": "fixture_supply_stock",
+    "secrets": [],
+    "faction": "fixture_tidemenders_circle",
+    "voice_id": "FIXTURE_PEDDLER",
+    "voice_notes": "Quiet and brisk."
+  },
+  {
+    "id": "fixture_ebb",
+    "name": "Ebb",
+    "effect_shorthand": "fixture_ebb",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "blacksmith",
+    "role_archetype": "fixture_smith",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Hammer taps stop between words.",
+    "personality": [
+      "practical"
+    ],
+    "speech_style": "Short and plain.",
+    "mannerisms": [],
+    "backstory_summary": "Trades on Spindle Isle.",
+    "knowledge": {
+      "free": [],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "05:00-21:00": "fixture_exchange",
+      "21:00-05:00": "fixture_ebb_room"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": "fixture_exchange_stock",
+    "secrets": [],
+    "faction": "fixture_lamplighters",
+    "voice_id": "FIXTURE_EBB",
+    "voice_notes": "Short and plain."
+  },
+  {
+    "id": "fixture_pip",
+    "name": "Pip",
+    "effect_shorthand": "fixture_pip",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "general merchant",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Twine creaks as Pip ties a bundle.",
+    "personality": [
+      "practical"
+    ],
+    "speech_style": "Short and plain.",
+    "mannerisms": [],
+    "backstory_summary": "Trades on Spindle Isle.",
+    "knowledge": {
+      "free": [],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "00:00-12:00": "fixture_supply_lane",
+      "12:00-24:00": "fixture_supply_house"
+    },
+    "default_disposition": "unfriendly",
+    "disposition_modifiers": {},
+    "inventory_pool": "general_supplies",
+    "secrets": [],
+    "faction": "fixture_lamplighters",
+    "voice_id": "FIXTURE_PIP",
+    "voice_notes": "Short and plain."
+  },
+  {
+    "id": "fixture_fen",
+    "name": "Fen",
+    "effect_shorthand": "fixture_fen",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "temple merchant",
+    "role_archetype": "fixture_quay_vendor",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Fen sets a vial down gently.",
+    "personality": [
+      "practical"
+    ],
+    "speech_style": "Short and plain.",
+    "mannerisms": [],
+    "backstory_summary": "Trades on Spindle Isle.",
+    "knowledge": {
+      "free": [],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "00:00-24:00": "fixture_aid_stall"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": "fixture_aid_stock",
+    "secrets": [],
+    "faction": "fixture_lamplighters",
+    "voice_id": "FIXTURE_FEN",
+    "voice_notes": "Short and plain."
+  },
+  {
+    "id": "fixture_kesh",
+    "name": "Kesh",
+    "effect_shorthand": "fixture_kesh",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "fence",
+    "role_archetype": "fence",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Kesh slides a coin across the boards.",
+    "personality": [
+      "practical"
+    ],
+    "speech_style": "Short and plain.",
+    "mannerisms": [],
+    "backstory_summary": "Trades on Spindle Isle.",
+    "knowledge": {
+      "free": [],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "00:00-24:00": "fixture_quiet_stall"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": "fixture_quiet_stock",
+    "secrets": [],
+    "faction": "fixture_lamplighters",
+    "voice_id": "ROLE_FIXTURE_KESH",
+    "voice_notes": "Short and plain."
+  },
+  {
+    "id": "fixture_umi",
+    "name": "Umi",
+    "effect_shorthand": "fixture_umi",
+    "resistance_tags": [],
+    "tier": 1,
+    "role": "traveling merchant",
+    "role_archetype": "merchant_traveling",
+    "quest_giver": false,
+    "species": "human",
+    "gender": "female",
+    "age": "40s",
+    "appearance": "Umi braces a rattling cart wheel.",
+    "personality": [
+      "practical"
+    ],
+    "speech_style": "Short and plain.",
+    "mannerisms": [],
+    "backstory_summary": "Trades on Spindle Isle.",
+    "knowledge": {
+      "free": [],
+      "disposition >= friendly": [],
+      "disposition >= trusted": []
+    },
+    "schedule": {
+      "06:00-20:00": "fixture_supply_house"
+    },
+    "default_disposition": "neutral",
+    "disposition_modifiers": {},
+    "inventory_pool": "general_supplies",
+    "secrets": [],
+    "faction": "fixture_lamplighters",
+    "voice_id": "ROLE_FIXTURE_UMI",
+    "voice_notes": "Short and plain.",
+    "itinerary": {
+      "arrival_weekdays": [
+        0,
+        3
+      ],
+      "feature_rotation": [
+        {
+          "item_id": "drathian_ceremonial_blade",
+          "road_story": "A farrier traded this for a new axle."
+        },
+        {
+          "item_id": "keldaran_mining_tool",
+          "road_story": "I traded for this at a shuttered mine."
+        },
+        {
+          "item_id": "aelindran_star_chart",
+          "road_story": "A ferryman gave me this when the fog lifted."
+        },
+        {
+          "item_id": "sealed_temple_reliquary",
+          "road_story": "The box still smells of incense."
+        }
+      ],
+      "rumors": [
+        {
+          "item_id": "fixture_road_notes",
+          "quest_id": "fixture_bell",
+          "stage_id": "fixture_clear_bell",
+          "hook": "A carter marked where the bell went quiet."
+        },
+        {
+          "item_id": "fixture_beacon_sketch",
+          "quest_id": "fixture_beacon_watch",
+          "stage_id": "fixture_take_watch",
+          "hook": "I drew the steps where the wind drowned the watch bell."
+        }
+      ]
+    }
   }
 ]

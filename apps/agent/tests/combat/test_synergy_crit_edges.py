@@ -22,6 +22,8 @@ from conditions import apply_condition
 from creature_combat_loader import load_creature_enemy
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SPENT = {"zhael_fates_thread": {"spent": True}, "zhael_lucky": {"spent": True}}
 
 

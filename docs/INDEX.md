@@ -364,7 +364,7 @@ Narrative fiction piece. Demonstrates Hollow creature taxonomy in action and the
 
 ---
 
-## technical_architecture.md (1667 lines)
+## technical_architecture.md (1675 lines)
 
 Implementation blueprint. The second largest doc.
 
@@ -385,9 +385,9 @@ Additional topics: Transport (LiveKit): SFU model, room capacity, multiple agent
 | Authentication | 1228-1260 | Email + 6-digit verification code. No passwords, no OAuth. |
 | Infrastructure | 1261-1361 | MVP infrastructure, cloud platform, cost |
 | Development Priorities (Ordered by Dependency) | 1362-1384 | 18 ordered priorities |
-| Testing and Quality Strategy | 1385-1622 | Five test tiers. Engine tests use fixture content via Python `fixture_pack` or TypeScript `fixturePackFile`. Shipped-pack acceptance may name real ids and checks row properties. `god_synergy_clauses.test.ts` is a shipped-pack acceptance test. |
-| Open Technical Questions | 1623-1649 | Questions resolved by LiveKit research and those still open |
-| Document Relationships | 1650-1667 | Table of the design documents, their purpose and status |
+| Testing and Quality Strategy | 1385-1630 | Five test tiers. Python defaults to the fixture pack. Module-level `pack_acceptance` and `shipped_pack_pending` select the shipped pack in isolated processes and storage. The Python census lists pending files. TypeScript engine tests use `fixturePackFile`. Shipped-pack acceptance may name real ids and checks row properties. |
+| Open Technical Questions | 1631-1657 | Questions resolved by LiveKit research and those still open |
+| Document Relationships | 1658-1675 | Table of the design documents, their purpose and status |
 
 ---
 
@@ -748,7 +748,7 @@ NPC schemas, role archetypes, mentors, settlements, companions.
 
 ---
 
-## game_mechanics/veil_ward_scope_model.md (216 lines)
+## game_mechanics/veil_ward_scope_model.md (217 lines)
 
 The Veil Ward's scope, duration, and multiplayer model (M24). Read before touching ward code.
 
@@ -757,11 +757,11 @@ The Veil Ward's scope, duration, and multiplayer model (M24). Read before touchi
 | 1. A ward is owned by a scope, never by a caster | 16-35 | Scope-owned ward; effects apply per-caster-in-scope; Resonance/Echo stay per-caster |
 | 2. Two scope kinds, two homes | 36-75 | `encounter` on CombatState JSONB vs `location` in the `veil_wards` table; why not one table; why no world clock is needed |
 | 3. Ward resolution: any covering scope | 76-105 | The OR rule; coexistence and single-scope-expiry HUD semantics |
-| 4. Sources and durations | 106-146 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
-| 5. Dismissal | 147-154 | Any in-scope member; permanent wards are not dismissible |
-| 6. Wire contract | 155-174 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
-| 7. Phase boundaries | 175-199 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
-| 8. Migration off the per-player boolean | 200-216 | Migration 057; first `players.data` key removal; no dual-state window |
+| 4. Sources and durations | 106-147 | Five-source table; Paladin combat-only; the Artificer's small (1h) and large (permanent) anchors |
+| 5. Dismissal | 148-155 | Any in-scope member; permanent wards are not dismissible |
+| 6. Wire contract | 156-175 | `VEIL_WARD_CHANGED` carries resolved state, no raiser id; the deliberate asymmetry with `RESONANCE_CHANGED` |
+| 7. Phase boundaries | 176-200 | Phase-10 Druid terrain gate; Phase-11 world-sim wards; the `sacred_site` hook |
+| 8. Migration off the per-player boolean | 201-217 | Migration 057; first `players.data` key removal; no dual-state window |
 
 ---
 

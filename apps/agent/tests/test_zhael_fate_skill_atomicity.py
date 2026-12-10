@@ -14,6 +14,8 @@ from sample_fixtures import published_payloads
 import db_queries
 import quest_progress
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_travel_settlement_rolls_back_then_retires_before_publication(world, party, travel_quest):
     call, agent = party

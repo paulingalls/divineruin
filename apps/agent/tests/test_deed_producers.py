@@ -26,6 +26,8 @@ from party_state import PartyMember
 from patron_gifts import KNOWLEDGE_SKILLS
 from unbound_autonomy import load_unbound
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GIFT = "veythar_lorekeepers_insight"
 
 

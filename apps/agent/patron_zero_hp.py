@@ -6,6 +6,7 @@ import db_queries
 import oath_timed
 import temp_hp
 import thyra_seasons
+from _gods_content import engine_implementations
 from combat_down import is_terminally_down, revive
 from combat_participant import CombatParticipant
 from kaelen_gift import trigger_iron_resolve
@@ -29,6 +30,10 @@ def death_ward_ready(player: dict) -> bool:
 
 
 def _gift_ready(player: dict, gift_id: str) -> bool:
+    # Only a pack that does not register the gift may skip it; a registered gift
+    # with no ability row must still fail loudly.
+    if gift_id not in engine_implementations():
+        return False
     patron, required, ability = catalog()[gift_id]
     favor = player.get("divine_favor") or {}
     return (

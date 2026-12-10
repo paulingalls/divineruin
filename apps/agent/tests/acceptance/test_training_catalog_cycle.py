@@ -28,6 +28,8 @@ from dialogue_parser import Segment
 from dispatch_agent import DispatchAgent
 from training_rules import load_training_activity_types
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_perception_drills_fundamentals_advance_the_seeded_skill(
     training_server: dict[str, str], reset_db_pool: str, monkeypatch: pytest.MonkeyPatch

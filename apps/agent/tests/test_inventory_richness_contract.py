@@ -15,6 +15,8 @@ from settlement_templates import (
     set_settlement_templates,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CONTENT = pack_file("")
 _ARCHETYPES = json.loads((_CONTENT / "role_archetypes.json").read_text())
 

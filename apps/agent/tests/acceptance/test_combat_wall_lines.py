@@ -21,6 +21,8 @@ from combat_turn import declare_phase, resolve_phase
 from creation_rules import build_character_data
 from declaration_payloads import AbilityDecl, DefendDecl, ManeuverDecl, MultiattackDecl, StrikeSelection
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory() -> None:

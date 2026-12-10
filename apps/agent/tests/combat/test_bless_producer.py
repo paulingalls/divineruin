@@ -12,6 +12,8 @@ import conditions
 import spell_casting
 from spells import Spell, parse_spell_row
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CATALOG = {row["id"]: row for row in json.loads(pack_file("spells.json").read_text())}
 
 

@@ -7,6 +7,8 @@ from livekit.agents.voice.agent_activity import AgentActivity
 from session_outcome_fixture import isolated_outcome_startup as isolated_outcome_startup
 from speech_handles import completed_handle, in_flight_handle
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 DM_LOGGER = "divineruin.dm"
 
 

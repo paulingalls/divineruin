@@ -7,6 +7,8 @@ import pytest
 from _training_cycle_fixtures import start_program
 from guest_downtime import seam
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def player_with_long_history(dev_db_pool):

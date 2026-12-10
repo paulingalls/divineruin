@@ -16,6 +16,8 @@ from combat_ability import AbilityCastOutcome, _resolve_ability_packet
 from declarations import Declaration, DeclarationType
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("nonprimary", [False, True])
 @pytest.mark.parametrize("multi", [False, True])

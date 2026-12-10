@@ -7,6 +7,8 @@ import pytest
 
 from combat_init import validate_enemy_action_shapes, validate_enemy_resistance_tags
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FIXTURE_PATH = Path(__file__).resolve().parents[4] / "packages" / "shared" / "fixtures" / "enemy_action_shapes.json"
 ACTION_SHAPES = json.loads(FIXTURE_PATH.read_text())
 

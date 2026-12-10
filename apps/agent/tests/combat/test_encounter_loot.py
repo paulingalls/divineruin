@@ -16,6 +16,8 @@ from encounter_loot import (
 )
 from rules_engine import SKILLS, SkillTier
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
 loot_table_errors = importlib.import_module("loot_validation").loot_table_errors
 

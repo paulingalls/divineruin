@@ -3,6 +3,8 @@
 import pytest
 from combat.test_enemy_mark_actions import _action, _mark_state, _run_round
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.asyncio
 async def test_a_rally_mark_at_a_fallen_player_is_wasted_and_writes_no_mark():

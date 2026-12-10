@@ -13,6 +13,8 @@ from session_data import (
     SessionData,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestCompanionState:
     def test_default_values(self):

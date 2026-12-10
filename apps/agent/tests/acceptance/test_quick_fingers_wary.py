@@ -13,6 +13,8 @@ from acceptance.test_still_anchors import mock_combat_agent_factory as mock_comb
 import combat_spatial
 import db_mutations
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def reload_with_ally(fingers: FingersFight) -> None:
     ally_member = fingers.sd.member_state(fingers.players[1])

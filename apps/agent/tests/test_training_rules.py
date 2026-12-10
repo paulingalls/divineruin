@@ -20,6 +20,8 @@ from training_rules import (
     validate_training_activity_type,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ALL_ACTIVITY_TYPES: tuple[TrainingActivityType, ...] = get_args(TrainingActivityType)
 
 

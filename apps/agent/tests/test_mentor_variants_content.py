@@ -4,10 +4,13 @@ import json
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import pytest
 from pack_files import pack_file
 
 from mentor_variants import parse_mentor_variant_row
 from npcs import get_npc_sync
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _ROOT = Path(__file__).resolve().parents[3]
 _CONTENT = pack_file("")

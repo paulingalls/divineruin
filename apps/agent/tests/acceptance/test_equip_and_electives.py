@@ -80,7 +80,7 @@ def test_award_and_select_electives(harness, monkeypatch):
         result = await original(quest_id, **kwargs)
         assert result is not None
         result = json.loads(json.dumps(result))
-        stage = result["stages"][7]
+        stage = result["stages"][0]
         stage["on_complete"].update(xp=1850, favor=0)
         return result
 
@@ -93,9 +93,11 @@ def test_award_and_select_electives(harness, monkeypatch):
                 authored.setdefault(row["archetype_id"], set()).add(row["level_requirement"])
         for archetype in sorted(authored.keys() | DESIGNED_POOLS.keys()):
             levels = DESIGNED_POOLS.get(archetype, ())
-            walk = await IncreaseWalk().setup(harness, tools=[enter_mode])
+            walk = await IncreaseWalk().setup(
+                harness, quest="fixture_beacon_watch", stage=0, location="fixture_inn", tools=[enter_mode]
+            )
             await walk.seed(3, archetype)
-            award = await call(walk, "update_quest", quest_id="greyvale_anomaly", new_stage_id=8)
+            award = await call(walk, "update_quest", quest_id="fixture_beacon_watch", new_stage_id=1)
             offers = award["elective_choices"]
             offered_levels = [offer["level"] for offer in offers]
             assert set(levels) <= set(offered_levels), f"{archetype} is missing a designed elective pool"
@@ -156,7 +158,9 @@ def test_equip_replaces_owned_gear(harness, monkeypatch):
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", prefix)
 
     async def check():
-        walk = await IncreaseWalk().setup(harness, tools=[transact, enter_mode])
+        walk = await IncreaseWalk().setup(
+            harness, quest="fixture_beacon_watch", stage=0, location="fixture_inn", tools=[transact, enter_mode]
+        )
         original = await walk.pool.fetchval("SELECT data FROM items WHERE id = 'longsword_guild'")
         redis = await db.get_redis()
         key = f"{prefix}item:longsword_guild"
@@ -267,7 +271,9 @@ def test_equip_replaces_owned_gear(harness, monkeypatch):
 
 def test_exchange_can_remove_a_spare_copy_of_equipped_gear(harness):
     async def check():
-        walk = await IncreaseWalk().setup(harness, tools=[transact])
+        walk = await IncreaseWalk().setup(
+            harness, quest="fixture_beacon_watch", stage=0, location="fixture_inn", tools=[transact]
+        )
         item = "longsword_guild"
         await call(walk, "transact", action="exchange", item_id=item, delta=2)
         await call(walk, "transact", action="equip", item_id=item, delta=0)
@@ -293,7 +299,9 @@ async def gear_state(walk):
 
 def test_equip_refusals_and_atomic_slot_replacement(harness, monkeypatch):
     async def check():
-        walk = await IncreaseWalk().setup(harness, tools=[transact])
+        walk = await IncreaseWalk().setup(
+            harness, quest="fixture_beacon_watch", stage=0, location="fixture_inn", tools=[transact]
+        )
         await walk.seed(3, "rogue")
         for item in ("healing_poultice", "travelers_cloak", "plate_armor", "reinforced_shield", "longsword_guild"):
             await call(walk, "transact", action="exchange", item_id=item, delta=1)
@@ -333,7 +341,7 @@ def test_equip_refusals_and_atomic_slot_replacement(harness, monkeypatch):
         guest = walk.player + "_guest"
         await walk.seed(3)
         await db_mutations.create_player(guest, None, await walk.row())
-        walk.sd.party.members.append(SessionData(player_id=guest, location_id="millhaven_inn").party.primary)
+        walk.sd.party.members.append(SessionData(player_id=guest, location_id="fixture_inn").party.primary)
         host_before = await gear_state(walk)
         for item in ("longsword_guild", "reinforced_shield", "shield_iron"):
             await call(walk, "transact", actor=guest, action="exchange", item_id=item, delta=1)
@@ -373,12 +381,12 @@ def test_equip_refusals_and_atomic_slot_replacement(harness, monkeypatch):
 
 def test_select_refuses_without_changing_ownership(harness):
     async def check():
-        walk = await IncreaseWalk().setup(harness)
+        walk = await IncreaseWalk().setup(harness, quest="fixture_beacon_watch", stage=0, location="fixture_inn")
         option = "warrior_cleaving_blow"
         guest = walk.player + "_guest"
         await walk.seed(8, "mage")
         await db_mutations.create_player(guest, None, await walk.row())
-        walk.sd.party.members.append(SessionData(player_id=guest, location_id="millhaven_inn").party.primary)
+        walk.sd.party.members.append(SessionData(player_id=guest, location_id="fixture_inn").party.primary)
 
         async def refuse(level, pick, reason, *, actor=walk.player):
             row = await db_queries.get_player(actor)

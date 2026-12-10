@@ -17,6 +17,8 @@ from combat_phase import PhaseBeat
 from query_tools import _query_abilities_impl
 from reaction_gate import validate_reaction_activation
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 # The windows the real producer can emit, one entry per held-action shape it distinguishes.
 # Built by calling reaction_windows, never transcribed: a trigger set copied into this file would
 # certify the copy (constraint 9).

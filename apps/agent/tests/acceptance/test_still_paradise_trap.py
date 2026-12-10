@@ -28,6 +28,8 @@ from scene_tools import enter_location
 from session_data import SessionData
 from travel_tools import travel
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def paradise(reset_db_pool) -> AsyncIterator[tuple[MawlingHarness, str, str]]:

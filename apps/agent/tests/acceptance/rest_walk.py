@@ -27,10 +27,23 @@ from session_startup import GameplayInputOwner
 class RestWalk(ArcWalk):
     resting = False
 
-    async def setup(self, harness, location="millhaven_inn"):
-        await self.start(harness, "rest", stage=None)
+    async def setup(
+        self,
+        harness,
+        location="millhaven_inn",
+        *,
+        anchor=None,
+        remote="millhaven",
+        alternative="accord_market_square",
+        road="greyvale_south_road",
+    ):
+        self.anchor = anchor or ("millhaven" if location == "millhaven_inn" else "accord_market_square")
+        self.rest_room = location
+        self.remote_location = remote
+        self.alternative = alternative
+        self.road = road
+        await self.start(harness, "rest", stage=None, destination=self.anchor)
         self.sd.location_id = location
-        self.anchor = "millhaven" if location == "millhaven_inn" else "accord_market_square"
         self.sd.world_time = "morning"
         self.ids = [self.player + suffix for suffix in ("", "_guest", "_remote", "_offline", "_hp")]
         for i, pid in enumerate(self.ids):
@@ -38,7 +51,7 @@ class RestWalk(ArcWalk):
                 await seed_player(self.pool, player_id=pid, location_id=location)
                 self.sd.party.members.append(SessionData(player_id=pid, location_id=location).party.primary)
             patch = {
-                "location_id": "millhaven" if i == 2 else location,
+                "location_id": self.remote_location if i == 2 else location,
                 "hp": {"current": 5 + i, "max": 30 + i},
                 "last_rested_settlement_id": "old_anchor",
                 "attribute_increases": {"4": {"allocation": {"strength": 2}, "locked": False}},
@@ -169,17 +182,17 @@ class RestWalk(ArcWalk):
             await self.pool.execute(
                 "UPDATE players SET data=jsonb_set(data,'{location_id}',$2::jsonb) WHERE player_id=$1",
                 self.player,
-                json.dumps("millhaven"),
+                json.dumps(self.remote_location),
             )
         elif obstacle == "street":
-            self.sd.location_id = "millhaven"
+            self.sd.location_id = self.remote_location
         elif obstacle in ("malformed_pool", "missing_hp"):
             patch = {"focus": {"current": True, "max": 11}} if obstacle == "malformed_pool" else {"hp": None}
             await self.pool.execute(
                 "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", self.ids[1], json.dumps(patch)
             )
         else:
-            room = copy.deepcopy(await db_content_queries.get_location("millhaven_inn"))
+            room = copy.deepcopy(await db_content_queries.get_location(self.rest_room))
             assert room is not None
             room["id"] = self.player + "_room"
             if obstacle in ("danger", "null_danger"):
@@ -188,9 +201,9 @@ class RestWalk(ArcWalk):
                 del room["settlement_tier"]
             else:
                 room["exits"] = (
-                    {"away": {"destination": "accord_market_square"}, "road": {"destination": "greyvale_south_road"}}
+                    {"away": {"destination": self.alternative}, "road": {"destination": self.road}}
                     if obstacle == "no_parent"
-                    else {"a": {"destination": "millhaven"}, "b": {"destination": "millhaven_inn"}}
+                    else {"a": {"destination": self.anchor}, "b": {"destination": self.rest_room}}
                 )
             await self.private_room(harness, room)
         self.before = await self.rows()

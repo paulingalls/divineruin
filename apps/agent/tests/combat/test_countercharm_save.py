@@ -14,6 +14,8 @@ from conditions import apply_condition
 from dice import roll as roll_dice
 from prompt_world import prompts
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CONTENT = pack_file("")
 _ENCOUNTERS = catalog_encounters()
 _REACTIONS = [

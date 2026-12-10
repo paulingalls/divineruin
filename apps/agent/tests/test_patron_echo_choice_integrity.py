@@ -15,6 +15,8 @@ import db_queries
 import patron_echo_choice
 from choice_tools import _select_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def players(dev_db_pool):

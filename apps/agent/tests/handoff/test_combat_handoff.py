@@ -13,6 +13,8 @@ from base_agent import BaseGameAgent
 from exploration_agent import ExplorationAgent
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestStartCombatHandoff:
     """Test DM -> CombatAgent handoff via start_combat."""

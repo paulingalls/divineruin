@@ -4,13 +4,9 @@ import { sessionStore } from "@/stores/session-store";
 import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
 import { portraitStore } from "@/stores/portrait-store";
+import { resetStores } from "../__tests__/use-game-events.helpers";
 
-beforeEach(() => {
-  sessionStore.getState().reset();
-  characterStore.getState().clear();
-  panelStore.getState().reset();
-  portraitStore.getState().reset();
-});
+beforeEach(resetStores);
 
 test("handleSessionInit seeds character, location, inventory, and quests", () => {
   handleSessionInit({
@@ -24,17 +20,17 @@ test("handleSessionInit seeds character, location, inventory, and quests", () =>
       class: "warrior",
       level: 3,
       xp: 450,
-      location_id: "accord_guild_hall",
-      location_name: "Guild Hall",
+      location_id: "fixture_quay",
+      location_name: "Spindle Quay",
       hp: { current: 25, max: 30 },
     },
     location: {
-      id: "accord_guild_hall",
-      name: "Guild Hall",
-      atmosphere: "busy, purposeful",
-      region: "Accord",
-      tags: ["guild"],
-      ambient_sounds: "guild_hall_bustle",
+      id: "fixture_quay",
+      name: "Spindle Quay",
+      atmosphere: "windworn",
+      region: "fixture_isle",
+      tags: ["settlement", "starting_area"],
+      ambient_sounds: "harbor_quiet",
     },
     inventory: [
       {
@@ -47,12 +43,14 @@ test("handleSessionInit seeds character, location, inventory, and quests", () =>
     ],
     quests: [
       {
-        quest_id: "guild_initiation",
-        quest_name: "Guild Initiation",
+        quest_id: "fixture_bell",
+        quest_name: "The Tide Bell",
         type: "main",
         current_stage: 1,
-        stages: [{ id: "stage_0", name: "Meet Torin", objective: "Talk to Torin" }],
-        hints: ["Torin is in the guild hall."],
+        stages: [
+          { id: "fixture_find_bell", name: "Follow the Note", objective: "Reach Bell Cave." },
+        ],
+        hints: ["The note comes from below."],
       },
     ],
   });
@@ -67,8 +65,8 @@ test("handleSessionInit seeds character, location, inventory, and quests", () =>
 
   const loc = sessionStore.getState().locationContext;
   expect(loc).not.toBeNull();
-  expect(loc!.locationId).toBe("accord_guild_hall");
-  expect(loc!.locationName).toBe("Guild Hall");
+  expect(loc!.locationId).toBe("fixture_quay");
+  expect(loc!.locationName).toBe("Spindle Quay");
 
   const inventory = panelStore.getState().inventory;
   expect(inventory).toHaveLength(1);
@@ -77,7 +75,7 @@ test("handleSessionInit seeds character, location, inventory, and quests", () =>
 
   const quests = panelStore.getState().quests;
   expect(quests).toHaveLength(1);
-  expect(quests[0].questId).toBe("guild_initiation");
+  expect(quests[0].questId).toBe("fixture_bell");
   expect(quests[0].stages[0].completed).toBe(true);
 });
 
@@ -90,22 +88,22 @@ test("handleSessionInit seeds portrait store from portraits payload", () => {
     location: null,
     quests: [],
     inventory: [],
-    companion: { id: "companion_kael", name: "Kael", voice_id: "COMPANION_KAEL" },
+    companion: { id: "fixture_rook", name: "Rook", voice_id: "FIXTURE_ROOK" },
     portraits: {
       companion: { primary: "/api/assets/companion.png", alert: "/api/assets/companion_alert.png" },
       npcs: {
-        GUILDMASTER_TORIN: {
-          name: "Guildmaster Torin",
-          url: "/api/assets/torin.png",
+        FIXTURE_GUIDE: {
+          name: "Neri",
+          url: "/api/assets/neri.png",
         },
       },
     },
   });
 
   expect(portraitStore.getState().companionPrimaryUrl).toBe("/api/assets/companion.png");
-  expect(portraitStore.getState().npcPortraitMap.GUILDMASTER_TORIN).toEqual({
-    name: "Guildmaster Torin",
-    url: "/api/assets/torin.png",
+  expect(portraitStore.getState().npcPortraitMap.FIXTURE_GUIDE).toEqual({
+    name: "Neri",
+    url: "/api/assets/neri.png",
   });
   expect(portraitStore.getState().playerPortraitUrl).toBe("/api/assets/player.png");
 });
@@ -119,12 +117,12 @@ test("session_init records the companion identity", () => {
     location: null,
     quests: [],
     inventory: [],
-    companion: { id: "companion_lira", name: "Lira", voice_id: "COMPANION_LIRA" },
+    companion: { id: "fixture_kite", name: "Kite", voice_id: "FIXTURE_KITE" },
     portraits: { companion: null, npcs: {} },
   });
 
-  expect(portraitStore.getState().companionName).toBe("Lira");
-  expect(portraitStore.getState().companionVoiceId).toBe("COMPANION_LIRA");
+  expect(portraitStore.getState().companionName).toBe("Kite");
+  expect(portraitStore.getState().companionVoiceId).toBe("FIXTURE_KITE");
 });
 
 test("a null companion portrait clears the store rather than leaving the previous value", () => {
@@ -142,7 +140,7 @@ test("a null companion portrait clears the store rather than leaving the previou
     location: null,
     quests: [],
     inventory: [],
-    companion: { id: "companion_lira", name: "Lira", voice_id: "COMPANION_LIRA" },
+    companion: { id: "fixture_kite", name: "Kite", voice_id: "FIXTURE_KITE" },
     portraits: { companion: null, npcs: {} },
   });
 
@@ -151,7 +149,7 @@ test("a null companion portrait clears the store rather than leaving the previou
 });
 
 test("a session_init with no companion clears a previously named one", () => {
-  portraitStore.getState().setCompanionIdentity("Kael", "COMPANION_KAEL");
+  portraitStore.getState().setCompanionIdentity("Rook", "FIXTURE_ROOK");
 
   handleSessionInit({
     type: "session_init",

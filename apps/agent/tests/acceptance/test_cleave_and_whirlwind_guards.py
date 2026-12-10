@@ -24,6 +24,8 @@ import db_mutations
 import db_queries
 from combat_phase import advance_combat_phase
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 KELDARAN = "warrior_cleaving_blow_keldaran"
 
 

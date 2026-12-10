@@ -9,6 +9,8 @@ from sample_fixtures import load_test_creature, make_context, make_db_mod
 import combat_init
 from tests.combat.test_start_combat import _make_start_combat_mocks
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SAVE_ROLL = "check_resolution_save.roll_participant_save"
 
 

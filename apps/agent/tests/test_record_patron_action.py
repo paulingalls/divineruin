@@ -15,6 +15,8 @@ from patron_action_tools import _record_patron_action_impl, record_patron_action
 from patron_favor import get_patron_tier
 from system_prompts import build_system_prompt
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 VEYTHAR = next(god for god in load_gods() if god["god_id"] == "veythar")
 ACTIONS = VEYTHAR["favor_actions"]["positive"] + VEYTHAR["favor_actions"]["negative"]
 PRIOR = "2026-09-01T00:00:00+00:00"

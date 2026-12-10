@@ -10,6 +10,8 @@ from worker_suite._samples import SAMPLE_ACTIVITY, SAMPLE_PLAYER
 from async_worker import _resolve_single_activity
 from dialogue_parser import Segment
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestResolveSingleActivity:
     @pytest.mark.asyncio

@@ -18,6 +18,8 @@ from conditions import apply_condition
 from db_mutations_concentration import update_player_concentration
 from patron_passives import effective_hp
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def regeneration(actor):
     return [c for c in actor.conditions if c["type"] == "regenerating"]

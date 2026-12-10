@@ -17,6 +17,8 @@ import combat_spatial
 import db_mutations
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     "ability", [SECOND_WIND, "warrior_rallying_shout", "warrior_devastating_strike", "shield_bash"]

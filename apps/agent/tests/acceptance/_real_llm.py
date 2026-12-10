@@ -4,15 +4,6 @@ Paid tiers run only in a human-approved invocation (ALLOW_PAID_TESTS=1, human
 2026-09-22 — tests/_paid_tests.py); no hook or package script approves them. Inside an
 approved run, REQUIRE_REAL_LLM=1 makes a missing or placeholder key fail the lane loud
 instead of skipping, so the run the human paid for cannot certify nothing.
-
-The CAUSE of those skips, measured 2026-09-05: `bun run <script>` does NOT put `.env`
-into the environment of the command it spawns (bun 1.3.14 — it loads `.env` for
-JavaScript it executes, not for a package script's shell child), so pytest never saw
-the key that `.env` has carried all along. That is why `test:acceptance` passes
-`uv run --env-file ../../.env`. The flag reads as redundant and is not: drop it and
-this gate reds on every run. Precedence checked too — `--env-file` does not override
-an already-exported variable, so a real key in the shell still wins over a worktree
-`.env` carrying the placeholder.
 """
 
 from __future__ import annotations

@@ -5,6 +5,8 @@ from voice_condition_fixtures import place_actors
 import event_types as E
 from session_data import CombatParticipant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _participant(state, participant_id: str) -> CombatParticipant:
     participant = state.get_participant(participant_id)

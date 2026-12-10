@@ -26,6 +26,8 @@ from query_tools import query_info
 from scene_tools import enter_location
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 STILL = "ashmark_still"
 WORKS = "ashmark_architect_works"
 

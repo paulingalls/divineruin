@@ -7,6 +7,8 @@ import combat_hold
 import combat_hold_windows
 import combat_turn
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_moved_target_ac_drains_with_an_unresolved_summary_and_error_log(caplog):
     ctx = _ctx_at_resolution(enemy_hp=20, reaction_ids=("skirmisher_sidestep", "rogue_uncanny_dodge"))

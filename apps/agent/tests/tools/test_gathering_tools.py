@@ -16,6 +16,8 @@ from gathering_tools import _check_gather_impl
 from session_data import SessionData
 from tools._helpers import SAMPLE_PLAYER, _make_context
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _WILDERNESS = {
     "id": "greyvale_wilderness_north",
     "region": "greyvale",

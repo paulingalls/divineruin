@@ -11,6 +11,8 @@ import db_queries
 from condition_catalog import BEACON_OF_HOPE
 from conditions import apply_condition
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(("beacon", "rolled"), [(True, 10), (False, 1)])
 async def test_beacon_maximizes_second_wind(warriors: MawlingHarness, beacon: bool, rolled: int, rolls) -> None:

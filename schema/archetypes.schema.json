@@ -17,7 +17,8 @@
     "armor_proficiencies",
     "weapon_proficiencies",
     "starting_skills",
-    "spell_tier_min_levels"
+    "spell_tier_min_levels",
+    "veil_ward"
   ],
   "properties": {
     "name": { "type": "string", "minLength": 1 },
@@ -26,6 +27,31 @@
     "category": { "enum": ["martial", "arcane", "primal", "divine", "shadow", "support"] },
     "primary_attribute": {
       "enum": ["strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"]
+    },
+    "veil_ward": {
+      "type": ["object", "null"],
+      "required": ["min_level", "focus", "stamina", "duration"],
+      "additionalProperties": false,
+      "properties": {
+        "min_level": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "focus": { "type": "integer", "minimum": 0 },
+        "stamina": { "type": "integer", "minimum": 0 },
+        "natural_terrain_only": { "type": "boolean" },
+        "terrain_focus": {
+          "type": "object",
+          "additionalProperties": { "type": "integer", "minimum": 0 }
+        },
+        "duration": {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": { "type": "string" },
+            "rounds": { "type": "integer" },
+            "seconds": { "type": "integer" }
+          }
+        }
+      }
     },
     "starting_gold": { "type": "integer", "minimum": 0 },
     "starting_kit": {

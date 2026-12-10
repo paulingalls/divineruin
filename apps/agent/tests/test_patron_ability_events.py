@@ -4,9 +4,12 @@ import json
 from typing import cast
 from unittest.mock import MagicMock, patch
 
+import pytest
 from patron_ability_walk import AbilityWalk
 
 import db_session_queries
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_initial_snapshot_and_activation_are_committed_and_recipient_scoped(dev_db_pool):

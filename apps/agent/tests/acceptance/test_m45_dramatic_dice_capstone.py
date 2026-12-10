@@ -30,8 +30,8 @@ async def test_combat_nat20_crit_is_dramatic_chain(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m45_nat20"
     room = make_mock_room()
-    ctx = make_context(player_id, room=room)
-    state = _build_state("combat_cap_m45_nat20", player_id, [_enemy("goblin_a", hp=100)])
+    ctx = make_context(player_id, location_id="fixture_quay", room=room)
+    state = _build_state("combat_cap_m45_nat20", player_id, [_enemy("goblin_a", hp=100)], location_id="fixture_quay")
     try:
         await _start_combat(pool, player_id, state, ctx)
         await _declare_attacks(ctx, player_id, "goblin_a", ["goblin_a"])
@@ -56,9 +56,14 @@ async def test_combat_killing_blow_is_dramatic(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m45_kill"
     room = make_mock_room()
-    ctx = make_context(player_id, room=room)
+    ctx = make_context(player_id, location_id="fixture_quay", room=room)
     # Two enemies so the kill is NOT also the last enemy; target at 1 HP so a mid hit kills.
-    state = _build_state("combat_cap_m45_kill", player_id, [_enemy("goblin_a", hp=1), _enemy("goblin_b", hp=100)])
+    state = _build_state(
+        "combat_cap_m45_kill",
+        player_id,
+        [_enemy("goblin_a", hp=1), _enemy("goblin_b", hp=100)],
+        location_id="fixture_quay",
+    )
     try:
         await _start_combat(pool, player_id, state, ctx)
         await _declare_attacks(ctx, player_id, "goblin_a", ["goblin_a", "goblin_b"])
@@ -77,13 +82,14 @@ async def test_combat_routine_hit_is_not_dramatic(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m45_routine"
     room = make_mock_room()
-    ctx = make_context(player_id, room=room)
+    ctx = make_context(player_id, location_id="fixture_quay", room=room)
     # first_attack already resolved + two healthy enemies => no first_attack/last_enemy promotion.
     state = _build_state(
         "combat_cap_m45_routine",
         player_id,
         [_enemy("goblin_a", hp=100), _enemy("goblin_b", hp=100)],
         first_attack_resolved=True,
+        location_id="fixture_quay",
     )
     try:
         await _start_combat(pool, player_id, state, ctx)
@@ -106,11 +112,11 @@ async def test_death_save_is_always_dramatic(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m45_deathsave"
     room = make_mock_room()
-    ctx = make_context(player_id, room=room)
+    ctx = make_context(player_id, location_id="fixture_quay", room=room)
     fallen = _player(player_id, hp=0)
     fallen.hp_current = 0
     fallen.is_fallen = True
-    state = _build_state("combat_cap_m45_deathsave", player_id, [_enemy("goblin_a", hp=20)])
+    state = _build_state("combat_cap_m45_deathsave", player_id, [_enemy("goblin_a", hp=20)], location_id="fixture_quay")
     state.participants[0] = fallen
     try:
         await _start_combat(pool, player_id, state, ctx)
@@ -138,10 +144,10 @@ async def test_out_of_combat_skill_check_dramatic(reset_db_pool: str) -> None:
 
     pool = await db.get_pool()
     player_id = "cap_m45_skill"
-    await seed_player(pool, player_id=player_id, location_id="accord_guild_hall")
+    await seed_player(pool, player_id=player_id, location_id="fixture_quay")
 
     room = make_mock_room()
-    ctx = make_context(player_id, room=room)
+    ctx = make_context(player_id, location_id="fixture_quay", room=room)
     with patch("check_resolution.dice_roll", return_value=_d20(20)):
         critical = json.loads(await check_tools._check_skill_impl(ctx, "perception", "moderate", "scanning the hall"))
     crit = next(e for e in _dice_events(room) if e.get("roll_type") == "skill_check")
@@ -155,7 +161,7 @@ async def test_out_of_combat_skill_check_dramatic(reset_db_pool: str) -> None:
     assert crit["context"] == "natural_20"
 
     room2 = make_mock_room()
-    ctx2 = make_context(player_id, room=room2)
+    ctx2 = make_context(player_id, location_id="fixture_quay", room=room2)
     with patch("check_resolution.dice_roll", return_value=_d20(10)):
         normal = json.loads(await check_tools._check_skill_impl(ctx2, "perception", "moderate", "scanning the hall"))
     routine = next(e for e in _dice_events(room2) if e.get("roll_type") == "skill_check")
@@ -176,9 +182,14 @@ async def test_scarcity_bar_holds_over_representative_fight(reset_db_pool: str) 
     pool = await db.get_pool()
     player_id = "cap_m45_scarcity"
     room = make_mock_room()
-    ctx = make_context(player_id, room=room)
+    ctx = make_context(player_id, location_id="fixture_quay", room=room)
     # goblin_a is whittled across the fight; goblin_b stays alive so goblin_a is never "last enemy".
-    state = _build_state("combat_cap_m45_scarcity", player_id, [_enemy("goblin_a", hp=100), _enemy("goblin_b", hp=100)])
+    state = _build_state(
+        "combat_cap_m45_scarcity",
+        player_id,
+        [_enemy("goblin_a", hp=100), _enemy("goblin_b", hp=100)],
+        location_id="fixture_quay",
+    )
     try:
         await _start_combat(pool, player_id, state, ctx)
         with patch("check_resolution.dice_roll", return_value=_d20(11)):

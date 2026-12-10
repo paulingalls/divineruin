@@ -11,6 +11,8 @@ from combat_participant import CombatParticipant
 from conditions import apply_condition
 from wild_shape import WildShapeState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _projected_field_cases() -> dict[str, tuple[CombatParticipant, object]]:
     catalog_path = pack_file("creatures.json")

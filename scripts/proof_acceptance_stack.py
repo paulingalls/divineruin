@@ -9,11 +9,13 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from unittest.mock import patch
 
 import asyncpg
 import docker
 import redis
 from docker.errors import NotFound
+from pack_selection import FIXTURE, SHIPPED, acceptance_template
 
 CACHE_DATABASES = 512
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,6 +68,11 @@ def require_declared_seed_inputs(modules):
 
 def main(action):
     from _db_lifecycle import ensure_db_up, resolve_database_url, stop_if_started
+    from _pack_storage import (
+        create_fixture_database,
+        drop_fixture_database,
+        fixture_cache_url,
+    )
     from acceptance._livekit import checkout_livekit_settings, ensure_livekit_server
     from acceptance._postgres_fixtures import _apply_migrations_and_seed
 
@@ -77,10 +84,16 @@ def main(action):
         save_state(state, {"started": started, "dsn": dsn})
         # The persistent dev DB needs this tree's migrations and content; seed upserts
         # reset fixture player rows from the tracked players.json on every lane run.
+        seed_environment = {
+            **os.environ,
+            "DATABASE_URL": dsn,
+            "GAME_PACK_DIR": str(ROOT / SHIPPED),
+        }
+        seed_environment.pop("VIRTUAL_ENV", None)
         subprocess.run(
             ["bun", "run", "scripts/migrate.ts"],
             cwd=ROOT,
-            env={**os.environ, "DATABASE_URL": dsn},
+            env=seed_environment,
             check=True,
         )
         subprocess.run(
@@ -94,11 +107,17 @@ def main(action):
                 "scripts/seed_content.py",
             ],
             cwd=ROOT,
-            env={**os.environ, "DATABASE_URL": dsn},
+            env=seed_environment,
             check=True,
         )
+        fixture_redis = fixture_cache_url(os.environ["REDIS_URL"])
+        with patch.dict(os.environ, {"GAME_PACK_DIR": str(ROOT / FIXTURE)}):
+            fixture_dsn = asyncio.run(create_fixture_database(dsn))
+        state.write_text(json.dumps({"started": started, "dsn": dsn, "fixture_dsn": fixture_dsn}))
         exports(
             {
+                "PROOF_FIXTURE_DATABASE_URL": fixture_dsn,
+                "PROOF_FIXTURE_REDIS_URL": fixture_redis,
                 "PROOF_AGENT_PROVIDER": "dev",
                 "DATABASE_URL": dsn,
                 "REDIS_URL": os.environ["REDIS_URL"],
@@ -107,8 +126,12 @@ def main(action):
     elif action == "dev-stop":
         if state.exists():
             saved = json.loads(state.read_text())
-            stop_if_started(saved["started"], saved["dsn"])
-            state.unlink()
+            try:
+                if target := saved.get("fixture_dsn"):
+                    asyncio.run(drop_fixture_database(saved["dsn"], target))
+            finally:
+                stop_if_started(saved["started"], saved["dsn"])
+                state.unlink()
     elif action in ("start", "bun-start", "e2e-start", "native-start"):
         settings = checkout_livekit_settings()
         kind = action.split("-")[0] if "-" in action else "acceptance"
@@ -147,10 +170,14 @@ def main(action):
                         raise
                     await asyncio.sleep(0.2)
             try:
-                await conn.execute("CREATE DATABASE proof_template")
+                packs = (SHIPPED, FIXTURE) if action in ("start", "bun-start") else (SHIPPED,)
+                for pack in packs:
+                    template = acceptance_template(pack)
+                    await conn.execute(f'CREATE DATABASE "{template}"')
+                    with patch.dict(os.environ, {"GAME_PACK_DIR": str(ROOT / pack)}):
+                        await _apply_migrations_and_seed(admin.rsplit("/", 1)[0] + f"/{template}")
             finally:
                 await conn.close()
-            await _apply_migrations_and_seed(admin.rsplit("/", 1)[0] + "/proof_template")
             if action == "native-start":
                 conn = await asyncpg.connect(admin)
                 try:
@@ -230,7 +257,10 @@ def main(action):
                 **e2e,
                 "PROOF_AGENT_PROVIDER": "acceptance",
                 "PROOF_ACCEPTANCE_ADMIN": admin,
-                "PROOF_ACCEPTANCE_TEMPLATE": "proof_template",
+                "PROOF_ACCEPTANCE_TEMPLATE": acceptance_template(SHIPPED),
+                **(
+                    {"PROOF_ACCEPTANCE_FIXTURE_TEMPLATE": acceptance_template(FIXTURE)} if action == "bun-start" else {}
+                ),
                 "PROOF_ACCEPTANCE_REDIS": redis_url,
                 "PROOF_ACCEPTANCE_REDIS_DATABASES": str(CACHE_DATABASES),
                 "DATABASE_URL": admin,

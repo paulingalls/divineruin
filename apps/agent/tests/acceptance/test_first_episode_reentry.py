@@ -2,6 +2,9 @@
 
 import pytest
 
+# Exercises the authored saved-rider reentry and defeat wrap.
+pytestmark = pytest.mark.pack_acceptance
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

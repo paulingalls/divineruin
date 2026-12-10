@@ -9,6 +9,8 @@ from session_data import CombatState
 from tests.combat.test_shield_bash_prone import _started_patrol
 from tests.combat.test_start_combat import SAMPLE_PLAYER
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CAPABILITIES = {"athletics": "Immovable Anchor", "acrobatics": "Perfect Balance"}
 
 

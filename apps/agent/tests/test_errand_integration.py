@@ -1,7 +1,10 @@
 import json
 import random
 
+import pytest
 from pack_files import pack_file
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 # Read the companion restrictions enforced by errand_dispatch_refusal. Unblocking a pair
 # without adding its companion frame would produce an empty `Errand frame:`.
@@ -18,10 +21,10 @@ for _t in _TEMPLATES:
 class TestCompanionContext:
     REQUIRED_KEYS = {"name", "personality", "speech_style", "voice_id", "errand_frames"}
 
-    def test_all_four_companions_in_context(self) -> None:
-        from activity_templates import COMPANION_CONTEXT
+    def test_all_four_companions_have_errand_frames(self) -> None:
+        from activity_templates import COMPANION_ERRAND_FRAMES
 
-        assert set(COMPANION_CONTEXT.keys()) == {
+        assert set(COMPANION_ERRAND_FRAMES.keys()) == {
             "companion_kael",
             "companion_lira",
             "companion_tam",
@@ -29,19 +32,19 @@ class TestCompanionContext:
         }
 
     def test_each_companion_has_required_keys(self) -> None:
-        from activity_templates import COMPANION_CONTEXT
+        from activity_templates import COMPANION_ERRAND_FRAMES, get_companion_context
 
-        for cid, ctx in COMPANION_CONTEXT.items():
+        for cid in COMPANION_ERRAND_FRAMES:
+            ctx = get_companion_context(cid)
             for key in self.REQUIRED_KEYS:
-                assert key in ctx, f"{cid} missing '{key}'"
+                assert ctx[key], f"{cid} missing '{key}'"
 
     def test_errand_frames_cover_allowed_types(self) -> None:
-        from activity_templates import COMPANION_CONTEXT
+        from activity_templates import COMPANION_ERRAND_FRAMES
 
-        for cid, ctx in COMPANION_CONTEXT.items():
+        for cid, frames in COMPANION_ERRAND_FRAMES.items():
             blocked = COMPANION_BLOCKED_ERRAND_TYPES.get(cid, frozenset())
             allowed = VALID_ERRAND_TYPES - blocked
-            frames = ctx["errand_frames"]
             for etype in allowed:
                 assert etype in frames, f"{cid} missing errand_frame for '{etype}'"
 

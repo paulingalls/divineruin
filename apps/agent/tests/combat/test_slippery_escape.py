@@ -16,6 +16,8 @@ import reaction_windows
 from prompt_world import prompts
 from session_data import CombatParticipant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CATALOG = [adult_encounter()]
 
 

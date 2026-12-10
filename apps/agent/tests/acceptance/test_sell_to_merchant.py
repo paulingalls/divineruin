@@ -1,5 +1,4 @@
 import json
-import os
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -8,8 +7,8 @@ from unittest.mock import MagicMock
 import pytest
 from acceptance.first_episode_harness import episode, until
 from acceptance.merchant_harness import (
-    FORGE,
-    GRIMJAW,
+    EBB,
+    EXCHANGE,
     SWORD,
     fund_merchant,
     merchant_player_gold,
@@ -49,16 +48,20 @@ from session_data import SessionData
 async def test_sale_commits_receipt_and_snapshots(
     reset_db_pool: str, setup: dict[str, Any], unit: int, total: int
 ) -> None:
-    npc = setup.get("npc", GRIMJAW)
+    npc = setup.get("npc", EBB)
     guest = setup.get("guest", False)
-    async with merchant_session(**setup) as sale:
+    async with merchant_session(**{"location": EXCHANGE, "npc": EBB, **setup}) as sale:
         await stock(sale.player_id, "healing_potion", 1)
         if guest:
             await stock(sale.primary_id, SWORD, 2)
             primary_before = await rows(sale.primary_id)
         before_player, before_inventory = await rows(sale.player_id)
 
-        marks = ("", "thornwatch") if setup.get("held") else ("thornwatch" if guest else "",)
+        marks = (
+            ("", "fixture_tidemenders_circle")
+            if setup.get("held")
+            else ("fixture_tidemenders_circle" if guest else "",)
+        )
         for mark in marks:
             await db_mutations.add_inventory_item(sale.player_id, SWORD, 7, tainted=False, stolen_from=mark)
         before = await db_queries.get_inventory_snapshot(sale.player_id)
@@ -107,7 +110,7 @@ async def test_sale_commits_receipt_and_snapshots(
 
         if not before_inventory.get((SWORD, False)):
             merchant, publications = await merchant_row(npc), sale.publications.copy()
-            for selector in (SWORD, stack_selector(SWORD, False, "thornwatch")):
+            for selector in (SWORD, stack_selector(SWORD, False, "fixture_tidemenders_circle")):
                 refused = await sale.sell(selector, npc, 1)
                 assert refused.is_error and "fence" in refused.output, refused.output
             assert await rows(sale.player_id) == (after_player, after_inventory)
@@ -128,10 +131,10 @@ async def test_masterwork_sales_pay_each_variant_value(reset_db_pool: str) -> No
     items = {row["id"]: row for row in json.loads(pack_file("items.json").read_text())}
     assert variants
     for item_id in sorted(variants):
-        async with merchant_session(item=item_id, held=1) as sale:
+        async with merchant_session(npc=EBB, location=EXCHANGE, item=item_id, held=1) as sale:
             before, inventory = await rows(sale.player_id)
             assert inventory[(item_id, False)]["quantity"] == 1
-            receipt = await sale.sell(item_id, GRIMJAW, 1)
+            receipt = await sale.sell(item_id, EBB, 1)
             assert not receipt.is_error, (item_id, receipt.output)
             result = json.loads(receipt.output)
             expected_sp = int(items[item_id]["value_base"] * sale_rate)
@@ -147,38 +150,24 @@ async def test_masterwork_sales_pay_each_variant_value(reset_db_pool: str) -> No
 
 
 async def test_sale_allocates_at_actual_trade_location(reset_db_pool: str) -> None:
-    location = "grimjaw_quarters"
-    pool = await db.get_pool()
-    redis = await db.get_redis()
-    cache_key = os.environ.get("CONTENT_CACHE_PREFIX", "") + f"location:{location}"
-    original = await pool.fetchval("SELECT data FROM locations WHERE id=$1", location)
-    try:
-        await pool.execute(
-            "UPDATE locations SET data=data || $2::jsonb WHERE id=$1",
-            location,
-            json.dumps({"settlement_tier": "town", "personality": "scholarly"}),
-        )
-        await redis.delete(cache_key)
-        async with merchant_session(location=location, held=1) as sale:
-            receipt = await sale.sell(SWORD, GRIMJAW, 1)
-            assert not receipt.is_error, receipt.output
-            assert json.loads(receipt.output)["total_price_sp"] == 50
-            state = await merchant_row(GRIMJAW)
-            assert state is not None and state[0]["max_gold_sp"] == 150
-            assert (SWORD, False) not in (await rows(sale.player_id))[1]
-            assert sale.publications[0][0]["type"] == E.CURRENCY_GAINED
-            assert sale.publications[0][0]["new_balance"] == 12
-    finally:
-        await pool.execute("UPDATE locations SET data=$2::jsonb WHERE id=$1", location, original)
-        await redis.delete(cache_key)
+    location = "fixture_ebb_room"
+    async with merchant_session(npc=EBB, location=location, held=1) as sale:
+        receipt = await sale.sell(SWORD, EBB, 1)
+        assert not receipt.is_error, receipt.output
+        assert json.loads(receipt.output)["total_price_sp"] == 50
+        state = await merchant_row(EBB)
+        assert state is not None and state[0]["max_gold_sp"] == 150
+        assert (SWORD, False) not in (await rows(sale.player_id))[1]
+        assert sale.publications[0][0]["type"] == E.CURRENCY_GAINED
+        assert sale.publications[0][0]["new_balance"] == 12
 
 
 async def test_fractional_sale_preserves_exact_gold(reset_db_pool: str) -> None:
-    async with merchant_session(item="club_wooden", held=1) as sale:
+    async with merchant_session(npc=EBB, location=EXCHANGE, item="club_wooden", held=1) as sale:
         pool = await db.get_pool()
         await seed_gold(pool, sale.player_id, 7.6)
 
-        receipt = await sale.sell("club_wooden", GRIMJAW, 1)
+        receipt = await sale.sell("club_wooden", EBB, 1)
 
         assert not receipt.is_error, receipt.output
         player, _ = await rows(sale.player_id)
@@ -192,32 +181,32 @@ async def test_fractional_sale_preserves_exact_gold(reset_db_pool: str) -> None:
         pytest.param({"disposition": "hostile"}, "hostile", 1, id="hostile"),
         pytest.param({"item": "healing_potion"}, "temple", 1, id="wrong_type"),
         pytest.param(
-            {"npc": "innkeeper_maren", "location": "millhaven_inn", "item": "quality_longsword"},
+            {"npc": "fixture_pip", "location": "fixture_supply_house", "item": "quality_longsword"},
             "blacksmith",
             1,
             id="wrong_rarity",
         ),
-        pytest.param({"location": "millhaven_inn"}, "isn't here", 1, id="absent"),
-        pytest.param({"npc": "mentor_keldaran_forgemaster"}, "doesn't buy", 1, id="no_pool"),
+        pytest.param({"location": "fixture_supply_house"}, "isn't here", 1, id="absent"),
+        pytest.param({"npc": "fixture_guide", "location": "fixture_quay"}, "doesn't buy", 1, id="no_pool"),
         pytest.param({}, "at least one", -1, id="negative_quantity"),
         pytest.param({"held": 1}, "only carry 1", 2, id="insufficient"),
         pytest.param({"held": 0}, "aren't carrying", 1, id="missing"),
         pytest.param({"equipped": True}, "equipped", 1, id="equipped"),
         pytest.param({"held": 0, "tainted": 2}, "tainted", 1, id="tainted"),
         pytest.param(
-            {"npc": "innkeeper_maren", "location": "millhaven_inn", "item": "guild_contract_greyvale"},
+            {"npc": "fixture_pip", "location": "fixture_supply_house", "item": "fixture_tide_letter"},
             "quest item",
             1,
             id="quest_type",
         ),
-        pytest.param({"item": "thornridges_stand"}, "quest item", 1, id="quest_flag"),
+        pytest.param({"item": "fixture_watch_token"}, "quest item", 1, id="quest_flag"),
     ],
 )
 async def test_refusal_preserves_rows(
     reset_db_pool: str, overrides: dict[str, Any], reason: str, quantity: int
 ) -> None:
-    async with merchant_session(**overrides) as sale:
-        npc = overrides.get("npc", GRIMJAW)
+    async with merchant_session(**{"location": EXCHANGE, "npc": EBB, **overrides}) as sale:
+        npc = overrides.get("npc", EBB)
         before = await rows(sale.player_id)
         assert await merchant_row(npc) is None
         receipt = await sale.sell(overrides.get("item", SWORD), npc, quantity)
@@ -262,11 +251,11 @@ async def test_quantity_schema_rejections_read_nothing(monkeypatch: pytest.Monke
         monkeypatch.setattr(mod, name, unexpected_io)
     tool = registered_sale()
     context = MagicMock(spec=RunContext)
-    context.userdata = SessionData(player_id="seller", location_id=FORGE)
+    context.userdata = SessionData(player_id="seller", location_id=EXCHANGE)
     with pytest.raises(llm.ToolError):
         args, kwargs = prepare_function_arguments(
             fnc=tool,
-            json_arguments=json.dumps({"item_id": SWORD, "npc_id": GRIMJAW, "quantity": quantity}),
+            json_arguments=json.dumps({"item_id": SWORD, "npc_id": EBB, "quantity": quantity}),
             call_ctx=context,
         )
         await tool(*args, **kwargs)
@@ -279,18 +268,18 @@ async def test_spoken_sell_handoff_and_return(
 
     async def prepare(pid: str) -> None:
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
-        data.update(session_count=7, location_id=FORGE, gold=7)
+        data.update(session_count=7, location_id=EXCHANGE, gold=7)
         await db_mutations.create_player(pid, None, data)
         await db_mutations.set_player_flag(pid, "onboarding_beat", 5)
-        await db_mutations.set_npc_disposition(GRIMJAW, pid, "neutral", "fixture")
+        await db_mutations.set_npc_disposition(EBB, pid, "neutral", "fixture")
         await stock(pid, SWORD, 2)
 
     async with (
-        merchant_scope(GRIMJAW),
+        merchant_scope(EBB),
         episode(livekit_server, tmp_path, prepare=prepare, initial_agent="ExplorationAgent") as run,
     ):
-        await fund_merchant(GRIMJAW, 600, current_gold_sp=13)
-        utterance = "I want to sell my two shortswords to Grimjaw."
+        await fund_merchant(EBB, 600, current_gold_sp=13)
+        utterance = "I want to sell my two shortswords to Ebb."
         run.stt.transcript = utterance
         caller = run.session.current_agent
         assert isinstance(caller, ExplorationAgent)
@@ -318,8 +307,8 @@ async def test_spoken_sell_handoff_and_return(
             for message in merchant["chat_ctx"].messages()
             if (message.text_content or "").startswith("Present NPCs at ")
         )
-        npc_id = next(npc["id"] for npc in json.loads(present.split("\n", 1)[1]) if npc["name"] == "Grimjaw")
-        assert npc_id == GRIMJAW
+        npc_id = next(npc["id"] for npc in json.loads(present.split("\n", 1)[1]) if npc["name"] == "Ebb")
+        assert npc_id == EBB
 
         item_id = next(item["id"] for item in json.loads(inventory.output)["items"] if item["id"] == SWORD)
         offered = await run.turn("sell_item", item_id=item_id, npc_id=npc_id, quantity=2, offer_id="")
@@ -355,7 +344,7 @@ async def test_spoken_sell_handoff_and_return(
         assert not exit_.is_error and json.loads(exit_.output)["status"] == "concluded_trade", exit_.output
         agent = run.session.current_agent
         assert isinstance(agent, ExplorationAgent)
-        assert (agent._agent_type, agent._initial_location) == (region, FORGE)
+        assert (agent._agent_type, agent._initial_location) == (region, EXCHANGE)
         assert run.session.userdata.pre_trade_agent_type is None
         run.stt.transcript = "Where are we?"
-        assert not (await run.turn("query_info", kind="location", target_id=FORGE)).is_error
+        assert not (await run.turn("query_info", kind="location", target_id=EXCHANGE)).is_error

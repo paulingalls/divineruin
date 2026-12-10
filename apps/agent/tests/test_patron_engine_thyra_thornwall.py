@@ -22,6 +22,8 @@ import event_types as E
 from combat_structures import add_wall, collapse_wall
 from dice import DiceResult
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 GIFT = "thyra_thornwall"
 SEGMENT = {"start": {"x": 10, "y": -10, "z": 0}, "end": {"x": 10, "y": 10, "z": 0}}
 

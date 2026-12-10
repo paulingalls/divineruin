@@ -18,6 +18,8 @@ from check_tools import _check_impl
 from combat_damage import apply_attack_result
 from session_data import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("writer", ["attack", "inner_fire"])
 async def test_hp_lowering_writers_trigger_gift(writer):

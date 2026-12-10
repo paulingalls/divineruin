@@ -7,6 +7,8 @@ from copy import deepcopy
 from dataclasses import dataclass
 from typing import Literal
 
+from terrain import TerrainType
+from veil_ward import WardDuration, WardDurationKind, WardSource
 from weapon_proficiency import parse_weapon_proficiencies
 from world_schema import ContentSchemaError, validate_world_row
 
@@ -57,6 +59,7 @@ class Chassis:
     num_skill_choices: int
     magic_source: str | None
     spell_tier_min_levels: dict[str, int]
+    veil_ward: WardSource | None
 
     @property
     def starting_equipment(self) -> dict:
@@ -78,6 +81,41 @@ def _pool_formula(raw: dict | None) -> PoolFormula | None:
     if raw is None:
         return None
     return PoolFormula(base=int(raw["base"]), attribute=raw["attribute"], level_divisor=int(raw["level_divisor"]))
+
+
+def _parse_ward_source(archetype_id: str, raw: dict | None) -> WardSource | None:
+    if raw is None:
+        return None
+    clock = raw["duration"]
+    context = f"archetypes.json: {archetype_id}: /veil_ward/duration"
+    try:
+        kind = WardDurationKind(clock["kind"])
+    except ValueError as error:
+        raise ContentSchemaError(f"{context}/kind: {error}") from error
+    try:
+        duration = WardDuration(
+            kind,
+            rounds=int(clock["rounds"]) if "rounds" in clock else None,
+            seconds=int(clock["seconds"]) if "seconds" in clock else None,
+        )
+    except ValueError as error:
+        raise ContentSchemaError(f"{context}: {error}") from error
+    terrain_focus = raw.get("terrain_focus", {})
+    for terrain in terrain_focus:
+        try:
+            TerrainType(terrain)
+        except ValueError as error:
+            raise ContentSchemaError(
+                f"archetypes.json: {archetype_id}: /veil_ward/terrain_focus/{terrain}: unknown terrain"
+            ) from error
+    return WardSource(
+        min_level=int(raw["min_level"]),
+        focus=int(raw["focus"]),
+        stamina=int(raw["stamina"]),
+        duration=duration,
+        natural_terrain_only=raw.get("natural_terrain_only", False),
+        terrain_focus={terrain: int(cost) for terrain, cost in terrain_focus.items()},
+    )
 
 
 def parse_archetype_row(archetype_id: str, data: dict) -> Chassis:
@@ -113,6 +151,7 @@ def parse_archetype_row(archetype_id: str, data: dict) -> Chassis:
         num_skill_choices=int(skills["num_choices"]),
         magic_source=data.get("magic_source"),
         spell_tier_min_levels={tier: int(floor) for tier, floor in data["spell_tier_min_levels"].items()},
+        veil_ward=_parse_ward_source(archetype_id, data["veil_ward"]),
     )
 
 

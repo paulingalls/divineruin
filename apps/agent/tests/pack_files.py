@@ -3,14 +3,22 @@
 import importlib.util
 import shutil
 from pathlib import Path
+from types import ModuleType
 
-_spec = importlib.util.spec_from_file_location(
-    "game_pack", Path(__file__).resolve().parents[3] / "scripts/game_pack.py"
-)
-assert _spec is not None and _spec.loader is not None
-_pack = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_pack)
-FIXTURE_PACK = Path(__file__).resolve().parents[3] / "games/fixture"
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def _script(name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(name, ROOT / f"scripts/{name}.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_pack = _script("game_pack")
+selection = _script("pack_selection")
+FIXTURE_PACK = ROOT / selection.FIXTURE
 
 
 def pack_file(filename: str) -> Path:

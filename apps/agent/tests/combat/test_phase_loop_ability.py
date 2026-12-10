@@ -11,6 +11,8 @@ from sample_fixtures import make_context
 import spells
 from caster_state import ConcentrationState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestResolvePhaseAbility:
     """Mock the cast itself to isolate phase ordering; this does not certify spell internals."""

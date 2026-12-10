@@ -17,6 +17,8 @@ from . import (
     transaction_probe,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _guest_claim(slot):
     async def claim(player_id, activity_type, *, conn):

@@ -28,6 +28,8 @@ import db_mutations
 from combat_agent import CombatAgent
 from session_data import CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "valdris_measured_reprisal"
 FACT = "yielded_ally_attackers"
 WIRE = Path(__file__).resolve().parents[4] / "packages/shared/fixtures/event_wire.json"

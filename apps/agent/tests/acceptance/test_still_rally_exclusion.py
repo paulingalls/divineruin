@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import pytest
 from _zhael_marshal_rally_fixtures import pending
 from acceptance.test_still_absorption import HOUR, advance, background, charm
 from acceptance.test_still_absorption import clock as clock
@@ -13,6 +14,8 @@ from acceptance.test_still_paradise_trap import paradise as paradise
 
 import db_mutations
 from movement_tools import party_level_warning
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_hourly_save_resets_on_success_and_reentry(paradise, clock, save_faces):

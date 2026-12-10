@@ -3,14 +3,22 @@
 import json
 from collections import deque
 from collections.abc import AsyncIterator, Iterator
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
-import httpx
 import pytest
-from acceptance._server import mint_server_jwt, start_server
+from acceptance._activity_shape_helpers import (
+    ACTIVITIES,
+    CATCHUP,
+    SLOT_MIGRATION,
+    TEMPLATES,
+    assert_invalid_field,
+    assert_visible,
+    request,
+    save,
+)
+from acceptance._server import start_server
 from acceptance.purification_harness import PurificationHarness, worker_services
 from acceptance.seeds import seed_player
 from acceptance.test_artificer_slot_e2e import CRAFT, _begin, _craft_setup, _errand_setup, _post, _voice
@@ -25,10 +33,7 @@ from db_inventory_snapshot import get_inventory_snapshot
 from db_training import get_due_training_transitions
 from world_schema import ContentSchemaError
 
-ACTIVITIES = "/api/activities"
-CATCHUP = "/api/catchup"
-TEMPLATES = "/api/activity-templates"
-SLOT_MIGRATION = Path(__file__).resolve().parents[4] / "scripts/migrations/093_backfill_activity_slots.sql"
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 @pytest.fixture(scope="module")
@@ -88,59 +93,6 @@ async def idle_pool(reset_db_pool: str) -> AsyncIterator[None]:
     finally:
         if not system_existed:
             await pool.execute("DELETE FROM players WHERE player_id='system'")
-
-
-async def request(app: dict[str, str], player: str, path: str, decision: str | None = None) -> httpx.Response:
-    async with httpx.AsyncClient(base_url=app["base_url"], timeout=10) as client:
-        headers = {"Authorization": f"Bearer {mint_server_jwt(player_id=player)}"}
-        if decision is None:
-            return await client.get(path, headers=headers)
-        return await client.post(path, headers=headers, json={"decision_id": decision})
-
-
-async def save(activity_id: str, data: dict) -> None:
-    pool = await db.get_pool()
-    await pool.execute("UPDATE async_activities SET data=$2 WHERE id=$1", activity_id, json.dumps(data))
-
-
-async def assert_invalid_field(
-    server: tuple[dict[str, str], deque[str]], player: str, row: dict, field: str, *, null: bool = False
-) -> None:
-    app, log = server
-    activity_id = row["id"]
-    data = {key: value for key, value in row.items() if key not in ("id", "player_id")}
-    corrupted = dict(data)
-    if null:
-        corrupted[field] = None
-    else:
-        del corrupted[field]
-    await save(activity_id, corrupted)
-    try:
-        diagnostic = f"{activity_id}: /{field}"
-        with pytest.raises(ContentSchemaError, match=diagnostic):
-            await get_activity(activity_id)
-        response = await request(app, player, f"{ACTIVITIES}/{activity_id}")
-        assert response.status_code == 500, response.text
-        assert diagnostic in "\n".join(log)
-    finally:
-        await save(activity_id, data)
-
-
-async def assert_visible(app: dict[str, str], player: str, activity_id: str, kind: str) -> None:
-    listing = await request(app, player, f"{ACTIVITIES}?status=in_progress")
-    assert listing.status_code == 200, listing.text
-    row = next(row for row in listing.json()["activities"] if row["id"] == activity_id)
-    assert (row["activity_type"], row["status"]) == (kind, "in_progress")
-    detail = await request(app, player, f"{ACTIVITIES}/{activity_id}")
-    assert detail.status_code == 200, detail.text
-    assert detail.json() == row
-    feed = await request(app, player, CATCHUP)
-    assert feed.status_code == 200, feed.text
-    item = next(item for item in feed.json()["items"] if item["id"] == activity_id)
-    assert item["activityType"] == kind
-    if kind == "purification":
-        assert (item["title"], item["summary"]) == ("Purification", "Purification")
-    assert activity_id not in {row["id"] for row in await get_due_activities()}
 
 
 @pytest.mark.parametrize("via", ["http", "voice"])

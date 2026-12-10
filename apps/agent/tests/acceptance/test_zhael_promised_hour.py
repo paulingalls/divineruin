@@ -14,6 +14,9 @@ from voice_condition_fixtures import participant
 from conditions import apply_condition
 from db_mutations_concentration import update_player_concentration
 
+# Exercises Zhael's authored Promised Hour oath benefit.
+pytestmark = pytest.mark.pack_acceptance
+
 
 async def promised_hour(world) -> None:
     async with promised_fight(world) as f:

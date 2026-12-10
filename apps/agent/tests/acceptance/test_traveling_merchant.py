@@ -9,8 +9,8 @@ import asyncpg
 import pytest
 from acceptance.first_episode_harness import episode
 from acceptance.merchant_harness import (
-    INN,
-    MAREN,
+    PIP,
+    SUPPLY_HOUSE,
     audit_merchant_updates,
     merchant_player_gold,
     merchant_scope,
@@ -33,11 +33,13 @@ from creation_rules import build_character_data
 from db_content_queries import get_item, get_npc
 from voices import VOICES
 
-TRAVELER = "traveling_merchant"
-TOWN = "millhaven"
+TRAVELER = "fixture_umi"
+TOWN = SUPPLY_HOUSE
 BROWSE = "query_merchant_inventory"
-LEAVES = "2026-11-26T20:00:00-05:00"
-NEXT_LEAVES = "2026-11-29T20:00:00-05:00"
+FIRST_DAY = 7
+NEXT_DAY = 10
+LEAVES = "2026-03-10T20:00:00+00:00"
+NEXT_LEAVES = "2026-03-13T20:00:00+00:00"
 ROPE = "rope_hemp"
 OIL = "oil_flask"
 EXOTIC = "rare_crafting_reagents"
@@ -46,8 +48,12 @@ RELIQUARY = "sealed_temple_reliquary"
 BLADE = "drathian_ceremonial_blade"
 MINING_TOOL = "keldaran_mining_tool"
 BASICS = dict.fromkeys(("healers_kit", "lantern_hooded", "tent_two", "grappling_hook", "holy_symbol"), 1)
-FIRST_CART = {**BASICS, "ink_quill": 1, "crystal_flask": 1, EXOTIC: 1, STAR_CHART: 1}
-NEXT_CART = {**BASICS, "foreign_cultural_goods": 1, "imported_spices": 1, RELIQUARY: 1}
+FIRST_CART = {**BASICS, "ink_quill": 1, "crystal_flask": 1, "imported_spices": 1, EXOTIC: 1, STAR_CHART: 1}
+NEXT_CART = {**BASICS, "climbing_kit": 1, "foreign_cultural_goods": 1, EXOTIC: 1, RELIQUARY: 1}
+
+
+def visit_morning(day: int) -> datetime:
+    return aethos_dawn(day) + timedelta(hours=1)
 
 
 def refusal(reply: FunctionCallOutput, reason: str, leaves: str) -> None:
@@ -62,8 +68,8 @@ async def test_aethos_schedule_is_repeatable_across_weeks(reset_db_pool: str) ->
     weeks = range(2000)
     calendar = [traveler.visits_for_week(TRAVELER, itinerary, week) for week in weeks]
     assert calendar == [traveler.visits_for_week(TRAVELER, itinerary, week) for week in reversed(weeks)][::-1]
-    assert [(v.arrival_day, v.last_day) for v in calendar[0]] == [(0, 1), (3, 4)]
-    assert [(v.arrival_day, v.last_day) for v in calendar[1]] == [(7, 7), (10, 10)]
+    assert [(v.arrival_day, v.last_day) for v in calendar[0]] == [(0, 0), (3, 4)]
+    assert [(v.arrival_day, v.last_day) for v in calendar[1]] == [(7, 8), (10, 11)]
     for first, second in combinations(range(6), 2):
         if not 3 <= second - first <= 4:
             continue
@@ -79,15 +85,15 @@ async def test_aethos_schedule_is_repeatable_across_weeks(reset_db_pool: str) ->
 
 
 async def test_feature_rotation_follows_scheduled_visits(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    expected = ((329, STAR_CHART), (332, RELIQUARY), (336, BLADE), (339, MINING_TOOL), (343, STAR_CHART))
-    instant = aethos_dawn(329)
+    expected = ((FIRST_DAY, STAR_CHART), (NEXT_DAY, RELIQUARY), (14, BLADE), (17, MINING_TOOL), (21, STAR_CHART))
+    instant = visit_morning(FIRST_DAY)
     monkeypatch.setattr(traveler, "now", lambda: instant)
     npc = await get_npc(TRAVELER)
     assert npc is not None
     rotation = {entry["item_id"]: entry["road_story"] for entry in npc["itinerary"]["feature_rotation"]}
     async with merchant_session(location=TOWN, npc=TRAVELER, held=0) as trade:
         for day, item_id in expected:
-            instant = aethos_dawn(day)
+            instant = visit_morning(day)
             feature = result(await trade.browse(TRAVELER))["feature_item"]
             item = await get_item(item_id)
             assert item is not None
@@ -105,28 +111,28 @@ async def test_feature_rotation_follows_scheduled_visits(reset_db_pool: str, mon
 async def test_registered_visit_lifecycle(
     livekit_server: dict[str, str], reset_db_pool: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    instant = aethos_dawn(329)
+    instant = visit_morning(FIRST_DAY)
     monkeypatch.setattr(traveler, "now", lambda: instant)
 
     async def prepare(pid: str) -> None:
         data = build_character_data("Vale", "human", "warrior", "kaelen", "", created_at=datetime.now(UTC))
-        data.update(session_count=7, location_id=INN, gold=100)
+        data.update(session_count=7, location_id="fixture_supply_lane", gold=100)
         await db_mutations.create_player(pid, None, data)
         await db_mutations.set_player_flag(pid, "onboarding_beat", 5)
-        for npc in (TRAVELER, MAREN):
+        for npc in (TRAVELER, PIP):
             await db_mutations.set_npc_disposition(npc, pid, "friendly", "fixture")
         await stock(pid, ROPE, 5)
 
     async with (
-        merchant_scope(MAREN),
+        merchant_scope(PIP),
         merchant_scope(TRAVELER),
         episode(
             livekit_server, tmp_path, prepare=prepare, initial_agent="ExplorationAgent", world_time="daytime"
         ) as run,
     ):
         result(await run.turn("enter_mode", mode="trade", encounter_id=""))
-        maren = result(await run.turn("sell_item", npc_id=MAREN, item_id=ROPE, quantity=3, offer_id=""))
-        consignment = next(option["offer_id"] for option in maren["options"] if option["kind"] == "consignment")
+        pip = result(await run.turn("sell_item", npc_id=PIP, item_id=ROPE, quantity=3, offer_id=""))
+        consignment = next(option["offer_id"] for option in pip["options"] if option["kind"] == "consignment")
         refusal(await run.turn(BROWSE, npc_id=TRAVELER, item_name=""), "isn't here", LEAVES)
         result(await run.turn("conclude_trade"))
         result(await run.turn("move_player", destination_id=TOWN))
@@ -134,7 +140,7 @@ async def test_registered_visit_lifecycle(
         npc_id = next(npc["id"] for npc in scene["npcs"] if npc["id"] == TRAVELER)
         entry = result(await run.turn("enter_mode", mode="trade", encounter_id=""))
         voice = next(npc["voice_id"] for npc in entry["present_npcs"] if npc["id"] == npc_id)
-        assert voice == "ROLE_MERCHANT_TRAVELING" and voice in VOICES
+        assert voice == "ROLE_FIXTURE_UMI" and voice in VOICES
 
         first = result(await run.turn(BROWSE, npc_id=npc_id, item_name=""))
         initial = await merchant_state(npc_id)
@@ -149,7 +155,7 @@ async def test_registered_visit_lifecycle(
         assert feature_inquiry["tier"] == 3 and feature_inquiry["feature_item"] == feature
         refusal(await run.turn(BROWSE, npc_id=npc_id, item_name="Sealed Temple Reliquary"), "doesn't carry", LEAVES)
         assert first["leaves_at"] == LEAVES
-        assert initial["visit_id"] == "traveling_merchant:visit:329"
+        assert initial["visit_id"] == f"{TRAVELER}:visit:{FIRST_DAY}"
         assert initial["current_inventory"] == FIRST_CART and initial["current_gold_sp"] == 13
         inquiry = result(await run.turn(BROWSE, npc_id=npc_id, item_name="Rare Crafting Reagents"))
         assert (inquiry["item_id"], inquiry["tier"], inquiry["in_stock"], inquiry["leaves_at"]) == (
@@ -203,34 +209,34 @@ async def test_registered_visit_lifecycle(
         assert today["buyback_history"] == {ROPE: 2}
         assert [len(run.packets(event)) for event in event_types] == [count + 1 for count in packet_counts]
 
-        instant = aethos_dawn(330)
+        instant = visit_morning(FIRST_DAY + 1)
         assert result(await run.turn(BROWSE, npc_id=npc_id, item_name="Rare Crafting Reagents"))["in_stock"] is False
         assert result(await run.turn(BROWSE, npc_id=npc_id, item_name=feature["name"]))["feature_item"] == spent_feature
         dawn = await merchant_state(npc_id)
         assert dawn["visit_id"] == initial["visit_id"] and dawn["current_inventory"] == depleted
         assert dawn["current_gold_sp"] == 13 and dawn["buyback_history"] == {}
-        instant = aethos_dawn(331)
+        instant = aethos_dawn(FIRST_DAY + 2)
         refusal(await run.turn(BROWSE, npc_id=npc_id, item_name=""), "isn't here", NEXT_LEAVES)
         result(await run.turn("conclude_trade"))
         scene = result(await run.turn("enter_location", location_id=TOWN))
         assert all(npc["id"] != npc_id for npc in scene["npcs"])
-        instant = aethos_dawn(333)
+        instant = visit_morning(NEXT_DAY + 1)
         scene = result(await run.turn("enter_location", location_id=TOWN))
         assert any(npc["id"] == npc_id for npc in scene["npcs"])
         result(await run.turn("enter_mode", mode="trade", encounter_id=""))
         assert result(await run.turn(BROWSE, npc_id=npc_id, item_name=""))["leaves_at"] == NEXT_LEAVES
         next_cart = await merchant_state(npc_id)
-        assert (next_cart["visit_id"], next_cart["current_inventory"]) == ("traveling_merchant:visit:332", NEXT_CART)
+        assert (next_cart["visit_id"], next_cart["current_inventory"]) == (f"{TRAVELER}:visit:{NEXT_DAY}", NEXT_CART)
         for name, item_id in (
             ("Foreign Cultural Goods", "foreign_cultural_goods"),
-            ("Imported Spices", "imported_spices"),
+            ("Rare Crafting Reagents", EXOTIC),
         ):
             item = result(await run.turn(BROWSE, npc_id=npc_id, item_name=name))
             assert (item["item_id"], item["in_stock"], item["tier"]) == (item_id, True, 2)
 
 
 async def test_departure_refuses_trade_and_old_quote(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    dusk = aethos_dawn(329) + timedelta(hours=14)
+    dusk = aethos_dawn(FIRST_DAY) + timedelta(hours=15)
     instant = dusk - timedelta(microseconds=1)
     monkeypatch.setattr(traveler, "now", lambda: instant)
     async with merchant_session(location=TOWN, npc=TRAVELER, item=ROPE) as trade:
@@ -239,11 +245,11 @@ async def test_departure_refuses_trade_and_old_quote(reset_db_pool: str, monkeyp
         before = await snapshot(trade, TRAVELER)
         instant = dusk
         refusal(await trade.purchase(OIL, TRAVELER, 1, quote["offer_id"]), "isn't here", LEAVES)
-        instant = aethos_dawn(330) - timedelta(microseconds=1)
+        instant = visit_morning(FIRST_DAY + 1) - timedelta(microseconds=1)
         refusal(await trade.browse(TRAVELER), "isn't here", LEAVES)
         for time, leaves, returns in (
-            (dusk, LEAVES, "2026-11-26T06:00:00-05:00"),
-            (aethos_dawn(331), NEXT_LEAVES, "2026-11-28T06:00:00-05:00"),
+            (dusk, LEAVES, "2026-03-10T06:00:00+00:00"),
+            (aethos_dawn(FIRST_DAY + 2), NEXT_LEAVES, "2026-03-12T06:00:00+00:00"),
         ):
             instant = time
             for tool, args in (
@@ -259,7 +265,7 @@ async def test_departure_refuses_trade_and_old_quote(reset_db_pool: str, monkeyp
 
 
 async def test_contending_first_reads_write_one_cart(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(traveler, "now", lambda: aethos_dawn(329))
+    monkeypatch.setattr(traveler, "now", lambda: visit_morning(FIRST_DAY))
     async with (
         merchant_session(location=TOWN, npc=TRAVELER, held=0) as first,
         merchant_session(location=TOWN, npc=TRAVELER, held=0, own_merchant=False) as second,
@@ -285,7 +291,7 @@ async def test_contending_first_reads_write_one_cart(reset_db_pool: str, monkeyp
 async def test_purchase_premium_funds_and_replay(
     reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, gold: str
 ) -> None:
-    monkeypatch.setattr(traveler, "now", lambda: aethos_dawn(329))
+    monkeypatch.setattr(traveler, "now", lambda: visit_morning(FIRST_DAY))
     async with merchant_session(
         location=TOWN, npc=TRAVELER, held=0, gold=Decimal(gold), disposition="friendly"
     ) as trade:
@@ -322,7 +328,7 @@ async def test_purchase_premium_funds_and_replay(
 
 
 async def test_checkout_closes_before_commit(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    opening = aethos_dawn(329)
+    opening = visit_morning(FIRST_DAY)
     monkeypatch.setattr(traveler, "now", lambda: opening)
     async with merchant_session(location=TOWN, npc=TRAVELER, held=0) as trade:
         quote = result(await trade.purchase(OIL, TRAVELER, 5))
@@ -338,7 +344,7 @@ async def test_checkout_closes_before_commit(reset_db_pool: str, monkeypatch: py
 async def test_sale_rounds_per_unit_and_cash_only(
     reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, disposition: str
 ) -> None:
-    monkeypatch.setattr(traveler, "now", lambda: aethos_dawn(329))
+    monkeypatch.setattr(traveler, "now", lambda: visit_morning(FIRST_DAY))
     async with merchant_session(location=TOWN, npc=TRAVELER, item=ROPE, held=5, disposition=disposition) as trade:
         sold = result(await trade.sell(ROPE, TRAVELER, 1))
         assert (sold["total_price_sp"], sold["leaves_at"]) == (5, LEAVES)

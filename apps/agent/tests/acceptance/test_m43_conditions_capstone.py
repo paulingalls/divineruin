@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
 from acceptance._capstone_helpers import _build_state, _d20, _declare_attacks, _enemy, _resolve_round, _start_combat
 from sample_fixtures import make_context, make_mock_room
 
@@ -12,6 +13,8 @@ import conditions
 import db
 import db_mutations
 import db_mutations_conditions
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 def _player_packet(result: dict) -> dict:

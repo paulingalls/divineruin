@@ -20,6 +20,8 @@ from activate_tools import _activate_impl
 from combat_end import _end_combat_impl
 from combat_support import _resolve_attack_packet
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @contextmanager
 def rolls(faces=(15,)):

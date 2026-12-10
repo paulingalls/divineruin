@@ -25,6 +25,8 @@ from combat_end import end_combat
 from dice import scripted_rolls
 from party_state import PartyState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 WARD = "divine_divine_ward"
 BEACON = "divine_beacon_of_hope"
 PROTECTION = "primal_protection_from_hollow"

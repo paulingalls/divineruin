@@ -17,6 +17,8 @@ from resurrection import (
     trigger_character_death,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _LOCATIONS = {
     "battlefield_safe": {"region": "r1", "danger_level": 0},
     "battlefield_danger": {"region": "r1", "danger_level": 3},

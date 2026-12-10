@@ -11,6 +11,8 @@ from acceptance.test_still_anchors import mock_combat_agent_factory as mock_comb
 
 import infusion
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(("item", "reason"), [(None, "equip a main-hand weapon"), (ASHMARK, "already magical")])
 async def test_ineligible_weapon_preserves_player(walk: InfusionWalk, item: str | None, reason: str) -> None:

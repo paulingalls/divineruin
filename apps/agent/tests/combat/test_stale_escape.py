@@ -12,6 +12,8 @@ import combat_turn
 import conditions
 from session_data import CombatParticipant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _round_setup(*, grappled: bool):
     state = _make_combat_state(player_hp=25, enemy_hp=18)

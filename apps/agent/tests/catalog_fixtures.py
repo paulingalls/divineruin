@@ -18,6 +18,7 @@ from settlement_templates_config_fixture import setup_settlement_templates_confi
 from spells_config_fixture import setup_spells_config_fixture
 from training_config_fixture import setup_training_config_fixture
 
+import creation_subset
 from world_row_catalog import WorldRowCatalog
 
 _world_rows: list[tuple[WorldRowCatalog, dict[str, dict]]] = []
@@ -67,6 +68,11 @@ def load_runtime_catalog_fixtures() -> None:
     install_prompt_world(read("prompt_world"))
     install_sound_catalogs(*parse_sound_catalogs(read("combat_sounds"), read("action_sounds")))
     install_world_clock(read("world_clock"))
+    creation_subset.install_creation_offer(
+        creation_subset.admit_creation_offer(
+            read("creation_offer"), index("racial_resonance_bonuses"), index("archetypes"), indexes["gods"]
+        )
+    )
     install_unbound(read("unbound"))
     install_loot_ids([row["id"] for row in read("loot_tables")])
 
@@ -109,6 +115,7 @@ def seed_catalogs(request: pytest.FixtureRequest) -> Iterator[None]:
         request.getfixturevalue("fixture_pack")
     install_test_catalogs()
     with pytest.MonkeyPatch.context() as world:
+        world.setattr(creation_subset, "_creation_offer", creation_subset.creation_offer())
         for catalog, rows in _world_rows:
             world.setattr(catalog, "rows", rows)
         yield

@@ -6,8 +6,8 @@ from random import Random
 
 import pytest
 from acceptance.merchant_harness import (
-    INN,
-    MAREN,
+    PIP,
+    SUPPLY_HOUSE,
     SWORD,
     SaleSession,
     catalog_override,
@@ -37,13 +37,13 @@ def receipt_data(receipt: llm.FunctionCallOutput) -> dict:
 
 
 async def consignment_offer(sale: SaleSession, quantity: int = 1) -> str:
-    offer = receipt_data(await sale.sell(SWORD, MAREN, quantity))
+    offer = receipt_data(await sale.sell(SWORD, PIP, quantity))
     assert offer["status"] == "offer", offer
     return next(option["offer_id"] for option in offer["options"] if option["kind"] == "consignment")
 
 
 async def consign(sale: SaleSession, quantity: int = 1) -> dict:
-    response = receipt_data(await sale.sell(SWORD, MAREN, quantity, await consignment_offer(sale, quantity)))
+    response = receipt_data(await sale.sell(SWORD, PIP, quantity, await consignment_offer(sale, quantity)))
     assert response["status"] == "consigned", response
     return response
 
@@ -56,12 +56,12 @@ async def test_confirmed_consignment(
 ) -> None:
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(seed)))
     async with (
-        merchant_session(npc=MAREN, location=INN, disposition="friendly", held=quantity) as sale,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=quantity) as sale,
         catalog_override(SWORD, value_base=90),
     ):
-        await fund_merchant(MAREN, cash)
+        await fund_merchant(PIP, cash)
         result = await consign(sale, quantity)
-        state, *_ = await merchant_row(MAREN) or ({},)
+        state, *_ = await merchant_row(PIP) or ({},)
         assert state["current_gold_sp"] == cash
         assert state["buyback_history"] == {SWORD: quantity}
         assert state["consigned_items"] == [
@@ -92,40 +92,40 @@ async def test_wait_for_sale_dawn_and_collect_exactly_once(
     day = 8
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(seed)))
-    async with merchant_session(npc=MAREN, location=INN, disposition="friendly", held=1, guest=True) as sale:
+    async with merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1, guest=True) as sale:
         pool = await db.get_pool()
         await seed_gold(pool, sale.player_id, 7.6)
-        await fund_merchant(MAREN, 13, current_inventory={"healers_kit": 2})
+        await fund_merchant(PIP, 13, current_inventory={"healers_kit": 2})
         result = await consign(sale)
         entry_id = result["consignment_id"]
         sale_day = 8 + offset
         assert result["sale_day"] == sale_day
-        placed, *_ = await merchant_row(MAREN) or ({},)
+        placed, *_ = await merchant_row(PIP) or ({},)
         before_gold = await merchant_player_gold(sale.player_id)
         for pending_day in range(8, sale_day):
             day = pending_day
-            (pending,) = receipt_data(await sale.ledger(MAREN))["entries"]
+            (pending,) = receipt_data(await sale.ledger(PIP))["entries"]
             assert (pending["consignment_id"], pending["status"]) == (entry_id, "pending")
-            assert (await sale.collect(MAREN, entry_id)).is_error
+            assert (await sale.collect(PIP, entry_id)).is_error
             assert await merchant_player_gold(sale.player_id) == before_gold
-            state, *_ = await merchant_row(MAREN) or ({},)
+            state, *_ = await merchant_row(PIP) or ({},)
             assert state["consigned_items"] == placed["consigned_items"]
         day = sale_day
-        await db_mutations.set_npc_disposition(MAREN, sale.player_id, "unfriendly", "fixture", conn=pool)
-        (entry,) = receipt_data(await sale.ledger(MAREN))["entries"]
+        await db_mutations.set_npc_disposition(PIP, sale.player_id, "unfriendly", "fixture", conn=pool)
+        (entry,) = receipt_data(await sale.ledger(PIP))["entries"]
         assert (entry["status"], entry["consignment_id"], entry["sale_day"], entry["amount_sp"]) == (
             "ready",
             entry_id,
             day,
             49.5,
         )
-        ready, *_ = await merchant_row(MAREN) or ({},)
-        assert receipt_data(await sale.collect(MAREN, entry_id))["status"] == "collected"
-        assert (await sale.collect(MAREN, entry_id)).is_error
+        ready, *_ = await merchant_row(PIP) or ({},)
+        assert receipt_data(await sale.collect(PIP, entry_id))["status"] == "collected"
+        assert (await sale.collect(PIP, entry_id)).is_error
         after_gold = await merchant_player_gold(sale.player_id)
         assert str(after_gold) == "12.55"
         assert (await rows(sale.primary_id))[0]["gold"] == 7
-        state, *_ = await merchant_row(MAREN) or ({},)
+        state, *_ = await merchant_row(PIP) or ({},)
         assert state["consigned_items"] == []
         assert state["current_inventory"] == ready["current_inventory"]
         _, (packet, snapshot) = sale.publications
@@ -150,11 +150,11 @@ async def test_expiry_restores_inventory_once(
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(2)))
     async with (
-        merchant_session(npc=MAREN, location=INN, disposition="friendly", held=2) as owner,
-        merchant_session(npc=MAREN, location=INN, own_merchant=False, held=1) as visitor,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=2) as owner,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, own_merchant=False, held=1) as visitor,
         AsyncExitStack() as reconnect,
     ):
-        await fund_merchant(MAREN, 13, current_inventory={"healers_kit": 2})
+        await fund_merchant(PIP, 13, current_inventory={"healers_kit": 2})
         entry = await consign(owner, 2)
         assert entry["expiry_day"] == entry["sale_day"] + 7
         if read == "ledger":
@@ -176,17 +176,17 @@ async def test_expiry_restores_inventory_once(
         previous_packets = len(reader.publications)
         came_back = [{"consignment_id": entry["consignment_id"], "item_id": SWORD, "quantity": 2}]
         if read == "ledger":
-            assert receipt_data(await visitor.ledger(MAREN)) == {"npc_id": MAREN, "entries": []}
+            assert receipt_data(await visitor.ledger(PIP)) == {"npc_id": PIP, "entries": []}
         elif read == "owner_ledger":
-            assert receipt_data(await owner.ledger(MAREN)) == {"npc_id": MAREN, "entries": [], "returned": came_back}
+            assert receipt_data(await owner.ledger(PIP)) == {"npc_id": PIP, "entries": [], "returned": came_back}
         elif read == "collect":
-            returned = receipt_data(await owner.collect(MAREN, entry["consignment_id"]))
+            returned = receipt_data(await owner.collect(PIP, entry["consignment_id"]))
             assert returned["status"] == "returned" and returned["returned"] == came_back
         else:
-            offer = receipt_data(await owner.sell(SWORD, MAREN, 1))
+            offer = receipt_data(await owner.sell(SWORD, PIP, 1))
             assert offer["status"] == "offer" and offer["returned"] == came_back
             offer_id = next(option["offer_id"] for option in offer["options"] if option["kind"] == "consignment")
-            assert receipt_data(await owner.sell(SWORD, MAREN, 1, offer_id))["status"] == "consigned"
+            assert receipt_data(await owner.sell(SWORD, PIP, 1, offer_id))["status"] == "consigned"
 
         after_player, after_inventory = await rows(owner.player_id)
         expected_stack = {**before_inventory.get((SWORD, False), {"equipped": False}), "quantity": 2}
@@ -196,7 +196,7 @@ async def test_expiry_restores_inventory_once(
         assert after_player["gold"] == before_player["gold"]
         assert after_player["inventory_revision"] > before_player["inventory_revision"]
         assert await rows(visitor.player_id) == visitor_before
-        state, *_ = await merchant_row(MAREN) or ({},)
+        state, *_ = await merchant_row(PIP) or ({},)
         assert all(item["consignment_id"] != entry["consignment_id"] for item in state["consigned_items"])
         publications = reader.publications[previous_packets:]
         assert len(publications) == (2 if read == "sale" else 1)
@@ -207,16 +207,16 @@ async def test_expiry_restores_inventory_once(
         assert packet["inventory_revision"] == str(after_player["inventory_revision"])
         assert {(item["id"], item["tainted"]): item["slot_info"] for item in packet["inventory"]} == after_inventory
         assert snapshot == (after_player, after_inventory)
-        assert receipt_data(await visitor.ledger(MAREN)) == {"npc_id": MAREN, "entries": []}
+        assert receipt_data(await visitor.ledger(PIP)) == {"npc_id": PIP, "entries": []}
         if offline:
-            owner = SaleSession(owner.player_id, owner.primary_id, INN)
+            owner = SaleSession(owner.player_id, owner.primary_id, SUPPLY_HOUSE)
             await reconnect.enter_async_context(owner.session)
             await owner.session.start(MerchantAgent())
         if read == "ledger":
-            assert receipt_data(await owner.ledger(MAREN)) == {"npc_id": MAREN, "entries": [], "returned": came_back}
-        assert "returned" not in receipt_data(await owner.ledger(MAREN))
-        assert (await owner.collect(MAREN, entry["consignment_id"])).is_error
-        final, *_ = await merchant_row(MAREN) or ({},)
+            assert receipt_data(await owner.ledger(PIP)) == {"npc_id": PIP, "entries": [], "returned": came_back}
+        assert "returned" not in receipt_data(await owner.ledger(PIP))
+        assert (await owner.collect(PIP, entry["consignment_id"])).is_error
+        final, *_ = await merchant_row(PIP) or ({},)
         assert final["current_inventory"] == state["current_inventory"]
         assert await rows(owner.player_id) == (after_player, after_inventory)
         assert reader.publications[previous_packets:] == publications
@@ -227,15 +227,15 @@ async def test_collection_reports_other_goods_returned_unsold(
 ) -> None:
     day = db_mutations_merchant.aethos_today()
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
-    async with merchant_session(npc=MAREN, location=INN, disposition="friendly", held=2) as sale:
+    async with merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=2) as sale:
         expired = await consign(sale)
         day = expired["sale_day"]
         ready = await consign(sale)
         day = expired["expiry_day"]
-        result = receipt_data(await sale.collect(MAREN, ready["consignment_id"]))
+        result = receipt_data(await sale.collect(PIP, ready["consignment_id"]))
         assert result["status"] == "collected"
         assert result["returned"] == [{"consignment_id": expired["consignment_id"], "item_id": SWORD, "quantity": 1}]
-        assert receipt_data(await sale.ledger(MAREN)) == {"npc_id": MAREN, "entries": []}
+        assert receipt_data(await sale.ledger(PIP)) == {"npc_id": PIP, "entries": []}
 
 
 async def test_pending_ledger_survives_sales_and_only_owner_can_collect(
@@ -245,30 +245,30 @@ async def test_pending_ledger_survives_sales_and_only_owner_can_collect(
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     monkeypatch.setattr(consignment, "roll", partial(dice.roll, rng=Random(0)))
     async with (
-        merchant_session(npc=MAREN, location=INN, disposition="friendly", held=1) as first,
-        merchant_session(npc=MAREN, location=INN, disposition="friendly", own_merchant=False, held=1) as second,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1) as first,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", own_merchant=False, held=1) as second,
     ):
-        await fund_merchant(MAREN, 13)
+        await fund_merchant(PIP, 13)
         entry = await consign(first)
-        original = (await first.ledger(MAREN)).output
+        original = (await first.ledger(PIP)).output
         day += 1
         await stock(second.player_id, "club_wooden", 1)
-        assert receipt_data(await second.sell("club_wooden", MAREN, 1))["status"] == "sold"
-        assert (await first.ledger(MAREN)).output == original
-        assert receipt_data(await second.ledger(MAREN))["entries"] == []
+        assert receipt_data(await second.sell("club_wooden", PIP, 1))["status"] == "sold"
+        assert (await first.ledger(PIP)).output == original
+        assert receipt_data(await second.ledger(PIP))["entries"] == []
         other = await consign(second)
         day = entry["expiry_day"] - 1
-        assert receipt_data(await first.ledger(MAREN))["entries"][0]["status"] == "ready"
-        before = await merchant_row(MAREN), await rows(first.player_id), await rows(second.player_id)
+        assert receipt_data(await first.ledger(PIP))["entries"][0]["status"] == "ready"
+        before = await merchant_row(PIP), await rows(first.player_id), await rows(second.player_id)
         packets = first.packets.copy(), second.packets.copy()
-        assert (await second.collect(MAREN, entry["consignment_id"])).is_error
-        assert (await merchant_row(MAREN), await rows(first.player_id), await rows(second.player_id)) == before
+        assert (await second.collect(PIP, entry["consignment_id"])).is_error
+        assert (await merchant_row(PIP), await rows(first.player_id), await rows(second.player_id)) == before
         assert (first.packets, second.packets) == packets
-        assert receipt_data(await first.collect(MAREN, entry["consignment_id"]))["status"] == "collected"
+        assert receipt_data(await first.collect(PIP, entry["consignment_id"]))["status"] == "collected"
         day += 1
-        assert receipt_data(await first.ledger(MAREN))["entries"] == []
+        assert receipt_data(await first.ledger(PIP))["entries"] == []
         assert (await rows(first.player_id))[1] == {}
-        (retained,) = receipt_data(await second.ledger(MAREN))["entries"]
+        (retained,) = receipt_data(await second.ledger(PIP))["entries"]
         assert retained["consignment_id"] == other["consignment_id"]
 
 
@@ -279,18 +279,18 @@ async def test_queued_collection_and_foreign_ledger_share_seventh_dawn(
     day = db_mutations_merchant.aethos_today()
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     async with (
-        merchant_session(npc=MAREN, location=INN, disposition="friendly", held=1) as owner,
-        merchant_session(npc=MAREN, location=INN, own_merchant=False, held=0) as visitor,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, disposition="friendly", held=1) as owner,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, own_merchant=False, held=0) as visitor,
     ):
-        await fund_merchant(MAREN, 13)
+        await fund_merchant(PIP, 13)
         entry = await consign(owner)
         day = entry["expiry_day"] - 1
         async with asyncio.TaskGroup() as tasks:
             async with db.transaction() as blocker:
-                await blocker.fetchval("SELECT data FROM merchant_state WHERE npc_id=$1 FOR UPDATE", MAREN)
+                await blocker.fetchval("SELECT data FROM merchant_state WHERE npc_id=$1 FOR UPDATE", PIP)
                 commands = {
-                    "ledger": partial(visitor.ledger, MAREN),
-                    "collection": partial(owner.collect, MAREN, entry["consignment_id"]),
+                    "ledger": partial(visitor.ledger, PIP),
+                    "collection": partial(owner.collect, PIP, entry["consignment_id"]),
                 }
                 second_reader = "collection" if first_reader == "ledger" else "ledger"
                 first = tasks.create_task(commands[first_reader]())
@@ -310,7 +310,7 @@ async def test_queued_collection_and_foreign_ledger_share_seventh_dawn(
             assert not visitor.publications
         player, inventory = await rows(owner.player_id)
         assert player["gold"] == 7 and inventory[(SWORD, False)]["quantity"] == 1
-        state, *_ = await merchant_row(MAREN) or ({},)
+        state, *_ = await merchant_row(PIP) or ({},)
         assert state["consigned_items"] == []
         ((packet, snapshot),) = owner.publications[1:] + visitor.publications
         assert packet["type"] == E.INVENTORY_UPDATED and packet["player_id"] == owner.player_id

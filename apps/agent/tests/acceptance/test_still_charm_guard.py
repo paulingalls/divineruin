@@ -1,3 +1,4 @@
+import pytest
 from acceptance.test_still_paradise_trap import command, row_snapshot
 from acceptance.test_still_paradise_trap import paradise as paradise
 from sample_fixtures import published_payloads
@@ -5,6 +6,8 @@ from sample_fixtures import published_payloads
 import db_mutations
 from movement_tools import move_player
 from still_charm import key
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_malformed_charm_refuses_departure_atomically(paradise):

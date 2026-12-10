@@ -13,6 +13,8 @@ from test_veil_ward_tools import (
     _player,
 )
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_cleric_in_combat_raises_encounter_ward():
     """Encounter wards live in CombatState; the database writer refuses encounter scopes."""

@@ -7,7 +7,7 @@ import random
 from unittest.mock import AsyncMock, patch
 
 from acceptance.seeds import seed_player
-from acceptance.test_artificer_slot_e2e import CRAFT, _begin, _craft_setup
+from acceptance.test_artificer_slot_e2e import CRAFT, FIELD, _begin, _craft_setup
 from dice_seeds import seed_for_d20
 from sample_fixtures import make_context
 
@@ -107,8 +107,8 @@ async def test_four_bands_compose_with_db_quality_tables(reset_db_pool: str) -> 
 async def test_worker_failure_increments_skill_counter_e2e(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "player_m53_capstone_fail"
-    await _craft_setup(pool, player_id, "artificer")
-    activity_id = (await _begin(player_id, "crafting", CRAFT))["activity_id"]
+    await _craft_setup(pool, player_id, "artificer", location_id=FIELD)
+    activity_id = (await _begin(player_id, "crafting", CRAFT, location_id=FIELD))["activity_id"]
     activity = await get_activity(activity_id)
     assert activity is not None
     await db_mutations.update_activity(

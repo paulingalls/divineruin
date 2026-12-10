@@ -32,10 +32,10 @@ def test_quest_hints_commit_and_invalid_maps_roll_back(
         for line in lines
     )
 
-    quest = next(row for row in authored if row["id"] == "emris_research")
+    quest = next(row for row in authored if row["id"] == "fixture_bell")
     hints = quest.pop("global_hints")
-    stage = "stage_2_mentor_letter"
-    other_stage = "stage_1_assess_defenses"
+    stage = "fixture_clear_bell"
+    other_stage = "fixture_absent_stage"
     lines = hints[stage]
     variants = [
         (None, "/global_hints: required property is missing"),
@@ -57,4 +57,4 @@ def test_quest_hints_commit_and_invalid_maps_roll_back(
             asyncio.run(seed_content.main())
         assert refusal.value.code == 1
         assert asyncio.run(rows(fresh_migrated_db))["quests"] == before
-        assert f"quests.json: emris_research: {diagnostic}" in capfd.readouterr().out
+        assert f"quests.json: fixture_bell: {diagnostic}" in capfd.readouterr().out

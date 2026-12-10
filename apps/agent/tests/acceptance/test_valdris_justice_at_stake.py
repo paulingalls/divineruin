@@ -26,6 +26,8 @@ from creature_combat_loader import load_creature_enemy
 from patron_gifts import VEYTHAR_INSIGHT
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def attack_against_first_aggressor(world: SimpleNamespace) -> None:
     async with fight(world, "valdris", archetype="paladin", ally_hp=20) as f:

@@ -50,6 +50,9 @@ from check_tools import check
 from query_tools import query_info
 from zhael_fate import FATE
 
+# Exercises the shipped patron and archetype discovery clauses.
+pytestmark = pytest.mark.pack_acceptance
+
 
 @pytest.fixture
 async def dev_db_pool(reset_db_pool: str) -> asyncpg.Pool:

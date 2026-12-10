@@ -13,7 +13,7 @@ from db_mutations import add_inventory_item
 from db_mutations_inventory import transact_inventory
 
 ITEM = "shortsword_basic"
-MARKS = (None, "", "thornwatch", "accord_guild")
+MARKS = (None, "", "fixture_tidemenders_circle", "fixture_lamplighters")
 
 
 async def test_registered_equip_selects_one_provenance(reset_db_pool) -> None:
@@ -29,8 +29,8 @@ async def test_registered_equip_selects_one_provenance(reset_db_pool) -> None:
         items = {item["stolen_from"]: item for item in facts["items"] if item["id"] == ITEM}
         assert {mark: item["quantity"] for mark, item in items.items()} == quantities
         assert items[""]["provenance"] == "Stolen, no faction"
-        assert items["thornwatch"]["provenance"] == "Stolen from thornwatch"
-        for mark in (None, "thornwatch", ""):
+        assert items["fixture_tidemenders_circle"]["provenance"] == "Stolen from fixture_tidemenders_circle"
+        for mark in (None, "fixture_tidemenders_circle", ""):
             receipt = await h.command(
                 "transact", {"action": "equip", "delta": 0, "item_id": items[mark]["transact_item_id"]}
             )
@@ -44,11 +44,16 @@ async def test_registered_equip_selects_one_provenance(reset_db_pool) -> None:
             await assert_published(h)
         for delta, remaining in [(-1, 6), (-6, 0)]:
             receipt = await h.command(
-                "transact", {"action": "exchange", "delta": delta, "item_id": items["thornwatch"]["transact_item_id"]}
+                "transact",
+                {
+                    "action": "exchange",
+                    "delta": delta,
+                    "item_id": items["fixture_tidemenders_circle"]["transact_item_id"],
+                },
             )
-            assert receipt["stolen_from"] == "thornwatch" and receipt["quantity"] == remaining
+            assert receipt["stolen_from"] == "fixture_tidemenders_circle" and receipt["quantity"] == remaining
             await assert_published(h)
-        await add_inventory_item(pid, ITEM, 13, tainted=True, stolen_from="accord_guild")
+        await add_inventory_item(pid, ITEM, 13, tainted=True, stolen_from="fixture_lamplighters")
         tainted = next(
             item
             for item in (await h.command("query_info", {"kind": "inventory"}))["items"]
@@ -60,7 +65,7 @@ async def test_registered_equip_selects_one_provenance(reset_db_pool) -> None:
         )
         assert "Cleanse your tainted gear" in refusal
         assert await get_inventory_snapshot(pid) == before
-        for selector in (tainted["transact_item_id"], items["thornwatch"]["transact_item_id"]):
+        for selector in (tainted["transact_item_id"], items["fixture_tidemenders_circle"]["transact_item_id"]):
             refusal = await h.command("transact", {"action": "exchange", "delta": 1, "item_id": selector}, error=True)
             assert "Gains take a catalog item_id" in refusal
         assert await get_inventory_snapshot(pid) == before
@@ -72,7 +77,7 @@ async def test_registered_equip_selects_one_provenance(reset_db_pool) -> None:
         )
         holdings = {(r["item_id"], r["tainted"], r["stolen_from"]): json.loads(r["data"]) for r in equipment}
         assert holdings[("greataxe_basic", False, None)] == {"quantity": 1, "equipped": False}
-        assert (ITEM, False, "thornwatch") not in holdings
+        assert (ITEM, False, "fixture_tidemenders_circle") not in holdings
         assert {key for key, slot in holdings.items() if slot["equipped"]} == {(other_weapon, False, None)}
         await assert_published(h)
     finally:
@@ -86,7 +91,7 @@ async def test_mutation_spends_only_selected_owner_taint_and_provenance(reset_db
         other = f"{pid}_other"
         h.players.append(other)
         await h.pool.execute("INSERT INTO players (player_id,data) VALUES ($1,'{}')", other)
-        await add_inventory_item(other, ITEM, 19, tainted=False, stolen_from="thornwatch")
+        await add_inventory_item(other, ITEM, 19, tainted=False, stolen_from="fixture_tidemenders_circle")
         for tainted in (False, True):
             for quantity, mark in enumerate(MARKS, 2):
                 await add_inventory_item(pid, ITEM, quantity, tainted=tainted, stolen_from=mark)
@@ -122,7 +127,9 @@ async def test_marked_portable_lab_grants_workspace_and_spare_slot(reset_db_pool
     h = await InventoryHarness().start_inventory(class_="artificer")
     try:
         pid = h.players[0]
-        await add_inventory_item(pid, "artificers_portable_lab", 1, tainted=False, stolen_from="thornwatch")
+        await add_inventory_item(
+            pid, "artificers_portable_lab", 1, tainted=False, stolen_from="fixture_tidemenders_circle"
+        )
         await add_inventory_item(pid, "oak_wood", 3, tainted=False)
         await h.pool.execute(
             """INSERT INTO player_known_recipes(player_id,recipe_id,learned_via)

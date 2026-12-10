@@ -17,10 +17,10 @@ import mentor_variant_tools
 import mentor_variants
 
 _BASE = "warrior_cleaving_blow"
-_DRATHIAN = "warrior_cleaving_blow_drathian"
-_MENTOR = "mentor_drathian_warleader"
-_AT_MENTOR = "accord_training_hall"  # in drathian's schedule (06:00-19:00)
-_AWAY = "accord_market_square"  # a real location NOT in drathian's schedule
+_WIDE = "fixture_wide_swing"
+_MENTOR = "fixture_mentor"
+_AT_MENTOR = "fixture_training_yard"
+_AWAY = "fixture_quay"
 
 
 async def _load_catalogs() -> None:
@@ -37,16 +37,16 @@ async def _training_activities(pool, player_id: str) -> list[dict]:
 async def test_gates_met_starts_training(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     pid = "cap_gate_met"
-    await seed_warrior_owning_base(pool, pid, _BASE)
+    await seed_warrior_owning_base(pool, pid, _BASE, location_id=_AT_MENTOR)
     await seed_mentor_training_gates(pool, pid, _MENTOR)  # friendly, 50 gold, Athletics: Trained
     await _load_catalogs()
 
     ctx = make_context(player_id=pid, location_id=_AT_MENTOR)
-    started = json.loads(await mentor_variant_tools._learn_variant_impl(ctx, _DRATHIAN))
-    assert started["training_started"] == _DRATHIAN
+    started = json.loads(await mentor_variant_tools._learn_variant_impl(ctx, _WIDE))
+    assert started["training_started"] == _WIDE
 
     # Loop entered: the progress row is seeded at 0 (the full unlock is the M9 capstone's job).
-    progress = await mentor_variant_progress.get_learning_progress(pid, _DRATHIAN, conn=pool)
+    progress = await mentor_variant_progress.get_learning_progress(pid, _WIDE, conn=pool)
     assert progress is not None and progress["cycles_completed"] == 0
 
 
@@ -55,12 +55,14 @@ async def test_absent_mentor_blocks_before_requirements(reset_db_pool: str) -> N
     """Also fail every requirement so the co-location error proves it short-circuits their read."""
     pool = await db.get_pool()
     pid = "cap_gate_absent"
-    await seed_warrior_owning_base(pool, pid, _BASE)  # no gate seeding -> requirements also unmet
+    await seed_warrior_owning_base(
+        pool, pid, _BASE, location_id=_AT_MENTOR
+    )  # no gate seeding -> requirements also unmet
     await _load_catalogs()
 
     ctx = make_context(player_id=pid, location_id=_AWAY)
     with pytest.raises(ToolError, match="isn't here"):
-        await mentor_variant_tools._learn_variant_impl(ctx, _DRATHIAN)
+        await mentor_variant_tools._learn_variant_impl(ctx, _WIDE)
     assert await _training_activities(pool, pid) == []  # no training initiated
 
 
@@ -68,12 +70,14 @@ async def test_absent_mentor_blocks_before_requirements(reset_db_pool: str) -> N
 async def test_requirements_unmet_blocks(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     pid = "cap_gate_unmet"
-    await seed_warrior_owning_base(pool, pid, _BASE)  # co-located below, but no requirement seeding
+    await seed_warrior_owning_base(
+        pool, pid, _BASE, location_id=_AT_MENTOR
+    )  # co-located below, but no requirement seeding
     await _load_catalogs()
 
     ctx = make_context(player_id=pid, location_id=_AT_MENTOR)
     with pytest.raises(ToolError, match="You can't train") as exc:
-        await mentor_variant_tools._learn_variant_impl(ctx, _DRATHIAN)
+        await mentor_variant_tools._learn_variant_impl(ctx, _WIDE)
     message = str(exc.value)
     assert "disposition" in message and "gold" in message and "skill" in message
     assert await _training_activities(pool, pid) == []

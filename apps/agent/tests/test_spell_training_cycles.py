@@ -12,6 +12,8 @@ import db_training
 from async_worker_training import advance_training_cycles
 from dialogue_parser import Segment
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SAMPLE_PLAYER = {"player_id": "player_1", "name": "Aldric", "class": "mage", "level": 5}
 
 SAMPLE_SPELL_ACTIVITY = {

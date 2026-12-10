@@ -11,6 +11,8 @@ from ability_tools import _request_ability_activation_impl
 from inventory_tools import _transact_impl
 from spell_casting import _cast_spell_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _player(player_id: str) -> dict:
     return {

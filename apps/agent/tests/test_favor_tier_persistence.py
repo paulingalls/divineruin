@@ -4,6 +4,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
+import pytest
 from acceptance.seeds import seed_player
 from sample_fixtures import make_context
 from speech_handles import completed_handle
@@ -21,6 +22,8 @@ from patron_favor import get_patron_tier
 from query_tools import query_info
 from session_data import SessionData
 from session_hydration import hydrate_session_state
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def _reload(pool, player_id, level, tier):

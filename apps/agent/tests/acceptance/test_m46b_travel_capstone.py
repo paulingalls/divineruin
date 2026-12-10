@@ -12,9 +12,9 @@ import db_queries
 import event_types as E
 import travel_tools
 
-_ROAD = "greyvale_south_road"
-_DENSE = "greyvale_wilderness_north"
-_RUINS = "greyvale_ruins_exterior"
+_ROAD = "fixture_road"
+_DENSE = "fixture_wood"
+_CAVE = "fixture_cave"
 
 
 async def _set_endurance_master(pool, player_id: str) -> None:
@@ -35,9 +35,9 @@ def _exhausted(player: dict) -> dict | None:
 async def test_m46b_clean_road_segment_arrives_and_clears_travel_state(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m46b_road"
-    await seed_player(pool, player_id=player_id, class_="skirmisher", location_id=_RUINS)
+    await seed_player(pool, player_id=player_id, class_="skirmisher", location_id=_CAVE)
 
-    ctx = make_context(player_id, location_id=_RUINS, room=make_mock_room())
+    ctx = make_context(player_id, location_id=_CAVE, room=make_mock_room())
     result = json.loads(await travel_tools._travel_impl(ctx, _ROAD, "compressed", hours=4, rng=FixedRng(1)))
 
     assert result["outcome"] == "success"
@@ -60,9 +60,9 @@ async def test_m46b_clean_road_segment_arrives_and_clears_travel_state(reset_db_
 async def test_m46b_forced_march_failure_is_lost_and_exhausts(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m46b_lost"
-    await seed_player(pool, player_id=player_id, class_="skirmisher", location_id=_RUINS)
+    await seed_player(pool, player_id=player_id, class_="skirmisher", location_id=_CAVE)
 
-    ctx = make_context(player_id, location_id=_RUINS, room=make_mock_room())
+    ctx = make_context(player_id, location_id=_CAVE, room=make_mock_room())
     result = json.loads(
         await travel_tools._travel_impl(ctx, _DENSE, "dangerous", hours=12, forced_march=True, rng=FixedRng(1))
     )
@@ -75,7 +75,7 @@ async def test_m46b_forced_march_failure_is_lost_and_exhausts(reset_db_pool: str
 
     player = await db_queries.get_player(player_id, conn=pool)
     assert player is not None
-    assert player["location_id"] == _RUINS  # lost → no relocation
+    assert player["location_id"] == _CAVE  # lost → no relocation
     travel_state = player.get("travel_state")
     assert travel_state is not None
     assert travel_state["destination"] == _DENSE
@@ -98,10 +98,10 @@ async def test_m46b_forced_march_failure_is_lost_and_exhausts(reset_db_pool: str
 async def test_m46b_exhaustion_accrues_across_segments_and_respects_iron_cap(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m46b_iron"
-    await seed_player(pool, player_id=player_id, class_="skirmisher", location_id=_RUINS)
+    await seed_player(pool, player_id=player_id, class_="skirmisher", location_id=_CAVE)
     await _set_endurance_master(pool, player_id)  # Exhausted caps at 3
 
-    ctx = make_context(player_id, location_id=_RUINS, room=make_mock_room())
+    ctx = make_context(player_id, location_id=_CAVE, room=make_mock_room())
 
     # Segment 1: forced march 12h to the road (established_road auto-succeeds) → +1 stack, arrives.
     r1 = json.loads(

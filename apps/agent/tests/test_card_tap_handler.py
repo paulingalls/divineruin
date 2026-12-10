@@ -22,6 +22,8 @@ from creation_deities import DEITIES
 from racial_resonance import get_race
 from session_data import CreationState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def load_race_rows() -> list[str]:
     return [row["id"] for row in json.loads(pack_file("racial_resonance_bonuses.json").read_text())]

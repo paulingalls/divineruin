@@ -11,6 +11,8 @@ from quest_tools import _update_quest_impl
 from session_data import SessionData
 from warm_prompts import build_warm_layer
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SCENE_CACHE = {
     "scene_wild": {
         "id": "scene_wild",

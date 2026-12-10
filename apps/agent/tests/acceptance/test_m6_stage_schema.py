@@ -51,8 +51,8 @@ _M6_LOCATION = {
         }
     ],
     "exits": {
-        "out": {"destination": "accord_market_square"},
-        "deeper": {"destination": "greyvale_ruins_inner", "requires": f"{_SEAL_ID}.discovered"},
+        "out": {"destination": "fixture_quay"},
+        "deeper": {"destination": "fixture_cave", "requires": f"{_SEAL_ID}.discovered"},
     },
     "tags": ["test"],
 }
@@ -71,7 +71,7 @@ async def m6_world(reset_db_pool: str) -> AsyncIterator[str]:
     await pool.execute(
         """
         INSERT INTO locations (id, data)
-        SELECT $1, data || $2::jsonb FROM locations WHERE id = 'greyvale_ruins_inner'
+        SELECT $1, data || $2::jsonb FROM locations WHERE id = 'fixture_cave'
         ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data
         """,
         _LOCATION_ID,
@@ -113,7 +113,7 @@ async def test_ac1_affordances_verb_grouped_and_banded(m6_world: str) -> None:
     assert "AFFORDANCES" in warm
     # Ungated exit -> go; gated exit -> check (locked), never go (pre-discovery).
     assert "go: " in warm
-    assert "out → accord_market_square" in warm
+    assert "out → fixture_quay" in warm
     assert "check: " in warm
     assert "deeper (locked)" in warm  # gated exit is a check target, sanitized
     assert "a cracked stone arch to the north" in warm  # key_feature is a check target
@@ -170,7 +170,7 @@ async def test_ac3_met_requirement_promotes_exit_check_to_go(m6_world: str) -> N
     await db_mutations.set_player_flag(_PLAYER_ID, f"{_SEAL_ID}.discovered", True)
 
     after = await _warm(m6_world)
-    assert "deeper → greyvale_ruins_inner" in after
+    assert "deeper → fixture_cave" in after
     assert "deeper (locked:" not in after
 
 
@@ -193,5 +193,5 @@ async def test_ac4_full_stage_pipeline_e2e(m6_world: str, monkeypatch: pytest.Mo
 
     # 3. Warm rebuild: the discovery flag now unlocks the gated exit (check -> go).
     unlocked = await _warm(m6_world)
-    assert "deeper → greyvale_ruins_inner" in unlocked
+    assert "deeper → fixture_cave" in unlocked
     assert "deeper (locked:" not in unlocked

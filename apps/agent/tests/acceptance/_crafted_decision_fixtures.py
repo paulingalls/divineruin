@@ -28,6 +28,7 @@ from dispatch_agent import DispatchAgent
 from purification_tools import purification_outcome
 
 CLUB = "club_wooden"
+LOCATION = "fixture_quay"
 KEEP = {"id": "keep", "label": "Keep the item"}
 SELL = {"id": "sell", "label": "Set it aside to sell"}
 
@@ -44,6 +45,7 @@ def crafting_server(migrated_db: str) -> Iterator[dict[str, str]]:
 
 @pytest.fixture
 async def bench(world: SimpleNamespace) -> AsyncIterator[SimpleNamespace]:
+    world.ctx.userdata.location_id = LOCATION
     world.item_ids = []
     world.agent = DispatchAgent()
     world.call = game_tools(world.ctx.userdata, agent=world.agent)
@@ -73,7 +75,7 @@ async def craft(
         try:
             await db_mutations.add_inventory_item(player, "rend_shard", 1, tainted=True, conn=bench.pool)
             args = {"item_id": "rend_shard", "quantity": 1}
-            activity = (await _begin(player, kind, args))["activity_id"]
+            activity = (await _begin(player, kind, args, location_id=LOCATION))["activity_id"]
         finally:
             await bench.pool.execute("UPDATE players SET data=$2 WHERE player_id=$1", player, original)
         outcome = purification_outcome(await saved(bench, activity))
@@ -83,7 +85,7 @@ async def craft(
         return activity
 
     await stock(bench, known=True, player_id=player)
-    activity = (await _begin(player, "crafting", CRAFT))["activity_id"]
+    activity = (await _begin(player, "crafting", CRAFT, location_id=LOCATION))["activity_id"]
     if status == "resolving":
         async with db.transaction() as conn:
             assert await claim_resolving(activity, conn)
@@ -105,18 +107,18 @@ async def craft(
         },
     )
     if status == "collected":
-        await _voice(player)("resolve_activity", kind="crafting", id=activity, decision="keep")
+        await _voice(player, LOCATION)("resolve_activity", kind="crafting", id=activity, decision="keep")
     return activity
 
 
-async def resolve_club(bench: SimpleNamespace) -> str:
+async def resolve_club(bench: SimpleNamespace, *, options: list[dict] | None = None) -> str:
     await stock(bench, known=True)
     queued = await create(bench, "wooden_club")
-    outcome, _, _ = await poll(bench, queued, 15)
+    outcome, _, _ = await poll(bench, queued, seed_for_d20(8), capture_prompt=False)
     assert (outcome["tier"], outcome["crafted_item_id"], outcome["decision_options"]) == (
         "success",
         CLUB,
-        [KEEP, SELL],
+        [KEEP, SELL] if options is None else options,
     )
     return queued["id"]
 

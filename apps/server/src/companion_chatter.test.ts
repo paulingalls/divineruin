@@ -1,3 +1,7 @@
+import { packAcceptanceFile } from "../../../packages/shared/fixtures/pack-file";
+// Checks the shipped chatter table against its authored companion identities.
+packAcceptanceFile();
+
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { test, expect, describe } from "bun:test";
 import {

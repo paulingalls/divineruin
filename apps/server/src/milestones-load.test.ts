@@ -17,20 +17,14 @@ async function loadMilestonesJson(): Promise<Record<string, unknown>[]> {
 }
 
 describe("archetype_milestones.json — parseMilestoneRow conformance", () => {
-  test("the guardian L10 grant carries Extra Attack and Shield Mastery", async () => {
-    const rows = await loadMilestonesJson();
-    const milestones = await Promise.all(
-      rows.map((row) => parseMilestoneRow(row.id as string, row)),
-    );
-    const guardian = milestones.find((row) => row.id === "guardian_power");
-    expect(guardian?.kind).toBe("auto_grant");
-    expect(guardian?.specialization_options).toHaveLength(0);
-    expect(guardian?.grant).toEqual({
-      name: "Extra Attack and Shield Mastery",
-      effect:
-        "Make 2 attacks per round instead of 1. Shield AC +1; Intercept reduces incoming damage by 1d8 before it applies.",
-      flag: "extra_attack",
-    });
+  test("the warrior L10 auto-grant retains Extra Attack", async () => {
+    const id = "warrior_power";
+    const row = (await loadMilestonesJson()).find((entry) => entry.id === id)!;
+    const milestone = await parseMilestoneRow(id, row);
+    expect(milestone.kind).toBe("auto_grant");
+    expect(milestone.specialization_options).toHaveLength(0);
+    expect(milestone.grant).toEqual(row.grant as Milestone["grant"]);
+    expect(milestone.grant?.flag).toBe("extra_attack");
   });
 });
 

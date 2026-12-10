@@ -20,6 +20,8 @@ import db_mutations
 from activate_tools import activate
 from party_state import PartyState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("spell", [WARD, BEACON, PROTECTION, "divine_bless"])
 @pytest.mark.parametrize("recipient", ["enemy", "missing", "dead"])

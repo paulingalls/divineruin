@@ -11,6 +11,8 @@ import combat_spatial
 import db_mutations
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_first_round_legendary_options(fight):
     state = await fight.reload()

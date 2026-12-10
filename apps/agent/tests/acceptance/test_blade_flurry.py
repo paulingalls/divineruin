@@ -23,6 +23,8 @@ import conditions
 import db_queries
 from combat_support import _resolve_attack_packet
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 FLURRY = "rogue_blade_flurry"
 KELDARAN = "rogue_blade_flurry_keldaran"
 WEAPON = {"name": "Shortsword", "damage": "1d6", "damage_type": "piercing", "properties": ["finesse"]}

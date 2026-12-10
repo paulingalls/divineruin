@@ -2,9 +2,13 @@
 
 from unittest.mock import patch
 
+import pytest
 from acceptance.quest_decision_walk import assert_choice, command, decision_walk, snapshot
 
 import db_mutations
+
+# Exercises the Millhaven evacuation option and its flag.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def test_option_write_failure_rolls_back_everything(harness):

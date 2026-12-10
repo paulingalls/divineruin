@@ -2,6 +2,7 @@
 
 from unittest.mock import patch
 
+import pytest
 from acceptance._capstone_helpers import _d20
 from acceptance._spell_hostile_condition_helpers import HOLD, add_player, attack, cast_spell, defend, play, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
@@ -11,6 +12,8 @@ from combat.test_spell_damage_lands import prepare_spell, saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from voice_condition_fixtures import participant
 from weapon_fixtures import DAGGER
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_round_deadlines_release_bless_and_hold(spell_fight) -> None:

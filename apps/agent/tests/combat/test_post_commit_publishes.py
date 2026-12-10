@@ -28,6 +28,8 @@ import reaction_windows
 from event_bus import EventBus
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _two_pc_resolution_state() -> CombatState:
     """Two PCs and one high-HP enemy at the RESOLUTION beat. Nothing dies this phase, so the WRAP

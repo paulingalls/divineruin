@@ -16,7 +16,7 @@ mkdir -p "$ART" || exit 1
 # Providers own endpoints; the E2E runner preserves browser artifacts before sandbox removal.
 unset DATABASE_URL REDIS_URL
 # The land set first: a commit after the last story land (a lead or fixer commit) has
-# no fast-lane proof otherwise, and the sprint set holds no agent-pytest (#730).
+# no fast-lane proof otherwise, and the sprint set holds no Python unit batches (#730).
 {
   REQUIRE_DOCKER=1 TESTCONTAINERS_RYUK_DISABLED=true bunx proof run --set land &&
     REQUIRE_DOCKER=1 TESTCONTAINERS_RYUK_DISABLED=true bunx proof run --set sprint

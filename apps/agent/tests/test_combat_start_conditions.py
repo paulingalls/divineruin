@@ -11,6 +11,8 @@ import rules_engine
 from check_resolution import resolve_skill_check
 from combat_init import _start_combat_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _ATTRS = {
     "strength": 14,
     "dexterity": 12,

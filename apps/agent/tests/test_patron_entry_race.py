@@ -4,12 +4,15 @@ import asyncio
 from typing import cast
 from unittest.mock import MagicMock, patch
 
+import pytest
 from patron_ability_walk import AbilityWalk
 from session_lifecycle.test_party_connection import _make_mods, _participant, _recording_room
 
 import session_hydration
 from participant_lifecycle import _setup_party_join
 from session_data import SessionData
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_reconnect_during_first_entry_preserves_the_authorized_spend(dev_db_pool):

@@ -7,6 +7,7 @@ import json
 import random
 from unittest.mock import patch
 
+import pytest
 from acceptance._capstone_helpers import _d20, _resolve_round
 from acceptance._catalog_cutover_helpers import cold_catalog_reads as cold_catalog_reads
 from acceptance.seeds import seed_player
@@ -21,6 +22,8 @@ import db_queries
 import encounter_budget
 import encounter_loot
 from encounter_roles import _is_active_ability
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _BIG_WEAPON = {**LONGSWORD, "name": "Capstone Greatblade", "damage": "100d6"}
 

@@ -7,6 +7,8 @@ from sample_fixtures import TEST_CREATURES, make_context
 from combat_init import _start_combat_impl
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROLE_ENCOUNTER = {
     "scene_placement": {
         "party_start": {"x": 0, "y": 0, "z": 0},

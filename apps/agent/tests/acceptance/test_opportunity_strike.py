@@ -17,6 +17,8 @@ from combat_spatial import require_spatial
 from encounter_facts import party_victims
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 STRIKE = "warrior_opportunity_strike"
 MOVER = "bandit"
 

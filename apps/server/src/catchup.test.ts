@@ -1,5 +1,5 @@
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
-import { test, expect, describe, mock, beforeEach } from "bun:test";
+import { test, expect, describe, mock, spyOn, beforeEach, afterEach } from "bun:test";
 import type { Companion } from "@divineruin/shared";
 
 let mockQueryResults: (unknown[] | Error)[] = [];
@@ -22,7 +22,7 @@ void mock.module("./db.ts", () => {
 });
 
 const { handleGetCatchUpFeed } = await import("./catchup.ts");
-const { chatterPool } = await import("./companion_chatter.ts");
+const chatter = await import("./companion_chatter.ts");
 
 const companions = (await Bun.file(packFile("companions.json")).json()) as Companion[];
 
@@ -41,40 +41,32 @@ function withCompanion(
   return [...four, [{ class: archetype }], [{ id: companionId }]];
 }
 
+let idleChatter: ReturnType<typeof mockIdleChatter>;
+function mockIdleChatter() {
+  return spyOn(chatter, "getCompanionIdleChatter").mockImplementation(
+    (_playerId, companionId) => `Idle line for ${companionId}`,
+  );
+}
+
 beforeEach(() => {
   mockQueryResults = [];
   queryCallIndex = 0;
+  idleChatter = mockIdleChatter();
 });
+afterEach(() => idleChatter.mockRestore());
 
 describe("handleGetCatchUpFeed", () => {
-  // AC3, hour-independently. The pool is fifteen lines of which five are the companion-free
-  // ambient ones, and the selector is (playerId + UTC hour) % 15 — so a single sample lands on
-  // an ambient line about one hour in three. "the summary names the companion" would red
-  // against correct code at those hours, and the companion_kael fault-inject would fail to red
-  // at exactly the same ones. Sampling a spread of players and asserting pool membership +
-  // no-other-name + at-least-one-names is true at every hour, and reds under the hardcode.
-  for (const c of companions) {
-    const archetype = c.complements[0]!;
-    test(`a ${archetype} player's idle line is ${c.name}'s, and no one else's`, async () => {
-      const pool = chatterPool(c.id);
-      const others = companions.filter((o) => o.id !== c.id).map((o) => o.name);
-      const summaries: string[] = [];
-
-      for (let i = 0; i < 24; i++) {
-        queryCallIndex = 0;
-        mockQueryResults = withCompanion([[], [], [], []], archetype, c.id);
-        const res = await handleGetCatchUpFeed(makeRequest("GET", "/api/catchup"), `player_${i}`);
-        const body = (await res.json()) as { items: { type: string; summary: string }[] };
-        const idle = body.items.find((it) => it.type === "companion_idle");
-        expect(idle).toBeTruthy();
-        summaries.push(idle!.summary);
-      }
-
-      for (const summary of summaries) {
-        expect(pool).toContain(summary);
-        for (const other of others) expect(summary).not.toContain(other);
-      }
-      expect(summaries.some((summary) => summary.includes(c.name))).toBe(true);
+  for (const companion of companions) {
+    test(`forwards the authenticated player and ${companion.name}'s resolved identity`, async () => {
+      mockQueryResults = withCompanion([[], [], [], []], companion.complements[0]!, companion.id);
+      const playerId = "authenticated_player";
+      const res = await handleGetCatchUpFeed(makeRequest("GET", "/api/catchup"), playerId);
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { items: { type: string; summary: string }[] };
+      expect(body.items.find((item) => item.type === "companion_idle")?.summary).toBe(
+        `Idle line for ${companion.id}`,
+      );
+      expect(idleChatter).toHaveBeenCalledWith(playerId, companion.id);
     });
   }
 
@@ -103,7 +95,7 @@ describe("handleGetCatchUpFeed", () => {
     expect(body.items.map((i) => i.type)).not.toContain("companion_idle");
   });
   test("returns empty feed with idle when no activities", async () => {
-    mockQueryResults = withCompanion([[], [], [], []], "mage", "companion_kael");
+    mockQueryResults = withCompanion([[], [], [], []], "mage", "fixture_rook");
 
     const req = makeRequest("GET", "/api/catchup");
     const res = await handleGetCatchUpFeed(req, "player_1");
@@ -117,7 +109,7 @@ describe("handleGetCatchUpFeed", () => {
     // The SQL now filters to only resolved/in_progress, so collected rows
     // never arrive. Simulate DB returning nothing (as it would for a player
     // whose only activity is collected).
-    mockQueryResults = withCompanion([[], [], [], []], "mage", "companion_kael");
+    mockQueryResults = withCompanion([[], [], [], []], "mage", "fixture_rook");
 
     const req = makeRequest("GET", "/api/catchup");
     const res = await handleGetCatchUpFeed(req, "player_1");
@@ -146,7 +138,7 @@ describe("handleGetCatchUpFeed", () => {
         [], // training_activities
       ],
       "mage",
-      "companion_kael",
+      "fixture_rook",
     );
 
     const req = makeRequest("GET", "/api/catchup");
@@ -178,7 +170,7 @@ describe("handleGetCatchUpFeed", () => {
         [], // training_activities
       ],
       "mage",
-      "companion_kael",
+      "fixture_rook",
     );
 
     const req = makeRequest("GET", "/api/catchup");
@@ -202,7 +194,7 @@ describe("handleGetCatchUpFeed", () => {
         [],
       ],
       "mage",
-      "companion_kael",
+      "fixture_rook",
     );
 
     const req = makeRequest("GET", "/api/catchup");

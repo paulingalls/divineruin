@@ -4,11 +4,14 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
 from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
 from pack_files import pack_file
 
 from materials import parse_material_row
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))

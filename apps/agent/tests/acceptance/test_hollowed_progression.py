@@ -30,7 +30,14 @@ async def patch_player(walk: RestWalk, player_id: str, **fields: object) -> None
 
 def test_long_rest_progression_reaches_current_gameplay_agent(harness: SimpleNamespace) -> None:
     async def check() -> None:
-        walk = await RestWalk().setup(harness)
+        walk = await RestWalk().setup(
+            harness,
+            "fixture_inn",
+            anchor="fixture_quay",
+            remote="fixture_outer_quay",
+            alternative="fixture_outer_quay",
+            road="fixture_road",
+        )
         host, guest, remote, absent, unaffected = walk.ids
         names = dict(zip(walk.ids, ("Aster", "Briar", "Cedar", "Dove", "Elm"), strict=True))
         original = {
@@ -80,22 +87,24 @@ def test_long_rest_progression_reaches_current_gameplay_agent(harness: SimpleNam
 
         redis = await db.get_redis()
         key = os.environ.get("CONTENT_CACHE_PREFIX", "") + "hollowed_hallucinations:all"
-        saved = await walk.pool.fetchval("SELECT data FROM hollowed_hallucinations WHERE id = 'borrowed_breath'")
+        saved = await walk.pool.fetchval("SELECT data FROM hollowed_hallucinations WHERE id = 'fixture_false_knock'")
         assert saved is not None
         before = agent.instructions
         try:
             await patch_player(walk, guest, conditions=[{"type": "hollowed", "stage": 3}])
             await walk.pool.execute(
                 "UPDATE hollowed_hallucinations SET data = jsonb_set(data, '{description}', $1::jsonb) "
-                "WHERE id = 'borrowed_breath'",
+                "WHERE id = 'fixture_false_knock'",
                 json.dumps(" "),
             )
             await redis.delete(key)
-            with pytest.raises(ValueError, match=r"hollowed_hallucinations.json: borrowed_breath: /description:"):
+            with pytest.raises(ValueError, match=r"hollowed_hallucinations.json: fixture_false_knock: /description:"):
                 await background.primary_changed()
             assert agent.instructions == before
         finally:
-            await walk.pool.execute("UPDATE hollowed_hallucinations SET data = $1 WHERE id = 'borrowed_breath'", saved)
+            await walk.pool.execute(
+                "UPDATE hollowed_hallucinations SET data = $1 WHERE id = 'fixture_false_knock'", saved
+            )
             await redis.delete(key)
             await patch_player(walk, guest, conditions=original[guest])
 
@@ -138,15 +147,15 @@ def test_long_rest_progression_reaches_current_gameplay_agent(harness: SimpleNam
             walk.sd.world_time = "evening"
             assert "evening" in await rebuild({host: second, guest: first})
 
-            await patch_player(walk, guest, location_id="millhaven")
+            await patch_player(walk, guest, location_id="fixture_outer_quay")
             await rebuild({host: second})
             await patch_player(walk, guest, location_id=walk.sd.location_id)
             await rebuild({host: second, guest: third})
 
-            walk.sd.location_id = "greyvale_south_road"
+            walk.sd.location_id = "fixture_road"
             for pid in (host, guest, unaffected):
                 await patch_player(walk, pid, location_id=walk.sd.location_id)
-            assert "South Road" in await rebuild({host: fourth, guest: first})
+            assert "Lime Road" in await rebuild({host: fourth, guest: first})
 
             await patch_player(walk, host, conditions=[{"type": "prone"}])
             await rebuild({guest: first})

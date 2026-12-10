@@ -13,6 +13,8 @@ from db_mutations_resonance import read_player_resonance
 from reaction_catalog import COUNTERSPELL, COUNTERSPELL_TWIN
 from spells import get_spell
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 HOLD = "Hold Person"
 DAGGER = "Ritual Dagger"
 SHADOW = "Shadow Bolt"

@@ -16,6 +16,8 @@ import db_queries
 from activate_tools import activate
 from session_data import CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 DIRECT = "marshal_direct_strike"
 REPOSITION = "marshal_reposition"
 COORDINATED = "marshal_coordinated_assault"

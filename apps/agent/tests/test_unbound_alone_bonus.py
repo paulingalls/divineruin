@@ -19,6 +19,8 @@ from session_data import CompanionState
 from skill_check_effects import SkillCheckEffects
 from tools._discover_fixtures import _roll
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def check(w, skill="athletics"):
     with patch("check_resolution.dice_roll", return_value=_roll(11)):

@@ -12,6 +12,8 @@ from narration import (
 )
 from npcs import get_npc_sync
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SAMPLE_PLAYER = {
     "name": "Aldric",
     "level": 3,

@@ -28,6 +28,8 @@ from combat_spatial import position, require_spatial
 from creation_rules import build_character_data
 from mode_tools import enter_mode
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 COAST = "sunward_tidal_shore"
 DECK, BOARDING, ASHORE = "sunward_ship_deck", "sunward_dock_boarding", "shadeling_cluster"
 DECK_CLAUSE, GUARD_CLAUSE = "nythera_deck_footing", "nythera_gangway_guard"

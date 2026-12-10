@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from unittest.mock import MagicMock
 
+import pytest
 from acceptance.seeds import seed_off_catalog_wilds
 from sample_fixtures import make_context, make_mock_room
 
@@ -21,6 +22,8 @@ import resurrection
 from check_resolution_attack import AttackResult
 from combat_events import EventSink
 from session_data import CombatParticipant, CombatState
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 _ATTRS = {
     "strength": 14,

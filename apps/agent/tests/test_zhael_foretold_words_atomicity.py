@@ -15,6 +15,8 @@ from test_zhael_foretold_words import ATTEMPT, CLAUSE, FORETELL, NPC, follower, 
 import db_queries
 import zhael_foretold_words
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("held", [False, True])
 async def test_settlement_rolls_back_every_write_and_retries(world, party, held) -> None:

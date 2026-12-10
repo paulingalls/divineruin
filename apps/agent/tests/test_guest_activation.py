@@ -12,6 +12,8 @@ from spell_casting import _cast_spell_impl
 from veil_anchor_tools import _deploy_veil_anchor_impl
 from veil_ward_tools import _activate_veil_ward_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("speaker,other", [("player_1", "player_2"), ("player_2", "player_1")])
 async def test_ward_explicit_other_caster_refused_before_read_or_debit(speaker, other):

@@ -10,6 +10,8 @@ from patron_deeds import judge_pending_deeds, mark_awarded, record_deed
 from patron_favor import get_patron_tier
 from progression_tools import FavorGrant
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def read(conn, player_id):
     return json.loads(await conn.fetchval("SELECT data FROM players WHERE player_id=$1", player_id))

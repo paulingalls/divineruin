@@ -18,7 +18,8 @@ import event_types as E
 from dice import scripted_rolls
 from rules_engine import XP_FOR_LEVEL
 
-pytestmark = pytest.mark.asyncio
+# Exercises first-share companion assignment and refusal.
+pytestmark = [pytest.mark.asyncio, pytest.mark.pack_acceptance]
 
 
 @pytest.fixture

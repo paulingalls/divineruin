@@ -15,7 +15,7 @@ from world_schema import ContentSchemaError
 
 
 async def _seed_inventory(pool, player_id, entries):
-    await seed_player(pool, player_id=player_id)
+    await seed_player(pool, player_id=player_id, location_id="fixture_quay")
     for item_id, slot in entries.items():
         await pool.execute(
             "INSERT INTO player_inventory (player_id, item_id, data) VALUES ($1, $2, $3::jsonb)",
@@ -34,7 +34,7 @@ async def test_material_reaches_inventory_dm_and_session(reset_db_pool):
     assert [(row["id"], row["name"], row["type"], row["slot_info"]["quantity"]) for row in inventory] == [
         ("wolf_pelt", "Wolf Pelt", "material", 3)
     ]
-    ctx = make_context(player_id)
+    ctx = make_context(player_id, location_id="fixture_quay")
     dm = json.loads(await _query_info_impl(ctx, "inventory"))
     assert [(row["name"], row["type"], row["quantity"]) for row in dm["items"]] == [("Wolf Pelt", "material", 3)]
     payload = await db_session_queries.get_session_init_payload(player_id, world_time=ctx.userdata.world_time)
@@ -60,7 +60,7 @@ async def test_material_does_not_enter_combat_traits(reset_db_pool):
         player_id,
         json.dumps({"main_hand": {"name": "Shortsword", "damage": "1d6", "damage_type": "piercing", "properties": []}}),
     )
-    context = make_context(player_id)
+    context = make_context(player_id, location_id="fixture_quay")
     result = await combat_init._start_combat_impl(context, "hollow_wisp", "A wisp appears.")
     assert isinstance(result, tuple)
     participant = next(p for p in context.userdata.combat_state.participants if p.id == player_id)
@@ -90,7 +90,7 @@ async def test_session_inventory_refuses_corrupt_catalog_row(
             path,
             value,
         )
-        context = make_context(player_id)
+        context = make_context(player_id, location_id="fixture_quay")
         with pytest.raises(ContentSchemaError) as refusal:
             await db_session_queries.get_session_init_payload(player_id, world_time=context.userdata.world_time)
         assert f"{table}.json: {identity}: {pointer}:" in str(refusal.value)

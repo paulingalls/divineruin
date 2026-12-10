@@ -1390,6 +1390,14 @@ A voice RPG can't be tested like a web app. The product's quality is defined by 
 
 Five tiers, from fully automatable to fully human.
 
+Agent Python tests default to `games/fixture`. A module-level `pytestmark`
+of `pack_acceptance` or `shipped_pack_pending` selects `games/divineruin`.
+Proof runs each pack in its own processes with pack-specific catalogs,
+PostgreSQL and Valkey data. Direct pytest rejects mixed-pack selections.
+Production continues to default to `games/divineruin`. Use
+`python3 scripts/shipped_pack_census.py` to list pending files.
+Paid providers require approval for each run.
+
 ### Tier 1 — Infrastructure Tests (Automated, CI/CD)
 
 Standard software testing for the deterministic components. These run on every commit and block deployment if they fail.

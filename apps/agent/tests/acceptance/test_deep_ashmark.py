@@ -14,6 +14,9 @@ from query_tools import query_info
 from scene_tools import enter_location
 from travel_tools import travel
 
+# Pins the authored Ashmark route, Still discovery, and recommended levels.
+pytestmark = pytest.mark.pack_acceptance
+
 FRONT = "ashmark_corrupted_front"
 STILL = "ashmark_still"
 NORTH = "greyvale_wilderness_north"

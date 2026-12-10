@@ -13,6 +13,8 @@ import event_types as E
 from exploration_agent import ExplorationAgent
 from session_data import SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestRoundTrip:
     """Test the full CityAgent -> Combat -> CityAgent round-trip."""

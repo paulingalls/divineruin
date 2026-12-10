@@ -12,6 +12,8 @@ import db
 import db_mutations
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 WISDOM = "unbound_self_reliant_wisdom"
 IMMUNITY = "unbound_divine_immunity"
 

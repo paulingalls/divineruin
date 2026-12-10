@@ -10,6 +10,8 @@ from combat_init import _start_combat_impl
 from prompt_world import prompts
 from tests.combat.test_start_combat import _THORNWATCH, SAMPLE_PLAYER
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _CONTENT = pack_file("")
 _ENCOUNTERS = json.loads((_CONTENT / "encounter_templates.json").read_text())
 _NPCS = {row["id"]: row for row in json.loads((_CONTENT / "npcs.json").read_text())}

@@ -13,6 +13,8 @@ import dice
 import lost_scout_scene
 import still_scene
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ENTRIES = (
     (ORDINARY, "greyvale_ruins_inner"),
     ("hollow_still", "ashmark_still"),

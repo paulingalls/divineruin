@@ -4,6 +4,7 @@ import json
 from typing import cast
 from unittest.mock import MagicMock, patch
 
+import pytest
 from patron_ability_walk import AbilityWalk
 from session_lifecycle.test_party_connection import _make_mods, _participant, _recording_room
 
@@ -12,6 +13,8 @@ import db_queries
 from participant_lifecycle import _setup_party_join
 from progression_tools import _award_divine_favor_core
 from session_data import SessionData
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_reconnect_refreshes_favor_crossing_during_absence_without_recharge(dev_db_pool):

@@ -12,7 +12,14 @@ import db_mutations_conditions
 
 def test_second_member_failure_rolls_back_every_member(harness):
     async def check():
-        walk = await RestWalk().setup(harness)
+        walk = await RestWalk().setup(
+            harness,
+            "fixture_inn",
+            anchor="fixture_quay",
+            remote="fixture_outer_quay",
+            alternative="fixture_outer_quay",
+            road="fixture_road",
+        )
         await walk.seed_infusions()
         original = db_mutations.update_player_hp
         calls = 0
@@ -43,7 +50,14 @@ def test_second_member_failure_rolls_back_every_member(harness):
 
 def test_rest_waits_for_member_row_and_uses_committed_pool(harness):
     async def check():
-        walk = await RestWalk().setup(harness)
+        walk = await RestWalk().setup(
+            harness,
+            "fixture_inn",
+            anchor="fixture_quay",
+            remote="fixture_outer_quay",
+            alternative="fixture_outer_quay",
+            road="fixture_road",
+        )
         async with walk.pool.acquire() as writer:
             async with writer.transaction():
                 await writer.execute(
@@ -75,7 +89,14 @@ def test_rest_waits_for_member_row_and_uses_committed_pool(harness):
 
 def test_condition_write_failure_rolls_back_long_rest(harness):
     async def check() -> None:
-        walk = await RestWalk().setup(harness)
+        walk = await RestWalk().setup(
+            harness,
+            "fixture_inn",
+            anchor="fixture_quay",
+            remote="fixture_outer_quay",
+            alternative="fixture_outer_quay",
+            road="fixture_road",
+        )
         for pid in walk.ids[:2]:
             await seed_bearer(walk, pid, 12)
         before = await walk.rows()

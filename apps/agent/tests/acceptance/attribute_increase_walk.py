@@ -3,7 +3,7 @@
 import json
 from datetime import UTC, datetime
 
-from acceptance.greyvale_arc_walk_harness import ArcWalk
+from acceptance.greyvale_arc_walk_harness import QUEST, ArcWalk
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
 
@@ -21,12 +21,14 @@ from session_data import SessionData
 
 
 class IncreaseWalk(ArcWalk):
-    async def setup(self, harness, *, tools=()):
+    async def setup(self, harness, *, tools=(), quest=QUEST, stage=7, location="millhaven_inn"):
+        self.location = location
         self.tools = [update_quest, select, query_info, rest, *tools]
         await self.start(
             harness,
             "update_quest",
-            stage=7,
+            stage=stage,
+            quest=quest,
             agent=Agent(instructions="Execute the spoken command.", tools=self.tools),
         )
         await self.seed(3)
@@ -38,11 +40,11 @@ class IncreaseWalk(ArcWalk):
         )
         if attributes:
             row["attributes"].update(attributes)
-        row.update(level=level, xp=550 if level == 3 else XP_FOR_LEVEL[level], location_id="millhaven_inn")
+        row.update(level=level, xp=550 if level == 3 else XP_FOR_LEVEL[level], location_id=self.location)
         hp = calculate_max_hp(archetype, level, (row["attributes"]["constitution"] - 10) // 2)
         row["hp"] = {"current": 5, "max": hp}
         await self.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", self.player, json.dumps(row))
-        self.sd.location_id = "millhaven_inn"
+        self.sd.location_id = self.location
 
     async def row(self):
         row = await db_queries.get_player(self.player)
@@ -72,7 +74,7 @@ class IncreaseWalk(ArcWalk):
 
     async def reload(self, harness):
         await self.session.aclose()
-        self.sd = SessionData(player_id=self.player, location_id="millhaven_inn", room=self.sd.room)
+        self.sd = SessionData(player_id=self.player, location_id=self.location, room=self.sd.room)
         self.model = ScenarioModel([])
         self.session = AgentSession(llm=self.model, userdata=self.sd)
         await self.session.start(Agent(instructions="Execute the spoken command.", tools=self.tools))

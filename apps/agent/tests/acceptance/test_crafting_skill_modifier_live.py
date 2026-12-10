@@ -42,11 +42,13 @@ async def set_conditions(world: SimpleNamespace, conditions: list[dict]) -> None
 
 
 async def survey(world: SimpleNamespace) -> None:
+    world.ctx.userdata.location_id = "fixture_quay"
     async with write_transaction(world.pool) as conn:
         await patch_player(
             world.ids[0],
             {
                 "class": "artificer",
+                "location_id": world.ctx.userdata.location_id,
                 "level": 3,
                 "attributes": {"intelligence": 14},
                 "proficiencies": ["arcana", "crafting"],
@@ -90,7 +92,7 @@ async def test_queued_crafting(
     await stock(world, known=True)
     activity = await create(world, RECIPE)
     await set_conditions(world, conditions)
-    outcome, _, _ = await poll(world, activity, seed_for_d20(roll))
+    outcome, _, _ = await poll(world, activity, seed_for_d20(roll), capture_prompt=False)
     ctx = outcome["narrative_context"]
     assert (ctx["roll"], ctx["total"], outcome["tier"]) == (roll, roll + modifier, tier)
     assert (await row(world, 0))["conditions"] == conditions

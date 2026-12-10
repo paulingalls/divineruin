@@ -7,7 +7,7 @@ log="$(mktemp)"
 started="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 echo "e2e:$part start $started pid=$$ lane=${PROOF_LANE_SLOT:?} ports=$E2E_API_PORT,$E2E_APP_PORT,$E2E_WEB_PORT,$E2E_LH_DEBUG_PORT" | tee "$log"
 # The clone wrapper runs from the snapshot root; Playwright resolves filters in e2e.
-bun scripts/proof-db-clone.ts 'cd e2e && bunx playwright test --reporter=list' "$(printf '%q ' "$@")" 2>&1 | tee -a "$log"
+bun scripts/proof-db-clone.ts bunx playwright test --reporter=list "$@" 2>&1 | tee -a "$log"
 status=${PIPESTATUS[0]}
 echo "e2e:$part stop $(date -u +%Y-%m-%dT%H:%M:%SZ) pid=$$ status=$status" | tee -a "$log"
 if [ "$status" -ne 0 ]; then

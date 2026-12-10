@@ -12,6 +12,8 @@ import db_content_queries
 import db_queries
 import db_session_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _expected_npc_portraits() -> dict[str, dict[str, str]]:
     rows = load_fixture_config().values()

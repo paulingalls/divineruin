@@ -146,7 +146,7 @@ class MilestoneWalk(AbilityWalk):
         from rest_tools import rest
         from session_data import SessionData
 
-        self.sd = sd or SessionData(player_id=self.player, location_id="millhaven_inn", room=make_mock_room())
+        self.sd = sd or SessionData(player_id=self.player, location_id=self.location, room=make_mock_room())
         self.model = ScenarioModel([])
         self.session = AgentSession(llm=self.model, userdata=self.sd)
         await self.session.start(

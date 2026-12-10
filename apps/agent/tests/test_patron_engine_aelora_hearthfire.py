@@ -32,6 +32,8 @@ from conditions import apply_condition
 from exploration_agent import ExplorationAgent
 from zhael_fate import FATE, FateOffer, Resumed
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_places_fixed_sphere_spends_and_reports_occupants(world: SimpleNamespace) -> None:
     async with hearth(world) as call:

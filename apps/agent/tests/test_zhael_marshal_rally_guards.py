@@ -11,6 +11,8 @@ from voice_condition_fixtures import participant
 import reaction_spend
 from conditions import apply_condition
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("patron, own_blow", [("thyra", False), ("zhael", True)])
 async def test_interceding_applies_ac_without_rally(world, patron, own_blow) -> None:

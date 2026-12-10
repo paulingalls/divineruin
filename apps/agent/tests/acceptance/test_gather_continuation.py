@@ -27,6 +27,7 @@ from gameplay_llm import LUNA_MODEL
 from system_prompts import build_system_prompt
 
 pytestmark = [
+    pytest.mark.shipped_pack_pending,
     pytest.mark.skipif(
         not os.environ.get("OPENAI_API_KEY") and not os.environ.get("REQUIRE_REAL_LLM"),
         reason="OpenAI continuation acceptance requires OPENAI_API_KEY",

@@ -26,6 +26,8 @@ import db_mutations_conditions
 from activate_tools import activate
 from party_state import PartyState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def bless_owners(conditions):
     return [c.get("sustaining_caster_ids") for c in conditions if c["type"] == "blessed"]

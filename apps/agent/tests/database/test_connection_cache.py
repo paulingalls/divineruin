@@ -11,6 +11,8 @@ from pack_files import pack_file
 import db
 import db_content_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture(autouse=True)
 def _restore_db_globals():

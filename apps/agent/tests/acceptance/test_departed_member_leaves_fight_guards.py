@@ -54,6 +54,8 @@ from db_mutations_conditions import save_player_conditions
 from participant_lifecycle import _setup_party_join
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def riposte(run: Run) -> None:
     await declare_attacks(run.fight, run.guest, run.enemies[0])

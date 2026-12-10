@@ -7,6 +7,8 @@ from sample_fixtures import make_context
 from query_patron import query_patron
 from query_tools import _query_abilities_impl, _query_inventory_impl, _query_npc_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def guest_context():
     return make_context(party_member_ids=["player_2"])

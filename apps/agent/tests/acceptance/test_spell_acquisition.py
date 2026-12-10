@@ -40,7 +40,7 @@ async def seeded_spells(reset_db_pool: str) -> None:
 
 async def _seed_caster(pool, player_id: str, *, level: int = 5, class_: str = "mage") -> None:
     """seed_player + set the character level the spell gates read (default is 2)."""
-    await seed_player(pool, player_id=player_id, class_=class_)
+    await seed_player(pool, player_id=player_id, location_id="fixture_quay", class_=class_)
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', $2::jsonb) WHERE player_id = $1",
         player_id,
@@ -100,7 +100,11 @@ async def test_learn_scroll_spell_adds_to_library(seeded_spells: None) -> None:
     pid = "cap_scroll"
     await _seed_caster(pool, pid, level=5)
 
-    result = json.loads(await spell_tools._learn_spell_impl(make_context(player_id=pid), _MINOR_A, "discovery"))
+    result = json.loads(
+        await spell_tools._learn_spell_impl(
+            make_context(player_id=pid, location_id="fixture_quay"), _MINOR_A, "discovery"
+        )
+    )
     assert result["learned"] == _MINOR_A
     assert result["acquisition_track"] == "discovery"
 
@@ -118,7 +122,9 @@ async def test_learn_above_tier_rejected_and_no_write(seeded_spells: None) -> No
     await _seed_caster(pool, pid, level=3)
 
     with pytest.raises(ToolError, match="level 5"):
-        await spell_tools._learn_spell_impl(make_context(player_id=pid), _MAJOR, "discovery")
+        await spell_tools._learn_spell_impl(
+            make_context(player_id=pid, location_id="fixture_quay"), _MAJOR, "discovery"
+        )
 
     known = await character_spells.get_known(pid, conn=pool)
     assert _MAJOR not in {row["spell_id"] for row in known}

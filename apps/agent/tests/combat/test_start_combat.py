@@ -9,6 +9,8 @@ from sample_fixtures import load_test_creature, make_context, make_mock_room, pu
 import event_types as E
 from combat_init import _start_combat_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SAMPLE_PLAYER = {
     "speed": 30,
     "player_id": "player_1",

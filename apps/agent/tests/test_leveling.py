@@ -16,6 +16,8 @@ from leveling import (
 )
 from rules_engine import proficiency_bonus
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestLevelProgressionTable:
     def test_all_20_levels_present(self) -> None:

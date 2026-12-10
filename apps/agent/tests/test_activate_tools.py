@@ -19,6 +19,8 @@ import spells
 import veil_ward
 from activate_tools import _activate_impl, _resolve_kind, activate
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _mocks() -> tuple[dict[str, Any], dict[str, AsyncMock]]:
     # dict[str, Any] on the first member — not dict[str, "SimpleImpl"] — so pyright doesn't treat

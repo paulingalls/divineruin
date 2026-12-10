@@ -10,6 +10,8 @@ from livekit.agents.llm import ToolError
 import db_mutations
 import db_queries
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

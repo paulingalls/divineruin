@@ -15,6 +15,8 @@ from acceptance.test_architect_fight import declare_attack
 from acceptance.test_bark_skin import blow, keep_original
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(("save_face", "saved"), [(18, False), (19, True), (20, True)])
 async def test_dissonant_whisper(reset_db_pool, save_face, saved):

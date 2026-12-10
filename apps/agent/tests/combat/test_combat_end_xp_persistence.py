@@ -1,6 +1,7 @@
 import json
 from unittest.mock import AsyncMock, MagicMock
 
+import pytest
 from combat._end_multiplayer_helpers import _restore_condition_module  # noqa: F401
 from combat._helpers import _damage_resolver, _resolve_round
 from inventory_snapshot_fixture import snapshot_query
@@ -9,6 +10,8 @@ from voice_condition_fixtures import place_actors
 import db_mutations
 import db_queries
 from session_data import CombatParticipant, CombatState, SessionData
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_resolve_phase_victory_persists_exactly_one_grant(dev_db_pool):

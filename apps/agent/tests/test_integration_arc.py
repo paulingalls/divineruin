@@ -1,8 +1,11 @@
 import json
 
+import pytest
 from pack_files import pack_file
 
 from session_data import SessionData
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 def _make_session(**kwargs: object) -> SessionData:

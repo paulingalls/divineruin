@@ -9,6 +9,9 @@ from combat_end import end_combat
 from mode_tools import enter_mode
 from quest_tools import update_quest
 
+# Exercises the authored fragment and Greyvale quest settlement.
+pytestmark = pytest.mark.pack_acceptance
+
 
 @pytest.fixture
 def quest_starts(monkeypatch):

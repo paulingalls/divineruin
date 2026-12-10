@@ -1,6 +1,7 @@
 [
   {
     "id": "warrior",
+    "veil_ward": null,
     "name": "Warrior",
     "category": "martial",
     "description": "The front-line combatant. When steel meets steel, you're first in and last standing. Decisive, aggressive — you don't wait for the right moment, you make it.",
@@ -36,6 +37,7 @@
   },
   {
     "id": "guardian",
+    "veil_ward": null,
     "name": "Guardian",
     "category": "martial",
     "description": "The protector. You read threats before they land and step between danger and those you shield. Reactive, patient — your strength is knowing when to brace.",
@@ -71,6 +73,7 @@
   },
   {
     "id": "skirmisher",
+    "veil_ward": null,
     "name": "Skirmisher",
     "category": "martial",
     "description": "The mobile fighter. You wait for the opening, then strike like a whip crack — in, out, gone before the enemy turns. Speed and precision over brute force.",
@@ -106,6 +109,7 @@
   },
   {
     "id": "mage",
+    "veil_ward": null,
     "name": "Mage",
     "category": "arcane",
     "description": "You command the ambient arcane energy of the world. Casting is verbal — incantations shaped by intent, magic woven through words. The most voice-native class there is.",
@@ -142,6 +146,7 @@
   },
   {
     "id": "artificer",
+    "veil_ward": null,
     "name": "Artificer",
     "category": "arcane",
     "description": "The maker of magical things. You craft enchanted items, deploy constructs, solve problems through invention. Between sessions, your workshop never sleeps.",
@@ -178,6 +183,7 @@
   },
   {
     "id": "seeker",
+    "veil_ward": null,
     "name": "Seeker",
     "category": "arcane",
     "description": "The arcane investigator. You use magic to perceive, analyze, and uncover — the detective who finds what's hidden. Central to any mystery worth solving.",
@@ -214,6 +220,14 @@
   },
   {
     "id": "druid",
+    "veil_ward": {
+      "min_level": 9,
+      "focus": 5,
+      "stamina": 0,
+      "natural_terrain_only": true,
+      "terrain_focus": { "ancient_forest": 3 },
+      "duration": { "kind": "encounter" }
+    },
     "name": "Druid",
     "category": "primal",
     "description": "You channel the power of the natural world. Shape terrain, command weather, speak to the ecosystem — and it answers. You don't cast spells. You have a conversation with the earth.",
@@ -250,6 +264,7 @@
   },
   {
     "id": "beastcaller",
+    "veil_ward": null,
     "name": "Beastcaller",
     "category": "primal",
     "description": "You bond with the creatures of this world. Your companion fights beside you, warns you, and adds a second voice to the party. The bond runs deeper than words.",
@@ -287,6 +302,7 @@
   },
   {
     "id": "warden",
+    "veil_ward": null,
     "name": "Warden",
     "category": "primal",
     "description": "Guardian of a place — a forest, a mountain, a stretch of coast. Your strength is tied to the land. In your territory, you are nearly unstoppable.",
@@ -323,6 +339,12 @@
   },
   {
     "id": "cleric",
+    "veil_ward": {
+      "min_level": 7,
+      "focus": 4,
+      "stamina": 0,
+      "duration": { "kind": "encounter" }
+    },
     "name": "Cleric",
     "category": "divine",
     "description": "You channel power directly from your patron god. Your deity choice shapes everything — a Cleric of Orenthel heals, a Cleric of Kaelen inspires warriors, a Cleric of Syrath works in shadow.",
@@ -359,6 +381,12 @@
   },
   {
     "id": "paladin",
+    "veil_ward": {
+      "min_level": 10,
+      "focus": 3,
+      "stamina": 3,
+      "duration": { "kind": "rounds", "rounds": 3 }
+    },
     "name": "Paladin",
     "category": "divine",
     "description": "The sworn champion. Martial prowess meets divine mandate. If you follow Valdris or Zhael, ask what oath you can swear during play.",
@@ -395,6 +423,7 @@
   },
   {
     "id": "oracle",
+    "veil_ward": null,
     "name": "Oracle",
     "category": "divine",
     "description": "Touched by fate itself. You receive visions, read patterns, speak prophecy. Unpredictable — your abilities shift probability and twist destiny. The DM channels plot through you.",
@@ -431,6 +460,7 @@
   },
   {
     "id": "rogue",
+    "veil_ward": null,
     "name": "Rogue",
     "category": "shadow",
     "description": "Stealth, locks, traps, precision strikes. You scout ahead, disable traps before anyone arrives, and strike from surprise. The quiet moments are yours.",
@@ -466,6 +496,7 @@
   },
   {
     "id": "spy",
+    "veil_ward": null,
     "name": "Spy",
     "category": "shadow",
     "description": "The social infiltrator. Disguise, deception, intelligence gathering. In a voice game, you're remarkable — using your actual voice to deceive NPCs, talk past guards, and extract secrets through conversation.",
@@ -501,6 +532,7 @@
   },
   {
     "id": "whisper",
+    "veil_ward": null,
     "name": "Whisper",
     "category": "shadow",
     "description": "Shadow-magic hybrid. Your spells are subtle, undetectable — not fireballs but influence, misdirection, planted suggestions, erased memories. Ethically complex and narratively rich.",
@@ -537,6 +569,7 @@
   },
   {
     "id": "bard",
+    "veil_ward": null,
     "name": "Bard",
     "category": "support",
     "description": "The performer. In a voice game, you're the most natural class there is — you literally perform. Sing to inspire, tell stories to demoralize, play music to heal. Your voice is your weapon.",
@@ -573,6 +606,7 @@
   },
   {
     "id": "diplomat",
+    "veil_ward": null,
     "name": "Diplomat",
     "category": "support",
     "description": "The negotiator. You solve encounters through conversation — talking enemies into surrendering, brokering alliances, defusing conflicts through pure roleplay. You may never swing a sword and still be the most valuable party member.",
@@ -609,6 +643,7 @@
   },
   {
     "id": "marshal",
+    "veil_ward": null,
     "name": "Marshal",
     "category": "support",
     "description": "The battlefield leader. You don't fight alone — you command. Every ally near you fights better, moves smarter, and survives longer because you told them exactly what to do.",

@@ -17,6 +17,8 @@ from conditions import apply_condition
 from dialogue_parser import Segment
 from exploration_agent import ExplorationAgent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def _setup(
     walk: MilestoneWalk, *, archetype: str = "cleric", patron: str = "veythar", inspired: bool = False

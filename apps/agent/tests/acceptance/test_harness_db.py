@@ -11,6 +11,8 @@ import db
 import db_training
 from dialogue_parser import Segment
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def test_active_training_query_excludes_completed_rows(
     reset_db_pool: str, monkeypatch: pytest.MonkeyPatch

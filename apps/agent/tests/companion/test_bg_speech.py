@@ -12,6 +12,8 @@ from bg_speech import COMPANION_IDLE_SECS, SpeechPriority
 from event_bus import GameEvent
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _make_session_data(**kwargs: object) -> SessionData:
     sd = SessionData(player_id="player_1", location_id="accord_guild_hall")

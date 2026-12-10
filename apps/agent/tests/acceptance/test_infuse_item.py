@@ -8,6 +8,8 @@ from acceptance.test_still_anchors import mock_combat_agent_factory as mock_comb
 from db_mutations import update_player_xp
 from rules_engine import XP_FOR_LEVEL
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize(
     ("walk", "bonus", "capacity"), [((4, False, 12), 1, 1), ((10, False, 12), 2, 3)], indirect=["walk"]

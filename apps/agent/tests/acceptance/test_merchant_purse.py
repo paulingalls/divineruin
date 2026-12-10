@@ -1,11 +1,14 @@
 import asyncio
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
 from acceptance.merchant_harness import (
-    GRIMJAW,
+    EBB,
+    EXCHANGE,
+    PIP,
+    SUPPLY_HOUSE,
     SWORD,
     fund_merchant,
     merchant_player_gold,
@@ -20,12 +23,10 @@ from acceptance.merchant_harness import (
 import db
 import db_mutations_merchant
 import event_types as E
-from aethos_clock import aethos_day
+from aethos_clock import aethos_dawn, aethos_day
 
-MAREN = "innkeeper_maren"
-INN = "millhaven_inn"
-SELENE = "temple_warden_selene"
-TEMPLE = "accord_temple_row"
+FEN = "fixture_fen"
+AID_STALL = "fixture_aid_stall"
 
 
 async def purse(npc: str) -> dict:
@@ -36,14 +37,14 @@ async def purse(npc: str) -> dict:
 
 async def test_first_sale_initializes_merchant(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: 8)
-    async with merchant_session(item="club_wooden", held=1) as sale:
-        assert await merchant_row(GRIMJAW) is None
-        receipt = await sale.sell("club_wooden", GRIMJAW, 1)
+    async with merchant_session(npc=EBB, location=EXCHANGE, item="club_wooden", held=1) as sale:
+        assert await merchant_row(EBB) is None
+        receipt = await sale.sell("club_wooden", EBB, 1)
         assert not receipt.is_error and json.loads(receipt.output)["total_price_sp"] == 3, receipt.output
         player, inventory = await rows(sale.player_id)
         assert (player["gold"], inventory) == (7.3, {})
-        state = await purse(GRIMJAW)
-        assert state.pop("current_inventory")[SWORD] == 4
+        state = await purse(EBB)
+        assert state.pop("current_inventory")[SWORD] == 3
         assert state == {
             "current_gold_sp": 597,
             "max_gold_sp": 600,
@@ -54,7 +55,7 @@ async def test_first_sale_initializes_merchant(reset_db_pool: str, monkeypatch: 
 
 
 async def test_finite_purse_and_empty_refusal(reset_db_pool: str) -> None:
-    async with merchant_session(held=0) as sale:
+    async with merchant_session(npc=EBB, location=EXCHANGE, held=0) as sale:
         for item, quantity, price, remaining in [
             ("longsword_guild", 3, 300, 300),
             ("chain_shirt", 1, 175, 125),
@@ -62,15 +63,15 @@ async def test_finite_purse_and_empty_refusal(reset_db_pool: str) -> None:
             ("dagger_balanced", 1, 25, 0),
         ]:
             await stock(sale.player_id, item, quantity)
-            receipt = await sale.sell(item, GRIMJAW, quantity)
+            receipt = await sale.sell(item, EBB, quantity)
             assert not receipt.is_error and json.loads(receipt.output)["total_price_sp"] == price, receipt.output
-            assert (await purse(GRIMJAW))["current_gold_sp"] == remaining
+            assert (await purse(EBB))["current_gold_sp"] == remaining
         await stock(sale.player_id, "club_wooden", 1)
-        before = await rows(sale.player_id), await merchant_row(GRIMJAW), sale.packets.copy()
-        receipt = await sale.sell("club_wooden", GRIMJAW, 1)
+        before = await rows(sale.player_id), await merchant_row(EBB), sale.packets.copy()
+        receipt = await sale.sell("club_wooden", EBB, 1)
         response = json.loads(receipt.output)
         assert response["status"] == "refused" and "out of coin" in response["reason"]
-        assert (await rows(sale.player_id), await merchant_row(GRIMJAW), sale.packets) == before
+        assert (await rows(sale.player_id), await merchant_row(EBB), sale.packets) == before
 
 
 @pytest.mark.parametrize("bought", [0, 2], ids=["fresh", "last-slot"])
@@ -83,13 +84,13 @@ async def test_finite_purse_and_empty_refusal(reset_db_pool: str) -> None:
         ("trusted", 60, ["partial", "consignment"]),
     ],
 )
-async def test_maren_partial_offer(
+async def test_pip_partial_offer(
     reset_db_pool: str, standing: str | None, ordinary: int, options: list[str], bought: int
 ) -> None:
-    async with merchant_session(location=INN, npc=MAREN, disposition=standing, held=1) as sale:
-        await fund_merchant(MAREN, 13, buyback_history={SWORD: bought})
-        before = await rows(sale.player_id), await merchant_row(MAREN)
-        receipt = await sale.sell(SWORD, MAREN, 1)
+    async with merchant_session(location=SUPPLY_HOUSE, npc=PIP, disposition=standing, held=1) as sale:
+        await fund_merchant(PIP, 13, buyback_history={SWORD: bought})
+        before = await rows(sale.player_id), await merchant_row(PIP)
+        receipt = await sale.sell(SWORD, PIP, 1)
         assert not receipt.is_error, receipt.output
         offer = json.loads(receipt.output)
         assert offer["status"] == "offer"
@@ -101,17 +102,17 @@ async def test_maren_partial_offer(
         if other:
             assert other[0]["total_price_sp"] == ordinary
             assert other[0]["offer_id"] != partial["offer_id"]
-        assert (await rows(sale.player_id), await merchant_row(MAREN)) == before
+        assert (await rows(sale.player_id), await merchant_row(PIP)) == before
         assert not sale.packets
         if standing not in (None, "neutral"):
             return
 
         before_gold = await merchant_player_gold(sale.player_id)
-        settled = await sale.sell(SWORD, MAREN, 1, partial["offer_id"])
+        settled = await sale.sell(SWORD, PIP, 1, partial["offer_id"])
         assert not settled.is_error and json.loads(settled.output)["total_price_sp"] == 13, settled.output
         player, inventory = await rows(sale.player_id)
         assert (player["gold"], inventory) == (8.3, {})
-        state = await purse(MAREN)
+        state = await purse(PIP)
         assert (state["current_gold_sp"], state["buyback_history"]) == (0, {SWORD: bought + 1})
         assert len(sale.publications) == 2
         after_gold = await merchant_player_gold(sale.player_id)
@@ -130,15 +131,15 @@ async def test_maren_partial_offer(
 @pytest.mark.parametrize(
     "npc,location,item,limit,unit",
     [
-        (GRIMJAW, "accord_forge", SWORD, 3, 45),
-        (GRIMJAW, "accord_forge", "chain_shirt", 3, 175),
-        (GRIMJAW, "accord_forge", "shield_wooden", 3, 5),
-        (GRIMJAW, "accord_forge", "sling_stones", 5, 3),
-        (MAREN, INN, "lantern_hooded", 5, 3),
-        (SELENE, TEMPLE, "healing_salve", 5, 4),
-        (SELENE, TEMPLE, "healing_potion_minor", 2, 7),
-        (SELENE, TEMPLE, "healing_potion_standard", 1, 25),
-        (SELENE, TEMPLE, "healing_potion_greater", 1, 100),
+        (EBB, "fixture_exchange", SWORD, 3, 45),
+        (EBB, "fixture_exchange", "chain_shirt", 3, 175),
+        (EBB, "fixture_exchange", "shield_wooden", 3, 5),
+        (EBB, "fixture_exchange", "sling_stones", 5, 3),
+        (PIP, SUPPLY_HOUSE, "lantern_hooded", 5, 3),
+        (FEN, AID_STALL, "healing_salve", 5, 4),
+        (FEN, AID_STALL, "healing_potion_minor", 2, 7),
+        (FEN, AID_STALL, "healing_potion_standard", 1, 25),
+        (FEN, AID_STALL, "healing_potion_greater", 1, 100),
     ],
 )
 async def test_daily_buyback(reset_db_pool: str, npc: str, location: str, item: str, limit: int, unit: int) -> None:
@@ -179,49 +180,49 @@ async def test_daily_buyback(reset_db_pool: str, npc: str, location: str, item: 
 
 @pytest.mark.parametrize("standing", ["neutral", "friendly"])
 async def test_empty_purse_refuses_sales_at_buyback_cap(reset_db_pool: str, standing: str) -> None:
-    async with merchant_session(disposition=standing, held=1) as sale:
-        await fund_merchant(GRIMJAW, 600, current_gold_sp=0, buyback_history={SWORD: 3})
-        before = await rows(sale.player_id), await merchant_row(GRIMJAW), sale.packets.copy()
-        receipt = await sale.sell(SWORD, GRIMJAW, 1)
+    async with merchant_session(npc=EBB, location=EXCHANGE, disposition=standing, held=1) as sale:
+        await fund_merchant(EBB, 600, current_gold_sp=0, buyback_history={SWORD: 3})
+        before = await rows(sale.player_id), await merchant_row(EBB), sale.packets.copy()
+        receipt = await sale.sell(SWORD, EBB, 1)
         assert not receipt.is_error, receipt.output
         response = json.loads(receipt.output)
         assert response["status"] == "refused" and "out of coin" in response["reason"]
-        assert (await rows(sale.player_id), await merchant_row(GRIMJAW), sale.packets) == before
+        assert (await rows(sale.player_id), await merchant_row(EBB), sale.packets) == before
 
 
 async def test_discount_offer_can_be_limited_by_the_purse(reset_db_pool: str) -> None:
-    async with merchant_session(disposition="friendly", held=1) as sale:
-        await fund_merchant(GRIMJAW, 600, current_gold_sp=13, buyback_history={SWORD: 3})
-        before = await rows(sale.player_id), await merchant_row(GRIMJAW)
-        response = json.loads((await sale.sell(SWORD, GRIMJAW, 1)).output)
+    async with merchant_session(npc=EBB, location=EXCHANGE, disposition="friendly", held=1) as sale:
+        await fund_merchant(EBB, 600, current_gold_sp=13, buyback_history={SWORD: 3})
+        before = await rows(sale.player_id), await merchant_row(EBB)
+        response = json.loads((await sale.sell(SWORD, EBB, 1)).output)
         assert response["status"] == "offer"
         (option,) = response["options"]
         assert (option["kind"], option["total_price_sp"]) == ("discount_partial", 13)
-        assert (await rows(sale.player_id), await merchant_row(GRIMJAW)) == before
+        assert (await rows(sale.player_id), await merchant_row(EBB)) == before
         assert not sale.packets
 
-        receipt = await sale.sell(SWORD, GRIMJAW, 1, option["offer_id"])
+        receipt = await sale.sell(SWORD, EBB, 1, option["offer_id"])
         assert not receipt.is_error and json.loads(receipt.output)["total_price_sp"] == 13, receipt.output
-        assert (await purse(GRIMJAW))["buyback_history"] == {SWORD: 4}
+        assert (await purse(EBB))["buyback_history"] == {SWORD: 4}
 
         await stock(sale.player_id, "club_wooden", 1)
-        before_offer = await rows(sale.player_id), await merchant_row(GRIMJAW), sale.packets.copy()
-        offer = json.loads((await sale.sell("club_wooden", GRIMJAW, 1)).output)
+        before_offer = await rows(sale.player_id), await merchant_row(EBB), sale.packets.copy()
+        offer = json.loads((await sale.sell("club_wooden", EBB, 1)).output)
         assert offer["status"] == "offer"
         (option,) = offer["options"]
         assert option["kind"] == "consignment"
-        assert (await rows(sale.player_id), await merchant_row(GRIMJAW), sale.packets) == before_offer
+        assert (await rows(sale.player_id), await merchant_row(EBB), sale.packets) == before_offer
 
 
 async def test_two_sellers_share_one_dawn_refresh(reset_db_pool: str, monkeypatch: pytest.MonkeyPatch) -> None:
-    dawn = datetime(2026, 11, 27, 11, tzinfo=UTC)
+    dawn = aethos_dawn(8)
     now = dawn - timedelta(microseconds=1)
     monkeypatch.setattr(db_mutations_merchant, "datetime", SimpleNamespace(now=lambda _tz: now))
     day = aethos_day(now)
     async with (
-        merchant_scope(GRIMJAW),
-        merchant_session(own_merchant=False, held=3) as first,
-        merchant_session(own_merchant=False, held=1) as second,
+        merchant_scope(EBB),
+        merchant_session(npc=EBB, location=EXCHANGE, own_merchant=False, held=3) as first,
+        merchant_session(npc=EBB, location=EXCHANGE, own_merchant=False, held=1) as second,
     ):
         ledger = [
             {
@@ -234,18 +235,18 @@ async def test_two_sellers_share_one_dawn_refresh(reset_db_pool: str, monkeypatc
             }
         ]
         await fund_merchant(
-            GRIMJAW, 600, current_gold_sp=0, last_restock_day=day, buyback_history={SWORD: 4}, consigned_items=ledger
+            EBB, 600, current_gold_sp=0, last_restock_day=day, buyback_history={SWORD: 4}, consigned_items=ledger
         )
-        before = await merchant_row(GRIMJAW)
-        response = json.loads((await first.sell(SWORD, GRIMJAW, 1)).output)
-        assert response["status"] == "refused" and await merchant_row(GRIMJAW) == before
+        before = await merchant_row(EBB)
+        response = json.loads((await first.sell(SWORD, EBB, 1)).output)
+        assert response["status"] == "refused" and await merchant_row(EBB) == before
         assert not first.packets
         now = dawn
 
         async with asyncio.TaskGroup() as tasks:
             async with db.transaction() as blocker:
-                await blocker.fetchval("SELECT data FROM merchant_state WHERE npc_id=$1 FOR UPDATE", GRIMJAW)
-                results = [tasks.create_task(seller.sell(SWORD, GRIMJAW, 1)) for seller in (first, second)]
+                await blocker.fetchval("SELECT data FROM merchant_state WHERE npc_id=$1 FOR UPDATE", EBB)
+                results = [tasks.create_task(seller.sell(SWORD, EBB, 1)) for seller in (first, second)]
                 await wait_for_merchant_readers(2)
 
         for seller, task, held in zip((first, second), results, (2, 0), strict=True):
@@ -256,9 +257,9 @@ async def test_two_sellers_share_one_dawn_refresh(reset_db_pool: str, monkeypatc
             assert inventory.get((SWORD, False), {}).get("quantity", 0) == held
             assert len(seller.publications) == 2
             assert all(snapshot == (player, inventory) for _, snapshot in seller.publications)
-        state = await purse(GRIMJAW)
+        state = await purse(EBB)
         stock_at_dawn = state.pop("current_inventory")
-        assert stock_at_dawn[SWORD] == 4
+        assert stock_at_dawn[SWORD] == 3
         assert state == {
             "current_gold_sp": 500,
             "max_gold_sp": 600,
@@ -266,16 +267,16 @@ async def test_two_sellers_share_one_dawn_refresh(reset_db_pool: str, monkeypatc
             "buyback_history": {SWORD: 2},
             "consigned_items": ledger,
         }
-        await first.sell(SWORD, GRIMJAW, 1)
-        state = await purse(GRIMJAW)
+        await first.sell(SWORD, EBB, 1)
+        state = await purse(EBB)
         assert (state["current_gold_sp"], state["buyback_history"], state["current_inventory"]) == (
             450,
             {SWORD: 3},
             stock_at_dawn,
         )
         now += timedelta(days=4)
-        await first.sell(SWORD, GRIMJAW, 1)
-        state = await purse(GRIMJAW)
+        await first.sell(SWORD, EBB, 1)
+        state = await purse(EBB)
         assert (state["current_gold_sp"], state["last_restock_day"], state["buyback_history"]) == (
             550,
             day + 5,

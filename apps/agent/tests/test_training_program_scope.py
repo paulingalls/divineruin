@@ -13,6 +13,8 @@ import spells
 from leveling import SPELL_TIERS, min_level_for_tier
 from training_tools import _initiate_training_cycle_impl, _query_training_programs_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ORDINARY_PROGRAM = {
     "id": "combat_basics",
     "name": "Combat Fundamentals",

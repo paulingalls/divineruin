@@ -14,6 +14,8 @@ from voice_condition_fixtures import participant
 
 import db_mutations
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("settlement", ["choice", "reload", "departed", "replaced"])
 async def test_group_deescalation_holds_one_argument(world, party, argument_scene, settlement):

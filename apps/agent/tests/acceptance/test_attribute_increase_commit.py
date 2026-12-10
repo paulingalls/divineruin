@@ -9,10 +9,10 @@ import event_types as E
 
 def test_award_commits_attributes_and_produces_redirect(harness):
     async def check():
-        walk = await IncreaseWalk().setup(harness)
+        walk = await IncreaseWalk().setup(harness, quest="fixture_beacon_watch", stage=0, location="fixture_inn")
         walk.sd.world_time = "morning"
         before = await walk.row()
-        receipt = await walk.command("update_quest", {"quest_id": "greyvale_anomaly", "new_stage_id": 8})
+        receipt = await walk.command("update_quest", {"quest_id": "fixture_beacon_watch", "new_stage_id": 1})
         assert not receipt.is_error, receipt.output
         row = await walk.row()
         assert row["attributes"]["strength"] == 19
@@ -31,7 +31,7 @@ def test_award_commits_attributes_and_produces_redirect(harness):
         assert snapshot["world_state"]["time"] == "morning"
         walk.events.clear()
         completed_stage_request = await walk.command(
-            "update_quest", {"quest_id": "greyvale_anomaly", "new_stage_id": 8}
+            "update_quest", {"quest_id": "fixture_beacon_watch", "new_stage_id": 1}
         )
         assert completed_stage_request.is_error and "Cannot go backward" in completed_stage_request.output
         assert await walk.row() == row and not walk.events
@@ -41,8 +41,8 @@ def test_award_commits_attributes_and_produces_redirect(harness):
 
 def test_reload_redirect_and_long_rest_deadline(harness):
     async def check():
-        walk = await IncreaseWalk().setup(harness)
-        paid = await walk.command("update_quest", {"quest_id": "greyvale_anomaly", "new_stage_id": 8})
+        walk = await IncreaseWalk().setup(harness, quest="fixture_beacon_watch", stage=0, location="fixture_inn")
+        paid = await walk.command("update_quest", {"quest_id": "fixture_beacon_watch", "new_stage_id": 1})
         assert not paid.is_error, paid.output
         await walk.reload(harness)
         query = await walk.command("query_info", {"kind": "abilities"})
@@ -85,12 +85,12 @@ def test_combat_exit_surfaces_guest_increase_and_private_snapshot(harness, monke
     from session_data import CombatParticipant, CombatState, SessionData
 
     async def check():
-        walk = await IncreaseWalk().setup(harness)
+        walk = await IncreaseWalk().setup(harness, quest="fixture_beacon_watch", stage=0, location="fixture_inn")
         guest = walk.player + "_guest"
         guest_row = await walk.row()
         await db_mutations.create_player(guest, None, guest_row)
         await walk.seed(1)
-        walk.sd.party.members.append(SessionData(player_id=guest, location_id="millhaven_inn").party.primary)
+        walk.sd.party.members.append(SessionData(player_id=guest, location_id="fixture_inn").party.primary)
         parts = [
             CombatParticipant(id=pid, name=pid, type="player", initiative=15, hp_current=5, hp_max=26, ac=14)
             for pid in (walk.player, guest)
@@ -108,7 +108,7 @@ def test_combat_exit_surfaces_guest_increase_and_private_snapshot(harness, monke
                 is_fallen=True,
             )
         )
-        state = CombatState("increase_combat", parts, [p.id for p in parts], location_id="millhaven_inn")
+        state = CombatState("increase_combat", parts, [p.id for p in parts], location_id="fixture_inn")
         walk.sd.combat_state = state
         await db_mutations.save_combat_state(state.combat_id, state.to_dict())
         await walk.session.aclose()

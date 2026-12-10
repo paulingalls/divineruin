@@ -17,6 +17,8 @@ from companion_prompts import build_companion_cue
 from event_bus import GameEvent
 from session_data import CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 COMPANION_IDS = tuple(row["id"] for row in json.loads(pack_file("companions.json").read_text()))
 
 EVENT_CUES = (

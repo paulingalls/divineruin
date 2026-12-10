@@ -1,31 +1,6 @@
-"""Veil Ward rules engine (story-002, M3.2) — pure, no IO.
+"""Pure Veil Ward effects, scope types, duration rules, and engine-owned sources."""
 
-A Veil Ward locally reinforces the Veil so a caster can push harder with less danger.
-While a ward is active it halves the Resonance a cast generates (round down), grants
-+4 to Hollow Echo rolls, and dampens spells by -1 damage die and -1 DC. Like the
-Resonance and Hollow Echo engines this is a deterministic closed-table mechanic
-(CLAUDE.md golden rule #3): the modifier values and the per-archetype ward-source
-costs are code constants, not DB-loaded content (same call as resonance.py).
-
-This module owns the ward's pure effects, its scope types, and its source table. The persisted
-ward state lives in db_mutations_veil_ward (the veil_wards table) and on CombatState for the
-encounter scope; ward_resolution.resolve_scope_ward is the one place the two are resolved.
-The activation tool and the cast-time halving compose these primitives.
-
-Spec source: docs/game_mechanics/game_mechanics_magic.md §Veil Ward (189-217):
-generation halved (round down), +4 echo, -1 damage die, -1 DC; sources Cleric L7 4F /
-Druid L9 5F (3F in ancient_forest; natural terrain only) / Paladin L10 3F+3S, plus Artificer item and Sacred
-sites. story-005 completes WARD_SOURCES with the last two: the Artificer item and the
-Sacred-site passive entity, both ``tool_raisable=False`` — modeled, but not raisable at will.
-
-M24/story-002 adds the duration model on top of that unchanged source table:
-docs/game_mechanics/veil_ward_scope_model.md defines four incompatible duration units
-(encounter / rounds / real-time / permanent), so ``WardDuration`` replaces a bare int.
-Only scope/duration/ownership/sources change in M24 — the four effect constants and
-``halve_generation`` above are byte-identical to their pre-M24 values.
-"""
-
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from enum import StrEnum
 
@@ -115,54 +90,14 @@ class WardDuration:
 
 @dataclass(frozen=True)
 class WardSource:
-    """The level + resource cost at which an archetype can raise a Veil Ward, plus its
-    duration rule and whether the DM activation tool may raise it (story-005 gates on
-    ``tool_raisable``; this story only carries the flag, always True for the three
-    caster sources below).
-    """
+    """Admission, resource cost, and clock for a ward source."""
 
     min_level: int
     duration: WardDuration
     focus: int
-    stamina: int = 0
-    tool_raisable: bool = False
-
-
-# The first three keys are archetypes a player casts as, and the DM tool may raise them. The
-# last two are NOT raisable through the tool (``tool_raisable=False``) and the tool gates on
-# that flag, never on key presence: "artificer" is a real playable class whose ward costs 0
-# Focus and 0 Stamina, so a presence-only gate would hand every level-7 artificer a free ward.
-# The Artificer's ward is bought with a crafted anchor (story-007); a Sacred site is a property
-# of the world, not an action (Phase 11 supplies the entities — M24 constructs none).
-WARD_SOURCES: dict[str, WardSource] = {
-    "cleric": WardSource(min_level=7, focus=4, duration=WardDuration(WardDurationKind.ENCOUNTER), tool_raisable=True),
-    "druid": WardSource(min_level=9, focus=5, duration=WardDuration(WardDurationKind.ENCOUNTER), tool_raisable=True),
-    "paladin": WardSource(
-        min_level=10,
-        focus=3,
-        stamina=3,
-        duration=WardDuration(WardDurationKind.ROUNDS, rounds=3),
-        tool_raisable=True,
-    ),
-    # A placed object, costing nothing at deploy time — the cost was paid at the workbench.
-    # This duration is the SMALL anchor's hour (scope_model §Sources). The large anchor is
-    # permanent and is, in effect, a player-craftable Sacred site: story-012 deploys it against
-    # VEIL_ANCHORS' permanent duration rather than this row's clock.
-    "artificer": WardSource(
-        min_level=7,
-        focus=0,
-        duration=WardDuration(WardDurationKind.REAL_TIME, seconds=3600),
-        tool_raisable=False,
-    ),
-    # A passive world entity, never a player class — so min_level can never gate it, and 0 says
-    # so plainly rather than inventing a threshold no player row will ever be measured against.
-    "sacred_site": WardSource(
-        min_level=0,
-        focus=0,
-        duration=WardDuration(WardDurationKind.PERMANENT),
-        tool_raisable=False,
-    ),
-}
+    stamina: int
+    natural_terrain_only: bool = False
+    terrain_focus: dict[str, int] = field(default_factory=dict)
 
 
 # Every deployed anchor's ward is sourced to the artificer who crafted it — both the hour-long
@@ -175,11 +110,6 @@ ANCHOR_SOURCE = "artificer"
 @dataclass(frozen=True)
 class VeilAnchor:
     """What kind of ward a crafted Veil Anchor lays down when deployed (scope_model §Two anchors).
-
-    The duration lives HERE, not on ``WARD_SOURCES[ANCHOR_SOURCE]``, because one source row cannot
-    carry two durations: the artificer row's REAL_TIME 3600s *is* the small anchor's hour, so
-    ``location_expires_at`` fed that duration would hand the large anchor a 1-hour clock instead of
-    the permanent row it is supposed to be.
 
     ``consumed`` is the item's "consumed on use" / "not consumed" contract as data. In
     ``items.json`` that contract exists only as English inside ``effects[].description``;

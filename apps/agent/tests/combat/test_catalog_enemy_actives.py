@@ -15,6 +15,8 @@ from combat_support import _participant_summary
 from declarations import Declaration, DeclarationType
 from encounter_roles import derive_role_stats
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def ability(packet):
     packet.declaration = Declaration(type=DeclarationType.ABILITY, action=packet.declaration.action)

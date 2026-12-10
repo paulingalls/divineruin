@@ -11,6 +11,9 @@ import db_mutations
 import event_types as E
 from _gods_content import load_god_catalog, load_gods
 
+# Exercises each shipped patron's gifts, tiers, and synergies.
+pytestmark = pytest.mark.pack_acceptance
+
 WALKS = {
     "veythar": walk.veythar,
     "kaelen": walk.kaelen,

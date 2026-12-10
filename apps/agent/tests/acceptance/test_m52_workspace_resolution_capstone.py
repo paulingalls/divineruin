@@ -22,6 +22,8 @@ import db
 from db_mutations import add_inventory_item, add_player_known_recipe
 from dispatch_agent import DispatchAgent
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 RECIPE = "iron_shield"
 LOCATION = "millhaven"
 BUNDLE_LOCATION = "accord_forge"

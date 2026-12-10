@@ -4,6 +4,8 @@ from pathlib import Path
 import pytest
 from pack_files import pack_file
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROOT = Path(__file__).resolve().parents[3]
 
 

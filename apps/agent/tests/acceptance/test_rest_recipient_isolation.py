@@ -21,7 +21,14 @@ from event_bus import EventBus
 
 def test_rest_snapshots_are_private_to_each_owner(harness, livekit_server):
     async def check():
-        walk = await RestWalk().setup(harness)
+        walk = await RestWalk().setup(
+            harness,
+            "fixture_inn",
+            anchor="fixture_quay",
+            remote="fixture_outer_quay",
+            alternative="fixture_outer_quay",
+            road="fixture_road",
+        )
         infusions = await walk.seed_infusions()
         walk.sd.event_bus = EventBus()
         room_name = "rest-privacy-" + uuid4().hex

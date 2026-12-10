@@ -9,6 +9,8 @@ from pack_files import pack_file
 
 from milestones import Grant, parse_milestone_row
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 MILESTONES_JSON = pack_file("archetype_milestones.json")
 
 ARCHETYPE_IDS = {row["id"] for row in load_archetype_rows()}

@@ -18,6 +18,9 @@ import event_types as E
 import spells
 from spell_casting import _cast_spell_impl
 
+# Checks every shipped spell sound against the bundled asset registry.
+pytestmark = pytest.mark.pack_acceptance
+
 # tests/acceptance/<this file> -> parents[3] is the repo's apps/ dir.
 _APPS_DIR = Path(__file__).resolve().parents[3]
 _SOUNDS_DIR = _APPS_DIR / "mobile" / "assets" / "sounds"  # bundled copy the app loads

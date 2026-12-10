@@ -1,39 +1,10 @@
 """Veil Ward activation tool for the DM agent (M24 story-005: scope targeting).
 
-_activate_veil_ward_impl is one polymorphic verb (decision veil-ward-one-tool): active=True
-raises a ward, active=False dismisses it. It enters via activate_tools.activate — the reserved
-'veil_ward'/'veil_ward_dismiss' tokens (M25 Phase-5 story-002 folded the standalone
-activate_veil_ward @function_tool wrapper into it). Raising gates the caster's source (must be a
-WARD_SOURCES entry whose ``tool_raisable`` is set), level, and Focus/Stamina cost, deducts on
-success, writes the scope ward, and pushes a VEIL_WARD_CHANGED event; every user-facing failure is
-a ToolError raised BEFORE any write, so an ineligible/unaffordable activation deducts nothing.
+The reserved activate tokens raise or dismiss scope-owned wards. Raising reads the acting
+archetype's ward, checks its level and resource costs, and charges only the raiser.
 
-The ``tool_raisable`` gate is not a formality: WARD_SOURCES also carries the Artificer anchor and
-the Sacred site, whose costs are 0 Focus / 0 Stamina. Gating on key presence would let any
-level-7 artificer — a real playable class — raise a free ward from this tool.
-
-The ward is SCOPE-owned (veil_ward_scope_model.md §1). The Focus/Stamina cost is per-caster —
-gate_pool deducts from the raiser alone — but the ward it buys covers every caster in the scope.
-So an already-warded scope refuses a second raise (no double charge for one shared ward), and
-dismissal is by scope: any in-scope member may drop it, for free, because it was never the
-raiser's to hold (§5).
-
-Scope (story-005): a raise targets the ENCOUNTER while the party is in a fight (the ward rides
-CombatState and dies with the combat row) and the LOCATION otherwise (a veil_wards row whose
-expires_at comes from the source's duration). Dismissal targets that same innermost scope and
-never cascades — a Sacred site under a fight is not the fight's to dispel. The raise path's
-already-active gate answers "is the party warded?" through ward_resolution.resolve_scope_ward,
-never by reading the one scope it is about to write. Dismissal drops the innermost scope and
-then reads the LOCATION — the only scope that can still cover the party once the inner one is
-gone — so that single read IS the resolved state, no separate resolve call needed.
-
-Both paths take session.combat_state_lock BEFORE db.transaction(), the order every combat writer uses:
-taken inside, the ward's row locks could block a resolver that already holds the session lock.
-
-Mirrors the ability_tools seam: module-injection keyword args (db_mod/queries_mod/
-persistence_mod/ward_mutations_mod/ward_mod/combat_mod/resolution_mod) for test mocking, a single
-db.transaction() block, and ToolError for every user-facing failure. The publish lands on the
-session's game_events channel post-commit, mirroring the spell cast path.
+Both paths take session.combat_state_lock before db.transaction() so row locks cannot
+block a resolver that already holds the session lock. Mirrors and events follow commit.
 """
 
 import json
@@ -53,6 +24,7 @@ import veil_ward
 import veil_ward_events
 import ward_resolution
 from action_sound_content import publish_action_sound
+from archetypes import get_archetype_chassis
 from combat_terrain import resolve_terrain
 from resource_costs import gate_pool
 from session_data import SessionData
@@ -141,28 +113,21 @@ async def _activate_veil_ward_locked(
         # Eligibility gates FIRST, all before any write (AC: ineligible/unaffordable deducts
         # nothing). Archetype + level come from the already-fetched player; the already-active
         # check (no double-charge) reads ward state only once the caster is eligible.
-        archetype = player.get("class")
-        source = ward_mod.WARD_SOURCES.get(archetype)
+        archetype = player["class"]
+        chassis = get_archetype_chassis(archetype)
+        source = chassis.veil_ward
         if source is None:
-            raise ToolError(f"{archetype} cannot raise a Veil Ward.")
-        # Gate on the SOURCE, not on key presence, and before the level check: an artificer has a
-        # ward source (a crafted anchor wards for an hour) but cannot will one into being, and
-        # its cost is 0/0 — a presence-only gate would hand an eligible artificer a free ward.
-        if not source.tool_raisable:
-            raise ToolError(f"A {archetype} ward cannot be raised at will.")
+            raise ToolError(f"The {archetype} archetype cannot raise a Veil Ward at will.")
         level = player.get("level", 1)
         if level < source.min_level:
             raise ToolError(f"A Veil Ward requires level {source.min_level}; you are level {level}.")
 
         focus_cost = source.focus
-        if archetype == "druid":
-            try:
-                terrain = await resolve_terrain(session, content_mod=content_mod)
-                if not is_natural(terrain):
-                    raise ToolError("A Druid Veil Ward requires natural terrain.")
-            except ValueError as error:
-                raise ToolError(str(error)) from error
-            focus_cost = 3 if terrain == "ancient_forest" else source.focus
+        if source.natural_terrain_only or source.terrain_focus:
+            terrain = await resolve_terrain(session, content_mod=content_mod)
+            if source.natural_terrain_only and not is_natural(terrain):
+                raise ToolError(f"A {chassis.name} Veil Ward requires natural terrain.")
+            focus_cost = source.terrain_focus.get(terrain, focus_cost)
 
         # A ROUNDS ward is combat-only: 3 rounds are meaningless where no rounds elapse (§4).
         # This must precede the write — location_expires_at RAISES on a ROUNDS duration, so

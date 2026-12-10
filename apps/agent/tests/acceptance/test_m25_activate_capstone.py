@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import json
 
+import pytest
 from acceptance.seeds import _set_race, seed_player_with_pools
+from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import db
@@ -68,7 +70,9 @@ async def test_activate_routes_a_spell_id_and_accrues_resonance(reset_db_pool: s
     pool = await db.get_pool()
     player_id = "cap_m25_activate_spell"
     try:
-        await seed_player_with_pools(pool, player_id=player_id, focus_current=18, known_spells=("arcane_fireball",))
+        await seed_player_with_pools(
+            pool, player_id=player_id, location_id="fixture_quay", focus_current=18, known_spells=("arcane_fireball",)
+        )
         await spells.load_spells()
         spell = spells.get_spell("arcane_fireball")
         expected_gen = spell.resonance_by_source[spell.source]
@@ -88,7 +92,7 @@ async def test_activate_routes_an_ability_id_and_deducts_stamina(reset_db_pool: 
     pool = await db.get_pool()
     player_id = "cap_m25_activate_ability"
     try:
-        await seed_player_with_pools(pool, player_id=player_id, class_="warrior")
+        await seed_player_with_pools(pool, player_id=player_id, location_id="fixture_quay", class_="warrior")
         await abilities.load_abilities()
 
         raw = await _activate_impl(make_context(player_id), "warrior_devastating_strike")
@@ -108,7 +112,7 @@ async def test_activate_routes_the_reserved_inner_fire_token(reset_db_pool: str)
     pool = await db.get_pool()
     player_id = "cap_m25_activate_inner_fire"
     try:
-        await seed_player_with_pools(pool, player_id=player_id, focus_current=18)
+        await seed_player_with_pools(pool, player_id=player_id, location_id="fixture_quay", focus_current=18)
         await _set_race(pool, player_id, "draethar")
         await spells.load_spells()
         await racial_resonance.load_racial_resonance()
@@ -144,9 +148,9 @@ async def test_activate_routes_an_anchor_item_id_and_writes_a_location_ward(rese
     player_id = "cap_m25_activate_anchor"
     location_id = "cap_m25_activate_anchor_hall"
     try:
-        await seed_player_with_pools(pool, player_id=player_id, focus_current=10)
+        await seed_player_with_pools(pool, player_id=player_id, location_id="fixture_quay", focus_current=10)
         await db_mutations.add_inventory_item(
-            player_id, "veil_ward_anchor_small", 1, tainted=False, stolen_from="thornwatch", conn=pool
+            player_id, "veil_ward_anchor_small", 1, tainted=False, stolen_from="fixture_tidemenders_circle", conn=pool
         )
 
         room = make_mock_room()
@@ -165,7 +169,7 @@ async def test_activate_routes_an_anchor_item_id_and_writes_a_location_ward(rese
         assert len(ward_events) == 1
 
         slot = await db_queries.get_inventory_item(
-            player_id, "veil_ward_anchor_small", stolen_from="thornwatch", conn=pool
+            player_id, "veil_ward_anchor_small", stolen_from="fixture_tidemenders_circle", conn=pool
         )
         assert slot is None or slot["quantity"] == 0
     finally:
@@ -178,26 +182,34 @@ async def test_activate_routes_the_reserved_veil_ward_token_ooc(reset_db_pool: s
     player_id = "cap_m25_activate_ward_ooc"
     location_id = "cap_m25_activate_ward_hall"
     try:
-        await seed_player_with_pools(pool, player_id=player_id, class_="cleric", focus_current=20)
-        await pool.execute(
-            "UPDATE players SET data = jsonb_set(data, '{level}', $2::jsonb) WHERE player_id = $1",
-            player_id,
-            json.dumps(7),  # WARD_SOURCES gates cleric at level 7
+        await seed_player_with_pools(
+            pool, player_id=player_id, location_id="fixture_quay", class_="cleric", focus_current=20
         )
-
+        set_level = "UPDATE players SET data = jsonb_set(data, '{level}', $2::jsonb) WHERE player_id = $1"
         room = make_mock_room()
         ctx = make_context(player_id, location_id=location_id, room=room)
         assert ctx.userdata.combat_state is None
 
+        await pool.execute(set_level, player_id, json.dumps(6))
+        with pytest.raises(ToolError, match="requires level 7"):
+            await _activate_impl(ctx, "veil_ward")
+        await pool.execute(set_level, player_id, json.dumps(7))
         raw = await _activate_impl(ctx, "veil_ward")
         result = json.loads(raw)
         assert result["active"] is True
         assert result["scope"] == "location"
+        assert result["deducted"] == {"focus": 4, "stamina": 0}
+        assert (
+            await pool.fetchval("SELECT data->'focus'->>'current' FROM players WHERE player_id = $1", player_id) == "16"
+        )
 
-        row = await pool.fetchrow("SELECT source, dismissible FROM veil_wards WHERE scope_id = $1", location_id)
+        row = await pool.fetchrow(
+            "SELECT source, dismissible, expires_at FROM veil_wards WHERE scope_id = $1", location_id
+        )
         assert row is not None
         assert row["source"] == "cleric"
         assert row["dismissible"] is True
+        assert row["expires_at"] is None
 
         ward_events = [p for p in published_payloads(room) if p["type"] == E.VEIL_WARD_CHANGED]
         assert len(ward_events) == 1

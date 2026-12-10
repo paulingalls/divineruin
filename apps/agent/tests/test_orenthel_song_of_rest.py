@@ -19,6 +19,8 @@ from _gods_content import load_gods
 from db_mutations import update_player_hp
 from rest_tools import rest
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ORENTHEL_SONG = "orenthel_song_of_rest"
 RestCommand = Callable[..., Awaitable[dict]]
 

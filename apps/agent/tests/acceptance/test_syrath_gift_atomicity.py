@@ -13,6 +13,9 @@ from livekit.agents.llm import ToolError
 
 import concealment
 
+# Checks atomic settlement of Syrath's Shadow Veil gift.
+pytestmark = pytest.mark.pack_acceptance
+
 
 async def test_failure_after_both_writes_rolls_back(veil):
     h = veil

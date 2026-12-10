@@ -6,6 +6,8 @@ from sample_fixtures import make_context
 
 from errand_tools import _dispatch_companion_errand_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _queries(player_class="mage"):
     mod = MagicMock()

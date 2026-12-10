@@ -23,6 +23,8 @@ from activity_payloads import (
 )
 from activity_tools import _begin_activity_impl, _resolve_activity_impl, begin_activity, resolve_activity
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _mocks() -> tuple[dict[str, Any], dict[str, AsyncMock]]:
     # dict[str, Any] on the first member -- not dict[str, "_SimpleImpl"] -- so pyright doesn't

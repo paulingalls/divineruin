@@ -9,6 +9,8 @@ from _unbound_path_fixtures import cast, encounter, phase, push, row
 from _unbound_path_fixtures import world as world
 from sample_fixtures import published_payloads
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("action", ["cast", "phase"])
 async def test_rollback_preserves_resources_memory_uses_and_events(world, action):

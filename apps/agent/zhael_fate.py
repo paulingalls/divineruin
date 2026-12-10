@@ -10,7 +10,7 @@ from livekit.agents.llm import ToolError
 
 import db
 import db_queries
-from _gods_content import load_gods
+from _gods_content import engine_implementations, load_gods
 from patron_ability_tools import lucky_ready, spend
 from patron_synergy import has_engine_synergy
 from zhael_fate_core import FATE as FATE
@@ -81,6 +81,8 @@ async def candidates(
     session: SessionData, *, queries=db_queries, conn=None, roller: tuple[str, dict] | None = None
 ) -> Candidates:
     if not session.fate_lock.locked():
+        return Candidates()
+    if FATE not in engine_implementations():
         return Candidates()
     patron = next(god for god in load_gods() if god["god_id"] == "zhael")
     lucky = patron["layer_3_tier_abilities"]["acknowledged"]

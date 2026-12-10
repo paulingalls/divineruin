@@ -25,6 +25,8 @@ from query_tools import query_info
 from scene_tools import enter_location
 from session_data import CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

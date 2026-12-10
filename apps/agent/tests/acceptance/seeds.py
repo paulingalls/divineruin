@@ -136,6 +136,7 @@ async def seed_player_with_pools(
     *,
     player_id: str = "player_1",
     class_: str = "skirmisher",
+    location_id: str = "accord_guild_hall",
     stamina_current: int = 10,
     focus_current: int = 10,
     equipped_electives: tuple[str, ...] = (),
@@ -151,7 +152,7 @@ async def seed_player_with_pools(
     techniques (a character_abilities row each) — the own-the-base gate (story-006)
     rejects activating/training a variant of an elective with no row.
     """
-    await seed_player(conn, player_id=player_id, class_=class_, known_spells=known_spells)
+    await seed_player(conn, player_id=player_id, class_=class_, location_id=location_id, known_spells=known_spells)
     await conn.execute(
         "UPDATE players SET data = jsonb_set(jsonb_set(data, '{stamina}', $2::jsonb), '{focus}', $3::jsonb) "
         "WHERE player_id = $1",
@@ -176,6 +177,8 @@ async def seed_warrior_owning_base(
     conn: asyncpg.Connection | asyncpg.Pool,
     player_id: str,
     base_ability_id: str,
+    *,
+    location_id: str = "accord_guild_hall",
 ) -> None:
     """Seed a warrior with Stamina/Focus pools who already owns ``base_ability_id``.
 
@@ -184,7 +187,9 @@ async def seed_warrior_owning_base(
     warrior must own the base, not just have the pools. Shared by the M9 and M6.3
     mentor-variant capstones, which all train/activate a variant of an owned base.
     """
-    await seed_player_with_pools(conn, player_id=player_id, class_="warrior", equipped_electives=(base_ability_id,))
+    await seed_player_with_pools(
+        conn, player_id=player_id, class_="warrior", location_id=location_id, equipped_electives=(base_ability_id,)
+    )
     await conn.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', '4'::jsonb) WHERE player_id = $1",
         player_id,

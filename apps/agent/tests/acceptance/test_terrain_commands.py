@@ -75,7 +75,7 @@ async def test_terrain_commands(terrain, race, generated, ward_cost, livekit_ser
         await pool.execute(
             """
             INSERT INTO locations (id, data)
-            SELECT $1, data || $2::jsonb FROM locations WHERE id = 'accord_market_square'
+            SELECT $1, data || $2::jsonb FROM locations WHERE id = 'fixture_quay'
             """,
             location_id,
             json.dumps(location),
@@ -89,8 +89,10 @@ async def test_terrain_commands(terrain, race, generated, ward_cost, livekit_ser
         cast_ids.append("primal_ice_storm")
     ward = race != "korath"
     focus = 2 if poor else sum(spells.get_spell(sid).focus_cost for sid in cast_ids) + (ward_cost or 5)
-    await seed_player_with_pools(pool, player_id=pid, class_="druid", focus_current=focus, known_spells=tuple(cast_ids))
-    await seed_player_with_pools(pool, player_id=guest, class_="druid")
+    await seed_player_with_pools(
+        pool, player_id=pid, class_="druid", location_id=location_id, focus_current=focus, known_spells=tuple(cast_ids)
+    )
+    await seed_player_with_pools(pool, player_id=guest, class_="druid", location_id=location_id)
     await pool.execute(
         "UPDATE players SET data = data || $2::jsonb WHERE player_id = $1",
         pid,
@@ -148,9 +150,10 @@ async def test_terrain_commands(terrain, race, generated, ward_cost, livekit_ser
             ward_writes.assert_not_awaited()
         else:
             assert not receipt.is_error
-            assert json.loads(receipt.output)["deducted"]["focus"] == ward_cost
+            assert json.loads(receipt.output)["deducted"] == {"focus": ward_cost, "stamina": 0}
             assert ward_writes.await_count == 1
-            assert await pool.fetchval("SELECT source FROM veil_wards WHERE scope_id = $1", location_id) == "druid"
+            saved = await pool.fetchrow("SELECT source, expires_at FROM veil_wards WHERE scope_id = $1", location_id)
+            assert saved is not None and saved["source"] == "druid" and saved["expires_at"] is None
     assert resources.await_count == len(cast_ids) + int(ward_cost is not None)
     assert row["focus"]["current"] == focus - cast_cost - (ward_cost or 0)
 
@@ -180,14 +183,19 @@ async def test_combat_terrain_commands(
     await pool.execute(
         """
             INSERT INTO locations (id, data)
-            SELECT $1, data || $2::jsonb FROM locations WHERE id = 'accord_market_square'
+            SELECT $1, data || $2::jsonb FROM locations WHERE id = 'fixture_quay'
             """,
         location_id,
         json.dumps(location),
     )
     for player_id in (pid, guest):
         await seed_player_with_pools(
-            pool, player_id=player_id, class_="druid", focus_current=20, known_spells=("primal_healing_touch",)
+            pool,
+            player_id=player_id,
+            class_="druid",
+            location_id=location_id,
+            focus_current=20,
+            known_spells=("primal_healing_touch",),
         )
         await pool.execute(
             "UPDATE players SET data = data || $2::jsonb WHERE player_id = $1",

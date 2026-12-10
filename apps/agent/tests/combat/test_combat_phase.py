@@ -13,6 +13,8 @@ from combat_phase import (
 from declarations import Declaration, DeclarationType
 from reaction_gate import validate_reaction_activation
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestDeclarationBeat:
     def test_stores_declarations_and_advances_to_resolution(self):

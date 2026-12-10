@@ -9,6 +9,8 @@ from exploration_agent import ExplorationAgent
 from session_data import CompanionState, SessionData
 from system_prompts import build_system_prompt
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _fake_hydrated_companion(
     _player_id: str, companion_id: str, name: str, *, player_level: int = 1, conn=None

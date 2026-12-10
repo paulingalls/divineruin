@@ -16,6 +16,8 @@ import combat_structures
 import db_mutations
 from db_mutations_concentration import update_player_concentration
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def translation(state, *, wall=None, delta: float = 10):
     wall = wall or state.architect_encounter["structure_ids"][0]

@@ -3,6 +3,7 @@ import fixture from "../../../agent/tests/native_transport/session_init_fixture.
 
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import { fetchTransportFixture, fetchPatronFixture } from "@/audio/native-transport-observation";
+import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
 import { sessionStore } from "@/stores/session-store";
 
@@ -35,12 +36,18 @@ test("release mode rejects before fixture fetch", async () => {
 });
 
 test("shared SESSION_INIT fixture crosses the production initializer", () => {
-  handleGameEventMessage({
-    payload: new TextEncoder().encode(JSON.stringify({ type: "session_init", ...fixture })),
-    from: { isAgent: true },
-  } as never);
-  expect(characterStore.getState().character?.name).toBe("Upgrade Test Hero");
-  expect(sessionStore.getState().locationContext?.locationName).toBe("Upgrade Test Room");
+  const { playerId } = authStore.getState();
+  authStore.setState({ playerId: fixture.character.player_id });
+  try {
+    handleGameEventMessage({
+      payload: new TextEncoder().encode(JSON.stringify({ type: "session_init", ...fixture })),
+      from: { isAgent: true },
+    } as never);
+    expect(characterStore.getState().character?.name).toBe("Upgrade Test Hero");
+    expect(sessionStore.getState().locationContext?.locationName).toBe("Upgrade Test Room");
+  } finally {
+    authStore.setState({ playerId });
+  }
 });
 
 test("patron fixture rejects remote authority before adoption", async () => {

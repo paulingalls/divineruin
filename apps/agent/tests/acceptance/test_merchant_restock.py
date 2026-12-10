@@ -1,15 +1,16 @@
 import asyncio
 import json
 from copy import deepcopy
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from types import SimpleNamespace
 
 import pytest
 from acceptance.merchant_harness import (
-    FORGE,
-    GRIMJAW,
-    INN,
-    MAREN,
+    EBB,
+    EXCHANGE,
+    PIP,
+    SMITH_POOL,
+    SUPPLY_HOUSE,
     SWORD,
     SaleSession,
     audit_merchant_updates,
@@ -25,17 +26,17 @@ from acceptance.merchant_harness import (
 
 import db
 import db_mutations_merchant
+from aethos_clock import aethos_dawn
 from merchant_restock import daily_restock_at_dawn
 from pricing_queries import get_economy_pricing
 
-POOL = "weapons_armor_basic"
 SPEAR = "spear_common"
 PLATE = "plate_armor"
 HALF = "half_plate"
 ROTATION = ("quality_longsword", "masterwork_spear", "masterwork_dagger")
-DAY_8 = {SPEAR: 6, PLATE: 4, HALF: 4, ROTATION[0]: 1}
-DAY_14 = {SPEAR: 6, PLATE: 4, HALF: 4, ROTATION[1]: 1}
-DAY_15 = {SPEAR: 5, PLATE: 2, HALF: 4, ROTATION[1]: 1}
+DAY_8 = {SPEAR: 6, HALF: 4, ROTATION[0]: 1}
+DAY_14 = {SPEAR: 5, HALF: 3, ROTATION[0]: 1}
+DAY_15 = {SPEAR: 4, HALF: 3, ROTATION[0]: 1}
 TIER_2 = [
     {"item_id": SPEAR, "quantity_by_settlement": {size: [2, 5] for size in ("hamlet", "village", "town", "city")}}
 ]
@@ -62,13 +63,13 @@ GOLDEN_STOCK = {
 }
 
 
-async def ledger(sale: SaleSession, npc: str = GRIMJAW) -> dict:
+async def ledger(sale: SaleSession, npc: str = EBB) -> dict:
     receipt = await sale.ledger(npc)
     assert not receipt.is_error, receipt.output
     return json.loads(receipt.output)
 
 
-async def merchant_state(npc: str = GRIMJAW) -> dict:
+async def merchant_state(npc: str = EBB) -> dict:
     snapshot = await merchant_row(npc)
     assert snapshot is not None
     return snapshot[0]
@@ -78,7 +79,7 @@ async def set_inventory(inventory: dict[str, int]) -> None:
     pool = await db.get_pool()
     await pool.execute(
         "UPDATE merchant_state SET data=jsonb_set(data, '{current_inventory}', $2::jsonb) WHERE npc_id=$1",
-        GRIMJAW,
+        EBB,
         json.dumps(inventory),
     )
 
@@ -88,19 +89,19 @@ async def test_seeded_restock_carries_weekly_depletion_until_week_changes(
 ) -> None:
     day = 8
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
-    async with pool_override(POOL, **GOLDEN_STOCK) as pool, merchant_session(held=0) as sale:
-        assert await merchant_row(GRIMJAW) is None
+    async with (
+        pool_override(SMITH_POOL, **GOLDEN_STOCK) as pool,
+        merchant_session(npc=EBB, location=EXCHANGE, held=0) as sale,
+    ):
+        assert await merchant_row(EBB) is None
         await ledger(sale)
         assert (await merchant_state())["current_inventory"] == DAY_8
         pricing = await get_economy_pricing()
-        first = daily_restock_at_dawn(pool, "city", ["prosperous"], GRIMJAW, day, None, pricing=pricing)
+        first = daily_restock_at_dawn(pool, "city", ["prosperous"], EBB, day, None, pricing=pricing)
         inputs = deepcopy((pool, pricing, first))
-        assert (
-            daily_restock_at_dawn(pool, "city", ["prosperous"], GRIMJAW, day, None, pricing=pricing) == first == DAY_8
-        )
-        assert daily_restock_at_dawn(pool, "city", ["prosperous"], GRIMJAW, 9, (8, first), pricing=pricing) == {
-            SPEAR: 3,
-            PLATE: 2,
+        assert daily_restock_at_dawn(pool, "city", ["prosperous"], EBB, day, None, pricing=pricing) == first == DAY_8
+        assert daily_restock_at_dawn(pool, "city", ["prosperous"], EBB, 9, (8, first), pricing=pricing) == {
+            SPEAR: 5,
             HALF: 4,
             ROTATION[0]: 1,
         }
@@ -109,14 +110,14 @@ async def test_seeded_restock_carries_weekly_depletion_until_week_changes(
         await set_inventory({SPEAR: 6, PLATE: 4, HALF: 2})
         day = 9
         await ledger(sale)
-        assert (await merchant_state())["current_inventory"] == {SPEAR: 3, PLATE: 2, HALF: 2}
+        assert (await merchant_state())["current_inventory"] == {SPEAR: 5, HALF: 2}
 
         await set_inventory({SPEAR: 3, PLATE: 2})
         day = 13
         await ledger(sale)
         state = await merchant_state()
         assert state["last_restock_day"] == 13
-        assert state["current_inventory"] == {SPEAR: 6, PLATE: 3}
+        assert state["current_inventory"] == {SPEAR: 3, PLATE: 3}
 
         day = 14
         await ledger(sale)
@@ -125,7 +126,7 @@ async def test_seeded_restock_carries_weekly_depletion_until_week_changes(
         await set_inventory({SPEAR: 6, PLATE: 4})
         day = 29
         await ledger(sale)
-        assert (await merchant_state())["current_inventory"] == {SPEAR: 3, HALF: 3, ROTATION[1]: 1}
+        assert (await merchant_state())["current_inventory"] == {SPEAR: 4, HALF: 2, ROTATION[1]: 1}
 
 
 async def test_town_filters_carried_stock_and_caps_new_stock(
@@ -141,9 +142,9 @@ async def test_town_filters_carried_stock_and_caps_new_stock(
     day = 8
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: day)
     async with (
-        location_override(FORGE, settlement_tier="town"),
-        pool_override(POOL, tier_1_items=[], tier_2_items=[], tier_3_items=entries),
-        merchant_session(held=0) as sale,
+        location_override(EXCHANGE, settlement_tier="town"),
+        pool_override(SMITH_POOL, tier_1_items=[], tier_2_items=[], tier_3_items=entries),
+        merchant_session(npc=EBB, location=EXCHANGE, held=0) as sale,
     ):
         await ledger(sale)
         assert (await merchant_state())["current_inventory"] == {HALF: 1, PLATE: 1}
@@ -157,15 +158,15 @@ async def test_town_filters_carried_stock_and_caps_new_stock(
 async def test_concurrent_ledger_reads_refresh_once_at_dawn_per_merchant(
     reset_db_pool: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    dawn = datetime(2026, 11, 27, 11, tzinfo=UTC)
+    dawn = aethos_dawn(9)
     now = dawn - timedelta(microseconds=1)
     monkeypatch.setattr(db_mutations_merchant, "datetime", SimpleNamespace(now=lambda _tz: now))
     async with (
-        pool_override(POOL, **GOLDEN_STOCK),
+        pool_override(SMITH_POOL, **GOLDEN_STOCK),
         pool_override("general_supplies", tier_1_items=[], tier_2_items=TIER_2),
-        merchant_session(held=0) as first,
-        merchant_session(held=0, own_merchant=False) as second,
-        merchant_session(npc=MAREN, location=INN, held=0) as other,
+        merchant_session(npc=EBB, location=EXCHANGE, held=0) as first,
+        merchant_session(npc=EBB, location=EXCHANGE, held=0, own_merchant=False) as second,
+        merchant_session(npc=PIP, location=SUPPLY_HOUSE, held=0) as other,
         audit_merchant_updates(),
     ):
         pending = [
@@ -174,62 +175,62 @@ async def test_concurrent_ledger_reads_refresh_once_at_dawn_per_merchant(
                 "consignor_id": first.player_id,
                 "item_id": SWORD,
                 "quantity": 1,
-                "sale_day": 333,
+                "sale_day": 11,
                 "full_price_sp": 50,
             }
         ]
         await fund_merchant(
-            GRIMJAW,
+            EBB,
             600,
-            last_restock_day=330,
+            last_restock_day=8,
             current_gold_sp=13,
             buyback_history={SWORD: 2},
             current_inventory={SPEAR: 1, HALF: 2, ROTATION[2]: 1},
             consigned_items=pending,
         )
         await fund_merchant(
-            MAREN,
+            PIP,
             30,
-            last_restock_day=330,
+            last_restock_day=8,
             current_gold_sp=13,
             buyback_history={SWORD: 2},
             current_inventory={SPEAR: 1},
         )
-        before, other_before = await merchant_row(GRIMJAW), await merchant_row(MAREN)
+        before, other_before = await merchant_row(EBB), await merchant_row(PIP)
         await ledger(first)
-        assert await merchant_row(GRIMJAW) == before
-        assert await merchant_updates(GRIMJAW) == 0
+        assert await merchant_row(EBB) == before
+        assert await merchant_updates(EBB) == 0
 
         now = dawn
         async with asyncio.TaskGroup() as tasks:
             async with db.transaction() as blocker:
-                await blocker.fetchval("SELECT data FROM merchant_state WHERE npc_id=$1 FOR UPDATE", GRIMJAW)
+                await blocker.fetchval("SELECT data FROM merchant_state WHERE npc_id=$1 FOR UPDATE", EBB)
                 for sale in (first, second):
                     tasks.create_task(ledger(sale))
                 await wait_for_merchant_readers(2)
 
-        assert await merchant_updates(GRIMJAW) == 1
-        refreshed = await merchant_row(GRIMJAW)
+        assert await merchant_updates(EBB) == 1
+        refreshed = await merchant_row(EBB)
         assert refreshed and refreshed[0] == {
-            "current_inventory": {SPEAR: 6, HALF: 2, ROTATION[2]: 1},
+            "current_inventory": {SPEAR: 5, HALF: 2, ROTATION[2]: 1},
             "current_gold_sp": 600,
             "max_gold_sp": 600,
-            "last_restock_day": 331,
+            "last_restock_day": 9,
             "buyback_history": {},
             "consigned_items": pending,
         }
         await ledger(first)
-        assert await merchant_row(GRIMJAW) == refreshed
-        assert await merchant_updates(GRIMJAW) == 1
-        assert await merchant_row(MAREN) == other_before
-        assert await merchant_updates(MAREN) == 0
-        await ledger(other, MAREN)
-        assert await merchant_updates(MAREN) == 1
-        assert await merchant_state(MAREN) == {
+        assert await merchant_row(EBB) == refreshed
+        assert await merchant_updates(EBB) == 1
+        assert await merchant_row(PIP) == other_before
+        assert await merchant_updates(PIP) == 0
+        await ledger(other, PIP)
+        assert await merchant_updates(PIP) == 1
+        assert await merchant_state(PIP) == {
             "current_inventory": {SPEAR: 2},
             "current_gold_sp": 13,
             "max_gold_sp": 13,
-            "last_restock_day": 331,
+            "last_restock_day": 9,
             "buyback_history": {},
             "consigned_items": [],
         }
@@ -240,7 +241,11 @@ async def test_legacy_inventory_initializes_once_with_normal_purse_and_consignme
     reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, scenario: str
 ) -> None:
     monkeypatch.setattr(db_mutations_merchant, "aethos_today", lambda: 15)
-    async with pool_override(POOL, **GOLDEN_STOCK), merchant_session(held=0) as sale, audit_merchant_updates():
+    async with (
+        pool_override(SMITH_POOL, **GOLDEN_STOCK),
+        merchant_session(npc=EBB, location=EXCHANGE, held=0) as sale,
+        audit_merchant_updates(),
+    ):
         entry = {
             "consignment_id": "legacy",
             "consignor_id": sale.player_id,
@@ -250,7 +255,7 @@ async def test_legacy_inventory_initializes_once_with_normal_purse_and_consignme
             "full_price_sp": 50,
         }
         await fund_merchant(
-            GRIMJAW,
+            EBB,
             600,
             legacy=True,
             current_gold_sp=13,
@@ -259,7 +264,7 @@ async def test_legacy_inventory_initializes_once_with_normal_purse_and_consignme
             consigned_items=[entry],
         )
         receipt = await ledger(sale)
-        after = await merchant_row(GRIMJAW)
+        after = await merchant_row(EBB)
         assert after and after[0] == {
             "current_inventory": DAY_15,
             "current_gold_sp": 600 if scenario == "overdue" else 13,
@@ -275,8 +280,8 @@ async def test_legacy_inventory_initializes_once_with_normal_purse_and_consignme
         else:
             assert receipt["entries"][0]["status"] == "pending"
             assert player[1] == {}
-        assert await merchant_updates(GRIMJAW) == 1
+        assert await merchant_updates(EBB) == 1
         assert "returned" not in await ledger(sale)
-        assert await merchant_row(GRIMJAW) == after
+        assert await merchant_row(EBB) == after
         assert await rows(sale.player_id) == player
-        assert await merchant_updates(GRIMJAW) == 1
+        assert await merchant_updates(EBB) == 1

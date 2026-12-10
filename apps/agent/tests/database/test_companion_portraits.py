@@ -9,6 +9,8 @@ from pack_files import pack_file
 import db
 from companion_profiles import parse_companion_row, set_companion_profiles
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 EXPECTED_PORTRAITS = {
     "companion_kael": ("companion_kael_primary", "companion_kael_alert"),
     "companion_lira": ("companion_lira_primary", "companion_lira_alert"),

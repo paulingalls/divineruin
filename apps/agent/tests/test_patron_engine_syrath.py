@@ -19,6 +19,8 @@ from combat_turn import declare_phase, resolve_phase
 from conditions import apply_condition
 from query_tools import query_info
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 VEILSTEP = "syrath_veilstep"
 START = {"x": 5, "y": -10, "z": 2}
 DESTINATION = {"x": 25, "y": 30, "z": 42}

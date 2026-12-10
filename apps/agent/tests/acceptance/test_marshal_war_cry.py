@@ -23,6 +23,8 @@ import db_mutations
 from combat_participant import CombatParticipant
 from combat_state import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CRY = "marshal_war_cry"
 RALLY = "war_cry_rally"
 

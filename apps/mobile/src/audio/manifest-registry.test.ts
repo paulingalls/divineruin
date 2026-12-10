@@ -1,3 +1,7 @@
+import { packAcceptanceFile } from "../../../../packages/shared/fixtures/pack-file";
+// Metro bundles the shipped manifest and its corresponding audio registries.
+packAcceptanceFile();
+
 import { packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { expect, test } from "bun:test";
 import { knownMusicStates } from "./music-registry";

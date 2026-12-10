@@ -28,8 +28,8 @@ def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:
 async def test_role_archetype_catalog_loads_from_real_db(reset_db_pool: str) -> None:
     await role_archetypes.load_role_archetypes()
     assert role_archetypes.is_loaded()
-    assert role_archetypes.get_role_archetype("blacksmith").inventory_pool is not None
-    assert role_archetypes.get_role_archetype("guard").inventory_pool is None
+    assert role_archetypes.get_role_archetype("fixture_smith").inventory_pool is not None
+    assert role_archetypes.get_role_archetype("fixture_watchkeeper").inventory_pool is None
 
     pool = await db.get_pool()
     ids = [r["id"] for r in await pool.fetch("SELECT id FROM role_archetypes")]
@@ -79,12 +79,12 @@ async def test_create_npc_from_archetype_over_real_catalog(reset_db_pool: str) -
     assert _DISPOSITION_LADDER == role_archetypes.DISPOSITIONS
     await role_archetypes.load_role_archetypes()
 
-    npc = role_archetypes.create_npc_from_archetype("blacksmith", {"id": "npc_cap_smith", "name": "Cap Smith"})
+    npc = role_archetypes.create_npc_from_archetype("fixture_smith", {"id": "npc_cap_smith", "name": "Cap Smith"})
     # Override identity fields win.
     assert npc["id"] == "npc_cap_smith"
     assert npc["name"] == "Cap Smith"
     # Archetype-sourced fields are present and dict-shaped (asdict, JSON-normalized).
-    assert npc["role_archetype"] == "blacksmith"
+    assert npc["role_archetype"] == "fixture_smith"
     assert npc["default_disposition"] in _DISPOSITION_LADDER
     assert isinstance(npc["services"], list)
     if npc["combat_stats"] is not None:
@@ -118,22 +118,22 @@ async def test_role_archetypes_endpoint_round_trips_the_real_catalog(
     assert served_ids == db_ids
 
     bindings = {item["id"]: item["inventory_pool"] for item in body["items"]}
-    assert bindings["blacksmith"] is not None
-    assert bindings["guard"] is None
+    assert bindings["fixture_smith"] is not None
+    assert bindings["fixture_watchkeeper"] is None
 
 
 async def test_role_catalog_rejects_missing_inventory_pool(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     await role_archetypes.load_role_archetypes()
-    previous = role_archetypes.get_role_archetype("blacksmith")
-    original = await pool.fetchval("SELECT data FROM role_archetypes WHERE id='blacksmith'")
+    previous = role_archetypes.get_role_archetype("fixture_smith")
+    original = await pool.fetchval("SELECT data FROM role_archetypes WHERE id='fixture_smith'")
     await pool.execute("""
         UPDATE role_archetypes SET data=jsonb_set(data, '{inventory_pool}', '"missing_pool"')
-        WHERE id='blacksmith'
+        WHERE id='fixture_smith'
     """)
     try:
-        with pytest.raises(ValueError, match=r"blacksmith.*inventory_pool.*missing_pool"):
+        with pytest.raises(ValueError, match=r"fixture_smith.*inventory_pool.*missing_pool"):
             await role_archetypes.load_role_archetypes()
-        assert role_archetypes.get_role_archetype("blacksmith") is previous
+        assert role_archetypes.get_role_archetype("fixture_smith") is previous
     finally:
-        await pool.execute("UPDATE role_archetypes SET data=$1::jsonb WHERE id='blacksmith'", original)
+        await pool.execute("UPDATE role_archetypes SET data=$1::jsonb WHERE id='fixture_smith'", original)

@@ -27,5 +27,287 @@
     "inventory_pool": "fixture_quay_stock",
     "price_modifier": 1,
     "combat_stats": null
+  },
+  {
+    "id": "fixture_smith",
+    "name": "Rivet Smith",
+    "voice_id": "ROLE_FIXTURE_SMITH",
+    "role_type": "civilian",
+    "default_disposition": "neutral",
+    "personality_traits": [
+      "hardworking",
+      "plainspoken",
+      "proud",
+      "patient",
+      "demanding",
+      "dependable",
+      "taciturn",
+      "protective"
+    ],
+    "knowledge_domains": ["metal quality", "bell repair", "forge safety"],
+    "services": [
+      {
+        "name": "repair",
+        "cost": 5,
+        "cost_unit": "sp",
+        "description": "Repairs equipment."
+      },
+      {
+        "name": "commission_tier1",
+        "cost": {
+          "min": 5,
+          "max": 15
+        },
+        "cost_unit": "sp",
+        "time_to_complete": "1 day",
+        "description": "Crafts a Tier 1 item (5 sp player materials / 15 sp smith provides)."
+      },
+      {
+        "name": "commission_tier2",
+        "cost": {
+          "min": 25,
+          "max": 75
+        },
+        "cost_unit": "sp",
+        "time_to_complete": "3 days",
+        "requirements": {
+          "crafting_skill": "Expert"
+        },
+        "description": "Crafts a Tier 2 item."
+      },
+      {
+        "name": "commission_tier3",
+        "cost": {
+          "min": 100,
+          "max": 300
+        },
+        "cost_unit": "sp",
+        "time_to_complete": "1 week",
+        "requirements": {
+          "crafting_skill": "Master"
+        },
+        "description": "Crafts a Tier 3 item (cities / Keldaran holds only)."
+      }
+    ],
+    "inventory_pool": "fixture_smith_stock",
+    "price_modifier": 1.0,
+    "combat_stats": {
+      "level": 2,
+      "hp": 14,
+      "ac": 11,
+      "attributes": {
+        "strength": 14,
+        "dexterity": 10,
+        "constitution": 13,
+        "intelligence": 10,
+        "wisdom": 10,
+        "charisma": 10
+      },
+      "save_proficiencies": ["strength"],
+      "action_pool": [
+        {
+          "name": "Smith's Hammer",
+          "damage": "1d6+2",
+          "damage_type": "bludgeoning",
+          "properties": ["melee"]
+        }
+      ],
+      "passives": ["Defends the settlement if threatened (Militia)"]
+    }
+  },
+  {
+    "id": "fixture_watchkeeper",
+    "name": "Beacon Watchkeeper",
+    "voice_id": "ROLE_FIXTURE_WATCHKEEPER",
+    "role_type": "military",
+    "default_disposition": "neutral",
+    "personality_traits": [
+      "alert",
+      "dutiful",
+      "stern",
+      "patient",
+      "suspicious",
+      "direct",
+      "protective",
+      "disciplined"
+    ],
+    "knowledge_domains": ["beacon signals", "ferry landings", "patrol routes"],
+    "services": [
+      {
+        "name": "directions",
+        "cost": 0,
+        "cost_unit": "sp",
+        "description": "Gives directions and warnings; responds to threats; arrests criminals."
+      }
+    ],
+    "inventory_pool": null,
+    "price_modifier": 1.0,
+    "combat_stats": {
+      "level": 2,
+      "hp": 16,
+      "ac": 14,
+      "attributes": {
+        "strength": 14,
+        "dexterity": 12,
+        "constitution": 12,
+        "intelligence": 10,
+        "wisdom": 10,
+        "charisma": 10
+      },
+      "save_proficiencies": ["strength"],
+      "action_pool": [
+        {
+          "name": "Spear",
+          "damage": "1d6+2",
+          "damage_type": "piercing",
+          "properties": ["melee", "thrown"],
+          "effect": "+4 to hit; thrown 20/60 ft."
+        },
+        {
+          "name": "Crossbow",
+          "damage": "1d8+1",
+          "damage_type": "piercing",
+          "properties": ["ranged"],
+          "effect": "+3 to hit; range 80 ft."
+        }
+      ],
+      "passives": ["Alert (advantage on initiative, can't be surprised)"]
+    },
+    "combat_variants": [
+      {
+        "name": "Elite Guard",
+        "level": 4,
+        "hp": 32,
+        "ac": 16,
+        "action_pool": [
+          {
+            "name": "Spear",
+            "damage": "1d8+3",
+            "damage_type": "piercing",
+            "properties": ["melee"],
+            "effect": "+6 to hit; Multiattack (2 strikes)."
+          }
+        ],
+        "notes": "Stationed at gates, faction HQs, noble districts."
+      }
+    ]
+  },
+  {
+    "id": "merchant_traveling",
+    "name": "Traveling Merchant",
+    "voice_id": "ROLE_FIXTURE_UMI",
+    "role_type": "civilian",
+    "default_disposition": "friendly",
+    "personality_traits": [
+      "gregarious",
+      "restless",
+      "resourceful",
+      "optimistic",
+      "storytelling",
+      "adaptable",
+      "generous",
+      "weathered"
+    ],
+    "knowledge_domains": [
+      "road rumors",
+      "trade routes",
+      "regional events"
+    ],
+    "services": [
+      {
+        "name": "buy",
+        "cost": 0,
+        "cost_unit": "sp",
+        "description": "Buys goods while passing through."
+      },
+      {
+        "name": "sell",
+        "cost": 0,
+        "cost_unit": "sp",
+        "description": "Sells mixed common goods plus 1-2 rare items; stock changes between visits."
+      },
+      {
+        "name": "road_rumors",
+        "cost": 0,
+        "cost_unit": "sp",
+        "description": "Shares rumors from the road (free knowledge)."
+      }
+    ],
+    "inventory_pool": null,
+    "price_modifier": 1.15,
+    "combat_stats": null
+  },
+  {
+    "id": "fence",
+    "name": "Fence / Black Market Contact",
+    "voice_id": "ROLE_FIXTURE_KESH",
+    "role_type": "specialist",
+    "default_disposition": "unfriendly",
+    "personality_traits": [
+      "discreet",
+      "wary",
+      "quick-witted",
+      "pragmatic",
+      "greedy",
+      "connected",
+      "unflappable",
+      "suspicious"
+    ],
+    "knowledge_domains": [
+      "criminal operations",
+      "smuggling routes",
+      "corrupt officials",
+      "restricted item locations"
+    ],
+    "services": [
+      {
+        "name": "buy_stolen",
+        "cost": 0,
+        "cost_unit": "sp",
+        "requirements": {
+          "disposition": "trusted"
+        },
+        "description": "Buys stolen goods at 50% market value."
+      },
+      {
+        "name": "sell_restricted",
+        "cost": 0,
+        "cost_unit": "sp",
+        "requirements": {
+          "disposition": "trusted"
+        },
+        "description": "Sells restricted items, poison, shadow-economy access."
+      }
+    ],
+    "inventory_pool": "fixture_quiet_stock",
+    "price_modifier": 1.4,
+    "combat_stats": {
+      "level": 2,
+      "hp": 11,
+      "ac": 12,
+      "attributes": {
+        "strength": 11,
+        "dexterity": 14,
+        "constitution": 12,
+        "intelligence": 12,
+        "wisdom": 10,
+        "charisma": 12
+      },
+      "save_proficiencies": [
+        "dexterity"
+      ],
+      "action_pool": [
+        {
+          "name": "Dagger",
+          "damage": "1d4+2",
+          "damage_type": "piercing",
+          "properties": [
+            "melee",
+            "finesse"
+          ],
+          "effect": "Prefers to flee or bribe (Bandit)."
+        }
+      ]
+    }
   }
 ]

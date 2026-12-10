@@ -32,7 +32,8 @@ import db_queries
 from quest_authority import advance_quest_db
 from session_data import CombatParticipant, CombatState, SessionData
 
-pytestmark = pytest.mark.asyncio
+# Pins Greyvale hints, journal, and Lira/Sable guidance.
+pytestmark = [pytest.mark.asyncio, pytest.mark.pack_acceptance]
 
 QUEST = "greyvale_anomaly"
 NUDGE = "The reports from the farms all come from up north."

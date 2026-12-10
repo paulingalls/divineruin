@@ -4,12 +4,15 @@ import json
 from time import perf_counter
 from unittest.mock import AsyncMock
 
+import pytest
 from first_blood_harness import ARCHETYPES, win_counts
 from pack_files import pack_file
 
 import db
 import db_content_queries
 from encounter_budget import calculate_encounter_budget
+
+pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_ruins_fight_balance(dev_db_pool, monkeypatch):

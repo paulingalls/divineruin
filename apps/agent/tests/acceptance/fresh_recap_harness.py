@@ -125,9 +125,13 @@ class Job:
         await aclose_room(self.player)
 
 
+_DEFAULT_LOCATION = object()
+
+
 class RecapHarness:
-    def __init__(self, server):
+    def __init__(self, server, *, location="accord_guild_hall"):
         self.server = server
+        self.location = location
         self.jobs = []
         self.players = []
         self.stack = AsyncExitStack()
@@ -173,12 +177,15 @@ class RecapHarness:
             self.stack.enter_context(context)
         return self
 
-    async def player(self, *, location="accord_guild_hall", create=True, beat: str | int = "complete"):
+    async def player(self, *, location=_DEFAULT_LOCATION, create=True, beat: str | int = "complete"):
         pid = f"recap-{uuid.uuid4().hex}"
         self.players.append(pid)
         if create:
             data = build_character_data("Vale", "human", "warrior", None, "", created_at=datetime.now(UTC))
-            data.update(location_id=location, flags={"onboarding_beat": beat, "first_episode": "complete"})
+            data.update(
+                location_id=self.location if location is _DEFAULT_LOCATION else location,
+                flags={"onboarding_beat": beat, "first_episode": "complete"},
+            )
             await db_mutations.create_player(pid, None, data)
         return pid
 

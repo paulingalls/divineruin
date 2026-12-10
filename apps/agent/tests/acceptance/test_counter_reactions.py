@@ -33,6 +33,8 @@ from acceptance.test_still_anchors import strike
 from check_resolution import D20Roll
 from combat_spatial import position, require_spatial
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("scenario", ["declined", "plain", "resistant", "guardian_falls"])
 async def test_retaliating_shield(reset_db_pool, scenario):

@@ -10,7 +10,8 @@ import db_mutations
 import db_queries
 import event_types as E
 
-pytestmark = pytest.mark.asyncio
+# Exercises the authored onboarding meeting and refusal.
+pytestmark = [pytest.mark.asyncio, pytest.mark.pack_acceptance]
 
 
 @pytest.fixture

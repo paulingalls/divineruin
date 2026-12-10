@@ -35,6 +35,9 @@ from combat_agent import CombatAgent
 from exploration_agent import EXPLORATION_TOOLS
 from session_data import CompanionState, SessionData
 
+# Pins Thyra's patron modifier and authored Choir/Still contexts.
+pytestmark = pytest.mark.pack_acceptance
+
 FOREST = "greyvale_wilderness_north"
 FAVOR = {"patron": "thyra", "level": 0, "max": 100}
 

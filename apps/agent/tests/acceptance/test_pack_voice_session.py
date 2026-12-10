@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -100,7 +101,7 @@ async def test_seeded_speaker_is_advertised_and_heard(
             async with episode(
                 livekit_server,
                 tmp_path,
-                prepare=prepare_persisted_player,
+                prepare=partial(prepare_persisted_player, location="fixture_quay", companion="fixture_rook"),
                 initial_agent="ExplorationAgent",
                 tts_factory=make_tts,
                 fragment_narration=True,
@@ -113,7 +114,7 @@ async def test_seeded_speaker_is_advertised_and_heard(
                     if row["character_id"] != DEFAULT_VOICE and row["character_id"] not in role_keys
                 ]
                 assert SPEAKER in VOICES
-                assert "COMPANION_SABLE" in expected
+                assert "FIXTURE_KITE" in expected
                 roster_line = "Available characters: " + ", ".join(expected)
                 for prompt in (current.instructions, current.static_prompt(run.session.userdata)):
                     assert isinstance(prompt, str)

@@ -15,6 +15,8 @@ import db_queries
 import event_types as E
 import rest_tools
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("inner", [False, True], ids=["attack", "inner-fire"])
 async def test_temp_hp_and_ward_roll_back_with_the_damage(world, inner):

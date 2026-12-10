@@ -36,7 +36,7 @@ function spellPrograms(): TrainingProgramConfig[] {
     training_activity_type: `spell_${tier}`,
     stat: "intelligence",
     dc: 14,
-    mentor_id: "scholar_emris",
+    mentor_id: "fixture_guide",
   }));
 }
 

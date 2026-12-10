@@ -13,6 +13,8 @@ from dice import scripted_rolls
 from mode_tools import enter_mode
 from scene_tools import enter_location
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def fight(reset_db_pool, request):

@@ -18,6 +18,8 @@ from activate_tools import activate
 from combat_turn import resolve_phase
 from conditions import has_condition
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def _keep(call, offer):
     return await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")

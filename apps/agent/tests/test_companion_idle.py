@@ -43,13 +43,13 @@ class TestGenerateIdlePool:
         ):
             from companion_idle import generate_idle_pool
 
-            result = await generate_idle_pool("companion_kael", count=3)
+            result = await generate_idle_pool("fixture_rook", count=3)
 
-        voice = get_voice_config("COMPANION_KAEL")
+        voice = get_voice_config("FIXTURE_ROOK")
         assert [call.args[1] for call in synthesize.await_args_list] == [voice.voice] * 3
         session.assert_called_once_with(speaking_rate=voice.speaking_rate)
         assert len(result) == 3
         for clip in result:
             assert "id" in clip
             assert "text" in clip
-            assert clip["companion_id"] == "companion_kael"
+            assert clip["companion_id"] == "fixture_rook"

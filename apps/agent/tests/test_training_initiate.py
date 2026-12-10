@@ -6,6 +6,8 @@ from sample_fixtures import make_context, make_db_mod, training_start_stub
 
 from training_tools import _initiate_training_cycle_impl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 SAMPLE_PROGRAM = {
     "id": "combat_basics",
     "name": "Combat Fundamentals",

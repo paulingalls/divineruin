@@ -37,6 +37,8 @@ from patron_favor import _EXALTED_PERCENT
 from patron_zero_hp import DAWNS_EMBRACE, DEATH_WARD
 from zhael_fate import FATE, FateOffer
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def gift_info(call) -> dict:
     return next(g for g in (await call("query_info", kind="patron"))["abilities"] if g["id"] == GIFT)

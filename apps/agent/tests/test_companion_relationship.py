@@ -14,6 +14,8 @@ from companion_relationship import (
 )
 from session_data import CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 class TestSessionFloor:
     @pytest.mark.parametrize(

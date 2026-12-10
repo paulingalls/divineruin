@@ -2,9 +2,11 @@
 
 import json
 import random
+from collections.abc import Mapping
 from contextlib import asynccontextmanager
 from copy import deepcopy
 from datetime import UTC, datetime
+from functools import cached_property
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -358,15 +360,33 @@ def _milestones_mod_for(ladder, archetype_id):
 
 
 CONTENT_ROOT = Path(__file__).resolve().parents[3]
-TEST_CREATURES = {
-    row["id"]: row
-    for row in (
-        json.loads((pack_file("creatures.json")).read_text())
-        + json.loads((CONTENT_ROOT / "packages/shared/fixtures/encounter_references.json").read_text())[
-            "fixture_catalog"
-        ]
-    )
-}
+
+
+class _TestCreatures(Mapping):
+    # Read on first access, not at import: conftest imports this module before
+    # pytest_configure selects the file's pack, so an import-time read would
+    # take the ambient pack's creatures.
+    @cached_property
+    def _rows(self) -> dict:
+        rows = (
+            json.loads(pack_file("creatures.json").read_text())
+            + json.loads((CONTENT_ROOT / "packages/shared/fixtures/encounter_references.json").read_text())[
+                "fixture_catalog"
+            ]
+        )
+        return {row["id"]: row for row in rows}
+
+    def __getitem__(self, key: str) -> dict:
+        return self._rows[key]
+
+    def __iter__(self):
+        return iter(self._rows)
+
+    def __len__(self) -> int:
+        return len(self._rows)
+
+
+TEST_CREATURES = _TestCreatures()
 
 
 async def load_test_creature(creature_id, **kwargs):

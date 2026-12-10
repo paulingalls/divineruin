@@ -3,22 +3,21 @@ from decimal import Decimal
 import pytest
 from acceptance.merchant_harness import merchant_session, rows
 from acceptance.test_buy_from_merchant import result, sink_rows, snapshot
-from acceptance.test_traveling_merchant import BROWSE, FIRST_CART, TOWN, TRAVELER
+from acceptance.test_traveling_merchant import BROWSE, FIRST_CART, FIRST_DAY, TOWN, TRAVELER, visit_morning
 
 import db
 import traveling_merchant
-from aethos_clock import aethos_dawn
 from db_mutations import set_player_quest
 
-GREYVALE = ("greyvale_anomaly", "stage_2_gather_intel", 1, "greyvale_road_sighting_notes")
-MILLHAVEN = ("defend_millhaven", "stage_1_assess_defenses", 0, "millhaven_defense_sketch")
+BELL = ("fixture_bell", "fixture_clear_bell", 1, "fixture_road_notes")
+BEACON = ("fixture_beacon_watch", "fixture_take_watch", 0, "fixture_beacon_sketch")
 
 
-@pytest.mark.parametrize(("quest", "stage", "index", "item"), [GREYVALE, MILLHAVEN])
+@pytest.mark.parametrize(("quest", "stage", "index", "item"), [BELL, BEACON])
 async def test_stage_rumor_browse_and_repeat_purchase(
     reset_db_pool: str, monkeypatch: pytest.MonkeyPatch, quest: str, stage: str, index: int, item: str
 ) -> None:
-    monkeypatch.setattr(traveling_merchant, "now", lambda: aethos_dawn(329))
+    monkeypatch.setattr(traveling_merchant, "now", lambda: visit_morning(FIRST_DAY))
     async with merchant_session(location=TOWN, npc=TRAVELER, gold=100, held=0) as trade:
         assert result(await trade.browse(TRAVELER))["rumors"] == []
         assert result(await trade.purchase(item, TRAVELER, 1))["status"] == "refused"
@@ -59,16 +58,16 @@ async def test_stage_rumor_browse_and_repeat_purchase(
 async def test_party_rumors_scope_and_confirm_against_current_stage(
     reset_db_pool: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(traveling_merchant, "now", lambda: aethos_dawn(329))
+    monkeypatch.setattr(traveling_merchant, "now", lambda: visit_morning(FIRST_DAY))
     async with merchant_session(location=TOWN, npc=TRAVELER, gold=100, held=0, guest=True) as trade:
         guest, primary = trade.player_id, trade.primary_id
-        greyvale, _, index, item = GREYVALE
-        defend, _, defense_index, defense_item = MILLHAVEN
-        await set_player_quest(primary, greyvale, {"current_stage": index})
-        await set_player_quest(guest, defend, {"current_stage": defense_index})
+        bell, _, index, item = BELL
+        watch, _, beacon_index, beacon_item = BEACON
+        await set_player_quest(primary, bell, {"current_stage": index})
+        await set_player_quest(guest, watch, {"current_stage": beacon_index})
         guest_receipt = result(await trade.browse(TRAVELER))
         primary_receipt = result(await trade.command(BROWSE, actor=primary, npc_id=TRAVELER))
-        assert [entry["item_id"] for entry in guest_receipt["rumors"]] == [defense_item]
+        assert [entry["item_id"] for entry in guest_receipt["rumors"]] == [beacon_item]
         (rumor,) = primary_receipt["rumors"]
         assert rumor["item_id"] == item
         assert primary_receipt["feature_item"] == guest_receipt["feature_item"]
@@ -76,7 +75,7 @@ async def test_party_rumors_scope_and_confirm_against_current_stage(
         inquiry = await trade.browse(TRAVELER, rumor["name"])
         assert inquiry.is_error and rumor["hook"] not in inquiry.output
 
-        await set_player_quest(guest, greyvale, {"current_stage": index})
+        await set_player_quest(guest, bell, {"current_stage": index})
         args = {"npc_id": TRAVELER, "item_id": item, "quantity": 1}
         primary_quote = result(await trade.command("purchase_item", actor=primary, **args))
         guest_quote = result(await trade.purchase(item, TRAVELER, 1))
@@ -84,16 +83,16 @@ async def test_party_rumors_scope_and_confirm_against_current_stage(
         other = result(await trade.purchase(item, TRAVELER, 1, primary_quote["offer_id"]))
         assert other["status"] == "offer" and other["offer_id"] == guest_quote["offer_id"]
 
-        await set_player_quest(guest, greyvale, {"current_stage": index - 1})
+        await set_player_quest(guest, bell, {"current_stage": index - 1})
         stale = result(await trade.purchase(item, TRAVELER, 1, guest_quote["offer_id"]))
         assert stale["status"] == "refused" and rumor["hook"] not in str(stale)
         assert result(await trade.browse(TRAVELER)) == guest_receipt
-        await set_player_quest(guest, greyvale, {"current_stage": index, "status": "completed"})
+        await set_player_quest(guest, bell, {"current_stage": index, "status": "completed"})
         assert result(await trade.purchase(item, TRAVELER, 1, guest_quote["offer_id"]))["status"] == "refused"
         assert result(await trade.browse(TRAVELER)) == guest_receipt
         assert (await snapshot(trade, TRAVELER), await rows(primary), await sink_rows(primary)) == before
 
-        await set_player_quest(guest, greyvale, {"current_stage": index})
+        await set_player_quest(guest, bell, {"current_stage": index})
         assert result(await trade.purchase(item, TRAVELER, 1, guest_quote["offer_id"]))["status"] == "purchased"
         assert (await rows(primary), await sink_rows(primary)) == before[1:]
         assert (

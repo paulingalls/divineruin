@@ -13,6 +13,8 @@ from acceptance.test_weapon_proficiency_equip import declare_weapon
 import db_queries
 from inventory_tools import transact
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 QUALITY = "quality_longsword"
 BASE = "longsword_guild"
 FOE = "lookout"

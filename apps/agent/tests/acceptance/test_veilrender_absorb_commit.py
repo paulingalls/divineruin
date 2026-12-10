@@ -14,6 +14,8 @@ from voice_condition_fixtures import participant
 import db
 import db_mutations
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def dev_db_pool(reset_db_pool):

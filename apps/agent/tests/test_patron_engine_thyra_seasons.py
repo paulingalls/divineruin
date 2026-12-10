@@ -17,6 +17,8 @@ import world_season
 from check_tools import check
 from rules_engine import SKILLS
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 MIGRATIONS = Path(__file__).resolve().parents[3] / "scripts" / "migrations"
 
 

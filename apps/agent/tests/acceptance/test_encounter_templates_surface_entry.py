@@ -18,6 +18,9 @@ from combat_agent import CombatAgent
 from movement_tools import move_player
 from scene_tools import get_active_scene_for_context
 
+# Exercises shipped boss locations and authored encounters.
+pytestmark = pytest.mark.pack_acceptance
+
 
 @pytest.fixture
 def mock_combat_agent_factory():

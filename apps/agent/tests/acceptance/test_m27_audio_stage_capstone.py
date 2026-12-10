@@ -25,12 +25,18 @@ _CANTRIP_ID = "divine_sacred_flame"
 
 # Real catalog rows that carry both `tags` and `ambient_sounds` -- the two fields the
 # client Stage needs to derive exploration/tension/dungeon music + soundscape.
-_DESTINATION_ID = "greyvale_ruins_entrance"
+_DESTINATION_ID = "fixture_cave"
 
 
 async def _seed_player(pool, player_id: str, **overrides) -> None:
     """Upsert a living players.data row with a full Focus pool (mirrors the M17 capstone)."""
-    data = {"player_id": player_id, "class": "cleric", "level": 5, "focus": {"current": 10, "max": 10}}
+    data = {
+        "player_id": player_id,
+        "location_id": "fixture_quay",
+        "class": "cleric",
+        "level": 5,
+        "focus": {"current": 10, "max": 10},
+    }
     data.update(overrides)
     await pool.execute(
         "INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb) "
@@ -58,7 +64,7 @@ async def test_location_move_emits_stage_audio_data(reset_db_pool: str) -> None:
     destination_location = await db_content_queries.get_location(_DESTINATION_ID)
     assert destination_location is not None, f"{_DESTINATION_ID} missing from seeded content"
 
-    ctx = make_context(player_id="cap_m27_mover", room=make_mock_room())
+    ctx = make_context(player_id="cap_m27_mover", location_id="fixture_path", room=make_mock_room())
     session = ctx.userdata
 
     db_mod = MagicMock()
@@ -122,7 +128,7 @@ async def test_spell_cast_still_emits_play_sound(reset_db_pool: str) -> None:
     await spells.load_spells()
     spell = spells.get_spell(_CANTRIP_ID)
 
-    ctx = make_context(player_id=caster_id, room=make_mock_room())
+    ctx = make_context(player_id=caster_id, location_id="fixture_quay", room=make_mock_room())
     await _cast_spell_impl(ctx, _CANTRIP_ID)
 
     play_sounds = [p for p in published_payloads(ctx.userdata.room) if p["type"] == E.PLAY_SOUND]

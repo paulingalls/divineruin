@@ -16,6 +16,8 @@ from combat_init import _start_combat_impl
 from combat_turn import _consume_legendary_action_impl, _declare_phase_impl
 from session_data import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 _AGENT_ROOT = Path(__file__).resolve().parents[2]
 _REPO_ROOT = _AGENT_ROOT.parents[1]
 # The reaction checkpoint shares the unlocked activation body; only the locked reaction branch

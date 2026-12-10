@@ -8,7 +8,9 @@ import pytest
 from acceptance.strict_luna_fixtures import load_case_manifest, run_luna_case
 from acceptance.strict_luna_runtime import REPORT_PATH
 
+# Exercises the authored shipped gameplay manifest.
 pytestmark = [
+    pytest.mark.pack_acceptance,
     pytest.mark.skipif(
         not os.environ.get("OPENAI_API_KEY") and not os.environ.get("REQUIRE_REAL_LLM"),
         reason="Strict Luna acceptance requires OPENAI_API_KEY",

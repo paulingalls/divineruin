@@ -34,13 +34,13 @@ async def _session_count(pool, player_id: str) -> int:
 async def test_thessyn_reaching_10_sessions_reads_flickering_at_9(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m35_thessyn_at_10"
-    await seed_player(pool, player_id=player_id)
+    await seed_player(pool, player_id=player_id, location_id="fixture_quay")
     await _set_race(pool, player_id, "thessyn")
     await _set_session_count(pool, player_id, 9)  # hydrate increments -> 10 (gate met)
     await db_mutations_resonance.update_player_resonance(player_id, 9, conn=pool)
     await racial_resonance.load_racial_resonance()
 
-    session = SessionData(player_id=player_id, location_id="accord_guild_hall")
+    session = SessionData(player_id=player_id, location_id="fixture_quay")
     player = await db_queries.get_player(player_id, conn=pool)
     assert player is not None  # just seeded above
     await session_hydration.hydrate_session_state(session, player, conn=pool)
@@ -57,13 +57,13 @@ async def test_thessyn_reaching_10_sessions_reads_flickering_at_9(reset_db_pool:
 async def test_thessyn_below_10_sessions_reads_overreach_at_9(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m35_thessyn_below_10"
-    await seed_player(pool, player_id=player_id)
+    await seed_player(pool, player_id=player_id, location_id="fixture_quay")
     await _set_race(pool, player_id, "thessyn")
     await _set_session_count(pool, player_id, 8)  # hydrate increments -> 9 (gate NOT met)
     await db_mutations_resonance.update_player_resonance(player_id, 9, conn=pool)
     await racial_resonance.load_racial_resonance()
 
-    session = SessionData(player_id=player_id, location_id="accord_guild_hall")
+    session = SessionData(player_id=player_id, location_id="fixture_quay")
     player = await db_queries.get_player(player_id, conn=pool)
     assert player is not None  # just seeded above
     await session_hydration.hydrate_session_state(session, player, conn=pool)
@@ -80,12 +80,12 @@ async def test_thessyn_below_10_sessions_reads_overreach_at_9(reset_db_pool: str
 async def test_fresh_session_increments_and_persists_session_count(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m35_counter"
-    await seed_player(pool, player_id=player_id)
+    await seed_player(pool, player_id=player_id, location_id="fixture_quay")
     await _set_race(pool, player_id, "thessyn")
     await _set_session_count(pool, player_id, 5)
     await racial_resonance.load_racial_resonance()
 
-    session = SessionData(player_id=player_id, location_id="accord_guild_hall")
+    session = SessionData(player_id=player_id, location_id="fixture_quay")
     player = await db_queries.get_player(player_id, conn=pool)
     assert player is not None  # just seeded above
     await session_hydration.hydrate_session_state(session, player, conn=pool)
@@ -96,7 +96,9 @@ async def test_fresh_session_increments_and_persists_session_count(reset_db_pool
 async def test_hydrated_thessyn_cast_and_reads_all_agree_flickering(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m35_e2e_thessyn"
-    await seed_player_with_pools(pool, player_id=player_id, focus_current=18, known_spells=("arcane_invisibility",))
+    await seed_player_with_pools(
+        pool, player_id=player_id, location_id="fixture_quay", focus_current=18, known_spells=("arcane_invisibility",)
+    )
     await _set_race(pool, player_id, "thessyn")
     await _set_session_count(pool, player_id, 9)  # hydrate -> 10 (gate met)
     await spells.load_spells()
@@ -109,7 +111,7 @@ async def test_hydrated_thessyn_cast_and_reads_all_agree_flickering(reset_db_poo
     generation = spell.resonance_by_source[spell.source]
     await db_mutations_resonance.update_player_resonance(player_id, 10 - generation, conn=pool)
 
-    ctx = make_context(player_id)
+    ctx = make_context(player_id, location_id="fixture_quay")
     player = await db_queries.get_player(player_id, conn=pool)
     assert player is not None  # just seeded above
     await session_hydration.hydrate_session_state(ctx.userdata, player, conn=pool)

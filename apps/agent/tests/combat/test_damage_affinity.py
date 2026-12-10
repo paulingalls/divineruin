@@ -18,6 +18,8 @@ import combat_turn
 import db_mutations
 from declaration_payloads import AttackDecl, DefendDecl
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.fixture
 async def catalog_fight(spell_fight, dev_db_pool):

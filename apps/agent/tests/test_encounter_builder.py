@@ -13,6 +13,8 @@ from encounter_builder import build_encounter
 from encounter_references import validate_encounter_references
 from encounter_roles import derive_role_stats
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 ROOT = Path(__file__).resolve().parents[3]
 CATALOG = json.loads((pack_file("creatures.json")).read_text())
 # The pool combat_entry.generated_encounter hands the builder: scene-only creatures never fight at random.

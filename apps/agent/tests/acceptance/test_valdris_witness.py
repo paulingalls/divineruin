@@ -18,6 +18,8 @@ from combat_agent import CombatAgent, create_combat_agent
 from combat_spatial import require_spatial
 from combat_state import CombatState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 CLAUSE = "valdris_witness_shield"
 ACCUSED = "cultist_1"
 TESTIMONY = {

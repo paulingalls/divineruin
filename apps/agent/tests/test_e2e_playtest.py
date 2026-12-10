@@ -16,6 +16,8 @@ from exploration_agent import ExplorationAgent
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _make_context(location_id: str, companion: CompanionState | None = None) -> MagicMock:
     ctx = MagicMock()

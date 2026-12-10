@@ -31,6 +31,8 @@ import db_queries
 import event_types
 from declarations import DEFEND_AC_BONUS
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 @pytest.mark.parametrize("fight", ["phase", "immediate"], indirect=True)
 async def test_hit_consumes_beast_hp(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:

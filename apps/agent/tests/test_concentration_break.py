@@ -11,6 +11,8 @@ from party_state import PartyMember
 from session_data import SessionData
 from tests.combat._helpers import _make_combat_state
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def _session(spell_id: str | None) -> SessionData:
     session = SessionData(player_id="player_1", location_id="accord_guild_hall", room=None)

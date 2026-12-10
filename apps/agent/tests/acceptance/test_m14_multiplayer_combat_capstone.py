@@ -25,7 +25,7 @@ from session_data import CombatParticipant, CombatState
 _WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 
 
-async def _seed_armed(pool, player_id: str, *, location_id: str = "accord_guild_hall") -> None:
+async def _seed_armed(pool, player_id: str, *, location_id: str = "fixture_quay") -> None:
     """Seed a default player (seeds.py: level 2, hp 28/28, ac 15) armed with a Longsword so
     combat_init derives a non-empty action_pool from equipment."""
     await seed_player(pool, player_id=player_id, location_id=location_id)
@@ -45,7 +45,7 @@ async def test_two_pc_combat_init_builds_both_player_participants(reset_db_pool)
     await _seed_armed(pool, pc1)
     await _seed_armed(pool, pc2)
 
-    ctx = make_context(pc1, location_id="accord_guild_hall", room=make_mock_room(), party_member_ids=[pc2])
+    ctx = make_context(pc1, location_id="fixture_quay", room=make_mock_room(), party_member_ids=[pc2])
     assert ctx.userdata.party.member_ids == [pc1, pc2]  # 2-member party is the participation SSOT
 
     raw = await combat_init._start_combat_impl(ctx, "hollow_wisp", "A hollow wisp coalesces from the drift.")
@@ -67,7 +67,7 @@ async def test_two_pc_phase_loop_decays_each_resonance_independently(reset_db_po
     await _seed_armed(pool, pc1)
     await _seed_armed(pool, pc2)
 
-    ctx = make_context(pc1, location_id="accord_guild_hall", room=make_mock_room(), party_member_ids=[pc2])
+    ctx = make_context(pc1, location_id="fixture_quay", room=make_mock_room(), party_member_ids=[pc2])
     raw = await combat_init._start_combat_impl(ctx, "hollow_wisp", "A hollow wisp coalesces from the drift.")
     assert isinstance(raw, tuple)
     cs = ctx.userdata.combat_state
@@ -121,8 +121,8 @@ async def _seed_for_wipe(pool, player_id: str, last_rested: str) -> None:
 async def test_party_wipe_resurrects_each_member_at_own_anchor(reset_db_pool):
     pool = await db.get_pool()
     pc1, pc2 = "cap_m14_wipe_pc1", "cap_m14_wipe_pc2"
-    await _seed_for_wipe(pool, pc1, "millhaven")
-    await _seed_for_wipe(pool, pc2, "accord_guild_hall")
+    await _seed_for_wipe(pool, pc1, "fixture_outer_quay")
+    await _seed_for_wipe(pool, pc2, "fixture_quay")
 
     ctx = make_context(pc1, location_id="off_catalog_wilds", room=make_mock_room(), party_member_ids=[pc2])
     enemy = CombatParticipant(
@@ -144,8 +144,8 @@ async def test_party_wipe_resurrects_each_member_at_own_anchor(reset_db_pool):
     row1 = await db_queries.get_player(pc1, conn=pool)
     row2 = await db_queries.get_player(pc2, conn=pool)
     assert row1 is not None and row2 is not None
-    assert row1["location_id"] == "millhaven"  # PC1's own tier-3 anchor
-    assert row2["location_id"] == "accord_guild_hall"  # PC2's own tier-3 anchor (divergent)
+    assert row1["location_id"] == "fixture_outer_quay"  # PC1's own tier-3 anchor
+    assert row2["location_id"] == "fixture_quay"  # PC2's own tier-3 anchor (divergent)
     assert row1["death_history"]["count"] == 1
     assert row2["death_history"]["count"] == 1
 
@@ -156,8 +156,8 @@ async def test_party_wipe_resurrects_each_member_at_own_anchor(reset_db_pool):
 async def test_ooc_buff_lands_on_ally_and_gate_rejects_non_party_target(reset_db_pool):
     pool = await db.get_pool()
     caster, ally, stranger = "cap_m14_buff_caster", "cap_m14_buff_ally", "cap_m14_buff_stranger"
-    await seed_player(pool, player_id=caster)
-    await seed_player(pool, player_id=ally)
+    await seed_player(pool, player_id=caster, location_id="fixture_quay")
+    await seed_player(pool, player_id=ally, location_id="fixture_quay")
     caster_row = await db_queries.get_player(caster, conn=pool)
     assert caster_row is not None
 

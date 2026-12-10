@@ -29,7 +29,7 @@ VERIFY_LANES = (
     "dependency report --scope all",
     "bun run lint",
     "bun run lint:e2e",
-    "bun run test:python",
+    "bunx proof run --set agent-python",
     "bun run test:server",
     "Bun scripts/shared/design-tokens tests",
     "Bun mobile tests",
@@ -38,7 +38,7 @@ VERIFY_LANES = (
     "mobile verify:upgrade",
     "mobile verify:native-build",
     "mobile verify:native-transport",
-    "bun run test:acceptance:nollm",
+    "bunx proof run --set agent-acceptance",
 )
 EXTRA_REQUIRED_LANES = (
     "Playwright web project",
@@ -342,8 +342,12 @@ def validate_outcomes(report: dict) -> None:
         if not lane or not row.get("status") or not row.get("evidence"):
             raise ValueError(f"validation outcome is incomplete: {lane}")
         outcomes[lane] = row
+    historical_aliases = {
+        "bunx proof run --set agent-python": "bun run test:python",
+        "bunx proof run --set agent-acceptance": "bun run test:acceptance:nollm",
+    }
     for lane in (*VERIFY_LANES, *EXTRA_REQUIRED_LANES, "Android device check", "real-LLM acceptance"):
-        if lane not in outcomes:
+        if lane not in outcomes and historical_aliases.get(lane) not in outcomes:
             raise ValueError(f"historical validation outcome is missing: {lane}")
 
 

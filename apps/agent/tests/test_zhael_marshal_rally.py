@@ -12,6 +12,8 @@ from test_encounter_facts_damage import GOBLIN, fight, goblin_strike
 import reaction_spend
 from _gods_content import load_gods
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 async def intercede_then_save(world) -> None:
     async with fight(world, "zhael", archetype="marshal", ally_hp=20) as f:

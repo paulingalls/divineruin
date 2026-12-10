@@ -105,8 +105,9 @@ scope they just mutated.
 
 ## 4. Sources and durations
 
-`WARD_SOURCES` gains a duration per source. The three shipped sources keep their
-level and cost fields exactly as they are.
+Each archetype's seeded `veil_ward` field gives its at-will ward's minimum level, costs,
+and duration. The artificer's field is null. Crafted anchors use the engine-owned anchor
+source; the Sacred-site hook is the `sacred_site` source value plus a permanent row.
 
 | Source | Level | Cost | Scope raised | Duration |
 |---|---|---|---|---|
@@ -133,7 +134,7 @@ restriction is Phase 10 (see §7).
 
 - `veil_ward_anchor_small` — tier 3, "Creates a 15 ft Veil Ward for 1 hour; consumed on
   use." Deploys a `location` ward with `expires_at = NOW() + 1 hour`, consuming the item.
-  This is the spec's Artificer row: the tactical, plannable option.
+  This is the spec's level-7 Artificer design: the tactical, plannable option.
 - `veil_ward_anchor_large` — tier 4 legendary, "Permanent 30 ft Veil Ward at a location;
   not consumed." Deploys a `location` ward with `expires_at = NULL`. It is, in effect, a
   **player-craftable Sacred site**, and it shares the permanent representation.
@@ -185,13 +186,13 @@ activation path. `games/divineruin/content/locations.json` carries `terrain` and
 
 **Phase 11 — world-sim wards** (`11_world_loop.md` §Layer 3). Ambient territory
 Resonance, corruption-driven ward strength, seasonal escalation, and Sacred-site
-permanent world wards. These populate the `sacred_site` source defined here.
+permanent world wards. These write `sacred_site` rows.
 
 ### The Sacred-site hook
 
-`sacred_site` exists as a `WARD_SOURCES` entry and as a permitted `source` value on a
-permanent `location` ward. **M24 constructs none.** The hook is the source entry plus
-the table's willingness to hold a permanent row — Phase 11 supplies the world entities.
+`sacred_site` is a `veil_wards.source` value for a permanent `location` ward.
+**M24 constructs none.** The hook is that source value plus
+the table's willingness to hold a permanent row; Phase 11 adds a source definition when it has a producer — Phase 11 supplies the world entities.
 The large Veil Anchor exercises the same representation from the crafting side, which
 means the permanent-ward path is live and tested before Phase 11 depends on it.
 

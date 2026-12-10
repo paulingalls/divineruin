@@ -28,6 +28,8 @@ from patron_passives import effective_hp
 from resonance import get_resonance_state
 from session_data import CompanionState
 
+pytestmark = pytest.mark.shipped_pack_pending
+
 
 def test_unravel_fate_catalog_matches_design() -> None:
     zhael = next(god for god in load_gods() if god["god_id"] == "zhael")
