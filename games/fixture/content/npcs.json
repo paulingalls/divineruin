@@ -92,7 +92,7 @@
     },
     "default_disposition": "neutral",
     "disposition_modifiers": {},
-    "inventory_pool": "fixture_smith_stock",
+    "inventory_pool": "fixture_lamp_stock",
     "secrets": [],
     "faction": "fixture_tidemenders_circle",
     "voice_id": "FIXTURE_LAMPLIGHTER",

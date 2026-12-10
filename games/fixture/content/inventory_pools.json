@@ -103,5 +103,27 @@
         "quantity": [1, 2]
       }
     ]
+  },
+  {
+    "id": "fixture_lamp_stock",
+    "name": "Beacon Supplies",
+    "type": "temple",
+    "merchant_kind": "specialist",
+    "sink_category": "combat",
+    "buys": ["consumable"],
+    "buys_rarities": ["common", "uncommon", "rare", "legendary"],
+    "tier_1_items": [],
+    "tier_2_items": [
+      {
+        "item_id": "healing_potion",
+        "quantity_by_settlement": {
+          "hamlet": [8, 8],
+          "village": [8, 8],
+          "town": [8, 8],
+          "city": [8, 8]
+        }
+      }
+    ],
+    "tier_3_items": []
   }
 ]
