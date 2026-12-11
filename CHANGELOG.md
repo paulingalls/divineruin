@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.110.1
+
+Compile agent dependencies during checkout setup to keep worker startup within the existing test deadlines.
+Run the native inventory capture against the shipped game pack so Maestro can verify Thornwatch provenance.
+
+Release steps: none.
+
 ## 0.110.0
 
 No change to play. Character creation reads its archetype and culture roster from the game's content instead of a list in code. Which archetypes can raise a Veil Ward, and at what level and cost, now comes from each archetype's content row. An archetype without a Ward source now hears "The <archetype> archetype cannot raise a Veil Ward at will." The engine's tests now run on a small fixture game pack instead of Divine Ruin's world: every TypeScript test and most Python families moved over. The remaining Divine Ruin-bound tests are marked and counted by `python3 scripts/shipped_pack_census.py`.
