@@ -341,7 +341,7 @@ install_locked_dependencies() {
   # the installed-tree dependency report all die in a fresh worktree.
   ( cd "$REPO_ROOT/e2e" && bun install --frozen-lockfile )
   ( cd "$REPO_ROOT/e2e" && bunx playwright install chromium )
-  uv sync --project "$REPO_ROOT/apps/agent" --frozen
+  uv sync --project "$REPO_ROOT/apps/agent" --frozen --compile-bytecode
   uv sync --project "$REPO_ROOT/scripts" --frozen
   verify_project_python "$REPO_ROOT/apps/agent"
   verify_project_python "$REPO_ROOT/scripts"

@@ -33,6 +33,8 @@ from gathering_tools import _check_gather_impl
 from quest_tools import _update_quest_impl
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.pack_acceptance
+
 
 @pytest.fixture
 async def material_rooms(livekit_server):
@@ -57,7 +59,7 @@ async def material_rooms(livekit_server):
 
 
 async def seed_material_owner(pool, owner, entries):
-    await seed_player(pool, player_id=owner, location_id="fixture_wood")
+    await seed_player(pool, player_id=owner, location_id="greyvale_wilderness_north")
     for mid, qty in entries.items():
         await db_mutations.add_inventory_item(owner, mid, qty, tainted=False)
 
@@ -71,7 +73,7 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
     owner, guest = f"live_material_owner_{suffix}", f"live_material_guest_{suffix}"
     await seed_material_owner(pool, owner, {"oak_wood": 2, "crystal_flask": 1})
     await seed_material_owner(pool, guest, {"oak_wood": 2})
-    marks = {"fixture_tidemenders_circle": 7, "": 5}
+    marks = {"thornwatch": 7, "": 5}
     for pid in [owner, guest]:
         await db_mutations.add_player_known_recipe(pid, "wooden_club", "experimentation")
     publisher, subscriber = material_rooms
@@ -81,7 +83,7 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
         wait_for_peer(publisher, identity="material-client"), wait_for_peer(subscriber, identity="material-agent")
     )
     assert subscriber.remote_participants["material-agent"].kind == rtc.ParticipantKind.PARTICIPANT_KIND_AGENT
-    context = make_context(owner, "fixture_wood", publisher, party_member_ids=[guest])
+    context = make_context(owner, "greyvale_wilderness_north", publisher, party_member_ids=[guest])
     context.userdata.event_bus = MagicMock()
     steps = []
     initial = {pid: await db_queries.get_player_inventory(pid) for pid in [owner, guest]}
@@ -283,7 +285,7 @@ async def test_rolled_back_material_changes_publish_nothing(reset_db_pool):
     pool = await db.get_pool()
     owner = "live_material_rollback"
     await seed_material_owner(pool, owner, {"oak_wood": 1})
-    context = make_context(owner, "fixture_wood")
+    context = make_context(owner, "greyvale_wilderness_north")
     context.userdata.event_bus = MagicMock()
     before = await db_queries.get_player_inventory(owner)
 
