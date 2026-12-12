@@ -83,7 +83,7 @@ async def test_clamps_and_reports_tier_crossings(seed_favor: SeedFavor, level, a
     [
         ("none", 10, "fixture_tended_lamp", "Unbound"),
         ("fixture_wickwarden", 10, "", "action_id"),
-        ("fixture_wickwarden", 10, "defended_innocent", "not authored"),
+        ("fixture_wickwarden", 10, "won_combat", "not authored"),
         ("fixture_wickwarden", -1, "fixture_tended_lamp", "level"),
         ("fixture_wickwarden", 101, "fixture_broke_lamp", "level"),
     ],
