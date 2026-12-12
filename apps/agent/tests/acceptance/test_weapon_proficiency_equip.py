@@ -12,7 +12,6 @@ from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.attribute_increase_walk import IncreaseWalk
 from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_equip_and_electives import call, enter_fight
@@ -20,6 +19,7 @@ from acceptance.test_martial_core_kit import adjacent_foe, declare, weapon_attac
 from acceptance.test_opportunity_strike import STRIKE, advance_to_departure, reconnect
 from acceptance.test_opportunity_strike import fight as fight
 from acceptance.test_rest_creation_pools import create_from_choices
+from pack_files import inn_location
 
 import ability_persistence
 import archetypes
@@ -36,9 +36,7 @@ SOURCE = "weapon_proficiency"
 
 
 async def setup(harness: SimpleNamespace, archetype: str, level: int = 3) -> IncreaseWalk:
-    walk = await IncreaseWalk().setup(
-        harness, tools=[transact, enter_mode], location=selected_combat_world("fixture_inn", "millhaven_inn")
-    )
+    walk = await IncreaseWalk().setup(harness, tools=[transact, enter_mode], location=inn_location())
     await walk.seed(level, archetype)
     return walk
 

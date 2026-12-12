@@ -7,8 +7,8 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session, pos
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
+from pack_files import party_companion
 from weapon_fixtures import DAGGER
 
 import combat_spatial
@@ -17,7 +17,7 @@ import db_mutations
 import db_queries
 from activate_tools import activate
 
-COMPANION_KAEL = selected_combat_world("fixture_rook", "companion_kael")
+PARTY_COMPANION = party_companion()
 
 
 SECOND_WIND = "warrior_second_wind"
@@ -99,7 +99,7 @@ async def test_rallying_shout_requires_an_ally_outside_combat(warriors: MawlingH
     assert await db_queries.get_player(actor) == before
 
 
-@pytest.mark.parametrize("warriors", [None, COMPANION_KAEL], indirect=True)
+@pytest.mark.parametrize("warriors", [None, PARTY_COMPANION], indirect=True)
 async def test_rallying_shout_lands_on_the_ally(warriors: MawlingHarness) -> None:
     actor, ally = warriors.players
     if warriors.sd.companion is not None:

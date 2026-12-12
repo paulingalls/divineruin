@@ -5,9 +5,9 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from livekit.agents import AgentSession
+from pack_files import wilds_location
 
 import combat_spatial
 import db_queries
@@ -17,7 +17,7 @@ from combat_state import CombatState
 from db_mutations_resonance import read_player_resonance
 from session_data import SessionData
 
-GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
+WILDS_LOCATION = wilds_location()
 
 
 Fight = tuple[MawlingHarness, str, str, str]
@@ -33,7 +33,7 @@ async def fight(reset_db_pool, monkeypatch: pytest.MonkeyPatch, request: pytest.
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"slippery_{uuid4().hex}:")
     player_class, action = getattr(request, "param", ("rogue", "Entomb"))
     entomb = action == "Entomb"
-    location = "ashmark_architect_works" if entomb else GREYVALE_WILDERNESS_NORTH
+    location = "ashmark_architect_works" if entomb else WILDS_LOCATION
     harness = MawlingHarness()
     try:
         await harness.prepare((5,), companion=None, location=location)

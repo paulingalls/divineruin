@@ -5,7 +5,6 @@ import json
 import pytest
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, play, receipt, reload, set_foe
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.test_martial_core_kit import warriors as warriors
 from acceptance.test_opportunity_strike import MOVER, STRIKE, activate_as
 from acceptance.test_opportunity_strike import fight as fight
@@ -37,7 +36,7 @@ import db_mutations
 from activate_tools import activate
 from combat_structures import add_wall
 
-COMPANION_KAEL = selected_combat_world("fixture_rook", "companion_kael")
+PARTY_COMPANION = "fixture_rook"
 
 
 @pytest.mark.parametrize("fight", ["party"], indirect=True)
@@ -93,7 +92,7 @@ async def test_an_attack_that_cannot_reach_leaves_the_mark(spell_fight):
     assert has(state, "foe", MARK)
 
 
-@pytest.mark.parametrize("warriors", [COMPANION_KAEL], indirect=True)
+@pytest.mark.parametrize("warriors", [PARTY_COMPANION], indirect=True)
 async def test_an_invisible_companion_reappears_when_it_attacks(warriors, rolls):
     caster = warriors.players[0]
     companion = warriors.sd.companion.id

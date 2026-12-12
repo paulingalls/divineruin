@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
-from acceptance.combat_pack_facts import selected_combat_world
+from pack_files import town_location
 from sample_fixtures import CONTENT_ROOT, make_context, make_mock_room
 
 import db
@@ -14,7 +14,7 @@ import db_mutations
 from creation_rules import build_character_data
 from mode_tools import enter_mode
 
-LOCATION = selected_combat_world("fixture_quay", "accord_guild_hall")
+LOCATION = town_location()
 AREA_CASES = json.loads((CONTENT_ROOT / "packages/shared/fixtures/encounter_movement_areas.json").read_text())
 
 

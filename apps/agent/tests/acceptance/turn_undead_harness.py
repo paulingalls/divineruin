@@ -6,9 +6,9 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_player_with_pools
+from pack_files import selected_combat_world
 from sample_fixtures import published_payloads
 
 import db_queries

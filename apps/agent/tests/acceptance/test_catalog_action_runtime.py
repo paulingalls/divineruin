@@ -10,11 +10,11 @@ import pytest
 from acceptance._capstone_helpers import _d20, _resolve_round
 from acceptance._catalog_cutover_helpers import cold_catalog_reads as cold_catalog_reads
 from acceptance._catalog_cutover_helpers import started as started
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player
 from combat._catalog_actions import BITE, DIRTY, RALLY
 from combat._catalog_fixtures import LUNGE
 from livekit.agents.llm import ToolError
+from pack_files import town_location
 from sample_fixtures import make_context, make_mock_room
 
 import combat_init
@@ -28,7 +28,7 @@ from combat_ui_update import build_combat_ui_update
 from creature_catalog import query_creature_by_id
 from session_data import CombatState
 
-ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
+TOWN_LOCATION = town_location()
 
 
 @pytest.fixture
@@ -91,7 +91,7 @@ async def runtime(reset_db_pool):
                 }
             ),
         )
-        ctx = make_context(player_id, location_id=ACCORD_GUILD_HALL, room=make_mock_room())
+        ctx = make_context(player_id, location_id=TOWN_LOCATION, room=make_mock_room())
         created.append((ctx, player_id, encounter_id, catalog_row["id"]))
         await combat_init._start_combat_impl(ctx, encounter_id, "A catalog combat input.")
         ctx.userdata.combat_state.get_participant(player_id).has_reaction_ability = False
@@ -374,7 +374,7 @@ async def test_missing_catalog_row_has_no_side_effects(reset_db_pool, monkeypatc
     pid = f"missing_{uuid4().hex}"
     await seed_player(pool, player_id=pid)
     original = await query_creature_by_id("hollow_wisp")
-    ctx = make_context(pid, location_id=ACCORD_GUILD_HALL, room=make_mock_room())
+    ctx = make_context(pid, location_id=TOWN_LOCATION, room=make_mock_room())
     baseline = await pool.fetchval("SELECT count(*) FROM combat_instances")
     initiative = MagicMock(wraps=combat_init.combat_resolution.roll_initiative)
     monkeypatch.setattr(combat_init.combat_resolution, "roll_initiative", initiative)

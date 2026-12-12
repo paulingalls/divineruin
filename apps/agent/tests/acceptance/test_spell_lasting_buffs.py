@@ -6,11 +6,11 @@ import pytest
 from _unbound_path_fixtures import world as world
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, defend, play, receipt, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.test_spell_bless_lifecycle import context, ooc_player, swing
 from acceptance.test_spell_new_conditions import equip, move
 from combat.test_spell_damage_lands import saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
+from pack_files import town_location
 from voice_condition_fixtures import participant
 from weapon_fixtures import DAGGER
 
@@ -25,7 +25,7 @@ from combat_end import end_combat
 from dice import scripted_rolls
 from party_state import PartyState
 
-ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
+TOWN_LOCATION = town_location()
 
 WARD = "divine_divine_ward"
 BEACON = "divine_beacon_of_hope"

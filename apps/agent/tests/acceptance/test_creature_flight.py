@@ -8,19 +8,19 @@ from _zhael_fate_fixtures import defend
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import WORKS, declare_attack
 from acceptance.test_architect_fight import (
     enter as enter_architect,
 )
 from acceptance.test_architect_terrain import play
+from pack_files import wilds_location
 
 import combat_spatial
 import conditions
 import db_queries
 
-GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
+WILDS_LOCATION = wilds_location()
 
 
 @pytest.fixture
@@ -30,9 +30,7 @@ async def enter_fight(reset_db_pool):
         async def enter(creature: str | None = None):
             fight = MawlingHarness()
             cleanup.push_async_callback(fight.close)
-            await fight.prepare(
-                (20,), companion=None, location=WORKS if creature is None else GREYVALE_WILDERNESS_NORTH
-            )
+            await fight.prepare((20,), companion=None, location=WORKS if creature is None else WILDS_LOCATION)
             if creature is None:
                 await enter_architect(fight)
                 return fight, []

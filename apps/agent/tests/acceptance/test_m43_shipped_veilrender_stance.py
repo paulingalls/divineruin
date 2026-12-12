@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_iron_stance import GREYVALE_WILDERNESS_NORTH, ability, declare, place_foe, stance
+from acceptance.test_iron_stance import WILDS_LOCATION, ability, declare, place_foe, stance
 from acceptance.test_iron_stance import walk as walk
 from acceptance.test_martial_core_kit import enter
 from acceptance.test_opportunity_strike import participant
@@ -15,7 +15,7 @@ from acceptance.test_still_anchors import mock_combat_agent_factory as mock_comb
 pytestmark = pytest.mark.pack_acceptance
 
 
-@pytest.mark.parametrize("walk", [("hollow_veilrender_boss", GREYVALE_WILDERNESS_NORTH)], indirect=True)
+@pytest.mark.parametrize("walk", [("hollow_veilrender_boss", WILDS_LOCATION)], indirect=True)
 async def test_damaging_save_lands_once(walk: MawlingHarness) -> None:
     await enter(walk)
     actor = walk.players[0]

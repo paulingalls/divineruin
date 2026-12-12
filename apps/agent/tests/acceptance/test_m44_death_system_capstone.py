@@ -5,8 +5,8 @@ from __future__ import annotations
 import json
 from unittest.mock import MagicMock
 
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_off_catalog_wilds
+from pack_files import selected_combat_world
 from sample_fixtures import make_context, make_mock_room
 
 import combat_end
@@ -21,7 +21,7 @@ from check_resolution_attack import AttackResult
 from combat_events import EventSink
 from session_data import CombatParticipant, CombatState
 
-ACCORD_MARKET_SQUARE = selected_combat_world("fixture_quay", "accord_market_square")
+STARTER_LOCATION = selected_combat_world("fixture_quay", "accord_market_square")
 
 
 _ATTRS = {
@@ -37,7 +37,7 @@ _ATTRS = {
 # resurrection anchor falls all the way through to tier-4: the seeded `starting_area`-tagged
 # location. Pin the concrete id so a future catalog retag can't silently shift the anchor and have
 # these tests still pass on the looser `== dc["anchor"]` self-consistency check.
-_STARTER_ZONE = ACCORD_MARKET_SQUARE
+_STARTER_ZONE = STARTER_LOCATION
 
 
 async def seed_player(pool, player_id: str, **overrides) -> None:

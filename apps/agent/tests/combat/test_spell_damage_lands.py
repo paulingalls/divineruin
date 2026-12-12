@@ -6,8 +6,8 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _build_state, _enemy, _resolve_round
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player_with_pools
+from pack_files import town_location
 from sample_fixtures import make_context, make_mock_room
 from voice_condition_fixtures import participant, place_actors
 
@@ -34,7 +34,7 @@ async def load_combat(combat_id, *, conn=None):
 async def spell_fight(dev_db_pool):
     pool = dev_db_pool
     pid = f"spell_{uuid4().hex}"
-    location = selected_combat_world("fixture_quay", "accord_guild_hall")
+    location = town_location()
     await seed_player_with_pools(
         pool,
         player_id=pid,

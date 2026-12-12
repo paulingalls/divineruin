@@ -9,9 +9,9 @@ from acceptance._capstone_helpers import _d20, _damage_die, _resolve_round
 from acceptance._spatial_helpers import pos
 from acceptance._spatial_helpers import spatial_entry as spatial_entry
 from acceptance._structure_helpers import _move, _refuses, _reload, _save_and_reload, _strike
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.test_choir_encounter import search
 from combat.test_spell_damage_lands import prepare_spell, saved_player
+from pack_files import mawling_encounter
 from voice_condition_fixtures import participant
 
 import character_spells
@@ -243,9 +243,7 @@ async def test_held_shot_checks_line_before_reaction_or_roll(spatial_entry, bloc
 
 
 async def test_multiattack_refuses_the_blocked_child_without_saving_the_clear_one(spatial_entry) -> None:
-    ctx, _ = await spatial_entry(
-        members=2, encounter=selected_combat_world("fixture_mawling_stream", "hollow_mawling_pack")
-    )
+    ctx, _ = await spatial_entry(members=2, encounter=mawling_encounter())
     state = ctx.userdata.combat_state
     player = ctx.userdata.player_id
     ally = next(p.id for p in state.participants if p.is_ally and p.id != player)

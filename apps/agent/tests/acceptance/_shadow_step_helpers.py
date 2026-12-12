@@ -4,12 +4,12 @@ from uuid import uuid4
 
 import pytest
 from acceptance.combat_harness_helpers import pos
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import WORKS
 from acceptance.test_self_buff_electives import equip
 from creature_combat_helpers import participant as catalog_participant
 from creature_combat_helpers import translate_creature
+from pack_files import selected_combat_world
 
 import combat_recharge
 import combat_spatial

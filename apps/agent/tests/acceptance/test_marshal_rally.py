@@ -11,11 +11,11 @@ import pytest
 from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_self_buff_electives import defend, discovered, receipt
 from acceptance.test_war_cry import point
+from pack_files import inn_location, town_location
 from sample_fixtures import published_payloads
 from test_aelora_gift import _live_party
 from voice_condition_fixtures import participant
@@ -29,8 +29,8 @@ from combat_agent import create_combat_agent
 from combat_turn import declare_phase
 from rest_tools import rest
 
-ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
-MILLHAVEN_INN = selected_combat_world("fixture_inn", "millhaven_inn")
+TOWN_LOCATION = town_location()
+INN_LOCATION = inn_location()
 
 
 RALLY = "marshal_rally"
@@ -40,7 +40,7 @@ RALLY = "marshal_rally"
 async def prepared(patron: str = "none") -> AsyncIterator[MawlingHarness]:
     walk = MawlingHarness()
     try:
-        await walk.prepare((3, 3, 3), location=ACCORD_GUILD_HALL, tools=(activate, declare_phase))
+        await walk.prepare((3, 3, 3), location=TOWN_LOCATION, tools=(activate, declare_phase))
         await walk.pool.execute(
             """UPDATE players SET data = data || '{"class":"marshal"}' ||
                jsonb_build_object('attributes', data->'attributes' || '{"charisma":14}')
@@ -208,7 +208,7 @@ async def test_rally_pool_survives_new_encounter_and_expires_at_local_long_rest(
     assert next(p for p in state.participants if p.type == "companion").temp_hp == 0
     await fight.command("end_combat", {"outcome": "fled"})
 
-    inn = MILLHAVEN_INN
+    inn = INN_LOCATION
     fight.sd.location_id = inn
     for pid in (marshal, local):
         await db_mutations.update_player_location(pid, inn)

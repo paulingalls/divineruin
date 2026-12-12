@@ -8,19 +8,19 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session, pos
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_retreat import retreat
 from acceptance.test_self_buff_electives import condition_types, defend, discovered, equip, receipt, stamina
+from pack_files import wilds_location
 
 import ability_persistence
 import combat_spatial
 import conditions
 import event_types
 
-GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
+WILDS_LOCATION = wilds_location()
 
 
 STANCE = "warrior_iron_stance"
@@ -30,7 +30,7 @@ STANCE = "warrior_iron_stance"
 async def walk(reset_db_pool: str, request: pytest.FixtureRequest):
     harness = MawlingHarness()
     try:
-        encounter, location = getattr(request, "param", ("bandit_ambush", GREYVALE_WILDERNESS_NORTH))
+        encounter, location = getattr(request, "param", ("bandit_ambush", WILDS_LOCATION))
         await harness.prepare((8, 8), companion=None, location=location)
         harness.encounter_id = encounter
         await equip(harness, STANCE)
@@ -177,7 +177,7 @@ async def test_stance_survives_until_own_packet(walk: MawlingHarness, next_actio
 
 
 @pytest.mark.parametrize(("stanced", "faces"), [(False, [1]), (True, [1, 20]), (True, [20, 1])])
-@pytest.mark.parametrize("walk", [("fragment_shadeling", GREYVALE_WILDERNESS_NORTH)], indirect=True)
+@pytest.mark.parametrize("walk", [("fragment_shadeling", WILDS_LOCATION)], indirect=True)
 async def test_necrotic_hit_and_death_save(walk: MawlingHarness, stanced: bool, faces: list[int]) -> None:
     await enter(walk)
     actor = walk.players[0]
@@ -201,7 +201,7 @@ async def test_necrotic_hit_and_death_save(walk: MawlingHarness, stanced: bool, 
     assert (after.hp_current, after.death_save_failures) == ((1, 0) if stanced else (0, 2))
 
 
-@pytest.mark.parametrize("walk", [("cult_cell", GREYVALE_WILDERNESS_NORTH)], indirect=True)
+@pytest.mark.parametrize("walk", [("cult_cell", WILDS_LOCATION)], indirect=True)
 async def test_reloaded_stance_advantages_hostile_and_wrap_wisdom_saves(walk: MawlingHarness) -> None:
     await enter(walk)
     actor = walk.players[0]

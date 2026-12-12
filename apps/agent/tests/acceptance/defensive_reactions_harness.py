@@ -4,12 +4,12 @@ from contextlib import asynccontextmanager
 from uuid import uuid4
 
 from acceptance.combat_harness_helpers import fresh_session, pos, strike
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_bark_skin import keep_original
 from acceptance.test_guardian_intercept import BANDIT, SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_still_actions import reveal_and_wake
+from pack_files import wilds_location
 
 import character_spells
 import combat_spatial
@@ -20,7 +20,7 @@ from db_mutations_resonance import read_player_resonance
 from inventory_tools import transact
 from party_state import PartyMember
 
-GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
+WILDS_LOCATION = wilds_location()
 
 BRACE = "warrior_brace_for_impact"
 SHIELD = "mage_shield_spell"
@@ -49,7 +49,7 @@ async def defense_fight(
             (18, *(6 for _ in archetypes[1:])),
             companion=None,
             tools=(transact,) if gear else (),
-            location="ashmark_still" if enemy == "still" else GREYVALE_WILDERNESS_NORTH,
+            location="ashmark_still" if enemy == "still" else WILDS_LOCATION,
         )
         for actor, class_ in zip(fight.players, archetypes, strict=True):
             row = await player_row(actor)

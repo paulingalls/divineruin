@@ -6,11 +6,11 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_player_with_pools
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
+from pack_files import town_location
 from sample_fixtures import make_mock_room, published_payloads
 
 import db
@@ -24,7 +24,7 @@ from mode_tools import enter_mode
 from party_state import PartyMember
 from session_data import SessionData
 
-ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
+TOWN_LOCATION = town_location()
 
 
 class LootHarness(MawlingHarness):
@@ -38,7 +38,7 @@ class LootHarness(MawlingHarness):
         roles=None,
         stance_gate=None,
         player_overrides=None,
-        location=ACCORD_GUILD_HALL,
+        location=TOWN_LOCATION,
     ):
         self.pool = await db.get_pool()
         self.encounter_id = f"loot_{uuid4().hex}"

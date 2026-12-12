@@ -10,9 +10,8 @@ from uuid import uuid4
 
 import asyncpg
 import pytest
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player
-from pack_files import pack_file
+from pack_files import pack_file, party_companion, town_location
 from sample_fixtures import make_context, make_mock_room
 
 import combat_resolution
@@ -27,9 +26,9 @@ from progression_tools import _award_xp_core
 from rules_engine import XP_FOR_LEVEL, attribute_modifier
 from session_data import CompanionState
 
-COMPANION_KAEL = selected_combat_world("fixture_rook", "companion_kael")
+PARTY_COMPANION = party_companion()
 
-LOCATION = selected_combat_world("fixture_quay", "accord_guild_hall")
+LOCATION = town_location()
 
 TEMPLATES = json.loads(pack_file("encounter_templates.json").read_text())
 COMPANION_ROWS = json.loads(pack_file("companions.json").read_text())
@@ -378,10 +377,10 @@ async def assert_catalog_grapple_release(started):
     import combat_turn
     import conditions
 
-    ctx, roster = await started("adult_mawling_pair", companion=COMPANION_KAEL)
+    ctx, roster = await started("adult_mawling_pair", companion=PARTY_COMPANION)
     pid = ctx.userdata.player_id
-    declarations = {pid: {"type": "defend"}, COMPANION_KAEL: {"type": "defend"}}
-    for source, target in [("mawling_1", pid), ("mawling_2", COMPANION_KAEL)]:
+    declarations = {pid: {"type": "defend"}, PARTY_COMPANION: {"type": "defend"}}
+    for source, target in [("mawling_1", pid), ("mawling_2", PARTY_COMPANION)]:
         state = ctx.userdata.combat_state
         state.spatial["positions"][source] = dict(state.spatial["positions"][target])
         produced = next(p for p in roster["participants"] if p["id"] == source)
@@ -391,7 +390,7 @@ async def assert_catalog_grapple_release(started):
     with patch("check_resolution.dice_roll", return_value=_d20(20)), reference_damage():
         await _resolve_round(ctx)
     state = ctx.userdata.combat_state
-    for source, target in [("mawling_1", pid), ("mawling_2", COMPANION_KAEL)]:
+    for source, target in [("mawling_1", pid), ("mawling_2", PARTY_COMPANION)]:
         condition = next(c for c in state.get_participant(target).conditions if c["type"] == "grappled")
         assert condition["source"] == source
         assert next(a for a in state.get_participant(source).action_pool if a["name"] == "Lunge")["escape_dc"] == 13
@@ -401,7 +400,7 @@ async def assert_catalog_grapple_release(started):
         ctx,
         {
             pid: {"type": "attack", "action": actor.action_pool[0]["name"], "target_id": "mawling_1"},
-            COMPANION_KAEL: {"type": "defend"},
+            PARTY_COMPANION: {"type": "defend"},
             "mawling_1": {"type": "defend"},
             "mawling_2": {"type": "defend"},
         },
@@ -413,7 +412,7 @@ async def assert_catalog_grapple_release(started):
     assert packet["released_from_grapple"] == [pid], "catalog_grapple_release"
     saved = await db_mutations.load_combat_state(state.combat_id)
     assert saved is not None and saved.to_dict() == ctx.userdata.combat_state.to_dict()
-    player, ally = saved.get_participant(pid), saved.get_participant(COMPANION_KAEL)
+    player, ally = saved.get_participant(pid), saved.get_participant(PARTY_COMPANION)
     assert player is not None and ally is not None
     assert not conditions.has_condition(player.conditions, "grappled")
     assert next(c for c in ally.conditions if c["type"] == "grappled")["source"] == "mawling_2"

@@ -11,12 +11,12 @@ from _zhael_fate_fixtures import game_tools
 from _zhael_unravel_fixtures import unravel as unravel
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, defend, play, reload, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player_with_pools
 from acceptance.test_spell_new_conditions import equip
 from combat._round_checkpoint_helpers import Fight
 from combat.test_spell_damage_lands import saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
+from pack_files import town_location
 from sample_fixtures import make_context, make_mock_room
 from test_aelora_gift import _live_party
 from voice_condition_fixtures import participant
@@ -31,7 +31,7 @@ from check_tools import check
 from dice import scripted_rolls
 from session_end import run_guest_departure
 
-LOCATION = selected_combat_world("fixture_quay", "accord_guild_hall")
+LOCATION = town_location()
 
 BLESS = "divine_bless"
 DETECT = "arcane_detect_magic"

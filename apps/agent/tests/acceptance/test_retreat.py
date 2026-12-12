@@ -8,15 +8,15 @@ from acceptance._enemy_opportunity_helpers import attack, declare, resolve_allie
 from acceptance._enemy_opportunity_helpers import fight as fight
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_opportunity_strike import participant, reconnect, stamina
+from pack_files import party_companion
 
 import db_queries
 from combat_spatial import require_spatial
 from combat_structures import add_wall
 
-COMPANION_KAEL = selected_combat_world("fixture_rook", "companion_kael")
+PARTY_COMPANION = party_companion()
 
 
 SINGLE = {"placements": {"bandit": pos(0)}}
@@ -236,9 +236,9 @@ async def test_retreat_after_the_last_foe_falls(fight: MawlingHarness) -> None:
     assert require_spatial(await fight.reload())["positions"][mover] == result["destination"] == pos(-30)
 
 
-@pytest.mark.parametrize("fight", [{**SINGLE, "companion": COMPANION_KAEL}], indirect=True)
+@pytest.mark.parametrize("fight", [{**SINGLE, "companion": PARTY_COMPANION}], indirect=True)
 async def test_companion_retreat(fight: MawlingHarness) -> None:
-    companion = COMPANION_KAEL
+    companion = PARTY_COMPANION
     state = await fight.reload()
     origin = require_spatial(state)["positions"][companion]
     speed = require_spatial(state)["speeds"][companion]

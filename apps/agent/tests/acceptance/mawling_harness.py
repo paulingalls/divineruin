@@ -7,10 +7,10 @@ from typing import Any
 from uuid import uuid4
 
 from acceptance.combat_catalog_seed import reseed_combat_rows
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player_with_pools
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
+from pack_files import party_companion, town_location, wilds_location
 from sample_fixtures import make_mock_room
 from weapon_fixtures import LONGSWORD
 
@@ -28,9 +28,9 @@ from party_state import PartyMember
 from session_data import CompanionState, SessionData
 from weapon_proficiency import PROFILE_FIELDS
 
-GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
-COMPANION_KAEL = selected_combat_world("fixture_rook", "companion_kael")
-ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
+WILDS_LOCATION = wilds_location()
+PARTY_COMPANION = party_companion()
+TOWN_LOCATION = town_location()
 
 
 async def drain_round(
@@ -65,8 +65,8 @@ class MawlingHarness:
         role: Any = "standard",
         *,
         class_without_reactions: str = "mage",
-        location: str = ACCORD_GUILD_HALL,
-        companion_id: str = COMPANION_KAEL,
+        location: str = TOWN_LOCATION,
+        companion_id: str = PARTY_COMPANION,
     ):
         self.pool = await db.get_pool()
         await reseed_combat_rows(self.pool)
@@ -152,9 +152,7 @@ class MawlingHarness:
         self.enemies = [p["id"] for p in self.roster if p["type"] == "enemy"]
         return self
 
-    async def prepare(
-        self, levels=(3,), companion: str | None = COMPANION_KAEL, location=GREYVALE_WILDERNESS_NORTH, *, tools=()
-    ):
+    async def prepare(self, levels=(3,), companion: str | None = PARTY_COMPANION, location=WILDS_LOCATION, *, tools=()):
         from fate_tool_boundary import wrap_tool
         from query_tools import query_info
         from scene_tools import enter_location

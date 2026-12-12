@@ -7,7 +7,6 @@ from typing import cast
 from uuid import uuid4
 
 import pytest
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.loot_harness import LootHarness
 from livekit.agents import Agent, AgentSession, llm
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
@@ -18,8 +17,8 @@ import movement_tools
 from mode_tools import enter_mode
 from movement_tools import move_player
 
-ACCORD_MARKET_SQUARE = selected_combat_world("fixture_quay", "accord_market_square")
-GREYVALE_SOUTH_ROAD = selected_combat_world("fixture_fallow", "greyvale_south_road")
+STARTER_LOCATION = "fixture_quay"
+ROAD_LOCATION = "fixture_fallow"
 
 
 @pytest.fixture
@@ -37,7 +36,7 @@ class ParallelStream(llm.LLMStream):
             model.pending = False
             calls = [
                 ("enter_mode", {"mode": "combat", "encounter_id": "", "difficulty": "standard"}),
-                ("move_player", {"destination_id": ACCORD_MARKET_SQUARE}),
+                ("move_player", {"destination_id": STARTER_LOCATION}),
             ]
             delta = llm.ChoiceDelta(
                 role="assistant",
@@ -90,7 +89,7 @@ async def test_generated_entry_serializes_movement(reset_db_pool, monkeypatch):
         return result
 
     try:
-        await h.prepare(location=GREYVALE_SOUTH_ROAD)
+        await h.prepare(location=ROAD_LOCATION)
         for pid in h.players:
             await h.pool.execute(
                 "UPDATE players SET data=jsonb_set(data, '{location_id}', to_jsonb($2::text)) WHERE player_id=$1",
@@ -113,7 +112,7 @@ async def test_generated_entry_serializes_movement(reset_db_pool, monkeypatch):
         state = await h.reload()
         location = await db_content_queries.get_location(state.location_id)
         assert location is not None
-        assert state.location_id == h.sd.location_id == GREYVALE_SOUTH_ROAD
+        assert state.location_id == h.sd.location_id == ROAD_LOCATION
         assert state.terrain == location["terrain"] == "farmland"
         for pid in h.players:
             assert (

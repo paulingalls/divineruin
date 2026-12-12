@@ -7,7 +7,6 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import fresh_session
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_self_buff_electives import (
@@ -19,6 +18,7 @@ from acceptance.test_self_buff_electives import (
     equip,
     receipt,
 )
+from pack_files import selected_combat_world
 from weapon_fixtures import DAGGER
 
 import ability_persistence

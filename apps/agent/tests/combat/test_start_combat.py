@@ -2,9 +2,9 @@ import json
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from acceptance.combat_pack_facts import selected_combat_world
 from combat._helpers import _make_combat_state
 from livekit.agents.llm import ToolError
+from pack_files import pack_file, selected_combat_world
 from sample_fixtures import load_test_creature, make_context, make_mock_room, published_payloads
 
 import event_types as E
@@ -75,7 +75,7 @@ def _make_start_combat_mocks():
 FACTION_ID = selected_combat_world("fixture_lamplighters", "thornwatch")
 _COMBAT_FACTION = {
     "id": FACTION_ID,
-    "name": selected_combat_world("The Lamplighters", "The Thornwatch"),
+    "name": next(row["name"] for row in json.loads(pack_file("factions.json").read_text()) if row["id"] == FACTION_ID),
     "reputation_tiers": {
         "hostile": {"threshold": -10},
         "unfriendly": {"threshold": -5},

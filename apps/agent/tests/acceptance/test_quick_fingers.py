@@ -5,7 +5,6 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.quick_fingers_harness import ABILITY, POCKET, FingersFight
 from acceptance.quick_fingers_harness import fingers as fingers
 
@@ -18,7 +17,7 @@ import mentor_variant_progress
 
 PELT = "wolf_pelt"
 
-PATROL_FACTION = selected_combat_world("fixture_tidemenders_circle", "thornwatch")
+PATROL_FACTION = "fixture_tidemenders_circle"
 
 
 async def test_quick_fingers_discovery(fingers: FingersFight):

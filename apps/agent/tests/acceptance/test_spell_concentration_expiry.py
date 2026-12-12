@@ -11,7 +11,6 @@ from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
 from _zhael_unravel_fixtures import patch_player
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_known_spells, seed_player_with_pools
 from acceptance.test_spell_bless_lifecycle import BLESS, context, ooc_player, save_total
 from acceptance.test_spell_lasting_buffs import BEACON, PROTECTION, save_face
@@ -34,9 +33,9 @@ from rest_tools import rest
 from session_hydration import hydrate_session_state
 from travel_tools import _travel_impl
 
-GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
-GREYVALE_RUINS_EXTERIOR = selected_combat_world("fixture_cave", "greyvale_ruins_exterior")
-GREYVALE_SOUTH_ROAD = selected_combat_world("fixture_road", "greyvale_south_road")
+WILDS_LOCATION = "fixture_wood"
+RUINS_LOCATION = "fixture_cave"
+ROAD_LOCATION = "fixture_road"
 AWAY = "fixture_quay"
 
 
@@ -153,7 +152,7 @@ async def test_consecutive_travel_segments_accumulate_cast_time(dev_db_pool, rol
     caster = await ooc_player(INVISIBILITY)
     ctx = context(caster)
     await activate(ctx, INVISIBILITY)
-    for destination, expected in ((GREYVALE_SOUTH_ROAD, INVISIBILITY), (GREYVALE_RUINS_EXTERIOR, None)):
+    for destination, expected in ((ROAD_LOCATION, INVISIBILITY), (RUINS_LOCATION, None)):
         with rolls({20: 20}):
             await _travel_impl(ctx, destination, "compressed", hours=1)
         assert (await saved_player(caster))["concentration"]["spell_id"] == expected
@@ -203,7 +202,7 @@ async def test_carried_bless_ends_with_combat(fight, natural_end) -> None:
     assert await save_face(context(other), "constitution", "hollowed", faces=(5, 17)) == 17
 
 
-@pytest.mark.parametrize(("destination", "arrived"), [(GREYVALE_SOUTH_ROAD, True), (GREYVALE_WILDERNESS_NORTH, False)])
+@pytest.mark.parametrize(("destination", "arrived"), [(ROAD_LOCATION, True), (WILDS_LOCATION, False)])
 async def test_first_committed_travel_segment_releases_bless(dev_db_pool, destination, arrived, rolls) -> None:
     caster = await ooc_player(BLESS)
     ctx = context(caster)

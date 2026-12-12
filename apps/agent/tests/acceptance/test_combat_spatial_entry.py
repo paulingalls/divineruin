@@ -8,7 +8,6 @@ import pytest
 from acceptance._capstone_helpers import _resolve_round
 from acceptance._spatial_helpers import AREA_CASES, move, persisted, pos
 from acceptance._spatial_helpers import spatial_entry as spatial_entry
-from acceptance.combat_pack_facts import selected_combat_world
 from livekit.agents.llm import ToolError
 from pack_files import pack_file
 from sample_fixtures import CONTENT_ROOT
@@ -127,7 +126,7 @@ async def test_created_and_migrated_speed_limits_movement(spatial_entry, migrate
     [
         ("bandit_ambush", "bandit_1", "muddy_slope", "mud", pos(30, -15, 10)),
         (
-            selected_combat_world("fixture_mawling_stream", "hollow_mawling_pack"),
+            "fixture_mawling_stream",
             "mawling_pack_adult",
             "stream_crossing",
             "water",

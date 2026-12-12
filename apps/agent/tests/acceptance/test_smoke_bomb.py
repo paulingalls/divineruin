@@ -9,18 +9,18 @@ from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._enemy_opportunity_helpers import declare as declare_all
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_harness_helpers import pos
-from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_iron_stance import ability
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import bandit_attack, declare, defend, discovered, equip, receipt
+from pack_files import wilds_location
 
 import combat_spatial
 import conditions
 import db_queries
 
-GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
+WILDS_LOCATION = wilds_location()
 
 
 SMOKE = "rogue_smoke_bomb"
@@ -30,7 +30,7 @@ SMOKE = "rogue_smoke_bomb"
 async def smoke_walk(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[MawlingHarness]:
     walk = MawlingHarness()
     try:
-        encounter, location = getattr(request, "param", ("bandit_ambush", GREYVALE_WILDERNESS_NORTH))
+        encounter, location = getattr(request, "param", ("bandit_ambush", WILDS_LOCATION))
         await walk.prepare((8, 8), companion=None, location=location)
         walk.encounter_id = encounter
         await walk.pool.execute(

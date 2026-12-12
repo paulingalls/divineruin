@@ -10,8 +10,7 @@ from functools import cached_property
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from acceptance.combat_pack_facts import selected_combat_world
-from pack_files import pack_file
+from pack_files import pack_file, selected_combat_world
 
 import db_queries
 import db_training
