@@ -1,19 +1,16 @@
 import pytest
 from acceptance import defensive_reactions_harness as defense
+from acceptance.combat_harness_helpers import pos, strike
 from acceptance.disruption_reactions_harness import BARD
-from acceptance.test_architect_fight import pos
 from acceptance.test_bark_skin import keep_original
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_still_anchors import strike
 
 import conditions
 from combat_spatial import require_spatial
 from db_mutations_resonance import read_player_resonance
 from reaction_catalog import COUNTERSPELL, COUNTERSPELL_TWIN
 from spells import get_spell
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 HOLD = "Hold Person"
 DAGGER = "Ritual Dagger"
@@ -31,12 +28,15 @@ CULTIST = "cultist_1"
         pytest.param(dict(distance=65, offered=False), id="outside_range"),
         pytest.param(dict(action=DAGGER, offered=False), id="unmarked_weapon"),
         pytest.param(dict(face=10, wins=True, library=True), id="library_bard"),
-        pytest.param(dict(face=9, wins=False, fate=True), id="enemy_fate_resume"),
         pytest.param(dict(face=10, winning_index=0), id="first_counterspeller_wins"),
         pytest.param(dict(face=10, winning_index=1), id="last_counterspeller_wins"),
     ],
 )
 async def test_counterspell(reset_db_pool, case: dict, rolls) -> None:
+    await counterspell(case, rolls)
+
+
+async def counterspell(case: dict, rolls) -> None:
     action = case.get("action", HOLD)
     caster = CULTIST if action == DAGGER else LEADER
     library, fate = case.get("library", False), case.get("fate", False)

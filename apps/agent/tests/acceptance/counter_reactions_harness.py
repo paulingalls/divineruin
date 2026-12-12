@@ -1,9 +1,9 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
+from acceptance.combat_harness_helpers import pos
 from acceptance.defensive_reactions_harness import defense_fight
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_guardian_intercept import SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
 

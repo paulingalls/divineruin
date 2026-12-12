@@ -12,7 +12,9 @@ from sample_fixtures import published_payloads
 from combat_agent import CombatAgent
 from encounter_roles import ROLE_MODIFIERS, derive_role_stats
 
-pytestmark = pytest.mark.shipped_pack_pending
+PARTY_COMPANION = "fixture_rook"
+SECOND_COMPANION = "fixture_kite"
+HOME_REGION = "fixture_isle"
 
 
 @pytest.fixture
@@ -23,11 +25,11 @@ def mock_combat_agent_factory():
 @pytest.mark.parametrize(
     "levels,companion,tier,difficulty,headcount,dpr,ceiling,window,selected_tier,hud",
     [
-        ((3,), "companion_kael", None, "standard", 1.75, 6.83 * 1.75, 3, (3, 5), 1, "moderate"),
-        ((3,), "companion_sable", None, "tough", 1.5, 6.83 * 1.5, 4.5, (4, 6), 1, "hard"),
+        ((3,), PARTY_COMPANION, None, "standard", 1.75, 6.83 * 1.75, 3, (3, 5), 1, "moderate"),
+        ((3,), SECOND_COMPANION, None, "tough", 1.5, 6.83 * 1.5, 4.5, (4, 6), 1, "hard"),
         ((3,), "", None, "standard", 1, 6.83, 3, (3, 5), 1, "moderate"),
-        ((3, 7), "companion_kael", None, "boss", 2.75, 6.83 * 1.75 + 9.59, 7, (5, 7), 2, "hard"),
-        ((7,), "companion_kael", 1, "standard", 1.75, 9.59 * 1.75, 4, (3, 5), 1, "moderate"),
+        ((3, 7), PARTY_COMPANION, None, "boss", 2.75, 6.83 * 1.75 + 9.59, 7, (5, 7), 2, "hard"),
+        ((7,), PARTY_COMPANION, 1, "standard", 1.75, 9.59 * 1.75, 4, (3, 5), 1, "moderate"),
     ],
 )
 async def test_generated_entry_resume(
@@ -35,7 +37,7 @@ async def test_generated_entry_resume(
 ):
     h = LootHarness()
     try:
-        await h.prepare(levels, companion or "companion_kael")
+        await h.prepare(levels, companion or PARTY_COMPANION)
         if not companion:
             assert h.sd.companion is not None
             h.sd.companion.is_present = False
@@ -59,7 +61,7 @@ async def test_generated_entry_resume(
         assert any(rows[p.creature_id]["tier"] == selected_tier for p in enemies)
         for p in enemies:
             row = rows[p.creature_id]
-            assert "greyvale" in row["regions"] and "forest" in row["terrains"]
+            assert HOME_REGION in row["regions"] and "forest" in row["terrains"]
             assert row["tier"] in (selected_tier, selected_tier - 1)
             assert (row.get("hollow") or {}).get("class") != "named"
             assert p.hp_max == derive_role_stats(row, p.role)["hp"]
@@ -125,14 +127,15 @@ async def test_unresolvable_terrain_starts_nothing(reset_db_pool, terrain, exist
     try:
         await h.prepare(location=location_id)
         if exists:
-            row = {"id": location_id, "region": "greyvale", "terrain": terrain}
+            row = {"id": location_id, "region": HOME_REGION, "terrain": terrain}
             await h.pool.execute(
                 """
                 INSERT INTO locations (id, data)
-                SELECT $1, data || $2::jsonb FROM locations WHERE id = 'greyvale_south_road'
+                SELECT $1, data || $2::jsonb FROM locations WHERE id = $3
                 """,
                 location_id,
                 json.dumps(row),
+                "fixture_road",
             )
         rows = await h.pool.fetchval("SELECT count(*) FROM combat_instances")
         error = await h.command(
@@ -171,8 +174,14 @@ async def test_unresolvable_terrain_starts_nothing(reset_db_pool, terrain, exist
 )
 async def test_generated_victory_uses_saved_loot_tables_and_gates(reset_db_pool, skills, expected):
     h = LootHarness()
+    await h.prepare()
+    original = await h.pool.fetchval("SELECT data FROM creatures WHERE id='hollow_shadeling'")
+    assert original is not None
     try:
-        await h.prepare()
+        await h.pool.execute(
+            'UPDATE creatures SET data = data || \'{"loot_table_id":"loot_hollow_drift"}\'::jsonb '
+            "WHERE id='hollow_shadeling'"
+        )
         await h.pool.execute(
             "UPDATE players SET data=jsonb_set(data,'{proficiencies}',$2::jsonb) WHERE player_id=$1",
             h.players[0],
@@ -211,18 +220,19 @@ async def test_generated_victory_uses_saved_loot_tables_and_gates(reset_db_pool,
         player = await get_player(h.players[0])
         assert player is not None and player["gold"] == 0
     finally:
+        await h.pool.execute("UPDATE creatures SET data=$1::jsonb WHERE id='hollow_shadeling'", original)
         await h.close()
 
 
 async def test_infeasible_environment_starts_nothing(reset_db_pool):
     h = LootHarness()
     try:
-        await h.prepare(location="keldaran_southern_pass")
+        await h.prepare(location="fixture_crag_pass")
         rows = await h.pool.fetchval("SELECT count(*) FROM combat_instances")
         error = await h.command(
             "enter_mode", {"mode": "combat", "encounter_id": "", "difficulty": "standard", "tier": 3}, error=True
         )
-        assert "No fit" in error and "keldaran_mountains" in error and "mountain" in error
+        assert "No fit" in error and "fixture_crags" in error and "mountain" in error
         assert h.sd.combat_state is None and not isinstance(h.session.current_agent, CombatAgent)
         assert await h.pool.fetchval("SELECT count(*) FROM combat_instances") == rows
         assert not any(e["type"] == "combat_started" for e in published_payloads(h.sd.room))
@@ -243,8 +253,10 @@ async def test_generated_pool_excludes_scene_only_creatures(reset_db_pool):
 
     try:
         await h.prepare((3,), None)
-        scene_only = {"hollowed_scout", "hollow_still"}
-        raw = await h.pool.fetch("SELECT id FROM creatures WHERE data->'regions' @> '[\"greyvale\"]'::jsonb")
+        scene_only = {"hollowed_scout"}
+        raw = await h.pool.fetch(
+            "SELECT id FROM creatures WHERE data->'regions' @> $1::jsonb", json.dumps([HOME_REGION])
+        )
         assert "hollowed_scout" in {row["id"] for row in raw}
         with (
             patch("encounter_builder.build_encounter", side_effect=spy),
@@ -252,7 +264,7 @@ async def test_generated_pool_excludes_scene_only_creatures(reset_db_pool):
         ):
             await h.command("enter_mode", {"mode": "combat", "encounter_id": "", "difficulty": "standard", "tier": 2})
         catalog, tier, party, environment, difficulty, _ = calls[0]
-        assert environment == {"region": "greyvale", "terrain": "forest"}
+        assert environment == {"region": HOME_REGION, "terrain": "forest"}
         assert {row["id"] for row in catalog} & scene_only == set()
         assert len(catalog) == len(raw) - 1
         for seed in range(50):

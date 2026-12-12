@@ -10,6 +10,7 @@ import asyncpg
 import pytest
 from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.first_episode_harness import episode, until
 from acceptance.merchant_harness import (
     catalog_override,
@@ -21,7 +22,6 @@ from acceptance.merchant_harness import (
 )
 from acceptance.quick_fingers_harness import FingersFight
 from acceptance.quick_fingers_harness import fingers as fingers
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from livekit.agents.llm import FunctionCallOutput
 from sample_fixtures import published_payloads
 

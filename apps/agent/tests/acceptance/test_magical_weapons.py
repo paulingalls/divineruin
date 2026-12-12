@@ -7,20 +7,17 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import favor, pos
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_entomb import favor
-from acceptance.test_architect_fight import pos
 from acceptance.test_martial_core_kit import declare
 from acceptance.test_opportunity_strike import MOVER, STRIKE, advance_to_departure, participant, reconnect, stamina
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_weapon_proficiency_equip import declare_weapon
 
 import db_queries
 from activate_tools import activate
 from combat_spatial import require_spatial
 from inventory_tools import transact
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 ASHMARK = "blade_of_the_ashmark"
 DEVASTATING = "warrior_devastating_strike"
@@ -79,8 +76,20 @@ async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIter
 
 
 @pytest.mark.parametrize(("kind", "raw_damage", "cost"), [("basic", 5, 0), (DEVASTATING, 9, 3), (STRIKE, 5, 1)])
-@pytest.mark.parametrize("held", [False, True], ids=["ordinary", "prepared"])
+@pytest.mark.parametrize(
+    "held",
+    [
+        False,
+    ],
+    ids=["ordinary"],
+)
 async def test_equipped_weapon_damage(
+    fight: tuple[MawlingHarness, dict], kind: str, raw_damage: int, cost: int, held: bool
+) -> None:
+    await equipped_weapon_damage(fight, kind, raw_damage, cost, held)
+
+
+async def equipped_weapon_damage(
     fight: tuple[MawlingHarness, dict], kind: str, raw_damage: int, cost: int, held: bool
 ) -> None:
     harness, weapon = fight

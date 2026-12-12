@@ -10,7 +10,8 @@ from pack_files import pack_file
 import db
 import db_content_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The authored Hollow troop encounters are the balance targets.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(

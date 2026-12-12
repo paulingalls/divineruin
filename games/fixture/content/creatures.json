@@ -1915,5 +1915,1477 @@
         "radiant"
       ]
     }
+  },
+  {
+    "terrains": [
+      "ancient_forest",
+      "forest",
+      "grassland",
+      "mountain",
+      "coast",
+      "wetland",
+      "underground",
+      "farmland",
+      "village",
+      "city"
+    ],
+    "id": "hollow_knight",
+    "resist_nonmagical_physical": true,
+    "unholy_fortitude": {
+      "save": "CON",
+      "dc": 10,
+      "increment": 5,
+      "narration_cue": "The armor crashes down. Then it scrapes upright again."
+    },
+    "multiattack_sequence": {
+      "name": "Multiattack",
+      "attacks": [
+        "Corrupted Blade",
+        "Corrupted Blade"
+      ]
+    },
+    "name": "Hollowed Knight",
+    "category": "hollow",
+    "tier": 3,
+    "description": "Holds chokepoints, sends lesser Hollow to probe, flanks, and targets healers and casters first.",
+    "level": 8,
+    "hp": 85,
+    "ac": 16,
+    "speed": 30,
+    "attributes": {
+      "STR": 18,
+      "DEX": 12,
+      "CON": 16,
+      "INT": 8,
+      "WIS": 10,
+      "CHA": 6
+    },
+    "save_proficiencies": [
+      "STR",
+      "CON",
+      "WIS"
+    ],
+    "attacks": [
+      {
+        "name": "Corrupted Blade",
+        "bonus_damage": {
+          "dice": "1d6",
+          "damage_type": "necrotic"
+        },
+        "critical_save": {
+          "save": "CON",
+          "dc": 14,
+          "applies_condition": "hollowed",
+          "stage": 1
+        },
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 7,
+        "damage": "1d10+4",
+        "damage_type": "slashing",
+        "special": "Plus 1d6 necrotic. On crit: DC 14 CON save or Stage 1 Hollowed condition.",
+        "audio": "hlw_corrupted_blade"
+      },
+      {
+        "name": "Shield Slam",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 7,
+        "damage": "1d6+4",
+        "damage_type": "bludgeoning",
+        "special": "DC 14 STR save or knocked prone.",
+        "audio": "hlw_shield_slam",
+        "applies_condition": "prone",
+        "save": "STR",
+        "dc": 14
+      }
+    ],
+    "multiattack": "2 attacks with Corrupted Blade",
+    "passives": [
+      {
+        "name": "Remnant Tactics",
+        "description": "Uses combat techniques from former life. Takes Dodge when outnumbered and uses terrain for advantage.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Corrupted Resilience",
+        "description": "Resists non-magical slashing, piercing, and bludgeoning. Magical weapons deal full damage.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Fragment Voice",
+        "description": "Occasionally speaks from its former life. First time former allies hear this: WIS save DC 12 or Shaken, disadvantage on next attack. Cosmetic thereafter.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "actives": [
+      {
+        "name": "Command Lesser",
+        "kind": "command",
+        "description": "As a bonus action, direct up to 4 Drift or Rend Hollow within 60 ft to focus a target or reposition.",
+        "narration_cue": "",
+        "recharge": {
+          "kind": "round",
+          "uses": 1
+        },
+        "audio": null
+      },
+      {
+        "name": "Dissolution Strike",
+        "kind": "prepare_attack",
+        "on_hit": {
+          "damage": "3d6",
+          "damage_type": "necrotic",
+          "ignores_resistance": true
+        },
+        "description": "Next attack adds 3d6 necrotic and ignores resistance. On hit, 5 ft of ground becomes corrupted terrain for 1 minute.",
+        "narration_cue": "",
+        "recharge": {
+          "kind": "roll",
+          "die": 6,
+          "threshold": 5
+        },
+        "audio": null
+      },
+      {
+        "name": "Unholy Fortitude",
+        "description": "At 0 HP, CON save DC 10. On success drop to 1 HP; DC increases by 5 each time.",
+        "narration_cue": "",
+        "recharge": "passive trigger",
+        "audio": null
+      }
+    ],
+    "reactions": [],
+    "hollow": {
+      "class": "wrack",
+      "corruption_aura": 10,
+      "resonance_on_death": 2,
+      "veil_effect": "30 ft radius — temperature drops, shadows fall wrong, sounds of the former person's life occasionally echo.",
+      "vulnerable_to": [
+        "radiant",
+        "blessed_weapons",
+        "divine_spells",
+        "turn_undead_hollow"
+      ]
+    },
+    "behavior": {
+      "tactics": "Holds chokepoints, sends lesser Hollow to probe, flanks, and targets healers and casters first.",
+      "morale": "fights_to_destruction",
+      "group_size": "solitary_with_mawlings_or_shadelings",
+      "environment": [
+        "Ashmark front",
+        "corrupted settlements",
+        "deep dungeons"
+      ]
+    },
+    "narration": {
+      "first_sighting": "Armor creaks with an unnaturally regular gait. Ashmark issue plate closes in, its wearer moving with practiced precision and a head that turns too far.",
+      "attack_cue": "A blade whistles with a soldier’s practiced timing. Necrotic energy sizzles along its edge.",
+      "wounded_cue": "A confused human breath catches beneath the helmet as the knight staggers. Then the bellows rhythm returns.",
+      "death_cue": "Armor clatters to the ground. One nearly human breath follows, then silence.",
+      "ambient_cue": "Armor creaks in measured steps. Beneath it, breathing rasps like bellows."
+    },
+    "audio": {
+      "ambient": "mechanical breathing and armor creak",
+      "attack": "blade swing and necrotic sizzle",
+      "hit": "corrupted armor impact",
+      "death": "armor collapse, human breath, silence",
+      "special": {
+        "fragment_voice": "HLW-006 corrupted voice variant"
+      }
+    },
+    "loot_table_id": "loot_hollowed_knight_catalog",
+    "xp_reward": 450,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ],
+    "damage_affinities": {
+      "resistant": [],
+      "immune": [
+        "poison"
+      ],
+      "vulnerable": [
+        "radiant"
+      ]
+    }
+  },
+  {
+    "terrains": [
+      "underground"
+    ],
+    "id": "deepstone_guardian",
+    "resist_nonmagical_physical": true,
+    "name": "Deepstone Guardian",
+    "category": "construct",
+    "tier": 2,
+    "description": "An ancient stone sentry bound to defend buried halls.",
+    "level": 5,
+    "hp": 45,
+    "ac": 16,
+    "speed": 20,
+    "attributes": {
+      "STR": 18,
+      "DEX": 8,
+      "CON": 16,
+      "INT": 6,
+      "WIS": 10,
+      "CHA": 4
+    },
+    "save_proficiencies": [
+      "STR",
+      "CON"
+    ],
+    "attacks": [
+      {
+        "name": "Stone Fist",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 7,
+        "damage": "1d10+4",
+        "damage_type": "bludgeoning",
+        "special": null,
+        "audio": "deepstone_guardian_stone_fist"
+      },
+      {
+        "name": "Guardian Pulse",
+        "type": "area",
+        "reach": 15,
+        "to_hit": 0,
+        "damage": "1d8",
+        "damage_type": "force",
+        "special": "CON save DC 14. Pushes all creatures 10 ft. Recharge 5-6",
+        "audio": "deepstone_guardian_guardian_pulse"
+      }
+    ],
+    "multiattack": null,
+    "passives": [
+      {
+        "name": "Damage Immunity",
+        "description": "Immune to poison and psychic damage.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Resistance",
+        "description": "Resists non-magical physical damage.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Sentry Protocol",
+        "description": "Cannot be surprised.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Tremorsense",
+        "description": "Detects creatures within 30 ft even through walls.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "actives": [
+      {
+        "name": "Lockdown",
+        "description": "All doors and passages within 60 ft seal for 1 minute; STR DC 16 to force open.",
+        "narration_cue": "",
+        "recharge": "1/encounter",
+        "audio": null
+      }
+    ],
+    "reactions": [],
+    "hollow": null,
+    "behavior": {
+      "tactics": "Guards ancient underground structures. Activates when intruders enter its zone. Will not pursue beyond its assigned area.",
+      "morale": "Fights to destruction within its zone.",
+      "group_size": "Solitary or pair (flanking a doorway)",
+      "environment": [
+        "Umbral Deep ruins",
+        "Keldaran ancient holds",
+        "pre-Sundering structures"
+      ]
+    },
+    "narration": {
+      "first_sighting": "Stone grinds behind a sealed passage.",
+      "attack_cue": "A heavy thud shakes the floor.",
+      "wounded_cue": "A crack splits its grinding joints.",
+      "death_cue": "The grinding stops with a final stone thud.",
+      "ambient_cue": "A low stone hum echoes through the hall."
+    },
+    "audio": {
+      "ambient": "a low stone hum echoes through the hall.",
+      "attack": "a heavy thud shakes the floor.",
+      "hit": "a crack splits its grinding joints.",
+      "death": "the grinding stops with a final stone thud.",
+      "special": {}
+    },
+    "loot_table_id": "loot_deepstone_guardian",
+    "xp_reward": 150,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ],
+    "damage_affinities": {
+      "resistant": [],
+      "immune": [
+        "poison",
+        "psychic"
+      ],
+      "vulnerable": []
+    }
+  },
+  {
+    "terrains": [
+      "ancient_forest",
+      "forest",
+      "grassland",
+      "mountain",
+      "coast",
+      "wetland",
+      "underground",
+      "farmland",
+      "village",
+      "city"
+    ],
+    "id": "hollow_warden",
+    "name": "Hollow Warden",
+    "category": "hollow",
+    "tier": 2,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ],
+    "description": "A fixed guardian that folds the space around a ruined threshold.",
+    "level": 7,
+    "hp": 55,
+    "ac": 15,
+    "speed": 25,
+    "attributes": {
+      "STR": 16,
+      "DEX": 10,
+      "CON": 16,
+      "INT": 12,
+      "WIS": 14,
+      "CHA": 8
+    },
+    "save_proficiencies": [
+      "CON",
+      "WIS"
+    ],
+    "attacks": [
+      {
+        "name": "Void Lash",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 6,
+        "damage": "2d6",
+        "damage_type": "necrotic",
+        "special": null,
+        "audio": "hollow-warden-void-lash"
+      },
+      {
+        "name": "Reality Fracture",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 6,
+        "damage": "1d8",
+        "damage_type": "psychic",
+        "special": null,
+        "audio": "hollow-warden-reality-fracture"
+      },
+      {
+        "name": "Absorb",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 6,
+        "damage": "1d6",
+        "damage_type": "necrotic",
+        "special": "Healing: regain HP equal to damage dealt.",
+        "audio": "hollow-warden-absorb",
+        "self_heal": "damage_dealt"
+      }
+    ],
+    "multiattack": null,
+    "passives": [],
+    "actives": [],
+    "reactions": [],
+    "signature_ability": {
+      "name": "Reality Collapse",
+      "description": "The Warden tears the room in two and for a heartbeat both versions overlap; anyone caught between them must steady their mind or be flung to the ground.",
+      "save": "wisdom",
+      "narration_cue": "A thunderous crack splits the room before overlapping walls wrench apart."
+    },
+    "hollow": {
+      "class": "rend",
+      "corruption_aura": 30,
+      "resonance_on_death": 2,
+      "veil_effect": "The Veil folds around its ward, so the guarded room holds two overlapping versions of itself.",
+      "vulnerable_to": [
+        "radiant",
+        "blessed_weapons",
+        "divine"
+      ]
+    },
+    "behavior": {
+      "tactics": "Holds a doorway, lashes at intruders and feeds on wounded targets.",
+      "morale": "Never abandons its ward.",
+      "group_size": "solitary",
+      "environment": [
+        "underground"
+      ]
+    },
+    "narration": {
+      "first_sighting": "A deep metallic groan rolls through the ruined doorway.",
+      "attack_cue": "A void lash snaps and the air falls silent.",
+      "wounded_cue": "A grinding pulse beats unevenly beneath the stone.",
+      "death_cue": "A heavy crack splits the stillness as the Warden unravels.",
+      "ambient_cue": "A low hum throbs behind the walls."
+    },
+    "audio": {
+      "ambient": "hollow_deep_resonance",
+      "attack": "hollow-warden-attack",
+      "hit": "hollow-warden-hit",
+      "death": "hollow-warden-death",
+      "special": {
+        "Reality Collapse": "hollow-warden-signature"
+      }
+    },
+    "loot_table_id": "loot_hollow_warden",
+    "xp_reward": 200,
+    "damage_affinities": {
+      "resistant": [],
+      "immune": [
+        "poison"
+      ],
+      "vulnerable": [
+        "radiant"
+      ]
+    }
+  },
+  {
+    "terrains": [
+      "grassland",
+      "mountain"
+    ],
+    "id": "steppe_razorwing",
+    "name": "Steppe Razorwing",
+    "category": "beast",
+    "tier": 1,
+    "description": "A sharp-winged hunter that dives from the open highlands.",
+    "level": 2,
+    "hp": 15,
+    "ac": 13,
+    "speed": 10,
+    "fly_speed": 60,
+    "attributes": {
+      "STR": 10,
+      "DEX": 16,
+      "CON": 10,
+      "INT": 3,
+      "WIS": 14,
+      "CHA": 6
+    },
+    "save_proficiencies": [
+      "DEX"
+    ],
+    "attacks": [
+      {
+        "name": "Talons",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 5,
+        "damage": "1d6+3",
+        "damage_type": "slashing",
+        "special": "On hit from a dive (30+ ft descent): +1d6 damage",
+        "audio": "steppe_razorwing_talons"
+      },
+      {
+        "name": "Wing Slash",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 5,
+        "damage": "1d4+3",
+        "damage_type": "slashing",
+        "special": "Can target two adjacent creatures",
+        "audio": "steppe_razorwing_wing_slash"
+      }
+    ],
+    "multiattack": null,
+    "passives": [
+      {
+        "name": "Flyby",
+        "flyby": true,
+        "description": "Doesn't provoke opportunity attacks when flying away.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Keen Sight",
+        "description": "Advantage on Perception checks by sight.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "actives": [],
+    "reactions": [],
+    "hollow": null,
+    "behavior": {
+      "tactics": "Dive-attacks from height. Targets small or isolated creatures. Retreats to altitude between attacks.",
+      "morale": "Flees after taking any damage (unless defending nest).",
+      "group_size": "Pair or flock of 4-8",
+      "environment": [
+        "Drathian Steppe",
+        "mountain passes",
+        "open highlands"
+      ]
+    },
+    "narration": {
+      "first_sighting": "A shrill whistle cuts through the high wind above you.",
+      "attack_cue": "A wing snaps in the wind as talons rake downward.",
+      "wounded_cue": "A harsh screech breaks off as its flight falters.",
+      "death_cue": "A last whistle thins into the wind as feathers settle.",
+      "ambient_cue": "Wingbeats rustle overhead in the open air."
+    },
+    "audio": {
+      "ambient": "high wing whistle",
+      "attack": "wind snap and talon rake",
+      "hit": "ragged screech",
+      "death": "fading whistle",
+      "special": {}
+    },
+    "loot_table_id": "loot_steppe_razorwing",
+    "xp_reward": 50,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ]
+  },
+  {
+    "terrains": [
+      "grassland",
+      "mountain"
+    ],
+    "id": "thunderbird",
+    "name": "Thunderbird",
+    "category": "beast",
+    "tier": 3,
+    "description": "A storm predator that carries prey into the sky.",
+    "level": 9,
+    "hp": 90,
+    "ac": 15,
+    "speed": 20,
+    "fly_speed": 80,
+    "attributes": {
+      "STR": 18,
+      "DEX": 16,
+      "CON": 16,
+      "INT": 6,
+      "WIS": 14,
+      "CHA": 10
+    },
+    "save_proficiencies": [
+      "DEX",
+      "CON"
+    ],
+    "attacks": [
+      {
+        "name": "Beak",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 7,
+        "damage": "2d6+4",
+        "damage_type": "piercing",
+        "special": null,
+        "audio": "thunderbird_beak"
+      },
+      {
+        "name": "Talons",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 7,
+        "damage": "1d8+4",
+        "damage_type": "slashing",
+        "special": "Target grappled (escape DC 15). Thunderbird can fly while grappling — carries target",
+        "audio": "thunderbird_talons"
+      },
+      {
+        "name": "Lightning Breath",
+        "type": "area",
+        "reach": 60,
+        "to_hit": 0,
+        "damage": "4d8",
+        "damage_type": "lightning",
+        "special": "DEX save DC 15. Half on success. Recharge 5-6. The signature attack",
+        "audio": "thunderbird_lightning_breath"
+      }
+    ],
+    "multiattack": "2 attacks — one Beak and one Talons",
+    "passives": [
+      {
+        "name": "Flyby",
+        "flyby": true,
+        "description": "No opportunity attacks when flying away. Flies 80 ft.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Lightning Absorption",
+        "description": "Immune to lightning; heals equal to lightning damage dealt to it.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Storm Sense",
+        "description": "Senses storms 6 hours ahead; fights more commonly during storms.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "actives": [],
+    "reactions": [],
+    "hollow": null,
+    "behavior": {
+      "tactics": "Apex predator of mountain and steppe skies. Dives from extreme altitude, uses Lightning Breath on groups, picks up isolated targets with talons. Intelligent enough to avoid large armed groups.",
+      "morale": "Retreats to altitude if badly wounded. Returns when healed. Does not fight to the death unless defending nest.",
+      "group_size": "Solitary or mated pair",
+      "environment": [
+        "Keldaran mountain peaks",
+        "Drathian Steppe (during storms)",
+        "high altitude everywhere"
+      ]
+    },
+    "narration": {
+      "first_sighting": "Thunder cracks above the mountain pass.",
+      "attack_cue": "A piercing screech precedes the dive.",
+      "wounded_cue": "A crackle falters through its ragged breath.",
+      "death_cue": "A fading screech trails into the wind.",
+      "ambient_cue": "A low thunder crack rolls overhead."
+    },
+    "audio": {
+      "ambient": "a low thunder rumble circles overhead.",
+      "attack": "a piercing screech precedes the dive.",
+      "hit": "a crackle falters through its ragged breath.",
+      "death": "a fading screech trails into the wind.",
+      "special": {}
+    },
+    "loot_table_id": "loot_thunderbird",
+    "xp_reward": 500,
+    "home_region": "multi_region",
+    "regions": [
+      "fixture_isle",
+      "fixture_crags"
+    ],
+    "damage_affinities": {
+      "resistant": [],
+      "immune": [
+        "lightning"
+      ],
+      "vulnerable": []
+    }
+  },
+  {
+    "terrains": [
+      "underground",
+      "village",
+      "city"
+    ],
+    "id": "cult_leader",
+    "name": "Cult Leader",
+    "category": "humanoid",
+    "tier": 2,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ],
+    "description": "A cell leader who shapes shadow into bolts and a suffocating mantle.",
+    "level": 8,
+    "hp": 48,
+    "ac": 14,
+    "speed": 30,
+    "attributes": {
+      "STR": 9,
+      "DEX": 14,
+      "CON": 13,
+      "INT": 16,
+      "WIS": 13,
+      "CHA": 14
+    },
+    "save_proficiencies": [
+      "WIS"
+    ],
+    "attacks": [
+      {
+        "name": "Shadow Bolt",
+        "spell_focus_cost": 0,
+        "type": "ranged",
+        "reach": 30,
+        "to_hit": 6,
+        "damage": "2d6",
+        "damage_type": "necrotic",
+        "special": null,
+        "audio": "cult-leader-shadow-bolt"
+      },
+      {
+        "name": "Hold Person",
+        "spell_focus_cost": 3,
+        "type": "ranged",
+        "reach": 60,
+        "to_hit": 0,
+        "damage": "0",
+        "damage_type": "none",
+        "special": "Target WISDOM save DC 12 or paralyzed.",
+        "audio": "cult-leader-hold-person",
+        "applies_condition": "paralyzed",
+        "save": "wisdom",
+        "dc": 12
+      },
+      {
+        "name": "Dark Pulse",
+        "spell_focus_cost": 2,
+        "type": "area",
+        "reach": 15,
+        "to_hit": 0,
+        "damage": "1d10",
+        "damage_type": "necrotic",
+        "special": null,
+        "audio": "cult-leader-dark-pulse"
+      }
+    ],
+    "multiattack": null,
+    "passives": [],
+    "actives": [],
+    "reactions": [],
+    "signature_ability": {
+      "name": "Mantle of Ruin",
+      "description": "Shadow pours from the leader's hands, smothering the light and dragging cold through everything living nearby.",
+      "save": "constitution",
+      "narration_cue": "A low rushing hiss pours from the leader's hands before shadow smothers the light."
+    },
+    "hollow": null,
+    "behavior": {
+      "tactics": "Pins one intruder with Hold Person and strikes clustered foes with dark force.",
+      "morale": "Fights until the cell breaks, then escapes if possible.",
+      "group_size": "one_per_cell",
+      "environment": [
+        "greyvale",
+        "ashmark"
+      ]
+    },
+    "narration": {
+      "first_sighting": "A measured hum silences the cell’s whispers.",
+      "attack_cue": "A hiss of cold air follows the shadow bolt.",
+      "wounded_cue": "The incantation falters between painful breaths.",
+      "death_cue": "A hollow crack sounds as the mantle gutters out.",
+      "ambient_cue": "A soft rasp carries beyond the closed door."
+    },
+    "audio": {
+      "ambient": "cult_leader_incant",
+      "attack": "cult-leader-attack",
+      "hit": "cult-leader-hit",
+      "death": "cult-leader-death",
+      "special": {
+        "Mantle of Ruin": "cult-leader-signature"
+      }
+    },
+    "loot_table_id": "loot_cult_leader",
+    "xp_reward": 180
+  },
+  {
+    "terrains": [
+      "underground",
+      "village",
+      "city"
+    ],
+    "id": "cult_fanatic",
+    "name": "Cult Fanatic",
+    "category": "humanoid",
+    "tier": 1,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ],
+    "description": "A ritual enforcer who channels fervor through touch and command.",
+    "level": 3,
+    "hp": 19,
+    "ac": 13,
+    "speed": 30,
+    "attributes": {
+      "STR": 11,
+      "DEX": 12,
+      "CON": 13,
+      "INT": 12,
+      "WIS": 15,
+      "CHA": 13
+    },
+    "save_proficiencies": [
+      "WIS"
+    ],
+    "attacks": [
+      {
+        "name": "Mace",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 4,
+        "damage": "1d6",
+        "damage_type": "bludgeoning",
+        "special": null,
+        "audio": "cult-fanatic-mace"
+      },
+      {
+        "name": "Inflict Wounds",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 4,
+        "damage": "2d8",
+        "damage_type": "necrotic",
+        "special": null,
+        "audio": "cult-fanatic-inflict-wounds"
+      }
+    ],
+    "multiattack": null,
+    "passives": [],
+    "actives": [
+      {
+        "name": "Bless",
+        "description": "Command to allies: Murmured fervor steadies the cultists' hands.",
+        "narration_cue": "A low hum of fervor passes from cultist to cultist.",
+        "recharge": {
+          "kind": "round",
+          "uses": 1
+        },
+        "audio": "cult-fanatic-bless",
+        "kind": "command",
+        "properties": [
+          "buff"
+        ]
+      }
+    ],
+    "reactions": [],
+    "hollow": null,
+    "behavior": {
+      "tactics": "Blesses allies before closing to deliver necrotic wounds.",
+      "morale": "Fights to death while the leader stands.",
+      "group_size": "pair_in_cell",
+      "environment": [
+        "greyvale",
+        "ashmark"
+      ]
+    },
+    "narration": {
+      "first_sighting": "A steady chant fills the hall with the smell of tallow.",
+      "attack_cue": "A mace thuds as the chant rises into a shout.",
+      "wounded_cue": "The chant catches on a wet breath.",
+      "death_cue": "A final syllable rasps out as the fanatic drops.",
+      "ambient_cue": "A low hum of blessing threads through the room."
+    },
+    "audio": {
+      "ambient": "cult_chant",
+      "attack": "cult-fanatic-attack",
+      "hit": "cult-fanatic-hit",
+      "death": "cult-fanatic-death",
+      "special": {
+        "Bless": "cult-fanatic-bless"
+      }
+    },
+    "loot_table_id": "loot_humanoid_cultist",
+    "xp_reward": 45
+  },
+  {
+    "terrains": [
+      "underground",
+      "village",
+      "city"
+    ],
+    "id": "cultist",
+    "name": "Cultist",
+    "category": "humanoid",
+    "tier": 1,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ],
+    "description": "A nervous initiate carrying a notched ritual dagger.",
+    "level": 1,
+    "hp": 10,
+    "ac": 11,
+    "speed": 30,
+    "attributes": {
+      "STR": 11,
+      "DEX": 12,
+      "CON": 11,
+      "INT": 10,
+      "WIS": 11,
+      "CHA": 10
+    },
+    "save_proficiencies": [
+      "WIS"
+    ],
+    "attacks": [
+      {
+        "name": "Ritual Dagger",
+        "type": "melee",
+        "reach": 5,
+        "to_hit": 4,
+        "damage": "1d4+1",
+        "damage_type": "piercing",
+        "special": null,
+        "audio": "cultist-ritual-dagger"
+      }
+    ],
+    "multiattack": null,
+    "passives": [],
+    "actives": [],
+    "reactions": [],
+    "hollow": null,
+    "behavior": {
+      "tactics": "Surrounds a distracted target while senior cultists chant.",
+      "morale": "Flees when the leader falls.",
+      "group_size": "cell_3_6",
+      "environment": [
+        "greyvale",
+        "ashmark"
+      ]
+    },
+    "narration": {
+      "first_sighting": "A nervous rasp leaks from the chamber before the initiate appears.",
+      "attack_cue": "A dagger scrapes stone as the cultist lunges.",
+      "wounded_cue": "A ragged breath breaks the ritual chant.",
+      "death_cue": "A metal blade clatters away from the fallen cultist.",
+      "ambient_cue": "A low rasp repeats the same broken prayer."
+    },
+    "audio": {
+      "ambient": "cult_murmur",
+      "attack": "cultist-attack",
+      "hit": "cultist-hit",
+      "death": "cultist-death",
+      "special": {}
+    },
+    "loot_table_id": "loot_humanoid_cultist",
+    "xp_reward": 20
+  },
+  {
+    "terrains": [
+      "ancient_forest",
+      "forest",
+      "grassland",
+      "mountain",
+      "coast",
+      "wetland",
+      "underground",
+      "farmland",
+      "village",
+      "city"
+    ],
+    "id": "hollow_weaver",
+    "name": "Hollow Weaver",
+    "category": "hollow",
+    "tier": 2,
+    "description": "Anchors to a location and warps space. Left undisturbed for 1 hour, converts a building into a spatial labyrinth.",
+    "level": 5,
+    "hp": 28,
+    "ac": 11,
+    "speed": 10,
+    "attributes": {
+      "STR": 6,
+      "DEX": 8,
+      "CON": 14,
+      "INT": 6,
+      "WIS": 14,
+      "CHA": 1
+    },
+    "save_proficiencies": [
+      "CON",
+      "WIS"
+    ],
+    "attacks": [
+      {
+        "name": "Spatial Lash",
+        "type": "melee",
+        "reach": 15,
+        "to_hit": 4,
+        "damage": "1d6+2",
+        "damage_type": "force",
+        "special": "The space between the weaver and target compresses violently",
+        "audio": "hlw_spatial_lash"
+      }
+    ],
+    "multiattack": null,
+    "passives": [
+      {
+        "name": "Spatial Distortion",
+        "description": "Warps space in a 30 ft radius. Ranged attacks have disadvantage. Movement through the zone costs double; terrain is perception-based, not physical.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Anchored",
+        "description": "Attaches to a surface and does not move voluntarily. It must be approached.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Fragile Form",
+        "description": "Vulnerable to all physical damage. Easy to kill if reached.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "actives": [
+      {
+        "name": "Rearrange",
+        "description": "Shift one doorway, corridor, or passage within 30 ft to a different real location. Creatures in the passage arrive at the new destination.",
+        "narration_cue": "",
+        "recharge": "1/round",
+        "audio": null
+      },
+      {
+        "name": "Spatial Fold",
+        "description": "Target within 30 ft: WIS save DC 13 or teleport 30 ft in random direction. If destination is solid matter, take 2d6 force and move to nearest open space.",
+        "narration_cue": "",
+        "recharge": "5-6",
+        "audio": null
+      }
+    ],
+    "reactions": [],
+    "hollow": {
+      "class": "rend",
+      "corruption_aura": 30,
+      "resonance_on_death": 1,
+      "veil_effect": "Reverb characteristics change — small rooms echo like cathedrals, large spaces go acoustically dead. The player's own footsteps sound wrong.",
+      "vulnerable_to": [
+        "physical_damage"
+      ]
+    },
+    "behavior": {
+      "tactics": "Anchors to a location and warps space. Left undisturbed for 1 hour, converts a building into a spatial labyrinth.",
+      "morale": "fights_until_destroyed",
+      "group_size": "solitary",
+      "environment": [
+        "Greyvale ruins",
+        "corrupted buildings",
+        "dungeons near Ashmark"
+      ]
+    },
+    "narration": {
+      "first_sighting": "A low hum bends the echo in the corridor. A doorway that was ten feet away now seems thirty, and the passage bends around something anchored ahead.",
+      "attack_cue": "A compressed-air thud strikes as the space between you and the weaver folds.",
+      "wounded_cue": "A wavering hum breaks as the room briefly snaps back to normal dimensions, then warps again.",
+      "death_cue": "A sharp snap sounds like a taut wire breaking. Walls settle back into place and the room sounds normal again.",
+      "ambient_cue": "A low glass-rim hum carries through the building. Each footstep returns from the wrong direction."
+    },
+    "audio": {
+      "ambient": "glass-rim hum and spatial reverb",
+      "attack": "compressed air burst",
+      "hit": "thin impact",
+      "death": "wire snap then normal acoustics",
+      "special": {}
+    },
+    "loot_table_id": "loot_hollow_weaver",
+    "xp_reward": 150,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ],
+    "damage_affinities": {
+      "resistant": [],
+      "immune": [
+        "poison"
+      ],
+      "vulnerable": [
+        "slashing",
+        "piercing",
+        "bludgeoning",
+        "radiant"
+      ]
+    }
+  },
+  {
+    "terrains": [
+      "underground"
+    ],
+    "id": "war_golem",
+    "resist_nonmagical_physical": true,
+    "name": "War Golem",
+    "category": "construct",
+    "tier": 3,
+    "description": "An ancient stone and steel guardian bound to its last command.",
+    "level": 10,
+    "hp": 100,
+    "ac": 18,
+    "speed": 25,
+    "attributes": {
+      "STR": 22,
+      "DEX": 6,
+      "CON": 20,
+      "INT": 3,
+      "WIS": 10,
+      "CHA": 1
+    },
+    "save_proficiencies": [
+      "STR",
+      "CON"
+    ],
+    "attacks": [
+      {
+        "name": "Slam",
+        "type": "melee",
+        "reach": 10,
+        "to_hit": 9,
+        "damage": "2d10+6",
+        "damage_type": "bludgeoning",
+        "special": "Target pushed 10 ft",
+        "audio": "war_golem_slam"
+      },
+      {
+        "name": "Stone Throw",
+        "type": "ranged",
+        "reach": 60,
+        "to_hit": 9,
+        "damage": "2d8+6",
+        "damage_type": "bludgeoning",
+        "special": "Throws chunks of itself. Each throw reduces max HP by 5 until repaired",
+        "audio": "war_golem_stone_throw"
+      }
+    ],
+    "multiattack": null,
+    "passives": [
+      {
+        "name": "Damage Immunity",
+        "description": "Immune to poison and psychic damage.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Resistance",
+        "description": "Resists non-magical physical damage.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Magic Resistance",
+        "description": "Advantage on saves versus spells.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Immutable Form",
+        "description": "Immune to effects that would alter its form.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "actives": [],
+    "reactions": [],
+    "hollow": null,
+    "behavior": {
+      "tactics": "Follows last instructions given by its creator. Most Keldaran war golems guard ancient holds or mines. They do not communicate and cannot be reasoned with. They perform their duty until destroyed.",
+      "morale": "Fights to destruction. Cannot flee, surrender, or negotiate.",
+      "group_size": "Solitary (guarding a specific location)",
+      "environment": [
+        "Keldaran ancient holds",
+        "deep mines",
+        "ruins from the pre-Sundering era"
+      ]
+    },
+    "narration": {
+      "first_sighting": "Stone grinds against steel somewhere ahead.",
+      "attack_cue": "A heavy clatter marks the swing of its arm.",
+      "wounded_cue": "Metal groans as a plate splits from its frame.",
+      "death_cue": "A long grinding crash ends in silence.",
+      "ambient_cue": "A steady stone scrape paces the ancient hall."
+    },
+    "audio": {
+      "ambient": "stone grinding on steel",
+      "attack": "heavy metal clatter",
+      "hit": "splitting plate groan",
+      "death": "grinding collapse",
+      "special": {}
+    },
+    "loot_table_id": "loot_war_golem",
+    "xp_reward": 500,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ],
+    "damage_affinities": {
+      "resistant": [],
+      "immune": [
+        "poison",
+        "psychic"
+      ],
+      "vulnerable": []
+    }
+  },
+  {
+    "terrains": [
+      "ancient_forest",
+      "forest",
+      "grassland",
+      "mountain",
+      "coast",
+      "wetland",
+      "underground",
+      "farmland",
+      "village",
+      "city"
+    ],
+    "id": "hollow_choir",
+    "name": "The Choir",
+    "category": "hollow",
+    "tier": 4,
+    "description": "A moving zone of auditory hallucination with no visible form.",
+    "level": 16,
+    "hp": 200,
+    "ac": 18,
+    "speed": 30,
+    "attributes": {
+      "STR": 1,
+      "DEX": 18,
+      "CON": 18,
+      "INT": 14,
+      "WIS": 20,
+      "CHA": 22
+    },
+    "save_proficiencies": [
+      "WIS",
+      "CHA",
+      "CON"
+    ],
+    "attacks": [
+      {
+        "name": "Memory Scream",
+        "type": "area",
+        "reach": 60,
+        "to_hit": 0,
+        "damage": "3d8",
+        "damage_type": "psychic",
+        "special": "WIS save DC 18; failed save also Stunned 1 round. The Choir rips out and distorts a memory.",
+        "audio": "hlw_memory_scream",
+        "save": "WIS",
+        "dc": 18,
+        "resolution": "save",
+        "save_success_damage": "none",
+        "conditions_on_failure": [
+          {
+            "applies_condition": "stunned",
+            "duration": 1
+          }
+        ],
+        "conditions_on_success": []
+      },
+      {
+        "name": "Dissonant Chord",
+        "type": "ranged",
+        "reach": 120,
+        "to_hit": 10,
+        "damage": "2d10+6",
+        "damage_type": "psychic",
+        "special": "CON save DC 18 or Deafened 1 minute.",
+        "audio": "hlw_dissonant_chord",
+        "save": "CON",
+        "dc": 18,
+        "resolution": "hit_then_save",
+        "conditions_on_failure": [
+          {
+            "applies_condition": "deafened",
+            "duration": 10
+          }
+        ],
+        "conditions_on_success": []
+      }
+    ],
+    "multiattack": null,
+    "passives": [
+      {
+        "name": "No Physical Form",
+        "description": "Immune to slashing, piercing, and bludgeoning; only psychic, radiant, thunder, or force harms it. Cannot be grappled, restrained, or targeted by touch spells.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Aura of Lost Voices",
+        "description": "Within 200 yards, WIS save DC 15 at each turn start or lose concentration. Insight, Perception, and Investigation have disadvantage outside combat.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Memory Predator",
+        "description": "Gravitates toward strong fear, grief, love, or rage; emotionally engaged creatures become priority targets.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      },
+      {
+        "name": "Resonance Core",
+        "description": "Find the hidden core with DC 18 Perception or Arcana. Destroying the core destroys the Choir.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null
+      }
+    ],
+    "actives": [
+      {
+        "name": "Stolen Melody",
+        "description": "Recharge 5-6. Mimics a loved or lost voice. WIS save DC 20 or Charmed for 1d4 rounds, moving toward the voice. The DM speaks in that voice.",
+        "narration_cue": "",
+        "recharge": {
+          "kind": "roll",
+          "die": 6,
+          "threshold": 5
+        },
+        "audio": null,
+        "kind": "charm",
+        "save": "WIS",
+        "dc": 20,
+        "duration_dice": "1d4",
+        "movement": "approach_source"
+      },
+      {
+        "name": "Cacophony",
+        "description": "1/encounter. All within 60 ft make CON save DC 18: fail 4d8 thunder, Deafened, Stunned 1 round; success half damage and Deafened.",
+        "narration_cue": "",
+        "recharge": {
+          "kind": "encounter",
+          "uses": 1
+        },
+        "audio": null,
+        "kind": "attack",
+        "type": "area",
+        "reach": 60,
+        "damage": "4d8",
+        "damage_type": "thunder",
+        "resolution": "save",
+        "save": "CON",
+        "dc": 18,
+        "save_success_damage": "half",
+        "conditions_on_failure": [
+          {
+            "applies_condition": "deafened",
+            "duration": 10
+          },
+          {
+            "applies_condition": "stunned",
+            "duration": 1
+          }
+        ],
+        "conditions_on_success": [
+          {
+            "applies_condition": "deafened",
+            "duration": 10
+          }
+        ]
+      },
+      {
+        "name": "Silence Void",
+        "description": "1/encounter. 30 ft radius absolute silence for 3 rounds; no verbal spellcasting or communication.",
+        "narration_cue": "",
+        "recharge": {
+          "kind": "encounter",
+          "uses": 1
+        },
+        "audio": null,
+        "kind": "silence",
+        "radius_ft": 30,
+        "rounds": 3
+      }
+    ],
+    "reactions": [
+      {
+        "name": "Harmonic Shield",
+        "description": "When targeted by a spell with a verbal component, caster WIS save DC 16 or spell targets caster instead.",
+        "narration_cue": "",
+        "recharge": null,
+        "audio": null,
+        "kind": "spell_redirect",
+        "save": "WIS",
+        "dc": 16,
+        "trigger": "verbal_spell",
+        "redirect": "caster"
+      }
+    ],
+    "hollow": {
+      "class": "named",
+      "corruption_aura": 600,
+      "resonance_on_death": 5,
+      "veil_effect": "Sound is weaponized; every voice in the zone, including companions, may be false.",
+      "vulnerable_to": [
+        "radiant",
+        "psychic",
+        "silence_effects"
+      ]
+    },
+    "behavior": {
+      "tactics": "Drifts toward settlements and strong emotion; find its core while surviving the 200-yard aura.",
+      "morale": "fights_until_destroyed",
+      "group_size": "solitary",
+      "environment": [
+        "Ashmark deep territory",
+        "Voidmaw edges",
+        "corrupted emotional sites"
+      ]
+    },
+    "narration": {
+      "first_sighting": "A hum carries a familiar voice, then others, each a little wrong and louder.",
+      "attack_cue": "A screech carries a torn memory back through static.",
+      "wounded_cue": "A hum stutters into silence, then returns angrier.",
+      "death_cue": "A hum becomes one pure note; every stolen voice speaks its last word, then silence.",
+      "ambient_cue": "A hum of almost remembered music calls your name."
+    },
+    "audio": {
+      "ambient": "Layered whispers, distorted familiar music, HLW-005 false source whispers",
+      "attack": "Layered whispers, distorted familiar music, HLW-005 false source whispers",
+      "hit": "Layered whispers, distorted familiar music, HLW-005 false source whispers",
+      "death": "Layered whispers, distorted familiar music, HLW-005 false source whispers",
+      "special": {}
+    },
+    "loot_table_id": "loot_hollow_choir",
+    "xp_reward": 3000,
+    "home_region": "fixture_isle",
+    "regions": [
+      "fixture_isle"
+    ],
+    "damage_affinities": {
+      "resistant": [],
+      "immune": [
+        "acid",
+        "bludgeoning",
+        "cold",
+        "fire",
+        "lightning",
+        "necrotic",
+        "piercing",
+        "poison",
+        "slashing"
+      ],
+      "vulnerable": [
+        "psychic",
+        "radiant"
+      ]
+    }
   }
 ]

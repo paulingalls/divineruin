@@ -4,8 +4,8 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_blade_flurry import FLURRY, KELDARAN, bandit, rolls
 from acceptance.test_blade_flurry import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_blade_flurry import rogue as rogue
@@ -17,8 +17,6 @@ from acceptance.test_strike_riders_guards import activate_variant
 import ability_persistence
 import combat_spatial
 from combat_phase import advance_combat_phase
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_without_advantage_or_nearby_ally(rogue: MawlingHarness) -> None:

@@ -6,7 +6,6 @@ import pytest
 from _combat_end_fixtures import combat_end_mutations, combat_end_queries
 from combat._helpers import _make_combat_state
 from inventory_snapshot_fixture import snapshot_query
-from pack_files import pack_file
 
 from death_cost import determine_death_cost
 from resurrection import (
@@ -17,15 +16,13 @@ from resurrection import (
     trigger_character_death,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _LOCATIONS = {
     "battlefield_safe": {"region": "r1", "danger_level": 0},
     "battlefield_danger": {"region": "r1", "danger_level": 3},
     "camp_r1": {"region": "r1", "settlement_tier": "village", "danger_level": 1},
     "city_r2": {"region": "r2", "settlement_tier": "city", "danger_level": 0},
     "wild_r3": {"region": "r3", "danger_level": 3},
-    "accord_market_square": {"region": "r9", "settlement_tier": "city", "danger_level": 0, "tags": ["starting_area"]},
+    "fixture_quay": {"region": "r9", "settlement_tier": "city", "danger_level": 0, "tags": ["starting_area"]},
 }
 
 _ATTRS = {
@@ -124,7 +121,7 @@ class TestResolveResurrectionAnchor:
 
     def test_tier4_starter_zone_fallback_without_last_rested_settlement(self):
         anchor = resolve_resurrection_anchor("wild_r3", _LOCATIONS, {}, combat_cleared=False)
-        assert anchor == "accord_market_square"
+        assert anchor == "fixture_quay"
 
 
 def _player(*, level=5, maxhp_override=0, cls="warrior"):
@@ -270,7 +267,7 @@ class TestCombatEndDefeatWiring:
         monkeypatch.setattr(resurrection, "trigger_character_death", spy)
 
         cs = _make_combat_state(enemy_fallen=True)
-        session = SessionData(player_id="player_1", location_id="accord_guild_hall", room=None)
+        session = SessionData(player_id="player_1", location_id="fixture_quay", room=None)
         queries = combat_end_queries()
         mutations = combat_end_mutations()
 
@@ -278,17 +275,3 @@ class TestCombatEndDefeatWiring:
             session, cs, "victory", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
         )
         spy.assert_not_awaited()
-
-
-class TestMortaensDomainScene:
-    def test_mortaens_domain_scene_is_present_and_wellformed(self):
-        import json
-
-        scenes_path = pack_file("scenes.json")
-        scenes = {s["id"]: s for s in json.loads(scenes_path.read_text())}
-        scene = scenes.get("scene_mortaens_domain")
-        assert scene is not None, "Mortaen's Domain scene missing from scenes.json"
-        assert scene["type"] == "event"
-        assert scene["name"] == "Mortaen's Domain"
-        assert scene["instructions"].strip()  # non-empty DM narration directive
-        assert isinstance(scene["beats"], list) and scene["beats"]

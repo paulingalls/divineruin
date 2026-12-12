@@ -7,7 +7,7 @@ import db_mutations
 from movement_tools import move_player
 from still_charm import key
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_malformed_charm_refuses_departure_atomically(paradise):

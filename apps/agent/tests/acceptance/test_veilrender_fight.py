@@ -6,7 +6,7 @@ import pytest
 from acceptance.mawling_harness import MawlingHarness
 from pack_files import pack_file
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

@@ -6,9 +6,12 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import declare as declare
+from acceptance.combat_harness_helpers import fresh_session as fresh_session
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import strike as strike
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
-from livekit.agents import Agent, AgentSession
 from sample_fixtures import published_payloads
 
 import combat_hollow_death
@@ -20,17 +23,9 @@ import event_types as E
 import still_scene
 from combat_agent import CombatAgent
 from db_mutations_resonance import read_player_resonance
-from mode_tools import enter_mode
-from query_tools import query_info
-from scene_tools import enter_location
-from session_data import CompanionState, SessionData
+from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-
-@pytest.fixture
-def mock_combat_agent_factory():
-    return None
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture
@@ -48,12 +43,6 @@ async def enter(harness):
     response = await harness.command("enter_mode", {"mode": "combat", "encounter_id": scene["still"]["encounter_id"]})
     assert isinstance(harness.session.current_agent, CombatAgent)
     return response, await harness.reload()
-
-
-async def declare(harness, *, actor_id=None, error=False, **action):
-    return await harness.command(
-        "declare_phase", {"declarations": [{"actor_id": actor_id or harness.players[0], **action}]}, error=error
-    )
 
 
 async def test_still_entry_search_and_weapon_damage(still):
@@ -115,19 +104,6 @@ async def test_still_entry_search_and_weapon_damage(still):
     assert [after.get_participant(a).hp_current for a in anchors[1:]] == [40, 40, 40, 45, 45]
 
 
-def strike(target, *, action="Longsword") -> dict[str, Any]:
-    return dict(
-        reshape=[],
-        kind="attack",
-        action=action,
-        target_id=target,
-        held_item_id="",
-        rider="",
-        quick_fingers_mode="",
-        quick_fingers_item="",
-    )
-
-
 def spell(action, *targets) -> dict[str, Any]:
     return dict(kind="ability", action=action, targets=list(targets), argument_type="")
 
@@ -167,28 +143,6 @@ async def destroy(harness, target, *, rolls=None):
             return
         await hit(harness, target, rolls=rolls)
     raise AssertionError(f"{target} survived 24 real weapon hits")
-
-
-async def fresh_session(harness, state=None):
-    companion = harness.sd.companion
-    await harness.session.aclose()
-    if harness.sd.background is not None:
-        await harness.sd.background.stop()
-    harness.sd = SessionData(
-        player_id=harness.players[0], location_id=harness.sd.location_id, room=harness.sd.room, combat_state=state
-    )
-    harness.sd.companion = companion
-    resonance = await read_player_resonance(harness.players[0])
-    member = harness.sd.member_state(harness.players[0])
-    member.resonance.current = resonance["current"]
-    member.resonance.flickering_bonus = resonance["flickering_bonus"]
-    harness.session = AgentSession(llm=harness.model, max_tool_steps=5, userdata=harness.sd)
-    agent = (
-        CombatAgent()
-        if state is not None
-        else Agent(instructions="Execute the command.", tools=[enter_mode, query_info, enter_location])
-    )
-    await harness.session.start(agent)
 
 
 async def inventory(harness):

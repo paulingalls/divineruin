@@ -2,7 +2,6 @@
 
 from unittest.mock import patch
 
-import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_marshal_war_cry import declare, kael, rallies, save_spy
@@ -14,8 +13,6 @@ from acceptance.test_war_cry import bandits, point
 
 import combat_spatial
 import conditions
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_deafened_recipients_are_excluded(fight: MawlingHarness) -> None:

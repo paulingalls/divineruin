@@ -7,12 +7,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import fresh_session
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_entomb import favor
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_self_buff_electives import defend, discovered, equip, receipt, stamina
-from acceptance.test_still_anchors import fresh_session
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_war_cry import bandits, frightened, point
 
 import check_resolution_save
@@ -22,8 +21,6 @@ import conditions
 import db_mutations
 from combat_participant import CombatParticipant
 from combat_state import CombatState
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 CRY = "marshal_war_cry"
 RALLY = "war_cry_rally"
@@ -166,54 +163,6 @@ async def test_party_attack_bonus_lasts_for_the_round(fight: MawlingHarness) -> 
     for buffed, plain in zip(boosted, normal, strict=True):
         assert buffed["roll"] == plain["roll"] == 19
         assert buffed["attack_total"] == plain["attack_total"] + 1
-
-
-async def test_recipient_outcomes_and_payment_survive_reload(fight: MawlingHarness) -> None:
-    marshal, ally = fight.players
-    state = await fight.reload()
-    first, second, far, deaf = bandits(state)
-    actor = state.get_participant(marshal)
-    assert actor is not None
-    actor.conditions = conditions.apply_condition(actor.conditions, "charmed", source=deaf.id)
-    await fight.persist()
-    await favor(fight)
-    before = await stamina(marshal)
-    await declare(fight)
-    with patch("check_resolution.dice_roll", return_value=_d20(1)), save_spy() as saves:
-        pending = await fight.command("resolve_phase", {})
-        assert pending["fate_offer"]["roller_id"] == first.id
-        assert not pending["packets"] and not rallies(await fight.reload())
-        assert await stamina(marshal) == before - 3
-        response = await fight.command(
-            "activate", {"id": "zhael_fates_thread", "offer_id": pending["fate_offer"]["offer_id"], "keep": "original"}
-        )
-        assert response["fate_offer"]["roller_id"] == second.id and not response["packets"]
-        saved = await fight.reload()
-        assert not rallies(saved)
-        assert saved.ally_continuation is not None
-        step = saved.ally_continuation["steps"][CRY]
-        assert step["cost_paid"] and step["target_ids"] == [first.id, second.id]
-        [finalized] = step["condition_results"]
-        assert (finalized["target_id"], finalized["save_success"]) == (first.id, False)
-        assert await stamina(marshal) == before - 3
-
-        saved.participants.reverse()
-        for target in (far.id, deaf.id):
-            combat_spatial.place(saved, target, point(10))
-            newcomer = saved.get_participant(target)
-            assert newcomer is not None
-            newcomer.conditions = conditions.remove_condition(newcomer.conditions, "deafened")
-        await fresh_session(fight, await fight.persist())
-        result = receipt((await fight.command("resolve_phase", {}))["packets"], marshal)
-    assert result["resolved"] and result["condition_targets"] == [first.id, second.id]
-    assert [row["target_id"] for row in result["condition_results"]] == [first.id, second.id]
-    assert [call.args[0].id for call in saves.call_args_list] == [first.id, second.id]
-    assert await stamina(marshal) == before - 3
-    finished = await fight.reload()
-    assert set(frightened(finished, CRY)) == {first.id, second.id}
-    assert all(len(records) == 1 for records in frightened(finished, CRY).values())
-    assert set(result["rally_targets"]) == {ally, kael(finished).id}
-    assert all(len(records) == 1 for records in rallies(finished).values())
 
 
 @pytest.mark.parametrize("falls_before_cry", [False, True])

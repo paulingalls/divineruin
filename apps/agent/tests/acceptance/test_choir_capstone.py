@@ -13,7 +13,7 @@ from acceptance.test_choir_capstone_guards import postgres_container as postgres
 
 import db
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

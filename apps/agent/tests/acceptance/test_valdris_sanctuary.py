@@ -19,7 +19,7 @@ from creation_rules import build_character_data
 from mode_tools import enter_mode
 from query_tools import query_info
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 TEMPLE = "accord_temple_row"
 GUILD = "accord_guild_hall"

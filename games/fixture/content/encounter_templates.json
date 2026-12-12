@@ -363,5 +363,294 @@
       "locations": {},
       "zones": {}
     }
+  },
+  {
+    "id": "cult_cell",
+    "name": "Cult Cell",
+    "witness": "fixture_lamplighter",
+    "accused": [
+      "cult_leader",
+      "cultist_1"
+    ],
+    "description": "Tallow smoke and a low chant coil out of the chamber. Hooded cultists ring a defaced altar. A fanatic sways in prayer while the leader traces a sigil. Yanna testified that the leader and one of the dagger carriers threatened her at the mill.",
+    "difficulty": "hard",
+    "enemies": [
+      {
+        "id": "cult_leader",
+        "creature_id": "cult_leader",
+        "role": "boss"
+      },
+      {
+        "id": "cult_fanatic_1",
+        "creature_id": "cult_fanatic",
+        "role": "standard"
+      },
+      {
+        "id": "cultist_1",
+        "creature_id": "cultist",
+        "role": "minion"
+      },
+      {
+        "id": "cultist_2",
+        "creature_id": "cultist",
+        "role": "minion"
+      }
+    ],
+    "recommended_party_level": 8,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "cult_leader": {
+          "x": 40,
+          "y": 0,
+          "z": 0
+        },
+        "cult_fanatic_1": {
+          "x": 30,
+          "y": 0,
+          "z": 0
+        },
+        "cultist_1": {
+          "x": 25,
+          "y": -10,
+          "z": 0
+        },
+        "cultist_2": {
+          "x": 25,
+          "y": 10,
+          "z": 0
+        }
+      },
+      "locations": {
+        "defaced_altar": {
+          "x": 35,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "zones": {}
+    }
+  },
+  {
+    "id": "fragment_shadeling",
+    "name": "The Fragment Shadow",
+    "description": "A single smear of wrongness gathers beside the oilcloth bundle. Linen stops rustling. The room goes cold.",
+    "difficulty": "easy",
+    "enemies": [
+      {
+        "id": "shadeling_1",
+        "creature_id": "hollow_shadeling",
+        "role": "standard"
+      }
+    ],
+    "recommended_party_level": 1,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "shadeling_1": {
+          "x": 20,
+          "y": -5,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {}
+    }
+  },
+  {
+    "id": "fixture_corrupted_quay",
+    "name": "Hollow-Corrupted Settlement",
+    "description": "The village still stands, after a fashion. Doors hang open on dark rooms, and the things that were neighbors drift between the houses. A Hollowed Knight stands in the square where a well used to be, a mawling circling its feet while shadelings pour from the broken windows at its silent command.",
+    "difficulty": "hard",
+    "enemies": [
+      {
+        "id": "hollowed_knight",
+        "creature_id": "hollow_knight",
+        "role": "standard"
+      },
+      {
+        "id": "hollow_rend_1",
+        "creature_id": "hollow_mawling",
+        "role": "minion"
+      },
+      {
+        "id": "hollow_drift_1",
+        "creature_id": "hollow_shadeling",
+        "role": "minion"
+      },
+      {
+        "id": "hollow_drift_2",
+        "creature_id": "hollow_shadeling",
+        "role": "minion"
+      }
+    ],
+    "recommended_party_level": 14,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "hollowed_knight": {
+          "x": 40,
+          "y": 0,
+          "z": 0
+        },
+        "hollow_rend_1": {
+          "x": 30,
+          "y": 0,
+          "z": 0
+        },
+        "hollow_drift_1": {
+          "x": 35,
+          "y": -15,
+          "z": 0
+        },
+        "hollow_drift_2": {
+          "x": 35,
+          "y": 15,
+          "z": 0
+        }
+      },
+      "locations": {
+        "broken_well": {
+          "x": 40,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "zones": {
+        "hollowed_knight_corruption_aura": {
+          "center_id": "hollowed_knight",
+          "radius_ft": 10
+        },
+        "hollow_rend_1_corruption_aura": {
+          "center_id": "hollow_rend_1",
+          "radius_ft": 5
+        }
+      }
+    }
+  },
+  {
+    "id": "fixture_mawling_stream",
+    "name": "Lone Adult Mawling",
+    "description": "A stream babbles over stones. Heavy claws splash as an adult mawling feints and pulls back. Its maw rasps like wet cloth tearing, and the air tastes of iron.",
+    "difficulty": "moderate",
+    "enemies": [
+      {
+        "id": "mawling_pack_adult",
+        "creature_id": "hollow_mawling",
+        "role": "standard"
+      }
+    ],
+    "recommended_party_level": 10,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "mawling_pack_adult": {
+          "x": 25,
+          "y": -10,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {
+        "mawling_pack_adult_corruption_aura": {
+          "center_id": "mawling_pack_adult",
+          "radius_ft": 5
+        }
+      },
+      "movement_areas": {
+        "stream_crossing": {
+          "shape": "rectangle",
+          "kind": "water",
+          "min": {
+            "x": 15,
+            "y": -15,
+            "z": 0
+          },
+          "max": {
+            "x": 25,
+            "y": -5,
+            "z": 0
+          },
+          "excluded_actor_ids": []
+        }
+      }
+    }
+  },
+  {
+    "id": "hollow_veilrender_boss",
+    "name": "The Veilrender",
+    "description": "A low hum swallows your footsteps. Stone grinds as a vast mass seals its wounds. Radiant light leaves cracks that stay open.",
+    "difficulty": "hard",
+    "enemies": [
+      {
+        "id": "veilrender",
+        "creature_id": "hollow_veilrender",
+        "role": "standard"
+      }
+    ],
+    "recommended_party_level": 14,
+    "recommended_party_size": 2,
+    "scene_placement": {
+      "party_start": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "companion_start": {
+        "x": 0,
+        "y": 5,
+        "z": 0
+      },
+      "actors": {
+        "veilrender": {
+          "x": 20,
+          "y": 0,
+          "z": 0
+        }
+      },
+      "locations": {},
+      "zones": {
+        "veilrender_corruption_aura": {
+          "center_id": "veilrender",
+          "radius_ft": 60
+        }
+      }
+    }
   }
 ]

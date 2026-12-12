@@ -10,6 +10,7 @@ from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_player_with_pools
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
+from pack_files import town_location
 from sample_fixtures import make_mock_room, published_payloads
 
 import db
@@ -23,6 +24,8 @@ from mode_tools import enter_mode
 from party_state import PartyMember
 from session_data import SessionData
 
+TOWN_LOCATION = town_location()
+
 
 class LootHarness(MawlingHarness):
     async def start_loot(
@@ -35,7 +38,7 @@ class LootHarness(MawlingHarness):
         roles=None,
         stance_gate=None,
         player_overrides=None,
-        location="accord_guild_hall",
+        location=TOWN_LOCATION,
     ):
         self.pool = await db.get_pool()
         self.encounter_id = f"loot_{uuid4().hex}"
@@ -75,7 +78,14 @@ class LootHarness(MawlingHarness):
             row.update(
                 gold=0,
                 proficiencies=[skill for skill, tier in skills.items() if tier == "trained"],
-                equipment={"main_hand": {"name": "Longsword", "damage": "1d8", "damage_type": "slashing"}},
+                equipment={
+                    "main_hand": {
+                        "id": "longsword_guild",
+                        "name": "Longsword",
+                        "damage": "1d8",
+                        "damage_type": "slashing",
+                    }
+                },
                 hp={"current": 100, "max": 100},
             )
             if player_overrides and pid == self.players[0]:

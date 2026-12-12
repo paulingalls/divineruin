@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 from unittest.mock import MagicMock
 
-import pytest
 from acceptance._capstone_helpers import _resolve_round
 from acceptance.seeds import seed_player
 from combat._helpers import _damage_resolver, _resolution_state
@@ -18,7 +17,8 @@ import db
 import db_mutations
 from check_resolution_attack import AttackResult
 
-pytestmark = pytest.mark.shipped_pack_pending
+TOWN_LOCATION = "fixture_quay"
+
 
 _WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 
@@ -26,7 +26,7 @@ _WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "pro
 async def _seed_armed_player(pool, player_id: str) -> None:
     """Seed a player (HP 28) with an equipped weapon so combat_init synthesizes a player
     action_pool (it builds the pool from equipment entries that carry `damage`)."""
-    await seed_player(pool, player_id=player_id, location_id="accord_guild_hall")
+    await seed_player(pool, player_id=player_id, location_id=TOWN_LOCATION)
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{equipment}', $2::jsonb) WHERE player_id = $1",
         player_id,
@@ -39,7 +39,7 @@ async def test_full_lifecycle_to_victory_on_real_pg(reset_db_pool: str) -> None:
     player_id = "cap_m41_lifecycle"
     await _seed_armed_player(pool, player_id)
 
-    ctx = make_context(player_id)
+    ctx = make_context(player_id, location_id=TOWN_LOCATION)
     raw = await combat_init._start_combat_impl(ctx, "hollow_wisp", "A hollow wisp coalesces from the murk.")
     assert isinstance(raw, tuple), "a hostile encounter hands off (combat agent, json)"
 
@@ -135,7 +135,7 @@ async def test_resolution_packets_carry_dramatic_and_crit_flags(reset_db_pool: s
     pool = await db.get_pool()
     player_id = "cap_m41_crit"
     await _seed_armed_player(pool, player_id)
-    ctx = make_context(player_id)
+    ctx = make_context(player_id, location_id=TOWN_LOCATION)
     raw = await combat_init._start_combat_impl(ctx, "hollow_wisp", "A wisp flickers.")
     assert isinstance(raw, tuple)
     cs = ctx.userdata.combat_state

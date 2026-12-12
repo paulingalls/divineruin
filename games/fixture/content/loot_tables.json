@@ -381,5 +381,307 @@
         ]
       }
     ]
+  },
+  {
+    "id": "loot_hollowed_knight_catalog",
+    "description": "Hollowed Knight spec harvest and tainted salvage.",
+    "hollow_residue": true,
+    "drops": [
+      {
+        "item_id": "corrupted_armor_fragments",
+        "quantity": "1d4",
+        "chance": 1.0,
+        "requires": []
+      },
+      {
+        "item_id": "wrack_core",
+        "quantity": 1,
+        "chance": 0.5,
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "remnant_identity",
+        "quantity": 1,
+        "chance": 0.25,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "trained"
+          }
+        ]
+      },
+      {
+        "item_id": "salvageable_weapon",
+        "quantity": 1,
+        "chance": 0.75,
+        "requires": []
+      }
+    ]
+  },
+  {
+    "id": "loot_deepstone_guardian",
+    "description": "Spec harvest drops for Deepstone Guardian.",
+    "drops": [
+      {
+        "item_id": "guardian_core_small",
+        "chance": 1.0,
+        "quantity": 1,
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "trained"
+          }
+        ]
+      },
+      {
+        "item_id": "enchanted_stone",
+        "chance": 1.0,
+        "quantity": "1d4",
+        "requires": []
+      },
+      {
+        "item_id": "ancient_mechanism",
+        "chance": 0.25,
+        "quantity": 1,
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "trained"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot_hollow_warden",
+    "description": "Bespoke Warden table. A boss is a headline drop — dense residue, the experimental Hollow-edge blade, and an Aelindran focus the Warden was guarding.",
+    "hollow_residue": true,
+    "drops": [
+      {
+        "item_id": "hollow_residue_t2",
+        "chance": 1.0,
+        "quantity": 2,
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "hollow_edge_blade",
+        "chance": 0.5,
+        "quantity": 1
+      },
+      {
+        "item_id": "aelindran_focus_crystal",
+        "chance": 0.25,
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "loot_steppe_razorwing",
+    "description": "Spec harvest drops for Steppe Razorwing.",
+    "drops": [
+      {
+        "item_id": "razorwing_feather",
+        "chance": 1.0,
+        "quantity": "1d6",
+        "requires": []
+      },
+      {
+        "item_id": "razorwing_talons",
+        "chance": 0.75,
+        "quantity": 2,
+        "requires": [
+          {
+            "skill": "survival",
+            "tier": "trained"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot_thunderbird",
+    "description": "Spec harvest drops for Thunderbird.",
+    "drops": [
+      {
+        "item_id": "thunderbird_feather",
+        "chance": 1.0,
+        "quantity": "2d6",
+        "requires": []
+      },
+      {
+        "item_id": "lightning_gland_large",
+        "chance": 0.75,
+        "quantity": 1,
+        "requires": [
+          {
+            "skill": "survival",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "thunderbird_egg",
+        "chance": 0.1,
+        "quantity": 1,
+        "requires": []
+      },
+      {
+        "item_id": "storm_crystal",
+        "chance": 0.25,
+        "quantity": 1,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "trained"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot_cult_leader",
+    "description": "Bespoke cult-leader table. Arcane reagents from the sigil work and the leader's warded robes.",
+    "drops": [
+      {
+        "item_id": "arcane_component_t2",
+        "chance": 1.0,
+        "quantity": 2
+      },
+      {
+        "item_id": "warded_robes",
+        "chance": 0.4,
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "loot_humanoid_cultist",
+    "description": "Shared cultist table. Ritual scraps — cured hide pulled from old offerings.",
+    "drops": [
+      {
+        "item_id": "hide_pelt_t1",
+        "chance": 0.25,
+        "quantity": 1
+      }
+    ]
+  },
+  {
+    "id": "loot_hollow_weaver",
+    "description": "Weaver harvest: spatial residue and a rare woven void fragment.",
+    "hollow_residue": true,
+    "drops": [
+      {
+        "item_id": "spatial_residue",
+        "quantity": 1,
+        "chance": 1.0,
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "woven_void_fragment",
+        "quantity": 1,
+        "chance": 0.25,
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "expert"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot_war_golem",
+    "description": "Spec harvest drops for War Golem.",
+    "drops": [
+      {
+        "item_id": "golem_core",
+        "chance": 1.0,
+        "quantity": 1,
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "trained"
+          }
+        ]
+      },
+      {
+        "item_id": "enchanted_stone",
+        "chance": 1.0,
+        "quantity": "2d4",
+        "requires": []
+      },
+      {
+        "item_id": "forged_steel",
+        "chance": 0.75,
+        "quantity": "1d4",
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "trained"
+          }
+        ]
+      },
+      {
+        "item_id": "power_crystal",
+        "chance": 0.25,
+        "quantity": 1,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "expert"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot_hollow_choir",
+    "description": "Choir core and released memories.",
+    "hollow_residue": true,
+    "drops": [
+      {
+        "item_id": "choir_resonance_crystal",
+        "quantity": 1,
+        "chance": 1,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "named_fragment",
+        "quantity": 1,
+        "chance": 1,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "freed_memories",
+        "quantity": "1d6",
+        "chance": 1,
+        "requires": []
+      }
+    ]
   }
 ]

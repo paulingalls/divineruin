@@ -20,7 +20,7 @@ import spells
 from check_resolution import D20Roll
 from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def reveal_and_wake(still, count=1, *, action="Longsword", rolls=None):

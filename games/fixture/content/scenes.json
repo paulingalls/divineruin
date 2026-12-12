@@ -6,5 +6,13 @@
     "region_type": "dungeon",
     "instructions": "Let the party listen for the bell. Start combat if they approach its guard.",
     "residue": "A thin bell note lingers."
+  },
+  {
+    "id": "fixture_lookout_scene",
+    "name": "The Quiet Lookout",
+    "type": "event",
+    "region_type": "dungeon",
+    "instructions": "Boots scrape on stone. A lookout calls from the dark. If the party advances, call enter_mode(mode=\"combat\", encounter_id=\"hollowed_scout\").",
+    "residue": "The scrape stops."
   }
 ]

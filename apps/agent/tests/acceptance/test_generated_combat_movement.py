@@ -17,7 +17,8 @@ import movement_tools
 from mode_tools import enter_mode
 from movement_tools import move_player
 
-pytestmark = pytest.mark.shipped_pack_pending
+STARTER_LOCATION = "fixture_quay"
+ROAD_LOCATION = "fixture_fallow"
 
 
 @pytest.fixture
@@ -35,7 +36,7 @@ class ParallelStream(llm.LLMStream):
             model.pending = False
             calls = [
                 ("enter_mode", {"mode": "combat", "encounter_id": "", "difficulty": "standard"}),
-                ("move_player", {"destination_id": "accord_market_square"}),
+                ("move_player", {"destination_id": STARTER_LOCATION}),
             ]
             delta = llm.ChoiceDelta(
                 role="assistant",
@@ -88,7 +89,7 @@ async def test_generated_entry_serializes_movement(reset_db_pool, monkeypatch):
         return result
 
     try:
-        await h.prepare(location="greyvale_south_road")
+        await h.prepare(location=ROAD_LOCATION)
         for pid in h.players:
             await h.pool.execute(
                 "UPDATE players SET data=jsonb_set(data, '{location_id}', to_jsonb($2::text)) WHERE player_id=$1",
@@ -111,7 +112,7 @@ async def test_generated_entry_serializes_movement(reset_db_pool, monkeypatch):
         state = await h.reload()
         location = await db_content_queries.get_location(state.location_id)
         assert location is not None
-        assert state.location_id == h.sd.location_id == "greyvale_south_road"
+        assert state.location_id == h.sd.location_id == ROAD_LOCATION
         assert state.terrain == location["terrain"] == "farmland"
         for pid in h.players:
             assert (

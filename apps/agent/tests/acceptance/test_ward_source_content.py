@@ -8,9 +8,9 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_creature_catalog import seed_content
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from catalog_fixtures import install_session_catalogs, install_test_catalogs
 from db_reset import reset_db_globals
 from livekit.agents import Agent, AgentSession

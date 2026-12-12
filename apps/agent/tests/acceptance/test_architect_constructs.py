@@ -18,7 +18,7 @@ from combat_participant import CombatParticipant
 from db_mutations_resonance import read_player_resonance
 from dice import scripted_rolls
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 def discover_summon(fight):

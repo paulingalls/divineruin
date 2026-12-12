@@ -11,6 +11,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from acceptance._capstone_helpers import _d20
+from acceptance.combat_harness_helpers import strike
 from acceptance.defensive_reactions_harness import defense_fight, player_row
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_bark_skin import keep_original
@@ -19,7 +20,6 @@ from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_paladin_oath_swear import patch_player
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_spell_bless_lifecycle import leave
-from acceptance.test_still_anchors import strike
 from acceptance.test_valdris_party_yield import ability_action
 from test_aelora_gift import _live_party
 
@@ -28,8 +28,6 @@ import db_mutations
 import db_queries
 from combat_phase import PhaseBeat
 from combat_state import CombatState
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 PRIMARY, GUEST, THIRD = 0, 1, 2
 POTION = "healing_potion_minor"

@@ -7,12 +7,12 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import favor, pos
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_player_with_pools
-from acceptance.test_architect_entomb import favor
-from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import MOVER, participant, reconnect
 from acceptance.test_weapon_proficiency_equip import declare_weapon
+from pack_files import inn_location
 
 import db_queries
 from activate_tools import activate
@@ -22,6 +22,8 @@ from inventory_tools import transact
 from rest_tools import rest
 from rules_engine import attribute_modifier, proficiency_bonus
 
+INN_LOCATION = inn_location()
+
 INFUSE = "artificer_infuse_item"
 SHORTSWORD = "shortsword_basic"
 CLUB = "club_wooden"
@@ -29,7 +31,7 @@ HANDAXE = "handaxe_common"
 DAGGER = "dagger_balanced"
 STARTER = "warhammer_common"
 ASHMARK = "blade_of_the_ashmark"
-INN = "millhaven_inn"
+INN = INN_LOCATION
 
 
 class InfusionWalk(MawlingHarness):

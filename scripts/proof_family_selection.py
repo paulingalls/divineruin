@@ -23,6 +23,9 @@ E2E_PYTHON = {
     "e2e:chromium": ("e2e/fixtures/inventory-snapshot.py", "e2e/fixtures/crafted-sale.py", CHARACTER_SEED),
     "e2e:home-character": (CHARACTER_SEED,),
 }
+E2E_CONTENT = {
+    "e2e:home-character": ("companions.json", "prompt_world.json"),
+}
 
 ROOTS = ("apps/agent", "apps/agent/tests", "scripts")
 SYNTHETIC = (
@@ -226,10 +229,12 @@ def task_inventory(acceptance, e2e, graph, families, packs):
                 behavioral[root] = behavioral_closure(root, graph, load_roots)
         modules = set().union(*(behavioral[root] for root in entries))
         helpers = {p for p in modules - entries if p.startswith("apps/agent/tests/")}
+        direct_content = set().union(*(literals(root, pack) | read_sql(root, pack) for root in entries))
+        direct_content.update(content_path(pack, filename) for filename in E2E_CONTENT.get(task, ()))
         inventory[task] = {
             "pack": pack,
             "content_closure": modules,
-            "content_direct": set().union(*(literals(root, pack) | read_sql(root, pack) for root in entries)),
+            "content_direct": direct_content,
             "content_helper_reads": set().union(*(literals(p, pack) | read_sql(p, pack) for p in helpers)),
             "content_literals": set().union(*(literals(p, pack) for p in modules)),
             "path": entry,

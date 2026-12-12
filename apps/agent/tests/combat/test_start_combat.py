@@ -4,12 +4,11 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from combat._helpers import _make_combat_state
 from livekit.agents.llm import ToolError
+from pack_files import pack_file, selected_combat_world
 from sample_fixtures import load_test_creature, make_context, make_mock_room, published_payloads
 
 import event_types as E
 from combat_init import _start_combat_impl
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 SAMPLE_PLAYER = {
     "speed": 30,
@@ -73,9 +72,10 @@ def _make_start_combat_mocks():
     return mock_mutations, mock_queries, mock_content
 
 
-_THORNWATCH = {
-    "id": "thornwatch",
-    "name": "The Thornwatch",
+FACTION_ID = selected_combat_world("fixture_lamplighters", "thornwatch")
+_COMBAT_FACTION = {
+    "id": FACTION_ID,
+    "name": next(row["name"] for row in json.loads(pack_file("factions.json").read_text()) if row["id"] == FACTION_ID),
     "reputation_tiers": {
         "hostile": {"threshold": -10},
         "unfriendly": {"threshold": -5},
@@ -92,11 +92,11 @@ def _gated_encounter():
         **SAMPLE_ENCOUNTER,
         "id": "ashmark_patrol",
         "name": "Ashmark Patrol",
-        "stance_gate": {"faction": "thornwatch", "allied_at_or_above": "friendly"},
+        "stance_gate": {"faction": FACTION_ID, "allied_at_or_above": "friendly"},
     }
 
 
-def _stance_mocks(reputation, faction=_THORNWATCH):
+def _stance_mocks(reputation, faction=_COMBAT_FACTION):
     mock_mutations, mock_queries, mock_content = _make_start_combat_mocks()
     mock_content.load_creature_enemy = load_test_creature
     mock_content.get_encounter_template = AsyncMock(return_value=_gated_encounter())
@@ -123,7 +123,7 @@ class TestStartCombatStanceGate:
         assert ctx.userdata.combat_state is None
         assert ctx.userdata.in_combat is False
         mock_mutations.save_combat_state.assert_not_called()
-        mock_queries.get_player_faction_reputation.assert_awaited_once_with("player_1", "thornwatch")
+        mock_queries.get_player_faction_reputation.assert_awaited_once_with("player_1", FACTION_ID)
 
     @pytest.mark.asyncio
     async def test_hostile_reputation_starts_combat(self):
@@ -213,7 +213,7 @@ class TestStartCombat:
     @pytest.mark.asyncio
     async def test_creates_combat_state(self, mock_combat_agent_factory):
         mock_mutations, mock_queries, mock_content = _make_start_combat_mocks()
-        ctx = make_context(companion_id="companion_kael")
+        ctx = make_context(companion_id="fixture_rook")
 
         raw = await _start_combat_impl(
             ctx,
@@ -232,7 +232,7 @@ class TestStartCombat:
         assert len(result["initiative_order"]) == 3
         participants = {p["id"]: p for p in result["participants"]}
         assert participants["goblin_scout_1"]["actions"] == ["Scimitar", "Shortbow"]
-        assert participants["companion_kael"]["actions"] == ["Longsword", "Shield Bash"]
+        assert participants["fixture_rook"]["actions"] == ["Longsword", "Shield Bash"]
         entry = mock_combat_agent_factory.call_args.kwargs["chat_ctx"].items[0].text_content
         assert f"Combatants: {json.dumps(result['participants'])}" in entry
         assert ctx.userdata.in_combat is True

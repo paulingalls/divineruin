@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 
 import pytest
 from pack_files import pack_file
@@ -7,9 +6,7 @@ from pack_files import pack_file
 import combat_ability_save
 import conditions
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-REPO_ROOT = Path(__file__).resolve().parents[4]
+pytestmark = pytest.mark.pack_acceptance
 ABILITIES_PATH = pack_file("archetype_abilities.json")
 SPELLS_PATH = pack_file("spells.json")
 NO_SAVE_BUFF_CONDITIONS = frozenset({"inspired", "precise_strike", "iron_stance"})

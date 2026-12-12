@@ -28,7 +28,7 @@ import db_mutations
 from combat_agent import CombatAgent
 from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "valdris_measured_reprisal"
 FACT = "yielded_ally_attackers"

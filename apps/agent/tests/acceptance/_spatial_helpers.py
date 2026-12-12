@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
+from pack_files import town_location
 from sample_fixtures import CONTENT_ROOT, make_context, make_mock_room
 
 import db
@@ -13,6 +14,7 @@ import db_mutations
 from creation_rules import build_character_data
 from mode_tools import enter_mode
 
+LOCATION = town_location()
 AREA_CASES = json.loads((CONTENT_ROOT / "packages/shared/fixtures/encounter_movement_areas.json").read_text())
 
 
@@ -46,10 +48,12 @@ async def spatial_entry(reset_db_pool, monkeypatch, mock_combat_agent_factory):
                     "Spatial", "human", "warrior", None, "", created_at=datetime(2026, 10, 1, tzinfo=UTC)
                 )
             )
-            await db_mutations.create_player(pid, None, row)
+            await db_mutations.create_player(pid, None, {**row, "location_id": LOCATION})
             ids.append(pid)
             players.append(pid)
-        ctx = make_context(players[0], room=make_mock_room(), party_member_ids=players, companion_id=companion)
+        ctx = make_context(
+            players[0], location_id=LOCATION, room=make_mock_room(), party_member_ids=players, companion_id=companion
+        )
         contexts.append(ctx)
         if enter:
             result = await enter_mode(ctx, "combat", encounter, "Spatial test")

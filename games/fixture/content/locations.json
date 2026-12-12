@@ -294,6 +294,9 @@
       "east": {
         "destination": "fixture_wood"
       },
+      "fallow": {
+        "destination": "fixture_fallow"
+      },
       "south": {
         "destination": "fixture_cave"
       }
@@ -596,5 +599,63 @@
     },
     "settlement_tier": "city",
     "personality": "prosperous"
+  },
+  {
+    "id": "fixture_fallow",
+    "name": "East Fallow",
+    "tier": 1,
+    "danger_level": 1,
+    "district": "fixture_spindle",
+    "region": "fixture_isle",
+    "region_type": "wilderness",
+    "terrain": "farmland",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "East Fallow",
+      "x": 22,
+      "y": 4,
+      "region": "Spindle Isle"
+    },
+    "tags": [
+      "travel"
+    ],
+    "description": "Wind combs the stubble. The soil smells of rain.",
+    "atmosphere": "open",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {
+      "west": {
+        "destination": "fixture_road"
+      }
+    }
+  },
+  {
+    "id": "fixture_crag_pass",
+    "name": "Crag Pass",
+    "tier": 2,
+    "danger_level": 3,
+    "district": "fixture_crags",
+    "region": "fixture_crags",
+    "region_type": "wilderness",
+    "terrain": "mountain",
+    "corruption_level": 0,
+    "map_position": {
+      "label": "Crag Pass",
+      "x": 32,
+      "y": 20,
+      "region": "The Crags"
+    },
+    "tags": [
+      "travel"
+    ],
+    "description": "Wind whistles through shale. Loose stones slide away underfoot.",
+    "atmosphere": "exposed",
+    "key_features": [],
+    "hidden_elements": [],
+    "conditions": {},
+    "ambient_sounds": "harbor_quiet",
+    "exits": {}
   }
 ]

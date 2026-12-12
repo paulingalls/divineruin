@@ -4,16 +4,14 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_weapon_proficiency_equip import declare_weapon
 
 import db_queries
 from inventory_tools import transact
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 QUALITY = "quality_longsword"
 BASE = "longsword_guild"

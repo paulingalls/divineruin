@@ -3,11 +3,13 @@ from collections.abc import AsyncIterator
 from uuid import uuid4
 
 import pytest
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import WORKS, pos
+from acceptance.test_architect_fight import WORKS
 from acceptance.test_self_buff_electives import equip
 from creature_combat_helpers import participant as catalog_participant
 from creature_combat_helpers import translate_creature
+from pack_files import selected_combat_world
 
 import combat_recharge
 import combat_spatial
@@ -22,13 +24,15 @@ DESTINATION = pos(25)
 async def shadow_fight(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
     walk = MawlingHarness()
     try:
-        await walk.prepare((8, 8), companion=None, location=WORKS)
+        await walk.prepare((8, 8), companion=None, location=selected_combat_world("fixture_wood", WORKS))
         rogue, ally = walk.players
         await walk.pool.execute("""UPDATE players SET data = data || '{"class":"rogue"}' WHERE player_id=$1""", rogue)
         await equip(walk, STEP)
         walk.encounter_id = f"shadow_{uuid4().hex}"
         walk.owns_template = True
-        placements = {"architect": pos(3000)}
+        distant_foe = selected_combat_world("lookout", "architect")
+        distant_species = selected_combat_world("bandit", "hollow_architect")
+        placements = {distant_foe: pos(3000)}
         await walk.pool.execute(
             "INSERT INTO encounter_templates (id, data) VALUES ($1,$2::jsonb)",
             walk.encounter_id,
@@ -40,7 +44,11 @@ async def shadow_fight(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
                     "difficulty": "hard",
                     "recommended_party_level": 8,
                     "enemies": [
-                        {"id": "architect", "creature_id": "hollow_architect", "role": "named"},
+                        {
+                            "id": distant_foe,
+                            "creature_id": distant_species,
+                            "role": "standard" if distant_foe == "lookout" else "named",
+                        },
                     ],
                     "scene_placement": {
                         "party_start": pos(0),
@@ -53,7 +61,7 @@ async def shadow_fight(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
             ),
         )
         await walk.command("enter_mode", {"mode": "combat", "encounter_id": walk.encounter_id})
-        walk.enemies = ["architect", "bandit"]
+        walk.enemies = [distant_foe, "bandit"]
         state = await walk.reload()
         spatial = combat_spatial.require_spatial(state)
         bandit = await query_creature_by_id("bandit")

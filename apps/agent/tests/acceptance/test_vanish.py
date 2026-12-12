@@ -5,6 +5,8 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import fresh_session
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_self_buff_electives import (
@@ -16,8 +18,7 @@ from acceptance.test_self_buff_electives import (
     equip,
     receipt,
 )
-from acceptance.test_still_anchors import fresh_session
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
+from pack_files import selected_combat_world
 from weapon_fixtures import DAGGER
 
 import ability_persistence
@@ -27,8 +28,6 @@ import db_queries
 import mentor_variant_progress
 from activate_tools import activate
 from combat_enemy_action import is_combined_attack_action
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 VANISH = "rogue_vanish"
 
@@ -140,7 +139,7 @@ async def test_vanish_ends_with_the_encounter(walk: MawlingHarness) -> None:
 async def test_vanish_cancels_only_the_targeted_strike(walk: MawlingHarness, kind: str) -> None:
     rogue, ally = walk.players
     await equip(walk, VANISH)
-    walk.encounter_id = "hollow_corrupted_settlement"
+    walk.encounter_id = selected_combat_world("fixture_corrupted_quay", "hollow_corrupted_settlement")
     walk.roster = (await walk.command("enter_mode", {"mode": "combat", "encounter_id": walk.encounter_id}))[
         "participants"
     ]

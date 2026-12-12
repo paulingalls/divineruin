@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from acceptance._capstone_helpers import _build_state, _enemy, _resolve_round
 from acceptance.seeds import seed_player_with_pools
+from pack_files import town_location
 from sample_fixtures import make_context, make_mock_room
 from voice_condition_fixtures import participant, place_actors
 
@@ -15,8 +16,6 @@ import db_mutations
 import db_queries
 import spells
 from declaration_payloads import AbilityDecl, DefendDecl
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def saved_player(pid, *, conn=None):
@@ -35,17 +34,19 @@ async def load_combat(combat_id, *, conn=None):
 async def spell_fight(dev_db_pool):
     pool = dev_db_pool
     pid = f"spell_{uuid4().hex}"
+    location = town_location()
     await seed_player_with_pools(
         pool,
         player_id=pid,
         class_="mage",
+        location_id=location,
         known_spells=tuple(
             s.id for source in ("arcane", "divine", "primal") for s in spells.get_spells_by_source(source)
         ),
     )
     await pool.execute("UPDATE players SET data=jsonb_set(data,'{level}','8') WHERE player_id=$1", pid)
-    ctx = make_context(pid, room=make_mock_room())
-    state = _build_state(f"fight_{uuid4().hex}", pid, [_enemy("foe", 100)])
+    ctx = make_context(pid, location, room=make_mock_room())
+    state = _build_state(f"fight_{uuid4().hex}", pid, [_enemy("foe", 100)], location_id=location)
     state.terrain = "forest"
     participant(state, pid).level = 8
     participant(state, pid).attributes = {"intelligence": 18, "wisdom": 18}

@@ -987,5 +987,713 @@
       "recipients": "single",
       "regeneration_rounds": 600
     }
+  },
+  {
+    "id": "arcane_haste",
+    "voice_class": "non_area",
+    "name": "Haste",
+    "source": "arcane",
+    "spell_tier": "major",
+    "focus_cost": 5,
+    "mechanics": "A willing target gains 2x speed, +2 AC, advantage on DEX saves, and an extra action. Ends: cannot move or act for 1 round. Concentration.",
+    "narration_cue": "Time bends — they blur, existing faster than the world allows.",
+    "resonance_by_source": {
+      "arcane": 3
+    },
+    "audio_cue": "Accelerating pulse",
+    "concentration": true,
+    "concentration_duration_seconds": 60,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_lightning_bolt",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "3d6",
+          "damage_type": "lightning"
+        }
+      ],
+      "attribute": "intelligence",
+      "save": "dexterity",
+      "half": true,
+      "scaling": [
+        [
+          11,
+          4
+        ],
+        [
+          17,
+          5
+        ]
+      ],
+      "recipients": {
+        "shape": "line",
+        "length_ft": 100,
+        "width_ft": 5
+      }
+    },
+    "name": "Lightning Bolt",
+    "source": "arcane",
+    "spell_tier": "major",
+    "focus_cost": 5,
+    "mechanics": "A 100 ft line. DEX save, 3d6 lightning on a fail, half on a success. Line shape rewards positioning. L11: 4d6, L17: 5d6.",
+    "narration_cue": "Lightning erupts in a searing line — everything struck simultaneously.",
+    "resonance_by_source": {
+      "arcane": 3
+    },
+    "audio_cue": "CMB-008 (sustained)",
+    "concentration": false,
+    "sound_id": "spell_arcane_force",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_meteor_swarm",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "4d6",
+          "damage_type": "fire"
+        },
+        {
+          "dice": "4d6",
+          "damage_type": "bludgeoning"
+        }
+      ],
+      "attribute": "intelligence",
+      "save": "dexterity",
+      "half": true,
+      "recipients": {
+        "shape": "radius",
+        "radius_ft": 20,
+        "placements": 4
+      }
+    },
+    "name": "Meteor Swarm",
+    "source": "arcane",
+    "spell_tier": "supreme",
+    "focus_cost": 8,
+    "mechanics": "Four 20 ft spheres, DEX save each. Fail: 4d6 fire + 4d6 bludgeoning, half on a success. Areas can overlap.",
+    "narration_cue": "The sky splits. Four streaks descend like the fists of an angry god.",
+    "resonance_by_source": {
+      "arcane": 6
+    },
+    "audio_cue": "Whistle then quad detonation",
+    "concentration": false,
+    "sound_id": "spell_fire",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_prestidigitation",
+    "voice_class": "non_area",
+    "name": "Prestidigitation",
+    "source": "arcane",
+    "spell_tier": "cantrip",
+    "focus_cost": 0,
+    "mechanics": "Minor trick: light a candle, clean, warm or cool, or a small sensory effect. No combat use.",
+    "narration_cue": "A flick of the wrist and the candles catch, or the mud slides from your boots.",
+    "resonance_by_source": {
+      "arcane": 0
+    },
+    "audio_cue": "Faint shimmer + soft chime",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "arcane_shield_spell",
+    "voice_class": "non_area",
+    "reaction_window": "on_targeted",
+    "name": "Shield Spell",
+    "source": "arcane",
+    "spell_tier": "minor",
+    "focus_cost": 1,
+    "mechanics": "Reaction: +3 AC until the start of your next turn. Cast when attacked.",
+    "narration_cue": "A shimmer of force snaps into existence — translucent, geometric, instant.",
+    "resonance_by_source": {
+      "arcane": 1
+    },
+    "audio_cue": "CMB-008 (soft)",
+    "concentration": false,
+    "sound_id": "spell_arcane_force",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_spark",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "rider": {
+        "condition": "reactions_suppressed",
+        "expires": "caster_turn_start"
+      },
+      "resolution": "attack",
+      "components": [
+        {
+          "dice": "1d4",
+          "damage_type": "lightning"
+        }
+      ],
+      "attribute": "intelligence",
+      "damage_attribute": false,
+      "ranged": true,
+      "scaling": [
+        [
+          5,
+          2
+        ],
+        [
+          11,
+          3
+        ],
+        [
+          17,
+          4
+        ]
+      ]
+    },
+    "name": "Spark",
+    "source": "arcane",
+    "spell_tier": "cantrip",
+    "focus_cost": 0,
+    "mechanics": "Ranged spell attack. 1d4 lightning and the target cannot take reactions until your next turn. Scales with level.",
+    "narration_cue": "A snap of electricity leaps — brief, blinding, disorienting.",
+    "resonance_by_source": {
+      "arcane": 0
+    },
+    "audio_cue": "CMB-008 variant",
+    "concentration": false,
+    "sound_id": "spell_arcane_force",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_beacon_of_hope",
+    "voice_class": "non_area",
+    "applies_condition": "beacon_of_hope",
+    "max_targets": 3,
+    "name": "Beacon of Hope",
+    "source": "divine",
+    "spell_tier": "standard",
+    "focus_cost": 3,
+    "mechanics": "Up to three allies gain advantage on WIS and death saves, and healing they receive uses the maximum of its dice plus the usual modifiers, capped by their maximum HP. Concentration.",
+    "narration_cue": "Hope is not a feeling. It's a decision. Your prayer makes that decision easier.",
+    "resonance_by_source": {
+      "divine": 1
+    },
+    "audio_cue": "Warm sustained tone",
+    "concentration": true,
+    "concentration_duration_seconds": 60,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_divine_judgment",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "rider": {
+        "condition": "stunned",
+        "expires": "target_turn_end"
+      },
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "6d8",
+          "damage_type": "radiant"
+        }
+      ],
+      "attribute": "wisdom",
+      "save": "wisdom",
+      "half": true,
+      "hollow_dice": 8
+    },
+    "name": "Divine Judgment",
+    "source": "divine",
+    "spell_tier": "supreme",
+    "focus_cost": 7,
+    "mechanics": "WIS save. Fail: 6d8 radiant + stunned 1 round, half and no stun on a success. Against Hollow the damage rises to 8d8.",
+    "narration_cue": "Your god looks through your eyes. The judgment is instant, absolute, and searing.",
+    "resonance_by_source": {
+      "divine": 3
+    },
+    "audio_cue": "STG-006 (patron) then radiant detonation",
+    "concentration": false,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_divine_ward",
+    "voice_class": "non_area",
+    "applies_condition": "divine_ward",
+    "max_targets": 1,
+    "name": "Divine Ward",
+    "source": "divine",
+    "spell_tier": "major",
+    "focus_cost": 4,
+    "mechanics": "One ally gains resistance to all damage until the start of your next turn.",
+    "narration_cue": "A shield that isn't a shield. The blow lands and seems diminished. Reduced. Judged insufficient.",
+    "resonance_by_source": {
+      "divine": 2
+    },
+    "audio_cue": "Heavy radiant impact absorption",
+    "concentration": false,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_flame_strike",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "2d6",
+          "damage_type": "fire"
+        },
+        {
+          "dice": "2d6",
+          "damage_type": "radiant"
+        }
+      ],
+      "attribute": "wisdom",
+      "save": "dexterity",
+      "half": true,
+      "recipients": {
+        "shape": "cylinder",
+        "radius_ft": 10,
+        "height_ft": 40,
+        "placements": 1
+      }
+    },
+    "name": "Flame Strike",
+    "source": "divine",
+    "spell_tier": "major",
+    "focus_cost": 5,
+    "mechanics": "DEX save in a 10 ft cylinder. Fail: 2d6 fire + 2d6 radiant, half on a success. The radiant half harms Hollow even if fire-resistant.",
+    "narration_cue": "A column of fire falls from above — not natural fire. This burns with purpose.",
+    "resonance_by_source": {
+      "divine": 2
+    },
+    "audio_cue": "Descending fire + radiant harmonic",
+    "concentration": false,
+    "sound_id": "spell_fire",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_mend",
+    "voice_class": "non_area",
+    "name": "Mend",
+    "source": "divine",
+    "spell_tier": "cantrip",
+    "focus_cost": 0,
+    "mechanics": "Repair a single break or tear in an object. No combat application.",
+    "narration_cue": "Your fingers trace the crack and the material remembers what it was.",
+    "resonance_by_source": {
+      "divine": 0
+    },
+    "audio_cue": "Quiet crystalline tone",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "divine_sacred_word",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "automatic",
+      "components": [
+        {
+          "dice": "1d4",
+          "damage_type": "radiant"
+        }
+      ],
+      "scaling": [
+        [
+          5,
+          2
+        ],
+        [
+          11,
+          3
+        ],
+        [
+          17,
+          4
+        ]
+      ],
+      "restriction": "undead_hollow",
+      "recipients": {
+        "shape": "caster_radius",
+        "radius_ft": 10
+      }
+    },
+    "name": "Sacred Word",
+    "source": "divine",
+    "spell_tier": "cantrip",
+    "focus_cost": 0,
+    "mechanics": "Undead and Hollow within 10 ft take 1d4 radiant; living creatures are unaffected. Scales: 2d4 at L5, 3d4 at L11, 4d4 at L17.",
+    "narration_cue": "You speak a word that has weight. The Hollow things recoil — not from sound, but from meaning.",
+    "resonance_by_source": {
+      "divine": 0
+    },
+    "audio_cue": "Resonant spoken tone + radiant pulse",
+    "concentration": false,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "divine_shield_of_faith",
+    "voice_class": "non_area",
+    "reaction_window": "on_ally_hit",
+    "name": "Shield of Faith",
+    "source": "divine",
+    "spell_tier": "minor",
+    "focus_cost": 2,
+    "mechanics": "Reaction: +2 AC to an ally when attacked, which may cause a miss retroactively.",
+    "narration_cue": "A shimmer of golden force interposes itself — not your shield, but your god's.",
+    "resonance_by_source": {
+      "divine": 1
+    },
+    "audio_cue": "CMB-009 variant + deflection",
+    "concentration": false,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_animal_shapes",
+    "voice_class": "non_area",
+    "name": "Animal Shapes",
+    "source": "primal",
+    "spell_tier": "supreme",
+    "focus_cost": 7,
+    "mechanics": "Transform up to six willing creatures into beast forms (max CR = level/4), each with its own beast HP. Concentration.",
+    "narration_cue": "You speak beast names and allies hear the call in their bones. One by one they change.",
+    "resonance_by_source": {
+      "primal": 3
+    },
+    "audio_cue": "Cascading organic transformations",
+    "concentration": true,
+    "concentration_duration_seconds": 86400,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_bark_skin",
+    "voice_class": "non_area",
+    "reaction_window": "on_hit",
+    "name": "Bark Skin",
+    "source": "primal",
+    "spell_tier": "minor",
+    "focus_cost": 2,
+    "mechanics": "Reaction: when hit, +2 AC for the rest of the round as skin hardens to bark.",
+    "narration_cue": "Your skin darkens, hardens — bark spreading from the point of impact.",
+    "resonance_by_source": {
+      "primal": 1
+    },
+    "audio_cue": "Crackling organic armor",
+    "concentration": false,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_blight",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "4d8",
+          "damage_type": "necrotic"
+        }
+      ],
+      "attribute": "wisdom",
+      "save": "constitution",
+      "half": true
+    },
+    "name": "Blight",
+    "source": "primal",
+    "spell_tier": "major",
+    "focus_cost": 5,
+    "mechanics": "CON save. Fail: 4d8 necrotic, half on a success. Plant creatures take max damage with no save. Higher Resonance — decay as a weapon.",
+    "narration_cue": "You reach for the opposite of growth. The target withers — color draining, life pulled out like thread.",
+    "resonance_by_source": {
+      "primal": 2
+    },
+    "audio_cue": "Organic decay — drying, cracking",
+    "concentration": false,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_protection_from_hollow",
+    "voice_class": "non_area",
+    "applies_condition": "protection_from_hollow",
+    "max_targets": 1,
+    "name": "Protection from Hollow",
+    "source": "primal",
+    "spell_tier": "standard",
+    "focus_cost": 3,
+    "mechanics": "Advantage on saves vs Hollow effects; Hollow creatures have disadvantage attacking the target. 0 Resonance — reinforces the Veil. Concentration.",
+    "narration_cue": "You trace a pattern and the wrongness parts around them like water around stone.",
+    "resonance_by_source": {
+      "primal": 0
+    },
+    "audio_cue": "Stabilizing hum + Hollow receding",
+    "concentration": true,
+    "concentration_duration_seconds": 600,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_tsunami",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "save",
+      "components": [
+        {
+          "dice": "3d8",
+          "damage_type": "bludgeoning"
+        }
+      ],
+      "attribute": "wisdom",
+      "save": "strength",
+      "half": true,
+      "other_recipients": true,
+      "deferred": "Later waves are not affected: recurring spell actions are not implemented."
+    },
+    "name": "Tsunami",
+    "source": "primal",
+    "spell_tier": "supreme",
+    "focus_cost": 8,
+    "mechanics": "A 300 ft wall advances 50 ft/round. STR save, 3d8 bludgeoning and carried on a fail, half and not carried on a success. Requires nearby water. Concentration.",
+    "narration_cue": "The ocean rises. Not a wave — a wall. It hangs, then comes for everything.",
+    "resonance_by_source": {
+      "primal": 3
+    },
+    "audio_cue": "Building roar then crashing impact",
+    "concentration": true,
+    "concentration_duration_seconds": 36,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_counterspell",
+    "voice_class": "non_area",
+    "reaction_window": "on_spell_cast",
+    "name": "Counterspell",
+    "source": "arcane",
+    "spell_tier": "standard",
+    "focus_cost": 3,
+    "mechanics": "Reaction: INT check vs DC 10 + the enemy spell's Focus cost. Success negates the spell.",
+    "narration_cue": "You feel the magic building and reach out to unravel it.",
+    "resonance_by_source": {
+      "arcane": 2
+    },
+    "audio_cue": "Sharp crack + silence",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "divine_turn_undead_hollow",
+    "voice_class": "area",
+    "name": "Turn Undead/Hollow",
+    "source": "divine",
+    "spell_tier": "standard",
+    "focus_cost": 3,
+    "mechanics": "Combat only. Undead and Hollow within 30 feet make a Wisdom save against your spell DC. On a failure, they are Frightened of you and flee on their turns for up to 10 rounds, clearing early on a successful Wisdom save. At level 5 or higher, a creature that fails and has less than five times your level in current HP is destroyed instead.",
+    "narration_cue": "You raise your holy symbol and divine light pours out. The unnatural things shriek and scatter.",
+    "resonance_by_source": {
+      "divine": 1
+    },
+    "audio_cue": "Radiant surge + creature recoil",
+    "concentration": false,
+    "sound_id": "spell_radiant",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_disintegrate",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "resolution": "attack",
+      "components": [
+        {
+          "dice": "5d6+20",
+          "damage_type": "force"
+        }
+      ],
+      "attribute": "intelligence",
+      "damage_attribute": false,
+      "ranged": true
+    },
+    "name": "Disintegrate",
+    "source": "arcane",
+    "spell_tier": "supreme",
+    "focus_cost": 7,
+    "mechanics": "Ranged spell attack. Hit: 5d6+20 force; if reduced to 0 HP the target is disintegrated, no death saves. Miss: nothing.",
+    "narration_cue": "A thin green ray — where it touches, matter ceases. Absence.",
+    "resonance_by_source": {
+      "arcane": 5
+    },
+    "audio_cue": "Charge then silence",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_mist_step",
+    "voice_class": "non_area",
+    "name": "Mist Step",
+    "source": "arcane",
+    "spell_tier": "minor",
+    "focus_cost": 2,
+    "mechanics": "Teleport to a visible location, breaking line of sight. High Resonance for the cost — a local Veil tear.",
+    "narration_cue": "You dissolve into a smear of light and reconstitute somewhere else.",
+    "resonance_by_source": {
+      "arcane": 2
+    },
+    "audio_cue": "Displacement whoosh",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "divine_miracle",
+    "voice_class": "area",
+    "name": "Miracle",
+    "source": "divine",
+    "spell_tier": "supreme",
+    "focus_cost": 8,
+    "mechanics": "Request divine intervention; the god decides. Can replicate any standard-or-lower spell at 0 Focus or produce unique domain effects. Once per session.",
+    "narration_cue": "You pray — truly, desperately — and your god answers. What happens next is theirs, not yours.",
+    "resonance_by_source": {
+      "divine": 4
+    },
+    "audio_cue": "Full STG-006 then deity audio then effect audio",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "primal_storm_of_vengeance",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "deferred",
+      "deferred": "First round deafens; later damage requires a persistent zone and round trigger."
+    },
+    "name": "Storm of Vengeance",
+    "source": "primal",
+    "spell_tier": "supreme",
+    "focus_cost": 8,
+    "mechanics": "A 360 ft storm escalates each round: deafen, acid 1d6, lightning 3d6 to six, hail 2d6, then a blizzard of difficult terrain and 1d6 cold. Concentration.",
+    "narration_cue": "You give the sky permission. What follows is weather with intent.",
+    "resonance_by_source": {
+      "primal": 5
+    },
+    "audio_cue": "Building storm: wind, rain, thunder, hail, blizzard",
+    "concentration": true,
+    "concentration_duration_seconds": 60,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_wall_of_thorns",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "deferred",
+      "deferred": "Damage requires a barrier-crossing trigger; no crossing is resolved on cast."
+    },
+    "name": "Wall of Thorns",
+    "source": "primal",
+    "spell_tier": "major",
+    "focus_cost": 5,
+    "mechanics": "A 60 ft thorn barrier; passing through deals 2d6 piercing (DEX half) and it gives full cover. 1 Resonance in forest, 3 in urban. Concentration.",
+    "narration_cue": "A hedge of thorns thick as your arm, higher than a house, absolutely impassable.",
+    "resonance_by_source": {
+      "primal": 1
+    },
+    "audio_cue": "Rapid violent plant growth",
+    "concentration": true,
+    "concentration_duration_seconds": 600,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
   }
 ]

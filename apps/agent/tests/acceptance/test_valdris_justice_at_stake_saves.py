@@ -22,7 +22,7 @@ from conditions import apply_condition
 from creature_combat_loader import load_creature_enemy
 from db_mutations_concentration import update_player_concentration
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_hostile_damage_save(world) -> None:

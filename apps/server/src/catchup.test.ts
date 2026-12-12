@@ -1,6 +1,4 @@
-import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
-import { test, expect, describe, mock, spyOn, beforeEach, afterEach } from "bun:test";
-import type { Companion } from "@divineruin/shared";
+import { test, expect, describe, mock, beforeEach } from "bun:test";
 
 let mockQueryResults: (unknown[] | Error)[] = [];
 let queryCallIndex = 0;
@@ -22,17 +20,12 @@ void mock.module("./db.ts", () => {
 });
 
 const { handleGetCatchUpFeed } = await import("./catchup.ts");
-const chatter = await import("./companion_chatter.ts");
-
-const companions = (await Bun.file(packFile("companions.json")).json()) as Companion[];
 
 function makeRequest(method: string, path: string): Request {
   return new Request(`http://localhost${path}`, { method });
 }
 
-// handleGetCatchUpFeed's companion resolution is created AFTER the four existing query
-// promises, so its `players` read is call #5 and its `companions` read #6 and every stub
-// array written before this story keeps its meaning.
+// The first four queries run before the player (#5) and companion (#6) reads. Idle chatter uses slot #7.
 function withCompanion(
   four: (unknown[] | Error)[],
   archetype: string,
@@ -41,38 +34,12 @@ function withCompanion(
   return [...four, [{ class: archetype }], [{ id: companionId }]];
 }
 
-let idleChatter: ReturnType<typeof mockIdleChatter>;
-function mockIdleChatter() {
-  return spyOn(chatter, "getCompanionIdleChatter").mockImplementation(
-    (_playerId, companionId) => `Idle line for ${companionId}`,
-  );
-}
-
 beforeEach(() => {
   mockQueryResults = [];
   queryCallIndex = 0;
-  idleChatter = mockIdleChatter();
 });
-afterEach(() => idleChatter.mockRestore());
 
 describe("handleGetCatchUpFeed", () => {
-  for (const companion of companions) {
-    test(`forwards the authenticated player and ${companion.name}'s resolved identity`, async () => {
-      mockQueryResults = withCompanion([[], [], [], []], companion.complements[0]!, companion.id);
-      const playerId = "authenticated_player";
-      const res = await handleGetCatchUpFeed(makeRequest("GET", "/api/catchup"), playerId);
-      expect(res.status).toBe(200);
-      const body = (await res.json()) as { items: { type: string; summary: string }[] };
-      expect(body.items.find((item) => item.type === "companion_idle")?.summary).toBe(
-        `Idle line for ${companion.id}`,
-      );
-      expect(idleChatter).toHaveBeenCalledWith(playerId, companion.id);
-    });
-  }
-
-  // The idle line is cosmetic; the rest of the feed is not. A player whose class is missing
-  // loses the line and keeps their HUD, which is the file's posture for every other
-  // non-critical query. Defaulting to a companion is the defect this story deletes.
   test("omits the idle line when the companion cannot be resolved", async () => {
     mockQueryResults = [[], [], [], [], [{ class: null }]];
 
@@ -82,10 +49,6 @@ describe("handleGetCatchUpFeed", () => {
     expect(body.items.map((i) => i.type)).not.toContain("companion_idle");
   });
 
-  // Same posture one layer down, and the one the three sibling queries' .catch already had:
-  // resolution is now a DB read, so it can REJECT as well as return not-ok. Without a .catch
-  // on it a five-second idle timeout on a query that decorates a cosmetic line takes the whole
-  // HUD with it — including a player holding a pending decision, who never needed the line.
   test("a rejected companion query drops the idle line, it does not 500 the feed", async () => {
     mockQueryResults = [[], [], [], [], new Error("ERR_POSTGRES_IDLE_TIMEOUT")];
 
@@ -94,29 +57,25 @@ describe("handleGetCatchUpFeed", () => {
     const body = (await res.json()) as { items: { type: string }[] };
     expect(body.items.map((i) => i.type)).not.toContain("companion_idle");
   });
-  test("returns empty feed with idle when no activities", async () => {
-    mockQueryResults = withCompanion([[], [], [], []], "mage", "fixture_rook");
+  test("a rejected chatter read preserves world news and omits idle chatter", async () => {
+    mockQueryResults = [
+      ...withCompanion(
+        [[], [{ id: "quay_news", data: { summary: "The tide is rising." } }], [], []],
+        "mage",
+        "fixture_rook",
+      ),
+      new Error("ERR_POSTGRES_CHATTER_TIMEOUT"),
+    ];
 
-    const req = makeRequest("GET", "/api/catchup");
-    const res = await handleGetCatchUpFeed(req, "player_1");
+    const res = await handleGetCatchUpFeed(makeRequest("GET", "/api/catchup"), "player_1");
     expect(res.status).toBe(200);
-    const body = (await res.json()) as { items: { type: string }[] };
+    const body = (await res.json()) as { items: { id: string; type: string; summary: string }[] };
     expect(body.items).toHaveLength(1);
-    expect(body.items[0]!.type).toBe("companion_idle");
-  });
-
-  test("collected activities are excluded by query (not returned from DB)", async () => {
-    // The SQL now filters to only resolved/in_progress, so collected rows
-    // never arrive. Simulate DB returning nothing (as it would for a player
-    // whose only activity is collected).
-    mockQueryResults = withCompanion([[], [], [], []], "mage", "fixture_rook");
-
-    const req = makeRequest("GET", "/api/catchup");
-    const res = await handleGetCatchUpFeed(req, "player_1");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { items: { type: string }[] };
-    expect(body.items).toHaveLength(1);
-    expect(body.items[0]!.type).toBe("companion_idle");
+    expect(body.items[0]).toMatchObject({
+      id: "quay_news",
+      type: "world_news",
+      summary: "The tide is rising.",
+    });
   });
 
   test("god whispers appear in feed with top priority", async () => {
@@ -153,25 +112,28 @@ describe("handleGetCatchUpFeed", () => {
   });
 
   test("god whisper suppresses companion idle", async () => {
-    mockQueryResults = withCompanion(
-      [
-        [], // activities
-        [], // world_news
+    mockQueryResults = [
+      ...withCompanion(
         [
-          {
-            id: "whisper_abc",
-            data: {
-              deity_id: "orenthel",
-              narration_text: "Light endures.",
-              status: "pending",
+          [], // activities
+          [], // world_news
+          [
+            {
+              id: "whisper_abc",
+              data: {
+                deity_id: "orenthel",
+                narration_text: "Light endures.",
+                status: "pending",
+              },
             },
-          },
-        ], // god_whispers
-        [], // training_activities
-      ],
-      "mage",
-      "fixture_rook",
-    );
+          ], // god_whispers
+          [], // training_activities
+        ],
+        "mage",
+        "fixture_rook",
+      ),
+      [{ companion_lines: ["Rook coils rope."], ambient_lines: ["A mooring rope creaks."] }],
+    ];
 
     const req = makeRequest("GET", "/api/catchup");
     const res = await handleGetCatchUpFeed(req, "player_1");
@@ -183,9 +145,6 @@ describe("handleGetCatchUpFeed", () => {
   });
 
   test("returns 500 when the primary activities query rejects", async () => {
-    // The async_activities query has no .catch (unlike the others), so a
-    // rejection there propagates to the outer catch -> 500. Exercises the
-    // failure path (and its structured diag) the close-reviewer flagged.
     mockQueryResults = withCompanion(
       [
         new Error("ERR_POSTGRES_IDLE_TIMEOUT"), // activities query rejects

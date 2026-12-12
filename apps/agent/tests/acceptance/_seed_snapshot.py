@@ -22,3 +22,12 @@ async def rows(dsn, sql=None):
         }
     finally:
         await conn.close()
+
+
+async def row_counts(dsn):
+    conn = await asyncpg.connect(dsn)
+    try:
+        tables = set(seed_content.TABLE_MAP.values()) | {"player_map_progress"}
+        return {table: await conn.fetchval(f"SELECT count(*) FROM {table}") for table in tables}
+    finally:
+        await conn.close()

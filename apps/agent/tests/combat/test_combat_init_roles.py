@@ -7,8 +7,6 @@ from sample_fixtures import TEST_CREATURES, make_context
 from combat_init import _start_combat_impl
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 ROLE_ENCOUNTER = {
     "scene_placement": {
         "party_start": {"x": 0, "y": 0, "z": 0},
@@ -110,7 +108,7 @@ async def test_player_participant_keeps_identity_role_defaults():
 async def test_enemy_participants_carry_category_and_loot_table_id():
     parts = await _run_and_get_participants()
     assert parts["shadeling_1"]["category"] == "hollow_drift"
-    assert parts["shadeling_1"]["loot_table_id"] == "loot_hollow_drift"
+    assert parts["shadeling_1"]["loot_table_id"] == "fixture_bell_loot"
     assert parts["warden_1"]["category"] == "hollow_rend"
     assert parts["warden_1"]["loot_table_id"] == "loot_hollow_warden"
 

@@ -15,8 +15,6 @@ import reaction_spend
 from party_state import PartyState
 from session_data import CombatParticipant
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _resonance_deps(**kwargs):
     """_resolve_deps plus a stubbed resonance module: the WRAP's per-member decay writes through

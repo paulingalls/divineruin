@@ -9,13 +9,13 @@ from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import game_tools
-from _zhael_marshal_rally_fixtures import bonus
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_self_buff_electives import defend, discovered, receipt
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_war_cry import point
+from pack_files import inn_location, town_location
 from sample_fixtures import published_payloads
 from test_aelora_gift import _live_party
 from voice_condition_fixtures import participant
@@ -29,7 +29,9 @@ from combat_agent import create_combat_agent
 from combat_turn import declare_phase
 from rest_tools import rest
 
-pytestmark = pytest.mark.shipped_pack_pending
+TOWN_LOCATION = town_location()
+INN_LOCATION = inn_location()
+
 
 RALLY = "marshal_rally"
 
@@ -38,7 +40,7 @@ RALLY = "marshal_rally"
 async def prepared(patron: str = "none") -> AsyncIterator[MawlingHarness]:
     walk = MawlingHarness()
     try:
-        await walk.prepare((3, 3, 3), location="accord_guild_hall", tools=(activate, declare_phase))
+        await walk.prepare((3, 3, 3), location=TOWN_LOCATION, tools=(activate, declare_phase))
         await walk.pool.execute(
             """UPDATE players SET data = data || '{"class":"marshal"}' ||
                jsonb_build_object('attributes', data->'attributes' || '{"charisma":14}')
@@ -101,8 +103,12 @@ async def cast_rally(walk: MawlingHarness, action: str = RALLY) -> dict:
 
 
 async def test_discovered_rally_pays_focus_and_persists_each_recipient(fight: MawlingHarness) -> None:
+    await discovered_rally(fight, "none")
+
+
+async def discovered_rally(fight: MawlingHarness, recipient_patron: str) -> None:
     marshal, *allies = fight.players
-    await set_favor(fight, allies[0], "orenthel")
+    await set_favor(fight, allies[0], recipient_patron)
     await fight.pool.execute(
         "UPDATE players SET data = data || $2::jsonb WHERE player_id = $1", allies[0], json.dumps({"class": "marshal"})
     )
@@ -202,7 +208,7 @@ async def test_rally_pool_survives_new_encounter_and_expires_at_local_long_rest(
     assert next(p for p in state.participants if p.type == "companion").temp_hp == 0
     await fight.command("end_combat", {"outcome": "fled"})
 
-    inn = "millhaven_inn"
+    inn = INN_LOCATION
     fight.sd.location_id = inn
     for pid in (marshal, local):
         await db_mutations.update_player_location(pid, inn)
@@ -221,30 +227,3 @@ async def test_rally_pool_survives_new_encounter_and_expires_at_local_long_rest(
         assert participant(await fight.reload(), local).temp_hp == 0
     finally:
         await lifecycle.aclose()
-
-
-async def test_zhael_rally_leaves_moment_to_rally_for_reposition(fight: MawlingHarness) -> None:
-    marshal, ally, _ = fight.players
-    await set_favor(fight, marshal, "zhael")
-    await enter_fight(fight)
-    result = await cast_rally(fight)
-    assert {r["granted"] for r in result["rally_results"]} == {5}
-    assert "rally_grant" not in result
-    facts = (await fight.reload()).encounter_facts
-    clause = "zhael_moment_to_rally"
-    assert facts["rally_pending"] == {} and clause not in facts["once_spent"]
-    await declare_round(
-        fight,
-        {
-            "kind": "reposition",
-            "actor_id": marshal,
-            "target_id": ally,
-            "destination": point(5),
-            "reshape": [],
-        },
-    )
-    packets = await fight.drain()
-    assert [p["rally_grant"] for p in packets if "rally_grant" in p] == [bonus(marshal, ally)]
-    facts = (await fight.reload()).encounter_facts
-    assert facts["rally_pending"] == {marshal: ally}
-    assert facts["once_spent"][clause] == [marshal]

@@ -37,7 +37,7 @@ from combat_agent import create_combat_agent
 from patron_passives import effective_hp
 from session_data import CombatParticipant, CombatState, CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "orenthel_mage_warding"
 FLY = "arcane_fly"

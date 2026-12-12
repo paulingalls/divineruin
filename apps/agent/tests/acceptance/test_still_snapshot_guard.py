@@ -19,7 +19,7 @@ import still_scene
 from caster_state import ConcentrationState, ResonanceTrack
 from party_state import PartyMember
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_load_rejects_corrupt_still_snapshots(still):

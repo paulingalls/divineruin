@@ -19,7 +19,7 @@ import db
 import db_mutations
 from combat_turn import declare_phase, resolve_phase
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "nythera_saltwind_casting"
 COAST = "accord_market_square"

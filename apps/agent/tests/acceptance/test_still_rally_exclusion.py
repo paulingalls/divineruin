@@ -15,7 +15,7 @@ from acceptance.test_still_paradise_trap import paradise as paradise
 import db_mutations
 from movement_tools import party_level_warning
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_hourly_save_resets_on_success_and_reentry(paradise, clock, save_faces):

@@ -2,9 +2,8 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import favor, pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_entomb import favor
-from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import (
     MOVER,
     STRIKE,
@@ -21,8 +20,6 @@ from combat_spatial import require_spatial
 from combat_structures import THORNWALL, add_wall
 from dice import DiceResult
 from encounter_facts import party_victims
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 @pytest.mark.parametrize(
@@ -142,10 +139,19 @@ async def test_ally_does_not_provoke(fight: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("fight", ["party"], indirect=True)
-@pytest.mark.parametrize("drop", [False, True])
+@pytest.mark.parametrize(
+    "drop",
+    [
+        True,
+    ],
+)
 async def test_coincident_spends_stop_on_fall_and_resume_from_completed_strike(
     fight: MawlingHarness, drop: bool
 ) -> None:
+    await coincident_spends_stop_on_fall_and_resume_from_completed_strike(fight, drop)
+
+
+async def coincident_spends_stop_on_fall_and_resume_from_completed_strike(fight: MawlingHarness, drop: bool) -> None:
     warrior, target, other = fight.players
     first, second = sorted((warrior, other))
     state = await fight.reload()

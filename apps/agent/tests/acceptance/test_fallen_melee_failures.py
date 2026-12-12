@@ -13,8 +13,6 @@ from acceptance.test_mawling_multiattack import catalog
 from combat_down import is_terminally_down
 from creature_combat import _action
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 def mock_combat_agent_factory():
@@ -25,7 +23,7 @@ def mock_combat_agent_factory():
 async def maw(reset_db_pool, request):
     harness = MawlingHarness()
     try:
-        await harness.start(**getattr(request, "param", {}))
+        await harness.start(location="fixture_quay", companion_id="fixture_rook", **getattr(request, "param", {}))
         yield harness
     finally:
         await harness.close()

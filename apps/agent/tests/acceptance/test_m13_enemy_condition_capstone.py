@@ -16,7 +16,8 @@ import conditions
 import db
 import db_mutations
 
-pytestmark = pytest.mark.shipped_pack_pending
+TOWN_LOCATION = "fixture_quay"
+
 
 _ENCOUNTER = "ruins_mawling_pair"
 _ENEMY_ID = "mawling_1"
@@ -60,9 +61,9 @@ async def _start_and_declare(ctx, player_id: str) -> None:
 async def test_m13_hostile_condition_lands_through_real_combat_phase(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m13_lands"
-    await seed_player(pool, player_id=player_id, location_id="accord_guild_hall")
+    await seed_player(pool, player_id=player_id, location_id=TOWN_LOCATION)
 
-    ctx = make_context(player_id, room=make_mock_room())
+    ctx = make_context(player_id, location_id=TOWN_LOCATION, room=make_mock_room())
     state = None
     try:
         await _start_and_declare(ctx, player_id)
@@ -88,9 +89,9 @@ async def test_m13_hostile_condition_lands_through_real_combat_phase(reset_db_po
 async def test_m13_temporary_hollowed_target_no_ops_the_immunity_gate(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m13_immune"
-    await seed_player(pool, player_id=player_id, location_id="accord_guild_hall")
+    await seed_player(pool, player_id=player_id, location_id=TOWN_LOCATION)
 
-    ctx = make_context(player_id, room=make_mock_room())
+    ctx = make_context(player_id, location_id=TOWN_LOCATION, room=make_mock_room())
     state = None
     try:
         await combat_init._start_combat_impl(ctx, _ENCOUNTER, "The Hollow patrol turns.")

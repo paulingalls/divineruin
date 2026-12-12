@@ -15,8 +15,6 @@ import db_mutations
 import db_queries
 from session_data import CombatParticipant, CombatState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _state(combat_id: str, player_id: str, action: str) -> CombatState:
     return place_actors(

@@ -25,6 +25,30 @@ def pack_file(filename: str) -> Path:
     return _pack.pack_file(filename)
 
 
+def selected_combat_world(fixture_id: str, shipped_id: str) -> str:
+    return fixture_id if pack_file("").parent == FIXTURE_PACK else shipped_id
+
+
+def town_location() -> str:
+    return selected_combat_world("fixture_quay", "accord_guild_hall")
+
+
+def wilds_location() -> str:
+    return selected_combat_world("fixture_wood", "greyvale_wilderness_north")
+
+
+def party_companion() -> str:
+    return selected_combat_world("fixture_rook", "companion_kael")
+
+
+def inn_location() -> str:
+    return selected_combat_world("fixture_inn", "millhaven_inn")
+
+
+def mawling_encounter() -> str:
+    return selected_combat_world("fixture_mawling_stream", "hollow_mawling_pack")
+
+
 def scratch_pack(tmp_path: Path, monkeypatch, *, copy: bool = True) -> Path:
     """Select a scratch pack under tmp_path and return its content directory.
 

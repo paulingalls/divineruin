@@ -3,8 +3,8 @@ from collections.abc import AsyncIterator
 from uuid import uuid4
 
 import pytest
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from weapon_fixtures import DAGGER
 
 from combat_spatial import require_spatial

@@ -5,11 +5,10 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import fresh_session, pos
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import fight as fight
-from acceptance.test_architect_fight import pos
-from acceptance.test_still_anchors import fresh_session
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
+from pack_files import party_companion
 from weapon_fixtures import DAGGER
 
 import combat_spatial
@@ -18,7 +17,8 @@ import db_mutations
 import db_queries
 from activate_tools import activate
 
-pytestmark = pytest.mark.shipped_pack_pending
+PARTY_COMPANION = party_companion()
+
 
 SECOND_WIND = "warrior_second_wind"
 RALLY = "warrior_rallying_shout"
@@ -99,7 +99,7 @@ async def test_rallying_shout_requires_an_ally_outside_combat(warriors: MawlingH
     assert await db_queries.get_player(actor) == before
 
 
-@pytest.mark.parametrize("warriors", [None, "companion_kael"], indirect=True)
+@pytest.mark.parametrize("warriors", [None, PARTY_COMPANION], indirect=True)
 async def test_rallying_shout_lands_on_the_ally(warriors: MawlingHarness) -> None:
     actor, ally = warriors.players
     if warriors.sd.companion is not None:
@@ -289,45 +289,6 @@ async def test_devastating_bonus_follows_the_first_hit(
     assert row is not None and row["stamina"]["current"] == 7
 
 
-@pytest.mark.parametrize("immune", [False, True])
-async def test_shield_bash_respects_legendary_resistance_and_stun_immunity(fight: MawlingHarness, immune: bool) -> None:
-    actor = fight.players[0]
-    state = await fight.reload()
-    assert state.architect_encounter is not None
-    foe = state.architect_encounter["owner_id"]
-    target = state.get_participant(foe)
-    assert target is not None
-    if immune:
-        target.condition_immunities["stunned"] = "test worn protection"
-    state.architect_encounter["reaction_round"] = state.round_number
-    combat_spatial.place(state, foe, pos(5))
-    combat_spatial.place(state, actor, pos(0))
-    await fight.persist()
-    await fight.command(
-        "declare_phase",
-        {
-            "declarations": [
-                weapon_attack(actor, foe, "shield_bash"),
-            ]
-        },
-    )
-    with (
-        patch("check_resolution.dice_roll", side_effect=[_d20(19), _d20(1)]),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-    ):
-        packets = await fight.drain()
-    receipt = next(packet for packet in packets if packet["actor_id"] == actor)
-    assert receipt["damage"] > 0
-    assert receipt["save_success"] is not immune
-    assert receipt["save_roll"] == 1 and "save_total" in receipt
-    assert {"save_type", "save_dc", "rally_bonuses"}.isdisjoint(receipt)
-    assert receipt.get("success_override") == (None if immune else "Legendary Resistance")
-    assert receipt["condition_immune" if immune else "condition_resisted"] == "stunned"
-    target = (await fight.reload()).get_participant(foe)
-    assert target is not None and not target.conditions
-    assert target.action_ledger["legendary resistance"]["remaining"] == (3 if immune else 2)
-
-
 async def test_shield_bash_does_not_roll_a_save_for_a_fallen_foe(warriors: MawlingHarness) -> None:
     actor = warriors.players[0]
     await enter(warriors)
@@ -454,11 +415,12 @@ async def test_cunning_action_refusals(rogue: MawlingHarness) -> None:
     assert (await rogue.reload()).to_dict() == before
 
 
-async def test_devastating_strike_refuses_a_foe_behind_a_wall(fight: MawlingHarness) -> None:
+async def test_devastating_strike_refuses_a_foe_behind_a_wall(warriors: MawlingHarness) -> None:
+    fight = warriors
+    await enter(fight)
     actor = fight.players[0]
     state = await fight.reload()
-    assert state.architect_encounter is not None
-    foe = state.architect_encounter["owner_id"]
+    foe = next(p.id for p in state.participants if p.type == "enemy")
     combat_spatial.place(state, actor, pos(0))
     combat_spatial.place(state, foe, pos(5))
     combat_structures.add_wall(state, "test_wall", "Test Wall", pos(2.5, -5), pos(2.5, 5))

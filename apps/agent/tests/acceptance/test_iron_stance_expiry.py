@@ -4,17 +4,15 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_iron_stance import attack, declare, place_foe, stance
 from acceptance.test_iron_stance import walk as walk
 from acceptance.test_martial_core_kit import enter
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import condition_types, defend, receipt
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import conditions
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 @pytest.mark.parametrize("stunned", [True, False])

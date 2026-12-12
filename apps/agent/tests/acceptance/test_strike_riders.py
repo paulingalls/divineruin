@@ -8,21 +8,17 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._enemy_opportunity_helpers import declare, move, resolve_allies, strikes
+from acceptance.combat_harness_helpers import favor, fresh_session, pos
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_entomb import favor
-from acceptance.test_architect_fight import pos
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import bandit_attack, discovered, enter_bandit_fight, equip, receipt, stamina
-from acceptance.test_still_anchors import fresh_session
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from weapon_fixtures import DAGGER
 
 import combat_spatial
 import conditions
 from session_data import CombatState
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 CRIPPLING = "rogue_crippling_strike"
 STUDY = "rogue_exploit_weakness"
@@ -136,8 +132,17 @@ async def slow(rogue: MawlingHarness, actor: str) -> None:
     await restart(rogue)
 
 
-@pytest.mark.parametrize("leaves_reach", [False, True])
+@pytest.mark.parametrize(
+    "leaves_reach",
+    [
+        False,
+    ],
+)
 async def test_persisted_slow_limits_player_move(rogue: MawlingHarness, leaves_reach: bool) -> None:
+    await persisted_slow_limits_player_move(rogue, leaves_reach)
+
+
+async def persisted_slow_limits_player_move(rogue: MawlingHarness, leaves_reach: bool) -> None:
     actor = rogue.players[0]
     foe, _ = await enter_ambush(rogue)
     direction = -1 if leaves_reach else 1

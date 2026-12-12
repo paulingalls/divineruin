@@ -2143,5 +2143,295 @@
     "attunement": {
       "kind": "required"
     }
+  },
+  {
+    "id": "hollow_residue_t2",
+    "name": "Dense Hollow Residue",
+    "tier": 2,
+    "type": "material",
+    "material_category": "hollow_residue",
+    "rarity": "rare",
+    "description": "A cold grey clot the size of a thumbnail. It holds its shape, which residue this concentrated should not, and the air around it goes quiet.",
+    "tags": [
+      "material",
+      "crafting",
+      "hollow"
+    ],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 18,
+    "craft_value": 90,
+    "value_modifiers": {
+      "npc:scholar_emris": 2.0
+    },
+    "crafting_use": "trade",
+    "kind": "hollow_residue"
+  },
+  {
+    "id": "aelindran_focus_crystal",
+    "name": "Aelindran Focus Crystal",
+    "tier": 3,
+    "type": "accessory",
+    "rarity": "rare",
+    "description": "A faceted crystal the size of a walnut, mounted in a tarnished silver cage on a fine chain. It's old — centuries old. When you hold it, you feel a faint pressure behind your eyes, like the beginning of a memory that isn't yours.",
+    "tags": [
+      "aelindran",
+      "caster",
+      "focus",
+      "accessory",
+      "veil-touched"
+    ],
+    "weight": 0.2,
+    "effects": [
+      {
+        "type": "spell_focus",
+        "description": "Can be used as an arcane or divine focus for spellcasting"
+      },
+      {
+        "type": "passive_detect",
+        "trigger": "near_veil_weakness",
+        "description": "The crystal pulses with faint light near Veil disturbances"
+      }
+    ],
+    "value_base": 0,
+    "value_modifiers": {
+      "npc:scholar_emris": 50.0,
+      "faction:aelindran_diaspora": 5.0
+    },
+    "lore": "Found on the remains of an Aelindran researcher in the inner ruins. The silver cage is engraved with Veythar's personal notation — the same system as the journal pages. Whoever carried this was part of the secret project.",
+    "found_in": [
+      "greyvale_ruins_inner"
+    ],
+    "art_template": {
+      "asset_id": "item_aelindran_focus_crystal",
+      "template_id": "item_quest",
+      "vars": {
+        "item_description": "a faceted crystal in a tarnished silver cage on a fine chain",
+        "item_features": "the multifaceted crystal surface, intricate silver cage work, and faint inner luminescence"
+      }
+    },
+    "crafting_use": "trade"
+  },
+  {
+    "id": "arcane_component_t2",
+    "name": "Arcane Component",
+    "tier": 2,
+    "type": "material",
+    "material_category": "arcane_components",
+    "rarity": "uncommon",
+    "description": "A knot of silvered wire and a sliver of resonant glass, still humming from the sigil it was pried out of.",
+    "tags": [
+      "material",
+      "crafting",
+      "arcane"
+    ],
+    "weight": 0.2,
+    "effects": [],
+    "value_base": 15,
+    "craft_value": 75,
+    "value_modifiers": {},
+    "crafting_use": "trade"
+  },
+  {
+    "id": "warded_robes",
+    "name": "Warded Robes",
+    "tier": 3,
+    "type": "armor",
+    "rarity": "rare",
+    "description": "Heavy robes stitched with protective sigils in silver thread. They settle the wearer's Resonance.",
+    "tags": [
+      "armor"
+    ],
+    "weight": 4.0,
+    "effects": [
+      {
+        "type": "armor",
+        "properties": [
+          "light",
+          "caster"
+        ]
+      }
+    ],
+    "value_base": 380,
+    "audio_cue": "A soft chime of silver thread when the sigils catch the light.",
+    "ac": 11,
+    "armor_properties": [
+      "light",
+      "caster"
+    ],
+    "durability_tier": "reinforced",
+    "crafting_use": "trade"
+  },
+  {
+    "id": "hide_pelt_t1",
+    "name": "Cured Hide",
+    "tier": 1,
+    "type": "material",
+    "material_category": "hides",
+    "rarity": "common",
+    "description": "A square of cured hide, stiff at the edges and faintly oily. Smells of tannin and the road.",
+    "tags": [
+      "material",
+      "crafting",
+      "hide"
+    ],
+    "weight": 1.0,
+    "effects": [],
+    "value_base": 2,
+    "craft_value": 12,
+    "value_modifiers": {},
+    "crafting_use": "trade"
+  },
+  {
+    "id": "hunting_bow",
+    "name": "Hunting Bow",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "ranged",
+    "weapon_kind": "shortbow",
+    "rarity": "common",
+    "description": "A short recurve bow of yew and sinew. Light enough for a day's carry, strong enough to drop a deer at forty paces. The grip is worn smooth by someone else's hands.",
+    "tags": [
+      "weapon",
+      "ranged",
+      "basic"
+    ],
+    "weight": 2.0,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": [
+          "ranged",
+          "two-handed"
+        ],
+        "range": "80/320"
+      }
+    ],
+    "value_base": 125,
+    "value_modifiers": {},
+    "lore": "A practical hunting bow. Not a war weapon — but most things you'll fight don't know the difference.",
+    "found_in": [
+      "accord_market_square",
+      "accord_forge"
+    ],
+    "art_template": {
+      "asset_id": "item_hunting_bow",
+      "template_id": "item_weapon",
+      "vars": {
+        "weapon_type": "short recurve hunting bow with a worn leather grip"
+      }
+    },
+    "damage_dice": "1d6",
+    "properties": [
+      "ranged",
+      "two-handed"
+    ],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "thornveld_guardian_shield",
+    "name": "Thornveld Guardian Shield",
+    "tier": 3,
+    "type": "shield",
+    "subtype": "shield",
+    "rarity": "rare",
+    "description": "A shield carved from living Thornveld ironwood that still creaks and settles as if growing. Bark-warm to the touch.",
+    "tags": [
+      "magic",
+      "rare",
+      "shield"
+    ],
+    "weight": 6,
+    "effects": [
+      {
+        "type": "shield",
+        "properties": [],
+        "description": "Once/long rest: Bark Skin reaction without Focus. +1 AC in natural terrain."
+      }
+    ],
+    "value_base": 500,
+    "audio_cue": "Low woody groan when raised; a rustle of leaves in natural terrain.",
+    "attunement": {
+      "kind": "required"
+    },
+    "ac": 2,
+    "armor_properties": [],
+    "durability_tier": "reinforced"
+  },
+  {
+    "id": "blade_of_the_ashmark",
+    "name": "Blade of the Ashmark",
+    "tier": 3,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "longsword",
+    "rarity": "rare",
+    "description": "A longsword of Keldaran steel quenched in blessed oil. It rings softly when drawn and chimes louder as the Hollow draws near.",
+    "tags": [
+      "magic",
+      "rare",
+      "weapon"
+    ],
+    "weight": 3,
+    "effects": [
+      {
+        "type": "weapon",
+        "magical": true,
+        "damage_type": "slashing",
+        "properties": [
+          "versatile"
+        ],
+        "versatile_damage": "1d10",
+        "bonus": "+1 attack/damage",
+        "bonus_damage": "1d6 radiant",
+        "bonus_condition": "vs_hollow"
+      }
+    ],
+    "value_base": 500,
+    "audio_cue": "Soft radiant hum when drawn; blade chime intensifies near Hollow.",
+    "attunement": {
+      "kind": "required"
+    },
+    "damage_dice": "1d8",
+    "properties": [
+      "versatile"
+    ],
+    "durability_tier": "reinforced"
+  },
+  {
+    "id": "halberd_basic",
+    "name": "Halberd",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "halberd",
+    "rarity": "common",
+    "description": "Axe-blade and spike on a long pole. It clears space with a low sweep, ringing on armor before it bites.",
+    "tags": [
+      "weapon",
+      "melee"
+    ],
+    "weight": 6,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "slashing",
+        "properties": [
+          "heavy",
+          "two-handed"
+        ]
+      }
+    ],
+    "value_base": 20,
+    "damage_dice": "1d12",
+    "properties": [
+      "heavy",
+      "two-handed"
+    ],
+    "durability_tier": "standard"
   }
 ]

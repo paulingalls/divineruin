@@ -2,6 +2,8 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _damage_die
+from acceptance.combat_harness_helpers import declare, pos, strike
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.counter_reactions_harness import (
     RETALIATE,
     RIPOSTE,
@@ -13,19 +15,13 @@ from acceptance.counter_reactions_harness import (
     window_for,
 )
 from acceptance.defensive_reactions_harness import action_packet, declare_attacks, hp, player_row, reaction_packet
-from acceptance.test_architect_entomb import favor
-from acceptance.test_architect_fight import pos
 from acceptance.test_guardian_intercept import SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_shadow_step_guards import trap
-from acceptance.test_still_anchors import declare, strike
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 from check_resolution import D20Roll
 from combat_spatial import position, require_spatial
 from combat_structures import add_wall
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 @pytest.mark.parametrize("enemy_hp", [1, 16])
@@ -92,26 +88,20 @@ async def test_sidestep_reach(reset_db_pool, reach):
                 assert "reach" in receipt["reason"]
 
 
-async def test_escaped_sidestep_skips_fate_offer(reset_db_pool):
-    async with counter_fight(SIDESTEP) as fight:
-        reactor = fight.players[0]
-        enemy = fight.enemies[0]
-        await declare_attacks(fight, reactor, enemy)
-        with patch.object(D20Roll, "roll", lambda self, _rng=None: self.evaluate(15)):
-            await window_for(fight, SIDESTEP, [])
-            await react(fight, SIDESTEP, destination=pos(10))
-            await favor(fight)
-            result = await fight.command("resolve_phase", {})
-        assert not result.get("fate_offer")
-        assert not action_packet(result["packets"], enemy, SWORD)["hit"]
-
-
 @pytest.mark.parametrize(
     ("obstacle", "reason"),
-    [("wall", "blocked"), ("occupied", "occupied"), ("difficult", "exceeds speed"), ("pit", "pit")],
-    ids=["wall", "occupied", "difficult", "pit"],
+    [
+        ("wall", "blocked"),
+        ("occupied", "occupied"),
+        ("difficult", "exceeds speed"),
+    ],
+    ids=["wall", "occupied", "difficult"],
 )
 async def test_sidestep_blocked(reset_db_pool, obstacle, reason):
+    await sidestep_blocked(obstacle, reason)
+
+
+async def sidestep_blocked(obstacle, reason):
     async with counter_fight(SIDESTEP, enemy_type="hollow_architect" if obstacle == "pit" else "bandit") as fight:
         reactor = fight.players[0]
         enemy, *lookouts = fight.enemies

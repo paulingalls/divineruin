@@ -1,6 +1,7 @@
 """Nature's Grasp through the registered combat and activation tools."""
 
 import pytest
+from acceptance.combat_harness_helpers import pos, strike
 from acceptance.defensive_reactions_harness import (
     action_packet,
     defense_fight,
@@ -9,20 +10,16 @@ from acceptance.defensive_reactions_harness import (
     reload_session,
     spend,
 )
-from acceptance.test_architect_fight import pos
 from acceptance.test_departed_member_leaves_fight import depart_guest
 from acceptance.test_guardian_intercept import SWORD
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_spell_reaction_offers import resources
-from acceptance.test_still_anchors import strike
 from creature_combat_helpers import participant as catalog_participant
 from creature_combat_helpers import translate_creature
 
 from combat_spatial import require_spatial
 from creature_catalog import query_creature_by_id
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 GRASP = "primal_natures_grasp"
 

@@ -6,24 +6,22 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import fresh_session, pos
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import WORKS, pos
-from acceptance.test_architect_fight import enter as enter_architect
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_retreat import retreat
 from acceptance.test_self_buff_electives import condition_types, defend, discovered, equip, receipt, stamina
-from acceptance.test_still_anchors import enter as enter_still
-from acceptance.test_still_anchors import fresh_session, search_round, strike
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
+from pack_files import wilds_location
 
 import ability_persistence
 import combat_spatial
 import conditions
 import event_types
-from combat_structures import add_wall
 
-pytestmark = pytest.mark.shipped_pack_pending
+WILDS_LOCATION = wilds_location()
+
 
 STANCE = "warrior_iron_stance"
 
@@ -32,7 +30,7 @@ STANCE = "warrior_iron_stance"
 async def walk(reset_db_pool: str, request: pytest.FixtureRequest):
     harness = MawlingHarness()
     try:
-        encounter, location = getattr(request, "param", ("bandit_ambush", "greyvale_wilderness_north"))
+        encounter, location = getattr(request, "param", ("bandit_ambush", WILDS_LOCATION))
         await harness.prepare((8, 8), companion=None, location=location)
         harness.encounter_id = encounter
         await equip(harness, STANCE)
@@ -179,7 +177,7 @@ async def test_stance_survives_until_own_packet(walk: MawlingHarness, next_actio
 
 
 @pytest.mark.parametrize(("stanced", "faces"), [(False, [1]), (True, [1, 20]), (True, [20, 1])])
-@pytest.mark.parametrize("walk", [("fragment_shadeling", "greyvale_wilderness_north")], indirect=True)
+@pytest.mark.parametrize("walk", [("fragment_shadeling", WILDS_LOCATION)], indirect=True)
 async def test_necrotic_hit_and_death_save(walk: MawlingHarness, stanced: bool, faces: list[int]) -> None:
     await enter(walk)
     actor = walk.players[0]
@@ -203,68 +201,7 @@ async def test_necrotic_hit_and_death_save(walk: MawlingHarness, stanced: bool, 
     assert (after.hp_current, after.death_save_failures) == ((1, 0) if stanced else (0, 2))
 
 
-@pytest.mark.parametrize("walk", [("hollow_architect", WORKS)], indirect=True)
-async def test_slam_cannot_move_reloaded_warrior(walk: MawlingHarness) -> None:
-    state = await enter_architect(walk)
-    actor = walk.players[0]
-    assert state.architect_encounter is not None
-    foe = state.architect_encounter["owner_id"]
-    combat_spatial.place(state, foe, pos(0))
-    combat_spatial.place(state, actor, pos(5))
-    add_wall(state, "wall", "Wall", pos(10, -2), pos(10, 2))
-    await walk.persist()
-    await declare(walk, stance(actor), attack(foe, actor, "Construct Slam"))
-    assert receipt((await walk.command("resolve_phase", {}))["packets"], actor)["condition_applied"] == "iron_stance"
-    await fresh_session(walk, await walk.reload())
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(19)),
-        patch("check_resolution_attack.dice_roll", side_effect=map(_damage_die, [7, 5])),
-        patch("architect_actions.dice.roll", side_effect=AssertionError("blocked push rolled collision damage")),
-    ):
-        result = receipt(await walk.drain(), foe)
-    assert result["push"] == {
-        "distance_ft": 0,
-        "destination": pos(5),
-        "wall_id": None,
-        "movement_blocked": "Iron Stance",
-    }
-    assert result["damage"] == 5
-    state = await walk.reload()
-    assert combat_spatial.require_spatial(state)["positions"][actor] == pos(5)
-    assert participant(state, actor).hp_current == 95
-
-
-@pytest.mark.parametrize("walk", [("hollow_still", "ashmark_still")], indirect=True)
-async def test_still_ejection_cannot_move_stanced_warrior(walk: MawlingHarness) -> None:
-    response, state = await enter_still(walk)
-    actor = walk.players[0]
-    assert state.still_encounter is not None
-    owner = state.still_encounter["owner_id"]
-    anchor = state.still_encounter["anchor_ids"][0]
-    await search_round(walk, response["still"]["search_actions"][0])
-    state = await walk.reload()
-    start = combat_spatial.require_spatial(state)["positions"][anchor]
-    combat_spatial.place(state, actor, start)
-    await walk.persist()
-    await declare(walk, {"actor_id": actor, **strike(anchor)})
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(1)),
-        patch("combat_recharge.roll", return_value=_damage_die(6)),
-    ):
-        await walk.drain()
-    still = (await walk.reload()).still_encounter
-    assert still is not None and still["pending_rejection"]["anchor_id"] == anchor
-    await declare(walk, stance(actor), ability(owner, "Rejection"))
-    with patch("check_resolution.dice_roll", return_value=_d20(2)) as rolls:
-        packets = await walk.drain()
-    target = next(row for row in receipt(packets, owner)["targets"] if row["target_id"] == actor)
-    assert rolls.call_count >= 2
-    assert not target["save_success"]
-    assert target["movement_blocked"] == "Iron Stance"
-    assert combat_spatial.require_spatial(await walk.reload())["positions"][actor] == target["destination"] == start
-
-
-@pytest.mark.parametrize("walk", [("cult_cell", "greyvale_wilderness_north")], indirect=True)
+@pytest.mark.parametrize("walk", [("cult_cell", WILDS_LOCATION)], indirect=True)
 async def test_reloaded_stance_advantages_hostile_and_wrap_wisdom_saves(walk: MawlingHarness) -> None:
     await enter(walk)
     actor = walk.players[0]
@@ -281,72 +218,6 @@ async def test_reloaded_stance_advantages_hostile_and_wrap_wisdom_saves(walk: Ma
     assert rolls.call_count == 4
     assert result["save_type"] == "wisdom" and result["save_success"] and result["save_roll"] == 19
     assert await condition_types(walk, actor) == {"iron_stance"}
-
-
-@pytest.mark.parametrize("walk", [("hollow_veilrender_boss", "greyvale_wilderness_north")], indirect=True)
-async def test_damaging_save_lands_once(walk: MawlingHarness) -> None:
-    await enter(walk)
-    actor = walk.players[0]
-    foe = await place_foe(walk, "hollow_veilrender")
-    await declare(walk, stance(actor), ability(foe, "Corruption Wave", actor))
-    with (
-        patch("check_resolution.dice_roll", side_effect=map(_d20, [19, 19, 2, 2])),
-        patch("combat_enemy_action.dice_roll", return_value=_damage_die(11)),
-    ):
-        packets = await walk.drain()
-    wave = next(row for row in packets if row.get("action") == "Corruption Wave")
-    target = next(row for row in wave["targets"] if row["target_id"] == actor)
-    assert not target["save_success"]
-    assert target["damage"] == 5
-    assert participant(await walk.reload(), actor).hp_current == 95
-    assert "poisoned" in await condition_types(walk, actor)
-
-    await declare(walk, defend(actor))
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(2)) as rolls,
-        patch("combat_veilrender.dice.roll", return_value=_damage_die(4)),
-    ):
-        start = receipt(await walk.drain(), actor)["turn_start_effects"][0]
-    assert rolls.call_count == len(walk.players)
-    assert start["source_id"] == foe and start["damage"] == 2
-    assert "iron_stance" not in await condition_types(walk, actor)
-
-
-@pytest.mark.parametrize("stance_used", [True, False])
-@pytest.mark.parametrize("walk", [("hollow_choir", "greyvale_wilderness_north")], indirect=True)
-async def test_choir_approach_runs_before_stance_expires(walk: MawlingHarness, stance_used: bool) -> None:
-    await enter(walk)
-    actor = walk.players[0]
-    state = await walk.reload()
-    foe = next(p.id for p in state.participants if p.creature_id == "hollow_choir")
-    start = combat_spatial.require_spatial(state)["positions"][actor]
-    await declare(walk, stance(actor) if stance_used else defend(actor), ability(foe, "Stolen Melody", actor))
-    with patch("check_resolution.dice_roll", return_value=_d20(2)):
-        await walk.drain()
-    player = participant(await walk.reload(), actor)
-    assert any(c["type"] == "charmed" and c.get("choir_melody") for c in player.conditions)
-    await declare(walk, defend(actor))
-    with patch("check_resolution.dice_roll", return_value=_d20(2)):
-        packet = receipt(await walk.drain(), actor)
-    state = await walk.reload()
-    end = combat_spatial.require_spatial(state)["positions"][actor]
-    assert packet["ac_bonus"] == 2
-    if stance_used:
-        assert end == start
-        assert packet["turn_start_effects"] == [
-            {
-                "effect": "choir_approach",
-                "actor_id": actor,
-                "resolved": True,
-                "forced_movement": True,
-                "moved_ft": 0,
-                "destination": start,
-                "movement_blocked": "Iron Stance",
-            }
-        ]
-    else:
-        assert end != start
-    assert "iron_stance" not in await condition_types(walk, actor)
 
 
 async def test_petrified_resistance_does_not_stack_with_catalog_affinity(walk: MawlingHarness) -> None:

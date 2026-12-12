@@ -35,12 +35,12 @@ def scenario(*, creature_id="hollow_mawling", distance=5):
     return ctx, state, enemy
 
 
-async def cast(ctx, state, spell_id="arcane_magic_missile", *, owner=None, focus=100, ward_mod=None):
+async def cast(ctx, state, spell_id="arcane_magic_missile", *, owner=None, focus=100, ward_mod=None, patron="orenthel"):
     _, conn = make_db_mod()
     persistence = MagicMock(update_player_resources=AsyncMock())
     mutations = MagicMock(update_player_resonance=AsyncMock())
     ward = MagicMock(resolve_scope_ward=AsyncMock(return_value=state.veil_ward))
-    player = _player(focus=focus)
+    player = _player(focus=focus, patron=patron)
     result = await _resolve_cast(
         ctx.userdata,
         spell_id,

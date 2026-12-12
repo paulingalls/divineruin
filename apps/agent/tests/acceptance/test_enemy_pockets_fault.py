@@ -3,7 +3,6 @@
 from random import Random
 from unittest.mock import patch
 
-import pytest
 from acceptance.test_enemy_pockets import (
     DROPS,
     defend,
@@ -16,8 +15,6 @@ from acceptance.test_enemy_pockets import (
 )
 
 import db_mutations
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_failed_save_keeps_pockets_uninitialized_until_retry(pocket_fight) -> None:

@@ -37,5 +37,148 @@
     "effect": "Grant one ally within 30 ft resistance to the next damage instance (half damage).",
     "narration_cue": "Set your feet. Let the next blow come.",
     "cultural_attribution": "Spindle Isle drill"
+  },
+  {
+    "id": "rogue_blade_flurry_keldaran",
+    "ability_id": "rogue_blade_flurry",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 3,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "3 quick attacks at -2 each. Each can trigger Sneak Attack if conditions are met. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "narration_cue": "Blade Flurry, Hold-forged — economical and exact, the weak seam found and split.",
+    "cultural_attribution": "Keldaran Holds technique"
+  },
+  {
+    "id": "rogue_crippling_strike_keldaran",
+    "ability_id": "rogue_crippling_strike",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 2,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "On hit, target's speed is halved until the end of their next turn. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "narration_cue": "A Keldaran crippling strike: no motion wasted, struck like a hammer that knows the grain.",
+    "cultural_attribution": "Keldaran Holds technique"
+  },
+  {
+    "id": "rogue_exploit_weakness_drathian",
+    "ability_id": "rogue_exploit_weakness",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 5,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Study for 1 round, then a Sneak Attack deals maximum damage (no roll). Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "A Steppe-born exploit weakness: war-drums in the blood, the whole body thrown behind it.",
+    "cultural_attribution": "Drathian Clans technique"
+  },
+  {
+    "id": "rogue_shadow_step_keldaran",
+    "ability_id": "rogue_shadow_step",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 3,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Move up to your speed using normal movement rules. End within 5 feet of a wall segment or standing structure, or inside smoke. You provoke no opportunity attacks and finish concealed. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "narration_cue": "The Holds teach shadow step as craft: pressure, timing, armor undone by technique.",
+    "cultural_attribution": "Keldaran Holds technique"
+  },
+  {
+    "id": "rogue_vanish_tidecaller",
+    "ability_id": "rogue_vanish",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 4,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Become fully hidden mid-combat. Break all targeting. Tidecaller rhythm flows with the fight, striking from motion for less.",
+    "narration_cue": "The Isles teach vanish as tide: give ground, gather momentum, return harder.",
+    "cultural_attribution": "Tidecallers technique"
+  },
+  {
+    "id": "warrior_cleaving_blow_keldaran",
+    "ability_id": "warrior_cleaving_blow",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 3,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Sweep at up to two foes within main-hand melee reach. Roll two d20s once. Each foe uses the higher die with advantage, the lower with disadvantage, or the first otherwise. Roll damage for each hit. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "narration_cue": "Cleaving Blow, Hold-forged — economical and exact, the weak seam found and split.",
+    "cultural_attribution": "Keldaran Holds technique"
+  },
+  {
+    "id": "warrior_precision_strike_tidecaller",
+    "ability_id": "warrior_precision_strike",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Gain advantage on your next attack. Best against high-AC targets. Tidecaller rhythm flows with the fight, striking from motion for less.",
+    "narration_cue": "Precision Strike, Tidecaller-fluid — never planting, each motion flowing into the next.",
+    "cultural_attribution": "Tidecallers technique"
+  },
+  {
+    "id": "rogue_quick_fingers_drathian",
+    "ability_id": "rogue_quick_fingers",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Before swinging a melee weapon, roll Sleight of Hand against 10 plus the standing foe's Wisdom modifier to steal, plant, or swap a carried item. Costs 3 Stamina.",
+    "narration_cue": "Quick Fingers loosed with a clansman's abandon — heavier, wider, unstoppable once begun.",
+    "cultural_attribution": "Drathian Clans technique"
+  },
+  {
+    "id": "rogue_quick_fingers_keldaran",
+    "ability_id": "rogue_quick_fingers",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 1,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Before swinging a melee weapon, roll Sleight of Hand against 10 plus the standing foe's Wisdom modifier to steal, plant, or swap a carried item. Costs 1 Stamina and 1 Focus.",
+    "narration_cue": "Quick Fingers measured to the breath — stone-patient, then precise as a chisel.",
+    "cultural_attribution": "Keldaran Holds technique"
+  },
+  {
+    "id": "warrior_unstoppable_charge_keldaran",
+    "ability_id": "warrior_unstoppable_charge",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 3,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Double-speed move in a straight line + attack. Target STR save or knocked prone. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "narration_cue": "The Holds teach unstoppable charge as craft: pressure, timing, armor undone by technique.",
+    "cultural_attribution": "Keldaran Holds technique"
+  },
+  {
+    "id": "warrior_unstoppable_charge_thornwarden",
+    "ability_id": "warrior_unstoppable_charge",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 4,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Double-speed move in a straight line + attack. Target STR save or knocked prone. Thornwarden cunning sets the strike like a snare, timed to punish the unwary.",
+    "narration_cue": "Unstoppable Charge drawn slow as rising sap, then sudden — the forest's own ambush.",
+    "cultural_attribution": "Thornwardens technique"
   }
 ]

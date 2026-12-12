@@ -15,6 +15,7 @@ from types import SimpleNamespace
 
 from acceptance.seeds import seed_player, seed_player_with_pools
 from combat import _helpers as _combat_helpers
+from pack_files import town_location
 from voice_condition_fixtures import place_actors
 from weapon_fixtures import DAGGER
 
@@ -23,6 +24,8 @@ import db_queries
 import event_types as E
 from combat_init import class_reaction_ids
 from session_data import CombatParticipant, CombatState
+
+TOWN_LOCATION = town_location()
 
 _ENEMY_ACTION = {"name": "Scimitar", "damage": "1d6", "damage_type": "slashing", "properties": ["light"]}
 
@@ -79,7 +82,7 @@ def _build_state(
     enemies: list[CombatParticipant],
     *,
     first_attack_resolved: bool = False,
-    location_id: str = "accord_guild_hall",
+    location_id: str = TOWN_LOCATION,
 ) -> CombatState:
     """A declaration-beat CombatState with a player + N enemies, ready for declare/resolve."""
     participants = [_player(player_id), *enemies]

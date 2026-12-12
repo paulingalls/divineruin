@@ -19,7 +19,7 @@ import combat_spatial
 import db_mutations
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(

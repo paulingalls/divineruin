@@ -16,8 +16,6 @@ from combat_phase import PhaseBeat, advance_combat_phase
 from query_tools import _query_abilities_impl
 from session_data import CombatParticipant, CombatState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def _seed_player(pool, player_id: str, *, player_class: str, focus: int, resonance: int) -> None:
     await pool.execute(
@@ -29,7 +27,7 @@ async def _seed_player(pool, player_id: str, *, player_class: str, focus: int, r
                 "player_id": player_id,
                 "class": player_class,
                 "level": 5,
-                "location_id": "accord_guild_hall",
+                "location_id": "fixture_quay",
                 "hp": {"current": 25, "max": 25},
                 "focus": {"current": focus, "max": focus},
                 "resonance": {"current": resonance},
@@ -83,7 +81,7 @@ class TestInCombatAbilityResolution:
         standing_res = 5
         await _seed_player(pool, player_id, player_class="cleric", focus=start_focus, resonance=standing_res)
 
-        session = SessionData(player_id=player_id, location_id="accord_guild_hall", room=None)
+        session = SessionData(player_id=player_id, location_id="fixture_quay", room=None)
         session.resonance.current = standing_res  # the cast's in-memory base
         ctx = MagicMock()
         ctx.userdata = session
@@ -168,7 +166,7 @@ class TestOutOfCombatCastUnaffected:
 
         await _seed_player(pool, player_id, player_class=player_class, focus=10, resonance=0)
 
-        session = SessionData(player_id=player_id, location_id="accord_guild_hall", room=None)
+        session = SessionData(player_id=player_id, location_id="fixture_quay", room=None)
         ctx = MagicMock()
         ctx.userdata = session
         events = MagicMock()

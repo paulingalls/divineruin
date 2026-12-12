@@ -16,7 +16,7 @@ import combat_structures
 import db_mutations
 from db_mutations_concentration import update_player_concentration
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 def translation(state, *, wall=None, delta: float = 10):

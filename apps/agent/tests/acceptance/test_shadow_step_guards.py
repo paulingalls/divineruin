@@ -4,11 +4,12 @@ import pytest
 from acceptance._enemy_opportunity_helpers import attack, declare, resolve_allies
 from acceptance._shadow_step_helpers import DESTINATION, step
 from acceptance._shadow_step_helpers import shadow_fight as shadow_fight
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import receipt
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
+from pack_files import FIXTURE_PACK, pack_file
 
 import architect_entomb
 import combat_spatial
@@ -16,10 +17,10 @@ import combat_structures
 from combat_state import CombatState
 from declarations import resolve_declaration
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def cover_wall(state: CombatState, start: dict, end: dict) -> str:
+    if pack_file("").parent == FIXTURE_PACK:
+        return combat_structures.add_wall(state, "cover_wall", "Stone Wall", start, end).id
     assert state.architect_encounter is not None
     wall = state.architect_encounter["structure_ids"][0]
     combat_structures.move_wall(state, wall, start, end)
@@ -38,17 +39,20 @@ def trap(state: CombatState, rogue: str) -> None:
     [
         ("open", "cover"),
         ("outside_wall", "cover"),
-        ("outside_chamber", "cover"),
         ("outside_smoke", "cover"),
         ("silence", "cover"),
         ("untyped_zone", "cover"),
         ("too_far", "speed"),
         ("terrain", "speed"),
-        ("blocked", "blocked by Architect"),
-        ("pit", "Climb out of the pit"),
     ],
 )
 async def test_refused_declarations_leave_the_snapshot_unchanged(
+    shadow_fight: MawlingHarness, case: str, reason: str
+) -> None:
+    await refused_declarations_leave_the_snapshot_unchanged(shadow_fight, case, reason)
+
+
+async def refused_declarations_leave_the_snapshot_unchanged(
     shadow_fight: MawlingHarness, case: str, reason: str
 ) -> None:
     walk = shadow_fight
@@ -73,7 +77,7 @@ async def test_refused_declarations_leave_the_snapshot_unchanged(
             destination = pos(31)
         cover_wall(state, pos(destination["x"] - 5, 4), pos(destination["x"] + 15, 4))
         if case == "terrain":
-            spatial["movement_areas"]["rough"] = {
+            spatial.setdefault("movement_areas", {})["rough"] = {
                 "kind": "difficult_terrain",
                 "shape": "rectangle",
                 "min": pos(5, -2),
@@ -99,11 +103,18 @@ def test_unrelated_engine_ability_refuses_destination() -> None:
 
 
 @pytest.mark.parametrize(
-    "change,reason", [("destroyed", "cover"), ("raised", "blocked by Architect"), ("pit", "Climb out of the pit")]
+    "change,reason",
+    [
+        ("destroyed", "cover"),
+    ],
 )
 async def test_queued_step_rechecks_the_battlefield(
     shadow_fight: MawlingHarness, change: str, reason: str, rolls
 ) -> None:
+    await queued_step_rechecks_the_battlefield(shadow_fight, change, reason, rolls)
+
+
+async def queued_step_rechecks_the_battlefield(shadow_fight: MawlingHarness, change: str, reason: str, rolls) -> None:
     walk = shadow_fight
     rogue, ally = walk.players
     state = await walk.reload()
@@ -143,8 +154,9 @@ async def test_queued_step_rechecks_the_battlefield(
     assert after_combat["spatial"]["positions"][rogue] == before_combat["spatial"]["positions"][rogue]
     before, after = before_players[0], after_players[0]
     assert before is not None and after is not None
-    for field in ("stamina", "focus", "flags"):
+    for field in ("stamina", "focus"):
         assert after[field] == before[field]
+    assert after.get("flags") == before.get("flags")
     if change in ("destroyed", "raised"):
         earlier = receipt(packets, ally)
         assert earlier["hit"] and packets.index(earlier) < packets.index(refused)

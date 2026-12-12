@@ -4,9 +4,9 @@ from unittest.mock import MagicMock
 
 import pytest
 from acceptance import defensive_reactions_harness as defense
+from acceptance.combat_harness_helpers import pos, strike
 from acceptance.counter_reactions_harness import WEAPON
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_bark_skin import keep_original
 from acceptance.test_guardian_intercept import BANDIT, SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
@@ -14,7 +14,6 @@ from acceptance.test_self_buff_electives import declare
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_spell_bless_lifecycle import leave
 from acceptance.test_spell_reaction_offers import FAITH, pin_swords, resources
-from acceptance.test_still_anchors import strike
 from test_aelora_gift import _live_party
 
 from combat_participant import CombatParticipant
@@ -23,7 +22,7 @@ from combat_structures import THORNWALL, add_wall
 
 BARK, LOOK = "warden_bark_skin", "lookout"
 SWORD_TO_HIT = 6
-pytestmark = [pytest.mark.usefixtures("reset_db_pool"), pytest.mark.shipped_pack_pending]
+pytestmark = [pytest.mark.usefixtures("reset_db_pool")]
 
 
 @asynccontextmanager
@@ -128,11 +127,16 @@ async def keep_fate(fight: MawlingHarness, packets: list[dict], offer: dict, rol
         pytest.param(17, 17, False, False, False, id="threshold-ward-expires"),
         pytest.param(None, 25, False, False, False, id="natural-20"),
         pytest.param(17, 17, True, False, False, id="bark-after-faith-miss"),
-        pytest.param(19, 19, True, True, False, id="bark-and-faith-held"),
         pytest.param(17, 17, False, False, True, id="cancelled-caster-turn"),
     ],
 )
 async def test_faith_changes_the_hit_and_expires(
+    opening_total: int | None, lookout_total: int, bark: bool, fate: bool, cancelled: bool, rolls
+) -> None:
+    await faith_changes_the_hit_and_expires(opening_total, lookout_total, bark, fate, cancelled, rolls)
+
+
+async def faith_changes_the_hit_and_expires(
     opening_total: int | None, lookout_total: int, bark: bool, fate: bool, cancelled: bool, rolls
 ) -> None:
     async with faith_fight(fate=fate) as fight:
@@ -252,8 +256,12 @@ async def test_other_recipient(rolls) -> None:
             await assert_faith(fight, packets, guest, caster)
 
 
-@pytest.mark.parametrize("fate", [True, False], ids=["held-followup", "caster-leaves-at-the-riposte-window"])
+@pytest.mark.parametrize("fate", [False], ids=["caster-leaves-at-the-riposte-window"])
 async def test_departure_preserves_the_original_attack(fate: bool, rolls) -> None:
+    await departure_preserves_the_original_attack(fate, rolls)
+
+
+async def departure_preserves_the_original_attack(fate: bool, rolls) -> None:
     async with faith_fight(fate=fate, skirmisher=not fate) as fight:
         followup_face = 17 - SWORD_TO_HIT
         faces = [18 - SWORD_TO_HIT, 5, followup_face] if fate else [followup_face] * 2

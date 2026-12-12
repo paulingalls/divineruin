@@ -14,7 +14,7 @@ import db_mutations
 import db_mutations_inventory
 import event_types as E
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 PLANT = {"item_id": "wolf_pelt", "quantity": 1, "tainted": True, "stolen_from": None}
 

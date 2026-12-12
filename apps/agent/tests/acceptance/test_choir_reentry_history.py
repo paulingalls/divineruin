@@ -12,7 +12,7 @@ import db_mutations
 import db_queries
 import mode_tools
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def _flee_and_reenter(ctx, *, history, drop_key=False):

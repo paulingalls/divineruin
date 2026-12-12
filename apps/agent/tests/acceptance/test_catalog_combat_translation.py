@@ -15,8 +15,6 @@ from combat_action_availability import action_summary
 from creature_combat_loader import load_creature_enemy
 from declaration_payloads import AbilityDecl, AttackDecl, DefendDecl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 async def runtime(reset_db_pool):

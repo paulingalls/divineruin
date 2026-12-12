@@ -8,11 +8,11 @@ from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 import pytest
-from _zhael_unravel_fixtures import favor
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.loot_harness import LootHarness
 from acceptance.seeds import seed_player_with_pools
 from acceptance.test_martial_core_kit import weapon_attack
+from pack_files import selected_combat_world
 from sample_fixtures import published_payloads
 from weapon_fixtures import DAGGER
 
@@ -27,12 +27,15 @@ from caster_state import ConcentrationState, ResonanceTrack
 from creature_loot_catalog import install_loot_ids, load_loot_ids, loot_ids
 from party_state import PartyMember
 
-pytestmark = pytest.mark.shipped_pack_pending
+OTHER_FACTION = selected_combat_world("fixture_lamplighters", "accord_guild")
+
+PATROL_FACTION = selected_combat_world("fixture_tidemenders_circle", "thornwatch")
+
 
 ROLES = ["standard", "standard", "standard", "elite"]
 DROPS = [
     [
-        {"item_id": "wolf_pelt", "quantity": 2, "tainted": False, "stolen_from": "accord_guild"},
+        {"item_id": "wolf_pelt", "quantity": 2, "tainted": False, "stolen_from": OTHER_FACTION},
         {"item_id": "wolf_fangs", "quantity": 2, "tainted": False, "stolen_from": ""},
         {"item_id": "wolf_meat", "quantity": 1, "tainted": False},
     ],
@@ -227,12 +230,12 @@ async def test_entry_and_manual_victory(pocket_fight, seats: int) -> None:
 
 
 @pytest.mark.parametrize("index", [0, 1])
-async def test_steal_keeps_an_authored_mark_in_a_thornwatch_encounter(pocket_fight, index: int) -> None:
+async def test_steal_keeps_an_authored_mark_in_a_different_factions_encounter(pocket_fight, index: int) -> None:
     rogue_setup = {"class": "rogue", "level": 4, "equipment": {"main_hand": DAGGER}}
     async with pocket_fight(player_overrides=rogue_setup) as (h, _, _):
         rogue = h.players[0]
         await ability_persistence.set_elective_equipped(rogue, "rogue_quick_fingers", equipped=True)
-        assert (await h.reload()).faction_id == "thornwatch"
+        assert (await h.reload()).faction_id == PATROL_FACTION
         attack = weapon_attack(rogue, h.enemies[0], "quick_fingers", weapon=DAGGER["name"])
         await h.command("declare_phase", {"declarations": [{**attack, "quick_fingers_mode": "steal"}]})
         with (
@@ -245,51 +248,6 @@ async def test_steal_keeps_an_authored_mark_in_a_thornwatch_encounter(pocket_fig
         packet = next(packet for packet in packets if packet["actor_id"] == rogue)
         assert packet["quick_fingers"]["stolen"]["stolen_from"] == drop["stolen_from"]
         await assert_payout(h, [drop], source="quick_fingers")
-
-
-async def test_legacy_reload_rewind_and_natural_victory(pocket_fight) -> None:
-    async with pocket_fight() as (h, ids, generate):
-        state = await h.reload()
-        assert pockets(state.to_dict()) == DROPS
-        assert generate.call_count == len(ids)
-        await favor(h, h.players[0])
-        image = await raw_row(h)
-        current = enemy_rows(image)
-        opening = enemy_rows(image["round_checkpoints"][0]["combat"])
-        current[0]["carried_items"] = []
-        opening[0].pop("carried_items")
-        current[1].pop("carried_items")
-        opening[1].pop("carried_items")
-        opening[2]["carried_items"] = []
-        opening[3].pop("carried_items")
-        removed = current[3]["id"]
-        image["participants"].remove(current[3])
-        image["initiative_order"].remove(removed)
-        for key in ("positions", "speeds"):
-            del image["spatial"][key][removed]
-        await load_legacy(h, image)
-        assert pockets(h.sd.combat_state.to_dict()) == [[], None, DROPS[2]]
-        generate.reset_mock()
-        await defend(h)
-        await h.drain()
-        assert [c.args[0]["id"] for c in generate.call_args_list] == [ids[1], ids[3]]
-        live = [[], DROPS[1], DROPS[2]]
-        rewound = [[], DROPS[1], [], DROPS[3]]
-        saved = await raw_row(h)
-        assert pockets(saved) == live
-        forbid_rolls(generate)
-        await h.command("activate", {"id": "zhael_unravel_fate"})
-        restored_state = await h.reload()
-        restored = pockets(restored_state.to_dict())
-        assert all(p.carried_items is None for p in restored_state.participants if p.type != "enemy")
-        await defend(h)
-        await h.drain()
-        assert restored == pockets((await h.reload()).to_dict()) == rewound
-        assert [pockets(c["combat"]) for c in saved["round_checkpoints"]] == [rewound, live]
-        assert_pockets_private(h)
-        await h.victory(Random(1))
-        await assert_payout(h, [*DROPS[1], *DROPS[3]])
-        assert generate.call_count == 0
 
 
 @pytest.mark.parametrize("resume_inner_fire", [False, True], ids=["direct_victory", "inner_fire"])

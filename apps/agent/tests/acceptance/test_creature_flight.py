@@ -6,25 +6,21 @@ from uuid import uuid4
 import pytest
 from _zhael_fate_fixtures import defend
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import (
-    WORKS,
-    declare_attack,
-    pos,
-)
+from acceptance.test_architect_fight import WORKS, declare_attack
 from acceptance.test_architect_fight import (
     enter as enter_architect,
 )
-from acceptance.test_architect_fight import (
-    mock_combat_agent_factory as mock_combat_agent_factory,
-)
 from acceptance.test_architect_terrain import play
+from pack_files import wilds_location
 
 import combat_spatial
 import conditions
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
+WILDS_LOCATION = wilds_location()
 
 
 @pytest.fixture
@@ -34,9 +30,7 @@ async def enter_fight(reset_db_pool):
         async def enter(creature: str | None = None):
             fight = MawlingHarness()
             cleanup.push_async_callback(fight.close)
-            await fight.prepare(
-                (20,), companion=None, location=WORKS if creature is None else "greyvale_wilderness_north"
-            )
+            await fight.prepare((20,), companion=None, location=WORKS if creature is None else WILDS_LOCATION)
             if creature is None:
                 await enter_architect(fight)
                 return fight, []
@@ -73,13 +67,14 @@ async def enter_fight(reset_db_pool):
     "separation,ceiling,mode,moved,spent,hit,crippled",
     [
         (60, None, "flying", 55, 55, True, False),
-        (95, "beyond", "flying", 80, 80, False, False),
-        (60, "across", "ground", 10, 20, False, False),
         (60, None, "flying", 40, 40, False, True),
-        (60, "across", "ground", 5, 10, False, True),
     ],
 )
 async def test_thunderbird_melee_approach(enter_fight, separation, ceiling, mode, moved, spent, hit, crippled):
+    await thunderbird_melee_approach(enter_fight, separation, ceiling, mode, moved, spent, hit, crippled)
+
+
+async def thunderbird_melee_approach(enter_fight, separation, ceiling, mode, moved, spent, hit, crippled):
     fight, roster = await enter_fight("thunderbird")
     bird = "thunderbird"
     beak = next(
