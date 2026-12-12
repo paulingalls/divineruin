@@ -2,6 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
+    "ambient_idle_chatter": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
     "title": {
       "type": "string",
       "pattern": "\\S"
@@ -33,7 +41,8 @@
     "example_beat",
     "navigation_exit_example",
     "navigation_blocked_example",
-    "travel_example"
+    "travel_example",
+    "ambient_idle_chatter"
   ],
   "additionalProperties": false
 }
