@@ -9,6 +9,7 @@ from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import receipt
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
+from pack_files import FIXTURE_PACK, pack_file
 
 import architect_entomb
 import combat_spatial
@@ -18,8 +19,9 @@ from declarations import resolve_declaration
 
 
 def cover_wall(state: CombatState, start: dict, end: dict) -> str:
-    if state.architect_encounter is None:
+    if pack_file("").parent == FIXTURE_PACK:
         return combat_structures.add_wall(state, "cover_wall", "Stone Wall", start, end).id
+    assert state.architect_encounter is not None
     wall = state.architect_encounter["structure_ids"][0]
     combat_structures.move_wall(state, wall, start, end)
     return wall

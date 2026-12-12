@@ -43,6 +43,7 @@ async def step_commits_and_survives_reconnect(shadow_fight: MawlingHarness, cove
     if cover == "smoke":
         combat_spatial.add_smoke(state, ally)
     elif cover == "chamber":
+        assert state.architect_encounter is not None
         architect_entomb.land(state, participant(state, "architect"), participant(state, ally), {"save_success": False})
     else:
         start, end = (pos(28, 4), pos(48, 4)) if cover == "endpoint" else (pos(15, 4), pos(35, 4))

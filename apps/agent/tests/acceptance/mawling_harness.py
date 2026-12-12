@@ -30,6 +30,7 @@ from weapon_proficiency import PROFILE_FIELDS
 
 GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
 COMPANION_KAEL = selected_combat_world("fixture_rook", "companion_kael")
+ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
 
 
 async def drain_round(
@@ -64,7 +65,7 @@ class MawlingHarness:
         role: Any = "standard",
         *,
         class_without_reactions: str = "mage",
-        location: str = "accord_guild_hall",
+        location: str = ACCORD_GUILD_HALL,
         companion_id: str = COMPANION_KAEL,
     ):
         self.pool = await db.get_pool()
