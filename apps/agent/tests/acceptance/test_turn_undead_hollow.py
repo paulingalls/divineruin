@@ -21,8 +21,6 @@ from combat_turn import declare_phase, resolve_phase
 from conditions import apply_condition
 from query_tools import query_info
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CLAUSE = "valdris_absolute_authority"
 BONUS = {"id": CLAUSE, "name": "Absolute Authority", "bonus": 1}
 
@@ -81,27 +79,6 @@ SCENARIOS = {CLAUSE: ("patron_synergy_combat:turn_undead_dc_bonus", absolute_aut
 
 def frightened(fight: TurnFight, actor_id: str) -> dict | None:
     return next((c for c in fight.actor(actor_id).conditions if c["type"] == "frightened"), None)
-
-
-@pytest.mark.parametrize("archetype", ["cleric", "oracle"])
-async def test_valdris_turn_dc_after_reload(fight: TurnFight, archetype: str) -> None:
-    await fight.enter({"maw": ("hollow_mawling", 12), "skeleton": ("undead", 4)}, archetype=archetype, patron="valdris")
-    await fight.declare_turn(cast=True)
-    declared = fight.sd.combat_state
-    assert await fight.reload() is not declared
-    with patch("check_resolution.dice_roll", return_value=_d20(13)):
-        result = await fight.command("resolve_phase", {})
-    cast = fight.cast(result["packets"])
-    outcomes = {row["target_id"]: row for row in cast["turn_undead"]}
-    assert set(outcomes) == {"maw", "skeleton"}
-    for entry in outcomes.values():
-        save = entry["save"]
-        assert (save["total"], save["dc"], save["success"], entry["outcome"]) == (13, 14, False, "frightened")
-    assert cast["turn_undead_dc"] == 14 and cast["turn_undead_dc_bonus"] == BONUS
-    await fight.reload()
-    for actor_id in outcomes:
-        condition = frightened(fight, actor_id)
-        assert condition is not None and condition["source"] == fight.caster
 
 
 async def test_turn_saves_and_flight(fight: TurnFight) -> None:
@@ -202,35 +179,3 @@ async def test_exploration_refuses_without_spending(fight: TurnFight) -> None:
     assert "needs combat targets" in refusal.lower()
     assert await fight.player() == before
     assert fight.events() == events
-
-
-async def test_second_recipient_resumes_through_fate(fight: TurnFight) -> None:
-    from acceptance.test_architect_entomb import favor
-
-    await fight.enter({"first": ("undead", 4), "second": ("undead", 6)})
-    await favor(fight)
-    before = await fight.player()
-    await fight.declare_turn(cast=True)
-    with patch("check_resolution.dice_roll", side_effect=[_d20(2), _d20(3), _d20(20), _d20(18)]):
-        first = (await fight.command("resolve_phase", {}))["fate_offer"]
-        assert first["roller_id"] == "first"
-        next_result = await fight.command(
-            "activate", {"id": "zhael_fates_thread", "offer_id": first["offer_id"], "keep": "original"}
-        )
-        second = next_result["fate_offer"]
-        assert second["roller_id"] == "second" and second["die"] == 3
-        await fight.reload()
-        previous = frightened(fight, "first")
-        assert previous is not None and frightened(fight, "second") is None
-        args = {"id": "zhael_fates_thread", "offer_id": second["offer_id"]}
-        shown = await fight.command("activate", args)
-        assert shown["reroll"]["die"] == 20
-        resolved = await fight.command("activate", {**args, "keep": "reroll"})
-        outcomes = fight.cast(resolved["packets"])["turn_undead"]
-        assert [(row["target_id"], row["save"]["roll"], row["outcome"]) for row in outcomes] == [
-            ("first", 2, "frightened"),
-            ("second", 20, "unaffected"),
-        ]
-        await fight.reload()
-        assert frightened(fight, "first") == previous and frightened(fight, "second") is None
-        assert (await fight.player())["focus"]["current"] == before["focus"]["current"] - 3

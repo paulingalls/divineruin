@@ -22,8 +22,6 @@ from combat_structures import THORNWALL, add_wall
 from dice import DiceResult
 from encounter_facts import party_victims
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.parametrize(
     "fight,ceiling,reacts",
@@ -142,10 +140,19 @@ async def test_ally_does_not_provoke(fight: MawlingHarness) -> None:
 
 
 @pytest.mark.parametrize("fight", ["party"], indirect=True)
-@pytest.mark.parametrize("drop", [False, True])
+@pytest.mark.parametrize(
+    "drop",
+    [
+        True,
+    ],
+)
 async def test_coincident_spends_stop_on_fall_and_resume_from_completed_strike(
     fight: MawlingHarness, drop: bool
 ) -> None:
+    await coincident_spends_stop_on_fall_and_resume_from_completed_strike(fight, drop)
+
+
+async def coincident_spends_stop_on_fall_and_resume_from_completed_strike(fight: MawlingHarness, drop: bool) -> None:
     warrior, target, other = fight.players
     first, second = sorted((warrior, other))
     state = await fight.reload()

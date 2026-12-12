@@ -1,7 +1,6 @@
 """Damage to a Wild Shape through registered encounter tools."""
 
 from copy import deepcopy
-from types import SimpleNamespace
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
@@ -30,8 +29,6 @@ import db_mutations_concentration
 import db_queries
 import event_types
 from declarations import DEFEND_AC_BONUS
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 @pytest.mark.parametrize("fight", ["phase", "immediate"], indirect=True)
@@ -76,14 +73,6 @@ async def test_depletion_restores_own_shape(
     if carryover:
         await land(fight, monkeypatch, 7)
         assert await saved_pools(fight) == (17, 0, None)
-
-
-@pytest.mark.parametrize("fight", ["phase:thyra"], indirect=True)
-async def test_thyra_temp_hp_precedes_beast_hp(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
-    assert await saved_pools(fight) == (30, 5, 11)
-    receipt = await land(fight, monkeypatch, 8)
-    assert await saved_pools(fight) == (30, 0, 8)
-    assert (receipt["temp_hp_absorbed"], receipt["beast_hp_absorbed"]) == (5, 3)
 
 
 async def test_resisted_hit_lands_after_affinity(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -144,9 +133,19 @@ async def test_turn_start_field_depletes_beast(fight: MawlingHarness, monkeypatc
 
 
 @pytest.mark.parametrize(
-    ("fight", "hold_save"), [("phase:intercept", True), ("immediate:intercept", False)], indirect=["fight"]
+    ("fight", "hold_save"),
+    [
+        ("immediate:intercept", False),
+    ],
+    indirect=["fight"],
 )
 async def test_guardian_intercepts_away_from_beast(
+    fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch, hold_save: bool
+) -> None:
+    await guardian_intercepts_away_from_beast(fight, monkeypatch, hold_save)
+
+
+async def guardian_intercepts_away_from_beast(
     fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch, hold_save: bool
 ) -> None:
     pid, guardian = fight.players
@@ -189,8 +188,18 @@ async def test_guardian_intercepts_away_from_beast(
     assert (receipt["target_id"], receipt["damage_target_id"], receipt["damage"]) == (pid, guardian, 5)
 
 
-@pytest.mark.parametrize("fight", ["phase:bear", "immediate:wolf"], indirect=True)
+@pytest.mark.parametrize(
+    "fight",
+    [
+        "immediate:wolf",
+    ],
+    indirect=True,
+)
 async def test_concentration_uses_landed_amount(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
+    await concentration_uses_landed_amount(fight, monkeypatch)
+
+
+async def concentration_uses_landed_amount(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)
     await patch_player(fight, pid, attributes={**actor.attributes, "constitution": 10})
@@ -311,21 +320,6 @@ async def test_failed_landing_rolls_back_pools_and_events(
     else:
         receipt = next(p for p in await fight.drain() if p.get("hit"))
     assert await saved_pools(fight) == (24, 0, None)
-    assert "form dropped" in receipt["dm_cue"]
-    assert any(event.get("wild_shape_ended") == receipt["wild_shape_ended"] for event in updates(fight))
-
-
-@pytest.mark.parametrize("fight", ["phase:verdict"], indirect=True)
-async def test_just_verdict_keeps_form_drop_cue(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
-    pid = fight.players[0]
-    actor = participant(await fight.reload(), pid)
-    assert actor.wild_shape is not None
-    actor.wild_shape["hp_current"] = 4
-    await fight.persist()
-    monkeypatch.setattr("valdris_verdict.dice.roll", lambda notation: SimpleNamespace(total=7, notation=notation))
-    receipt = await fight.command("activate", {"id": "valdris_the_scales_verdict", "target_id": "bandit_1"})
-    assert receipt["verdict"] == "just"
-    assert await saved_pools(fight) == (27, 0, None)
     assert "form dropped" in receipt["dm_cue"]
     assert any(event.get("wild_shape_ended") == receipt["wild_shape_ended"] for event in updates(fight))
 

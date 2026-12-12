@@ -1,6 +1,7 @@
 """Rest and travel settle concentration before exposing the party again."""
 
 import json
+from contextlib import asynccontextmanager
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -9,15 +10,17 @@ import pytest
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import game_tools
 from _zhael_unravel_fixtures import patch_player
-from _zhael_unravel_fixtures import unravel as unravel
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
-from acceptance.seeds import seed_known_spells
+from acceptance.combat_pack_facts import selected_combat_world
+from acceptance.seeds import seed_known_spells, seed_player_with_pools
 from acceptance.test_spell_bless_lifecycle import BLESS, context, ooc_player, save_total
 from acceptance.test_spell_lasting_buffs import BEACON, PROTECTION, save_face
+from combat._round_checkpoint_helpers import checkpoint_fight as checkpoint_fight
+from combat._round_checkpoint_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from combat.test_spell_damage_lands import saved_player
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room
-from test_orenthel_song_of_rest import song_party
+from test_aelora_gift import _live_party
 
 import db
 import db_mutations_concentration
@@ -27,10 +30,15 @@ from activate_tools import activate
 from combat_end import end_combat
 from movement_tools import _move_player_impl
 from participant_lifecycle import PartyLifecycle
+from rest_tools import rest
 from session_hydration import hydrate_session_state
 from travel_tools import _travel_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
+GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
+GREYVALE_RUINS_EXTERIOR = selected_combat_world("fixture_cave", "greyvale_ruins_exterior")
+GREYVALE_SOUTH_ROAD = selected_combat_world("fixture_road", "greyvale_south_road")
+AWAY = "fixture_quay"
+
 
 INVISIBILITY = "arcane_invisibility"
 ANIMAL_SHAPES = "primal_animal_shapes"
@@ -54,8 +62,26 @@ async def reload_guest(host, guest, location):
         await lifecycle.aclose()
 
 
+@asynccontextmanager
+async def resting_party(world):
+    session = world.ctx.userdata
+    host, guest = world.ids
+    session.location_id = "fixture_inn"
+    for player_id, archetype in ((host, "cleric"), (guest, "warrior")):
+        await seed_player_with_pools(world.pool, player_id=player_id, class_=archetype, location_id=session.location_id)
+    lifecycle = _live_party(session, host, guest)
+    try:
+        generation = await lifecycle.authorize(host)
+        assert generation is not None
+        assert await lifecycle.authorize(guest) is not None
+        with session._bind_authenticated_actor(host, generation, lifecycle.require_authorized):
+            yield game_tools(session, rest)
+    finally:
+        await lifecycle.aclose()
+
+
 async def test_rest_keeps_only_spells_longer_than_an_hour(world) -> None:
-    async with song_party(world, ("orenthel", "kaelen")) as rest:
+    async with resting_party(world) as rest:
         host, guest = world.ids
         remote = await ooc_player(BLESS)
         remote_ctx = context(remote)
@@ -99,7 +125,7 @@ async def test_rest_keeps_only_spells_longer_than_an_hour(world) -> None:
 
 
 async def test_rest_settles_a_caster_who_moved_away(world) -> None:
-    async with song_party(world, ("orenthel", "kaelen")) as rest:
+    async with resting_party(world) as rest:
         cleric, ally = world.ids
         session = world.ctx.userdata
         await seed_known_spells(world.pool, cleric, (BEACON,))
@@ -107,8 +133,8 @@ async def test_rest_settles_a_caster_who_moved_away(world) -> None:
             "UPDATE players SET data=jsonb_set(data,'{focus,current}','12') WHERE player_id=$1", cleric
         )
         await game_tools(session, activate)("activate", id=BEACON, target_id=ally)
-        await _move_player_impl(make_context(cleric, session.location_id, room=make_mock_room()), "millhaven")
-        assert (await saved_player(cleric))["location_id"] == "millhaven"
+        await _move_player_impl(make_context(cleric, session.location_id, room=make_mock_room()), AWAY)
+        assert (await saved_player(cleric))["location_id"] == AWAY
         lifecycle = session.multiplayer_owner.lifecycle
         generation = await lifecycle.authorize(ally)
         with session._bind_authenticated_actor(ally, generation, lifecycle.require_authorized):
@@ -127,15 +153,15 @@ async def test_consecutive_travel_segments_accumulate_cast_time(dev_db_pool, rol
     caster = await ooc_player(INVISIBILITY)
     ctx = context(caster)
     await activate(ctx, INVISIBILITY)
-    for destination, expected in (("greyvale_south_road", INVISIBILITY), ("greyvale_ruins_exterior", None)):
+    for destination, expected in ((GREYVALE_SOUTH_ROAD, INVISIBILITY), (GREYVALE_RUINS_EXTERIOR, None)):
         with rolls({20: 20}):
             await _travel_impl(ctx, destination, "compressed", hours=1)
         assert (await saved_player(caster))["concentration"]["spell_id"] == expected
 
 
 @pytest.mark.parametrize("natural_end", [False, True])
-async def test_carried_bless_ends_with_combat(unravel, natural_end) -> None:
-    fight = unravel
+async def test_carried_bless_ends_with_combat(fight, natural_end) -> None:
+    await fight.prepare("fixture_cave", mage=True)
     caster, other = fight.ids
     await seed_known_spells(fight.pool, caster, (BLESS,))
     await seed_known_spells(fight.pool, other, (PROTECTION,))
@@ -177,9 +203,7 @@ async def test_carried_bless_ends_with_combat(unravel, natural_end) -> None:
     assert await save_face(context(other), "constitution", "hollowed", faces=(5, 17)) == 17
 
 
-@pytest.mark.parametrize(
-    ("destination", "arrived"), [("greyvale_south_road", True), ("greyvale_wilderness_north", False)]
-)
+@pytest.mark.parametrize(("destination", "arrived"), [(GREYVALE_SOUTH_ROAD, True), (GREYVALE_WILDERNESS_NORTH, False)])
 async def test_first_committed_travel_segment_releases_bless(dev_db_pool, destination, arrived, rolls) -> None:
     caster = await ooc_player(BLESS)
     ctx = context(caster)
@@ -199,8 +223,8 @@ async def test_first_committed_travel_segment_releases_bless(dev_db_pool, destin
     assert await save_total(caster, ctx=fresh) == plain
 
 
-async def test_migration_backfills_concentration_in_combat_and_checkpoint(unravel) -> None:
-    fight = unravel
+async def test_migration_backfills_concentration_in_combat_and_checkpoint(fight) -> None:
+    await fight.prepare("fixture_cave", mage=True)
     caster = fight.ids[0]
     await fight.start()
     row = await fight.row()

@@ -14,8 +14,6 @@ from sample_fixtures import FixedRng, published_payloads
 import db_queries
 import event_types
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 FORM = "grey_wolf"
 CAPTAIN = "bandit_captain"
 CANTRIP = "primal_thorn_whip"
@@ -97,6 +95,7 @@ async def test_eligible_spell_lands(
         await enter(walk)
     else:
         pid, _ = await shifted(walk, level)
+    await seed_known_spells(walk.pool, pid, (spell_id,))
     state, [before] = await walk.snapshot()
     assert before is not None
     captain = next(p for p in state["participants"] if p["id"] == CAPTAIN)

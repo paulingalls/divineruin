@@ -12,8 +12,6 @@ from pack_files import pack_file
 import db_mutations
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 def mock_combat_agent_factory():
@@ -26,9 +24,9 @@ async def maw(reset_db_pool, request):
     try:
         param = getattr(request, "param", False)
         if isinstance(param, dict):
-            await harness.start(**param)
+            await harness.start(location="fixture_quay", companion_id="fixture_rook", **param)
         else:
-            await harness.start(reactions=param)
+            await harness.start(location="fixture_quay", companion_id="fixture_rook", reactions=param)
         yield harness
     finally:
         if hasattr(harness, "encounter_id"):

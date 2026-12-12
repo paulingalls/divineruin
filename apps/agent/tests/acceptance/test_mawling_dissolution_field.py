@@ -11,8 +11,6 @@ from creature_combat_helpers import validate_creature_stat_block
 
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 FIELD = {"trigger": "grappled_by_source", "damage": "1d6", "damage_type": "necrotic"}
 INVALID = [
     None,
@@ -53,9 +51,9 @@ async def maw(reset_db_pool, request):
     try:
         options = getattr(request, "param", False)
         if isinstance(options, dict):
-            await harness.start(**options)
+            await harness.start(location="fixture_quay", companion_id="fixture_rook", **options)
         else:
-            await harness.start(companion=options)
+            await harness.start(location="fixture_quay", companion_id="fixture_rook", companion=options)
         yield harness
     finally:
         if hasattr(harness, "session"):

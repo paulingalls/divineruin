@@ -3,5 +3,10 @@
     "id": "fixture_isle",
     "name": "Spindle Isle",
     "gathering_dc": 11
+  },
+  {
+    "id": "fixture_crags",
+    "name": "The Crags",
+    "gathering_dc": 12
   }
 ]

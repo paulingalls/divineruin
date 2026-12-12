@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_player_with_pools
 from acceptance.test_architect_entomb import favor
@@ -22,6 +23,8 @@ from inventory_tools import transact
 from rest_tools import rest
 from rules_engine import attribute_modifier, proficiency_bonus
 
+MILLHAVEN_INN = selected_combat_world("fixture_inn", "millhaven_inn")
+
 INFUSE = "artificer_infuse_item"
 SHORTSWORD = "shortsword_basic"
 CLUB = "club_wooden"
@@ -29,7 +32,7 @@ HANDAXE = "handaxe_common"
 DAGGER = "dagger_balanced"
 STARTER = "warhammer_common"
 ASHMARK = "blade_of_the_ashmark"
-INN = "millhaven_inn"
+INN = MILLHAVEN_INN
 
 
 class InfusionWalk(MawlingHarness):

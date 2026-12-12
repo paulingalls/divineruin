@@ -6,23 +6,30 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import uuid4
 
-from acceptance.choir_capstone_harness import reseed_choir_content
+from acceptance.combat_catalog_seed import reseed_combat_rows
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player_with_pools
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
 from sample_fixtures import make_mock_room
 from weapon_fixtures import LONGSWORD
 
+import abilities
 import db
 import db_mutations
 import db_queries
+import spells
 from caster_state import ConcentrationState, ResonanceTrack
 from combat_agent import CombatAgent
 from combat_state import CombatState
+from companion_profiles import get_companion_profile
 from mode_tools import enter_mode
 from party_state import PartyMember
 from session_data import CompanionState, SessionData
 from weapon_proficiency import PROFILE_FIELDS
+
+GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
+COMPANION_KAEL = selected_combat_world("fixture_rook", "companion_kael")
 
 
 async def drain_round(
@@ -57,9 +64,13 @@ class MawlingHarness:
         role: Any = "standard",
         *,
         class_without_reactions: str = "mage",
+        location: str = "accord_guild_hall",
+        companion_id: str = COMPANION_KAEL,
     ):
         self.pool = await db.get_pool()
-        await reseed_choir_content(self.pool)
+        await reseed_combat_rows(self.pool)
+        await spells.load_spells()
+        await abilities.load_abilities()
         from adult_mawling_fixture import adult_template
 
         self.encounter_id = f"adult_mawling_{uuid4().hex}"
@@ -75,6 +86,7 @@ class MawlingHarness:
                 self.pool,
                 player_id=pid,
                 known_spells=("arcane_bolt",),
+                location_id=location,
                 class_=(
                     "guardian"
                     if index == 0 and reactions == "shield"
@@ -124,9 +136,11 @@ class MawlingHarness:
                     }
                 }
                 await self.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", pid, json.dumps(row))
-        self.sd = SessionData(player_id=self.players[0], location_id="accord_guild_hall", room=make_mock_room())
+        self.sd = SessionData(player_id=self.players[0], location_id=location, room=make_mock_room())
         if companion:
-            self.sd.companion = CompanionState(id="companion_kael", name="Kael", player_level=8)
+            self.sd.companion = CompanionState(
+                id=companion_id, name=get_companion_profile(companion_id).name, player_level=8
+            )
         self.sd.party.members.append(PartyMember(self.players[1], ResonanceTrack(), ConcentrationState()))
         self.model = ScenarioModel([])
         self.session = AgentSession(llm=self.model, max_tool_steps=5, userdata=self.sd)
@@ -138,7 +152,7 @@ class MawlingHarness:
         return self
 
     async def prepare(
-        self, levels=(3,), companion: str | None = "companion_kael", location="greyvale_wilderness_north", *, tools=()
+        self, levels=(3,), companion: str | None = COMPANION_KAEL, location=GREYVALE_WILDERNESS_NORTH, *, tools=()
     ):
         from fate_tool_boundary import wrap_tool
         from query_tools import query_info
@@ -148,7 +162,7 @@ class MawlingHarness:
         self.encounter_id = "ruins_mawling_pair"
         self.players = [f"generated_{uuid4().hex}" for _ in levels]
         for pid, level in zip(self.players, levels, strict=True):
-            await seed_player_with_pools(self.pool, player_id=pid, class_="warrior")
+            await seed_player_with_pools(self.pool, player_id=pid, class_="warrior", location_id=location)
             row = await db_queries.get_player(pid)
             assert row is not None
             row.update(
@@ -156,14 +170,14 @@ class MawlingHarness:
                 location_id=location,
                 gold=0,
                 hp={"current": 100, "max": 100},
-                equipment={"main_hand": LONGSWORD},
+                equipment={"main_hand": {"id": "longsword_guild", **LONGSWORD}},
             )
             await self.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", pid, json.dumps(row))
         self.sd = SessionData(player_id=self.players[0], location_id=location, room=make_mock_room())
         for pid in self.players[1:]:
             self.sd.party.members.append(PartyMember(pid, ResonanceTrack(), ConcentrationState()))
         if companion:
-            self.sd.companion = CompanionState(id=companion, name=companion.removeprefix("companion_").title())
+            self.sd.companion = CompanionState(id=companion, name=get_companion_profile(companion).name)
         self.model = ScenarioModel([])
         self.session = AgentSession(llm=self.model, max_tool_steps=5, userdata=self.sd)
         await self.session.start(

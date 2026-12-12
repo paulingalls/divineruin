@@ -6,6 +6,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_player_with_pools
 from sample_fixtures import published_payloads
@@ -69,7 +70,12 @@ class TurnFight(MawlingHarness):
             (Path(__file__).resolve().parents[4] / "packages/shared/fixtures/creature_blocks.json").read_text()
         )
         undead = next(case["block"] for case in fixtures["valid"] if case["name"] == "synthetic_undead")
-        undead.update(id=self.undead_id, hp=30)
+        undead.update(
+            id=self.undead_id,
+            hp=30,
+            regions=[selected_combat_world("fixture_isle", "greyvale")],
+            loot_table_id=selected_combat_world("loot_bandit", "loot_humanoid_bandit"),
+        )
         await self.pool.execute(
             "INSERT INTO creatures (id,data) VALUES ($1,$2::jsonb)", self.undead_id, json.dumps(undead)
         )

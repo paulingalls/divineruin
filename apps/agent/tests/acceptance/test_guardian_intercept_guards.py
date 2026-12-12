@@ -10,8 +10,6 @@ from acceptance.test_opportunity_strike import participant, stamina
 import combat_hold
 import reaction_spend
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.parametrize(
     "scenario, actor_index, why",

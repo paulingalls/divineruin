@@ -7,9 +7,9 @@ import json
 import random
 from unittest.mock import patch
 
-import pytest
 from acceptance._capstone_helpers import _d20, _resolve_round
 from acceptance._catalog_cutover_helpers import cold_catalog_reads as cold_catalog_reads
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player
 from sample_fixtures import make_context, make_mock_room
 from weapon_fixtures import LONGSWORD
@@ -23,7 +23,8 @@ import encounter_budget
 import encounter_loot
 from encounter_roles import _is_active_ability
 
-pytestmark = pytest.mark.shipped_pack_pending
+ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
+
 
 _BIG_WEAPON = {**LONGSWORD, "name": "Capstone Greatblade", "damage": "100d6"}
 
@@ -34,7 +35,7 @@ _BOSS_ID = "cult_leader"
 async def _seed_capstone_player(pool, player_id: str) -> None:
     """Seed a player with the one-shot weapon (combat_init builds the action_pool from equipment
     entries carrying `damage`) and a huge HP pool so it survives the enemy crossfire to victory."""
-    await seed_player(pool, player_id=player_id, location_id="accord_guild_hall")
+    await seed_player(pool, player_id=player_id, location_id=ACCORD_GUILD_HALL)
     await pool.execute(
         "UPDATE players SET data = jsonb_set(jsonb_set(data, '{equipment}', $2::jsonb), '{hp}', $3::jsonb) "
         "WHERE player_id = $1",
@@ -55,7 +56,7 @@ async def test_m47_init_derivation_budget_and_minion_floor(reset_db_pool: str) -
     player_id = "cap_m47_init"
     await _seed_capstone_player(pool, player_id)
 
-    ctx = make_context(player_id, room=make_mock_room())
+    ctx = make_context(player_id, location_id=ACCORD_GUILD_HALL, room=make_mock_room())
     raw = await combat_init._start_combat_impl(ctx, _ENCOUNTER, "A cult cell turns, blades drawn.")
     assert isinstance(raw, tuple), "a hostile encounter hands off (combat agent, json)"
 
@@ -102,7 +103,7 @@ async def test_m47_full_combat_to_victory_grants_role_scaled_rewards(reset_db_po
     player_id = "cap_m47_victory"
     await _seed_capstone_player(pool, player_id)
 
-    ctx = make_context(player_id, room=make_mock_room())
+    ctx = make_context(player_id, location_id=ACCORD_GUILD_HALL, room=make_mock_room())
     raw = await combat_init._start_combat_impl(ctx, _ENCOUNTER, "The cult cell closes in.")
     assert isinstance(raw, tuple)
     combat_id = ctx.userdata.combat_state.combat_id

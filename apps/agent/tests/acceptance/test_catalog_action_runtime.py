@@ -3,15 +3,18 @@
 import json
 from copy import deepcopy
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _resolve_round
 from acceptance._catalog_cutover_helpers import cold_catalog_reads as cold_catalog_reads
+from acceptance._catalog_cutover_helpers import started as started
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player
 from combat._catalog_actions import BITE, DIRTY, RALLY
 from combat._catalog_fixtures import LUNGE
+from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room
 
 import combat_init
@@ -23,8 +26,9 @@ import event_types as E
 from combat_structures import add_wall
 from combat_ui_update import build_combat_ui_update
 from creature_catalog import query_creature_by_id
+from session_data import CombatState
 
-pytestmark = pytest.mark.shipped_pack_pending
+ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
 
 
 @pytest.fixture
@@ -87,7 +91,7 @@ async def runtime(reset_db_pool):
                 }
             ),
         )
-        ctx = make_context(player_id, room=make_mock_room())
+        ctx = make_context(player_id, location_id=ACCORD_GUILD_HALL, room=make_mock_room())
         created.append((ctx, player_id, encounter_id, catalog_row["id"]))
         await combat_init._start_combat_impl(ctx, encounter_id, "A catalog combat input.")
         ctx.userdata.combat_state.get_participant(player_id).has_reaction_ability = False
@@ -331,3 +335,67 @@ async def test_captain_rally_heals_only_eligible_bandits_in_range_and_in_clear_l
             "wall": wall_hp,
         },
     )
+
+
+async def test_catalog_changes_affect_next_start_not_saved_combat(started):
+    pool = await db.get_pool()
+    original = await query_creature_by_id("hollow_wisp")
+    first, _ = await started("hollow_wisp")
+    before = first.userdata.combat_state.to_dict()
+    changed = deepcopy(original)
+    changed["hp"] += 5
+    changed["attacks"][0]["to_hit"] += 2
+    changed["loot_table_id"] = "loot_hollow_drift"
+    try:
+        await pool.execute("UPDATE creatures SET data = $2::jsonb WHERE id = $1", original["id"], json.dumps(changed))
+        second, _ = await started("hollow_wisp")
+        enemy = next(p for p in second.userdata.combat_state.participants if p.type == "enemy")
+        assert enemy.hp_max == changed["hp"]
+        assert enemy.action_pool[0]["to_hit"] == changed["attacks"][0]["to_hit"]
+        assert enemy.loot_table_id == changed["loot_table_id"]
+        snapshot = await db_mutations.load_combat_state(before["combat_id"])
+        assert snapshot is not None
+        assert snapshot.to_dict() == before
+        await pool.execute("DELETE FROM creatures WHERE id = $1", original["id"])
+        snapshot = await db_mutations.load_combat_state(before["combat_id"])
+        assert snapshot is not None
+        assert snapshot.to_dict() == before
+        assert CombatState.from_dict(before).to_dict() == before
+    finally:
+        await pool.execute(
+            "INSERT INTO creatures (id, data) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data",
+            original["id"],
+            json.dumps(original),
+        )
+
+
+async def test_missing_catalog_row_has_no_side_effects(reset_db_pool, monkeypatch, mock_combat_agent_factory):
+    pool = await db.get_pool()
+    pid = f"missing_{uuid4().hex}"
+    await seed_player(pool, player_id=pid)
+    original = await query_creature_by_id("hollow_wisp")
+    ctx = make_context(pid, location_id=ACCORD_GUILD_HALL, room=make_mock_room())
+    baseline = await pool.fetchval("SELECT count(*) FROM combat_instances")
+    initiative = MagicMock(wraps=combat_init.combat_resolution.roll_initiative)
+    monkeypatch.setattr(combat_init.combat_resolution, "roll_initiative", initiative)
+    try:
+        await pool.execute("DELETE FROM creatures WHERE id = $1", original["id"])
+        with pytest.raises(ToolError, match="hollow_wisp"):
+            await combat_init._start_combat_impl(ctx, "hollow_wisp", "missing")
+        assert await pool.fetchval("SELECT count(*) FROM combat_instances") == baseline
+        initiative.assert_not_called()
+        mock_combat_agent_factory.assert_not_called()
+        ctx.userdata.room.local_participant.publish_data.assert_not_called()
+        assert ctx.userdata.combat_state is None and not ctx.userdata.in_combat
+    finally:
+        await pool.execute(
+            "INSERT INTO creatures (id, data) VALUES ($1, $2::jsonb)", original["id"], json.dumps(original)
+        )
+        await pool.execute("DELETE FROM players WHERE player_id = $1", pid)
+
+
+async def test_catalog_declarations_execute(started):
+    from acceptance._catalog_cutover_helpers import assert_catalog_effects, assert_catalog_grapple_release
+
+    await assert_catalog_effects(started)
+    await assert_catalog_grapple_release(started)

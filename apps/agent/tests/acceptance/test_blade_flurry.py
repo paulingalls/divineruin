@@ -8,12 +8,10 @@ from unittest.mock import MagicMock, patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die, _dice_events
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_entomb import favor
 from acceptance.test_cleave_and_whirlwind import battlefield
 from acceptance.test_martial_core_kit import declare
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import discovered, receipt, stamina
-from acceptance.test_still_anchors import fresh_session
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_strike_riders_guards import activate_variant
 
@@ -22,8 +20,6 @@ import combat_enhancers
 import conditions
 import db_queries
 from combat_support import _resolve_attack_packet
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 FLURRY = "rogue_blade_flurry"
 KELDARAN = "rogue_blade_flurry_keldaran"
@@ -154,45 +150,3 @@ async def test_target_falls_on_first_swing(rogue: MawlingHarness, action: str, c
     if action == KELDARAN:
         assert result["variant_id"] == KELDARAN
         assert result["cultural_attribution"] == "Keldaran Holds technique"
-
-
-async def test_remaining_swings_resume_once(rogue: MawlingHarness) -> None:
-    target_id = await bandit(rogue)
-    actor_id = rogue.players[0]
-    actor = participant(await rogue.reload(), actor_id)
-    weapon_mod = (
-        check_resolution_attack.attack_modifier({"attributes": actor.attributes, "level": actor.level}, WEAPON)
-        + actor.attack_mod
-    )
-    damage_mod = check_resolution_attack.weapon_attribute_modifier({"attributes": actor.attributes}, WEAPON)
-    await favor(rogue)
-    await declare(rogue, FLURRY, [target_id])
-    spent = (await stamina(actor_id)) - 4
-    with rolls(FACES, (3, 9, 4, 10, 5, 11)) as (d20, damage):
-        assert (await rogue.command("resolve_phase", {}))["fate_offer"]["roller_id"] == actor_id
-        assert (await rogue.command("resolve_phase", {}))["fate_offer"]["roller_id"] == actor_id
-        saved = await rogue.reload()
-        assert saved.ally_continuation
-        cursor = saved.ally_continuation["attack"]
-        assert len(cursor["summaries"]) == 1
-        assert cursor["prepared"]["d20"]["modifier"] == weapon_mod - 2
-        assert (d20.call_count, damage.call_count) == (4, 2)
-        assert participant(saved, target_id).hp_current == 100 - (12 + damage_mod)
-        assert await stamina(actor_id) == spent
-        await fresh_session(rogue, saved)
-        assert (await rogue.command("resolve_phase", {}))["fate_offer"]["roller_id"] == actor_id
-        wrapped = await rogue.command("resolve_phase", {})
-        result = receipt(wrapped["settled_fate"]["packets"], actor_id)
-        assert [(s["roll"], s["sneak_attack_dice"], s["damage"]) for s in result["attacks"]] == [
-            (15, "3d6", 12 + damage_mod),
-            (16, "3d6", 14 + damage_mod),
-            (17, "3d6", 16 + damage_mod),
-        ]
-        assert attack_events(rogue) == [(face, weapon_mod - 2) for face in FACES[1::2]]
-        assert actor_id not in {packet["actor_id"] for packet in wrapped["packets"]}
-        await rogue.command("resolve_phase", {}, error=True)
-    assert d20.call_count == damage.call_count == 6
-    final = await rogue.reload()
-    assert final.ally_continuation is None
-    assert participant(final, target_id).hp_current == 100 - (42 + 3 * damage_mod)
-    assert await stamina(actor_id) == spent

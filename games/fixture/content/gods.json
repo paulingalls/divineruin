@@ -39,6 +39,11 @@
           "action": "discovered_lore",
           "amount": 2,
           "description": "Recover a lost warning for the watch."
+        },
+        {
+          "action": "successful_stealth",
+          "amount": 1,
+          "description": "Scout without alerting the watch."
         }
       ],
       "negative": [

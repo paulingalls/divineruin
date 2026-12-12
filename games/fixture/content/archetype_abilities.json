@@ -1189,5 +1189,399 @@
     "effect": "Reaction when hit by a visible attack: halve the damage.",
     "narration_cue": "You twist with the blow, robbing it of force.",
     "window": "on_hit"
+  },
+  {
+    "id": "bard_inspire",
+    "voice_class": "both",
+    "archetype_id": "bard",
+    "name": "Inspire",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Grant an ally a die to add to any roll. THE Bard ability.",
+    "narration_cue": "A few ringing words, and an ally stands ready to shine.",
+    "applies_condition": "inspired"
+  },
+  {
+    "id": "cleric_shield_of_faith",
+    "voice_class": "neither",
+    "archetype_id": "cleric",
+    "name": "Shield of Faith",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Reaction: grant an ally +2 AC when attacked. Core divine protection.",
+    "narration_cue": "A faint halo of light wraps an ally as the strike comes.",
+    "window": "on_ally_targeted"
+  },
+  {
+    "id": "diplomat_inspire",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Inspire",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Shared with Bard: grant an ally a die to add to any roll.",
+    "narration_cue": "A few confident words, and an ally finds their footing.",
+    "applies_condition": "inspired"
+  },
+  {
+    "id": "diplomat_objection",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Objection",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when an NPC is about to act against your wishes: Persuasion. Success: NPC hesitates 1 round. No effect on Hollow.",
+    "narration_cue": "A sharp 'Wait —' that gives the room pause.",
+    "window": "on_enemy_action"
+  },
+  {
+    "id": "druid_wild_shape",
+    "voice_class": "neither",
+    "archetype_id": "druid",
+    "name": "Wild Shape",
+    "ability_type": "core",
+    "level_requirement": 5,
+    "cost": {
+      "stamina": 3,
+      "focus": 4,
+      "scaling": null
+    },
+    "effect": "Transform into a beast form. THE Druid identity ability.",
+    "narration_cue": "Bone and fur reshape; a beast stands where you stood."
+  },
+  {
+    "id": "guardian_retaliating_shield",
+    "voice_class": "neither",
+    "archetype_id": "guardian",
+    "name": "Retaliating Shield",
+    "ability_type": "reaction",
+    "level_requirement": 6,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when hit by a melee attack: attacker takes 1d6 + STR mod bludgeoning damage. Requires an equipped shield.",
+    "narration_cue": "The shield rebounds, and the attacker grunts in pain.",
+    "window": "on_hit"
+  },
+  {
+    "id": "mage_shield_spell",
+    "voice_class": "neither",
+    "archetype_id": "mage",
+    "name": "Shield Spell",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Reaction when targeted by an attack: gain +3 AC against that attack and until the start of your next turn.",
+    "narration_cue": "A shimmering disc of force flares into being just in time.",
+    "window": "on_targeted"
+  },
+  {
+    "id": "marshal_direct_strike",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Direct Strike",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Name an ally and a target. That ally's next attack against that target has advantage and deals +1d4.",
+    "narration_cue": "'The one on the left — now!' and your ally pounces."
+  },
+  {
+    "id": "marshal_rally",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Rally",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 3,
+      "scaling": null
+    },
+    "effect": "In combat, other allies within 30 ft who can hear you gain temporary HP equal to your CHA modifier + level. It lasts until the player’s next long rest or until combat ends for a companion.",
+    "narration_cue": "'Hold the line — we've got this!' and the party steadies."
+  },
+  {
+    "id": "oracle_shield_of_faith",
+    "voice_class": "source",
+    "archetype_id": "oracle",
+    "name": "Shield of Faith",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Reaction: grant an ally +2 AC when attacked.",
+    "narration_cue": "A whispered prayer and a faint shimmer guards an ally.",
+    "window": "on_ally_targeted"
+  },
+  {
+    "id": "paladin_shield_of_faith",
+    "voice_class": "neither",
+    "archetype_id": "paladin",
+    "name": "Shield of Faith",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Reaction: grant an ally +2 AC when attacked. Shared divine protection.",
+    "narration_cue": "A radiant ward flares around your charge.",
+    "window": "on_ally_targeted"
+  },
+  {
+    "id": "rogue_cunning_action",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Cunning Action",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Dash, disengage, or hide as a quick action (in addition to your main action).",
+    "narration_cue": "A flicker of motion, gone into shadow or sprint."
+  },
+  {
+    "id": "rogue_slippery",
+    "voice_class": "neither",
+    "archetype_id": "rogue",
+    "name": "Slippery",
+    "ability_type": "reaction",
+    "level_requirement": 5,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction to a restrain/grapple effect: automatically escape.",
+    "narration_cue": "A shrug and a slither, and the hold is broken.",
+    "window": "on_condition_imposed"
+  },
+  {
+    "id": "spy_slippery",
+    "voice_class": "neither",
+    "archetype_id": "spy",
+    "name": "Slippery",
+    "ability_type": "reaction",
+    "level_requirement": 5,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when restrained/grappled: automatically escape.",
+    "narration_cue": "A practiced twist, and the grip closes on nothing.",
+    "window": "on_condition_imposed"
+  },
+  {
+    "id": "warden_bark_skin",
+    "voice_class": "neither",
+    "archetype_id": "warden",
+    "name": "Bark Skin",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Reaction when hit: gain +2 AC through the end of the round, including against the triggering attack. Recheck that attack's original roll against the raised AC. A natural 20 still hits.",
+    "narration_cue": "Bark sheathes your skin in an instant of rough armor.",
+    "window": "on_hit"
+  },
+  {
+    "id": "warrior_brace_for_impact",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Brace for Impact",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when hit: reduce the triggering damage by 1d6 + your CON modifier, to a minimum of 0 damage.",
+    "narration_cue": "Boots dig in, muscles lock, the blow glances off.",
+    "window": "on_hit"
+  },
+  {
+    "id": "warrior_opportunity_strike",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Opportunity Strike",
+    "ability_type": "reaction",
+    "level_requirement": 6,
+    "cost": {
+      "stamina": 1,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when an enemy moves away: make a free melee attack.",
+    "narration_cue": "The enemy turns to flee and a blade catches them mid-step.",
+    "window": "on_enemy_move"
+  },
+  {
+    "id": "warrior_rallying_shout",
+    "voice_class": "both",
+    "archetype_id": "warrior",
+    "name": "Rallying Shout",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "One ally gains advantage on their next attack roll.",
+    "applies_condition": "precise_strike",
+    "narration_cue": "A booming command rings out and an ally's grip tightens."
+  },
+  {
+    "id": "warrior_shield_bash",
+    "voice_class": "neither",
+    "archetype_id": "warrior",
+    "name": "Shield Bash",
+    "ability_type": "core",
+    "level_requirement": 2,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Melee attack that stuns for 1 round on hit (CON save negates).",
+    "narration_cue": "A shield slams forward and the foe reels, dazed."
+  },
+  {
+    "id": "artificer_infuse_item",
+    "voice_class": "neither",
+    "archetype_id": "artificer",
+    "name": "Infuse Item",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": "At artificer level 10, each infusion grants +2 to attack and damage and you can keep three infused weapons."
+    },
+    "effect": "Outside combat, make your equipped nonmagical main-hand weapon magical and give it +1 to attack and damage until your next long rest. Keep one infused weapon, or three at artificer level 10. A new infusion over this limit replaces the oldest.",
+    "narration_cue": "Runes flare along the steel and settle into a steady glow."
+  },
+  {
+    "id": "skirmisher_riposte",
+    "voice_class": "neither",
+    "archetype_id": "skirmisher",
+    "name": "Riposte",
+    "ability_type": "reaction",
+    "level_requirement": 6,
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when an enemy misses a melee attack: make a free melee attack against them.",
+    "narration_cue": "Their swing whiffs, and you strike back.",
+    "window": "on_enemy_miss"
+  },
+  {
+    "id": "mage_counterspell",
+    "voice_class": "source",
+    "archetype_id": "mage",
+    "name": "Counterspell",
+    "ability_type": "reaction",
+    "level_requirement": 3,
+    "cost": {
+      "stamina": 0,
+      "focus": 3,
+      "scaling": null
+    },
+    "effect": "Reaction: negate an enemy spell as it is cast. The Mage's anti-magic role.",
+    "narration_cue": "A sharp counter-word, and the enemy's magic unravels.",
+    "window": "on_spell_cast"
+  },
+  {
+    "id": "bard_dissonant_whisper",
+    "voice_class": "both",
+    "archetype_id": "bard",
+    "name": "Dissonant Whisper",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "When an enemy targets you with an attack, make it roll a Wisdom save against your Charisma-based DC. On a failure, its attack rolls with disadvantage.",
+    "narration_cue": "A jarring, off-key whisper makes the foe flinch.",
+    "window": "on_targeted"
+  },
+  {
+    "id": "whisper_thought_shield",
+    "voice_class": "neither",
+    "archetype_id": "whisper",
+    "name": "Thought Shield",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Reaction when targeted: halve psychic damage you take from the triggering action. Other damage types are unchanged.",
+    "narration_cue": "Your thoughts close like a shuttered window.",
+    "window": "on_targeted"
+  },
+  {
+    "id": "whisper_implant_doubt",
+    "voice_class": "neither",
+    "archetype_id": "whisper",
+    "name": "Implant Doubt",
+    "ability_type": "reaction",
+    "level_requirement": 5,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "After an enemy attack hits and before it deals damage, make the attacker roll a Wisdom save against your Intelligence-based DC. On a failure, it rerolls the attack with disadvantage and keeps that result.",
+    "narration_cue": "A seed of doubt: was that really the right move?",
+    "window": "on_enemy_action"
   }
 ]

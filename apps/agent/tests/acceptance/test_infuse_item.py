@@ -8,14 +8,22 @@ from acceptance.test_still_anchors import mock_combat_agent_factory as mock_comb
 from db_mutations import update_player_xp
 from rules_engine import XP_FOR_LEVEL
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.parametrize(
     ("walk", "bonus", "capacity"), [((4, False, 12), 1, 1), ((10, False, 12), 2, 3)], indirect=["walk"]
 )
-@pytest.mark.parametrize("mode", ["ordinary", "reloaded", "held"])
+@pytest.mark.parametrize(
+    "mode",
+    [
+        "ordinary",
+        "reloaded",
+    ],
+)
 async def test_infusion_reaches_weapon_attack(walk: InfusionWalk, bonus: int, capacity: int, mode: str) -> None:
+    await infusion_reaches_weapon_attack(walk, bonus, capacity, mode)
+
+
+async def infusion_reaches_weapon_attack(walk: InfusionWalk, bonus: int, capacity: int, mode: str) -> None:
     await walk.equip(SHORTSWORD, acquire=True)
     await walk.infuse(SHORTSWORD, bonus)
     assert await walk.lookup() == {

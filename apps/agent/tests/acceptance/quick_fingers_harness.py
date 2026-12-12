@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from sample_fixtures import published_payloads
@@ -16,6 +17,8 @@ import ability_persistence
 import combat_spatial
 import db_queries
 import event_types as E
+
+GREYVALE_WILDERNESS_NORTH = selected_combat_world("fixture_wood", "greyvale_wilderness_north")
 
 ABILITY = "rogue_quick_fingers"
 POCKET = [
@@ -86,7 +89,7 @@ async def fingers(reset_db_pool, request: pytest.FixtureRequest) -> AsyncIterato
         await h.prepare(
             (4,) * settings.get("players", 1),
             companion=None,
-            location=settings.get("location", "greyvale_wilderness_north"),
+            location=settings.get("location", GREYVALE_WILDERNESS_NORTH),
         )
         h.actor = h.players[0]
         h.weapon = weapon["name"]

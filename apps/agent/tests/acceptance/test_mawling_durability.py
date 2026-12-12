@@ -15,8 +15,6 @@ import db_queries
 import event_types as E
 from declarations import resolve_declaration
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 def mock_combat_agent_factory():
@@ -27,7 +25,9 @@ def mock_combat_agent_factory():
 async def maw(reset_db_pool, request):
     harness = MawlingHarness()
     try:
-        await harness.start(gear=True, reactions=getattr(request, "param", False))
+        await harness.start(
+            location="fixture_quay", companion_id="fixture_rook", gear=True, reactions=getattr(request, "param", False)
+        )
         yield harness
     finally:
         if hasattr(harness, "session"):
