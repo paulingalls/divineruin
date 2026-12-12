@@ -1,8 +1,10 @@
 import json
+from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import datetime
 from unittest.mock import patch
 from uuid import uuid4
 
+import asyncpg
 import pytest
 from acceptance.seeds import seed_player
 from livekit.agents.llm import ToolContext, ToolError
@@ -22,15 +24,29 @@ ACTIONS = VEYTHAR["favor_actions"]["positive"] + VEYTHAR["favor_actions"]["negat
 PRIOR = "2026-09-01T00:00:00+00:00"
 
 
-async def seed_favor(pool, level=10, patron="veythar"):
-    player_id = f"patron_action_{uuid4().hex}"
-    await seed_player(pool, player_id=player_id)
-    await pool.execute(
-        "UPDATE players SET data = jsonb_set(data, '{divine_favor}', $2::jsonb) WHERE player_id = $1",
-        player_id,
-        json.dumps({"patron": patron, "level": level, "max": 100, "last_whisper_level": 3, "last_served_at": PRIOR}),
-    )
-    return player_id
+SeedFavor = Callable[..., Awaitable[str]]
+
+
+@pytest.fixture
+async def seed_favor(dev_db_pool: asyncpg.Pool) -> AsyncIterator[SeedFavor]:
+    player_ids: list[str] = []
+
+    async def seed(level: int = 10, patron: str = "veythar") -> str:
+        player_id = f"patron_action_{uuid4().hex}"
+        player_ids.append(player_id)
+        await seed_player(dev_db_pool, player_id=player_id)
+        await dev_db_pool.execute(
+            "UPDATE players SET data = jsonb_set(data, '{divine_favor}', $2::jsonb) WHERE player_id = $1",
+            player_id,
+            json.dumps(
+                {"patron": patron, "level": level, "max": 100, "last_whisper_level": 3, "last_served_at": PRIOR}
+            ),
+        )
+        return player_id
+
+    yield seed
+
+    await dev_db_pool.execute("DELETE FROM players WHERE player_id = ANY($1::text[])", player_ids)
 
 
 async def invoke(player_id, action_id):
@@ -52,8 +68,8 @@ def test_veythar_authors_eight_actions():
 
 
 @pytest.mark.parametrize("row", ACTIONS, ids=lambda row: row["action"])
-async def test_each_authored_action_persists_and_publishes_real_delta(dev_db_pool, row):
-    player_id = await seed_favor(dev_db_pool)
+async def test_each_authored_action_persists_and_publishes_real_delta(dev_db_pool, seed_favor: SeedFavor, row):
+    player_id = await seed_favor()
     response, published, recent = await invoke(player_id, row["action"])
     expected = max(0, min(10 + row["amount"], 100))
     stored = await db_activity_queries.get_divine_favor(player_id)
@@ -99,8 +115,8 @@ async def test_each_authored_action_persists_and_publishes_real_delta(dev_db_poo
         (41, "destroyed_knowledge", 36),
     ],
 )
-async def test_clamps_and_reports_tier_crossings(dev_db_pool, level, action_id, expected):
-    player_id = await seed_favor(dev_db_pool, level)
+async def test_clamps_and_reports_tier_crossings(seed_favor: SeedFavor, level, action_id, expected):
+    player_id = await seed_favor(level)
     response, published, _ = await invoke(player_id, action_id)
     assert response["amount_applied"] == expected - level
     assert response["previous_tier"] == get_patron_tier({"patron": "veythar", "level": level, "max": 100})
@@ -121,24 +137,21 @@ async def test_clamps_and_reports_tier_crossings(dev_db_pool, level, action_id, 
         ("veythar", 101, "destroyed_knowledge", "level"),
     ],
 )
-async def test_refusal_does_not_write_or_publish(dev_db_pool, patron, level, action_id, error):
-    player_id = await seed_favor(dev_db_pool, level, patron)
-    try:
-        before = await db_activity_queries.get_divine_favor(player_id)
-        context = make_context(player_id=player_id)
-        published = []
+async def test_refusal_does_not_write_or_publish(seed_favor: SeedFavor, patron, level, action_id, error):
+    player_id = await seed_favor(level, patron)
+    before = await db_activity_queries.get_divine_favor(player_id)
+    context = make_context(player_id=player_id)
+    published = []
 
-        async def capture(*args, **kwargs):
-            published.append((args, kwargs))
+    async def capture(*args, **kwargs):
+        published.append((args, kwargs))
 
-        with patch("patron_action_tools.publish_game_event", capture):
-            with pytest.raises(ToolError, match=error):
-                await _record_patron_action_impl(context, action_id)
-        assert await db_activity_queries.get_divine_favor(player_id) == before
-        assert published == []
-        assert list(context.userdata.recent_events) == []
-    finally:
-        await dev_db_pool.execute("DELETE FROM players WHERE player_id=$1", player_id)
+    with patch("patron_action_tools.publish_game_event", capture):
+        with pytest.raises(ToolError, match=error):
+            await _record_patron_action_impl(context, action_id)
+    assert await db_activity_queries.get_divine_favor(player_id) == before
+    assert published == []
+    assert list(context.userdata.recent_events) == []
 
 
 def test_openai_strict_schema_requires_one_string_id():
@@ -154,44 +167,38 @@ def test_system_prompt_names_the_id_producer():
 
 
 @pytest.mark.parametrize("mechanical_first", [True, False])
-async def test_immediate_and_mechanical_deeds_do_not_double_award(dev_db_pool, mechanical_first):
+async def test_immediate_and_mechanical_deeds_do_not_double_award(dev_db_pool, seed_favor: SeedFavor, mechanical_first):
     from patron_deeds import judge_pending_deeds, record_deed
 
-    pid = await seed_favor(dev_db_pool, 50, "kaelen")
-    try:
+    pid = await seed_favor(50, "kaelen")
 
-        async def mechanical():
-            async with dev_db_pool.acquire() as conn, conn.transaction():
-                await record_deed(pid, "won_combat", conn=conn)
-
-        if mechanical_first:
-            await mechanical()
-        response, published, _ = await invoke(pid, "won_combat")
-        if not mechanical_first:
-            await mechanical()
-        assert response["amount_applied"] == 2 and response["level"] == 52
-        assert len(published) == 1 and published[0][1]["amount"] == 2
-        data = json.loads(await dev_db_pool.fetchval("SELECT data FROM players WHERE player_id=$1", pid))
-        assert data["patron_deeds"] == {"won_combat": "awarded"}
-        events = []
+    async def mechanical():
         async with dev_db_pool.acquire() as conn, conn.transaction():
-            grant = await judge_pending_deeds(pid, conn=conn, pending_events=events)
-        assert (grant, events) == (None, [])
-        data = json.loads(await dev_db_pool.fetchval("SELECT data FROM players WHERE player_id=$1", pid))
-        assert data["patron_deeds"] == {} and data["divine_favor"]["level"] == 52
-    finally:
-        await dev_db_pool.execute("DELETE FROM players WHERE player_id=$1", pid)
+            await record_deed(pid, "won_combat", conn=conn)
+
+    if mechanical_first:
+        await mechanical()
+    response, published, _ = await invoke(pid, "won_combat")
+    if not mechanical_first:
+        await mechanical()
+    assert response["amount_applied"] == 2 and response["level"] == 52
+    assert len(published) == 1 and published[0][1]["amount"] == 2
+    data = json.loads(await dev_db_pool.fetchval("SELECT data FROM players WHERE player_id=$1", pid))
+    assert data["patron_deeds"] == {"won_combat": "awarded"}
+    events = []
+    async with dev_db_pool.acquire() as conn, conn.transaction():
+        grant = await judge_pending_deeds(pid, conn=conn, pending_events=events)
+    assert (grant, events) == (None, [])
+    data = json.loads(await dev_db_pool.fetchval("SELECT data FROM players WHERE player_id=$1", pid))
+    assert data["patron_deeds"] == {} and data["divine_favor"]["level"] == 52
 
 
-async def test_repeated_immediate_actions_still_both_award(dev_db_pool):
-    pid = await seed_favor(dev_db_pool, 50, "kaelen")
-    try:
-        for level in (52, 54):
-            response, published, _ = await invoke(pid, "won_combat")
-            assert response["amount_applied"] == 2 and response["level"] == level
-            assert len(published) == 1 and published[0][1]["amount"] == 2 and published[0][2] == level
-        data = json.loads(await dev_db_pool.fetchval("SELECT data FROM players WHERE player_id=$1", pid))
-        assert data["divine_favor"]["level"] == 54
-        assert data["patron_deeds"] == {"won_combat": "awarded"}
-    finally:
-        await dev_db_pool.execute("DELETE FROM players WHERE player_id=$1", pid)
+async def test_repeated_immediate_actions_still_both_award(dev_db_pool, seed_favor: SeedFavor):
+    pid = await seed_favor(50, "kaelen")
+    for level in (52, 54):
+        response, published, _ = await invoke(pid, "won_combat")
+        assert response["amount_applied"] == 2 and response["level"] == level
+        assert len(published) == 1 and published[0][1]["amount"] == 2 and published[0][2] == level
+    data = json.loads(await dev_db_pool.fetchval("SELECT data FROM players WHERE player_id=$1", pid))
+    assert data["divine_favor"]["level"] == 54
+    assert data["patron_deeds"] == {"won_combat": "awarded"}
