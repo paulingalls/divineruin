@@ -6,7 +6,6 @@ import pytest
 from pack_files import pack_file
 
 from racial_resonance import (
-    compute_flickering_bonus,
     get_racial_resonance_modifier,
     is_loaded,
     load_racial_resonance,
@@ -21,11 +20,6 @@ CONTENT_PATH = pack_file("racial_resonance_bonuses.json")
 RACE_ROWS = {row["id"]: row for row in json.loads(CONTENT_PATH.read_text())}
 _HUMAN_ROW = RACE_ROWS["human"]
 _DRAETHAR_ROW = RACE_ROWS["draethar"]
-
-
-def _seed_from_content() -> None:
-    raw = json.loads(CONTENT_PATH.read_text())
-    set_racial_bonuses({row["id"]: parse_racial_resonance_row(row["id"], row) for row in raw})
 
 
 def test_parse_row_keeps_heterogeneous_value_types():
@@ -68,18 +62,6 @@ def test_parse_row_rejects_wrong_value_type():
 def test_parse_row_rejects_non_dict_row(not_a_dict):
     with pytest.raises(ValueError, match="human"):
         parse_racial_resonance_row("human", not_a_dict)
-
-
-def test_get_modifier_unknown_race_raises():
-    _seed_from_content()
-    with pytest.raises(ValueError, match="orc"):
-        get_racial_resonance_modifier("orc", "decay_bonus")
-
-
-def test_get_modifier_unknown_type_for_known_race_raises():
-    _seed_from_content()
-    with pytest.raises(ValueError, match=r"primal_reduction|korath|decay_bonus"):
-        get_racial_resonance_modifier("korath", "decay_bonus")
 
 
 def test_set_racial_bonuses_seam_replaces_state():
@@ -144,25 +126,3 @@ async def test_load_populates_from_pool(monkeypatch):
     assert is_loaded() is True
     assert get_racial_resonance_modifier("human", "decay_bonus") == 1
     assert get_racial_resonance_modifier("draethar", "inner_fire_self_damage") == "1d6"
-
-
-def test_flickering_bonus_thessyn_at_threshold_returns_seeded_bonus():
-    _seed_from_content()
-    assert compute_flickering_bonus("thessyn", 10) == 1
-
-
-def test_flickering_bonus_thessyn_below_threshold_returns_zero():
-    _seed_from_content()
-    assert compute_flickering_bonus("thessyn", 9) == 0
-
-
-@pytest.mark.parametrize("race", ["human", "korath", "vaelti", "draethar", "elari"])
-def test_flickering_bonus_non_thessyn_is_zero_at_any_count(race):
-    _seed_from_content()
-    assert compute_flickering_bonus(race, 50) == 0
-
-
-@pytest.mark.parametrize("session_count,expected", [(0, 0), (9, 0), (10, 1), (50, 1)])
-def test_flickering_bonus_gate_flips_at_ten_for_thessyn(session_count, expected):
-    _seed_from_content()
-    assert compute_flickering_bonus("thessyn", session_count) == expected

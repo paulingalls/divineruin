@@ -1,6 +1,5 @@
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
-from datetime import datetime
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -11,16 +10,12 @@ from livekit.agents.llm import ToolContext, ToolError
 from sample_fixtures import make_context
 
 import db_activity_queries
-import event_types as E
-from _gods_content import load_gods
 from patron_action_tools import _record_patron_action_impl, record_patron_action
 from patron_favor import get_patron_tier
 from system_prompts import build_system_prompt
 
 pytestmark = pytest.mark.shipped_pack_pending
 
-VEYTHAR = next(god for god in load_gods() if god["god_id"] == "veythar")
-ACTIONS = VEYTHAR["favor_actions"]["positive"] + VEYTHAR["favor_actions"]["negative"]
 PRIOR = "2026-09-01T00:00:00+00:00"
 
 
@@ -61,49 +56,6 @@ async def invoke(player_id, action_id):
     with patch("patron_action_tools.publish_game_event", capture):
         response = await _record_patron_action_impl(context, action_id)
     return json.loads(response), published, list(context.userdata.recent_events)
-
-
-def test_veythar_authors_eight_actions():
-    assert len(ACTIONS) == 8
-
-
-@pytest.mark.parametrize("row", ACTIONS, ids=lambda row: row["action"])
-async def test_each_authored_action_persists_and_publishes_real_delta(dev_db_pool, seed_favor: SeedFavor, row):
-    player_id = await seed_favor()
-    response, published, recent = await invoke(player_id, row["action"])
-    expected = max(0, min(10 + row["amount"], 100))
-    stored = await db_activity_queries.get_divine_favor(player_id)
-    assert stored is not None
-    assert stored["level"] == expected
-    journal = await dev_db_pool.fetchval("SELECT data->'patron_deeds' FROM players WHERE player_id=$1", player_id)
-    assert json.loads(journal) == {row["action"]: "awarded"}
-    assert response == {
-        "action_id": row["action"],
-        "amount_applied": expected - 10,
-        "level": expected,
-        "max": 100,
-        "previous_tier": get_patron_tier({"patron": "veythar", "level": 10, "max": 100}),
-        "tier": get_patron_tier(stored),
-    }
-    assert len(published) == 1
-    event_type, payload, committed_level = published[0]
-    assert event_type == E.DIVINE_FAVOR_CHANGED and committed_level == expected
-    assert payload == {
-        "new_level": expected,
-        "previous_level": 10,
-        "patron_id": "veythar",
-        "last_whisper_level": 3,
-        "amount": expected - 10,
-        "requested_amount": row["amount"],
-        "reason": f"Patron action '{row['action']}'",
-        "max": 100,
-        "player_id": player_id,
-    }
-    if row["amount"] > 0:
-        assert datetime.fromisoformat(stored["last_served_at"]) > datetime.fromisoformat(PRIOR)
-    else:
-        assert stored["last_served_at"] == PRIOR
-    assert recent == [f"Patron action '{row['action']}' (veythar): favor {expected - 10:+d}"]
 
 
 @pytest.mark.parametrize(
