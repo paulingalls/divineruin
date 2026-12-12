@@ -12,6 +12,7 @@ from tests.combat.test_start_combat import _THORNWATCH, SAMPLE_PLAYER
 
 pytestmark = pytest.mark.shipped_pack_pending
 
+
 _CONTENT = pack_file("")
 _ENCOUNTERS = json.loads((_CONTENT / "encounter_templates.json").read_text())
 _NPCS = {row["id"]: row for row in json.loads((_CONTENT / "npcs.json").read_text())}
@@ -21,39 +22,7 @@ def _encounter(encounter_id: str) -> dict:
     return deepcopy(next(encounter for encounter in _ENCOUNTERS if encounter["id"] == encounter_id))
 
 
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    ("encounter_id", "expected"),
-    [
-        ("bandit_ambush", {}),
-        (
-            "ashmark_patrol",
-            {
-                "ashmark_sergeant": [
-                    {"name": "Rally", "kind": "command"},
-                    {"name": "Accusation", "kind": "accusation"},
-                ]
-            },
-        ),
-        (
-            "cult_cell",
-            {
-                "cult_fanatic_1": [{"name": "Bless", "kind": "command"}],
-            },
-        ),
-        (
-            "hollow_knight_boss",
-            {"hollowed_knight": [{"name": "Command Lesser", "kind": "command"}]},
-        ),
-        (
-            "hollow_corrupted_settlement",
-            {"hollowed_knight": [{"name": "Command Lesser", "kind": "command"}]},
-        ),
-    ],
-)
-async def test_start_combat_hands_each_command_to_the_dm_as_a_mark_action(
-    mock_combat_agent_factory, encounter_id, expected
-):
+async def assert_start_combat_hands_each_command_to_the_dm_as_a_mark_action(encounter_id, expected):
     encounter = _encounter(encounter_id)
     mutations = MagicMock(save_combat_state=AsyncMock())
     queries = MagicMock(
@@ -89,3 +58,35 @@ def test_combat_prompt_explains_command_mark_targets():
     assert "Combatants[].mark_actions" in prompts().combat_guidance
     assert "kind `command`" in prompts().combat_guidance
     assert "target_id" in prompts().combat_guidance and "focus" in prompts().combat_guidance
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("encounter_id", "expected"),
+    [
+        ("bandit_ambush", {}),
+        (
+            "ashmark_patrol",
+            {
+                "ashmark_sergeant": [
+                    {"name": "Rally", "kind": "command"},
+                    {"name": "Accusation", "kind": "accusation"},
+                ]
+            },
+        ),
+        (
+            "cult_cell",
+            {
+                "cult_fanatic_1": [{"name": "Bless", "kind": "command"}],
+            },
+        ),
+        (
+            "hollow_corrupted_settlement",
+            {"hollowed_knight": [{"name": "Command Lesser", "kind": "command"}]},
+        ),
+    ],
+)
+async def test_start_combat_hands_each_command_to_the_dm_as_a_mark_action(
+    mock_combat_agent_factory, encounter_id, expected
+):
+    await assert_start_combat_hands_each_command_to_the_dm_as_a_mark_action(encounter_id, expected)

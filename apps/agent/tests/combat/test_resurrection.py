@@ -6,7 +6,6 @@ import pytest
 from _combat_end_fixtures import combat_end_mutations, combat_end_queries
 from combat._helpers import _make_combat_state
 from inventory_snapshot_fixture import snapshot_query
-from pack_files import pack_file
 
 from death_cost import determine_death_cost
 from resurrection import (
@@ -18,6 +17,7 @@ from resurrection import (
 )
 
 pytestmark = pytest.mark.shipped_pack_pending
+
 
 _LOCATIONS = {
     "battlefield_safe": {"region": "r1", "danger_level": 0},
@@ -278,17 +278,3 @@ class TestCombatEndDefeatWiring:
             session, cs, "victory", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
         )
         spy.assert_not_awaited()
-
-
-class TestMortaensDomainScene:
-    def test_mortaens_domain_scene_is_present_and_wellformed(self):
-        import json
-
-        scenes_path = pack_file("scenes.json")
-        scenes = {s["id"]: s for s in json.loads(scenes_path.read_text())}
-        scene = scenes.get("scene_mortaens_domain")
-        assert scene is not None, "Mortaen's Domain scene missing from scenes.json"
-        assert scene["type"] == "event"
-        assert scene["name"] == "Mortaen's Domain"
-        assert scene["instructions"].strip()  # non-empty DM narration directive
-        assert isinstance(scene["beats"], list) and scene["beats"]

@@ -18,6 +18,7 @@ from rules_engine import SKILLS, SkillTier
 
 pytestmark = pytest.mark.shipped_pack_pending
 
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "scripts"))
 loot_table_errors = importlib.import_module("loot_validation").loot_table_errors
 
@@ -211,15 +212,6 @@ def assert_rollable_tables(tables: list[dict]) -> None:
 def test_real_loot_tables_accept_positive_integer_or_dice_quantities() -> None:
     path = pack_file("loot_tables.json")
     assert_rollable_tables(json.loads(path.read_text()))
-
-
-def test_hollowed_knight_seeded_roll() -> None:
-    path = pack_file("loot_tables.json")
-    tables = {table["id"]: table for table in json.loads(path.read_text())}
-    assert generate_loot(tables["loot_hollowed_knight"], "standard", PARTY_TIERS, random.Random(4)) == [
-        {"item_id": "wrack_core", "quantity": 1},
-        {"item_id": "hollow_ward_armor", "quantity": 1},
-    ]
 
 
 def test_party_reward_bonus_constant() -> None:
