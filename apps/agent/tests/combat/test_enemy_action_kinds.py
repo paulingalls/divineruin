@@ -16,7 +16,7 @@ from declarations import Declaration, DeclarationType
 _CATALOG = catalog_encounters()
 
 
-def _content_actions() -> list[tuple[str, str, dict]]:
+def content_actions() -> list[tuple[str, str, dict]]:
     return [
         (encounter["id"], enemy["id"], action)
         for encounter in _CATALOG
@@ -26,13 +26,13 @@ def _content_actions() -> list[tuple[str, str, dict]]:
 
 
 def _content_action(enemy_id: str, name: str) -> dict:
-    return next(dict(action) for _, eid, action in _content_actions() if eid == enemy_id and action["name"] == name)
+    return next(dict(action) for _, eid, action in content_actions() if eid == enemy_id and action["name"] == name)
 
 
 def test_command_carrier_inventory():
     carriers = sorted(
         (encounter_id, enemy_id, action["name"])
-        for encounter_id, enemy_id, action in _content_actions()
+        for encounter_id, enemy_id, action in content_actions()
         if action.get("kind") == "command"
     )
     assert carriers == [

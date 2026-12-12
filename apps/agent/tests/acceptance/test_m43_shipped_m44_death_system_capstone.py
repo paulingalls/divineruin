@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from acceptance.test_m44_death_system_capstone import _STARTER_ZONE, _overkill_resolver, _seed_player
+from acceptance.test_m44_death_system_capstone import _STARTER_ZONE, overkill_resolver, seed_player
 from sample_fixtures import make_context, make_mock_room
 
 import combat_end
@@ -23,8 +23,8 @@ pytestmark = pytest.mark.pack_acceptance
 async def test_party_wipe_waives_patron_first_death_others_pay(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     patron_id, payer_id = "cap_m44_c_patron", "cap_m44_c_payer"
-    await _seed_player(pool, patron_id, divine_favor={"patron": "mortaen"}, death_history={"count": 0, "costs": []})
-    await _seed_player(pool, payer_id, death_history={"count": 1, "costs": []})  # next = #2 (moderate)
+    await seed_player(pool, patron_id, divine_favor={"patron": "mortaen"}, death_history={"count": 0, "costs": []})
+    await seed_player(pool, payer_id, death_history={"count": 1, "costs": []})  # next = #2 (moderate)
     m1 = await db_queries.get_player(patron_id, conn=pool)
     m2 = await db_queries.get_player(payer_id, conn=pool)
     assert m1 is not None and m2 is not None
@@ -51,7 +51,7 @@ async def test_hollowed_rise_destroy_then_mortaen_death(reset_db_pool: str) -> N
     pool = await db.get_pool()
     player_id = "cap_m44_e"
     hollowed2 = [{"type": "hollowed", "duration": None, "source": "veil", "stage": 2}]
-    await _seed_player(pool, player_id, conditions=hollowed2)
+    await seed_player(pool, player_id, conditions=hollowed2)
     ctx = make_context(player_id, location_id="off_catalog_wilds", room=make_mock_room())
 
     player = CombatParticipant(
@@ -93,7 +93,7 @@ async def test_hollowed_rise_destroy_then_mortaen_death(reset_db_pool: str) -> N
         player,
         mutations=db_mutations,
         queries=db_queries,
-        resolver=_overkill_resolver(player),
+        resolver=overkill_resolver(player),
         conn=pool,
         sink=EventSink(),
     )
@@ -108,7 +108,7 @@ async def test_hollowed_rise_destroy_then_mortaen_death(reset_db_pool: str) -> N
         player,
         mutations=db_mutations,
         queries=db_queries,
-        resolver=_overkill_resolver(player),
+        resolver=overkill_resolver(player),
         conn=pool,
         sink=EventSink(),
     )

@@ -40,7 +40,7 @@ _ATTRS = {
 _STARTER_ZONE = ACCORD_MARKET_SQUARE
 
 
-async def _seed_player(pool, player_id: str, **overrides) -> None:
+async def seed_player(pool, player_id: str, **overrides) -> None:
     """Upsert a fully-specified players.data row (the default seed_player lacks death_history /
     conditions / divine_favor). Off-catalog location so the resurrection anchor falls to the
     deterministic starter zone (tier-4)."""
@@ -77,7 +77,7 @@ def _terminal_state(combat_id: str, player: CombatParticipant, enemy: CombatPart
     )
 
 
-def _overkill_resolver(target: CombatParticipant):
+def overkill_resolver(target: CombatParticipant):
     """A resolve_attack stand-in that lands an instant-death overkill blow (overkill >= hp_max)."""
     result = AttackResult(
         hit=True,
@@ -103,7 +103,7 @@ def _overkill_resolver(target: CombatParticipant):
 async def test_defeat_applies_tiered_cost_and_revives_at_anchor(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m44_a"
-    await _seed_player(pool, player_id, death_history={"count": 1, "costs": []})  # next death = #2 (moderate)
+    await seed_player(pool, player_id, death_history={"count": 1, "costs": []})  # next death = #2 (moderate)
     ctx = make_context(player_id, location_id="off_catalog_wilds", room=make_mock_room())
 
     player = CombatParticipant(
@@ -155,7 +155,7 @@ async def test_defeat_applies_tiered_cost_and_revives_at_anchor(reset_db_pool: s
 async def test_overkill_instant_death_and_companion_auto_stabilizes(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     player_id = "cap_m44_b"
-    await _seed_player(pool, player_id)
+    await seed_player(pool, player_id)
     ctx = make_context(player_id, location_id="off_catalog_wilds", room=make_mock_room())
 
     player = CombatParticipant(id=player_id, name="Kael", type="player", initiative=15, hp_current=12, hp_max=40, ac=14)
@@ -200,7 +200,7 @@ async def test_overkill_instant_death_and_companion_auto_stabilizes(reset_db_poo
         player,
         mutations=db_mutations,
         queries=db_queries,
-        resolver=_overkill_resolver(player),
+        resolver=overkill_resolver(player),
         conn=pool,
         sink=EventSink(),
     )
@@ -223,7 +223,7 @@ async def test_precombat_exhausted_loads_then_survives_death(reset_db_pool: str)
     pool = await db.get_pool()
     player_id = "cap_m44_d"
     exhausted = conditions.apply_condition([], "exhausted", source="forced_march")  # 1 stack
-    await _seed_player(pool, player_id, conditions=exhausted)
+    await seed_player(pool, player_id, conditions=exhausted)
     ctx = make_context(player_id, location_id="off_catalog_wilds", room=make_mock_room())
 
     # Combat START loads the persisted Exhausted onto the player CombatParticipant (AC4 part 1).
