@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.110.3
+
+Patron action tests remove their seeded players after each case, even when a test fails.
+
+Release steps: none.
+
 ## 0.110.2
 
 Choir rollback checks wait for an ordered delivery marker and report the type of any leaked gameplay event. The native probe keeps the newest observation when snapshots arrive out of order, so it neither repeats an event nor hides a drain marker.
