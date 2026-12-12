@@ -11,8 +11,6 @@ import conditions
 from combat_init import _start_combat_impl
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _ashmark_patrol():
     path = pack_file("encounter_templates.json")
@@ -24,7 +22,7 @@ async def _started_patrol(player=None):
     content.get_encounter_template.return_value = _ashmark_patrol()
     content.get_faction = AsyncMock(
         return_value={
-            "id": "thornwatch",
+            "id": "fixture_lamplighters",
             "name": "The Thornwatch",
             "reputation_tiers": {"neutral": {"threshold": 0}, "friendly": {"threshold": 5}},
         }

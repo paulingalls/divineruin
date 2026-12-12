@@ -619,5 +619,61 @@
     "weight": 0.1,
     "description": "A thread of nothing that whispers as it unwinds; it weighs less than it should.",
     "kind": "hollow_residue"
+  },
+  {
+    "id": "choir_resonance_crystal",
+    "name": "Choir Resonance Crystal",
+    "category": "arcane",
+    "tier": 4,
+    "rarity": "legendary",
+    "source": "Recovered from a destroyed Choir; it still holds the last note it sang.",
+    "weight": 0.4,
+    "description": "A clear crystal that rings with a chord no one is playing.",
+    "kind": "high_tier_arcane"
+  },
+  {
+    "id": "forged_steel",
+    "name": "Keldaran Forged Steel",
+    "category": "metal",
+    "tier": 3,
+    "rarity": "rare",
+    "source": "Salvaged from the plating of shattered War Golems (Crafting: Trained).",
+    "weight": 1.5,
+    "description": "Plate steel still humming with the old forge-songs of the constructs.",
+    "kind": "construct_part"
+  },
+  {
+    "id": "freed_memories",
+    "name": "Freed Memories",
+    "category": "arcane",
+    "tier": 4,
+    "rarity": "legendary",
+    "source": "Released when the Choir core breaks.",
+    "weight": 0.1,
+    "description": "A specific memory from someone consumed by the Choir.",
+    "crafting_use": "trade"
+  },
+  {
+    "id": "golem_core",
+    "name": "Golem Core",
+    "category": "arcane",
+    "tier": 3,
+    "rarity": "rare",
+    "source": "Extracted from a War Golem's chest (Crafting: Trained).",
+    "weight": 1.0,
+    "description": "A caged crystal heart that ticks with borrowed will.",
+    "crafting_use": "trade",
+    "kind": "construct_part"
+  },
+  {
+    "id": "power_crystal",
+    "name": "Power Crystal",
+    "category": "arcane",
+    "tier": 3,
+    "rarity": "rare",
+    "source": "Drawn from a War Golem's reservoir (Arcana: Expert).",
+    "weight": 0.4,
+    "description": "A crystal that warms the palm and hums a single low note.",
+    "kind": "high_tier_arcane"
   }
 ]

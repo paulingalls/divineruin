@@ -12,8 +12,6 @@ import conditions
 from combat_init import _start_combat_impl, class_reaction_ids
 from session_data import CombatParticipant, CombatState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("player_class", ["mage", "warrior"])

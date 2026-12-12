@@ -8,7 +8,7 @@ import pytest
 from _combat_end_fixtures import combat_end_mutations, combat_end_queries
 from combat._helpers import _ctx_at_resolution, _fake_db_mod, _make_combat_state, _resolution_state, _resolve_deps
 from combat.test_combat_init_multiplayer import _add_second_member, _second_member_row
-from combat.test_start_combat import _make_start_combat_mocks, _stance_mocks
+from combat.test_start_combat import FACTION_ID, _make_start_combat_mocks, _stance_mocks
 from inventory_snapshot_fixture import snapshot_query
 from livekit.agents.llm import ToolError
 from sample_fixtures import SAMPLE_PLAYER, make_context, make_mock_room, published_payloads
@@ -22,8 +22,6 @@ from combat_init import _start_combat_impl
 from combat_rewards import EncounterSpoils
 from session_end import run_guest_departure, run_session_end
 from session_summary import generate_session_summary
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 def snapshot_queries():
@@ -112,7 +110,7 @@ async def test_guest_stance_gate_reads_guest_reputation():
         await _start_combat_impl(
             ctx, "ashmark_patrol", "A patrol approaches.", mutations=mutations, queries=queries, content=content
         )
-    queries.get_player_faction_reputation.assert_awaited_once_with("player_2", "thornwatch")
+    queries.get_player_faction_reputation.assert_awaited_once_with("player_2", FACTION_ID)
 
 
 @pytest.mark.asyncio
@@ -141,7 +139,7 @@ async def test_guest_revoked_before_combat_save_starts_nothing():
 @pytest.mark.asyncio
 async def test_guest_started_combat_scales_companion_to_its_owner():
     mutations, queries, content = _make_start_combat_mocks()
-    ctx = make_context(companion_id="companion_kael")
+    ctx = make_context(companion_id="fixture_rook")
     _add_second_member(ctx)
     queries.get_player = AsyncMock(return_value=_second_member_row())
     queries.get_players_for_update = AsyncMock(return_value={"player_1": SAMPLE_PLAYER})
@@ -150,7 +148,7 @@ async def test_guest_started_combat_scales_companion_to_its_owner():
             ctx, "goblin_patrol", "A goblin patrol.", mutations=mutations, queries=queries, content=content
         )
     state = mutations.save_combat_state.call_args.args[1]
-    kael = next(p for p in state["participants"] if p["id"] == "companion_kael")
+    kael = next(p for p in state["participants"] if p["id"] == "fixture_rook")
     assert kael["hp_max"] == 21
 
 
@@ -213,7 +211,7 @@ async def test_combat_faction_outcome_reaches_each_member(speaker, outcome, enem
     guest.id = "player_2"
     cs.participants.insert(1, guest)
     place_actors(cs)
-    cs.faction_id = "thornwatch"
+    cs.faction_id = FACTION_ID
     ctx.userdata.combat_state = cs
     reputation = AsyncMock()
     with patch("combat_end.db_mutations_reputation.adjust_player_faction_reputation", reputation):
@@ -231,7 +229,7 @@ async def test_combat_faction_outcome_reaches_each_member(speaker, outcome, enem
             else:
                 await _end_combat_impl(ctx, outcome, mutations=combat_end_mutations(), db_mod=_fake_db_mod())
     assert [call.args[0] for call in reputation.await_args_list] == ["player_1", "player_2"]
-    assert all(call.args[1] == "thornwatch" and call.kwargs["conn"] is not None for call in reputation.await_args_list)
+    assert all(call.args[1] == FACTION_ID and call.kwargs["conn"] is not None for call in reputation.await_args_list)
 
 
 @pytest.mark.asyncio
@@ -425,7 +423,7 @@ async def test_guest_declared_defeat_uses_primary_anchor():
     queries = combat_end_queries()
     with patch(
         "combat_end_lives.resurrection.resurrect_on_defeat",
-        AsyncMock(return_value={"anchor": "accord_guild_hall", "revive_hp": 20}),
+        AsyncMock(return_value={"anchor": "fixture_quay", "revive_hp": 20}),
     ) as revive:
         with ctx.userdata._bind_authenticated_actor("player_2", 1, lambda *_: None):
             await _end_combat_impl(

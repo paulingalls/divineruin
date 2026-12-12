@@ -603,5 +603,85 @@
         ]
       }
     ]
+  },
+  {
+    "id": "loot_war_golem",
+    "description": "Spec harvest drops for War Golem.",
+    "drops": [
+      {
+        "item_id": "golem_core",
+        "chance": 1.0,
+        "quantity": 1,
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "trained"
+          }
+        ]
+      },
+      {
+        "item_id": "enchanted_stone",
+        "chance": 1.0,
+        "quantity": "2d4",
+        "requires": []
+      },
+      {
+        "item_id": "forged_steel",
+        "chance": 0.75,
+        "quantity": "1d4",
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "trained"
+          }
+        ]
+      },
+      {
+        "item_id": "power_crystal",
+        "chance": 0.25,
+        "quantity": 1,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "expert"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot_hollow_choir",
+    "description": "Choir core and released memories.",
+    "hollow_residue": true,
+    "drops": [
+      {
+        "item_id": "choir_resonance_crystal",
+        "quantity": 1,
+        "chance": 1,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "named_fragment",
+        "quantity": 1,
+        "chance": 1,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "freed_memories",
+        "quantity": "1d6",
+        "chance": 1,
+        "requires": []
+      }
+    ]
   }
 ]

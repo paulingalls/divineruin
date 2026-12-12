@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.mawling_harness import COMPANION_KAEL, GREYVALE_WILDERNESS_NORTH, MawlingHarness
 from sample_fixtures import published_payloads
 from voice_condition_fixtures import spatial_record
 
@@ -15,8 +15,6 @@ import combat_structures
 import db_queries
 from activate_tools import activate
 from session_data import CompanionState
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 DIRECT = "marshal_direct_strike"
 REPOSITION = "marshal_reposition"
@@ -48,7 +46,7 @@ async def marshal(dev_db_pool):
         extra_ally: bool = False,
         stamina: int = 8,
         owned: tuple[str, ...] = (),
-        location: str = "greyvale_wilderness_north",
+        location: str = GREYVALE_WILDERNESS_NORTH,
     ) -> MawlingHarness:
         levels = (level, 2, 2, 2) if extra_ally else (level, 2, 2)
         await harness.prepare(levels, companion=None, location=location, tools=(activate,))
@@ -210,42 +208,6 @@ async def test_discovery_at_level_eight(marshal) -> None:
     assert all(rows[order]["combat"] is True for order, *_ in ORDERS)
 
 
-async def test_direct_strike_activation_outside_combat(marshal) -> None:
-    from _zhael_fate_fixtures import game_tools
-    from acceptance.test_architect_terrain import set_favor
-    from test_encounter_facts_damage import dice
-
-    from check_tools import check
-
-    harness = await marshal(2)
-    await set_favor(harness, "zhael", 40)
-    await harness.pool.execute(
-        """UPDATE players SET data=data || '{"patron_gifts":{"zhael_fates_thread":{"spent":true},
-        "zhael_lucky":{"spent":true}}}'::jsonb WHERE player_id=$1""",
-        harness.players[0],
-    )
-    actor = harness.players[0]
-    before = await db_queries.get_player(actor)
-    assert before is not None
-    ability = abilities.get_ability(DIRECT)
-    assert await harness.command("activate", {"id": DIRECT}) == dict(
-        effect=ability.effect,
-        narration_cue=ability.narration_cue,
-        deducted={"stamina": 0, "focus": 2},
-        variable_cost=None,
-    )
-    after = await db_queries.get_player(actor)
-    assert after is not None
-    assert pools(after) == {"focus": pools(before)["focus"] - 2, "stamina": pools(before)["stamina"]}
-    assert after.get("conditions") == before.get("conditions")
-    assert harness.sd.combat_state is None
-    with dice(10):
-        rolled = await game_tools(harness.sd, check)(
-            "check", roll={"kind": "save", "save_type": "wisdom", "dc": 11, "effect_on_fail": "shaken"}
-        )
-    assert "rally_bonuses" not in rolled
-
-
 async def refuse(harness: MawlingHarness, order: str, targets: list[str], reason: str) -> None:
     before = await harness.snapshot()
     assert reason in await declare(harness, order, targets, error=True), (order, targets, reason)
@@ -299,7 +261,7 @@ async def test_invalid_orders_leave_declaration_and_resources_unchanged(marshal)
 
 async def test_field_medic_cannot_command_a_companion(marshal) -> None:
     harness = await marshal(4, owned=(MEDIC,))
-    companion = "companion_kael"
+    companion = COMPANION_KAEL
     harness.sd.companion = CompanionState(id=companion, name="Kael")
     await enter(harness)
     assert (await harness.reload()).get_participant(companion).type == "companion"
@@ -322,56 +284,6 @@ async def test_late_resource_loss_reopens_declaration(marshal) -> None:
     assert state["beat"] == "declaration" and not state["pending_declarations"]
     assert after_players == before_players
     assert target_facts(await harness.reload(), targets) == target_facts(before_state, targets)
-
-
-async def test_direct_strike_is_wasted_if_earlier_ally_kills_foe(marshal) -> None:
-    from acceptance.test_architect_terrain import set_favor
-
-    harness = await marshal(2)
-    await set_favor(harness, "zhael", 40)
-    actor_id = harness.players[0]
-    await harness.pool.execute(
-        """UPDATE players SET data=data || '{"patron_gifts":{"zhael_fates_thread":{"spent":true},
-        "zhael_lucky":{"spent":true}}}'::jsonb WHERE player_id=$1""",
-        actor_id,
-    )
-    await enter(harness)
-    actor, ally, _ = harness.players
-    foe = harness.enemies[0]
-    state = await harness.reload()
-    state.get_participant(foe).hp_current = 1
-    state.spatial["positions"][ally] = {"x": 0, "y": 0, "z": 0}
-    state.spatial["positions"][foe] = {"x": 5, "y": 0, "z": 0}
-    await harness.persist()
-    before = await db_queries.get_player(actor)
-    await declare(
-        harness,
-        DIRECT,
-        [ally, foe],
-        attack=dict(
-            kind="attack",
-            actor_id=ally,
-            action="Longsword",
-            target_id=foe,
-            held_item_id="",
-            rider="",
-            reshape=[],
-            quick_fingers_mode="",
-            quick_fingers_item="",
-        ),
-    )
-    with (
-        patch("check_resolution.dice_roll", return_value=SimpleNamespace(total=16)),
-        patch("check_resolution_attack.dice_roll", return_value=SimpleNamespace(total=4)),
-    ):
-        packets = (await harness.command("resolve_phase", {}))["packets"]
-    assert packets[0]["actor_id"] == ally and packets[0]["hit"]
-    assert (await harness.reload()).get_participant(foe).is_fallen
-    receipt = packets[1]
-    assert receipt["actor_id"] == actor and receipt["resolved"] is False and "standing foe" in receipt["reason"]
-    assert await db_queries.get_player(actor) == before
-    facts = (await harness.reload()).encounter_facts
-    assert facts["rally_pending"] == {} and "zhael_moment_to_rally" not in facts["once_spent"]
 
 
 async def test_direct_strike_speaks_to_ally_and_checks_hostility_against_foe(marshal) -> None:

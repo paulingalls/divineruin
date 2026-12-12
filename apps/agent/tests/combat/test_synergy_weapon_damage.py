@@ -22,7 +22,8 @@ from query_tools import query_info
 from quest_tools import update_quest
 from rules_engine import XP_FOR_LEVEL
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Kaelen and Zhael provide the weapon effects and Fate settlement.
+pytestmark = pytest.mark.pack_acceptance
 
 ARCHETYPES = ("warrior", "guardian", "skirmisher")
 IMPLEMENTATION = "kaelen_extra_attack_damage"

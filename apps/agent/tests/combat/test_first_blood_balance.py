@@ -12,7 +12,8 @@ import db
 import db_content_queries
 from encounter_budget import calculate_encounter_budget
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped First Blood patrol is the balance target.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_first_blood_balance(dev_db_pool, monkeypatch):

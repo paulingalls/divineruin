@@ -10,8 +10,6 @@ import reaction_gate
 import reaction_spend
 import reaction_windows
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 POST_ROLL_REACTION = "rogue_uncanny_dodge"
 PRE_ROLL_REACTION = "skirmisher_sidestep"
 

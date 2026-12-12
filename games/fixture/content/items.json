@@ -2400,5 +2400,38 @@
       "versatile"
     ],
     "durability_tier": "reinforced"
+  },
+  {
+    "id": "halberd_basic",
+    "name": "Halberd",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "melee",
+    "weapon_kind": "halberd",
+    "rarity": "common",
+    "description": "Axe-blade and spike on a long pole. It clears space with a low sweep, ringing on armor before it bites.",
+    "tags": [
+      "weapon",
+      "melee"
+    ],
+    "weight": 6,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "slashing",
+        "properties": [
+          "heavy",
+          "two-handed"
+        ]
+      }
+    ],
+    "value_base": 20,
+    "damage_dice": "1d12",
+    "properties": [
+      "heavy",
+      "two-handed"
+    ],
+    "durability_tier": "standard"
   }
 ]

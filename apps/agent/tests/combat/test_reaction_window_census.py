@@ -3,7 +3,6 @@
 import json
 from random import Random
 
-import pytest
 from combat._helpers import _make_combat_state
 from creature_combat_helpers import translate_creature
 from pack_files import pack_file
@@ -15,8 +14,6 @@ import combat_opportunity
 import combat_spatial
 import reaction_windows
 from encounter_builder import build_encounter
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 _CONTENT = pack_file("")
 
@@ -34,17 +31,17 @@ def _templates():
         2,
         [
             {"id": "player", "type": "player", "level": 5},
-            {"id": "companion_kael", "type": "companion", "player_id": "player", "hp_factor": 0.75},
+            {"id": "fixture_rook", "type": "companion", "player_id": "player", "hp_factor": 0.75},
         ],
-        {"region": "greyvale", "terrain": "forest"},
+        {"region": "fixture_isle", "terrain": "forest"},
         "standard",
         Random(2),
     )
     generated = {
-        "id": "generated_greyvale",
+        "id": "generated_fixture_isle",
         "enemies": [
             translate_creature(
-                by_id[ref["creature_id"]], encounter_id="generated_greyvale", enemy_id=ref["id"], role=ref["role"]
+                by_id[ref["creature_id"]], encounter_id="generated_fixture_isle", enemy_id=ref["id"], role=ref["role"]
             )
             for ref in references
         ],

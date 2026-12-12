@@ -9,8 +9,6 @@ from combat_init import _start_combat_impl
 from party_state import PartyMember
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _second_member_row():
     row = copy.deepcopy(SAMPLE_PLAYER)

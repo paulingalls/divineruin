@@ -14,8 +14,6 @@ from tools._discover_fixtures import LOCATION_WITH_HIDDEN, _roll
 from tools._discover_fixtures import mock_discovery_events as mock_discovery_events
 from tools._helpers import SAMPLE_PLAYER, _ctx_with_bus, _make_context
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 INSPIRED = apply_condition([], "inspired")
 _ATTRS = {"strength": 12, "dexterity": 12, "constitution": 12, "wisdom": 12, "charisma": 12, "intelligence": 12}
 
@@ -228,7 +226,7 @@ async def test_gather_tool_consumes_and_persists_atomically():
     mutations.add_inventory_item = AsyncMock()
     content = MagicMock()
     content.get_location = AsyncMock(
-        return_value={"id": "greyvale_wilderness_north", "region": "greyvale", "resource_table": {"common": ["herb"]}}
+        return_value={"id": "fixture_wood", "region": "fixture_isle", "resource_table": {"common": ["herb"]}}
     )
     content.get_gathering_nodes_at_location = AsyncMock(return_value=[])
     content.get_material_definition = AsyncMock(return_value={"name": "Herb"})
@@ -237,7 +235,7 @@ async def test_gather_tool_consumes_and_persists_atomically():
     cond_mut.remove_player_conditions = AsyncMock()
 
     await _check_gather_impl(
-        _ctx_with_bus(location_id="greyvale_wilderness_north"),
+        _ctx_with_bus(location_id="fixture_wood"),
         "",
         queries=queries,
         mutations=mutations,
@@ -269,7 +267,7 @@ async def test_gather_tool_no_condition_does_not_persist():
     mutations.add_inventory_item = AsyncMock()
     content = MagicMock()
     content.get_location = AsyncMock(
-        return_value={"id": "greyvale_wilderness_north", "region": "greyvale", "resource_table": {"common": ["herb"]}}
+        return_value={"id": "fixture_wood", "region": "fixture_isle", "resource_table": {"common": ["herb"]}}
     )
     content.get_gathering_nodes_at_location = AsyncMock(return_value=[])
     content.get_material_definition = AsyncMock(return_value={"name": "Herb"})
@@ -278,7 +276,7 @@ async def test_gather_tool_no_condition_does_not_persist():
     cond_mut.remove_player_conditions = AsyncMock()
 
     await _check_gather_impl(
-        _ctx_with_bus(location_id="greyvale_wilderness_north"),
+        _ctx_with_bus(location_id="fixture_wood"),
         "",
         queries=queries,
         mutations=mutations,
