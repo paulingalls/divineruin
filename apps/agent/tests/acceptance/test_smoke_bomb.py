@@ -7,14 +7,14 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._enemy_opportunity_helpers import declare as declare_all
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_iron_stance import ability
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import bandit_attack, declare, defend, discovered, equip, receipt
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import combat_spatial
 import conditions

@@ -4,11 +4,11 @@ import pytest
 from acceptance._enemy_opportunity_helpers import attack, declare, resolve_allies
 from acceptance._shadow_step_helpers import DESTINATION, step
 from acceptance._shadow_step_helpers import shadow_fight as shadow_fight
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import receipt
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from pack_files import FIXTURE_PACK, pack_file
 
 import architect_entomb

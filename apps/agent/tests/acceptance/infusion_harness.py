@@ -7,11 +7,10 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import favor, pos
 from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_player_with_pools
-from acceptance.test_architect_entomb import favor
-from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import MOVER, participant, reconnect
 from acceptance.test_weapon_proficiency_equip import declare_weapon
 

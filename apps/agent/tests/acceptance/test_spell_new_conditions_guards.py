@@ -16,9 +16,9 @@ from acceptance._spell_hostile_condition_helpers import (
     set_foe,
 )
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
-from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
-from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_architect_fight import pos
+from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.test_architect_reaction import archers as archers
 from acceptance.test_spell_new_conditions import CROSSBOW, FIRE, SLOW, equip, move, slow
 from combat.test_spell_damage_lands import prepare_spell, saved_player

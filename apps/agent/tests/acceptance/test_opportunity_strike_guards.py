@@ -2,9 +2,8 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import favor, pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_entomb import favor
-from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import (
     MOVER,
     STRIKE,

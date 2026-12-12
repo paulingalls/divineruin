@@ -1,6 +1,7 @@
 """Movement settlement and continuation checks through registered tools."""
 
 import pytest
+from acceptance.combat_harness_helpers import pos
 from acceptance.defensive_reactions_harness import (
     declare_attacks,
     defense_fight,
@@ -8,7 +9,6 @@ from acceptance.defensive_reactions_harness import (
     reload_session,
 )
 from acceptance.disruption_reactions_harness import open_stage
-from acceptance.test_architect_fight import pos
 from acceptance.test_guardian_intercept import tool_receipt
 from acceptance.test_opportunity_strike import STRIKE, participant
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory

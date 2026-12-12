@@ -4,6 +4,7 @@ import json
 
 import pytest
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, play, receipt, reload, set_foe
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.test_martial_core_kit import warriors as warriors
 from acceptance.test_opportunity_strike import MOVER, STRIKE, activate_as
@@ -24,7 +25,6 @@ from acceptance.test_spell_marks import (
 from acceptance.test_spell_marks import dev_db_pool as dev_db_pool
 from acceptance.test_spell_marks import spell_fight as spell_fight
 from acceptance.test_spell_new_conditions import slow
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_vanish import walk as walk
 from combat.test_spell_damage_lands import saved_player
 from livekit.agents import ToolError

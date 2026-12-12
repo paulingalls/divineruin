@@ -10,9 +10,9 @@ from acceptance._enemy_opportunity_helpers import declare, move, resolve_allies,
 from acceptance._enemy_opportunity_helpers import fight as fight
 from acceptance._spell_hostile_condition_helpers import attack, cast_spell, defend, play, receipt, reload, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
-from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
-from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_architect_fight import pos
+from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.test_architect_reaction import archers as archers
 from acceptance.test_architect_reaction import cast
 from combat.test_spell_damage_lands import prepare_spell, saved_player

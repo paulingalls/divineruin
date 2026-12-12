@@ -7,7 +7,7 @@ import pytest
 from _mortaen_threshold_fixtures import active, checkpoint, drain, fight, reload_state, rolls
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack
-from acceptance.test_architect_fight import pos
+from acceptance.combat_harness_helpers import pos
 from acceptance.test_retreat import retreat
 from livekit.agents.llm import ToolError
 from test_patron_engine_thyra_thornwall import declare, move

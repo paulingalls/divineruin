@@ -7,9 +7,9 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
-from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import strike
 from acceptance.test_wild_shape import ABILITY, declare, enter, prepare

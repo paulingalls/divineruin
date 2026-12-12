@@ -4,9 +4,9 @@ from unittest.mock import MagicMock
 
 import pytest
 from acceptance import defensive_reactions_harness as defense
+from acceptance.combat_harness_helpers import pos, strike
 from acceptance.counter_reactions_harness import WEAPON
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_bark_skin import keep_original
 from acceptance.test_guardian_intercept import BANDIT, SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
@@ -14,7 +14,6 @@ from acceptance.test_self_buff_electives import declare
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_spell_bless_lifecycle import leave
 from acceptance.test_spell_reaction_offers import FAITH, pin_swords, resources
-from acceptance.test_still_anchors import strike
 from test_aelora_gift import _live_party
 
 from combat_participant import CombatParticipant

@@ -1,11 +1,12 @@
 from copy import deepcopy
 from unittest.mock import patch
-from uuid import uuid4
 
 import pytest
+from acceptance.combat_harness_helpers import fresh_session
+from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos as pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_still_anchors import fresh_session
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from livekit.agents import Agent, AgentSession
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
@@ -30,11 +31,6 @@ pytestmark = pytest.mark.pack_acceptance
 
 STILL = "ashmark_still"
 WORKS = "ashmark_architect_works"
-
-
-@pytest.fixture(autouse=True)
-def isolated_content_cache(monkeypatch):
-    monkeypatch.setenv("CONTENT_CACHE_PREFIX", f"architect_{uuid4().hex}:")
 
 
 async def enter(harness: MawlingHarness):
@@ -98,10 +94,6 @@ async def fight(reset_db_pool):
         yield harness
     finally:
         await harness.close()
-
-
-def pos(x: float, y: float = 0, z: float = 0):
-    return {"x": x, "y": y, "z": z}
 
 
 async def declare_attack(harness, actor, target, action):

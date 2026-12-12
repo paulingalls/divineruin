@@ -2,6 +2,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _damage_die
+from acceptance.combat_harness_helpers import strike
 from acceptance.defensive_reactions_harness import (
     SHIELD,
     THOUGHT,
@@ -14,7 +15,6 @@ from acceptance.defensive_reactions_harness import (
 from acceptance.test_guardian_intercept import SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_still_anchors import strike
 
 import conditions
 from check_resolution import D20Roll

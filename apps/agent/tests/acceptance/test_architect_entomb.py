@@ -1,10 +1,11 @@
 import pytest
+from acceptance.combat_harness_helpers import favor as favor
+from acceptance.combat_harness_helpers import fresh_session, pos
+from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
-from acceptance.test_architect_fight import WORKS, declare_attack, pos, reload_held
-from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
-from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_still_anchors import fresh_session
+from acceptance.test_architect_fight import WORKS, declare_attack, reload_held
 
 from combat_participant import CombatParticipant
 from conditions import apply_condition
@@ -166,14 +167,6 @@ async def test_chamber_blocks_incoming_and_outgoing_lines(fight):
         assert await fight.snapshot() == before
     result = await fight.command("declare_phase", {"declarations": [strike(owner, outsider, "Geometry Strike")]})
     assert result["accepted_actors"] == [owner]
-
-
-async def favor(fight):
-    await fight.pool.execute(
-        "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
-        fight.players[0],
-        '{"divine_favor":{"patron":"zhael","level":40,"max":100}}',
-    )
 
 
 @pytest.mark.parametrize("face,success", [(2, False), (20, True)])

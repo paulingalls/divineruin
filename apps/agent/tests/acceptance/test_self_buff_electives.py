@@ -4,10 +4,10 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import fresh_session
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import enter, weapon_attack
-from acceptance.test_still_anchors import fresh_session
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import ability_persistence
 import combat_spatial

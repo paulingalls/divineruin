@@ -1,10 +1,10 @@
 """Beacon of Hope on healing producers outside the spell heal path."""
 
 import pytest
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import SECOND_WIND, declare, enter
 from acceptance.test_martial_core_kit import warriors as warriors
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import db_mutations
 import db_queries

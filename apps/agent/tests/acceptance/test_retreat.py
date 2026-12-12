@@ -6,11 +6,11 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._enemy_opportunity_helpers import attack, declare, resolve_allies, strikes
 from acceptance._enemy_opportunity_helpers import fight as fight
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant, reconnect, stamina
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import db_queries
 from combat_spatial import require_spatial

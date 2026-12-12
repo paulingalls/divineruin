@@ -6,18 +6,13 @@ from uuid import uuid4
 import pytest
 from _zhael_fate_fixtures import defend
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import (
-    WORKS,
-    declare_attack,
-    pos,
-)
+from acceptance.test_architect_fight import WORKS, declare_attack
 from acceptance.test_architect_fight import (
     enter as enter_architect,
-)
-from acceptance.test_architect_fight import (
-    mock_combat_agent_factory as mock_combat_agent_factory,
 )
 from acceptance.test_architect_terrain import play
 

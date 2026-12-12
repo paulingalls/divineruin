@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import set_favor
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_terrain import set_favor
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from combat.test_marshal_orders import DIRECT, enter
 from combat.test_marshal_orders import marshal as marshal

@@ -1,14 +1,15 @@
-import json
 from unittest.mock import patch
 
 import pytest
 from _zhael_fate_fixtures import attack, defend
+from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
+from acceptance.combat_harness_helpers import set_favor as set_favor
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import WORKS, enter, pos
+from acceptance.test_architect_fight import WORKS, enter
 from acceptance.test_architect_fight import attack as enemy_attack
 from acceptance.test_architect_fight import fight as fight
-from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
-from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
 
 import check_resolution_save
 import combat_spatial
@@ -37,14 +38,6 @@ async def play(fight, actor_id, *actions):
     await declare(fight, *actions)
     [packet] = [packet for packet in await fight.drain() if packet["actor_id"] == actor_id]
     return packet
-
-
-async def set_favor(fight, patron, level):
-    await fight.pool.execute(
-        "UPDATE players SET data = jsonb_set(data, '{divine_favor}', $2::jsonb) WHERE player_id = $1",
-        fight.players[0],
-        json.dumps({"patron": patron, "level": level, "max": 100}),
-    )
 
 
 @pytest.mark.parametrize("succeeds,approach", [(True, False), (False, False), (False, True)])

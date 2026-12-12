@@ -4,10 +4,10 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.infusion_harness import ASHMARK, CLUB, DAGGER, HANDAXE, INFUSE, SHORTSWORD, STARTER, InfusionWalk
 from acceptance.infusion_harness import walk as walk
 from acceptance.test_martial_core_kit import declare
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import infusion
 

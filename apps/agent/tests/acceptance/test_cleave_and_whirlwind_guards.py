@@ -4,14 +4,14 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_cleave_and_whirlwind import CLEAVE, WHIRLWIND, battlefield
 from acceptance.test_cleave_and_whirlwind import warrior as warrior
 from acceptance.test_martial_core_kit import declare, weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import discovered, receipt, stamina
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_strike_riders_guards import activate_variant
 
 import ability_persistence

@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from acceptance.combat_harness_helpers import strike
 from acceptance.defensive_reactions_harness import (
     action_packet,
     declare_attacks,
@@ -17,7 +18,6 @@ from acceptance.test_departed_member_leaves_fight import assert_departed, depart
 from acceptance.test_guardian_intercept import SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_still_anchors import strike
 
 import db_mutations_resonance
 import spells

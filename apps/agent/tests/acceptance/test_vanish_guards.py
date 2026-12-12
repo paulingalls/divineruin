@@ -4,11 +4,11 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_self_buff_electives import bandit_attack, declare, enter_bandit_fight, equip, receipt
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_taunt import fight as fight
 from acceptance.test_vanish import VANISH, vanish
 from acceptance.test_vanish import walk as walk

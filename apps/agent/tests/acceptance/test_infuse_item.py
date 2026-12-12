@@ -1,9 +1,9 @@
 """Infuse Item expiry, capacity and bonuses through the registered tools."""
 
 import pytest
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.infusion_harness import CLUB, DAGGER, HANDAXE, SHORTSWORD, InfusionWalk
 from acceptance.infusion_harness import walk as walk
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 from db_mutations import update_player_xp
 from rules_engine import XP_FOR_LEVEL

@@ -6,15 +6,14 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import fresh_session, pos
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_retreat import retreat
 from acceptance.test_self_buff_electives import condition_types, defend, discovered, equip, receipt, stamina
-from acceptance.test_still_anchors import fresh_session
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import ability_persistence
 import combat_spatial

@@ -1,11 +1,10 @@
 import pytest
 from acceptance import defensive_reactions_harness as defense
+from acceptance.combat_harness_helpers import pos, strike
 from acceptance.disruption_reactions_harness import BARD
-from acceptance.test_architect_fight import pos
 from acceptance.test_bark_skin import keep_original
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_still_anchors import strike
 
 import conditions
 from combat_spatial import require_spatial

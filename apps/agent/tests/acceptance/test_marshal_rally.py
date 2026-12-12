@@ -10,11 +10,11 @@ from unittest.mock import patch
 import pytest
 from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import enter, weapon_attack
 from acceptance.test_self_buff_electives import defend, discovered, receipt
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_war_cry import point
 from sample_fixtures import published_payloads
 from test_aelora_gift import _live_party

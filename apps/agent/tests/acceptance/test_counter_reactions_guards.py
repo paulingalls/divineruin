@@ -2,6 +2,8 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _damage_die
+from acceptance.combat_harness_helpers import declare, pos, strike
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.counter_reactions_harness import (
     RETALIATE,
     RIPOSTE,
@@ -13,12 +15,9 @@ from acceptance.counter_reactions_harness import (
     window_for,
 )
 from acceptance.defensive_reactions_harness import action_packet, declare_attacks, hp, player_row, reaction_packet
-from acceptance.test_architect_fight import pos
 from acceptance.test_guardian_intercept import SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_shadow_step_guards import trap
-from acceptance.test_still_anchors import declare, strike
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 from check_resolution import D20Roll
 from combat_spatial import position, require_spatial

@@ -3,14 +3,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from uuid import uuid4
 
+from acceptance.combat_harness_helpers import fresh_session, pos, strike
 from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_bark_skin import keep_original
 from acceptance.test_guardian_intercept import BANDIT, SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_still_actions import reveal_and_wake
-from acceptance.test_still_anchors import fresh_session, strike
 
 import character_spells
 import combat_spatial

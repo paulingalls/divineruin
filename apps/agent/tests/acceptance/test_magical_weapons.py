@@ -7,12 +7,11 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import favor, pos
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_entomb import favor
-from acceptance.test_architect_fight import pos
 from acceptance.test_martial_core_kit import declare
 from acceptance.test_opportunity_strike import MOVER, STRIKE, advance_to_departure, participant, reconnect, stamina
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_weapon_proficiency_equip import declare_weapon
 
 import db_queries

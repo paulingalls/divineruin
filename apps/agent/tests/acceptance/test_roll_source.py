@@ -1,6 +1,6 @@
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import adjacent_foe, weapon_attack
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 from combat_agent import CombatAgent
 from dice import scripted_rolls

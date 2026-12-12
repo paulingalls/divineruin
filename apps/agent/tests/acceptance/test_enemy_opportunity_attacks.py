@@ -13,10 +13,10 @@ from acceptance._enemy_opportunity_helpers import (
 from acceptance._enemy_opportunity_helpers import (
     fight as fight,
 )
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant, reconnect
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import db_queries
 from combat_spatial import require_spatial

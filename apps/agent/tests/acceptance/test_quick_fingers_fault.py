@@ -5,9 +5,9 @@ from unittest.mock import patch
 import asyncpg
 import pytest
 from acceptance._capstone_helpers import _d20
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.quick_fingers_harness import POCKET, FingersFight
 from acceptance.quick_fingers_harness import fingers as fingers
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import combat_quick_fingers
 import db_mutations

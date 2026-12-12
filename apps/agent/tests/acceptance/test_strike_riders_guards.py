@@ -5,12 +5,12 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._enemy_opportunity_helpers import declare, resolve_allies
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import pos
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import receipt
-from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_strike_riders import CRIPPLING, STUDY, enter_ambush, marker, restart, rolls, study
 from acceptance.test_strike_riders import rogue as rogue
 from weapon_fixtures import DAGGER

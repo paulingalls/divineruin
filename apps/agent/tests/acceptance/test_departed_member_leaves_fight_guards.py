@@ -11,6 +11,7 @@ from acceptance import test_departed_member_leaves_fight as departure
 from acceptance._capstone_helpers import _d20
 from acceptance._enemy_opportunity_helpers import move
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
+from acceptance.combat_harness_helpers import pos
 from acceptance.counter_reactions_harness import RIPOSTE, WEAPON, counter_fight
 from acceptance.defensive_reactions_harness import (
     action_packet,
@@ -20,7 +21,7 @@ from acceptance.defensive_reactions_harness import (
 )
 from acceptance.disruption_reactions_harness import DOUBT, ambush, attack_damage
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_fight import WORKS, enter, pos
+from acceptance.test_architect_fight import WORKS, enter
 from acceptance.test_departed_member_leaves_fight import GUEST, PRIMARY, Row, Run, depart_guest, run_row, team
 from acceptance.test_guardian_intercept import SWORD
 from acceptance.test_martial_core_kit import weapon_attack
