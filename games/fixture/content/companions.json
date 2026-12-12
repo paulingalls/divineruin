@@ -88,6 +88,16 @@
         "damage": "1d8+STR",
         "damage_type": "slashing",
         "scaling": "+1 damage die at L11 (2d8)"
+      },
+      {
+        "name": "Shield Bash",
+        "type": "melee",
+        "reach": "5 ft",
+        "hit": "STR+prof",
+        "damage": "1d4+STR",
+        "damage_type": "bludgeoning",
+        "special": "DC 12+prof CON save or Stunned 1 round",
+        "scaling": "DC scales with prof"
       }
     ],
     "passives": [],

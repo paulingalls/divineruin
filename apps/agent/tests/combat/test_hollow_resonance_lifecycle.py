@@ -8,13 +8,11 @@ from voice_condition_fixtures import place_actors
 import spells
 from combat_state import CombatState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.parametrize("distance,bonus", [(0, 1), (5, 1), (5.01, 0)])
 async def test_actual_catalog_cast_aura_boundary(distance, bonus):
     ctx, state, _ = scenario(distance=distance)
-    result, _, _ = await cast(ctx, state)
+    result, _, _ = await cast(ctx, state, patron="none")
     spell = spells.get_spell("arcane_magic_missile")
     assert result.generated == spell.resonance_by_source[spell.source] + bonus
     assert ctx.userdata.resonance.current == 0
@@ -27,7 +25,7 @@ async def test_actual_cast_max_stacking(level, expected):
     second = hollow("second")
     state.participants.append(second)
     place_actors(state)
-    result, _, _ = await cast(ctx, state)
+    result, _, _ = await cast(ctx, state, patron="none")
     assert result.generated == expected
 
 
@@ -35,27 +33,27 @@ async def test_actual_cast_cantrip_refusal_and_zero_values():
     from livekit.agents.llm import ToolError
 
     ctx, state, _ = scenario(creature_id="hollow_shadeling", distance=0)
-    result, mutations, persistence = await cast(ctx, state, "arcane_bolt")
+    result, mutations, persistence = await cast(ctx, state, "arcane_bolt", patron="none")
     assert result.generated == 0
     mutations.update_player_resonance.assert_not_called()
     persistence.update_player_resources.assert_not_called()
     with pytest.raises(ToolError):
-        await cast(ctx, state, focus=0)
-    result, _, _ = await cast(ctx, state)
+        await cast(ctx, state, focus=0, patron="none")
+    result, _, _ = await cast(ctx, state, patron="none")
     assert result.generated == 2
     assert state.spatial is not None
     state.spatial["positions"]["hollow"]["x"] = 0.01
-    result, _, _ = await cast(ctx, state)
+    result, _, _ = await cast(ctx, state, patron="none")
     assert result.generated == 1
 
 
 async def test_ward_after_aura_and_working_dead_source():
     ctx, state, enemy = scenario()
     state.veil_ward = {"source": "test", "rounds_remaining": None}
-    result, _, _ = await cast(ctx, state, "arcane_mist_step")
+    result, _, _ = await cast(ctx, state, "arcane_mist_step", patron="none")
     assert result.generated == 1
     enemy.is_dead = True
-    result, _, _ = await cast(ctx, state, "arcane_magic_missile")
+    result, _, _ = await cast(ctx, state, "arcane_magic_missile", patron="none")
     assert result.generated == 0
 
 
@@ -64,7 +62,7 @@ async def damage(ctx, state, target, *, queries=None):
     from combat_damage_results import SaveDamageResult
     from combat_events import EventSink
 
-    row = _player() | {"divine_favor": {"patron": "orenthel", "level": 0, "max": 100}}
+    row = _player() | {"divine_favor": {"patron": "none", "level": 0, "max": 100}}
     queries = queries or MagicMock(
         get_player=AsyncMock(return_value=row),
         get_player_inventory=AsyncMock(return_value=[]),
@@ -177,7 +175,9 @@ async def recipient_scenario(monkeypatch):
     assert state.spatial is not None
     for pid, distance in [("near", 59), ("edge", 60), ("far", 61)]:
         state.spatial["positions"][pid]["x"] = distance
-    queries = MagicMock(get_player=AsyncMock(side_effect=lambda pid, **kw: {**_player(), "class": classes[pid]}))
+    queries = MagicMock(
+        get_player=AsyncMock(side_effect=lambda pid, **kw: {**_player(patron="none"), "class": classes[pid]})
+    )
     await damage(ctx, state, enemy, queries=queries)
     assert {call.args[0]: call.args[1] for call in writer.await_args_list} == {"player_1": 1, "near": 3, "edge": 3}
     assert current_total(state, ctx.userdata.member_state("edge")) == 3
@@ -200,7 +200,7 @@ async def owner_scenario():
     ctx.userdata.party.members.append(owner)
     state.participants.append(CombatParticipant("guest", "Guest", "player", 15, 20, 20, 14))
     place_actors(state)
-    result, mutations, _ = await cast(ctx, state, owner=owner)
+    result, mutations, _ = await cast(ctx, state, owner=owner, patron="none")
     assert result.new_resonance == 6
     mutations.update_player_resonance.assert_awaited_once_with(
         "guest", 6, conn=mutations.update_player_resonance.call_args.kwargs["conn"]
@@ -226,7 +226,7 @@ async def test_actual_cast_uses_working_ward(working_ward):
     pristine.veil_ward = None if working_ward else ward
     ctx.userdata.combat_state = pristine
     state.veil_ward = ward if working_ward else None
-    result, _, _ = await cast(ctx, state, ward_mod=ward_resolution)
+    result, _, _ = await cast(ctx, state, ward_mod=ward_resolution, patron="none")
     assert result.generated == (1 if working_ward else 2)
 
 

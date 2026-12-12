@@ -10,8 +10,6 @@ from combat_init import _start_combat_impl
 from participant_lifecycle import _setup_party_join
 from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _recording_room():
     """A room stub whose .on(event) records the decorated handler by event name, so the test can
@@ -44,7 +42,7 @@ def _joiner_row():
     row["equipment"] = {
         "main_hand": {"name": "Battleaxe", "damage": "1d8", "damage_type": "slashing", "properties": []}
     }
-    row["divine_favor"] = {"patron": "syrath"}
+    row["divine_favor"] = {"patron": "kaelen", "level": 0, "max": 100}
     return row
 
 
@@ -88,7 +86,7 @@ async def test_second_player_joins_then_both_enter_combat_as_participants():
     assert joined is not None
     assert joined.resonance.current == 6
     assert joined.concentration.spell_id == "spell_y"
-    assert joined.patron_id == "syrath"  # per-member, from player_2's own row
+    assert joined.patron_id == "kaelen"  # per-member, from player_2's own row
     assert joined.corruption_level == 4  # co-located with the party's location
 
     mock_mutations, mock_queries, mock_content = _make_start_combat_mocks()

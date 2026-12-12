@@ -12,8 +12,6 @@ from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_zero_hp import _handle_hp_zero
 from session_data import CombatParticipant, CombatState, CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _AGENT_ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -252,9 +250,9 @@ class TestHandleHpZero:
 
     def test_companion_ko_marks_unconscious_and_records_memory(self):
         session = make_context().userdata
-        session.companion = CompanionState(id="companion_kael", name="Kael")
+        session.companion = CompanionState(id="fixture_rook", name="Rook")
         session.companion.is_conscious = True
-        target = self._target(id="companion_kael", name="Kael", type="companion", hp_current=0, hp_max=15)
+        target = self._target(id="fixture_rook", name="Rook", type="companion", hp_current=0, hp_max=15)
         _handle_hp_zero(
             session,
             None,

@@ -9,8 +9,6 @@ from voice_condition_fixtures import place_actors
 from combat_marks import attack_bonus, resolve_mark_action
 from session_data import CombatParticipant, CombatState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _CONTENT = pack_file("")
 _ENCOUNTERS = catalog_encounters()
 _STRIKE = {"name": "Mace", "damage": "1", "damage_type": "bludgeoning", "properties": []}

@@ -10,7 +10,8 @@ from pack_files import pack_file
 import db
 import db_content_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The authored Lost Scout encounter is the balance target.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_lost_scout_balance(dev_db_pool, monkeypatch):

@@ -10,6 +10,7 @@ from functools import cached_property
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from acceptance.combat_pack_facts import selected_combat_world
 from pack_files import pack_file
 
 import db_queries
@@ -368,13 +369,14 @@ class _TestCreatures(Mapping):
     # take the ambient pack's creatures.
     @cached_property
     def _rows(self) -> dict:
-        rows = (
-            json.loads(pack_file("creatures.json").read_text())
-            + json.loads((CONTENT_ROOT / "packages/shared/fixtures/encounter_references.json").read_text())[
-                "fixture_catalog"
-            ]
-        )
-        return {row["id"]: row for row in rows}
+        rows = json.loads(pack_file("creatures.json").read_text())
+        synthetic = json.loads((CONTENT_ROOT / "packages/shared/fixtures/encounter_references.json").read_text())[
+            "fixture_catalog"
+        ]
+        for row in synthetic:
+            row["home_region"] = selected_combat_world("fixture_isle", row["home_region"])
+            row["regions"] = [selected_combat_world("fixture_isle", region) for region in row["regions"]]
+        return {row["id"]: row for row in [*rows, *synthetic]}
 
     def __getitem__(self, key: str) -> dict:
         return self._rows[key]

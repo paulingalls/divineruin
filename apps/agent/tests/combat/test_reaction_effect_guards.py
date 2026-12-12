@@ -21,8 +21,6 @@ from check_resolution_attack import AttackResult
 from combat_support import deserialize_roll, serialize_roll
 from session_data import CombatParticipant
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 UNCANNY_DODGE = "rogue_uncanny_dodge"
 RETALIATING_SHIELD = "guardian_retaliating_shield"
 

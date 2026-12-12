@@ -19,8 +19,6 @@ from combat_events import EventSink
 from combat_rewards import distribute_loot
 from session_data import CombatParticipant, CombatState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 # Per worker process: -n 8 runs this file's tests on several workers at once, and a shared row
 # one worker's cleanup deletes reads back as None in another's test.
 _WORKER = uuid.uuid4().hex[:8]
@@ -309,10 +307,10 @@ async def test_victory_lowers_faction_reputation(dev_db_pool):
     try:
         rep = MagicMock()
         rep.adjust_player_faction_reputation = AsyncMock(return_value=-3)
-        await _run_end(_faction_victory_state("thornwatch"), rep)
+        await _run_end(_faction_victory_state("fixture_lamplighters"), rep)
         rep.adjust_player_faction_reputation.assert_awaited_once()
         args = rep.adjust_player_faction_reputation.await_args.args
-        assert args[0] == _PLAYER_ID and args[1] == "thornwatch" and args[2] == -3
+        assert args[0] == _PLAYER_ID and args[1] == "fixture_lamplighters" and args[2] == -3
     finally:
         await _cleanup(pool)
 
@@ -335,14 +333,14 @@ async def test_deescalation_raises_faction_reputation(dev_db_pool):
     pool = dev_db_pool
     await _seed_player(pool, gold=0)
     try:
-        cs = _faction_victory_state("thornwatch")
+        cs = _faction_victory_state("fixture_lamplighters")
         cs.participants[1].is_fallen = False  # de-escalated enemies are spared, alive
         cs.participants[1].hp_current = 8
         rep = MagicMock()
         rep.adjust_player_faction_reputation = AsyncMock(return_value=3)
         await _run_end(cs, rep, outcome="deescalated")
         args = rep.adjust_player_faction_reputation.await_args.args
-        assert args[1] == "thornwatch" and args[2] == 3  # deescalated_faction -> +3
+        assert args[1] == "fixture_lamplighters" and args[2] == 3  # deescalated_faction -> +3
     finally:
         await _cleanup(pool)
 
@@ -355,7 +353,7 @@ async def test_victory_with_enemies_still_standing_docks_no_reputation(dev_db_po
     pool = dev_db_pool
     await _seed_player(pool, gold=0)
     try:
-        cs = _faction_victory_state("thornwatch")
+        cs = _faction_victory_state("fixture_lamplighters")
         cs.participants[1].is_fallen = False  # enemy still standing on a declared victory
         cs.participants[1].hp_current = 5
         rep = MagicMock()

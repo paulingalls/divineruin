@@ -154,5 +154,31 @@
     "effect": "Before swinging a melee weapon, roll Sleight of Hand against 10 plus the standing foe's Wisdom modifier to steal, plant, or swap a carried item. Costs 1 Stamina and 1 Focus.",
     "narration_cue": "Quick Fingers measured to the breath — stone-patient, then precise as a chisel.",
     "cultural_attribution": "Keldaran Holds technique"
+  },
+  {
+    "id": "warrior_unstoppable_charge_keldaran",
+    "ability_id": "warrior_unstoppable_charge",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 3,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Double-speed move in a straight line + attack. Target STR save or knocked prone. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "narration_cue": "The Holds teach unstoppable charge as craft: pressure, timing, armor undone by technique.",
+    "cultural_attribution": "Keldaran Holds technique"
+  },
+  {
+    "id": "warrior_unstoppable_charge_thornwarden",
+    "ability_id": "warrior_unstoppable_charge",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 4,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Double-speed move in a straight line + attack. Target STR save or knocked prone. Thornwarden cunning sets the strike like a snare, timed to punish the unwary.",
+    "narration_cue": "Unstoppable Charge drawn slow as rising sap, then sudden — the forest's own ambush.",
+    "cultural_attribution": "Thornwardens technique"
   }
 ]

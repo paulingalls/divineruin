@@ -1573,5 +1573,127 @@
     "hostile": true,
     "combat_aid": true,
     "healing": false
+  },
+  {
+    "id": "arcane_disintegrate",
+    "voice_class": "non_area",
+    "combat_damage": {
+      "resolution": "attack",
+      "components": [
+        {
+          "dice": "5d6+20",
+          "damage_type": "force"
+        }
+      ],
+      "attribute": "intelligence",
+      "damage_attribute": false,
+      "ranged": true
+    },
+    "name": "Disintegrate",
+    "source": "arcane",
+    "spell_tier": "supreme",
+    "focus_cost": 7,
+    "mechanics": "Ranged spell attack. Hit: 5d6+20 force; if reduced to 0 HP the target is disintegrated, no death saves. Miss: nothing.",
+    "narration_cue": "A thin green ray — where it touches, matter ceases. Absence.",
+    "resonance_by_source": {
+      "arcane": 5
+    },
+    "audio_cue": "Charge then silence",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "arcane_mist_step",
+    "voice_class": "non_area",
+    "name": "Mist Step",
+    "source": "arcane",
+    "spell_tier": "minor",
+    "focus_cost": 2,
+    "mechanics": "Teleport to a visible location, breaking line of sight. High Resonance for the cost — a local Veil tear.",
+    "narration_cue": "You dissolve into a smear of light and reconstitute somewhere else.",
+    "resonance_by_source": {
+      "arcane": 2
+    },
+    "audio_cue": "Displacement whoosh",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "divine_miracle",
+    "voice_class": "area",
+    "name": "Miracle",
+    "source": "divine",
+    "spell_tier": "supreme",
+    "focus_cost": 8,
+    "mechanics": "Request divine intervention; the god decides. Can replicate any standard-or-lower spell at 0 Focus or produce unique domain effects. Once per session.",
+    "narration_cue": "You pray — truly, desperately — and your god answers. What happens next is theirs, not yours.",
+    "resonance_by_source": {
+      "divine": 4
+    },
+    "audio_cue": "Full STG-006 then deity audio then effect audio",
+    "concentration": false,
+    "sound_id": "spell_generic",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "primal_storm_of_vengeance",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "deferred",
+      "deferred": "First round deafens; later damage requires a persistent zone and round trigger."
+    },
+    "name": "Storm of Vengeance",
+    "source": "primal",
+    "spell_tier": "supreme",
+    "focus_cost": 8,
+    "mechanics": "A 360 ft storm escalates each round: deafen, acid 1d6, lightning 3d6 to six, hail 2d6, then a blizzard of difficult terrain and 1d6 cold. Concentration.",
+    "narration_cue": "You give the sky permission. What follows is weather with intent.",
+    "resonance_by_source": {
+      "primal": 5
+    },
+    "audio_cue": "Building storm: wind, rain, thunder, hail, blizzard",
+    "concentration": true,
+    "concentration_duration_seconds": 60,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
+  },
+  {
+    "id": "primal_wall_of_thorns",
+    "voice_class": "area",
+    "combat_damage": {
+      "resolution": "deferred",
+      "deferred": "Damage requires a barrier-crossing trigger; no crossing is resolved on cast."
+    },
+    "name": "Wall of Thorns",
+    "source": "primal",
+    "spell_tier": "major",
+    "focus_cost": 5,
+    "mechanics": "A 60 ft thorn barrier; passing through deals 2d6 piercing (DEX half) and it gives full cover. 1 Resonance in forest, 3 in urban. Concentration.",
+    "narration_cue": "A hedge of thorns thick as your arm, higher than a house, absolutely impassable.",
+    "resonance_by_source": {
+      "primal": 1
+    },
+    "audio_cue": "Rapid violent plant growth",
+    "concentration": true,
+    "concentration_duration_seconds": 600,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": true,
+    "combat_aid": true,
+    "healing": false
   }
 ]

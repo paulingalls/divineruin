@@ -14,8 +14,6 @@ from combat_phase import ResolutionPacket
 from declarations import resolve_declaration
 from tools._discover_fixtures import mock_discovery_events as mock_discovery_events
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def charm_state():
     state = _make_combat_state(enemy_hp=30)
@@ -217,9 +215,9 @@ async def test_silence_cast_precedes_focus_and_keeps_nonverbal_usable(verbal):
     spell = replace(_spell(spell_id="arcane_bolt", focus_cost=2, resonance=0), verbal=verbal)
     if verbal:
         with pytest.raises(ToolError, match="silenced"):
-            await _cast(spell, focus=0, combat_state=state)
+            await _cast(spell, focus=0, combat_state=state, patron="none")
     else:
-        packet, _, persistence, _, _ = await _cast(spell, focus=10, combat_state=state)
+        packet, _, persistence, _, _ = await _cast(spell, focus=10, combat_state=state, patron="none")
         assert packet["effect"] == spell.mechanics
         persistence.update_player_resources.assert_awaited_once()
 
@@ -233,7 +231,9 @@ async def test_outside_silence_cast_to_inside_target_is_legal():
     state.participants[0].conditions = [{"type": "deafened"}]
     state.spatial["positions"]["goblin_scout_1"]["x"] = 40
     state.spatial["zones"] = {"quiet": {"kind": "silence", "center_id": "goblin_scout_1", "radius_ft": 0}}
-    packet, _, _, _, _ = await _cast(_spell(spell_id="arcane_bolt", focus_cost=0, resonance=0), combat_state=state)
+    packet, _, _, _, _ = await _cast(
+        _spell(spell_id="arcane_bolt", focus_cost=0, resonance=0), combat_state=state, patron="none"
+    )
     assert "Deals force damage" in packet["effect"]
 
 

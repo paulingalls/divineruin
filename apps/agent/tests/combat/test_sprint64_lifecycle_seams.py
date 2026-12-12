@@ -1,6 +1,5 @@
 import json
 
-import pytest
 from _hollow_resonance_fixtures import hollow, scenario
 from pack_files import pack_file
 
@@ -8,8 +7,6 @@ import combat_spatial
 from combat_spatial_entry import build_spatial
 from combat_state import CombatState
 from encounter_scene import validate_scene
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 def test_dead_authored_hollow_aura_is_absent_after_persisted_reload():

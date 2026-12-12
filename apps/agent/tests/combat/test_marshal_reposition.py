@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from acceptance.mawling_harness import GREYVALE_WILDERNESS_NORTH
 from combat.test_marshal_orders import REPOSITION, enter
 from combat.test_marshal_orders import marshal as marshal
 from combat.test_marshal_orders import mock_combat_agent_factory as mock_combat_agent_factory
@@ -14,8 +15,6 @@ import combat_structures
 import combat_turn
 import reaction_spend
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def point(x: float, y: float = 0) -> dict[str, float]:
     return {"x": x, "y": y, "z": 0}
@@ -25,7 +24,7 @@ async def battlefield(marshal, *, patrons=(), encounter: str = ""):
     location = {
         "hollow_architect": "ashmark_architect_works",
         "hollow_veilrender_boss": "ashmark_corrupted_front",
-    }.get(encounter, "greyvale_wilderness_north")
+    }.get(encounter, GREYVALE_WILDERNESS_NORTH)
     harness = await marshal(2, location=location)
     for index, patron in enumerate(patrons):
         if patron is None:

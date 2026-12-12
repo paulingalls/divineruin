@@ -10,12 +10,12 @@ from spell_casting import _cast_spell_impl
 from spells import Spell
 
 
-def _player(focus: int = 10, level: int = 5) -> dict:
+def _player(focus: int = 10, level: int = 5, *, patron: str = "orenthel") -> dict:
     return {
         "player_id": "player_1",
         "name": "Lyra",
         "class": "mage",
-        "divine_favor": {"patron": "orenthel"},
+        "divine_favor": {"patron": patron},
         "level": level,
         "focus": {"current": focus, "max": 10},
     }
@@ -57,6 +57,7 @@ async def _cast(
     focus: int = 10,
     level: int = 5,
     start_resonance: int = 0,
+    patron: str = "orenthel",
     spells_mod=None,
     combat_state: CombatState | None = None,
 ):
@@ -66,7 +67,7 @@ async def _cast(
     ctx.userdata.combat_state = combat_state
     mock_db, _conn = make_db_mod()
     queries = MagicMock()
-    row = _player(focus, level)
+    row = _player(focus, level, patron=patron)
     queries.get_player = AsyncMock(return_value=row)
     queries.get_players_for_update = AsyncMock(side_effect=lambda ids, *, conn=None: {i: row for i in ids})
     persistence = MagicMock()

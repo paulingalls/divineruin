@@ -8,8 +8,6 @@ from combat._round_checkpoint_helpers import ORDINARY, Fight, checkpoint_fight, 
 import db_mutations
 import lost_scout_scene
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def assert_registered_entry_captures_committed_party(fight: Fight, encounter, location) -> None:
     await fight.prepare(location)
@@ -30,7 +28,7 @@ async def assert_registered_entry_captures_committed_party(fight: Fight, encount
 
 
 async def test_registered_wrap_keeps_the_last_two_starts(fight: Fight) -> None:
-    await fight.prepare("greyvale_ruins_inner", mage=True)
+    await fight.prepare("fixture_cave", mage=True)
     await fight.start()
     first = (await fight.row())["round_checkpoints"][0]
     host, guest = fight.ids
@@ -86,7 +84,7 @@ async def test_registered_wrap_keeps_the_last_two_starts(fight: Fight) -> None:
 
 
 async def test_legacy_gets_its_first_checkpoint_at_next_wrap(fight: Fight) -> None:
-    await fight.prepare("greyvale_ruins_inner")
+    await fight.prepare("fixture_cave")
     await fight.start()
     row = await fight.row()
     del row["round_checkpoints"]
@@ -147,7 +145,7 @@ def _put(row: dict, path: tuple, value) -> None:
     ),
 )
 async def test_loader_refuses_a_corrupt_checkpoint(fight: Fight, path, value) -> None:
-    await fight.prepare("greyvale_ruins_inner")
+    await fight.prepare("fixture_cave")
     await fight.start()
     row = await fight.row()
     path = tuple(fight.ids[0] if key == "actor" else key for key in path)
@@ -161,7 +159,7 @@ async def test_loader_refuses_a_corrupt_checkpoint(fight: Fight, path, value) ->
     "damage", ("too_many", "missing", "bad_id", "blank_combat_id", "future", "duplicate", "reversed", "gap")
 )
 async def test_loader_refuses_invalid_checkpoint_history(fight: Fight, damage) -> None:
-    await fight.prepare("greyvale_ruins_inner")
+    await fight.prepare("fixture_cave")
     await fight.start()
     row = await fight.row()
     first = row["round_checkpoints"][0]
@@ -192,4 +190,4 @@ async def test_loader_refuses_invalid_checkpoint_history(fight: Fight, damage) -
 
 
 async def test_registered_entry_captures_committed_party(fight: Fight) -> None:
-    await assert_registered_entry_captures_committed_party(fight, ORDINARY, "greyvale_ruins_inner")
+    await assert_registered_entry_captures_committed_party(fight, ORDINARY, "fixture_cave")

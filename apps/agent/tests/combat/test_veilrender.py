@@ -13,8 +13,6 @@ from combat_packet import _resolve_one_packet
 from combat_state import CombatState
 from declarations import Declaration, DeclarationType
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def boss_state():
     row = deepcopy(next(r for r in catalog() if r["id"] == "hollow_veilrender"))
@@ -158,6 +156,7 @@ async def test_field_once_across_hold_reload(dev_db_pool):
     import combat_hold
 
     state, boss, _ = boss_state()
+    state.combat_id = "veilrender_field_hold_reload"
     # A non-Hollow enemy's held turn is exposed to the field too.
     from dataclasses import replace
 
@@ -194,6 +193,7 @@ async def test_field_once_across_hold_reload(dev_db_pool):
 @pytest.mark.parametrize("mode", ["encounter", "location"])
 async def test_ward_suppression_each_turn(mode, dev_db_pool):
     state, boss, row = boss_state()
+    state.combat_id = f"veilrender_ward_suppression_{mode}"
     boss.hp_current = 80
     boss.radiant_suppression_pending = True
     if mode == "encounter":

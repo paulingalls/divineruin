@@ -1583,5 +1583,143 @@
     "effect": "After an enemy attack hits and before it deals damage, make the attacker roll a Wisdom save against your Intelligence-based DC. On a failure, it rerolls the attack with disadvantage and keeps that result.",
     "narration_cue": "A seed of doubt: was that really the right move?",
     "window": "on_enemy_action"
+  },
+  {
+    "id": "bard_countercharm",
+    "voice_class": "both",
+    "archetype_id": "bard",
+    "name": "Countercharm",
+    "ability_type": "reaction",
+    "level_requirement": 5,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Reaction when an ally is targeted by fear/charm: grant advantage on the save.",
+    "narration_cue": "A steadying melody cuts through the fear.",
+    "window": "on_ally_targeted"
+  },
+  {
+    "id": "bard_mass_inspire",
+    "voice_class": "both",
+    "archetype_id": "bard",
+    "name": "Mass Inspire",
+    "ability_type": "core",
+    "level_requirement": 9,
+    "cost": {
+      "stamina": 0,
+      "focus": 5,
+      "scaling": null
+    },
+    "effect": "Grant Inspiration to the whole party. The Bard's supreme support moment.",
+    "narration_cue": "A soaring refrain lifts every heart in earshot.",
+    "applies_condition": "inspired",
+    "max_targets": 6
+  },
+  {
+    "id": "diplomat_countercharm",
+    "voice_class": "both",
+    "archetype_id": "diplomat",
+    "name": "Countercharm",
+    "ability_type": "reaction",
+    "level_requirement": 5,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Shared with Bard: ally vs fear/charm gains advantage on the save.",
+    "narration_cue": "Steady, reassuring words break the spell's grip.",
+    "window": "on_ally_targeted"
+  },
+  {
+    "id": "marshal_coordinated_assault",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Coordinated Assault",
+    "ability_type": "core",
+    "level_requirement": 2,
+    "cost": {
+      "stamina": 0,
+      "focus": 4,
+      "scaling": null
+    },
+    "effect": "Choose 2 allies. Both gain advantage on their next attack; if both hit the same target, +1d6 each.",
+    "narration_cue": "Two allies strike together in a clean pincer."
+  },
+  {
+    "id": "marshal_countermand",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Countermand",
+    "ability_type": "reaction",
+    "level_requirement": 5,
+    "cost": {
+      "stamina": 0,
+      "focus": 3,
+      "scaling": null
+    },
+    "effect": "Reaction when an enemy uses a command/leadership ability: contested CHA. Success: the enemy's command fails.",
+    "narration_cue": "Your voice cuts across theirs and their order dies.",
+    "window": "on_enemy_action"
+  },
+  {
+    "id": "marshal_interceding_order",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Interceding Order",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "Reaction when an ally is about to be hit: command them to dodge. +2 AC against that attack.",
+    "narration_cue": "'Duck!' and the blow sails over their head.",
+    "window": "on_ally_targeted"
+  },
+  {
+    "id": "marshal_reposition",
+    "voice_class": "both",
+    "archetype_id": "marshal",
+    "name": "Reposition",
+    "ability_type": "core",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Command an ally to move 15 ft without provoking reactions. Resolved immediately.",
+    "narration_cue": "'Fall back to the doorway!' and they move as one."
+  },
+  {
+    "id": "spy_plausible_deniability",
+    "voice_class": "both",
+    "archetype_id": "spy",
+    "name": "Plausible Deniability",
+    "ability_type": "reaction",
+    "level_requirement": 1,
+    "cost": {
+      "stamina": 2,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Reaction when accused/confronted: Deception. Success: the accuser doubts their evidence.",
+    "narration_cue": "A wounded, baffled look: surely you'd never.",
+    "window": "on_enemy_action"
+  },
+  {
+    "id": "seeker_arcane_bolt",
+    "voice_class": "spell",
+    "archetype_id": "seeker",
+    "name": "Arcane Bolt",
+    "ability_type": "core",
+    "spell_id": "arcane_bolt",
+    "level_requirement": 1,
+    "effect": "Cantrip; on hit, learn one mechanical property of the target (AC, lowest save, or HP fraction).",
+    "narration_cue": "A probing bolt strikes, and the foe's weakness reveals itself."
   }
 ]

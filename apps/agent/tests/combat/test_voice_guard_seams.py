@@ -14,8 +14,6 @@ import combat_hold
 import condition_voice_rules
 from declarations import resolve_declaration
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture(autouse=True)
 def skill_transaction_seams(monkeypatch):
@@ -286,7 +284,7 @@ async def test_public_roll_producers_carry_current_combat_spoken_eligibility(pro
         get_players_for_update=AsyncMock(return_value={ctx.userdata.primary_player_id: player}),
     )
     location = {
-        "region": "greyvale",
+        "region": "fixture_isle",
         "resource_table": {"common": ["oak_wood"]},
         "navigation": "known_trail",
         "hidden_elements": [{"id": "secret", "discover_skill": "perception", "dc": 8}]

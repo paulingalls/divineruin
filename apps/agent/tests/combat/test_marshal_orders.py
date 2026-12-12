@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-from acceptance.mawling_harness import MawlingHarness
+from acceptance.mawling_harness import COMPANION_KAEL, GREYVALE_WILDERNESS_NORTH, MawlingHarness
 from sample_fixtures import published_payloads
 from voice_condition_fixtures import spatial_record
 
@@ -15,9 +15,6 @@ import combat_structures
 import db_queries
 from activate_tools import activate
 from session_data import CompanionState
-
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 DIRECT = "marshal_direct_strike"
 REPOSITION = "marshal_reposition"
@@ -49,7 +46,7 @@ async def marshal(dev_db_pool):
         extra_ally: bool = False,
         stamina: int = 8,
         owned: tuple[str, ...] = (),
-        location: str = "greyvale_wilderness_north",
+        location: str = GREYVALE_WILDERNESS_NORTH,
     ) -> MawlingHarness:
         levels = (level, 2, 2, 2) if extra_ally else (level, 2, 2)
         await harness.prepare(levels, companion=None, location=location, tools=(activate,))
@@ -264,7 +261,7 @@ async def test_invalid_orders_leave_declaration_and_resources_unchanged(marshal)
 
 async def test_field_medic_cannot_command_a_companion(marshal) -> None:
     harness = await marshal(4, owned=(MEDIC,))
-    companion = "companion_kael"
+    companion = COMPANION_KAEL
     harness.sd.companion = CompanionState(id=companion, name="Kael")
     await enter(harness)
     assert (await harness.reload()).get_participant(companion).type == "companion"

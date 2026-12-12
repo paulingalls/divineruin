@@ -16,16 +16,13 @@ from resurrection import (
     trigger_character_death,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-
 _LOCATIONS = {
     "battlefield_safe": {"region": "r1", "danger_level": 0},
     "battlefield_danger": {"region": "r1", "danger_level": 3},
     "camp_r1": {"region": "r1", "settlement_tier": "village", "danger_level": 1},
     "city_r2": {"region": "r2", "settlement_tier": "city", "danger_level": 0},
     "wild_r3": {"region": "r3", "danger_level": 3},
-    "accord_market_square": {"region": "r9", "settlement_tier": "city", "danger_level": 0, "tags": ["starting_area"]},
+    "fixture_quay": {"region": "r9", "settlement_tier": "city", "danger_level": 0, "tags": ["starting_area"]},
 }
 
 _ATTRS = {
@@ -124,7 +121,7 @@ class TestResolveResurrectionAnchor:
 
     def test_tier4_starter_zone_fallback_without_last_rested_settlement(self):
         anchor = resolve_resurrection_anchor("wild_r3", _LOCATIONS, {}, combat_cleared=False)
-        assert anchor == "accord_market_square"
+        assert anchor == "fixture_quay"
 
 
 def _player(*, level=5, maxhp_override=0, cls="warrior"):
@@ -270,7 +267,7 @@ class TestCombatEndDefeatWiring:
         monkeypatch.setattr(resurrection, "trigger_character_death", spy)
 
         cs = _make_combat_state(enemy_fallen=True)
-        session = SessionData(player_id="player_1", location_id="accord_guild_hall", room=None)
+        session = SessionData(player_id="player_1", location_id="fixture_quay", room=None)
         queries = combat_end_queries()
         mutations = combat_end_mutations()
 

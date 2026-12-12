@@ -13,9 +13,6 @@ from combat_packet import _resolve_one_packet
 from combat_phase import ResolutionPacket
 from declarations import Declaration, DeclarationType
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-
 _CATALOG = catalog_encounters()
 
 
@@ -41,8 +38,7 @@ def test_command_carrier_inventory():
     assert carriers == [
         ("ashmark_patrol", "ashmark_sergeant", "Rally"),
         ("cult_cell", "cult_fanatic_1", "Bless"),
-        ("hollow_corrupted_settlement", "hollowed_knight", "Command Lesser"),
-        ("hollow_knight_boss", "hollowed_knight", "Command Lesser"),
+        ("fixture_corrupted_quay", "hollowed_knight", "Command Lesser"),
     ]
 
 

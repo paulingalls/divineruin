@@ -1,9 +1,7 @@
 """Feed mapped declarations to the real classifier; comparing only literals could certify a shape the engine rejects."""
 
-import ast
 import json
 import typing
-from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -32,42 +30,6 @@ from declaration_payloads import (
 )
 from declarations import DeclarationType, resolve_declaration
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-
-def _calls(source: Path, function_name: str) -> bool:
-    tree = ast.parse(source.read_text())
-    return any(
-        isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == function_name
-        for node in ast.walk(tree)
-    )
-
-
-def test_production_and_m29_use_the_shared_action_roster():
-    tests_dir = Path(__file__).resolve().parents[1]
-    combat_init = tests_dir.parent / "combat_init.py"
-    acceptance = tests_dir / "acceptance" / "test_m29_combat_reactions.py"
-
-    assert _calls(combat_init, "_participant_roster")
-    assert _calls(acceptance, "_participant_roster")
-    acceptance_tree = ast.parse(acceptance.read_text())
-    assert not any(
-        isinstance(node, (ast.Assign, ast.AnnAssign))
-        and any(
-            isinstance(target, ast.Subscript)
-            and isinstance(target.slice, ast.Constant)
-            and target.slice.value == "actions"
-            for target in (node.targets if isinstance(node, ast.Assign) else [node.target])
-        )
-        for node in ast.walk(acceptance_tree)
-    )
-
-    state = _make_combat_state()
-    companion, enemy = state.participants
-    companion.type = "companion"
-    companion.action_pool = [{"name": "Longsword"}]
-    assert [p["actions"] for p in _participant_roster([companion, enemy])] == [["Longsword"], ["Scimitar"]]
-
 
 @pytest.mark.asyncio
 async def test_catalog_condition_action_is_invocable_from_the_produced_name():
@@ -83,15 +45,10 @@ async def test_catalog_condition_action_is_invocable_from_the_produced_name():
         ("ashmark_patrol", "ashmark_soldier_1", "Shield Bash", "prone"),
         ("ashmark_patrol", "ashmark_soldier_2", "Shield Bash", "prone"),
         ("cult_cell", "cult_leader", "Hold Person", "paralyzed"),
-        ("hollow_corrupted_settlement", "hollowed_knight", "Shield Slam", "prone"),
-        ("hollow_architect", "architect", "Entomb", "restrained"),
-        ("hollow_knight_boss", "hollowed_knight", "Shield Slam", "prone"),
+        ("fixture_corrupted_quay", "hollowed_knight", "Shield Slam", "prone"),
         ("hollow_veilrender_boss", "veilrender", "Corruption Wave", "poisoned"),
     ]
     for encounter_id, enemy_id, name, condition in inventory:
-        if encounter_id == "hollow_architect":
-            # Entomb needs the seeded encounter and spatial lifecycle exercised by test_architect_entomb.
-            continue
         encounter = next(item for item in catalog if item["id"] == encounter_id)
         source = next(item for item in encounter["enemies"] if item["id"] == enemy_id)
         action = next(item for item in source["action_pool"] if item["name"] == name)

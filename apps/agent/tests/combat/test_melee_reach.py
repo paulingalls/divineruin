@@ -8,8 +8,6 @@ from acceptance.mawling_harness import MawlingHarness
 
 from combat_spatial import distance
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 def mock_combat_agent_factory():
@@ -66,7 +64,7 @@ async def test_close_before_damage(maw, identity, separation):
     actor_id = {
         "primary": maw.players[0],
         "party": maw.players[1],
-        "companion": "companion_kael",
+        "companion": "fixture_rook",
         "enemy": maw.enemies[0],
     }[identity]
     target_id = maw.players[0] if identity == "enemy" else maw.enemies[0]
