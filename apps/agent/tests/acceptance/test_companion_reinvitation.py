@@ -2,15 +2,13 @@
 
 import json
 from contextlib import asynccontextmanager
-from ctypes import c_int32
-from datetime import UTC, datetime
 from functools import partial
-from pathlib import Path
 from unittest.mock import patch
 from uuid import uuid4
 
 import httpx
 import pytest
+from acceptance._idle_chatter import player_id_for_companion_chatter
 from acceptance._livekit_client import create_microphone_track, unpublish_audio
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.first_episode_harness import _delete_saved_player, episode, prepare_persisted_player, until
@@ -289,9 +287,9 @@ async def joined(run, clock, client, headers, choice, companion_id, invite, gues
     reply = await client.get("/api/catchup", headers=headers)
     assert reply.status_code == 200
     (idle,) = [item for item in reply.json()["items"] if item["type"] == "companion_idle"]
-    chatter = (Path(__file__).resolve().parents[4] / "apps/server/src/companion_chatter.ts").read_text()
-    pool = chatter.split(f"  {companion_id}: [", 1)[1].split("  ],", 1)[0]
-    assert json.dumps(idle["summary"], ensure_ascii=False) in pool
+    pool = await db.get_pool()
+    profile_row = json.loads(await pool.fetchval("SELECT data FROM companions WHERE id = $1", companion_id))
+    assert idle["summary"] in profile_row["idle_chatter"]
     params = {"companion_id": companion_id, "errand_type": "scout", "destination": "millhaven"}
     if choice == "soft":
         await run.command("enter_mode", {"mode": "dispatch", "encounter_id": ""})
@@ -309,21 +307,6 @@ async def joined(run, clock, client, headers, choice, companion_id, invite, gues
     assert activity["parameters"]["errand_type"] == "scout" and activity["parameters"]["destination"] == "millhaven"
 
 
-def player_id_for_companion_chatter() -> str:
-    # The server's hourly hash mixes companion and ambient lines. Keep both likely request hours
-    # in the companion-specific portion so a shared ambient line cannot pass the identity check.
-    hour = datetime.now(UTC).hour
-    while True:
-        player_id = f"episode-{uuid4().hex}"
-        for hashed in (hour, (hour + 1) % 24):
-            for character in player_id:
-                hashed = c_int32(hashed * 31 + ord(character)).value
-            if abs(hashed) % 15 >= 10:
-                break
-        else:
-            return player_id
-
-
 @pytest.mark.parametrize(
     ("choice", "archetype", "companion_id"),
     [
@@ -336,6 +319,16 @@ async def test_reinvitation_journey(
 ):
     for key, field in (("LIVEKIT_URL", "ws_url"), ("LIVEKIT_API_KEY", "api_key"), ("LIVEKIT_API_SECRET", "api_secret")):
         monkeypatch.setenv(key, livekit_server[field])
+    pool = await db.get_pool()
+    companion_lines = json.loads(
+        await pool.fetchval("SELECT data->'idle_chatter' FROM companions WHERE id = $1", companion_id)
+    )
+    ambient_lines = json.loads(
+        await pool.fetchval("SELECT data->'ambient_idle_chatter' FROM prompt_world WHERE id = 'prompt_world'")
+    )
+    player_id = player_id_for_companion_chatter(
+        len(companion_lines), len(companion_lines) + len(ambient_lines), companion=True
+    )
     prepare = partial(prepare_persisted_player, beat=3, archetype=archetype)
     clock = ManualClock()
     with patch("background_process.LimitClock", return_value=clock):
@@ -344,7 +337,7 @@ async def test_reinvitation_journey(
             episode(
                 livekit_server,
                 tmp_path,
-                player_id=player_id_for_companion_chatter(),
+                player_id=player_id,
                 prepare=prepare,
                 initial_agent="OnboardingAgent",
                 preserve=True,

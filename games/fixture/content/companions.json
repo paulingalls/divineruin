@@ -1,6 +1,11 @@
 [
   {
     "id": "fixture_rook",
+    "idle_chatter": [
+      "The tide winch knocks. Rook taps his boot in time.",
+      "Tar and salt hang in the air. Rook coils a length of wet rope.",
+      "A plank groans under Rook's heel. He shifts his weight and listens."
+    ],
     "name": "Rook",
     "species": "human",
     "gender": "male",
@@ -116,6 +121,11 @@
   },
   {
     "id": "fixture_kite",
+    "idle_chatter": [
+      "A copper ring clicks against a stone. Kite pins it with one talon.",
+      "Waves slap the quay. Kite lifts one ear, then settles.",
+      "The wind carries the smell of fish. Kite's nose twitches."
+    ],
     "name": "Kite",
     "species": "hawk",
     "gender": "female",

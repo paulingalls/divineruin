@@ -22,9 +22,18 @@
     "passives",
     "actives",
     "reactions",
-    "errand_injury_reduction"
+    "errand_injury_reduction",
+    "idle_chatter"
   ],
   "properties": {
+    "idle_chatter": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "\\S"
+      }
+    },
     "id": {
       "type": "string",
       "pattern": "\\S"

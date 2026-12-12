@@ -70,7 +70,10 @@ async def test_session_renders_seeded_world_for_every_prompt(
 ) -> None:
     pack = scratch_pack(tmp_path, monkeypatch)
     world_path = pack / "prompt_world.json"
-    world = {field: f"Alternate pack {field}" for field in json.loads(world_path.read_text())}
+    world = json.loads(world_path.read_text())
+    for field, value in world.items():
+        if isinstance(value, str):
+            world[field] = f"Alternate pack {field}"
     world_path.write_text(json.dumps(world))
 
     gods_path = pack / "gods.json"

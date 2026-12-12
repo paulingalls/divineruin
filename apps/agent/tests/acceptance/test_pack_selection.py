@@ -2,9 +2,15 @@
 
 import json
 import os
+from collections.abc import Iterator
+from datetime import UTC, datetime
 from typing import NoReturn
 
+import httpx
 import pytest
+from acceptance._idle_chatter import idle_chatter_index, player_id_for_companion_chatter
+from acceptance._server import mint_server_jwt, start_server
+from acceptance.seeds import seed_player
 
 import db
 from db_content_queries import get_all_locations
@@ -39,3 +45,41 @@ async def test_selected_pack_reaches_catalog_seed_and_cache(
 
     monkeypatch.setattr(db, "get_pool", unavailable)
     assert await get_all_locations() == locations
+
+
+@pytest.fixture(scope="module")
+def server(migrated_db: str) -> Iterator[dict[str, str]]:
+    yield from start_server(migrated_db)
+
+
+@pytest.mark.parametrize(
+    ("companion_id", "from_companion"),
+    [("fixture_rook", True), ("fixture_rook", False), ("fixture_kite", True)],
+    ids=["rook", "ambient", "kite"],
+)
+async def test_fixture_catchup_draws_seeded_idle_chatter(
+    reset_db_pool: str, server: dict[str, str], companion_id: str, from_companion: bool
+) -> None:
+    pool = await db.get_pool()
+    profile = json.loads(await pool.fetchval("SELECT data FROM companions WHERE id = $1", companion_id))
+    ambient = json.loads(await pool.fetchval("SELECT data FROM prompt_world WHERE id = 'prompt_world'"))[
+        "ambient_idle_chatter"
+    ]
+    companion_lines = profile["idle_chatter"]
+    lines = companion_lines + ambient
+    player_id = player_id_for_companion_chatter(len(companion_lines), len(lines), companion=from_companion)
+    try:
+        await seed_player(pool, player_id=player_id, class_=profile["complements"][0], location_id="fixture_quay")
+        async with httpx.AsyncClient(base_url=server["base_url"]) as client:
+            before = datetime.now(UTC).hour
+            response = await client.get(
+                "/api/catchup", headers={"Authorization": "Bearer " + mint_server_jwt(player_id)}
+            )
+            after = datetime.now(UTC).hour
+        assert response.status_code == 200, response.text
+        (idle,) = [item for item in response.json()["items"] if item["type"] == "companion_idle"]
+        expected_pool, excluded_pool = (companion_lines, ambient) if from_companion else (ambient, companion_lines)
+        assert idle["summary"] in expected_pool and idle["summary"] not in excluded_pool
+        assert idle["summary"] in {lines[idle_chatter_index(player_id, hour, len(lines))] for hour in {before, after}}
+    finally:
+        await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)

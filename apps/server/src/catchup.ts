@@ -137,12 +137,7 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
       return [] as TrainingRow[];
     }) as Promise<TrainingRow[]>;
 
-    // Same resolution the errand dispatcher uses — one helper, two callers, no second query.
-    // Sequenced after the four above because catchup.test.ts's sql mock hands back stubs by
-    // call order; production does not care which promise was constructed first.
-    //
-    // .catch, like the three non-critical queries above: this read exists to decorate a
-    // cosmetic line, so a transient DB fault on it must not take the whole HUD with it.
+    // A transient companion read failure should only drop the cosmetic idle line.
     const companionPromise = resolveAssignedCompanion(playerId).catch((err): AssignedCompanion => {
       logError("[catchup] companion resolution query failed:", err);
       return { ok: false, status: 500, error: String(err) };
@@ -215,19 +210,33 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
     );
     if (!hasActionable) {
       if (companion.ok) {
-        items.push({
-          id: `idle_${Date.now()}`,
-          type: "companion_idle",
-          title: "Companion",
-          summary: getCompanionIdleChatter(playerId, companion.companionId),
-          timestamp: new Date().toISOString(),
-          relativeTime: "now",
-          hasAudio: false,
-          audioUrl: null,
-          decisionOptions: null,
-          activityType: null,
-          progress: null,
+        const chatterRows = await sql<{ companion_lines: unknown; ambient_lines: unknown }[]>`
+          SELECT companions.data->'idle_chatter' AS companion_lines,
+                 prompt_world.data->'ambient_idle_chatter' AS ambient_lines
+          FROM companions CROSS JOIN prompt_world
+          WHERE companions.id = ${companion.companionId} AND prompt_world.id = 'prompt_world'
+        `.catch((err) => {
+          logError("[catchup] idle chatter query failed:", err);
+          return null;
         });
+        if (chatterRows !== null) {
+          const { companion_lines, ambient_lines } = chatterRows[0]!;
+          const companionLines = parseJsonb<readonly string[]>(companion_lines);
+          const ambientLines = parseJsonb<readonly string[]>(ambient_lines);
+          items.push({
+            id: `idle_${Date.now()}`,
+            type: "companion_idle",
+            title: "Companion",
+            summary: getCompanionIdleChatter(playerId, [...companionLines, ...ambientLines]),
+            timestamp: new Date().toISOString(),
+            relativeTime: "now",
+            hasAudio: false,
+            audioUrl: null,
+            decisionOptions: null,
+            activityType: null,
+            progress: null,
+          });
+        }
       } else if (!companion.refused) {
         logError("[catchup] companion resolution failed:", companion.error);
         logDiag("catchup.companion", () => ({ playerId, error: companion.error }));

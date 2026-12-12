@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import json
 import re
 import uuid
@@ -18,6 +19,7 @@ from patron_passives import effective_hp
         "creature",
         "unbound_pack_file",
         "prompt_world",
+        "companion_chatter",
         "gathering_node",
         "location_terrain",
         "production",
@@ -61,6 +63,15 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         del row["title"]
         path.write_text(json.dumps(row))
         expected = "prompt_world.json: prompt_world: /title: required property is missing"
+    elif kind == "companion_chatter":
+        path = pack / "companions.json"
+        rows = json.loads(path.read_text())
+        rook = next(row for row in rows if row["id"] == "fixture_rook")
+        rook.pop("idle_chatter", None)
+        path.write_text(json.dumps(rows))
+        expected = "companions.json: fixture_rook: /idle_chatter: required property is missing"
+        assert importlib.import_module("content_check").main() == 1
+        assert expected in capsys.readouterr().out
     elif kind == "unbound_pack_file":
         (pack / "schema_probe.json").write_text(json.dumps([{"id": "probe"}]))
         expected = "unbound: schema_probe.json"
