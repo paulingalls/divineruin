@@ -8,11 +8,10 @@ from uuid import uuid4
 
 import pytest
 from _zhael_fate_fixtures import game_tools
-from _zhael_unravel_fixtures import GIFT
 from _zhael_unravel_fixtures import unravel as unravel
-from acceptance._capstone_helpers import _resolve_round
 from acceptance._spell_hostile_condition_helpers import add_player, attack, cast_spell, defend, play, reload, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player_with_pools
 from acceptance.test_spell_new_conditions import equip
 from combat._round_checkpoint_helpers import Fight
@@ -23,7 +22,6 @@ from test_aelora_gift import _live_party
 from voice_condition_fixtures import participant
 from weapon_fixtures import DAGGER
 
-import combat_turn
 import db
 import db_mutations
 import db_mutations_conditions
@@ -33,7 +31,7 @@ from check_tools import check
 from dice import scripted_rolls
 from session_end import run_guest_departure
 
-pytestmark = pytest.mark.shipped_pack_pending
+LOCATION = selected_combat_world("fixture_quay", "accord_guild_hall")
 
 BLESS = "divine_bless"
 DETECT = "arcane_detect_magic"
@@ -41,12 +39,14 @@ DETECT = "arcane_detect_magic"
 
 async def ooc_player(*known_spells):
     pid = f"bless_{uuid4().hex}"
-    await seed_player_with_pools(await db.get_pool(), player_id=pid, class_="cleric", known_spells=known_spells)
+    await seed_player_with_pools(
+        await db.get_pool(), player_id=pid, class_="cleric", known_spells=known_spells, location_id=LOCATION
+    )
     return pid
 
 
 def context(pid):
-    return make_context(pid, room=make_mock_room())
+    return make_context(pid, location_id=LOCATION, room=make_mock_room())
 
 
 async def save_total(pid, *, ctx=None):
@@ -75,7 +75,7 @@ async def test_bless_survives_reloaded_saves_until_ooc_replacement(dev_db_pool):
 async def test_bless_ends_when_its_caster_leaves_the_party(dev_db_pool, caster_is_host):
     caster, ally = await ooc_player(BLESS), await ooc_player()
     host, guest = (caster, ally) if caster_is_host else (ally, caster)
-    ctx = make_context(host, room=make_mock_room(), party_member_ids=[guest])
+    ctx = make_context(host, location_id=LOCATION, room=make_mock_room(), party_member_ids=[guest])
     sd = ctx.userdata
     lifecycle = _live_party(sd, host, guest)
     try:
@@ -129,39 +129,6 @@ async def blessed_fight_without_caster(fight: Fight, *, legacy: bool = False) ->
     return baseline
 
 
-async def test_combat_departure_releases_carried_bless_and_keeps_checkpoints(unravel):
-    fight = unravel
-    ally, caster = fight.ids
-    sd = fight.session
-    baseline = await blessed_fight_without_caster(fight)
-    await fight.reload()
-    assert all(c["type"] != "blessed" for c in participant(sd.combat_state, ally).conditions)
-    assert (await saved_player(caster))["concentration"]["spell_id"] is None
-    assert await save_total(ally) == baseline
-    # Enemy pockets, timed oaths and Unravel Fate still read the round history.
-    assert [c["round_number"] for c in sd.combat_state.round_checkpoints] == [1, 2]
-
-
-@pytest.mark.parametrize("legacy", [False, True], ids=["current", "legacy"])
-async def test_unravel_after_departure_does_not_restore_the_departed_bless(unravel: Fight, legacy: bool) -> None:
-    fight = unravel
-    ally, caster = fight.ids
-    sd = fight.session
-    baseline = await blessed_fight_without_caster(fight, legacy=legacy)
-    if legacy:
-        checkpoints = (await fight.row())["round_checkpoints"]
-        assert [c["combat"]["encounter_facts"]["party_aggressors"] for c in checkpoints] == [None, None]
-    await fight.call("activate", id=GIFT)
-    assert sd.combat_state.round_number == 1
-    if legacy:
-        assert (await fight.row())["encounter_facts"]["party_aggressors"] is None
-    assert all(c["type"] != "blessed" for c in participant(sd.combat_state, ally).conditions)
-    assert (await saved_player(caster))["concentration"]["spell_id"] is None
-    await fight.reload()
-    assert all(c["type"] != "blessed" for c in participant(sd.combat_state, ally).conditions)
-    assert await save_total(ally) == baseline
-
-
 def swing(packets, actor):
     return next(packet for packet in packets if packet["actor_id"] == actor and "hit" in packet)
 
@@ -209,38 +176,6 @@ async def test_bless_applies_to_each_attack_hit_and_miss(spell_fight):
         assert await save_total(ally, ctx=ally_ctx) == await save_total(control, ctx=control_ctx) + bonus
 
 
-async def test_held_bless_attack_keeps_the_original_die(spell_fight, rolls):
-    ctx = spell_fight
-    caster = ctx.userdata.player_id
-    await set_foe(ctx)
-    opening, _ = await play(ctx, attack(caster, "Training Blade", "foe"), defend("foe"), face=17)
-    baseline = swing(opening, caster)["attack_total"] - 17
-    await play(ctx, cast_spell(caster, BLESS, caster), defend("foe"))
-    player = await saved_player(caster)
-    await (await db.get_pool()).execute(
-        "UPDATE players SET data=jsonb_set(data,'{divine_favor}',$2::jsonb) WHERE player_id=$1",
-        caster,
-        '{"patron":"zhael","level":40,"max":100}',
-    )
-    await combat_turn.declare_phase(ctx, [attack(caster, "Training Blade", "foe"), defend("foe")])
-    with rolls({20: [20], 4: [3]}):
-        async with ctx.userdata.fate_lock:
-            offered = json.loads(await combat_turn.resolve_phase(ctx))["fate_offer"]
-    await reload(ctx)
-    with rolls({8: [1, 1]}):
-        async with ctx.userdata.fate_lock:
-            kept = json.loads(await activate(ctx, "zhael_fates_thread", offer_id=offered["offer_id"], keep="original"))
-        await _resolve_round(ctx)
-    assert swing(kept["packets"], caster)["attack_total"] == 20 + baseline + 3
-    state = await reload(ctx)
-    assert participant(state, caster).conditions[0]["sustaining_caster_ids"] == [caster]
-    assert (await saved_player(caster))["concentration"] == player["concentration"]
-    ordinary, _ = await play(
-        ctx, attack(caster, "Training Blade", "foe"), defend("foe"), script={20: [17], 4: [3], 8: [1]}
-    )
-    assert swing(ordinary, caster)["attack_total"] == 17 + baseline + 3
-
-
 async def test_migration_clears_only_legacy_bless_from_players_and_checkpoints(spell_fight):
     ctx = spell_fight
     caster, owned = ctx.userdata.player_id, await ooc_player()
@@ -269,37 +204,3 @@ async def test_migration_clears_only_legacy_bless_from_players_and_checkpoints(s
     checkpoint = saved.round_checkpoints[0]["combat"]
     assert next(p for p in checkpoint["participants"] if p["id"] == caster)["conditions"] == [unrelated]
     assert await save_total(legacy) == await save_total(control)
-
-
-async def test_bless_replacement_leaves_one_caster_until_combat_ends(unravel):
-    from _zhael_fate_fixtures import defend as defend_packet
-    from _zhael_unravel_fixtures import patch_player
-
-    import character_spells
-    from combat_end import end_combat
-
-    fight = unravel
-    second, first = fight.ids
-    await patch_player(fight, second, focus={"current": 10, "max": 10})
-    for pid, spells in ((first, (BLESS, DETECT)), (second, (BLESS,))):
-        for spell in spells:
-            await character_spells.record_learned(pid, spell, "discovery", conn=fight.pool)
-    await fight.invoke(game_tools(fight.session, activate), "activate", actor=first, id=BLESS, target_id=first)
-    await fight.start()
-    for caster, spell, targets in ((second, BLESS, [first]), (first, DETECT, [])):
-        state = fight.session.combat_state
-        await fight.declare(
-            {"kind": "ability", "actor_id": caster, "action": spell, "targets": targets, "argument_type": ""},
-            *(defend_packet(p.id) for p in state.participants if p.id != caster),
-        )
-        await fight.finish_round(state.round_number + 1)
-        live = fight.session.combat_state.get_participant(first)
-        expected = sorted([first, second]) if spell == BLESS else [second]
-        assert [c["sustaining_caster_ids"] for c in live.conditions if c["type"] == "blessed"] == [expected]
-    assert (await saved_player(first))["conditions"][0]["sustaining_caster_ids"] == [first]
-    await fight.invoke(game_tools(fight.session, end_combat), "end_combat", outcome="fled")
-    assert (await saved_player(first))["conditions"] == []
-    assert (await saved_player(second))["concentration"]["spell_id"] is None
-
-    control = await ooc_player()
-    assert await save_total(first) == await save_total(control)

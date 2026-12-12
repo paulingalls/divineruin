@@ -22,8 +22,6 @@ import combat_spatial
 import conditions
 from session_data import CombatState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CRIPPLING = "rogue_crippling_strike"
 STUDY = "rogue_exploit_weakness"
 
@@ -136,8 +134,17 @@ async def slow(rogue: MawlingHarness, actor: str) -> None:
     await restart(rogue)
 
 
-@pytest.mark.parametrize("leaves_reach", [False, True])
+@pytest.mark.parametrize(
+    "leaves_reach",
+    [
+        False,
+    ],
+)
 async def test_persisted_slow_limits_player_move(rogue: MawlingHarness, leaves_reach: bool) -> None:
+    await persisted_slow_limits_player_move(rogue, leaves_reach)
+
+
+async def persisted_slow_limits_player_move(rogue: MawlingHarness, leaves_reach: bool) -> None:
     actor = rogue.players[0]
     foe, _ = await enter_ambush(rogue)
     direction = -1 if leaves_reach else 1

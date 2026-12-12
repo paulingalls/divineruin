@@ -6,11 +6,11 @@ from typing import cast
 
 from acceptance.choir_capstone_voice import ChoirVoiceDiagnostic, TurnModel
 from acceptance.choir_turn_capture import ChoirTurnCapture
+from acceptance.combat_catalog_seed import reseed_combat_rows
 from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
 from acceptance.seeds import seed_player_with_pools
 from livekit.agents import Agent, AgentSession
 from livekit.agents.testing import fake_job_context
-from pack_files import pack_file
 
 import abilities
 import db
@@ -99,27 +99,7 @@ class ChoirEncounterDiagnostic(ChoirVoiceDiagnostic):
 
 
 async def reseed_choir_content(pool):
-    sources = {}
-    for filename, table in (
-        ("spells.json", "spells"),
-        ("creatures.json", "creatures"),
-        ("encounter_templates.json", "encounter_templates"),
-    ):
-        rows = json.loads((pack_file(filename)).read_text())
-        assert rows, f"empty committed {filename}"
-        sources[table] = {row["id"]: row for row in rows}
-        assert len(sources[table]) == len(rows), f"duplicate committed {filename} ids"
-    async with pool.acquire() as conn:
-        async with conn.transaction():
-            for table, rows in sources.items():
-                await conn.executemany(
-                    f"INSERT INTO {table} (id, data) VALUES ($1, $2::jsonb) "
-                    "ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data",
-                    [(key, json.dumps(row)) for key, row in rows.items()],
-                )
-        for table, rows in sources.items():
-            saved = {row["id"]: json.loads(row["data"]) for row in await conn.fetch(f"SELECT id, data FROM {table}")}
-            assert saved and all(saved.get(key) == row for key, row in rows.items()), f"stale committed {table} content"
-    await db._cache_set("encounter:hollow_choir", json.dumps(sources["encounter_templates"]["hollow_choir"]))
+    templates = await reseed_combat_rows(pool)
+    await db._cache_set("encounter:hollow_choir", json.dumps(templates["hollow_choir"]))
     await spells.load_spells()
     await abilities.load_abilities()

@@ -30,7 +30,7 @@ from mode_tools import enter_mode
 from patron_passives import effective_hp
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 SEEDS = tuple(range(20))
 

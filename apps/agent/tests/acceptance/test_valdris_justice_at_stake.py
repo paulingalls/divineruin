@@ -26,7 +26,7 @@ from creature_combat_loader import load_creature_enemy
 from patron_gifts import VEYTHAR_INSIGHT
 from query_tools import query_info
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def attack_against_first_aggressor(world: SimpleNamespace) -> None:

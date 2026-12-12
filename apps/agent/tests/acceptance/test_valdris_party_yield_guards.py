@@ -23,7 +23,7 @@ import conditions
 import db
 import db_mutations
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 grapple_fight = test_opportunity_strike.fight
 entomb_fight = test_architect_entomb.fight

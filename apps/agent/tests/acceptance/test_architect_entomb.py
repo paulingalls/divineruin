@@ -13,7 +13,7 @@ from dice import scripted_rolls
 from mode_tools import enter_mode
 from scene_tools import enter_location
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

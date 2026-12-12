@@ -12,7 +12,7 @@ from acceptance.test_still_anchors import fresh_session
 
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def charge(fight, owner, *, face=1):

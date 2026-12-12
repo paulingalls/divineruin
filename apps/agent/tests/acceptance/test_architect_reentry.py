@@ -15,7 +15,7 @@ import db_mutations
 import db_queries
 from party_state import PartyState
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

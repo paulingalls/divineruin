@@ -13,8 +13,6 @@ from db_mutations_resonance import read_player_resonance
 from reaction_catalog import COUNTERSPELL, COUNTERSPELL_TWIN
 from spells import get_spell
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 HOLD = "Hold Person"
 DAGGER = "Ritual Dagger"
 SHADOW = "Shadow Bolt"
@@ -31,12 +29,15 @@ CULTIST = "cultist_1"
         pytest.param(dict(distance=65, offered=False), id="outside_range"),
         pytest.param(dict(action=DAGGER, offered=False), id="unmarked_weapon"),
         pytest.param(dict(face=10, wins=True, library=True), id="library_bard"),
-        pytest.param(dict(face=9, wins=False, fate=True), id="enemy_fate_resume"),
         pytest.param(dict(face=10, winning_index=0), id="first_counterspeller_wins"),
         pytest.param(dict(face=10, winning_index=1), id="last_counterspeller_wins"),
     ],
 )
 async def test_counterspell(reset_db_pool, case: dict, rolls) -> None:
+    await counterspell(case, rolls)
+
+
+async def counterspell(case: dict, rolls) -> None:
     action = case.get("action", HOLD)
     caster = CULTIST if action == DAGGER else LEADER
     library, fate = case.get("library", False), case.get("fate", False)

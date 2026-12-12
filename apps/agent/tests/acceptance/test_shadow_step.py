@@ -8,21 +8,31 @@ from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant, reconnect
 from acceptance.test_self_buff_electives import discovered, receipt
+from acceptance.test_shadow_step_guards import cover_wall
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
 import ability_persistence
 import architect_entomb
 import combat_spatial
-import combat_structures
 import concealment
 import db_queries
 import mentor_variant_progress
 
-pytestmark = pytest.mark.shipped_pack_pending
 
-
-@pytest.mark.parametrize("cover", ["wall", "endpoint", "chamber", "smoke", "variant"])
+@pytest.mark.parametrize(
+    "cover",
+    [
+        "wall",
+        "endpoint",
+        "smoke",
+        "variant",
+    ],
+)
 async def test_step_commits_and_survives_reconnect(shadow_fight: MawlingHarness, cover: str) -> None:
+    await step_commits_and_survives_reconnect(shadow_fight, cover)
+
+
+async def step_commits_and_survives_reconnect(shadow_fight: MawlingHarness, cover: str) -> None:
     walk = shadow_fight
     rogue, ally = walk.players
     variant = "rogue_shadow_step_keldaran" if cover == "variant" else None
@@ -30,15 +40,14 @@ async def test_step_commits_and_survives_reconnect(shadow_fight: MawlingHarness,
         await mentor_variant_progress.record_unlocked(rogue, variant, conn=walk.pool)
         await ability_persistence.set_active_variant(rogue, STEP, variant, conn=walk.pool)
     state = await walk.reload()
-    assert state.architect_encounter is not None
     if cover == "smoke":
         combat_spatial.add_smoke(state, ally)
     elif cover == "chamber":
+        assert state.architect_encounter is not None
         architect_entomb.land(state, participant(state, "architect"), participant(state, ally), {"save_success": False})
     else:
-        wall = state.architect_encounter["structure_ids"][0]
         start, end = (pos(28, 4), pos(48, 4)) if cover == "endpoint" else (pos(15, 4), pos(35, 4))
-        combat_structures.move_wall(state, wall, start, end)
+        cover_wall(state, start, end)
     await walk.persist()
 
     row = await discovered(walk, STEP)

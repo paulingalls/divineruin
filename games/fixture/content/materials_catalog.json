@@ -484,5 +484,140 @@
     "source": "Splintered from Hollow-touched creatures and warded ruins.",
     "weight": 0.2,
     "description": "A cold black flake that drinks the warmth from a closed fist."
+  },
+  {
+    "id": "corrupted_armor_fragments",
+    "name": "Corrupted Armor Fragments",
+    "category": "metal",
+    "tier": 3,
+    "rarity": "uncommon",
+    "source": "Recovered from a Hollowed Knight; purification yields high-grade steel.",
+    "weight": 0.8,
+    "description": "Armor scraps clatter with a hollow ring and smell of scorched iron.",
+    "crafting_use": "trade"
+  },
+  {
+    "id": "wrack_core",
+    "name": "Wrack Core",
+    "category": "hollow_residue",
+    "tier": 3,
+    "rarity": "rare",
+    "source": "Cut from a Hollowed Knight or Veilrender; purify before use.",
+    "weight": 0.5,
+    "description": "A dense knot of corruption that pulses like a slow heart.",
+    "kind": "hollow_residue"
+  },
+  {
+    "id": "remnant_identity",
+    "name": "Remnant Identity",
+    "category": "arcane",
+    "tier": 3,
+    "rarity": "rare",
+    "source": "Extracted from a Hollowed Knight with trained Arcana.",
+    "weight": 0.1,
+    "description": "A faint remembered voice whispers from the remnant; useful for memory extraction or soul peace.",
+    "crafting_use": "trade",
+    "kind": "magical_component"
+  },
+  {
+    "id": "guardian_core_small",
+    "name": "Small Guardian Core",
+    "category": "monster_part",
+    "tier": 2,
+    "rarity": "uncommon",
+    "source": "Harvested from Deepstone Guardian.",
+    "weight": 0.2,
+    "description": "A palm-sized stone heart that hums faintly against the skin.",
+    "crafting_use": "trade",
+    "kind": "construct_part"
+  },
+  {
+    "id": "ancient_mechanism",
+    "name": "Ancient Mechanism",
+    "category": "monster_part",
+    "tier": 2,
+    "rarity": "uncommon",
+    "source": "Harvested from Deepstone Guardian.",
+    "weight": 0.2,
+    "description": "A cluster of stone gears that tick when turned by hand.",
+    "crafting_use": "trade",
+    "kind": "construct_part"
+  },
+  {
+    "id": "razorwing_feather",
+    "name": "Razorwing Feather",
+    "category": "monster_part",
+    "tier": 2,
+    "rarity": "uncommon",
+    "source": "Plucked from a razorwing downed over the Drathian steppe.",
+    "weight": 0.1,
+    "description": "A stiff feather edged sharp enough to part skin; it hums in a crosswind."
+  },
+  {
+    "id": "razorwing_talons",
+    "name": "Razorwing Talons",
+    "category": "monster_part",
+    "tier": 1,
+    "rarity": "uncommon",
+    "source": "Harvested from Steppe Razorwing.",
+    "weight": 0.1,
+    "description": "Hooked talons that rasp together, sharp enough to split a thumbnail.",
+    "crafting_use": "trade",
+    "kind": "basic_organ"
+  },
+  {
+    "id": "thunderbird_feather",
+    "name": "Thunderbird Feather",
+    "category": "monster_part",
+    "tier": 3,
+    "rarity": "rare",
+    "source": "Pulled from a downed thunderbird on the storm peaks.",
+    "weight": 0.1,
+    "description": "A long feather that crackles and lifts the hairs of the arm."
+  },
+  {
+    "id": "lightning_gland_large",
+    "name": "Large Lightning Gland",
+    "category": "monster_part",
+    "tier": 3,
+    "rarity": "rare",
+    "source": "Harvested from Thunderbird.",
+    "weight": 0.2,
+    "description": "A swollen gland that crackles and stings the palm that holds it.",
+    "crafting_use": "trade",
+    "kind": "gland"
+  },
+  {
+    "id": "thunderbird_egg",
+    "name": "Thunderbird Egg",
+    "category": "monster_part",
+    "tier": 3,
+    "rarity": "rare",
+    "source": "Harvested from Thunderbird.",
+    "weight": 0.2,
+    "description": "A heavy egg that thrums like distant thunder.",
+    "crafting_use": "trade"
+  },
+  {
+    "id": "storm_crystal",
+    "name": "Storm Crystal",
+    "category": "monster_part",
+    "tier": 3,
+    "rarity": "rare",
+    "source": "Grown in the gland of a thunderbird or tidecaller eel.",
+    "weight": 0.2,
+    "description": "A jagged shard that ticks with caged lightning.",
+    "kind": "magical_component"
+  },
+  {
+    "id": "woven_void_fragment",
+    "name": "Woven Void Fragment",
+    "category": "hollow_residue",
+    "tier": 2,
+    "rarity": "rare",
+    "source": "A scrap of torn Veil, painstakingly wound onto a spindle before it unravels.",
+    "weight": 0.1,
+    "description": "A thread of nothing that whispers as it unwinds; it weighs less than it should.",
+    "kind": "hollow_residue"
   }
 ]

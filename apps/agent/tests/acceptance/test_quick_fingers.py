@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.quick_fingers_harness import ABILITY, POCKET, FingersFight
 from acceptance.quick_fingers_harness import fingers as fingers
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
@@ -15,9 +16,9 @@ import db_queries
 import event_types as E
 import mentor_variant_progress
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 PELT = "wolf_pelt"
+
+PATROL_FACTION = selected_combat_world("fixture_tidemenders_circle", "thornwatch")
 
 
 async def test_quick_fingers_discovery(fingers: FingersFight):
@@ -96,7 +97,7 @@ async def test_steal_precedes_the_killing_swing_and_cannot_pay_twice(fingers: Fi
 async def test_ashmark_soldier_theft_names_the_faction(fingers: FingersFight):
     target = await fingers.target()
     state = fingers.sd.combat_state
-    assert state is not None and state.faction_id == "thornwatch"
+    assert state is not None and state.faction_id == PATROL_FACTION
     assert target.carried_items
     drop, *remaining = target.carried_items
     item = drop["item_id"]
@@ -107,13 +108,13 @@ async def test_ashmark_soldier_theft_names_the_faction(fingers: FingersFight):
     assert stolen == {
         **drop,
         "name": "Worked Bone Token",
-        "stolen_from": "thornwatch",
-        "provenance": "Stolen from thornwatch",
+        "stolen_from": PATROL_FACTION,
+        "provenance": f"Stolen from {PATROL_FACTION}",
     }
-    assert await fingers.inventory() == {(item, False, None): 5, (item, False, "thornwatch"): drop["quantity"]}
+    assert await fingers.inventory() == {(item, False, None): 5, (item, False, PATROL_FACTION): drop["quantity"]}
     rows = (await fingers.command("query_info", {"kind": "inventory"}))["items"]
     selectors = {row["stolen_from"]: row["quick_fingers_item"] for row in rows if row["id"] == item}
-    assert selectors == {None: f"clean:{item}", "thornwatch": f"clean:{item}:thornwatch"}
+    assert selectors == {None: f"clean:{item}", PATROL_FACTION: f"clean:{item}:{PATROL_FACTION}"}
     assert (await fingers.target()).carried_items == remaining
     updated = next(event for event in fingers.inventory_events() if event["type"] == E.INVENTORY_UPDATED)
     assert updated["inventory"] == (await db_queries.get_inventory_snapshot(fingers.actor))["inventory"]
@@ -123,7 +124,7 @@ async def test_ashmark_soldier_theft_names_the_faction(fingers: FingersFight):
     with patch("combat_quick_fingers.dice.roll", return_value=_d20(len(remaining) + 1)):
         back = (await fingers.swing(11, 17))["quick_fingers"]["stolen"]
     assert back["stolen_from"] is None
-    assert await fingers.inventory() == {(item, False, None): 5, (item, False, "thornwatch"): drop["quantity"]}
+    assert await fingers.inventory() == {(item, False, None): 5, (item, False, PATROL_FACTION): drop["quantity"]}
 
 
 async def test_plant_moves_one_exact_unit_and_victory_returns_its_mark(fingers: FingersFight):

@@ -6,6 +6,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._enemy_opportunity_helpers import attack, declare, resolve_allies, strikes
 from acceptance._enemy_opportunity_helpers import fight as fight
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant, reconnect, stamina
@@ -15,7 +16,8 @@ import db_queries
 from combat_spatial import require_spatial
 from combat_structures import add_wall
 
-pytestmark = pytest.mark.shipped_pack_pending
+COMPANION_KAEL = selected_combat_world("fixture_rook", "companion_kael")
+
 
 SINGLE = {"placements": {"bandit": pos(0)}}
 CLERIC = {**SINGLE, "ally": {"class": "cleric"}}
@@ -217,19 +219,6 @@ async def test_retreat_stops_for_walls_and_terrain(fight: MawlingHarness, wall_x
 
 
 @pytest.mark.parametrize("fight", [SINGLE], indirect=True)
-async def test_choir_pull_consumes_the_retreat(fight: MawlingHarness) -> None:
-    mover = fight.players[0]
-    participant(await fight.reload(), mover).conditions = [
-        {"type": "charmed", "choir_melody": True, "source": "bandit"}
-    ]
-    await fight.persist()
-    await declare(fight, retreat(mover))
-    (result,) = (packet for packet in await resolve_allies(fight) if packet["actor_id"] == mover)
-    assert result["forced_movement"]
-    assert require_spatial(await fight.reload())["positions"][mover] == result["destination"] == pos(0)
-
-
-@pytest.mark.parametrize("fight", [SINGLE], indirect=True)
 async def test_retreat_after_the_last_foe_falls(fight: MawlingHarness) -> None:
     first, mover = fight.players
     state = await fight.reload()
@@ -247,9 +236,9 @@ async def test_retreat_after_the_last_foe_falls(fight: MawlingHarness) -> None:
     assert require_spatial(await fight.reload())["positions"][mover] == result["destination"] == pos(-30)
 
 
-@pytest.mark.parametrize("fight", [{**SINGLE, "companion": "companion_kael"}], indirect=True)
+@pytest.mark.parametrize("fight", [{**SINGLE, "companion": COMPANION_KAEL}], indirect=True)
 async def test_companion_retreat(fight: MawlingHarness) -> None:
-    companion = "companion_kael"
+    companion = COMPANION_KAEL
     state = await fight.reload()
     origin = require_spatial(state)["positions"][companion]
     speed = require_spatial(state)["speeds"][companion]

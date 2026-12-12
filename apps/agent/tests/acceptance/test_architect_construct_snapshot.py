@@ -7,7 +7,7 @@ from acceptance.test_architect_entomb import mock_combat_agent_factory as mock_c
 import architect_encounter
 import db_mutations
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(

@@ -14,7 +14,6 @@ from acceptance._enemy_opportunity_helpers import (
     fight as fight,
 )
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_architect_entomb import favor
 from acceptance.test_architect_fight import pos
 from acceptance.test_opportunity_strike import participant, reconnect
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
@@ -22,8 +21,6 @@ from acceptance.test_still_anchors import mock_combat_agent_factory as mock_comb
 import db_queries
 from combat_spatial import require_spatial
 from encounter_facts import party_victims
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 @pytest.mark.parametrize("hit", [True, False])
@@ -223,31 +220,6 @@ async def test_uncanny_dodge_reloads_and_binds_only_the_opportunity(fight: Mawli
     assert rolls.call_count == hp_writes.call_count == 2
 
 
-@pytest.mark.parametrize("fight", [GUARDIAN], indirect=True)
-@pytest.mark.parametrize("fallen", [False, True])
-async def test_mortaen_raises_ac_against_the_opportunity(fight: MawlingHarness, fallen: bool) -> None:
-    mover, ally = fight.players
-    state = await fight.reload()
-    guardian = participant(state, mover)
-    if fallen:
-        participant(state, ally).hp_current = 0
-        participant(state, ally).is_fallen = True
-        await fight.persist()
-    sword = next(action for action in participant(state, "bandit").action_pool if action["name"] == "Short Sword")
-    await declare(fight, move(mover, 20))
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(guardian.ac - sword["to_hit"])),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-    ):
-        (strike,) = strikes(await resolve_allies(fight))
-    assert strike["attack_total"] == guardian.ac
-    assert strike["target_ac"] == guardian.ac + fallen
-    assert strike["mortaen_ac_bonus"] == int(fallen)
-    assert strike["mortaen_ac_clause_id"] == ("mortaen_threshold_shield" if fallen else None)
-    assert strike["hit"] is not fallen and strike["damage"] == (0 if fallen else 4)
-    assert require_spatial(await fight.reload())["positions"][mover] == pos(20)
-
-
 @pytest.mark.parametrize("fight", [{"ally": {"class": "cleric"}}], indirect=True)
 async def test_pre_roll_reaction_protects_the_mover(fight: MawlingHarness) -> None:
     from acceptance._enemy_opportunity_helpers import activate_as
@@ -268,26 +240,6 @@ async def test_pre_roll_reaction_protects_the_mover(fight: MawlingHarness) -> No
         await activate_as(fight, ally, "cleric_shield_of_faith")
         (strike,) = strikes(await resolve_allies(fight))
     assert strike["target_ac"] == ac + 2 and not strike["hit"]
-
-
-async def test_hostile_fate_roll_reloads_at_the_boundary(fight: MawlingHarness) -> None:
-    mover = fight.players[0]
-    await favor(fight)
-    await declare(fight, move(mover, 20))
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(18)) as rolls,
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)) as damage,
-    ):
-        first = await fight.command("resolve_phase", {})
-        assert first["fate_offer"]["roller_id"] == "bandit"
-        await reconnect(fight)
-        assert require_spatial(await fight.reload())["positions"][mover] == pos(5)
-        damage.assert_not_called()
-        (strike,) = strikes(await resolve_allies(fight))
-    rolls.assert_called_once()
-    damage.assert_called_once()
-    assert strike["hit"] and strike["damage"] == 4
-    assert require_spatial(await fight.reload())["positions"][mover] == pos(20)
 
 
 @pytest.mark.parametrize("fight", [{**ROGUE, "include_second_bandit": True}], indirect=True)

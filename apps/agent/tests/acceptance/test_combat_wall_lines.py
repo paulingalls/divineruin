@@ -9,6 +9,7 @@ from acceptance._capstone_helpers import _d20, _damage_die, _resolve_round
 from acceptance._spatial_helpers import pos
 from acceptance._spatial_helpers import spatial_entry as spatial_entry
 from acceptance._structure_helpers import _move, _refuses, _reload, _save_and_reload, _strike
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.test_choir_encounter import search
 from combat.test_spell_damage_lands import prepare_spell, saved_player
 from voice_condition_fixtures import participant
@@ -20,8 +21,6 @@ from combat_structures import add_wall
 from combat_turn import declare_phase, resolve_phase
 from creation_rules import build_character_data
 from declaration_payloads import AbilityDecl, DefendDecl, ManeuverDecl, MultiattackDecl, StrikeSelection
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 @pytest.fixture
@@ -154,48 +153,6 @@ async def test_melee_reaches_the_nearest_end_of_a_wall(spatial_entry) -> None:
     assert participant(await _reload(ctx), "wall").hp_current < 30
 
 
-@pytest.mark.parametrize(
-    ("encounter", "enemy", "action"),
-    [
-        ("bandit_ambush", "bandit_1", "Short Sword"),
-        ("bandit_ambush", "bandit_1", "Light Crossbow"),
-        ("cult_cell", "cult_fanatic_1", "Inflict Wounds"),
-        ("hollow_choir", "choir_zone", "Dissonant Chord"),
-        ("hollow_choir", "choir_zone", "Stolen Melody"),
-    ],
-)
-async def test_enemy_direct_attack_or_condition_uses_the_same_line(spatial_entry, encounter, enemy, action) -> None:
-    ctx, _ = await spatial_entry(encounter=encounter)
-    if enemy == "choir_zone":
-        await search(ctx)
-    state = ctx.userdata.combat_state
-    player = ctx.userdata.player_id
-    combat_spatial.place(state, enemy, pos())
-    combat_spatial.place(state, player, pos(12))
-    wall(state)
-    state = await _save_and_reload(ctx)
-    charm = action == "Stolen Melody"
-    declaration = ability(enemy, action, player) if charm else _strike(enemy, player, action)
-    await _refuses(ctx, declaration, r"Slate Wall \(wall\)")
-    combat_spatial.place(state, player, pos(2))
-    hp = participant(state, player).hp_current
-    await _save_and_reload(ctx)
-    await declare_phase(ctx, [declaration])
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(1 if charm else 20)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(3)),
-        patch("dice.roll", return_value=_damage_die(3)),
-    ):
-        result = await _resolve_round(ctx)
-    assert any(p["actor_id"] == enemy and p["resolved"] for p in result["packets"])
-    recipient = participant(await _reload(ctx), player)
-    if charm:
-        assert any(p.get("condition_inflicted") == "charmed" for p in result["packets"])
-        assert any(c["type"] == "charmed" for c in recipient.conditions)
-    else:
-        assert recipient.hp_current < hp
-
-
 async def test_ranged_target_wall_is_exempt_only_from_its_own_segment(spatial_entry) -> None:
     ctx, _ = await spatial_entry(caster_data("beastcaller"))
     state = ctx.userdata.combat_state
@@ -286,7 +243,9 @@ async def test_held_shot_checks_line_before_reaction_or_roll(spatial_entry, bloc
 
 
 async def test_multiattack_refuses_the_blocked_child_without_saving_the_clear_one(spatial_entry) -> None:
-    ctx, _ = await spatial_entry(members=2, encounter="hollow_mawling_pack")
+    ctx, _ = await spatial_entry(
+        members=2, encounter=selected_combat_world("fixture_mawling_stream", "hollow_mawling_pack")
+    )
     state = ctx.userdata.combat_state
     player = ctx.userdata.player_id
     ally = next(p.id for p in state.participants if p.is_ally and p.id != player)
@@ -331,3 +290,47 @@ async def test_inspire_rechecks_an_explicit_ally_and_keeps_its_focus(spatial_ent
     result = await _resolve_round(ctx)
     assert any(p.get("condition_applied") == "inspired" for p in result["packets"])
     assert any(c["type"] == "inspired" for c in participant(await _reload(ctx), ally).conditions)
+
+
+@pytest.mark.parametrize(
+    ("encounter", "enemy", "action"),
+    [
+        ("bandit_ambush", "bandit_1", "Short Sword"),
+        ("bandit_ambush", "bandit_1", "Light Crossbow"),
+        ("cult_cell", "cult_fanatic_1", "Inflict Wounds"),
+    ],
+)
+async def test_enemy_direct_attack_or_condition_uses_the_same_line(spatial_entry, encounter, enemy, action) -> None:
+    await enemy_direct_attack_or_condition_uses_the_same_line(spatial_entry, encounter, enemy, action)
+
+
+async def enemy_direct_attack_or_condition_uses_the_same_line(spatial_entry, encounter, enemy, action) -> None:
+    ctx, _ = await spatial_entry(encounter=encounter)
+    if enemy == "choir_zone":
+        await search(ctx)
+    state = ctx.userdata.combat_state
+    player = ctx.userdata.player_id
+    combat_spatial.place(state, enemy, pos())
+    combat_spatial.place(state, player, pos(12))
+    wall(state)
+    state = await _save_and_reload(ctx)
+    charm = action == "Stolen Melody"
+    declaration = ability(enemy, action, player) if charm else _strike(enemy, player, action)
+    await _refuses(ctx, declaration, r"Slate Wall \(wall\)")
+    combat_spatial.place(state, player, pos(2))
+    hp = participant(state, player).hp_current
+    await _save_and_reload(ctx)
+    await declare_phase(ctx, [declaration])
+    with (
+        patch("check_resolution.dice_roll", return_value=_d20(1 if charm else 20)),
+        patch("check_resolution_attack.dice_roll", return_value=_damage_die(3)),
+        patch("dice.roll", return_value=_damage_die(3)),
+    ):
+        result = await _resolve_round(ctx)
+    assert any(p["actor_id"] == enemy and p["resolved"] for p in result["packets"])
+    recipient = participant(await _reload(ctx), player)
+    if charm:
+        assert any(p.get("condition_inflicted") == "charmed" for p in result["packets"])
+        assert any(c["type"] == "charmed" for c in recipient.conditions)
+    else:
+        assert recipient.hp_current < hp

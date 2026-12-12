@@ -21,7 +21,7 @@ import db_content_queries
 import db_mutations
 import mode_tools
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def search(ctx, skill="arcana", face=20):

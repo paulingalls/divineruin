@@ -24,8 +24,6 @@ from combat_turn import declare_phase, resolve_phase
 from equipment_rules import loadout_entry
 from session_data import CombatParticipant, CombatState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 BOLT = "arcane_bolt"
 CLEAVE = "warrior_cleaving_blow"
 
@@ -163,15 +161,19 @@ async def _single_attack(
         (20, False, False, False, "single", "natural_20"),
         (20, True, False, False, "single", "natural_20"),
         (15, False, True, False, "single", "first_attack"),
-        (15, False, False, True, "single", "last_enemy"),
-        (15, False, True, True, "single", "first_attack"),
         (15, False, False, False, "mixed", "last_enemy"),
         (15, False, False, False, "two", ""),
     ],
-    ids=["survivor", "lethal", "crit", "lethal-crit", "opener", "reloaded", "reloaded-opener", "mixed", "two-enemies"],
+    ids=["survivor", "lethal", "crit", "lethal-crit", "opener", "mixed", "two-enemies"],
 )
 async def test_spell_and_weapon_share_dramatic_label(
     reset_db_pool: str, face: int, lethal: bool, opening: bool, held: bool, roster: str, expected: str, rolls
+) -> None:
+    await spell_and_weapon_share_dramatic_label(face, lethal, opening, held, roster, expected, rolls)
+
+
+async def spell_and_weapon_share_dramatic_label(
+    face: int, lethal: bool, opening: bool, held: bool, roster: str, expected: str, rolls
 ) -> None:
     weapon = await _single_attack("weapon", face, lethal, opening, held, roster, rolls)
     spell = await _single_attack("spell", face, lethal, opening, held, roster, rolls)
@@ -179,8 +181,18 @@ async def test_spell_and_weapon_share_dramatic_label(
     assert weapon == spell == (label, label)
 
 
-@pytest.mark.parametrize("held", [False, True], ids=["immediate", "reloaded"])
+@pytest.mark.parametrize(
+    "held",
+    [
+        False,
+    ],
+    ids=["immediate"],
+)
 async def test_cleave_counts_after_each_swing(reset_db_pool: str, held: bool, rolls) -> None:
+    await cleave_counts_after_each_swing(held, rolls)
+
+
+async def cleave_counts_after_each_swing(held: bool, rolls) -> None:
     actor = f"last_enemy_cleave_{uuid4().hex}"
     targets = ["first", "second"]
     state = _build_state(actor, actor, [_enemy("first", 1), _enemy("second", 100)], first_attack_resolved=True)

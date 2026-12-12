@@ -7,8 +7,8 @@ import json
 import random
 from unittest.mock import patch
 
-import pytest
 from acceptance._capstone_helpers import _resolve_round
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player_with_pools
 from combat._helpers import _damage_resolver
 from sample_fixtures import make_context
@@ -21,7 +21,7 @@ from check_resolution_attack import attack_modifier, resolve_attack, weapon_attr
 from combat_spatial import require_spatial
 from dice import roll as dice_roll
 
-pytestmark = pytest.mark.shipped_pack_pending
+ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
 
 # A 1d12 Heavy weapon (STR-governed: no finesse/ranged/override). combat_init synthesizes the
 # player's action_pool from equipment entries carrying `damage`, so this becomes the "Greataxe"
@@ -61,7 +61,7 @@ async def test_full_action_economy_lifecycle_on_real_pg(reset_db_pool: str) -> N
     player_id = "cap_m42_lifecycle"
     await _seed_capstone_player(pool, player_id)
 
-    ctx = make_context(player_id)
+    ctx = make_context(player_id, location_id=ACCORD_GUILD_HALL)
     raw = await combat_init._start_combat_impl(ctx, "hollow_wisp", "A hollow wisp coalesces from the murk.")
     assert isinstance(raw, tuple), "a hostile encounter hands off (combat agent, json)"
 

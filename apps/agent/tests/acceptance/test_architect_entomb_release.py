@@ -14,7 +14,7 @@ from combat_structures import add_wall
 from conditions import apply_condition
 from declarations import ManeuverIntent
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 def escape(victim, chamber):

@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
 
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_player_with_pools
 from acceptance.voice_condition_harness import ScenarioModel
@@ -23,6 +24,8 @@ from mode_tools import enter_mode
 from party_state import PartyMember
 from session_data import SessionData
 
+ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
+
 
 class LootHarness(MawlingHarness):
     async def start_loot(
@@ -35,7 +38,7 @@ class LootHarness(MawlingHarness):
         roles=None,
         stance_gate=None,
         player_overrides=None,
-        location="accord_guild_hall",
+        location=ACCORD_GUILD_HALL,
     ):
         self.pool = await db.get_pool()
         self.encounter_id = f"loot_{uuid4().hex}"
@@ -75,7 +78,14 @@ class LootHarness(MawlingHarness):
             row.update(
                 gold=0,
                 proficiencies=[skill for skill, tier in skills.items() if tier == "trained"],
-                equipment={"main_hand": {"name": "Longsword", "damage": "1d8", "damage_type": "slashing"}},
+                equipment={
+                    "main_hand": {
+                        "id": "longsword_guild",
+                        "name": "Longsword",
+                        "damage": "1d8",
+                        "damage_type": "slashing",
+                    }
+                },
                 hp={"current": 100, "max": 100},
             )
             if player_overrides and pid == self.players[0]:

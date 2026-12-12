@@ -25,7 +25,7 @@ from query_tools import query_info
 from scene_tools import enter_location
 from session_data import CompanionState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

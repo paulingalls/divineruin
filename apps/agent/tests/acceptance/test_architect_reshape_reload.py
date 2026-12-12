@@ -18,7 +18,7 @@ import db_queries
 import encounter_facts
 from db_mutations_concentration import update_player_concentration
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 def terrain(state):

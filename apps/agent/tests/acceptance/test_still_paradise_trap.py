@@ -28,7 +28,7 @@ from scene_tools import enter_location
 from session_data import SessionData
 from travel_tools import travel
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

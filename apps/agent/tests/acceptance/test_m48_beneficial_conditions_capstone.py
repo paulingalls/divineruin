@@ -5,10 +5,10 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
-import pytest
 from acceptance._capstone_helpers import _d20
 from acceptance._spell_hostile_condition_helpers import add_player, cast_spell, defend, play, reload, set_foe
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
+from acceptance.combat_pack_facts import selected_combat_world
 from acceptance.seeds import seed_player
 from acceptance.test_spell_bless_lifecycle import BLESS, context, save_total
 from combat.test_spell_damage_lands import spell_fight as spell_fight
@@ -22,7 +22,7 @@ import db_queries
 from check_tools import _check_save_impl
 from prompt_world import prompts
 
-pytestmark = pytest.mark.shipped_pack_pending
+ACCORD_GUILD_HALL = selected_combat_world("fixture_quay", "accord_guild_hall")
 
 
 def _types(conds: list[dict]) -> list[str]:
@@ -72,7 +72,7 @@ async def test_inspire_folds_once_then_expires(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     caster_id, ally_id, base_id = "cap_m48_bard", "cap_m48_insp_ally", "cap_m48_insp_base"
     for pid in (caster_id, ally_id, base_id):
-        await seed_player(pool, player_id=pid, location_id="accord_guild_hall")
+        await seed_player(pool, player_id=pid, location_id=ACCORD_GUILD_HALL)
     try:
         await _produce(pool, caster_id, "inspired", "bard_inspire", target_id=ally_id)
         assert "inspired" in await _read_types(pool, ally_id)
@@ -123,7 +123,7 @@ async def test_multitarget_bless_voices_every_ally(reset_db_pool: str) -> None:
     caster_id = "cap_m48_mt_caster"
     ally_a, ally_b = "cap_m48_mt_a", "cap_m48_mt_b"
     for pid in (caster_id, ally_a, ally_b):
-        await seed_player(pool, player_id=pid, location_id="accord_guild_hall")
+        await seed_player(pool, player_id=pid, location_id=ACCORD_GUILD_HALL)
     try:
         voiced = await _produce(pool, caster_id, "blessed", "divine_bless", target_ids=[ally_a, ally_b])
         assert set(voiced) == {ally_a, ally_b}  # every ally named, not just one

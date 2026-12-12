@@ -12,7 +12,7 @@ import db_mutations
 from combat_enemy_active import apply_critical_save
 from conditions import apply_condition
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(

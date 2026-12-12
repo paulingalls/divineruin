@@ -15,7 +15,7 @@ import combat_spatial
 import combat_structures
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 def move(actor_id, destination, *, movement_mode="ground", reshape=()):
