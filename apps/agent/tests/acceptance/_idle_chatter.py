@@ -4,7 +4,8 @@ from uuid import uuid4
 
 
 def idle_chatter_index(player_id: str, hour: int, total_len: int) -> int:
-    # Mirror companion_chatter.ts so HTTP cases can target one pool across an hour change.
+    # Match companion_chatter.ts's hash and catchup.ts's companion-then-ambient
+    # pool order so HTTP cases can target one pool across an hour change.
     hashed = hour
     for character in player_id:
         hashed = c_int32(hashed * 31 + ord(character)).value
