@@ -45,7 +45,7 @@ async def receive_commands(
             packets = observation.get("events", [])
             for event in packets[delivered:]:
                 await events.put((json.dumps(event).encode(), room.local_participant.identity))
-            delivered = len(packets)
+            delivered = max(delivered, len(packets))
             await asyncio.sleep(0.02)
 
     async def play():
