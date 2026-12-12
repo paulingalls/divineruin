@@ -5,20 +5,11 @@ import uuid
 
 import asyncpg
 import pytest
-from acceptance._seed_snapshot import rows
+from acceptance._seed_snapshot import row_counts, rows
 from acceptance.test_creature_catalog import seed_content
 from pack_files import pack_file, scratch_pack
 
 from patron_passives import effective_hp
-
-
-async def row_counts(dsn):
-    conn = await asyncpg.connect(dsn)
-    try:
-        tables = set(seed_content.TABLE_MAP.values()) | {"player_map_progress"}
-        return {table: await conn.fetchval(f"SELECT count(*) FROM {table}") for table in tables}
-    finally:
-        await conn.close()
 
 
 @pytest.mark.parametrize(
