@@ -31,7 +31,7 @@ from participant_lifecycle import _setup_party_join
 from session_data import SessionData
 from session_hydration import hydrate_patron_ability_session, hydrate_session_state
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def oath_book(actor: str) -> dict:

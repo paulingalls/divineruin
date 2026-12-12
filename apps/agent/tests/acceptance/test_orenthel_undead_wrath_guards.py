@@ -11,7 +11,7 @@ from sample_fixtures import published_payloads
 from test_encounter_facts_damage import GOBLIN, OTHER, fight
 from voice_condition_fixtures import participant
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("control", ["half", "self", "enemy", "fallen", "living_target", "other_patron"])

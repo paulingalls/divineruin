@@ -24,7 +24,7 @@ import spells
 from combat_structures import blocks_path
 from db_mutations_resonance import read_player_resonance
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

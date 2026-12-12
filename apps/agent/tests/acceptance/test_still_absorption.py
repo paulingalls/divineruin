@@ -28,7 +28,7 @@ from check_resolution import D20Roll
 from dice import DiceResult
 from event_bus import GameEvent
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 HOUR = 120
 DAY = 24 * HOUR

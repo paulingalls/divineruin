@@ -27,7 +27,7 @@ from inventory_tools import transact
 from progression_tools import _award_xp_core
 from rules_engine import XP_FOR_LEVEL
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def player_row(pid, *, conn=None):

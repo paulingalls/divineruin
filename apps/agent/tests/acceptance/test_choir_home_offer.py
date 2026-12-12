@@ -7,7 +7,7 @@ from acceptance.mawling_harness import MawlingHarness
 import choir_scene
 import db_mutations
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(

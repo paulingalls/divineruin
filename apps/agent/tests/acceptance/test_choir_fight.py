@@ -35,7 +35,7 @@ from condition_restrictions import cannot_act
 from session_data import SessionData
 from spell_voice_rules import is_silenced
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture

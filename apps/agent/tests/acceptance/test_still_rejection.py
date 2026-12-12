@@ -12,7 +12,7 @@ import still_encounter
 from check_resolution import D20Roll
 from combat_participant import CombatParticipant
 
-pytestmark = pytest.mark.shipped_pack_pending
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_anchor_miss_wakes_still_only_when_resolved(still):
