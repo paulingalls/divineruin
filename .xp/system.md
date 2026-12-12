@@ -158,7 +158,13 @@ without certifying paid speech-recognition accuracy.
   or TypeScript's `fixturePackFile` helper. Shipped-pack acceptance may name
   real ids and checks row properties instead of counts or full rosters.
   `packages/shared/src/entities/god_synergy_clauses.test.ts` is a shipped-pack
-  acceptance test.
+  acceptance test. A test that walks every row of a pack catalog (a
+  `pack_file(...)` catalog read in full) certifies authored content and keeps
+  `pack_acceptance`. Fixture kit rows are copies of shipped rows, and no check
+  compares the two, so the same walk on the fixture pack is blind to shipped
+  drift. Each fixture-migration plan lists every such walk among its files. The
+  walk's red comes from mutating a shipped row (retro #932: the no-save
+  hostile-ability walk, fixer d42dbdec).
 - **spell-core-pilot — public core and IO shell.** For every card, choose the
   public behavioral boundary before replacing tests. Put deterministic
   decisions behind plain-data APIs that take loaded facts and explicit rolls.
