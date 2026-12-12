@@ -11,8 +11,6 @@ from god_whisper_data import get_god_profile
 from progression_tools import _award_divine_favor_core
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture(autouse=True)
 def recipient_names():
@@ -22,7 +20,7 @@ def recipient_names():
 
 @pytest.mark.parametrize("amount,should_mark", [(-5, False), (5, True)])
 async def test_whisper_delivery_marks_only_ordinary_favor(amount, should_mark):
-    sd = SessionData(player_id="player_1", location_id="accord_guild_hall", patron_id="kaelen")
+    sd = SessionData(player_id="player_1", location_id="fixture_quay", patron_id="kaelen")
     session = MagicMock()
     bg = BackgroundProcess(session=session, session_data=sd)
     bg._handle_events(
@@ -73,7 +71,7 @@ async def test_whisper_delivery_marks_only_ordinary_favor(amount, should_mark):
 
 
 async def test_failed_whisper_delivery_never_marks_favor():
-    sd = SessionData(player_id="player_1", location_id="accord_guild_hall", patron_id="kaelen")
+    sd = SessionData(player_id="player_1", location_id="fixture_quay", patron_id="kaelen")
     bg = BackgroundProcess(session=MagicMock(), session_data=sd)
     bg._handle_events(
         [
@@ -121,14 +119,14 @@ async def test_contrary_action_at_favor_floor_stays_silent():
         activities=activities,
     )
     assert pending[0][1]["amount"] == 0
-    sd = SessionData(player_id="player_1", location_id="accord_guild_hall", patron_id="kaelen")
+    sd = SessionData(player_id="player_1", location_id="fixture_quay", patron_id="kaelen")
     bg = BackgroundProcess(session=MagicMock(), session_data=sd)
     bg._handle_events([GameEvent(event_type=event_type, payload=payload) for event_type, payload in pending])
     assert bg._speech_queue == []
 
 
 async def test_discarded_displeasure_can_be_queued_again():
-    sd = SessionData(player_id="player_1", location_id="accord_guild_hall", patron_id="kaelen")
+    sd = SessionData(player_id="player_1", location_id="fixture_quay", patron_id="kaelen")
     bg = BackgroundProcess(session=MagicMock(), session_data=sd)
     contrary = _contrary()
     newer = GameEvent(event_type=E.WORLD_EVENT, payload={"event_id": "god_whisper:other", "patron_id": "kaelen"})
@@ -147,7 +145,7 @@ async def test_discarded_displeasure_can_be_queued_again():
 
 
 async def test_failed_displeasure_can_be_queued_again_and_success_spends_latch():
-    sd = SessionData(player_id="player_1", location_id="accord_guild_hall", patron_id="kaelen")
+    sd = SessionData(player_id="player_1", location_id="fixture_quay", patron_id="kaelen")
     bg = BackgroundProcess(session=MagicMock(), session_data=sd)
     contrary = _contrary()
     bg._handle_events([contrary, contrary])
@@ -185,8 +183,10 @@ def _contrary(player_id="player_1", patron_id="kaelen"):
 
 
 def _party_background():
-    sd = SessionData(player_id="player_1", location_id="hall", patron_id="kaelen")
-    sd.party.members.append(SessionData(player_id="player_2", location_id="hall", patron_id="aelora").party.primary)
+    sd = SessionData(player_id="player_1", location_id="fixture_quay", patron_id="kaelen")
+    sd.party.members.append(
+        SessionData(player_id="player_2", location_id="fixture_quay", patron_id="fixture_wickwarden").party.primary
+    )
     bg = BackgroundProcess(session=MagicMock(), session_data=sd)
     bg._rebuild_warm_layer = AsyncMock(return_value=True)
     return sd, bg
@@ -210,11 +210,11 @@ async def test_new_primary_hears_displeasure_once_without_changing_previous_hear
     assert bg._speech_queue == []
     sd.handoff_primary("player_1")
     await bg.primary_changed()
-    event = _contrary("player_2", "aelora")
+    event = _contrary("player_2", "fixture_wickwarden")
     bg._handle_events([event, event])
     assert len(bg._speech_queue) == 1
     assert bg._speech_queue[0].recipient_id == "player_2"
-    assert get_god_profile("aelora").displeasure_prompt in bg._speech_queue[0].instructions
+    assert get_god_profile("fixture_wickwarden").displeasure_prompt in bg._speech_queue[0].instructions
     assert sd.displeasure_heard_by == {"player_1"}
     await bg._deliver_speech()
     assert sd.displeasure_heard_by == {"player_1", "player_2"}
@@ -224,8 +224,8 @@ async def test_new_primary_hears_displeasure_once_without_changing_previous_hear
 
 
 def test_session_displeasure_state_is_fresh_and_old_latch_is_absent():
-    sd = SessionData(player_id="player_1", location_id="hall")
-    other = SessionData(player_id="player_2", location_id="hall")
+    sd = SessionData(player_id="player_1", location_id="fixture_quay")
+    other = SessionData(player_id="player_2", location_id="fixture_quay")
     assert sd.displeasure_heard_by == other.displeasure_heard_by == set()
     sd.displeasure_heard_by.add("player_1")
     assert other.displeasure_heard_by == set()
@@ -242,7 +242,7 @@ async def test_handoff_drops_undelivered_displeasure_without_marking_recipient(s
     await bg.primary_changed()
     assert bg._speech_queue == []
     assert sd.displeasure_heard_by == set()
-    bg._handle_events([_contrary("player_2", "aelora")])
+    bg._handle_events([_contrary("player_2", "fixture_wickwarden")])
     assert len(bg._speech_queue) == 1
     assert bg._speech_queue[0].recipient_id == "player_2"
     assert sd.displeasure_heard_by == set()
@@ -262,7 +262,7 @@ async def test_displeasure_delivery_marks_queued_recipient_after_primary_changes
     successful_delivery.side_effect = handoff_during_delivery
     await bg._deliver_speech()
     assert sd.displeasure_heard_by == {"player_1"}
-    bg._handle_events([_contrary("player_2", "aelora")])
+    bg._handle_events([_contrary("player_2", "fixture_wickwarden")])
     assert len(bg._speech_queue) == 1
     assert bg._speech_queue[0].recipient_id == "player_2"
 
@@ -288,9 +288,9 @@ async def test_recipientless_displeasure_fails_loudly(successful_delivery):
     ],
 )
 def test_only_tier_drops_queue_displeasure(previous, new, maximum, reason, recipient, queued):
-    sd = SessionData(player_id="player_1", location_id="hall", patron_id="kaelen")
+    sd = SessionData(player_id="player_1", location_id="fixture_quay", patron_id="kaelen")
     bg = BackgroundProcess(session=MagicMock(), session_data=sd)
-    sd.party.members.append(SessionData(player_id="player_2", location_id="hall").party.primary)
+    sd.party.members.append(SessionData(player_id="player_2", location_id="fixture_quay").party.primary)
     sd.multiplayer_owner = MagicMock()
     sd.multiplayer_owner.lifecycle.is_live.return_value = True
     event = _contrary(recipient)

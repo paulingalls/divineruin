@@ -20,7 +20,8 @@ from rest_tools import rest
 from session_data import SessionData
 from travel_tools import travel
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Death's Awareness and Horizon Sense through their authored patron rows.
+pytestmark = pytest.mark.pack_acceptance
 
 ROAD = "greyvale_south_road"
 TOWN = "millhaven"

@@ -1,30 +1,27 @@
 """A registered but pending clause cannot alter a live check."""
 
-from copy import deepcopy
+import json
 
-import pytest
 from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import world as world
-from test_aelora_gift import _live_party
-from test_unbound_alone_bonus import check
 
-import patron_synergy
-from session_data import CompanionState
-
-pytestmark = pytest.mark.shipped_pack_pending
+from check_tools import _check_impl
+from patron_synergy import get_archetype_synergy
 
 
 async def test_pending_registered_clause_retains_base(world, monkeypatch):
-    w = world
-    await configure(w, "aelora", "bard")
-    w.ctx.userdata.companion = CompanionState(id="ally", name="Ally", is_present=True)
-    lifecycle = _live_party(w.ctx.userdata, *w.ids)
-    try:
-        assert (await check(w))["total"] == 13
-        pending = deepcopy(patron_synergy.get_archetype_synergy("bard", "aelora"))
-        assert pending is not None
-        pending["clauses"][0]["status"] = "pending"
-        monkeypatch.setattr(patron_synergy, "get_archetype_synergy", lambda *_: pending)
-        assert (await check(w))["total"] == 12
-    finally:
-        await lifecycle.aclose()
+    patron = "fixture_wickwarden"
+    await configure(world, patron, "bard")
+    with world.rolls({20: 11}):
+        active = json.loads(await _check_impl(world.ctx, "skill", skill="crafting", difficulty="moderate"))
+        row = get_archetype_synergy("bard", patron)
+        assert row is not None
+        implementation = "aelora_common_bond_crafting"
+        clause = next(clause for clause in row["clauses"] if clause.get("implementation_id") == implementation)
+        assert active["crafting_synergy"] == {"id": implementation, "name": row["name"], "bonus": 1}
+        assert active["total"] == 12
+
+        monkeypatch.setitem(clause, "status", "pending")
+        pending = json.loads(await _check_impl(world.ctx, "skill", skill="crafting", difficulty="moderate"))
+        assert "crafting_synergy" not in pending
+        assert pending["total"] == 11

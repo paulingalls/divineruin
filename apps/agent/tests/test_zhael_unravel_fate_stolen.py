@@ -8,7 +8,8 @@ from db_inventory_snapshot import get_inventory_snapshot
 from db_mutations import add_inventory_item, remove_inventory_item
 from db_mutations_inventory import transact_inventory
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Zhael's authored entitlement and unravel fate stolen behavior.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_rewind_restores_marked_stacks_and_removes_new_grants(unravel: Fight) -> None:

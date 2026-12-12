@@ -11,7 +11,8 @@ from test_spell_heal_landing import receipt
 
 import spells
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped dawns resilience gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 GIFT = "orenthel_dawns_resilience"
 ORENTHEL = {"patron": "orenthel", "level": 0, "max": 100}

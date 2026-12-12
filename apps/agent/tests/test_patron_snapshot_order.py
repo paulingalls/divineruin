@@ -5,17 +5,15 @@ import json
 from typing import cast
 from unittest.mock import MagicMock, patch
 
-import pytest
+from pack_files import inn_location
 from patron_ability_walk import AbilityWalk
 
 import db_queries
 from exploration_agent import ExplorationAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_spend_overtakes_initialization_without_losing_its_revision(dev_db_pool):
-    async with AbilityWalk(dev_db_pool) as w:
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
         paused, release = asyncio.Event(), asyncio.Event()
         inventory = db_queries.get_inventory_snapshot
         events = []
@@ -33,7 +31,7 @@ async def test_spend_overtakes_initialization_without_losing_its_revision(dev_db
             initialization = asyncio.create_task(ExplorationAgent()._publish_session_init(w.sd))
             try:
                 await asyncio.wait_for(paused.wait(), timeout=5)
-                await w.use("veythar_lorekeepers_library")
+                await w.use("fixture_wickwarden_devoted")
             finally:
                 release.set()
                 await initialization
@@ -52,7 +50,7 @@ async def test_patron_revision_rolls_back_with_state(dev_db_pool):
     import db
     from progression_tools import _award_divine_favor_core
 
-    async with AbilityWalk(dev_db_pool) as w:
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
         revision = await w.revision()
         with pytest.raises(RuntimeError, match="rollback"):
             async with db.transaction() as conn:

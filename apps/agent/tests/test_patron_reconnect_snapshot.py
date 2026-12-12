@@ -4,7 +4,7 @@ import json
 from typing import cast
 from unittest.mock import MagicMock, patch
 
-import pytest
+from pack_files import inn_location
 from patron_ability_walk import AbilityWalk
 from session_lifecycle.test_party_connection import _make_mods, _participant, _recording_room
 
@@ -14,19 +14,17 @@ from participant_lifecycle import _setup_party_join
 from progression_tools import _award_divine_favor_core
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_reconnect_refreshes_favor_crossing_during_absence_without_recharge(dev_db_pool):
-    async with AbilityWalk(dev_db_pool) as w:
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
         await w.patch(
-            divine_favor={"patron": "veythar", "level": 24, "max": 61, "last_whisper_level": 0},
-            patron_gifts={"veythar_lorekeepers_library": {"spent": True}},
+            divine_favor={"patron": "fixture_wickwarden", "level": 24, "max": 61, "last_whisper_level": 0},
+            patron_gifts={"fixture_wickwarden_devoted": {"spent": True}},
         )
         room, handlers = _recording_room()
         room.isconnected.return_value = True
         room.local_participant.publish_data = cast(MagicMock, w.sd.room).local_participant.publish_data
-        sd = SessionData(player_id="host", location_id="millhaven_inn", room=room)
+        sd = SessionData(player_id="host", location_id=inn_location(), room=room)
         mods = _make_mods(await w.row())
         owner = _setup_party_join(room, sd, queries=mods[0], resonance_mod=mods[1], concentration_mod=mods[2])
         try:

@@ -11,7 +11,8 @@ from test_zhael_fate import LUCKY, SPENT, dice_events, lucky_projection, lucky_s
 
 import patron_gift_tools
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Zhael's Lucky and Kaelen's Battle Cry settlement.
+pytestmark = pytest.mark.pack_acceptance
 
 LIBRARY = "veythar_lorekeepers_library"
 

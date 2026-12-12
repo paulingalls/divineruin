@@ -11,7 +11,8 @@ from weapon_fixtures import LONGSWORD
 
 import combat_spatial
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Zhael's authored entitlement and unravel fate timed oath behavior.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def swear(fight, deadline: int, *, actor=None, objective="defeat_target") -> dict:

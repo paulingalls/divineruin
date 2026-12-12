@@ -2,9 +2,9 @@
 
 import pytest
 from _unbound_path_fixtures import MilestoneWalk
-from _unbound_path_fixtures import world as world
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Actual Unbound refusals across the complete shipped patron catalog.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_unbound_refuses_all_patron_abilities(dev_db_pool):

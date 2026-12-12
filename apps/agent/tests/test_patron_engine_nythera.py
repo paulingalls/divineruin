@@ -35,7 +35,8 @@ import event_types as E
 from combat_agent import CombatAgent
 from dispatch_agent import DispatchAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped nythera gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def uncharted_senses_uses_map_history(world, archetype, skill, bonus):

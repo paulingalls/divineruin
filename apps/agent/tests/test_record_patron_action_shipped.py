@@ -10,7 +10,8 @@ import event_types as E
 from _gods_content import load_gods
 from patron_favor import get_patron_tier
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Each authored Veythar favor action and its committed receipt.
+pytestmark = pytest.mark.pack_acceptance
 
 VEYTHAR = next(god for god in load_gods() if god["god_id"] == "veythar")
 ACTIONS = VEYTHAR["favor_actions"]["positive"] + VEYTHAR["favor_actions"]["negative"]

@@ -9,7 +9,8 @@ from sample_fixtures import make_context
 from syrath_valdris_fixtures import cast, player_row
 from syrath_valdris_fixtures import world as world
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Syrath concealment and Valdris grievance admission during cast.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(

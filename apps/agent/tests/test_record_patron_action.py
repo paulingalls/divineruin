@@ -7,14 +7,13 @@ import asyncpg
 import pytest
 from acceptance.seeds import seed_player
 from livekit.agents.llm import ToolContext, ToolError
+from pack_files import town_location
 from sample_fixtures import make_context
 
 import db_activity_queries
 from patron_action_tools import _record_patron_action_impl, record_patron_action
 from patron_favor import get_patron_tier
 from system_prompts import build_system_prompt
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 PRIOR = "2026-09-01T00:00:00+00:00"
 
@@ -29,7 +28,7 @@ async def seed_favor(dev_db_pool: asyncpg.Pool) -> AsyncIterator[SeedFavor]:
     async def seed(level: int = 10, patron: str = "veythar") -> str:
         player_id = f"patron_action_{uuid4().hex}"
         player_ids.append(player_id)
-        await seed_player(dev_db_pool, player_id=player_id)
+        await seed_player(dev_db_pool, player_id=player_id, location_id=town_location())
         await dev_db_pool.execute(
             "UPDATE players SET data = jsonb_set(data, '{divine_favor}', $2::jsonb) WHERE player_id = $1",
             player_id,
@@ -61,18 +60,18 @@ async def invoke(player_id, action_id):
 @pytest.mark.parametrize(
     "level,action_id,expected",
     [
-        (99, "solved_puzzle", 100),
-        (2, "destroyed_knowledge", 0),
-        (38, "solved_puzzle", 43),
-        (41, "destroyed_knowledge", 36),
+        (99, "fixture_tended_lamp", 100),
+        (2, "fixture_broke_lamp", 0),
+        (38, "fixture_tended_lamp", 43),
+        (41, "fixture_broke_lamp", 36),
     ],
 )
 async def test_clamps_and_reports_tier_crossings(seed_favor: SeedFavor, level, action_id, expected):
-    player_id = await seed_favor(level)
+    player_id = await seed_favor(level, "fixture_wickwarden")
     response, published, _ = await invoke(player_id, action_id)
     assert response["amount_applied"] == expected - level
-    assert response["previous_tier"] == get_patron_tier({"patron": "veythar", "level": level, "max": 100})
-    assert response["tier"] == get_patron_tier({"patron": "veythar", "level": expected, "max": 100})
+    assert response["previous_tier"] == get_patron_tier({"patron": "fixture_wickwarden", "level": level, "max": 100})
+    assert response["tier"] == get_patron_tier({"patron": "fixture_wickwarden", "level": expected, "max": 100})
     assert published[0][1]["amount"] == expected - level
     assert published[0][2] == expected
     if level in (38, 41):
@@ -82,11 +81,11 @@ async def test_clamps_and_reports_tier_crossings(seed_favor: SeedFavor, level, a
 @pytest.mark.parametrize(
     "patron,level,action_id,error",
     [
-        ("none", 10, "solved_puzzle", "Unbound"),
-        ("veythar", 10, "", "action_id"),
-        ("veythar", 10, "defended_innocent", "not authored"),
-        ("veythar", -1, "solved_puzzle", "level"),
-        ("veythar", 101, "destroyed_knowledge", "level"),
+        ("none", 10, "fixture_tended_lamp", "Unbound"),
+        ("fixture_wickwarden", 10, "", "action_id"),
+        ("fixture_wickwarden", 10, "defended_innocent", "not authored"),
+        ("fixture_wickwarden", -1, "fixture_tended_lamp", "level"),
+        ("fixture_wickwarden", 101, "fixture_broke_lamp", "level"),
     ],
 )
 async def test_refusal_does_not_write_or_publish(seed_favor: SeedFavor, patron, level, action_id, error):

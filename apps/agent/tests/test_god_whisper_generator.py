@@ -2,9 +2,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
+from god_whisper_data import get_god_profile
 from god_whisper_generator import generate_god_whisper
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 class TestGenerateGodWhisper:
@@ -28,7 +27,8 @@ class TestGenerateGodWhisper:
 
         mock_client.messages.create.assert_called_once()
         call_kwargs = mock_client.messages.create.call_args[1]
-        assert "Kaelen" in call_kwargs["messages"][0]["content"]
+        brindle = get_god_profile("kaelen")
+        assert brindle.personality_prompt in call_kwargs["messages"][0]["content"]
 
         mock_tts.assert_called_once()
         assert "player_1" in mock_tts.call_args[0][2]  # output path includes player
@@ -53,8 +53,8 @@ class TestGenerateGodWhisper:
         mock_client.messages.create = AsyncMock(return_value=mock_response)
 
         with patch("god_whisper_generator.send_push_notification", new_callable=AsyncMock) as mock_push:
-            await generate_god_whisper("player_1", "zhael")
+            await generate_god_whisper("player_1", "fixture_wickwarden")
 
         mock_push.assert_called_once()
         title = mock_push.call_args[0][1]
-        assert "Zhael" in title
+        assert title == f"{get_god_profile('fixture_wickwarden').display_name} has a message for you"

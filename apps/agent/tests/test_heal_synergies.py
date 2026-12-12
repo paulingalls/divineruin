@@ -13,7 +13,8 @@ import db_mutations
 import spells
 from _gods_content import load_gods
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The Orenthel and Mortaen heal synergy clauses.
+pytestmark = pytest.mark.pack_acceptance
 
 MERCY = "orenthel_dawns_mercy"
 THRESHOLD_HEALING = "mortaen_threshold_healing"

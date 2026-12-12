@@ -9,7 +9,8 @@ from patron_deeds import mark_awarded, record_deed
 from patron_favor import get_patron_tier
 from progression_tools import FavorGrant
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Mixed-action judgment for authored Kaelen and Veythar actions.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(

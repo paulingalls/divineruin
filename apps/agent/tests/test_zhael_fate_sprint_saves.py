@@ -18,7 +18,8 @@ from activate_tools import activate
 from combat_turn import resolve_phase
 from conditions import has_condition
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Zhael's authored entitlement and fate sprint saves behavior.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def _keep(call, offer):

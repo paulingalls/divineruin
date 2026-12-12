@@ -4,7 +4,7 @@ import asyncio
 from typing import cast
 from unittest.mock import MagicMock, patch
 
-import pytest
+from pack_files import inn_location
 from patron_ability_walk import AbilityWalk
 from session_lifecycle.test_party_connection import _make_mods, _participant, _recording_room
 
@@ -12,19 +12,17 @@ import session_hydration
 from participant_lifecycle import _setup_party_join
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_reconnect_during_first_entry_preserves_the_authorized_spend(dev_db_pool):
-    async with AbilityWalk(dev_db_pool) as w:
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
         await w.patch(
-            divine_favor={"patron": "zhael", "level": 100, "max": 100},
-            patron_gifts={"zhael_prophecy_fragment": {"spent": True}},
+            divine_favor={"patron": "fixture_wickwarden", "level": 100, "max": 100},
+            patron_gifts={"fixture_wickwarden_exalted": {"spent": True}},
         )
         room, handlers = _recording_room()
         room.isconnected.return_value = True
         room.local_participant.publish_data = cast(MagicMock, w.sd.room).local_participant.publish_data
-        sd = SessionData(player_id="host", location_id="millhaven_inn", room=room)
+        sd = SessionData(player_id="host", location_id=inn_location(), room=room)
         mods = _make_mods(await w.row())
         paused, release = asyncio.Event(), asyncio.Event()
         recharge = session_hydration._recharge_session_abilities
@@ -52,11 +50,11 @@ async def test_reconnect_during_first_entry_preserves_the_authorized_spend(dev_d
                 assert await authorization is not None
                 await w.connect(sd)
                 w.validator = lambda *args: owner.require_authorized(args[0], 2)
-                await w.use("zhael_prophecy_fragment")
+                await w.use("fixture_wickwarden_exalted")
                 release.set()
                 await asyncio.gather(*tuple(owner._spawned_joins))
-                assert (await w.row())["patron_gifts"]["zhael_prophecy_fragment"]["spent"]
-                assert "new session" in await w.use("zhael_prophecy_fragment", error=True)
+                assert (await w.row())["patron_gifts"]["fixture_wickwarden_exalted"]["spent"]
+                assert "new session" in await w.use("fixture_wickwarden_exalted", error=True)
                 assert calls == 1
             finally:
                 release.set()

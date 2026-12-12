@@ -8,7 +8,8 @@ from god_whisper_data import (
     get_god_profile,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Authored whisper and displeasure profiles across the shipped roster.
+pytestmark = pytest.mark.pack_acceptance
 
 
 class TestGodWhisperProfiles:

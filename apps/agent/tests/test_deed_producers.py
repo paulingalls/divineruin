@@ -9,6 +9,7 @@ from uuid import uuid4
 import pytest
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_player_with_pools
+from pack_files import wilds_location
 from patron_deed_producer_fixtures import (
     abort_after,
     advancement,
@@ -28,8 +29,6 @@ import db_mutations_conditions
 from caster_state import ConcentrationState, ResonanceTrack
 from party_state import PartyMember
 from patron_gifts import KNOWLEDGE_SKILLS
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def terminal(h, route, outcome):
@@ -74,7 +73,7 @@ async def test_combat_participants(walk, route, outcome, kind):
     h = walk
     nonplayers = await terminal(h, route, outcome)
     spectator = f"spectator_{uuid4().hex}"
-    await seed_player_with_pools(h.pool, player_id=spectator)
+    await seed_player_with_pools(h.pool, player_id=spectator, location_id=wilds_location())
     h.players.append(spectator)
     h.sd.party.members.append(PartyMember(spectator, ResonanceTrack(), ConcentrationState()))
     await h.command(route, end_args(route, outcome))
@@ -256,7 +255,7 @@ async def test_lone_victory(dev_db_pool, route, patron):
         patch("exploration_agent.ExplorationAgent._enter", new_callable=AsyncMock),
     ):
         try:
-            await h.prepare((3,), companion="")
+            await h.prepare((3,), companion="", location=wilds_location())
             await patch_player(h, divine_favor={"patron": patron, "level": 0, "max": 100})
             await terminal(h, route, "victory")
             await h.command(route, end_args(route, "victory"))

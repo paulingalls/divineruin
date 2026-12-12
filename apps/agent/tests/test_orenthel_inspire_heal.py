@@ -24,7 +24,8 @@ from dice import DiceResult, roll
 from query_tools import query_info
 from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped orenthel inspire heal gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 HEAL = "orenthel_inspire_heal"
 BUFF = "bard_inspire"

@@ -15,8 +15,6 @@ import db_queries
 import patron_echo_choice
 from choice_tools import _select_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 async def players(dev_db_pool):
@@ -30,7 +28,7 @@ async def players(dev_db_pool):
                     "class": "mage",
                     "level": 5,
                     "focus": {"current": 50},
-                    "divine_favor": {"patron": "zhael"},
+                    "divine_favor": {"patron": "fixture_wickwarden"},
                 }
             ),
         )
@@ -49,7 +47,7 @@ async def players(dev_db_pool):
 async def pending_cast(ids, pool, database, *, total=9):
     ctx = make_context(player_id=ids[0], party_member_ids=ids)
     # Activate opens its own real transaction; all pending-choice SQL uses that connection.
-    result = await cast("zhael", total, ctx=ctx, database=(database, pool), queries=db_queries)
+    result = await cast("fixture_wickwarden", total, ctx=ctx, database=(database, pool), queries=db_queries)
     return ctx, result[0]["pending_choice"]
 
 
@@ -58,7 +56,7 @@ async def test_foreign_invalid_replay_and_concurrent_selection(players):
     ctx, pending = await pending_cast(ids, pool, database)
     cid = pending["choice_id"]
     guest = make_context(player_id=ids[1], party_member_ids=ids)
-    await cast("zhael", 9, ctx=guest, database=(database, pool), queries=db_queries)
+    await cast("fixture_wickwarden", 9, ctx=guest, database=(database, pool), queries=db_queries)
     guest_before = await db_queries.get_player(ids[1], conn=pool)
     with patch("hollow_echo_events.publish_hollow_echo", new_callable=AsyncMock) as published:
         for who, choice, option in [(guest, cid, "first"), (ctx, cid, "third"), (ctx, cid + "stale", "first")]:
@@ -87,12 +85,12 @@ async def test_pending_refusal_preserves_offer_resources_and_other_member(player
     ctx, pending = await pending_cast(ids, pool, database)
     before = await db_queries.get_player(ids[0], conn=pool)
     with pytest.raises(ToolError) as refusal:
-        await cast("zhael", ctx=ctx, database=(database, pool), queries=db_queries)
+        await cast("fixture_wickwarden", ctx=ctx, database=(database, pool), queries=db_queries)
     assert pending["choice_id"] in str(refusal.value)
     assert all(option["name"] in str(refusal.value) for option in pending["options"])
     assert await db_queries.get_player(ids[0], conn=pool) == before
     other = make_context(player_id=ids[1], party_member_ids=ids)
-    packet, *_ = await cast("zhael", 5, ctx=other, database=(database, pool), queries=db_queries)
+    packet, *_ = await cast("fixture_wickwarden", 5, ctx=other, database=(database, pool), queries=db_queries)
     assert packet["state"] == "flickering"
 
 
@@ -119,7 +117,12 @@ async def test_transaction_failure_leaves_no_partial_choice_or_event(players, st
         with pytest.raises(RuntimeError, match="after choice write"):
             if stage == "cast":
                 await cast(
-                    "zhael", 9, ctx=ctx, spell_id="arcane_fireball", database=(database, pool), queries=db_queries
+                    "fixture_wickwarden",
+                    9,
+                    ctx=ctx,
+                    spell_id="arcane_fireball",
+                    database=(database, pool),
+                    queries=db_queries,
                 )
             else:
                 assert pending is not None
@@ -142,7 +145,9 @@ async def test_malformed_pending_fails_loud_at_cast_boundary(players, bad):
         json.dumps(bad),
     )
     with pytest.raises(ToolError, match="Malformed"):
-        await cast("zhael", ctx=make_context(player_id=ids[0]), database=(database, pool), queries=db_queries)
+        await cast(
+            "fixture_wickwarden", ctx=make_context(player_id=ids[0]), database=(database, pool), queries=db_queries
+        )
 
 
 async def test_revoked_guest_cannot_create_choice_after_row_lock(players):
@@ -169,7 +174,7 @@ async def test_revoked_guest_cannot_create_choice_after_row_lock(players):
         patch("hollow_echo_events.publish_hollow_echo", new_callable=AsyncMock) as published,
     ):
         with pytest.raises(RuntimeError, match="stale authenticated actor"):
-            await cast("zhael", 9, ctx=ctx, database=(database, pool), queries=db_queries)
+            await cast("fixture_wickwarden", 9, ctx=ctx, database=(database, pool), queries=db_queries)
         published.assert_not_awaited()
     assert await db_queries.get_player(ids[1], conn=pool) == before
 

@@ -15,7 +15,8 @@ import combat_phase
 import event_types as E
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped thyra wrath atomicity gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("field", ["ally_continuation", "held_actions"])

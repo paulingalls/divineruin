@@ -9,6 +9,7 @@ from acceptance._capstone_helpers import _d20
 from acceptance.mawling_harness import MawlingHarness
 from livekit.agents import Agent, AgentSession
 from livekit.agents.llm import ToolError
+from pack_files import party_companion, wilds_location
 
 import db
 from _gods_content import load_gods
@@ -32,7 +33,7 @@ async def walk(dev_db_pool):
         patch("exploration_agent.ExplorationAgent._enter", new_callable=AsyncMock),
     ):
         try:
-            await h.prepare((3, 3), companion="companion_kael")
+            await h.prepare((3, 3), companion=party_companion(), location=wilds_location())
             yield h
         finally:
             await h.close()

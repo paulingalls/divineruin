@@ -12,7 +12,8 @@ from test_dawns_resilience import prepare_follower
 import db_mutations
 import spells
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped dawns resilience atomicity gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("combat", [False, True])

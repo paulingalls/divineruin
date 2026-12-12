@@ -12,7 +12,8 @@ from racial_resonance import (
     set_racial_bonuses,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The complete shipped racial catalog and its modifier consumers.
+pytestmark = pytest.mark.pack_acceptance
 
 CONTENT_PATH = pack_file("racial_resonance_bonuses.json")
 

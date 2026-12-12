@@ -1,36 +1,34 @@
 """Follower abilities through the registered DM verbs."""
 
 import pytest
+from pack_files import inn_location
 from patron_ability_walk import AbilityWalk
 
 from _gods_content import load_gods
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-LIBRARY = "veythar_lorekeepers_library"
-TRUTH = "valdris_weight_of_truth"
+DEVOTED = "fixture_wickwarden_devoted"
 
 
-async def test_library_spends_durably_and_requires_long_rest(dev_db_pool):
-    async with AbilityWalk(dev_db_pool) as w:
-        ability = next(a for a in await w.abilities() if a["id"] == LIBRARY)
+async def test_devoted_ability_spends_durably_and_requires_long_rest(dev_db_pool):
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+        ability = next(a for a in await w.abilities() if a["id"] == DEVOTED)
         assert ability["eligible"] and ability["available"] and not ability["spent"]
         result = await w.use(ability["id"])
-        authored = load_gods()[0]["layer_3_tier_abilities"]["devoted"]
-        assert result["effect"] == authored["effect"]
+        patron = next(g for g in load_gods() if g["god_id"] == "fixture_wickwarden")
+        assert result["effect"] == patron["layer_3_tier_abilities"]["devoted"]["effect"]
         assert "narrate" in result["dm_cue"].lower()
         assert 'query_info(kind="creature", target_id=' in result["dm_cue"]
         assert "number" in result["dm_cue"]
-        assert (await w.row())["patron_gifts"] == {"other": {"x": 1}, LIBRARY: {"spent": True}}
+        assert (await w.row())["patron_gifts"] == {"other": {"x": 1}, DEVOTED: {"spent": True}}
         before = await w.state()
         await w.connect()
-        assert "long rest" in await w.use(LIBRARY, error=True)
+        assert "long rest" in await w.use(DEVOTED, error=True)
         assert await w.state() == before
         await w.command("rest", {"rest_type": "short", "use_song_of_rest": False})
-        assert next(a for a in await w.abilities() if a["id"] == LIBRARY)["spent"]
+        assert next(a for a in await w.abilities() if a["id"] == DEVOTED)["spent"]
         await w.command("rest", {"rest_type": "long", "use_song_of_rest": False})
-        assert next(a for a in await w.abilities() if a["id"] == LIBRARY)["available"]
-        await w.use(LIBRARY)
+        assert next(a for a in await w.abilities() if a["id"] == DEVOTED)["available"]
+        await w.use(DEVOTED)
 
 
 async def test_promotion_is_visible_without_capability_write(dev_db_pool):
@@ -38,16 +36,16 @@ async def test_promotion_is_visible_without_capability_write(dev_db_pool):
     import db_queries
     from progression_tools import _award_divine_favor_core
 
-    async with AbilityWalk(dev_db_pool) as w:
-        await w.patch(divine_favor={"patron": "veythar", "level": 39, "max": 100})
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+        await w.patch(divine_favor={"patron": "fixture_wickwarden", "level": 39, "max": 100})
         before = await w.state()
-        assert "Devoted" in await w.use(LIBRARY, error=True)
+        assert "Devoted" in await w.use(DEVOTED, error=True)
         assert await w.state() == before
-        assert not next(a for a in await w.abilities() if a["id"] == LIBRARY)["eligible"]
+        assert not next(a for a in await w.abilities() if a["id"] == DEVOTED)["eligible"]
         async with db.transaction() as conn:
             await db_queries.get_player(w.player, conn=conn, for_update=True)
             await _award_divine_favor_core(w.player, 1, "served", conn=conn, pending_events=[])
-        row = next(a for a in await w.abilities() if a["id"] == LIBRARY)
+        row = next(a for a in await w.abilities() if a["id"] == DEVOTED)
         assert row["eligible"] and row["available"] and not row["spent"]
         assert (await w.row())["patron_gifts"] == before["patron_gifts"]
 
@@ -59,14 +57,14 @@ async def test_promotion_is_visible_without_capability_write(dev_db_pool):
         ({"level": 40, "max": 100}, "Unbound"),
         ({"patron": None, "level": 40, "max": 100}, "Unbound"),
         ({"patron": "none", "level": 40, "max": 100}, "Unbound"),
-        ({"patron": "syrath", "level": 100, "max": 100}, "veythar"),
+        ({"patron": "kaelen", "level": 100, "max": 100}, "fixture_wickwarden"),
     ],
 )
 async def test_only_the_current_follower_can_spend(dev_db_pool, favor, cause):
-    async with AbilityWalk(dev_db_pool) as w:
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
         await w.patch(divine_favor=favor)
         before = await w.state()
-        assert cause in await w.use(LIBRARY, error=True)
+        assert cause in await w.use(DEVOTED, error=True)
         assert await w.state() == before
         if favor is not None and favor.get("patron") in (None, "none"):
             assert await w.abilities() == []
@@ -80,37 +78,40 @@ async def test_pending_and_always_on_refuse_without_writes(dev_db_pool, monkeypa
     import query_patron
     from _gods_content import archetype_ids, engine_implementations, parse_gods
 
-    async with AbilityWalk(dev_db_pool) as w:
-        await w.patch(divine_favor={"patron": "veythar", "level": 100, "max": 100})
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+        await w.patch(divine_favor={"patron": "fixture_wickwarden", "level": 100, "max": 100})
         before = await w.state()
         rows = copy.deepcopy(load_gods())
-        library = rows[0]["layer_3_tier_abilities"]["devoted"]
-        library["status"] = "pending"
+        patron = next(g for g in rows if g["god_id"] == "fixture_wickwarden")
+        devoted = patron["layer_3_tier_abilities"]["devoted"]
+        devoted["status"] = "pending"
         parse_gods(rows, archetype_ids(), engine_implementations())
         monkeypatch.setattr(patron_ability_tools, "load_gods", lambda: rows)
         monkeypatch.setattr(query_patron, "query_patron", partial(query_patron.query_patron, gods_loader=lambda: rows))
-        assert "pending" in await w.use(LIBRARY, error=True)
+        assert "pending" in await w.use(DEVOTED, error=True)
         assert await w.state() == before
-        pending = next(a for a in await w.abilities() if a["id"] == LIBRARY)
+        pending = next(a for a in await w.abilities() if a["id"] == DEVOTED)
         assert not pending["available"] and pending["state"] == "locked" and "pending" in pending["reason"]
-        library.update(status="active", recharge="always")
+        devoted.update(status="active", recharge="always")
         parse_gods(rows, archetype_ids(), engine_implementations())
-        assert "always-on" in await w.use(LIBRARY, error=True)
+        assert "always-on" in await w.use(DEVOTED, error=True)
         assert await w.state() == before
-        ability = next(a for a in await w.abilities() if a["id"] == LIBRARY)
+        ability = next(a for a in await w.abilities() if a["id"] == DEVOTED)
         assert ability["eligible"] and not ability["available"] and "always-on" in ability["reason"]
-        library.update(status="active", recharge="long_rest", resolution="engine", implementation_id="zhael_lucky")
+        devoted.update(
+            status="active", recharge="long_rest", resolution="engine", implementation_id="aelora_common_bond_crafting"
+        )
         parse_gods(rows, archetype_ids(), engine_implementations())
-        assert "pending" in await w.use(LIBRARY, error=True)
+        assert "pending" in await w.use(DEVOTED, error=True)
         assert await w.state() == before
-        ability = next(a for a in await w.abilities() if a["id"] == LIBRARY)
+        ability = next(a for a in await w.abilities() if a["id"] == DEVOTED)
         assert not ability["available"] and ability["state"] == "locked"
 
 
 async def test_per_session_spend_survives_both_rests(dev_db_pool):
-    ability = "zhael_prophecy_fragment"
-    async with AbilityWalk(dev_db_pool) as w:
-        await w.patch(divine_favor={"patron": "zhael", "level": 100, "max": 100})
+    ability = "fixture_wickwarden_exalted"
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+        await w.patch(divine_favor={"patron": "fixture_wickwarden", "level": 100, "max": 100})
         await w.use(ability)
         for rest_type in ("short", "long"):
             await w.command("rest", {"rest_type": rest_type, "use_song_of_rest": False})
@@ -130,12 +131,12 @@ async def test_decay_and_promotion_preserve_spent_state(dev_db_pool, spent):
     from progression_tools import _award_divine_favor_core
     from session_hydration import hydrate_session_state
 
-    async with AbilityWalk(dev_db_pool) as w:
-        markers = {"other": {"x": 1}, **({LIBRARY: {"spent": True}} if spent else {})}
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+        markers = {"other": {"x": 1}, **({DEVOTED: {"spent": True}} if spent else {})}
         await w.patch(
             patron_gifts=markers,
             divine_favor={
-                "patron": "veythar",
+                "patron": "fixture_wickwarden",
                 "level": 42,
                 "max": 100,
                 "last_whisper_level": 0,
@@ -147,25 +148,28 @@ async def test_decay_and_promotion_preserve_spent_state(dev_db_pool, spent):
         assert (await w.row())["divine_favor"]["level"] == 37
         rows = await w.abilities()
         assert rows[0]["eligible"]
-        library = next(a for a in rows if a["id"] == LIBRARY)
-        assert not library["eligible"] and not library["available"] and library["spent"] is spent
-        assert "Devoted" in library["reason"]
+        devoted = next(a for a in rows if a["id"] == DEVOTED)
+        assert not devoted["eligible"] and not devoted["available"] and devoted["spent"] is spent
+        assert "Devoted" in devoted["reason"]
         async with db.transaction() as conn:
             await db_queries.get_player(w.player, conn=conn, for_update=True)
             await _award_divine_favor_core(w.player, 3, "served", conn=conn, pending_events=[])
-        library = next(a for a in await w.abilities() if a["id"] == LIBRARY)
-        assert library["eligible"] and library["available"] is (not spent) and library["spent"] is spent
+        devoted = next(a for a in await w.abilities() if a["id"] == DEVOTED)
+        assert devoted["eligible"] and devoted["available"] is (not spent) and devoted["spent"] is spent
         assert (await w.row())["patron_gifts"] == markers
 
 
 async def test_guest_does_not_borrow_hosts_patron(dev_db_pool):
-    async with AbilityWalk(dev_db_pool) as host, AbilityWalk(dev_db_pool) as guest:
+    async with (
+        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as host,
+        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as guest,
+    ):
         await guest.patch(divine_favor={"patron": "none", "level": 0, "max": 100})
         host.sd.party.members.append(guest.sd.party.primary)
         before = await guest.state()
-        assert "Unbound" in await host.use(LIBRARY, error=True, actor=guest.player)
+        assert "Unbound" in await host.use(DEVOTED, error=True, actor=guest.player)
         assert await guest.state() == before
-        assert LIBRARY not in (await host.row())["patron_gifts"]
+        assert DEVOTED not in (await host.row())["patron_gifts"]
 
 
 async def test_primary_entry_restores_once_and_new_session_restores_again(dev_db_pool):
@@ -173,9 +177,9 @@ async def test_primary_entry_restores_once_and_new_session_restores_again(dev_db
 
     from session_hydration import hydrate_session_state
 
-    ability = "zhael_prophecy_fragment"
-    async with AbilityWalk(dev_db_pool) as w:
-        await w.patch(divine_favor={"patron": "zhael", "level": 100, "max": 100})
+    ability = "fixture_wickwarden_exalted"
+    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+        await w.patch(divine_favor={"patron": "fixture_wickwarden", "level": 100, "max": 100})
         stale = await w.row()
         await w.use(ability)
         await hydrate_session_state(w.sd, stale, conn=dev_db_pool, **_mods())
@@ -197,10 +201,13 @@ async def test_guest_entry_restores_once_across_reconnect_and_rejoin(dev_db_pool
     import db_queries
     from participant_lifecycle import _setup_party_join
 
-    ability = "zhael_prophecy_fragment"
-    async with AbilityWalk(dev_db_pool) as host, AbilityWalk(dev_db_pool) as guest:
+    ability = "fixture_wickwarden_exalted"
+    async with (
+        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as host,
+        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as guest,
+    ):
         for w in (host, guest):
-            await w.patch(divine_favor={"patron": "zhael", "level": 100, "max": 100})
+            await w.patch(divine_favor={"patron": "fixture_wickwarden", "level": 100, "max": 100})
             await w.use(ability)
         room, handlers = MagicMock(), {}
         room.local_participant.publish_data = AsyncMock()

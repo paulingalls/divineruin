@@ -28,7 +28,8 @@ from dice import DiceResult, roll
 from mode_tools import enter_mode
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped kaelen war songs gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "kaelen_war_songs"
 UPGRADE = "inspire_attack_upgrade"

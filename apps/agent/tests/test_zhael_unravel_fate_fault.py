@@ -4,7 +4,8 @@ from _zhael_unravel_fixtures import fight as fight
 
 import db_mutations
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Zhael's authored entitlement and unravel fate fault behavior.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_late_restore_failure_rolls_back_before_adoption(fight, monkeypatch) -> None:

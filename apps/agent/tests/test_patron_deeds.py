@@ -4,10 +4,9 @@ from uuid import uuid4
 
 import pytest
 from acceptance.seeds import seed_player
+from pack_files import town_location
 
 from patron_deeds import judge_pending_deeds, mark_awarded, record_deed
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def read(conn, player_id):
@@ -17,7 +16,7 @@ async def read(conn, player_id):
 @pytest.fixture
 async def player(dev_db_pool):
     player_id = f"deeds_{uuid4().hex}"
-    await seed_player(dev_db_pool, player_id=player_id)
+    await seed_player(dev_db_pool, player_id=player_id, location_id=town_location())
     await dev_db_pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
         player_id,
