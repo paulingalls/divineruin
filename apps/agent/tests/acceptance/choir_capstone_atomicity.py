@@ -3,12 +3,16 @@
 import asyncio
 import copy
 import json
+from itertools import count
 from unittest.mock import patch
 
 from livekit.agents.llm import ToolError
 
 import db_mutations
 import db_queries
+
+_DRAIN_BARRIER = "choir_drain_barrier"
+_DRAIN_SEQUENCES = count(1)
 
 
 class AtomicPhaseProbe:
@@ -81,14 +85,27 @@ class AtomicPhaseProbe:
         return result
 
     async def drain_events(self, *, require_transcripts=False):
-        await asyncio.sleep(0.1)
-        while not self.flow.events.empty():
-            payload, sender = self.flow.events.get_nowait()
-            assert sender == self.flow.sender
-            event = json.loads(payload)
-            self.flow.received.append(event)
-            if require_transcripts:
-                assert event["type"] == "transcript_entry", "rolled-back Choir phase leaked gameplay event"
+        sequence = next(_DRAIN_SEQUENCES)
+        marker = json.dumps({"type": _DRAIN_BARRIER, "sequence": sequence}).encode()
+        try:
+            async with asyncio.timeout(5):
+                await self.flow.sd.room.local_participant.publish_data(marker, reliable=True, topic="game_events")
+                while True:
+                    payload, sender = await self.flow.events.get()
+                    assert sender == self.flow.sender
+                    event = json.loads(payload)
+                    event_type = event["type"]
+                    if event_type == _DRAIN_BARRIER:
+                        if event["sequence"] == sequence:
+                            return
+                        continue
+                    self.flow.received.append(event)
+                    if require_transcripts:
+                        assert event_type == "transcript_entry", (
+                            f"rolled-back Choir phase leaked gameplay event: {event_type}"
+                        )
+        except TimeoutError as exc:
+            raise AssertionError("Choir drain barrier never arrived") from exc
 
     def writes(self):
         return patch.object(
