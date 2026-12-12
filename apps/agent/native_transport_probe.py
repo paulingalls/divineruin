@@ -117,7 +117,14 @@ class ProbeState:
 
     def set_mobile_result(self, result: dict[str, Any]) -> None:
         with self.condition:
-            self.mobile_result = {**(self.mobile_result or {}), **result}
+            previous = self.mobile_result or {}
+            # The app posts each observation unawaited, so an older cumulative snapshot can land
+            # after a newer one; a shorter event list is stale and must not hide the newer suffix.
+            if len(result.get("native_observation", {}).get("events", [])) < len(
+                previous.get("native_observation", {}).get("events", [])
+            ):
+                result = {key: value for key, value in result.items() if key != "native_observation"}
+            self.mobile_result = {**previous, **result}
             self.condition.notify_all()
 
 
