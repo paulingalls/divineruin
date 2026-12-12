@@ -25,6 +25,7 @@ function makeRequest(method: string, path: string): Request {
   return new Request(`http://localhost${path}`, { method });
 }
 
+// The first four queries run before the player (#5) and companion (#6) reads. Idle chatter uses slot #7.
 function withCompanion(
   four: (unknown[] | Error)[],
   archetype: string,
