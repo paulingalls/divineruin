@@ -10,7 +10,6 @@ import architect_entomb
 import architect_reaction
 import combat_round_checkpoint
 import combat_spatial
-import db_content_queries
 from combat_state import CombatState, load_snapshot
 from encounter_registry import EncounterFamily
 
@@ -109,19 +108,13 @@ def restore(state: CombatState, record: dict) -> None:
     architect_encounter.validate(state)
 
 
-async def start(
-    session, state: CombatState, retained: dict | None, *, mutations, queries, db_mod, content=db_content_queries
-) -> None:
-    async with db_mod.transaction() as conn:
-        player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
-        if read(player, state.location_id) != retained:
-            raise ToolError("The Architect changed during entry. Reload the scene.")
-        if retained is not None:
-            restore(state, retained)
-        await write(session, state, "combat", combat_id=state.combat_id, mutations=mutations, conn=conn)
-        await combat_round_checkpoint.capture(
-            session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content
-        )
+async def start(session, state: CombatState, retained: dict | None, *, mutations, queries, conn) -> None:
+    player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
+    if read(player, state.location_id) != retained:
+        raise ToolError("The Architect changed during entry. Reload the scene.")
+    if retained is not None:
+        restore(state, retained)
+    await write(session, state, "combat", combat_id=state.combat_id, mutations=mutations, conn=conn)
 
 
 async def end(session, state: CombatState, outcome: str, *, mutations, queries, conn) -> None:

@@ -24,7 +24,7 @@ class Preflight(Protocol):
 
 class Start(Protocol):
     def __call__(
-        self, session, state: CombatState, retained: dict | None, *, mutations, queries, db_mod, content
+        self, session, state: CombatState, retained: dict | None, *, mutations, queries, conn
     ) -> Awaitable[Facts]: ...
 
 

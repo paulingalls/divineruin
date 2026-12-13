@@ -12,6 +12,7 @@ from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
 
 import combat_resolution as combat_resolution
+import combat_round_checkpoint
 import combat_spatial
 import concentration_lifetime
 import db
@@ -294,23 +295,29 @@ async def _start_combat_locked(
 
 
 async def start_encounter(
-    session, state, entry: encounter_registry.EncounterEntry, *, mutations, queries, db_mod, content
+    session: SessionData,
+    state: CombatState,
+    entry: encounter_registry.EncounterEntry,
+    *,
+    mutations,
+    queries,
+    db_mod,
+    content,
 ) -> encounter_registry.Receipt:
-    from combat_round_checkpoint import capture
-
     family = entry.start_hook(state, "before_lost_scout")
-    if family is None:
-        if lost_scout_combat.owns(state):
-            await lost_scout_combat.start(
-                session, state, mutations=mutations, queries=queries, db_mod=db_mod, content=content
-            )
-            return {}
+    scout = family is None and lost_scout_combat.owns(state)
+    if family is None and not scout:
         family = entry.start_hook(state, "after_lost_scout")
-    if family is not None:
-        facts = await family.start(
-            session, state, entry.retained[family], mutations=mutations, queries=queries, db_mod=db_mod, content=content
-        )
-        return {family.key: facts}
+
+    started: encounter_registry.Receipt = {}
     async with db_mod.transaction() as conn:
-        await capture(session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content)
-    return {}
+        if scout:
+            await lost_scout_combat.start(session, mutations=mutations, queries=queries, conn=conn)
+        elif family is not None:
+            started[family.key] = await family.start(
+                session, state, entry.retained[family], mutations=mutations, queries=queries, conn=conn
+            )
+        await combat_round_checkpoint.capture(
+            session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content
+        )
+    return started
