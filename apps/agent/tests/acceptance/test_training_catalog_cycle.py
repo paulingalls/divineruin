@@ -279,7 +279,10 @@ async def test_second_cycle_narrates_engine_refusal(reset_db_pool: str, route: s
     session = AgentSession(llm=model, userdata=userdata, max_tool_steps=5)
     try:
         await prepare_voice(pool, player_id, route)
-        started = await voice_start(player_id, route)
+        call = game_tools(userdata, agent=DispatchAgent())
+        with userdata._bind_authenticated_actor(player_id, 1, lambda *_: None):
+            catalog_without_cycle = await call("query_info", kind="training_programs", target_id=None)
+        await voice_start(player_id, route)
         before = await pool.fetch(snapshot, player_id)
         await session.start(agent)
         before_begin: list[llm.ChatContext] = []
@@ -315,8 +318,7 @@ async def test_second_cycle_narrates_engine_refusal(reset_db_pool: str, route: s
         ]
         assert delivered_query.output == query_result.output
         programs = json.loads(delivered_query.output)
-        assert set(programs) == {"programs", "spell_learning_progress"}
-        assert started["activity_id"] not in delivered_query.output
+        assert programs == catalog_without_cycle
         assert await pool.fetch(snapshot, player_id) == before
         assert len(before) == 1
         active_name = (
