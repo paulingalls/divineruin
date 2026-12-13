@@ -146,3 +146,7 @@ def _effective_target(receipt: Interception, target_id: str | None) -> str | Non
     if target_id != receipt["target_id"]:
         return target_id
     return receipt["wall_id"] if receipt["redirected"] else None
+
+
+def weapon_claimed(cursor: dict) -> bool:
+    return cursor.get("reactive_architecture") is not None

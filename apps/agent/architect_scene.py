@@ -184,6 +184,7 @@ def register() -> EncounterFamily:
             weapon_refusal=architect_actions.slam_refusal,
             automatic_hit=architect_actions.geometry_auto_hit,
             weapon_target=architect_reaction.weapon_target,
+            weapon_claimed=architect_reaction.weapon_claimed,
             spell_projection=architect_reaction.spell_targets,
         ),
         owner_id=architect_encounter.CREATURE_ID,

@@ -228,7 +228,7 @@ async def continue_attack(
         if (
             swing_targets is None
             and index
-            and attack_cursor.get("reactive_architecture") is None
+            and not encounter_action_registry.weapon_claimed(attack_cursor)
             and (
                 wall := line_blocker(
                     state, attacker.id, declared_target.id, melee=not check_resolution_attack._is_ranged(act)

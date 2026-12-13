@@ -112,6 +112,9 @@ class EncounterActions:
     weapon_target: (
         Callable[[CombatState, CombatParticipant, CombatParticipant, dict, dict], tuple[CombatParticipant, dict]] | None
     ) = None
+    # True when the family's own receipt in the swing cursor already settled this swing's target,
+    # so the core's later-swing line check must not refuse it.
+    weapon_claimed: Callable[[dict], bool] | None = None
     spell_projection: (
         Callable[
             [CombatState, CombatParticipant, Declaration, Spell, list[dict] | None, dict],
@@ -240,6 +243,10 @@ def automatic_hit(state: CombatState, actor_id: str, action: dict, target_id: st
         actions.automatic_hit is not None and actions.automatic_hit(state, actor_id, action, target_id, head)
         for actions in action_registrations()
     )
+
+
+def weapon_claimed(cursor: dict) -> bool:
+    return any(a.weapon_claimed is not None and a.weapon_claimed(cursor) for a in action_registrations())
 
 
 def weapon_target(
