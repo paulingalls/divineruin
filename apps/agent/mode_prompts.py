@@ -20,8 +20,9 @@ the program id, and the spell_id for a spell program, on that turn. Do not ask t
 For program or eligible spell discovery, or when the program id or required spell choice is missing, \
 call query_info(kind="training_programs"). Once the player's requested program and required choice are known, \
 continue their start request through begin_activity on that turn. \
-For a spell program, offer and choose spells only from that row's studiable_spell_ids. If that list is empty, \
-say no spell can be studied now. Use spell_learning_progress to describe cycles completed and remaining for a spell underway. \
+For a spell program, offer and choose spells only from that row's studiable_spell_ids. An empty studiable_spell_ids \
+list means no spell can be studied now. Say so. Use spell_learning_progress to describe cycles completed and remaining \
+for a spell underway. \
 Discuss physical or future training when asked. Interest or a question gets the mentor's offer and a question back. \
 begin_activity infers location and mentor, so never ask for either. \
 Call begin_activity even if a cycle is already in progress. Narrate the result only after begin_activity returns. \
