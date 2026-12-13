@@ -15,7 +15,7 @@ Any time, never blocked by the stages: First share (do now; real play is the
 cheapest feedback), One owner per rule M16.1, Engine stands apart from content,
 Testable design, SessionData split by actor, Narrated-only mechanics, Archetype
 synergies, Core residuals, Test helpers stand apart from the pack, Prompt caching
-on every LLM path, Each LLM use runs on a model chosen by eval.
+on every LLM path, Each LLM use runs on a model chosen by eval, Every provider call is costed.
 
 - **Stage A. Content is a release.** Outcome: a fixture region goes live on a
   running stack with no code change. Live world M17.1 (with One owner M16.2),
@@ -239,6 +239,13 @@ Goal: "We don't actually have a production setup yet, and we should probably do 
 Measure: python3 -c 'import glob,re; P=["gameplay_voice","narration","companion_idle","god_whisper_generator","session_summary","world_news"]; ok=lambda p: any(re.search(r"^chosen: \S+ effort=\S+$",open(f).read(),re.M) for f in glob.glob("docs/research/model_eval/"+p+".md")); m=[p for p in P if not ok(p)]; print("distance=%d missing=%s" % (len(m),",".join(m)))'
 `distance` counts LLM uses with no eval record at `docs/research/model_eval/<use>.md` carrying a line `chosen: <model id> effort=<level>`. The record also names the candidates, the scenarios, the scores, the cost per session and the latency. Uses: gameplay_voice, narration, companion_idle, god_whisper_generator, session_summary, world_news. A new LLM use joins the list. Reading at creation (sprint-fixture-close 2c88597e, 2026-12-13): distance=6.
 Candidates: first an eval harness over recorded gameplay scenarios (tool selection, refusal narration such as #937, latency to first audio, cost), runnable per candidate model and effort, with each paid run approved by the human. Then point each use and its paid acceptance tests at the chosen model through one owner (Constraint 8), so a test cannot drift from production. This interacts with "Prompt caching on every LLM path": a model change moves the caching provider.
+
+## Every provider call is costed, and a play session has a price
+
+Goal: "We should track the cost of these runs, and the calls in general. We will want to understand how expensive a play session is." (human 2026-12-13). Every paid provider call (LLM, STT, TTS) records its usage and USD cost against its session, and a session's total cost can be read from the database. Approved paid test runs report what they spent. At creation nothing records USD. `token_tracker.py` keeps per-request token counts in memory and logs them, `docs/cost_model.md` estimates a session on paper, and one multiplayer test computes `stt_cost_usd` for itself. Paid runs 1–5 of sprint fixture-close have no recorded cost.
+Measure: python3 -c 'import subprocess; P=["gameplay_llm","narration","companion_idle","god_whisper_generator","session_summary","world_news","deepgram_stt","inworld_tts"]; src=subprocess.run(["git","grep","-h","cost_ledger.record(","--","apps/agent/*.py",":!apps/agent/tests"],capture_output=True,text=True).stdout; m=[p for p in P if chr(34)+p+chr(34) not in src]; print("distance=%d missing=%s" % (len(m),",".join(m)))'
+`distance` counts provider call paths whose non-test agent code has no `cost_ledger.record("<path>", ...)` call. Paths: gameplay_llm, narration, companion_idle, god_whisper_generator, session_summary, world_news, deepgram_stt, inworld_tts. A new provider path joins the list. Reading at creation (sprint-fixture-close 16b806f9, 2026-12-13): distance=8.
+Candidates: first one owner for prices and the ledger (Constraint 8). One price table per provider and model, with its source and date. One `cost_ledger.record` that writes usage and USD per call, keyed by session and player, into a table that a server or report reads. Start with the gameplay LLM, using the usage `token_tracker.py` already collects, then STT seconds and TTS characters. A paid-run report plugin can print the run's total from the same ledger. Then a session cost readout checked against `cost_model.md`. Relates to "Prompt caching on every LLM path" (cache reads change the price) and "Each LLM use runs on a model chosen by eval" (cost per session is an eval score).
 
 ## SessionData split by actor
 
