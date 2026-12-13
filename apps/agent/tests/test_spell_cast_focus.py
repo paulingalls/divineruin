@@ -7,8 +7,6 @@ from sample_fixtures import make_context, make_db_mod
 
 from spell_casting import _cast_spell_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 class TestCastSpellFocusGate:
     async def test_unknown_player_none_raises(self):
@@ -30,6 +28,7 @@ class TestCastSpellRealCatalog:
             focus=10,
             start_resonance=0,
             spells_mod=spells_mod,
+            patron="fixture_wickwarden",
         )
         assert packet["resonance_generated"] == 1
         assert ctx.userdata.resonance.current == 1
@@ -49,6 +48,7 @@ class TestCastSpellRealCatalog:
             focus=10,
             level=1,
             spells_mod=spells_mod,
+            patron="fixture_wickwarden",
         )
         assert packet["resonance_generated"] == 0
         assert packet["damage_dice"] == "1d6"  # level 1

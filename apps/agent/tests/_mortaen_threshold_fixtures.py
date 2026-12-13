@@ -47,8 +47,11 @@ async def fight(
     guest_favor=40,
     guest_hp=100,
     conditions=(),
+    location=None,
 ):
     session = world.ctx.userdata
+    if location is not None:
+        session.location_id = location
     lifecycle = _live_party(session, *world.ids)
     for index, deity in enumerate((patron, guest)):
         await configure(
@@ -70,6 +73,7 @@ async def fight(
             divine_favor={"patron": deity, "level": favor if index == 0 else guest_favor, "max": 100},
             patron_gifts=gifts if index == 0 else {},
             conditions=list(conditions) if index == 0 else [],
+            **({"location_id": location} if location is not None else {}),
         )
         session.party.members[index].resonance.current = 0
     call = game_tools(session, query_info, activate, enter_mode, declare_phase, resolve_phase, end_combat, learn)

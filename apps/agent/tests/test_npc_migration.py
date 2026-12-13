@@ -8,7 +8,8 @@ from npcs import get_npc_sync, parse_npc_row
 from role_archetypes import get_role_archetype
 from tool_support import filter_knowledge
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored NPC identities, bindings, personas and disposition remaps.
+pytestmark = pytest.mark.pack_acceptance
 
 _CONTENT_PATH = pack_file("npcs.json")
 

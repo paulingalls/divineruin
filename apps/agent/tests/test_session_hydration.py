@@ -9,8 +9,6 @@ import session_hydration
 from session_data import SessionData
 from veil_ward import WardScope
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture(autouse=True)
 def isolated_patron_ability_entry():

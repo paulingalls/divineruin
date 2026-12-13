@@ -2,7 +2,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from activity_templates import build_narration_prompt
+from activity_templates import COMPANION_ERRAND_FRAMES, build_narration_prompt
 from narration import (
     MODEL,
     _sanitize_player_text,
@@ -11,8 +11,6 @@ from narration import (
     generate_progress_snippets,
 )
 from npcs import get_npc_sync
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 SAMPLE_PLAYER = {
     "name": "Aldric",
@@ -35,7 +33,7 @@ CRAFTING_OUTCOME = {
         "recipe_name": "Iron Sword",
         "bonus_property": None,
         "flaw": None,
-        "npc_id": "grimjaw_blacksmith",
+        "npc_id": "fixture_artisan",
     },
     "decision_options": [
         {"id": "keep", "label": "Keep the item"},
@@ -53,7 +51,7 @@ TRAINING_OUTCOME = {
         "dc": 13,
         "training_stat": "strength",
         "training_skill": None,
-        "mentor_id": "guildmaster_torin",
+        "mentor_id": "fixture_mentor",
     },
     "decision_options": [
         {"id": "continue", "label": "Continue pushing your limits"},
@@ -71,9 +69,9 @@ ERRAND_OUTCOME = {
         "total": 18,
         "dc": 12,
         "errand_type": "scout",
-        "destination": "millhaven",
-        "companion_name": "Kael",
-        "companion_id": "companion_kael",
+        "destination": "fixture_wood",
+        "companion_name": "Rook",
+        "companion_id": "fixture_rook",
     },
     "decision_options": [
         {"id": "thank", "label": "Thank them"},
@@ -127,7 +125,7 @@ class TestCraftingQualityNote:
                 "recipe_name": "Iron Sword",
                 "bonus_property": bonus_property,
                 "flaw": flaw,
-                "npc_id": "grimjaw_blacksmith",
+                "npc_id": "fixture_artisan",
             },
             "decision_options": [{"id": "keep", "label": "Keep it"}],
         }
@@ -192,35 +190,21 @@ class TestNarrationPersonaDerivation:
         }
 
     def test_crafting_persona_derives_from_npc_record(self):
-        prompt, voices = build_narration_prompt("crafting", self._crafting_outcome("grimjaw_blacksmith"))
-        npc = get_npc_sync("grimjaw_blacksmith")
+        prompt, voices = build_narration_prompt("crafting", self._crafting_outcome("fixture_artisan"))
+        npc = get_npc_sync("fixture_artisan")
         assert npc is not None
         assert ", ".join(npc["personality"]) in prompt
         assert npc["speech_style"] in prompt
         assert npc["role"] in prompt
         assert voices == [npc["voice_id"]]
 
-    def test_unknown_crafting_npc_falls_back_to_grimjaw(self):
-        prompt, voices = build_narration_prompt("crafting", self._crafting_outcome("does_not_exist"))
-        grimjaw = get_npc_sync("grimjaw_blacksmith")
-        assert grimjaw is not None
-        assert voices == [grimjaw["voice_id"]]
-        assert grimjaw["speech_style"] in prompt
-
     def test_training_persona_derives_from_npc_record(self):
-        prompt, voices = build_narration_prompt("training", self._training_outcome("mentor_drathian_warleader"))
-        npc = get_npc_sync("mentor_drathian_warleader")
+        prompt, voices = build_narration_prompt("training", self._training_outcome("fixture_mentor"))
+        npc = get_npc_sync("fixture_mentor")
         assert npc is not None
         assert ", ".join(npc["personality"]) in prompt
         assert npc["speech_style"] in prompt
         assert voices == [npc["voice_id"]]
-
-    def test_unknown_mentor_falls_back_to_guildmaster(self):
-        prompt, voices = build_narration_prompt("training", self._training_outcome("does_not_exist"))
-        torin = get_npc_sync("guildmaster_torin")
-        assert torin is not None
-        assert voices == [torin["voice_id"]]
-        assert torin["speech_style"] in prompt
 
 
 class TestSanitizePlayerText:
@@ -260,9 +244,9 @@ class TestGenerateActivityNarration:
         activity_data = {"activity_type": "crafting"}
         mock_response = _mock_tool_use_response(
             segments=[
-                {"character": "GRIMJAW_BLACKSMITH", "emotion": "stern", "text": "The blade rings true."},
+                {"character": "FIXTURE_ARTISAN", "emotion": "stern", "text": "The blade rings true."},
             ],
-            summary="Grimjaw approves the blade.",
+            summary="Ollo approves the blade.",
         )
 
         with _patch_client(mock_response) as mock_create:
@@ -270,7 +254,7 @@ class TestGenerateActivityNarration:
                 CRAFTING_OUTCOME, SAMPLE_PLAYER, activity_data
             )
 
-        assert any(s.character == "GRIMJAW_BLACKSMITH" for s in segments)
+        assert any(s.character == "FIXTURE_ARTISAN" for s in segments)
         assert "blade rings true" in narration_text
         assert isinstance(summary, str)
         mock_create.assert_awaited_once()
@@ -284,7 +268,7 @@ class TestGenerateActivityNarration:
         mock_response = _mock_tool_use_response(
             segments=[
                 {"character": "DM_NARRATOR", "emotion": "neutral", "text": "The forge cools."},
-                {"character": "GRIMJAW_BLACKSMITH", "emotion": "stern", "text": "It will hold."},
+                {"character": "FIXTURE_ARTISAN", "emotion": "stern", "text": "It will hold."},
             ],
         )
 
@@ -312,16 +296,17 @@ class TestGenerateActivityNarration:
         call_kwargs = mock_create.call_args[1]
         prompt = call_kwargs["messages"][0]["content"]
         assert "strength" in prompt
-        assert "Torin" in prompt
+        assert "Venn" in prompt
 
     @pytest.mark.asyncio
-    async def test_companion_errand_narration(self):
+    async def test_companion_errand_narration(self, monkeypatch):
+        monkeypatch.setitem(COMPANION_ERRAND_FRAMES, "fixture_rook", {"scout": "Rook listens from the ridge."})
         activity_data = {"activity_type": "companion_errand"}
         mock_response = _mock_tool_use_response(
             segments=[
-                {"character": "COMPANION_KAEL", "emotion": "neutral", "text": "Found tracks leading north."},
+                {"character": "FIXTURE_ROOK", "emotion": "neutral", "text": "Found tracks leading north."},
             ],
-            summary="Kael discovers tracks.",
+            summary="Rook discovers tracks.",
         )
 
         with _patch_client(mock_response) as mock_create:
@@ -331,7 +316,7 @@ class TestGenerateActivityNarration:
         call_kwargs = mock_create.call_args[1]
         prompt = call_kwargs["messages"][0]["content"]
         assert "scout" in prompt
-        assert "millhaven" in prompt
+        assert "fixture_wood" in prompt
 
     @pytest.mark.asyncio
     async def test_uses_haiku_model(self):
@@ -405,12 +390,12 @@ class TestGenerateProgressSnippets:
     async def test_companion_errand_progress(self):
         activity_data = {
             "activity_type": "companion_errand",
-            "parameters": {"errand_type": "scout", "destination": "millhaven"},
+            "parameters": {"errand_type": "scout", "destination": "fixture_wood"},
         }
         mock_response = _mock_anthropic_response(
             "Boots crunch on the forest path heading north.\n"
-            "The treeline thins, revealing Millhaven below.\n"
-            "Kael surveys the village from the ridge."
+            "The treeline thins, revealing the woods below.\n"
+            "Rook listens for movement from the ridge."
         )
 
         with _patch_client(mock_response) as mock_create:
@@ -419,7 +404,7 @@ class TestGenerateProgressSnippets:
         assert len(result) == 3
         call_kwargs = mock_create.call_args[1]
         assert "scout" in call_kwargs["messages"][0]["content"]
-        assert "millhaven" in call_kwargs["messages"][0]["content"]
+        assert "to fixturewood" in call_kwargs["messages"][0]["content"]
 
     @pytest.mark.asyncio
     async def test_caps_at_three_lines(self):

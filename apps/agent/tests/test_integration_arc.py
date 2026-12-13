@@ -5,7 +5,8 @@ from pack_files import pack_file
 
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies the named Greyvale navigation path.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def _make_session(**kwargs: object) -> SessionData:

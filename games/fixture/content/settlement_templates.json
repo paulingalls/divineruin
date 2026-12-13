@@ -114,5 +114,20 @@
     "price_modifier": 0.9,
     "inventory_modifier": 0.8,
     "description": "A shutter rattles over a nearly empty counter."
+  },
+  {
+    "id": "fixture_stormbound",
+    "kind": "personality",
+    "role_frequency_modifiers": {
+      "fixture_watchkeeper": 1,
+      "fixture_smith": -1,
+      "merchant_traveling": -1
+    },
+    "disposition_modifiers": {
+      "fixture_watchkeeper": -1
+    },
+    "price_modifier": 1.0,
+    "inventory_modifier": 0.9,
+    "description": "Storm shutters rattle while the watch keeps the lamps lit."
   }
 ]

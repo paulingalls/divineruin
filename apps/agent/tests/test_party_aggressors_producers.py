@@ -15,7 +15,8 @@ from voice_condition_fixtures import participant, place_actors
 
 from check_resolution import D20Roll
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored boss actions through the persisted party aggression ledger.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("species,action", [("bandit", "Dirty Fighting"), ("hollow_choir", "Stolen Melody")])

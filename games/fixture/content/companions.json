@@ -105,6 +105,22 @@
     "reactions": [],
     "progression": [
       {
+        "level": 5,
+        "gains": "Rook braces against a charge"
+      },
+      {
+        "level": 8,
+        "gains": "Rook shields a nearby ally"
+      },
+      {
+        "level": 10,
+        "gains": "Rook holds the line alone"
+      },
+      {
+        "level": 15,
+        "gains": "Rook pulls an ally clear of danger"
+      },
+      {
         "level": 20,
         "gains": "Legendary: once per session, immune to all damage for 1 round"
       }
@@ -235,7 +251,12 @@
     "passives": [],
     "actives": [],
     "reactions": [],
-    "progression": [],
+    "progression": [
+      {
+        "level": 20,
+        "gains": "Legendary: once per session, spot a threat through fog"
+      }
+    ],
     "relationship_unlocks": {
       "trusted": ["Kite hops toward the beacon."],
       "bonded": ["Kite reveals her cache of copper."],

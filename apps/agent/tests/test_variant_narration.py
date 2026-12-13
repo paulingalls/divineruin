@@ -1,16 +1,12 @@
-import pytest
-
 from activity_templates import build_narration_prompt
 from async_worker_training import build_training_completion_outcome
 from training_rules import CompletionResult
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 def _variant_outcome(cultural_attribution: str | None = "Drathian Clans technique") -> dict:
     return {
         "narrative_context": {
-            "mentor_id": "guildmaster_torin",
+            "mentor_id": "fixture_mentor",
             "training_stat": "unknown",
             "training_skill": None,
             "tier": "breakthrough",
@@ -59,7 +55,7 @@ class TestOutcomeCarriesCulturalAttribution:
         data = {
             "variant_id": "warrior_cleaving_blow_drathian",
             "ability_id": "warrior_cleaving_blow",
-            "mentor_id": "guildmaster_torin",
+            "mentor_id": "fixture_mentor",
             "cultural_attribution": "Drathian Clans technique",
         }
         outcome = build_training_completion_outcome(completion, data, None)
@@ -67,7 +63,7 @@ class TestOutcomeCarriesCulturalAttribution:
 
     def test_skill_training_has_no_attribution(self):
         completion = CompletionResult(state="complete", counter_increment=2, micro_bonus={})
-        data = {"mentor_id": "guildmaster_torin", "stat": "wisdom", "skill": "perception"}
+        data = {"mentor_id": "fixture_mentor", "stat": "wisdom", "skill": "perception"}
         outcome = build_training_completion_outcome(completion, data, None)
         assert outcome["narrative_context"]["cultural_attribution"] is None
 
@@ -76,7 +72,7 @@ class TestOutcomeCarriesCulturalAttribution:
         data = {
             "variant_id": "warrior_cleaving_blow_drathian",
             "ability_id": "warrior_cleaving_blow",
-            "mentor_id": "guildmaster_torin",
+            "mentor_id": "fixture_mentor",
             "cultural_attribution": "Drathian Clans technique",
             "replaced_cultural_attribution": "Keldaran Holds technique",
         }

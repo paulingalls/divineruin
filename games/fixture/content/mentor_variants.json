@@ -180,5 +180,57 @@
     "effect": "Double-speed move in a straight line + attack. Target STR save or knocked prone. Thornwarden cunning sets the strike like a snare, timed to punish the unwary.",
     "narration_cue": "Unstoppable Charge drawn slow as rising sap, then sudden — the forest's own ambush.",
     "cultural_attribution": "Thornwardens technique"
+  },
+  {
+    "id": "warrior_taunt_drathian",
+    "ability_id": "warrior_taunt",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 3,
+      "focus": 0,
+      "scaling": null
+    },
+    "effect": "Through the next round, one foe must aim new attacks at you while you are standing and it can target you. A Wisdom save negates this. Drathian clans throw their full weight behind it — wider and heavier, trading footing for force.",
+    "narration_cue": "Taunt loosed with a clansman's abandon — heavier, wider, unstoppable once begun.",
+    "cultural_attribution": "Drathian Clans technique"
+  },
+  {
+    "id": "bard_silver_tongue_keldaran",
+    "ability_id": "bard_silver_tongue",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 0,
+      "focus": 1,
+      "scaling": null
+    },
+    "effect": "Outside combat: advantage on your next Persuasion or Deception check. Reusable. The social bard. Keldaran discipline trades raw power for flawless control, never overcommitting.",
+    "narration_cue": "Silver Tongue, Hold-forged — every word measured, the persuasion struck like a hammer that knows the grain.",
+    "cultural_attribution": "Keldaran Holds technique"
+  },
+  {
+    "id": "bard_song_of_rest_tidecaller",
+    "ability_id": "bard_song_of_rest",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 0,
+      "focus": 2,
+      "scaling": null
+    },
+    "effect": "During a short rest: all allies regain an extra 1d8 HP. The support bard. Tidecaller rhythm flows with the fight, striking from motion for less.",
+    "narration_cue": "The Isles teach Song of Rest as tide-hush — a lull that rocks the wounded like water finding calm.",
+    "cultural_attribution": "Tidecallers technique"
+  },
+  {
+    "id": "bard_song_of_rest_thornwarden",
+    "ability_id": "bard_song_of_rest",
+    "mentor_id": "fixture_mentor",
+    "cost": {
+      "stamina": 0,
+      "focus": 4,
+      "scaling": null
+    },
+    "effect": "During a short rest: all allies regain an extra 1d8 HP. The support bard. Thornwarden cunning sets the strike like a snare, timed to punish the unwary.",
+    "narration_cue": "Song of Rest, Thornwarden-woven — the lullaby set like a snare of care, catching every ache before it settles.",
+    "cultural_attribution": "Thornwardens technique"
   }
 ]

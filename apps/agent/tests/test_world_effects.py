@@ -8,8 +8,6 @@ from event_bus import GameEvent
 from movement_tools import _check_exit_requirement
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _make_session(location_id: str = "accord_guild_hall", player_id: str = "player_1", **kwargs: object) -> SessionData:
     sd = SessionData(player_id=player_id, location_id=location_id)
@@ -78,26 +76,26 @@ class TestCheckExitRequirement:
 class TestGodWhisper:
     def test_divine_favor_triggers_whisper_at_threshold(self):
         sd = _make_session()
-        sd.patron_id = "veythar"
+        sd.patron_id = "kaelen"
         bg, _, _ = _make_bg(session_data=sd)
         events = [
             GameEvent(
                 event_type=E.DIVINE_FAVOR_CHANGED,
-                payload={"new_level": 25, "last_whisper_level": 0, "patron_id": "veythar", "amount": 5},
+                payload={"new_level": 25, "last_whisper_level": 0, "patron_id": "kaelen", "amount": 5},
             )
         ]
         bg._handle_events(events)
         assert len(bg._speech_queue) == 1
-        assert "GOD_VEYTHAR" in bg._speech_queue[0].instructions
+        assert "FIXTURE_BRINDLE" in bg._speech_queue[0].instructions
 
     def test_divine_favor_no_whisper_below_threshold(self):
         sd = _make_session()
-        sd.patron_id = "veythar"
+        sd.patron_id = "kaelen"
         bg, _, _ = _make_bg(session_data=sd)
         events = [
             GameEvent(
                 event_type=E.DIVINE_FAVOR_CHANGED,
-                payload={"new_level": 20, "last_whisper_level": 0, "patron_id": "veythar", "amount": 5},
+                payload={"new_level": 20, "last_whisper_level": 0, "patron_id": "kaelen", "amount": 5},
             )
         ]
         bg._handle_events(events)
@@ -105,12 +103,12 @@ class TestGodWhisper:
 
     def test_divine_favor_no_whisper_within_cooldown(self):
         sd = _make_session()
-        sd.patron_id = "veythar"
+        sd.patron_id = "kaelen"
         bg, _, _ = _make_bg(session_data=sd)
         events = [
             GameEvent(
                 event_type=E.DIVINE_FAVOR_CHANGED,
-                payload={"new_level": 40, "last_whisper_level": 25, "patron_id": "veythar", "amount": 5},
+                payload={"new_level": 40, "last_whisper_level": 25, "patron_id": "kaelen", "amount": 5},
             )
         ]
         bg._handle_events(events)

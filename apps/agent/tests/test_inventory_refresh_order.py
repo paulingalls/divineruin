@@ -4,9 +4,9 @@ import pytest
 from inventory_snapshot_fixture import snapshot_query
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
-from tools.test_gathering_tools import _NODE, _gather_mocks, _run
+from tools.test_gathering_tools import _NODE, _WILDERNESS, _gather_mocks, _run
 
-pytestmark = pytest.mark.shipped_pack_pending
+_GATHERING_LOCATION = {**_WILDERNESS, "id": "fixture_wood", "region": "fixture_isle"}
 
 
 @pytest.mark.parametrize("guest", [False, True])
@@ -19,7 +19,9 @@ async def test_gather_result_snapshot_sound_order(guest, node):
     actor = context.userdata._bind_authenticated_actor("guest" if guest else "player_1", 1, lambda *_: None)
     owner = "guest" if guest else "player_1"
     inventory = [{"id": "oak_wood", "name": "Oak Wood", "type": "material", "slot_info": {"quantity": 2}}]
-    mocks = _gather_mocks(nodes=[_NODE] if node else [])
+    context.userdata.location_id = _GATHERING_LOCATION["id"]
+    nodes = [{**_NODE, "location_id": _GATHERING_LOCATION["id"]}] if node else []
+    mocks = _gather_mocks(location=_GATHERING_LOCATION, nodes=nodes)
     mocks[0].get_player_inventory = AsyncMock(return_value=inventory)
     mocks[0].get_inventory_snapshot = snapshot_query(inventory)
     with actor:
@@ -148,7 +150,8 @@ async def test_gather_refusal_no_gain_and_rollback_emit_no_snapshot(guest, failu
 
     context = make_context(room=make_mock_room(), party_member_ids=["guest"])
     context.userdata.event_bus = MagicMock()
-    mocks = _gather_mocks()
+    context.userdata.location_id = _GATHERING_LOCATION["id"]
+    mocks = _gather_mocks(location=_GATHERING_LOCATION)
     mocks[0].get_player_inventory = AsyncMock(return_value=[])
     mocks[0].get_inventory_snapshot = snapshot_query([])
     if failure == "rollback":

@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 from pack_files import pack_file
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored loot residue and harvest descriptions through seeder validation.
+pytestmark = pytest.mark.pack_acceptance
 
 _ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(_ROOT / "scripts"))

@@ -9,8 +9,6 @@ from test_sale_pricing import ROOT, authored
 import db
 from db_content_queries import get_item
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CASES = json.loads((ROOT / "packages/shared/fixtures/item-damage-bonus-cases.json").read_text())
 ITEMS = {item["id"]: item for item in authored("items.json")}
 
@@ -29,7 +27,8 @@ async def test_item_damage_bonus_read(
     monkeypatch.setenv("CONTENT_CACHE_PREFIX", prefix)
     item_id = f"damage_bonus_{case['id']}_{uuid4().hex}"
     key = f"item:{item_id}"
-    row = ITEMS[case["base"]] | {"id": item_id} | {k: v for k, v in case.items() if k == "damage_bonus"}
+    base = "imported_spices" if case["base"] == "dried_herbs" else case["base"]
+    row = ITEMS[base] | {"id": item_id} | {k: v for k, v in case.items() if k == "damage_bonus"}
     raw = json.dumps(row)
     redis = await db.get_redis()
     try:
