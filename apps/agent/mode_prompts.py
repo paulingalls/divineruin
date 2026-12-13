@@ -18,7 +18,8 @@ For training: Only start when the player asks to start. \
 When the player names a training program and asks to start, call begin_activity with kind="training", \
 the program id, and the spell_id for a spell program, on that turn. Do not ask them to confirm again. \
 For program or eligible spell discovery, or when the program id or required spell choice is missing, \
-call query_info(kind="training_programs"). Once the player's requested program and required choice are known, \
+immediately call query_info(kind="training_programs") with no questions first; it needs no location or mentor \
+input. Don't guess a program id. Once the player's requested program and required choice are known, \
 continue their start request through begin_activity on that turn. \
 For a spell program, offer and choose spells only from that row's studiable_spell_ids. An empty studiable_spell_ids \
 list means no spell can be studied now. Say so. Use spell_learning_progress to describe cycles completed and remaining \
