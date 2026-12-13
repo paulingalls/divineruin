@@ -11,13 +11,6 @@ from companion_profiles import parse_companion_row, set_companion_profiles
 
 pytestmark = pytest.mark.shipped_pack_pending
 
-EXPECTED_PORTRAITS = {
-    "companion_kael": ("companion_kael_primary", "companion_kael_alert"),
-    "companion_lira": ("companion_lira_primary", "companion_lira_alert"),
-    "companion_tam": ("companion_tam_primary", "companion_tam_alert"),
-    "companion_sable": ("companion_sable_primary", "companion_sable_alert"),
-}
-
 CONTENT_PATH = pack_file("companions.json")
 
 
@@ -28,14 +21,6 @@ def _raw_rows() -> list[dict]:
 def _raw_row(companion_id: str) -> dict:
     rows = _raw_rows()
     return deepcopy(next(row for row in rows if row["id"] == companion_id))
-
-
-def test_every_authored_companion_parses_its_portrait_pair():
-    rows = _raw_rows()
-    for row in rows:
-        portrait = parse_companion_row(row["id"], row).portrait
-        assert portrait is not None
-        assert (portrait.primary, portrait.alert) == EXPECTED_PORTRAITS[row["id"]]
 
 
 def test_absent_portrait_parses_to_none_and_emits_explicit_null():

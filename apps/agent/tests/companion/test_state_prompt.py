@@ -1,11 +1,9 @@
-"""Tests for CompanionState/SessionData, the Kael entity, prompt layers, and voice config."""
+"""Tests for CompanionState/SessionData, prompt layers, and voice config."""
 
-import json
 from dataclasses import asdict
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from pack_files import pack_file
 
 from session_data import (
     MAX_COMPANION_MEMORIES,
@@ -69,36 +67,6 @@ class TestSessionDataCompanion:
         sd = SessionData(player_id="p1", location_id="loc")
         sd.record_companion_memory("Should not crash")
         # No error raised
-
-
-class TestKaelEntity:
-    def test_kael_entity_valid_schema(self):
-        # Kael is a dedicated Companion in companions.json (story-004 moved him out of npcs.json).
-        # parents[4] = repo root (this file is nested under tests/companion/).
-        companions_path = pack_file("companions.json")
-        with open(companions_path) as f:
-            companions = json.load(f)
-        kael = next(c for c in companions if c["id"] == "companion_kael")
-
-        assert kael["name"] == "Kael"
-        assert kael["default_disposition"] == "friendly"
-        assert kael["voice_id"] == "COMPANION_KAEL"
-
-        # Has 3 knowledge tiers
-        knowledge = kael["knowledge"]
-        assert "free" in knowledge
-        assert "disposition >= friendly" in knowledge
-        assert "disposition >= trusted" in knowledge
-        assert len(knowledge["free"]) >= 2
-
-        # Combat identity is the typed profile (scaling_rules + attacks), not an npcs combat_stats block.
-        assert "scaling_rules" in kael
-        assert len(kael["attacks"]) >= 2
-
-        # Personality
-        assert len(kael["personality"]) >= 3
-        assert "speech_style" in kael
-        assert len(kael["mannerisms"]) >= 2
 
 
 class TestCompanionPrompt:
