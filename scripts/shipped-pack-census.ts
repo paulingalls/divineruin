@@ -18,6 +18,13 @@ if (selectedPack("fixture") !== resolve("games/fixture")) {
 }
 
 const owners = await bunTestOwners((await Bun.stdin.json()) as Record<string, BunTask>);
+const projectDirectories = Object.values(projects);
+const unmapped = [...owners.keys()].filter(
+  (path) => !projectDirectories.some((directory) => path.startsWith(`${directory}/`)),
+);
+if (unmapped.length) {
+  throw new Error(`Proof-owned Bun tests outside census projects: ${unmapped.sort().join(", ")}`);
+}
 const census = {};
 for (const [project, directory] of Object.entries(projects)) {
   if (!(await Bun.file(directory).stat()).isDirectory()) {

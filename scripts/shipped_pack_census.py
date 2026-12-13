@@ -12,7 +12,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-BUN_PROJECTS = {"server", "mobile", "shared", "scripts", "web", "design-tokens"}
 REQUIRED_UNIT_SLICES = {
     "root",
     "combat",
@@ -165,9 +164,9 @@ def python_census(family_filter: str | None, tasks: dict) -> None:
             print(f"  {pack} {path}")
 
 
-def bun_census(family_filter: str | None, tasks: dict) -> None:
+def bun_inventory(tasks: dict) -> dict[str, dict[str, str]]:
     bun_tasks = json.loads(Path("scripts/proof-bun-tasks.json").read_text())
-    inventory = json.loads(
+    return json.loads(
         subprocess.check_output(
             ["bun", "scripts/shipped-pack-census.ts"],
             input=json.dumps(
@@ -188,12 +187,6 @@ def bun_census(family_filter: str | None, tasks: dict) -> None:
             text=True,
         )
     )
-    for project, rows in sorted(inventory.items()):
-        if family_filter and family_filter != project:
-            continue
-        print(f"{project}: {len(rows)} files")
-        for path, pack in rows.items():
-            print(f"  {pack} {path}")
 
 
 def main() -> int:
@@ -203,10 +196,14 @@ def main() -> int:
     os.chdir(ROOT)
     try:
         tasks = proof_tasks()
-        if args.family not in BUN_PROJECTS:
+        bun = bun_inventory(tasks)
+        if args.family not in bun:
             python_census(args.family, tasks)
-        if args.family is None or args.family in BUN_PROJECTS:
-            bun_census(args.family, tasks)
+        for project, rows in sorted(bun.items()):
+            if args.family is None or args.family == project:
+                print(f"{project}: {len(rows)} files")
+                for path, pack in rows.items():
+                    print(f"  {pack} {path}")
         return 0
     except (OSError, ValueError, SyntaxError, subprocess.CalledProcessError) as error:
         print(f"shipped pack census: {error}", file=sys.stderr)
