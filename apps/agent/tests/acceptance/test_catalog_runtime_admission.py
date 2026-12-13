@@ -83,7 +83,7 @@ MISSING = object()
         ("creation_offer", "creation_offer", True, "/schema_typo", None),
         ("creation_offer", "creation_offer", ["x"], "/offers/background", None),
         ("archetypes", "warrior", "schema_probe", "/hp/category", None),
-        ("archetypes", "warrior", "hide_armor", "/starting_kit/armor/item_id", None),
+        ("archetypes", "warrior", MISSING, "/starting_kit/armor/item_id", None),
         ("archetype_abilities", "warrior_devastating_strike", 7, "/name", None),
         ("archetype_milestones", "warrior_identity", "false", "/patron_deferred", None),
         ("mentor_variants", "fixture_wide_swing", 7, "/cultural_attribution", None),
