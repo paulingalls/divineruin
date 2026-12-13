@@ -10,6 +10,8 @@ import reaction_gate
 import reaction_spend
 import reaction_windows
 
+pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
+
 POST_ROLL_REACTION = "rogue_uncanny_dodge"
 PRE_ROLL_REACTION = "skirmisher_sidestep"
 

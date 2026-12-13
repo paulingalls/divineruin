@@ -20,6 +20,8 @@ import reaction_spend
 import reaction_windows
 from ability_voice_rules import DISSONANT_WHISPER, IMPLANT_DOUBT
 
+pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
+
 UNCANNY_DODGE = "rogue_uncanny_dodge"
 
 

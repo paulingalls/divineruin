@@ -2433,5 +2433,73 @@
       "two-handed"
     ],
     "durability_tier": "standard"
+  },
+  {
+    "id": "longbow_common",
+    "name": "Longbow",
+    "tier": 2,
+    "type": "weapon",
+    "weapon_category": "martial",
+    "weapon_range": "ranged",
+    "weapon_kind": "longbow",
+    "rarity": "uncommon",
+    "description": "A deep groan of yew and a flat snap downrange. Reaches further than most eyes can follow.",
+    "tags": [
+      "weapon",
+      "ranged"
+    ],
+    "weight": 2,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "piercing",
+        "properties": [
+          "two-handed",
+          "heavy",
+          "ammunition"
+        ],
+        "range": "150/600"
+      }
+    ],
+    "value_base": 30,
+    "damage_dice": "1d8",
+    "properties": [
+      "two-handed",
+      "heavy",
+      "ammunition"
+    ],
+    "durability_tier": "standard"
+  },
+  {
+    "id": "sling_common",
+    "name": "Sling",
+    "tier": 1,
+    "type": "weapon",
+    "weapon_category": "simple",
+    "weapon_range": "ranged",
+    "weapon_kind": "sling",
+    "rarity": "common",
+    "description": "A leather sling snaps when it lets a stone fly.",
+    "tags": [
+      "weapon",
+      "ranged"
+    ],
+    "weight": 1,
+    "effects": [
+      {
+        "type": "weapon",
+        "damage_type": "bludgeoning",
+        "properties": [
+          "ammunition"
+        ],
+        "range": "30/120"
+      }
+    ],
+    "value_base": 1,
+    "damage_dice": "1d4",
+    "properties": [
+      "ammunition"
+    ],
+    "durability_tier": "standard"
   }
 ]

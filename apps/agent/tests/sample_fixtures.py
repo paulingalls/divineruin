@@ -194,6 +194,7 @@ SAMPLE_PLAYER = {
     "saving_throw_proficiencies": ["strength", "dexterity"],
     "equipment": {
         "main_hand": {
+            "id": "longbow_common",
             "name": "Longbow",
             "damage": "1d8",
             "damage_type": "piercing",
@@ -239,6 +240,7 @@ GUILD_PLAYER = {
     "saving_throw_proficiencies": ["strength", "constitution"],
     "equipment": {
         "main_hand": {
+            "id": "longsword_guild",
             "name": "Longsword",
             "damage": "1d8",
             "damage_type": "slashing",

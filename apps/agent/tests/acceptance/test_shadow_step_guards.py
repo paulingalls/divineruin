@@ -131,7 +131,13 @@ async def queued_step_rechecks_the_battlefield(shadow_fight: MawlingHarness, cha
         combat_spatial.place(state, ally, pos(12, -25))
         combat_spatial.place(state, "architect", pos(12, 25))
         supporter.action_pool = [
-            {"name": "Shortbow", "damage": "1d6", "damage_type": "piercing", "properties": ["ranged", "shortbow"]}
+            {
+                "id": "shortbow_common",
+                "name": "Shortbow",
+                "damage": "1d6",
+                "damage_type": "piercing",
+                "properties": ["ranged", "shortbow"],
+            }
         ]
         support = [attack(ally, "architect", "Shortbow")]
     else:

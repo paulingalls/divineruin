@@ -19,7 +19,7 @@ import db_queries
 import event_types as E
 from check_resolution_attack import AttackResult
 
-_WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
+_WEAPON = {"id": "longsword_guild", "name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 _DEFEND = {"type": "defend"}
 # All 5 enemies are standard/elite humanoids (currency-bearing, loot_humanoid_soldier) — a chance-1.0
 # loot table therefore drops exactly one entry per enemy, deterministic without seeding the loot RNG.

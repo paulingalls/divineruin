@@ -17,6 +17,8 @@ import event_types as E
 from combat_end import _end_combat_impl
 from combat_events import EventSink
 
+pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
+
 
 def _make_end_combat_mocks():
     """Create mock modules for end_combat DI params."""

@@ -40,7 +40,13 @@ def _joiner_row():
     row["name"] = "Bren"
     row["hp"] = {"current": 18, "max": 18}
     row["equipment"] = {
-        "main_hand": {"name": "Battleaxe", "damage": "1d8", "damage_type": "slashing", "properties": []}
+        "main_hand": {
+            "id": "battleaxe_common",
+            "name": "Battleaxe",
+            "damage": "1d8",
+            "damage_type": "slashing",
+            "properties": [],
+        }
     }
     row["divine_favor"] = {"patron": "kaelen", "level": 0, "max": 100}
     return row

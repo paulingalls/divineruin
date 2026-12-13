@@ -297,6 +297,31 @@ async def gear_state(walk):
     return await walk.row(), stacks
 
 
+def test_equip_refuses_outgoing_gear_without_catalog_id(harness):
+    async def check():
+        walk = await IncreaseWalk().setup(
+            harness, quest="fixture_beacon_watch", stage=0, location="fixture_inn", tools=[transact]
+        )
+        await walk.seed(3, "warrior")
+        item = "longsword_guild"
+        await call(walk, "transact", action="exchange", item_id=item, delta=1)
+        await walk.pool.execute(
+            "UPDATE players SET data = data #- '{equipment,main_hand,id}' WHERE player_id=$1", walk.player
+        )
+        before = await gear_state(walk)
+        walk.events.clear()
+
+        refused = await walk.command("transact", {"action": "equip", "item_id": item, "delta": 0})
+
+        assert refused.is_error and "Greataxe" in refused.output and "no catalog identity" in refused.output, (
+            refused.output
+        )
+        assert await gear_state(walk) == before
+        assert not walk.events
+
+    harness.run_sync(check())
+
+
 def test_equip_refusals_and_atomic_slot_replacement(harness, monkeypatch):
     async def check():
         walk = await IncreaseWalk().setup(

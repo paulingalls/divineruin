@@ -152,7 +152,7 @@ async def test_earlier_opportunity_settles_before_entry(world: SimpleNamespace, 
         owner, guest = world.ids
         state = active(world)
         require_spatial(state)["positions"].update({owner: point(30), guest: point(20), COMPANION: point(0)})
-        reach_weapon = {**SWORD, "name": "Pike", "type": "melee", "reach": 10}
+        reach_weapon = {**SWORD, "id": "halberd_basic", "name": "Halberd", "type": "melee", "reach": 10}
         await configure(
             world,
             "zhael",

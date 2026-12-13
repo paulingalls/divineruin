@@ -6,7 +6,7 @@ import asyncpg
 from livekit.agents.llm import ToolError
 
 import db_content_queries
-from equipment_rules import weapon_effect, weapon_item_id
+from equipment_rules import equipment_item_id, weapon_effect
 
 ABILITY_ID = "artificer_infuse_item"
 EXPIRY = "next_long_rest"
@@ -24,7 +24,7 @@ async def prepare(player: dict, *, conn: asyncpg.Connection) -> tuple[dict, dict
     weapon = player.get("equipment", {}).get("main_hand")
     if not weapon:
         raise ToolError("Equip a main-hand weapon before using Infuse Item.")
-    item_id = weapon_item_id(weapon)
+    item_id = equipment_item_id(weapon)
     item = await db_content_queries.get_item(item_id, conn=conn)
     if item is None or item["type"] != "weapon":
         raise ValueError(f"Main-hand equipment references invalid weapon {item_id!r}")
@@ -67,7 +67,7 @@ def effect_summary(bonus: int) -> dict:
 def describe(player: dict) -> dict:
     bonus, capacity = infusion_rules(player["level"])
     weapon = player.get("equipment", {}).get("main_hand")
-    equipped_id = weapon_item_id(weapon) if weapon else None
+    equipped_id = equipment_item_id(weapon) if weapon else None
     infusions = records(player)
     return {
         **effect_summary(bonus),

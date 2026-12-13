@@ -109,7 +109,7 @@ async def test_preflight_refuses_before_earlier_ally_attacks(rogue: MawlingHarne
             "level": '{"level":7}',
             "class": '{"class":"warrior"}',
             "missing": '{"equipment":{}}',
-            "ranged": '{"equipment":{"main_hand":{"name":"Shortbow","damage":"1d6","ranged":true}}}',
+            "ranged": '{"equipment":{"main_hand":{"id":"shortbow_common","name":"Shortbow","damage":"1d6","ranged":true}}}',
         }[guard]
         await rogue.pool.execute("UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", actor, replacement)
 

@@ -169,7 +169,7 @@ class MawlingHarness:
                 location_id=location,
                 gold=0,
                 hp={"current": 100, "max": 100},
-                equipment={"main_hand": {"id": "longsword_guild", **LONGSWORD}},
+                equipment={"main_hand": LONGSWORD},
             )
             await self.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", pid, json.dumps(row))
         self.sd = SessionData(player_id=self.players[0], location_id=location, room=make_mock_room())

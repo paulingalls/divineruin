@@ -85,7 +85,9 @@ async def test_smoke_weapon_rolls(smoke_walk: MawlingHarness, mode: str, draws: 
     if mode == "outside":
         player = await db_queries.get_player(warrior)
         assert player is not None
-        player["equipment"]["main_hand"].update(name="Shortbow", ranged=True, reach=80, damage_type="piercing")
+        player["equipment"]["main_hand"].update(
+            id="shortbow_common", name="Shortbow", ranged=True, reach=80, damage_type="piercing"
+        )
         await walk.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", warrior, json.dumps(player))
     if mode == "unproficient":
         # A mage holding the warrior's martial weapon is untrained, so proficiency and smoke both apply.

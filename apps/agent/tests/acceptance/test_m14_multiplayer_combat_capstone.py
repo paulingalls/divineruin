@@ -22,7 +22,7 @@ import db_queries
 from combat_events import EventSink
 from session_data import CombatParticipant, CombatState
 
-_WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
+_WEAPON = {"id": "longsword_guild", "name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 
 
 async def _seed_armed(pool, player_id: str, *, location_id: str = "fixture_quay") -> None:

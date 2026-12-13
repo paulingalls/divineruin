@@ -35,6 +35,7 @@ SAMPLE_PLAYER = {
     "ac": 14,
     "equipment": {
         "main_hand": {
+            "id": "longsword_guild",
             "name": "Longsword",
             "damage": "1d8",
             "damage_type": "slashing",

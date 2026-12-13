@@ -1,6 +1,7 @@
 """Weapon shapes for combat fixtures with scripted damage."""
 
 LONGSWORD = {
+    "id": "longsword_guild",
     "name": "Longsword",
     "damage": "1d8",
     "damage_type": "slashing",
@@ -10,6 +11,7 @@ LONGSWORD = {
     "weapon_kind": "longsword",
 }
 SHORTBOW = {
+    "id": "shortbow_common",
     "name": "Shortbow",
     "damage": "1d6",
     "damage_type": "piercing",
@@ -20,6 +22,7 @@ SHORTBOW = {
     "ranged": True,
 }
 DAGGER = {
+    "id": "dagger_balanced",
     "name": "Training Blade",
     "damage": "1d8",
     "damage_type": "slashing",
@@ -30,6 +33,7 @@ DAGGER = {
     "governing_attribute": "strength",
 }
 QUARTERSTAFF = {
+    "id": "quarterstaff_oak",
     "name": "Quarterstaff",
     "damage": "1d8",
     "damage_type": "bludgeoning",
