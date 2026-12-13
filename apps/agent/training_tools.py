@@ -23,13 +23,13 @@ import db_content_queries
 import db_queries
 import db_training
 import leveling
-import mentor_variants
 import spell_knowledge
 import spells
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from session_data import SessionData
 from tool_support import _validate_id
 from training_rules import TrainingState, resolve_midpoint_decision
+from training_slot_refusal import slot_full_reason
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -210,17 +210,7 @@ async def _initiate_training_cycle_impl(
                 conn=conn,
             )
     except db_activity_queries.ActivitySlotFull as exc:
-        active = await db_training_mod.get_player_active_training_activities(player_id)
-        reason = f"{exc}."
-        if active:
-            active_data = active[0]["data"]
-            if "program_id" in active_data:
-                name = active_data["program_name"]
-            else:
-                variant = mentor_variants.get_mentor_variant(active_data["variant_id"])
-                name = variant.id.replace("_", " ").title()
-            reason += f" {name} is already in progress."
-        raise ToolError(f"{reason} {db_activity_queries.TRAINING_SLOT_GUIDANCE}") from exc
+        raise ToolError(await slot_full_reason(exc, player_id, db_training_mod)) from exc
 
     return json.dumps(
         {

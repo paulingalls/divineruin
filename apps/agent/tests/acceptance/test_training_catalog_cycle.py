@@ -17,6 +17,7 @@ from acceptance._server import mint_server_jwt, start_server
 from acceptance.first_episode_harness import EpisodeModel
 from acceptance.seeds import seed_mentor_training_gates, seed_player, seed_warrior_owning_base
 from livekit.agents import AgentSession, llm
+from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room
 
 import abilities
@@ -309,7 +310,11 @@ async def test_second_cycle_narrates_engine_refusal(reset_db_pool: str, route: s
         assert [row["id"] for row in programs["active_training"]] == [started["activity_id"]]
         assert await pool.fetch(snapshot, player_id) == before
         assert len(before) == 1
-        active_name = "Fixture Wide Swing" if route == "mentor" else json.loads(before[0]["data"])["program_name"]
+        active_name = (
+            "Cleaving Blow, Spindle quay practice"
+            if route == "mentor"
+            else json.loads(before[0]["data"])["program_name"]
+        )
         assert active_name != next(row["name"] for row in programs["programs"] if row["id"] == "combat_basics")
         assert receipt.output.startswith(f"Training slot is full. {active_name} is already in progress.")
         assert "until the current one completes" in receipt.output
@@ -431,4 +436,23 @@ async def test_missing_type_rolls_back_create(training_server: dict[str, str], r
             "INSERT INTO training_activity_types (id, data, created_at, updated_at) VALUES ($1, $2, $3, $4)",
             *original,
         )
+        await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
+
+
+async def test_variant_start_names_the_blocking_program(reset_db_pool: str) -> None:
+    pool = await db.get_pool()
+    player_id = "player_variant_blocked_by_program"
+    snapshot = "SELECT * FROM training_activities WHERE player_id = $1 ORDER BY id"
+    try:
+        await prepare_voice(pool, player_id, "mentor")
+        await voice_start(player_id, "ordinary")
+        before = await pool.fetch(snapshot, player_id)
+        session = make_context(player_id, location_id=training_location()).userdata
+        call = game_tools(session, agent=DispatchAgent())
+        with session._bind_authenticated_actor(player_id, 1, lambda *_: None), pytest.raises(ToolError) as refused:
+            await call("learn", kind="variant", id=VARIANT, source="")
+        program_name = json.loads(before[0]["data"])["program_name"]
+        assert str(refused.value).startswith(f"Training slot is full. {program_name} is already in progress.")
+        assert await pool.fetch(snapshot, player_id) == before
+    finally:
         await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
