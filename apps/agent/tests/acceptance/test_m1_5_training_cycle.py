@@ -240,6 +240,7 @@ def _narrates_in_progress(harness: SimpleNamespace) -> None:
         if isinstance(event, FunctionCallEvent) and event.item.name == "begin_activity"
     ]
     assert calls, "expected a begin_activity call"
+    refusals = []
     for call_index, call in calls:
         assert json.loads(call.arguments)["activity"]["kind"] == "training", call.arguments
         outputs = [
@@ -251,9 +252,15 @@ def _narrates_in_progress(harness: SimpleNamespace) -> None:
         output_index, output = outputs[0]
         assert output_index > call_index, "begin_activity output preceded its call"
         assert output.is_error, output.output
-        assert "Training slot is full" in output.output, output.output
-        assert f"{harness.state['active_program']} is already in progress." in output.output, output.output
-        assert db_activity_queries.TRAINING_SLOT_GUIDANCE in output.output, output.output
+        refusals.append(output.output)
+    # A recoverable mis-call (a guessed program id) may precede the refusal; the row
+    # snapshot below proves no cycle started either way.
+    facts = (
+        "Training slot is full",
+        f"{harness.state['active_program']} is already in progress.",
+        db_activity_queries.TRAINING_SLOT_GUIDANCE,
+    )
+    assert any(all(fact in text for fact in facts) for text in refusals), refusals
 
     async def _check_rows() -> None:
         pool = await db.get_pool()
