@@ -7,7 +7,8 @@ import _gods_content
 from kaelen_gift import trigger_iron_resolve
 from session_data import CombatParticipant
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped kaelen gift gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def player(pid="player_1", hp=4, kind="player"):

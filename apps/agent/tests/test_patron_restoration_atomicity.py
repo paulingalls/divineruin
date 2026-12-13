@@ -12,7 +12,8 @@ import db_queries
 import patron_gift_tools
 from db_mutations_conditions import save_player_conditions
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Orenthel's Restoration Surge and its transaction boundaries.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_failure_after_spend_rolls_back_player_and_checkpoint(world):

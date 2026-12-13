@@ -15,7 +15,8 @@ from combat_end import end_combat
 from combat_turn import declare_phase, resolve_phase
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Zhael's authored entitlement and fate callers behavior.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def attack_choice(world):

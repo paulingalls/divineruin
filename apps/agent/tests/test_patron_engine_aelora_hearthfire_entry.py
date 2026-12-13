@@ -28,7 +28,8 @@ from declarations import Declaration, DeclarationType
 from patron_gift_tools import write_state
 from zhael_fate import FATE
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped aelora hearthfire entry gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def start_outside(

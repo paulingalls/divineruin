@@ -15,7 +15,8 @@ import ward_resolution
 from activate_tools import _activate_impl
 from choice_tools import _select_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Named patron resonance effects in the spell pipeline.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def cast(

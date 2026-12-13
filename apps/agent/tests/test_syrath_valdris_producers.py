@@ -18,7 +18,8 @@ import db_queries
 import spell_casting
 import spells
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Syrath concealment and Valdris grievance producers and consumers.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("spell_id,expected", [("arcane_fireball", 1), ("arcane_magic_missile", 0)])

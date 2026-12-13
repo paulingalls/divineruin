@@ -37,7 +37,8 @@ from patron_favor import _EXALTED_PERCENT
 from patron_zero_hp import DAWNS_EMBRACE, DEATH_WARD
 from zhael_fate import FATE, FateOffer
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped valdris verdict gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def gift_info(call) -> dict:

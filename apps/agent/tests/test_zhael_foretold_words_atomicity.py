@@ -15,7 +15,8 @@ from test_zhael_foretold_words import ATTEMPT, CLAUSE, FORETELL, NPC, follower, 
 import db_queries
 import zhael_foretold_words
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Zhael's authored entitlement and foretold words atomicity behavior.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("held", [False, True])

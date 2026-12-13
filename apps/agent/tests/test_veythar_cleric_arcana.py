@@ -17,7 +17,8 @@ from conditions import apply_condition
 from dialogue_parser import Segment
 from exploration_agent import ExplorationAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped veythar cleric arcana gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def _setup(

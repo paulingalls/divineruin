@@ -28,7 +28,8 @@ import event_types as E
 from session_data import CompanionState
 from zhael_fate import FATE, FateOffer, Resumed
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped aelora shield gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def shield_scenario(

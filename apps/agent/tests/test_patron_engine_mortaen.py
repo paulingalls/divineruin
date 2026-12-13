@@ -37,7 +37,8 @@ import db_mutations
 from activate_tools import activate
 from query_tools import query_info
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped mortaen gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def walk_outside_combat(world):

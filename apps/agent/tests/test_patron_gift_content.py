@@ -1,6 +1,11 @@
 from collections import Counter
 
+import pytest
+
 from _gods_content import load_gods
+
+# Layer 1 gift shape and behavior across the complete shipped roster.
+pytestmark = pytest.mark.pack_acceptance
 
 GIFT_FIELDS = {"id", "name", "effect", "trigger", "recharge", "status"}
 EXPECTED_MECHANICS = {

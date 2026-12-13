@@ -11,7 +11,8 @@ import db_mutations
 from combat_spatial import position
 from combat_structures import add_wall
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The shipped thyra thornwall atomicity gift or named engine policy.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_save_failure_rolls_back_wall_spend_and_publications(world):

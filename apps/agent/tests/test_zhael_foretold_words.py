@@ -14,7 +14,8 @@ import db_queries
 from check_tools import check
 from query_tools import query_info
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Zhael's authored entitlement and foretold words behavior.
+pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "zhael_foretold_words"
 NPC = SOCIAL["npc_id"]

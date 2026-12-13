@@ -18,7 +18,8 @@ import db_mutations
 from activate_tools import activate
 from check_tools import check
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Zhael's authored entitlement and fate receipts behavior.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_fate_keeps_the_death_save_reroll(world):

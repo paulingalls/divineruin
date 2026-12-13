@@ -6,7 +6,8 @@ import pytest
 
 from _gods_content import load_gods
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The complete authored favor-action catalog and its legacy action IDs.
+pytestmark = pytest.mark.pack_acceptance
 
 LEGACY_ACTIONS = {
     ("veythar", "positive", "discovered_lore"): 3,

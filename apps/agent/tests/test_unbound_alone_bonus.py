@@ -19,8 +19,6 @@ from session_data import CompanionState
 from skill_check_effects import SkillCheckEffects
 from tools._discover_fixtures import _roll
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def check(w, skill="athletics"):
     with patch("check_resolution.dice_roll", return_value=_roll(11)):
@@ -95,7 +93,7 @@ async def test_presence_and_follower_exclude_bonus(world):
         with session._bind_authenticated_actor(w.ids[1], 4, lambda *_: None):
             assert (await check(w))["total"] == 12
         await w.pool.execute(
-            "UPDATE players SET data=jsonb_set(data, '{divine_favor,patron}', '\"valdris\"') WHERE player_id=$1",
+            "UPDATE players SET data=jsonb_set(data, '{divine_favor,patron}', '\"kaelen\"') WHERE player_id=$1",
             w.ids[1],
         )
         with session._bind_authenticated_actor(w.ids[1], 4, lambda *_: None):
