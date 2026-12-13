@@ -3,7 +3,8 @@ import pytest
 from activity_templates import build_narration_prompt
 from npcs import get_npc_sync
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies the Grimjaw and Torin fallback identities used by production.
+pytestmark = pytest.mark.pack_acceptance
 
 
 class TestNarrationPersonaDerivation:

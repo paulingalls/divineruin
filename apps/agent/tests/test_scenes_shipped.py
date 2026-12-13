@@ -5,7 +5,8 @@ import json
 import pytest
 from pack_files import pack_file
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored scene rows and the Greyvale quest graph.
+pytestmark = pytest.mark.pack_acceptance
 
 CONTENT_DIR = pack_file("")
 

@@ -7,7 +7,8 @@ from role_archetypes import (
     create_npc_from_archetype,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies stat blocks across all authored role archetypes.
+pytestmark = pytest.mark.pack_acceptance
 
 _CONTENT_PATH = pack_file("role_archetypes.json")
 

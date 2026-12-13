@@ -10,7 +10,8 @@ from economy_pricing import parse_economy_pricing
 from inventory_pools import bound_inventory_pools, parse_inventory_pools
 from sale_pricing import merchant_gold_allocation, quote_sale
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies shared sale vectors and merchant allocations against authored pools.
+pytestmark = pytest.mark.pack_acceptance
 
 ROOT = Path(__file__).parents[3]
 

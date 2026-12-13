@@ -7,7 +7,8 @@ from pack_files import pack_file
 
 import mentor_requirements as mr
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies Hessa's authored Drathian variant skill gate.
+pytestmark = pytest.mark.pack_acceptance
 
 _CONTENT = pack_file("")
 

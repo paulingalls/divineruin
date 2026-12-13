@@ -3,7 +3,8 @@ from pack_files import pack_file
 
 import recipe_validation as rv
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored rare and legendary crafting recipes and quest-only items.
+pytestmark = pytest.mark.pack_acceptance
 
 
 class TestMagicItemContentInvariant:

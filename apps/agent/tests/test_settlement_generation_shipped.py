@@ -22,7 +22,8 @@ from settlement_templates import (
     get_settlement_personality,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored roster capacity, corrupt modifiers and tier/personality combinations.
+pytestmark = pytest.mark.pack_acceptance
 
 _CONTENT = pack_file("")
 

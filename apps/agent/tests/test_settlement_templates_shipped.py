@@ -8,7 +8,8 @@ from settlement_templates import (
     parse_settlement_template_row,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored name collisions, role links and personality modifiers.
+pytestmark = pytest.mark.pack_acceptance
 
 _CONTENT_PATH = pack_file("settlement_templates.json")
 

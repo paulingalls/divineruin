@@ -10,7 +10,8 @@ from training_rules import (
     get_midpoint_decision,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored training durations, cycle counts and midpoint choices.
+pytestmark = pytest.mark.pack_acceptance
 
 ALL_ACTIVITY_TYPES: tuple[TrainingActivityType, ...] = get_args(TrainingActivityType)
 

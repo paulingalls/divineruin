@@ -3,7 +3,8 @@ import pytest
 from prompt_world import prompts
 from system_prompts import build_system_prompt
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies registered tools against shipped companion and mode prompts.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def _onboarding_prompt_surface() -> str:

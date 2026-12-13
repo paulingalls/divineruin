@@ -6,8 +6,6 @@ from pack_files import pack_file
 from conditions import CONDITION_CATALOG
 from item_effects import BLOCKABLE_CONDITIONS, combat_traits, parse_item_row
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 ITEMS_PATH = pack_file("items.json")
 
 

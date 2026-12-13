@@ -5,8 +5,6 @@ from test_sale_pricing import authored
 
 from economy_pricing import parse_economy_pricing
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.parametrize(
     "path,value",

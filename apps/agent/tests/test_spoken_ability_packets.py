@@ -20,7 +20,8 @@ from combat_ability_gate import MARSHAL_RALLY
 from combat_ability_save import requires_hostile_target
 from conditions import apply_condition
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies speech, hearing and effects across the authored ability catalog.
+pytestmark = pytest.mark.pack_acceptance
 
 CONTENT = pack_file("")
 

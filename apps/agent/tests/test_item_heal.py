@@ -11,8 +11,6 @@ import db_queries
 import event_types as E
 import spells
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.parametrize("hp,healed,maximum", [(5, 7, 20), (19, 1, 20), (23, 2, 25), (14, 3, 17)])
 async def test_consume_from_registered_inventory_query(walk, hp, healed, maximum):
@@ -50,7 +48,7 @@ async def test_consume_from_registered_inventory_query(walk, hp, healed, maximum
 
 async def test_goodberry_grants_items_then_the_caster_feeds_an_ally(walk):
     await walk.prepare(GOODBERRY)
-    ally = await walk.add_player()
+    ally = await walk.add_player(hp=3, maximum=20)
     cast = await walk.cast(GOODBERRY)
     assert cast["created_items"] == [
         {
@@ -80,7 +78,7 @@ async def test_goodberry_grants_items_then_the_caster_feeds_an_ally(walk):
 async def test_exploration_refuses_wrong_items_and_recipients_without_mutation(walk):
     await walk.put(quantity=1)
     await walk.put("torch_bundle", 1)
-    remote = await walk.add_player(location="accord_guild_hall")
+    remote = await walk.add_player(location="fixture_wood")
     outside_party = await walk.add_player(party=False)
     missing = await walk.add_player()
     await walk.pool.execute("DELETE FROM players WHERE player_id=$1", missing)

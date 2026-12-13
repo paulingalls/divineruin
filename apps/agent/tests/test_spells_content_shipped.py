@@ -5,7 +5,8 @@ from pack_files import pack_file
 
 from spells import parse_spell_row
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies concentration duration and source resonance across authored spells.
+pytestmark = pytest.mark.pack_acceptance
 
 CONTENT_PATH = pack_file("spells.json")
 

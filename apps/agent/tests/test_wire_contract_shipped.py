@@ -15,7 +15,8 @@ import event_types
 from game_events import publish_game_event
 from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies shared Sable and Veythar vectors through real wire producers.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def _captured_wire(pub: AsyncMock) -> dict:

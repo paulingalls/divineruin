@@ -12,8 +12,6 @@ from anthropic.types import Message, ToolUseBlock, Usage
 
 import narration
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _OUTCOME = {
     "tier": "success",
     "narrative_context": {
@@ -25,7 +23,7 @@ _OUTCOME = {
         "recipe_name": "Iron Sword",
         "bonus_property": None,
         "flaw": None,
-        "npc_id": "grimjaw_blacksmith",
+        "npc_id": "fixture_artisan",
     },
     "decision_options": [{"id": "keep", "label": "Keep the item"}, {"id": "sell", "label": "Sell it"}],
 }

@@ -27,7 +27,8 @@ import db_mutations
 import db_queries
 import event_types as E
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies Death Ward across held damage, Hollowed rise and atomic rollback.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(("damage", "temporary", "context"), [(8, 6, ""), (4, 6, "natural_20"), (16, 6, "")])

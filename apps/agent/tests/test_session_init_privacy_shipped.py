@@ -9,7 +9,8 @@ from patron_ability_walk import AbilityWalk
 
 from exploration_agent import ExplorationAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies a spent Veythar gift through targeted session handback.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_exploration_handback_targets_the_payload_player(dev_db_pool):

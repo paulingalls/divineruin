@@ -11,8 +11,6 @@ import ability_tools
 import mentor_variants
 from conditions import apply_condition
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.parametrize("ability_id", ["guardian_fortify", "bard_silver_tongue"])
 @pytest.mark.asyncio

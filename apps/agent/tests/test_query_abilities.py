@@ -9,8 +9,6 @@ import abilities
 from query_tools import _query_abilities_impl
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture
 def mock_context():

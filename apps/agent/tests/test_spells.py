@@ -17,8 +17,6 @@ from spells import (
     validate_target_count,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CONTENT_PATH = pack_file("spells.json")
 
 _FIREBALL_ROW = {

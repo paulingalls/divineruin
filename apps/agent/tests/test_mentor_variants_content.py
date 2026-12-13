@@ -10,7 +10,8 @@ from pack_files import pack_file
 from mentor_variants import parse_mentor_variant_row
 from npcs import get_npc_sync
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies the authored elective variants, mentors, costs and cues.
+pytestmark = pytest.mark.pack_acceptance
 
 _ROOT = Path(__file__).resolve().parents[3]
 _CONTENT = pack_file("")

@@ -9,8 +9,6 @@ import db_training
 from leveling import SPELL_TIERS
 from training_tools import _query_training_programs_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture(autouse=True)
 def training_activity_read(monkeypatch):

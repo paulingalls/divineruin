@@ -8,7 +8,8 @@ from pack_files import pack_file
 
 from spells import parse_spell_row
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies the authored spell recipient-shape inventory.
+pytestmark = pytest.mark.pack_acceptance
 
 CONTENT = pack_file("spells.json")
 

@@ -14,15 +14,13 @@ from role_archetypes import (
     shift_disposition,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _CONTENT_PATH = pack_file("role_archetypes.json")
 
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
-_COMBATANTS = {"guard", "soldier_ashmark", "assassin_rogue", "mage", "priest"}
+_COMBATANTS = {"fixture_watchkeeper", "fixture_smith"}
 
-_NON_COMBATANTS = {"scholar_sage", "stablemaster"}
+_NON_COMBATANTS = {"fixture_quay_vendor", "merchant_traveling"}
 
 
 def _row(rid: str) -> dict:
@@ -35,14 +33,14 @@ class TestParse:
         [[], ["alert"] * 8, ["alert", "patient", "dry", "loyal", "direct", "wary", "calm", ""]],
     )
     def test_personality_traits_reject_short_duplicate_or_blank_pools(self, traits):
-        bad = {**_row("guard"), "personality_traits": traits}
-        with pytest.raises(ValueError, match="guard"):
-            parse_role_archetype_row("guard", bad)
+        bad = {**_row("fixture_watchkeeper"), "personality_traits": traits}
+        with pytest.raises(ValueError, match="fixture_watchkeeper"):
+            parse_role_archetype_row("fixture_watchkeeper", bad)
 
     def test_missing_personality_traits_fails_loud(self):
-        bad = {k: v for k, v in _row("guard").items() if k != "personality_traits"}
-        with pytest.raises(ValueError, match="guard"):
-            parse_role_archetype_row("guard", bad)
+        bad = {k: v for k, v in _row("fixture_watchkeeper").items() if k != "personality_traits"}
+        with pytest.raises(ValueError, match="fixture_watchkeeper"):
+            parse_role_archetype_row("fixture_watchkeeper", bad)
 
     def test_combatants_carry_combat_stats(self):
         for rid in _COMBATANTS:
@@ -57,31 +55,31 @@ class TestParse:
             assert a.combat_stats is None
 
     def test_missing_required_field_fails_loud(self):
-        bad = {k: v for k, v in _row("guard").items() if k != "default_disposition"}
-        with pytest.raises(ValueError, match="guard"):
-            parse_role_archetype_row("guard", bad)
+        bad = {k: v for k, v in _row("fixture_watchkeeper").items() if k != "default_disposition"}
+        with pytest.raises(ValueError, match="fixture_watchkeeper"):
+            parse_role_archetype_row("fixture_watchkeeper", bad)
 
     def test_wrong_typed_field_fails_loud(self):
-        bad = {**_row("blacksmith"), "price_modifier": "cheap"}
-        with pytest.raises(ValueError, match="blacksmith"):
-            parse_role_archetype_row("blacksmith", bad)
+        bad = {**_row("fixture_smith"), "price_modifier": "cheap"}
+        with pytest.raises(ValueError, match="fixture_smith"):
+            parse_role_archetype_row("fixture_smith", bad)
 
     def test_malformed_nested_combat_stats_fails_loud(self):
-        bad = {**_row("guard"), "combat_stats": {"hp": "lots", "ac": 14}}
-        with pytest.raises(ValueError, match="guard"):
-            parse_role_archetype_row("guard", bad)
+        bad = {**_row("fixture_watchkeeper"), "combat_stats": {"hp": "lots", "ac": 14}}
+        with pytest.raises(ValueError, match="fixture_watchkeeper"):
+            parse_role_archetype_row("fixture_watchkeeper", bad)
 
     def test_malformed_service_fails_loud(self):
-        bad = {**_row("innkeeper"), "services": [{"name": "lodging"}]}  # missing cost/cost_unit
-        with pytest.raises(ValueError, match="innkeeper"):
-            parse_role_archetype_row("innkeeper", bad)
+        bad = {**_row("fixture_quay_vendor"), "services": [{"name": "lodging"}]}  # missing cost/cost_unit
+        with pytest.raises(ValueError, match="fixture_quay_vendor"):
+            parse_role_archetype_row("fixture_quay_vendor", bad)
 
 
 class TestAccessors:
     def test_get_role_archetype_returns_loaded(self):
         assert is_loaded()
-        guard = get_role_archetype("guard")
-        assert guard.id == "guard"
+        guard = get_role_archetype("fixture_watchkeeper")
+        assert guard.id == "fixture_watchkeeper"
         assert guard.role_type == "military"
 
     def test_get_unknown_role_fails_loud(self):
@@ -89,12 +87,12 @@ class TestAccessors:
             get_role_archetype("unknown_role")
 
     def test_set_role_archetypes_seam(self):
-        only = {"guard": parse_role_archetype_row("guard", _row("guard"))}
+        only = {"fixture_watchkeeper": parse_role_archetype_row("fixture_watchkeeper", _row("fixture_watchkeeper"))}
         set_role_archetypes(only)
         assert is_loaded()
-        assert get_role_archetype("guard").id == "guard"
+        assert get_role_archetype("fixture_watchkeeper").id == "fixture_watchkeeper"
         with pytest.raises(ValueError):
-            get_role_archetype("blacksmith")
+            get_role_archetype("fixture_smith")
         set_role_archetypes({e["id"]: parse_role_archetype_row(e["id"], e) for e in _RAW})
 
     def test_module_globals_present(self):
@@ -118,22 +116,22 @@ class TestCreateNpcFromArchetype:
             assert create_npc_from_archetype(rid)["combat_stats"] is None
 
     def test_combat_variants_propagated_when_present(self):
-        npc = create_npc_from_archetype("guard")
+        npc = create_npc_from_archetype("fixture_watchkeeper")
         assert isinstance(npc["combat_variants"], list)
         assert any(v["name"] == "Elite Guard" for v in npc["combat_variants"])
 
     def test_overrides_win_and_supply_identity(self):
         npc = create_npc_from_archetype(
-            "blacksmith",
-            {"id": "grimjaw_blacksmith", "name": "Grimjaw", "default_disposition": "friendly"},
+            "fixture_smith",
+            {"id": "fixture_artisan", "name": "Ollo", "default_disposition": "friendly"},
         )
-        assert npc["id"] == "grimjaw_blacksmith"
-        assert npc["name"] == "Grimjaw"
+        assert npc["id"] == "fixture_artisan"
+        assert npc["name"] == "Ollo"
         assert npc["default_disposition"] == "friendly"  # override beats archetype "neutral"
-        assert npc["role_archetype"] == "blacksmith"  # archetype link still recorded
+        assert npc["role_archetype"] == "fixture_smith"  # archetype link still recorded
 
     def test_tuple_carrying_override_normalizes_to_list(self):
-        npc = create_npc_from_archetype("guard", {"knowledge_domains": ("a", "b")})
+        npc = create_npc_from_archetype("fixture_watchkeeper", {"knowledge_domains": ("a", "b")})
         assert npc["knowledge_domains"] == ["a", "b"]
         assert isinstance(npc["knowledge_domains"], list)
 
@@ -185,17 +183,17 @@ class TestShiftDispositionNeutralMode:
 
 class TestVoiceIds:
     def test_missing_voice_id_fails_loud(self):
-        bad = {k: v for k, v in _row("guard").items() if k != "voice_id"}
-        with pytest.raises(ValueError, match="guard"):
-            parse_role_archetype_row("guard", bad)
+        bad = {k: v for k, v in _row("fixture_watchkeeper").items() if k != "voice_id"}
+        with pytest.raises(ValueError, match="fixture_watchkeeper"):
+            parse_role_archetype_row("fixture_watchkeeper", bad)
 
     @pytest.mark.parametrize("value", ["role_guard", "GUARD", "", 123, None])
     def test_malformed_voice_id_fails_loud(self, value):
-        bad = {**_row("guard"), "voice_id": value}
+        bad = {**_row("fixture_watchkeeper"), "voice_id": value}
         with pytest.raises(ValueError, match="voice_id"):
-            parse_role_archetype_row("guard", bad)
+            parse_role_archetype_row("fixture_watchkeeper", bad)
 
     def test_stat_block_carries_the_role_voice_and_an_override_beats_it(self):
-        assert create_npc_from_archetype("guard")["voice_id"] == "ROLE_GUARD"
-        override = create_npc_from_archetype("blacksmith", {"voice_id": "GRIMJAW_BLACKSMITH"})
-        assert override["voice_id"] == "GRIMJAW_BLACKSMITH"
+        assert create_npc_from_archetype("fixture_watchkeeper")["voice_id"] == "ROLE_FIXTURE_WATCHKEEPER"
+        override = create_npc_from_archetype("fixture_smith", {"voice_id": "FIXTURE_ARTISAN"})
+        assert override["voice_id"] == "FIXTURE_ARTISAN"

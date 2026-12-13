@@ -8,8 +8,6 @@ import pytest
 
 import quality_outcomes
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 VALID_DATA = {
     "id": "weapon",
     "bonus_properties": [

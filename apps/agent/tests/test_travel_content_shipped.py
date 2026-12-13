@@ -7,7 +7,8 @@ from pack_files import pack_file
 import travel
 from terrain import TerrainType
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies navigation, danger and terrain coverage in authored travel locations.
+pytestmark = pytest.mark.pack_acceptance
 
 _LOCATIONS = pack_file("locations.json")
 

@@ -4,15 +4,11 @@ import pytest
 from _spell_heal_fixtures import WOUNDS
 from _spell_heal_fixtures import spell_heal_walk as spell_heal_walk
 from sample_fixtures import published_payloads
+from test_spell_heal_landing import heal_die
 from test_wire_contract import FIXTURE
 
-from dice import scripted_rolls
-
-pytestmark = pytest.mark.shipped_pack_pending
-
-
-def heal_die(*faces):
-    return scripted_rolls({8: list(faces)})
+# Certifies Orenthel's Renewing Spark for each healed exploration recipient.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_exploration_heal_pushes_each_healed_recipients_hp(healer):

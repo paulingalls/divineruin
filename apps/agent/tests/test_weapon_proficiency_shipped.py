@@ -10,7 +10,8 @@ from archetypes import parse_archetype_row
 from db_content_queries import get_item
 from weapon_proficiency import has_weapon_proficiency
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored weapon profiles and each archetype's starter proficiency.
+pytestmark = pytest.mark.pack_acceptance
 
 ROOT = Path(__file__).resolve().parents[3]
 

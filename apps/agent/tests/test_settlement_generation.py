@@ -1,4 +1,4 @@
-"""Seed shipped catalogs rather than hand-built role/template models."""
+"""Exercise settlement rules with loaded fixture roles and templates."""
 
 import json
 import random
@@ -25,8 +25,6 @@ from settlement_templates import (
 )
 from voices import VOICES
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture(autouse=True)
 def _seed_catalogs():
@@ -37,28 +35,20 @@ def _seed_catalogs():
 
 _CONTENT = pack_file("")
 
-_TEMPLATES = json.loads((_CONTENT / "settlement_templates.json").read_text())
-
 _ARCHETYPES = json.loads((_CONTENT / "role_archetypes.json").read_text())
-
-_ARCHETYPE_IDS = {e["id"] for e in _ARCHETYPES}
-
-_TIER_IDS = [e["id"] for e in _TEMPLATES if e["kind"] == "tier"]
-
-_PERSONALITY_IDS = [e["id"] for e in _TEMPLATES if e["kind"] == "personality"]
 
 
 class TestGenerate:
     def test_counts_within_effective_ranges_and_roles_valid(self):
-        counts = generate_settlement_npcs("village", "military", rng=random.Random(0))
-        ranges = _effective_ranges("village", "military")
+        counts = generate_settlement_npcs("village", "frontier", rng=random.Random(0))
+        ranges = _effective_ranges("village", "frontier")
         assert set(counts) == set(ranges)
         for role_id, n in counts.items():
             assert ranges[role_id]["min"] <= n <= ranges[role_id]["max"]
 
     def test_hamlet_is_austere(self):
         counts = generate_settlement_npcs("hamlet", "scholarly", rng=random.Random(1))
-        assert "merchant_jeweler" not in counts
+        assert "fence" not in counts
         assert all(n <= 3 for n in counts.values())
 
     def test_seeded_rng_is_deterministic(self):
@@ -67,18 +57,18 @@ class TestGenerate:
         assert a == b
 
     def test_keldaran_hold_maps_to_city(self):
-        assert _effective_ranges("keldaran_hold", "military") == _effective_ranges("city", "military")
+        assert _effective_ranges("keldaran_hold", "frontier") == _effective_ranges("city", "frontier")
 
     def test_unknown_tier_and_personality_fail_loud(self):
         with pytest.raises(ValueError):
-            generate_settlement_npcs("metropolis", "military", rng=random.Random(0))
+            generate_settlement_npcs("metropolis", "frontier", rng=random.Random(0))
         with pytest.raises(ValueError):
             generate_settlement_npcs("city", "bogus", rng=random.Random(0))
 
 
 class TestRoster:
     def test_every_npc_has_unique_name_and_role_constrained_personality(self):
-        population = {"guard": 4, "innkeeper": 2}
+        population = {"fixture_watchkeeper": 4, "fixture_quay_vendor": 2}
         roster = generate_settlement_roster(population, rng=random.Random(11))
         assert len(roster) == sum(population.values())
         assert len({npc["name"] for npc in roster}) == len(roster)
@@ -91,14 +81,14 @@ class TestRoster:
     def test_roster_entries_carry_their_role_voice_tag(self):
         # AC1's subject: the tag the DM reads off the settlement_population payload. A key
         # that is not registered in VOICES resolves silently to the narrator.
-        roster = generate_settlement_roster({"guard": 3, "innkeeper": 2}, rng=random.Random(7))
+        roster = generate_settlement_roster({"fixture_watchkeeper": 3, "fixture_quay_vendor": 2}, rng=random.Random(7))
         for entry in roster:
             assert entry["voice_id"] == get_role_archetype(entry["role"]).voice_id
             assert entry["voice_id"] in VOICES
         assert len({e["voice_id"] for e in roster}) == 2
 
     def test_fixed_seed_is_deterministic(self):
-        population = {"guard": 3, "innkeeper": 2}
+        population = {"fixture_watchkeeper": 3, "fixture_quay_vendor": 2}
         first = generate_settlement_roster(population, rng=random.Random(19))
         second = generate_settlement_roster(population, rng=random.Random(19))
         assert first == second
@@ -106,7 +96,7 @@ class TestRoster:
     def test_exhausted_name_pool_yields_speakable_unique_names(self):
         pool = get_settlement_name_pool()
         count = len(pool["names"]) + 4
-        roster = generate_settlement_roster({"guard": count}, rng=random.Random(2))
+        roster = generate_settlement_roster({"fixture_watchkeeper": count}, rng=random.Random(2))
         names = [npc["name"] for npc in roster]
         assert len(names) == len(set(names)) == count
         overflow = [n for n in names if n not in pool["names"]]
@@ -117,109 +107,108 @@ class TestRoster:
             assert given in pool["names"] and surname in pool["surnames"], name
 
     def test_names_stay_unique_past_the_given_x_surname_catalog(self):
-        # The numeric-suffix fallback is unreachable from any real settlement (109 max vs 408
-        # candidates), so only a hand-built population proves it still yields unique names
-        # instead of silently repeating them once the catalog wraps.
+        # A population beyond the name combinations exercises the numeric-suffix fallback.
         pool = get_settlement_name_pool()
         catalog = len(pool["names"]) * (1 + len(pool["surnames"]))
-        roles = sorted(_ARCHETYPE_IDS - {"guard"})[:6]
-        population = {role: 84 for role in roles}
+        population = {"fixture_watchkeeper": catalog + 1}
         assert sum(population.values()) > catalog
         roster = generate_settlement_roster(population, rng=random.Random(7))
         names = [npc["name"] for npc in roster]
         assert len(set(names)) == len(names) == sum(population.values())
 
     def test_surnames_are_spread_across_the_pool_not_blocked_by_surname(self):
-        # A city draws ~85 surnamed NPCs; emitting the pairs surname-major would hand the
-        # first 24 of them the same surname in one block, which the DM then says aloud.
+        # Draw fewer pairs than there are given names, so surname-major order would use only one surname.
         pool = get_settlement_name_pool()
-        roster = generate_settlement_roster({"guard": 62, "innkeeper": 5}, rng=random.Random(3))
+        roster = generate_settlement_roster({"fixture_watchkeeper": 8, "fixture_quay_vendor": 5}, rng=random.Random(3))
         surnames = {npc["name"].partition(" ")[2] for npc in roster if " " in npc["name"]}
         assert len(surnames) >= len(pool["surnames"]) // 2
 
     def test_unknown_role_and_impossible_trait_count_fail_loud(self):
         with pytest.raises(ValueError, match="unknown"):
             generate_settlement_roster({"unknown": 1}, rng=random.Random(0))
-        with pytest.raises(ValueError, match="guard"):
-            generate_settlement_roster({"guard": 85}, rng=random.Random(0))
+        with pytest.raises(ValueError, match="fixture_watchkeeper"):
+            generate_settlement_roster({"fixture_watchkeeper": 85}, rng=random.Random(0))
 
     @pytest.mark.parametrize("count", [-1, 1.5, True])
     def test_invalid_population_count_fails_loud(self, count):
-        with pytest.raises(ValueError, match="guard"):
-            generate_settlement_roster({"guard": count}, rng=random.Random(0))
+        with pytest.raises(ValueError, match="fixture_watchkeeper"):
+            generate_settlement_roster({"fixture_watchkeeper": count}, rng=random.Random(0))
 
 
 class TestEffectiveRanges:
     def test_frequency_modifier_raises_present_role(self):
-        r = _effective_ranges("town", "military")
-        assert r["guard"] == {"min": 8, "max": 14}
+        r = _effective_ranges("town", "frontier")
+        assert r["fixture_watchkeeper"] == {"min": 2, "max": 3}
 
     def test_positive_modifier_introduces_absent_role(self):
-        r = _effective_ranges("hamlet", "corrupt")
-        assert r["fence"] == {"min": 0, "max": 1}
-        assert r["merchant_black_market"] == {"min": 0, "max": 1}
+        r = _effective_ranges("hamlet", "fixture_stormbound")
+        assert "fixture_watchkeeper" not in _effective_ranges("hamlet", "scholarly")
+        assert r["fixture_watchkeeper"] == {"min": 0, "max": 1}
 
     def test_negative_modifier_floors_min_at_zero(self):
-        r = _effective_ranges("hamlet", "frontier")
-        assert r["guard"] == {"min": 0, "max": 1}
+        r = _effective_ranges("village", "fixture_stormbound")
+        assert r["fixture_smith"] == {"min": 0, "max": 0}
 
     def test_negative_modifier_on_absent_role_is_noop(self):
-        r = _effective_ranges("village", "frontier")
+        r = _effective_ranges("village", "fixture_stormbound")
         assert all(rng["max"] >= 0 and rng["min"] >= 0 for rng in r.values())
-        assert "soldier_ashmark" not in r  # frontier doesn't add it
+        assert "merchant_traveling" not in r
 
 
 class TestInstantiate:
     def test_calls_create_npc_and_preserves_base_keys(self):
-        npc = instantiate_npc_from_template("innkeeper", "village", "military")
-        base = create_npc_from_archetype("innkeeper")
+        npc = instantiate_npc_from_template("fixture_quay_vendor", "village", "frontier")
+        base = create_npc_from_archetype("fixture_quay_vendor")
         assert npc["role_archetype"] == base["role_archetype"]
         assert npc["services"] == base["services"]
         assert npc["knowledge_domains"] == base["knowledge_domains"]
 
     def test_overrides_pass_through(self):
-        npc = instantiate_npc_from_template("guard", "town", "military", {"id": "npc_42", "name": "Bran"})
+        npc = instantiate_npc_from_template("fixture_watchkeeper", "town", "frontier", {"id": "npc_42", "name": "Bran"})
         assert npc["id"] == "npc_42"
         assert npc["name"] == "Bran"
 
-    def test_disposition_modifier_drops_guard_under_corrupt(self):
-        npc = instantiate_npc_from_template("guard", "city", "corrupt")
+    def test_disposition_modifier_lowers_watchkeeper_disposition(self):
+        npc = instantiate_npc_from_template("fixture_watchkeeper", "city", "fixture_stormbound")
         assert npc["default_disposition"] == "unfriendly"
 
     def test_no_disposition_modifier_leaves_baseline(self):
-        base = create_npc_from_archetype("guard")
-        npc = instantiate_npc_from_template("guard", "city", "military")  # military has no guard disp mod
+        base = create_npc_from_archetype("fixture_watchkeeper")
+        npc = instantiate_npc_from_template("fixture_watchkeeper", "city", "frontier")
         assert npc["default_disposition"] == base["default_disposition"]
 
     def test_price_modifier_composes_multiplicatively(self):
-        base = create_npc_from_archetype("merchant_general_goods")
-        prosperous = instantiate_npc_from_template("merchant_general_goods", "city", "prosperous")
-        struggling = instantiate_npc_from_template("merchant_general_goods", "city", "struggling")
+        base = create_npc_from_archetype("fixture_quay_vendor")
+        prosperous = instantiate_npc_from_template("fixture_quay_vendor", "city", "prosperous")
+        struggling = instantiate_npc_from_template("fixture_quay_vendor", "city", "struggling")
         assert prosperous["price_modifier"] == pytest.approx(base["price_modifier"] * 1.15)
         assert struggling["price_modifier"] == pytest.approx(base["price_modifier"] * 0.9)
 
     def test_inventory_richness_set_from_personality(self):
-        prosperous = instantiate_npc_from_template("merchant_general_goods", "city", "prosperous")
-        struggling = instantiate_npc_from_template("merchant_general_goods", "city", "struggling")
+        prosperous = instantiate_npc_from_template("fixture_quay_vendor", "city", "prosperous")
+        struggling = instantiate_npc_from_template("fixture_quay_vendor", "city", "struggling")
         assert prosperous["inventory_richness"] == 1.2
         assert struggling["inventory_richness"] == 0.8
 
     def test_keldaran_hold_tier_validates(self):
-        instantiate_npc_from_template("guard", "keldaran_hold", "military")
+        instantiate_npc_from_template("fixture_watchkeeper", "keldaran_hold", "frontier")
         with pytest.raises(ValueError):
-            instantiate_npc_from_template("guard", "metropolis", "military")
+            instantiate_npc_from_template("fixture_watchkeeper", "metropolis", "frontier")
 
     def test_override_wins_over_personality_modifiers(self):
         npc = instantiate_npc_from_template(
-            "guard", "city", "corrupt", {"default_disposition": "trusted", "inventory_richness": 5.0}
+            "fixture_watchkeeper",
+            "city",
+            "fixture_stormbound",
+            {"default_disposition": "trusted", "inventory_richness": 5.0},
         )
         assert npc["default_disposition"] == "trusted"  # not shifted
         assert npc["inventory_richness"] == 5.0  # not overwritten from personality
 
     def test_override_price_modifier_skips_multiply(self):
-        npc = instantiate_npc_from_template("merchant_general_goods", "city", "prosperous", {"price_modifier": 3.0})
+        npc = instantiate_npc_from_template("fixture_quay_vendor", "city", "prosperous", {"price_modifier": 3.0})
         assert npc["price_modifier"] == 3.0  # not multiplied by 1.15
 
     def test_off_ladder_override_disposition_fails_loud(self):
         with pytest.raises(ValueError, match="not in"):
-            instantiate_npc_from_template("guard", "city", "military", {"default_disposition": "weird"})
+            instantiate_npc_from_template("fixture_watchkeeper", "city", "frontier", {"default_disposition": "weird"})

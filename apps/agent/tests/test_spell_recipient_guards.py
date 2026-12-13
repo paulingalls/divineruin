@@ -13,8 +13,6 @@ import combat_resolve_phase
 import db_mutations
 from combat_action_availability import action_summary
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def test_wave_shape_survives_translation_and_is_surfaced():
     row = next(r for r in catalog() if r["id"] == "hollow_veilrender")

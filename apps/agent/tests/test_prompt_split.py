@@ -1,11 +1,8 @@
 import json
 from pathlib import Path
 
-import pytest
 from companion_profiles_config_fixture import load_fixture_config, setup_companion_profiles_config_fixture
 from livekit.agents import Agent
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 BASELINE = Path(__file__).parent / "fixtures/prompt_split_baseline.json"
 
@@ -62,21 +59,21 @@ def render_prompts() -> dict[str, str]:
         result[f"companion/{companion_id}/is_cue/miss"] = str(is_companion_cue("No companion speaks here.", companion))
 
     regions = (
-        ("city", "accord_guild_hall"),
-        ("wilderness", "greyvale_crossroads"),
-        ("dungeon", "hollow_crypt_entrance"),
+        ("city", "fixture_quay"),
+        ("wilderness", "fixture_wood"),
+        ("dungeon", "fixture_cave"),
     )
     for region, location in regions:
         for presence in ("absent", "present", "away"):
             companion = (
-                None if presence == "absent" else CompanionState("companion_kael", "Kael", 20, presence == "present")
+                None if presence == "absent" else CompanionState("fixture_rook", "Rook", 20, presence == "present")
             )
             result[f"system/{region}/{presence}"] = build_system_prompt(location, companion)
 
     for region, location in regions:
         agent = ExplorationAgent(
             initial_location=location,
-            companion=CompanionState("companion_kael", "Kael", 20),
+            companion=CompanionState("fixture_rook", "Rook", 20),
             region_type=region,
         )
         result[f"agent/exploration/{region}"] = text_instructions(agent)
@@ -88,14 +85,14 @@ def render_prompts() -> dict[str, str]:
         ("creation", CreationAgent),
     ):
         result[f"agent/{name}"] = text_instructions(cls())
-    result["agent/onboarding"] = text_instructions(OnboardingAgent(onboarding_beat=3, companion_id="companion_kael"))
+    result["agent/onboarding"] = text_instructions(OnboardingAgent(onboarding_beat=3, companion_id="fixture_rook"))
     return result
 
 
 def test_prompts_match_reviewed_baseline():
     expected = json.loads(BASELINE.read_text())
     actual = render_prompts()
-    assert len(expected) == 52
+    assert len(expected) == 38
     assert expected.keys() == actual.keys()
     assert all(isinstance(value, str) and value for value in actual.values())
     assert actual == expected

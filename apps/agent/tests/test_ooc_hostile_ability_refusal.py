@@ -6,8 +6,6 @@ from sample_fixtures import make_context
 
 import ability_tools
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.asyncio
 async def test_charge_refuses_before_transaction_or_lock():

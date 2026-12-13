@@ -7,8 +7,6 @@ from test_sale_pricing import ROOT, authored, catalog_rows
 
 from inventory_pools import parse_inventory_pools
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CASES = json.loads((ROOT / "packages/shared/fixtures/inventory-pool-cases.json").read_text())
 
 
@@ -31,7 +29,14 @@ CASES = json.loads((ROOT / "packages/shared/fixtures/inventory-pool-cases.json")
 )
 def test_pool_parser_refuses_malformed_entry(case):
     pools = authored("inventory_pools.json")
-    source = deepcopy(next(row for row in pools if row["id"] == case["pool"]))
+    fixture_pool = {
+        "weapons_armor_quality": "fixture_quality_stock",
+        "black_market": "fixture_hidden_stock",
+        "alchemical_supplies_common": "fixture_quality_stock",
+    }.get(case["pool"], case["pool"])
+    source = deepcopy(next(row for row in pools if row["id"] == fixture_pool))
+    if case["pool"] == "alchemical_supplies_common":
+        source["tier_1_items"] = ["crystal_flask", "healing_potion_minor"]
     target = source
     *parents, field = case["path"]
     for key in parents:

@@ -10,7 +10,8 @@ from milestones import (
     set_milestones,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies milestone tiers across all authored archetypes.
+pytestmark = pytest.mark.pack_acceptance
 
 CONTENT_PATH = pack_file("archetype_milestones.json")
 

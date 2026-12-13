@@ -7,7 +7,8 @@ from pack_files import pack_file
 
 from spells import parse_spell_row
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies all authored healing formulas and named spell exceptions.
+pytestmark = pytest.mark.pack_acceptance
 
 GOODBERRY = "primal_goodberry"
 

@@ -14,15 +14,9 @@ from settlement_templates import (
     set_settlement_templates,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _CONTENT_PATH = pack_file("settlement_templates.json")
 
 _RAW = json.loads(_CONTENT_PATH.read_text())
-
-_ARCHETYPE_PATH = pack_file("role_archetypes.json")
-
-_ARCHETYPE_IDS = {e["id"] for e in json.loads(_ARCHETYPE_PATH.read_text())}
 
 
 def _row(rid: str) -> dict:
@@ -31,7 +25,7 @@ def _row(rid: str) -> dict:
 
 class TestParse:
     def test_tier_max_below_min_fails_loud(self):
-        bad = {**_row("village"), "role_counts": {"guard": {"min": 4, "max": 2}}}
+        bad = {**_row("village"), "role_counts": {"fixture_watchkeeper": {"min": 4, "max": 2}}}
         with pytest.raises(ValueError, match="village"):
             parse_settlement_template_row("village", bad)
 
@@ -41,7 +35,7 @@ class TestAccessors:
         set_settlement_templates(*load_fixture_config())
         assert is_loaded()
         assert get_settlement_tier("city")["kind"] == "tier"
-        assert get_settlement_personality("corrupt")["kind"] == "personality"
+        assert get_settlement_personality("prosperous")["kind"] == "personality"
         assert get_settlement_name_pool("default_names")["kind"] == "name_pool"
 
     def test_unknown_tier_fails_loud(self):
@@ -61,7 +55,7 @@ class TestAccessors:
 
     def test_set_seam_isolates_catalog(self):
         tiers, personalities, name_pools = load_fixture_config()
-        set_settlement_templates({"city": tiers["city"]}, {"corrupt": personalities["corrupt"]}, name_pools)
+        set_settlement_templates({"city": tiers["city"]}, {"prosperous": personalities["prosperous"]}, name_pools)
         assert is_loaded()
         assert get_settlement_tier("city")["id"] == "city"
         with pytest.raises(ValueError):

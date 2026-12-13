@@ -3,7 +3,8 @@ import json
 import pytest
 from pack_files import pack_file
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies Greyvale's authored final-stage reputation and favor.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def test_greyvale_completion_authors_accord_reputation():

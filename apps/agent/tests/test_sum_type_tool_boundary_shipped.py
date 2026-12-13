@@ -33,7 +33,8 @@ from base_agent import BaseGameAgent
 from check_tools import check
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored context tags through compiled tool arguments.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def _call_ctx() -> RunContext:

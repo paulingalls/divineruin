@@ -12,16 +12,17 @@ import db_queries
 import event_types as E
 import rest_tools
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_long_rest_rolls_back_pool_clear_before_recipient_update(world):
     pid = world.ids[0]
-    location = "millhaven_inn"
+    location = "fixture_inn"
     session = world.ctx.userdata
-    await patch_player(world, temp_hp=6, location_id=location)
-    async with fight(world, hp=20, max_hp=30) as call:
+    await patch_player(world, temp_hp=6)
+    async with fight(
+        world, hp=20, max_hp=30, location="fixture_quay", patron="fixture_wickwarden", guest="kaelen", gifts={}
+    ) as call:
         await call("end_combat", outcome="fled")
+        await patch_player(world, location_id=location)
         session.location_id = location
         recover = game_tools(session, rest_tools.rest)
         before = await row(world, 0), list(events(world))

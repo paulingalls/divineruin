@@ -5,8 +5,6 @@ import pytest
 
 import mentor_requirements as mr
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _REQS_OPEN = {"disposition": "neutral", "quest": None, "gold": 0, "skill": None}
 
 

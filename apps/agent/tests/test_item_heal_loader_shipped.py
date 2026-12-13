@@ -5,7 +5,8 @@ from pack_files import pack_file
 
 import db_content_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored item healing through the Python item reader.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_authored_heals_survive_python_item_loading(dev_db_pool):

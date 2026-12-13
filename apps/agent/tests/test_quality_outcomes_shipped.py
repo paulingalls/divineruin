@@ -8,7 +8,8 @@ from pack_files import pack_file
 
 import quality_outcomes
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies all authored quality categories and outcomes.
+pytestmark = pytest.mark.pack_acceptance
 
 ALL_CATEGORIES = {"weapon", "armor", "consumable", "tool", "enchantment", "ammunition"}
 

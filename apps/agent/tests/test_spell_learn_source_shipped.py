@@ -3,7 +3,8 @@ import pytest
 import archetypes
 import leveling
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies tier tables for every authored casting archetype.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def test_every_archetype_with_a_magic_source_has_a_tier_table():

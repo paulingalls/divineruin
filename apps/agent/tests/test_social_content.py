@@ -5,8 +5,6 @@ import pytest
 from aethos_clock import world_clock
 from npcs import parse_npc_row
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _base_npc(**overrides) -> dict:
     """A minimal valid NPC row; override single fields per test."""
@@ -14,7 +12,7 @@ def _base_npc(**overrides) -> dict:
         "id": "npc_fixture",
         "name": "Test NPC",
         "role": "tester",
-        "role_archetype": "scholar_sage",
+        "role_archetype": "fixture_quay_vendor",
         "speech_style": "plain",
         "voice_id": "TEST_VOICE",
         "faction": "none",

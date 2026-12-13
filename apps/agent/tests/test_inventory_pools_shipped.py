@@ -6,7 +6,8 @@ from test_sale_pricing import ROOT, authored, catalog_rows
 from inventory_pools import parse_inventory_pools
 from weapon_proficiency import validate_weapon_profile
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored inventory pools and masterwork weapon rotation.
+pytestmark = pytest.mark.pack_acceptance
 
 CASES = json.loads((ROOT / "packages/shared/fixtures/inventory-pool-cases.json").read_text())
 

@@ -6,6 +6,7 @@ import pytest
 from archetypes_config_fixture import load_archetype_rows
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_db_mod, training_start_stub
+from test_training_program_scope import _dependencies, _spell_programs
 from test_training_program_scope import training_activity_read as training_activity_read
 
 import archetypes
@@ -13,39 +14,8 @@ import spells
 from leveling import SPELL_TIERS, min_level_for_tier
 from training_tools import _initiate_training_cycle_impl, _query_training_programs_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-ORDINARY_PROGRAM = {
-    "id": "combat_basics",
-    "name": "Combat Fundamentals",
-    "training_activity_type": "technique_base",
-}
-
-
-def _spell_programs() -> list[dict[str, str]]:
-    return [
-        {
-            "id": f"{tier}_study",
-            "name": f"{tier.title()} Study",
-            "training_activity_type": f"spell_{tier}",
-        }
-        for tier in sorted(SPELL_TIERS)
-    ]
-
-
-def _dependencies(*, programs=None, player=None, known=None):
-    programs = programs or [*_spell_programs(), ORDINARY_PROGRAM]
-    content = MagicMock()
-    content.list_training_programs = AsyncMock(return_value=programs)
-    content.get_training_program = AsyncMock(
-        side_effect=lambda program_id: next(row for row in programs if row["id"] == program_id)
-    )
-    queries = MagicMock(get_player=AsyncMock(return_value=player))
-    library = MagicMock(
-        get_known=AsyncMock(return_value=known or []),
-        list_learning_progress=AsyncMock(return_value=[]),
-    )
-    return content, queries, library
+# Certifies query and start agreement across all authored archetypes, spells and tiers.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def _all_spells():

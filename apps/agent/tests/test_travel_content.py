@@ -1,9 +1,5 @@
 from pathlib import Path
 
-import pytest
-
-pytestmark = pytest.mark.shipped_pack_pending
-
 _REPO_ROOT = Path(__file__).parent.parent.parent.parent
 
 _MIGRATION_055 = _REPO_ROOT / "scripts" / "migrations" / "055_travel_state.sql"

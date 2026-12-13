@@ -10,8 +10,6 @@ import rest_mechanics
 import spell_preparation
 from spells import SpellTier
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def test_primal_source_cannot_change_preparation_outside_natural_terrain():
     with pytest.raises(ValueError, match="natural terrain"):

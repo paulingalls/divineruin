@@ -5,7 +5,8 @@ from archetypes_config_fixture import load_archetype_rows
 
 from rules_engine import calculate_max_pools
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies level-one and level-twenty pools for every authored chassis.
+pytestmark = pytest.mark.pack_acceptance
 
 POOL_TEST_MODS = {
     "strength": 2,

@@ -7,7 +7,8 @@ from pack_files import pack_file
 
 import archetypes
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored supreme-capped caster and magic-source membership.
+pytestmark = pytest.mark.pack_acceptance
 
 _ARCHETYPES_JSON = pack_file("archetypes.json")
 

@@ -10,7 +10,8 @@ from pack_files import pack_file
 from role_archetypes import DISPOSITIONS as _DISPOSITION_LADDER
 from rules_engine import SKILL_TIER_ORDER
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies all authored mentor bindings and skill gates.
+pytestmark = pytest.mark.pack_acceptance
 
 _ROOT = Path(__file__).resolve().parents[3]
 _CONTENT = pack_file("")

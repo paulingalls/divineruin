@@ -19,12 +19,10 @@ import song_of_rest
 from activate_tools import activate
 from rest_tools import rest
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 SONG = "bard_song_of_rest"
 TIDECALLER = "bard_song_of_rest_tidecaller"
 THORNWARDEN = "bard_song_of_rest_thornwarden"
-INN = "millhaven_inn"
+INN = "fixture_inn"
 SEED = 7
 
 
@@ -177,7 +175,7 @@ async def test_remote_owner_and_ally_are_skipped(party):
         remote_owner, remote_ally, local_bard, local_ally = ids
         remotes = (remote_owner, remote_ally)
         for pid in remotes:
-            await update(walk, pid, location_id="millhaven")
+            await update(walk, pid, location_id="fixture_wood")
         before = [await row(pid) for pid in remotes]
         receipt = (await take_rest(walk))["song_of_rest"]
         assert receipt["singer_id"] == local_bard

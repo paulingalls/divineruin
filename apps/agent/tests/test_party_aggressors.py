@@ -28,7 +28,8 @@ from combat_wrongdoing import aggression_facts
 from db_mutations_concentration import update_player_concentration
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored Still, Choir and Veilrender aggression and Hollowed effects.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_ordered_attempts_and_retaliation(world: SimpleNamespace) -> None:

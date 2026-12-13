@@ -6,7 +6,8 @@ from npcs_config_fixture import load_fixture_config
 from role_archetypes import DISPOSITIONS
 from social_resolution import RESISTANCE_TAGS
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies the authored NPC resistance surface.
+pytestmark = pytest.mark.pack_acceptance
 
 
 class TestNpcCatalogResistanceTags:

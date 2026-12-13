@@ -8,7 +8,8 @@ from sample_fixtures import make_context
 from item_effects import CombatItemTraits, combat_traits
 from query_tools import _query_inventory_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored structured effects and description-only items.
+pytestmark = pytest.mark.pack_acceptance
 
 ITEMS_PATH = pack_file("items.json")
 

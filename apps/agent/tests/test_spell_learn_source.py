@@ -6,8 +6,6 @@ from sample_fixtures import make_context
 
 import spell_tools
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _queries(archetype_id: str) -> MagicMock:
     queries = MagicMock()
@@ -42,7 +40,7 @@ async def test_cleric_refuses_arcane_and_learns_divine():
 
 @pytest.mark.parametrize(
     "spell_id",
-    ["arcane_spark", "divine_sacred_flame", "primal_druidcraft"],
+    ["arcane_spark", "divine_sacred_flame", "primal_thorn_whip"],
 )
 @pytest.mark.asyncio
 async def test_bard_learns_from_every_magic_source(spell_id: str):

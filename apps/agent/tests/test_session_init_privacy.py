@@ -7,8 +7,6 @@ import pytest
 import event_types as E
 from game_events import publish_game_event
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_player_session_init_rejects_broadcast_before_delivery():
     room = MagicMock()

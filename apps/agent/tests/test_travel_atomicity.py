@@ -15,7 +15,8 @@ import db_mutations_travel
 from query_tools import query_info
 from travel_tools import travel
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies Nythera's Horizon Sense and registered travel rollback.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(

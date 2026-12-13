@@ -9,29 +9,27 @@ from progression_tools import _award_xp_core
 from session_data import CompanionState
 from system_prompts import build_system_prompt
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def test_progression_gains_stop_at_the_player_level():
-    profile = get_companion_profile("companion_lira")
+    profile = get_companion_profile("fixture_rook")
 
     at_19 = progression_gains_up_to(profile, 19)
     at_20 = progression_gains_up_to(profile, 20)
 
     assert [gain.level for gain in at_19] == [5, 8, 10, 15]
     assert [gain.level for gain in at_20] == [5, 8, 10, 15, 20]
-    assert at_20[-1].gains == "Legendary: once per session, auto-Counterspell"
+    assert at_20[-1].gains == "Legendary: once per session, immune to all damage for 1 round"
 
 
 def test_companion_prompt_lists_only_gains_reached_by_the_player():
-    profile = get_companion_profile("companion_lira")
+    profile = get_companion_profile("fixture_rook")
 
     prompt_19 = build_system_prompt(
-        "accord_guild_hall",
+        "fixture_quay",
         CompanionState(id=profile.id, name=profile.name, player_level=19),
     )
     prompt_20 = build_system_prompt(
-        "accord_guild_hall",
+        "fixture_quay",
         CompanionState(id=profile.id, name=profile.name, player_level=20),
     )
 
@@ -43,13 +41,13 @@ def test_companion_prompt_lists_only_gains_reached_by_the_player():
 
 def test_companion_prompt_omits_the_progression_header_before_the_first_gain():
     """An empty progression must not announce a nonexistent unlock."""
-    profile = get_companion_profile("companion_lira")
+    profile = get_companion_profile("fixture_rook")
 
-    prompt_1 = build_system_prompt("accord_guild_hall", CompanionState(id=profile.id, name=profile.name))
+    prompt_1 = build_system_prompt("fixture_quay", CompanionState(id=profile.id, name=profile.name))
 
     assert "Progression gains" not in prompt_1
     assert "Progression gains unlocked at player level 5" in build_system_prompt(
-        "accord_guild_hall",
+        "fixture_quay",
         CompanionState(id=profile.id, name=profile.name, player_level=5),
     )
 
@@ -84,9 +82,9 @@ async def test_l20_resolve_names_the_assigned_companion_gain_once():
 
         assert first.milestone_grants == [
             {
-                "name": "Lira — Legendary Companion",
-                "effect": "Legendary: once per session, auto-Counterspell",
-                "narration_cue": "Voice Lira's legendary gain; once per session; you track it.",
+                "name": "Rook — Legendary Companion",
+                "effect": "Legendary: once per session, immune to all damage for 1 round",
+                "narration_cue": "Voice Rook's legendary gain; once per session; you track it.",
             },
             {"name": "Legendary Action", "effect": "Act outside the turn order.", "narration_cue": "cue"},
         ]
@@ -114,27 +112,27 @@ async def test_multi_level_jump_across_20_grants_the_legendary_exactly_once():
     with patch("progression_tools.milestone_tools.apply_milestone_grant", new_callable=AsyncMock):
         jump = await _award_from_level(1, 0, 11250)  # 1 -> 20 in one award
 
-    assert [g["name"] for g in _companion_grants(jump)] == ["Lira — Legendary Companion"]
+    assert [g["name"] for g in _companion_grants(jump)] == ["Rook — Legendary Companion"]
 
 
 @pytest.mark.asyncio
 async def test_legendary_names_the_archetype_s_own_companion_not_a_fixed_one():
-    """Sable is intentionally nonverbal."""
+    """Kite is intentionally nonverbal."""
     with patch("progression_tools.milestone_tools.apply_milestone_grant", new_callable=AsyncMock):
         result = await _award_from_level(19, 10250, 1000, archetype="beastcaller")
 
     assert _companion_grants(result) == [
         {
-            "name": "Sable — Legendary Companion",
-            "effect": get_companion_profile("companion_sable").progression[-1].gains,
-            "narration_cue": "Narrate Sable's legendary gain; once per session; you track it.",
+            "name": "Kite — Legendary Companion",
+            "effect": "Legendary: once per session, spot a threat through fog",
+            "narration_cue": "Narrate Kite's legendary gain; once per session; you track it.",
         }
     ]
 
 
 @pytest.mark.asyncio
 async def test_l20_resolve_fails_loud_without_the_assigned_companion_gain():
-    profile = get_companion_profile("companion_lira")
+    profile = get_companion_profile("fixture_rook")
     broken = dataclasses.replace(profile, progression=profile.progression[:-1])
 
     with (

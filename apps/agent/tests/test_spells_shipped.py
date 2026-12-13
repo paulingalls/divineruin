@@ -12,7 +12,8 @@ from spells import (
     set_spells,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies all authored spell sources, tiers, core spells and reaction windows.
+pytestmark = pytest.mark.pack_acceptance
 
 CONTENT_PATH = pack_file("spells.json")
 

@@ -15,7 +15,8 @@ from conditions import apply_condition
 from creature_combat_loader import load_creature_enemy
 from db_mutations_concentration import update_player_concentration
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies authored patron gifts and clauses in save and Rally receipts.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("timed", [False, True])

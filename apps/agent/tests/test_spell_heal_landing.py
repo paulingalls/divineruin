@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
-from _spell_heal_fixtures import LOCATION, MASS, PRAYER, REGENERATE, TOUCH, WOUNDS
+from _spell_heal_fixtures import MASS, PRAYER, REGENERATE, TOUCH, WOUNDS
 from _spell_heal_fixtures import spell_heal_walk as spell_heal_walk
 from sample_fixtures import directed_hp_packets
 
@@ -12,8 +12,6 @@ import db_mutations
 import db_queries
 import spells
 from dice import scripted_rolls
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 def heal_die(*faces):
@@ -140,9 +138,9 @@ async def test_combat_mass_heal_reaches_allies_once_and_leaves_the_dead_and_enem
 async def test_exploration_mass_heal_uses_one_ordered_lock_and_the_persisted_location(healer):
     await healer.prepare(MASS)
     present = [await healer.add_player(), await healer.add_player()]
-    remote = await healer.add_player(location="accord_guild_hall")
+    remote = await healer.add_player(location="fixture_wood")
     outsider = await healer.add_player(party=False)
-    healer.sd.location_id = "accord_guild_hall"
+    healer.sd.location_id = "fixture_wood"
     lock_rows, write_hp = db_queries.get_players_for_update, db_mutations.update_player_hp
 
     async def verify_lock(pid, hp, *, conn):
@@ -205,7 +203,7 @@ async def test_exploration_refuses_invalid_selection_without_spending(healer, sc
     spell = {"too_many": PRAYER, "mass": MASS}.get(scenario, WOUNDS)
     await healer.prepare(spell)
     target = await healer.add_player(
-        party=scenario != "outsider", location=LOCATION if scenario != "remote" else "accord_guild_hall"
+        party=scenario != "outsider", location=healer.location if scenario != "remote" else "fixture_wood"
     )
     if scenario == "missing":
         await healer.pool.execute("DELETE FROM players WHERE player_id=$1", target)
