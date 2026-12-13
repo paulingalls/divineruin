@@ -20,6 +20,7 @@ from patron_passives import effective_hp
         "unbound_pack_file",
         "prompt_world",
         "idle_chatter",
+        "errand_frames",
         "gathering_node",
         "location_terrain",
         "production",
@@ -64,7 +65,7 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         del row["title"]
         path.write_text(json.dumps(row))
         expected = "prompt_world.json: prompt_world: /title: required property is missing"
-    elif kind == "idle_chatter":
+    elif kind in ("idle_chatter", "errand_frames"):
         path = pack / "companions.json"
         rows = json.loads(path.read_text())
         rook = next(row for row in rows if row["id"] == "fixture_rook")
