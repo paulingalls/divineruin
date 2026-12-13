@@ -1,0 +1,293 @@
+"""Dispatch action hooks supplied by the installed encounter pack."""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, Protocol, TypedDict, Unpack
+
+from encounter_actions import action_kind
+from encounter_registry import action_registrations
+
+if TYPE_CHECKING:
+    from combat_fate_rolls import PacketRolls
+    from combat_participant import CombatParticipant
+    from combat_phase import ResolutionPacket
+    from combat_state import CombatState
+    from declarations import Declaration
+    from session_data import SessionData
+    from spells import Spell
+
+
+class SpecialActionDeps(TypedDict):
+    head: dict | None
+    progress: PacketRolls | None
+    conn: Any
+    mutations: Any
+    queries: Any
+    concentration_break_mod: Any
+    sink: Any
+    reaction_save_advantage: bool
+    psychic_shield_id: str | None
+
+
+class SpecialAction(Protocol):
+    def __call__(
+        self,
+        session: SessionData,
+        state: CombatState,
+        actor: CombatParticipant,
+        action: dict,
+        declaration: Declaration,
+        /,
+        **deps: Unpack[SpecialActionDeps],
+    ) -> Awaitable[dict | None]: ...
+
+
+class Search(Protocol):
+    def __call__(
+        self,
+        session: SessionData,
+        state: CombatState,
+        actor: CombatParticipant,
+        declaration: Declaration,
+        *,
+        queries: Any,
+        conn: Any,
+        progress: PacketRolls | None,
+    ) -> Awaitable[dict]: ...
+
+
+class SpellRedirect(Protocol):
+    def __call__(
+        self,
+        session: SessionData,
+        state: CombatState,
+        caster: CombatParticipant,
+        declaration: Declaration,
+        *,
+        queries: Any,
+        conn: Any,
+        progress: PacketRolls | None,
+        receipts: list[dict],
+    ) -> Awaitable[Declaration | None]: ...
+
+
+DeclarationCheck = Callable[["CombatState", str, "Declaration"], None]
+RangeCheck = Callable[["CombatState", "CombatParticipant", dict, "Declaration"], str | None]
+
+
+@dataclass(frozen=True)
+class EncounterSearch:
+    ids: tuple[str, ...]
+    target: str
+    resolve: Search
+
+
+@dataclass(frozen=True)
+class EncounterActions:
+    priority: int
+    early_declaration: DeclarationCheck | None = None
+    declaration: DeclarationCheck | None = None
+    stale: Callable[[CombatState, str, Declaration], str | None] | None = None
+    voice: Callable[[CombatState, CombatParticipant, Declaration], None] | None = None
+    pool_admission: Callable[[CombatState, CombatParticipant, Declaration], None] | None = None
+    special_kinds: tuple[str, ...] = ()
+    special: SpecialAction | None = None
+    search: EncounterSearch | None = None
+    range_check: RangeCheck | None = None
+    structure_target: Callable[[CombatState, CombatParticipant, Declaration, CombatParticipant], bool] | None = None
+    area: (
+        Callable[[CombatState, CombatParticipant, dict, Declaration, dict | None], tuple[dict, list[str]] | None] | None
+    ) = None
+    weapon: (
+        Callable[
+            [SessionData, CombatState, ResolutionPacket, CombatParticipant, CombatParticipant, dict, dict | None, dict],
+            Awaitable[dict | None],
+        ]
+        | None
+    ) = None
+    weapon_refusal: Callable[[CombatState, str, dict, str], str | None] | None = None
+    automatic_hit: Callable[[CombatState, str, dict, str | None, dict | None], bool] | None = None
+    weapon_target: (
+        Callable[[CombatState, CombatParticipant, CombatParticipant, dict, dict], tuple[CombatParticipant, dict]] | None
+    ) = None
+    # True when the family's own receipt in the swing cursor already settled this swing's target,
+    # so the core's later-swing line check must not refuse it.
+    weapon_claimed: Callable[[dict], bool] | None = None
+    spell_projection: (
+        Callable[
+            [CombatState, CombatParticipant, Declaration, Spell, list[dict] | None, dict],
+            tuple[Declaration | None, list[dict] | None, Any],
+        ]
+        | None
+    ) = None
+    spell_redirect: SpellRedirect | None = None
+
+
+def guard_early_declaration(state: CombatState, actor_id: str, declaration: Declaration) -> None:
+    for actions in action_registrations():
+        if actions.early_declaration is not None:
+            actions.early_declaration(state, actor_id, declaration)
+
+
+def guard_declaration(state: CombatState, actor_id: str, declaration: Declaration) -> None:
+    for actions in action_registrations():
+        if actions.declaration is not None:
+            actions.declaration(state, actor_id, declaration)
+
+
+def packet_stale_reason(state: CombatState, actor_id: str, declaration: Declaration) -> str | None:
+    guard_early_declaration(state, actor_id, declaration)
+    for actions in action_registrations():
+        if actions.stale is not None and (reason := actions.stale(state, actor_id, declaration)) is not None:
+            return reason
+        if actions.declaration is not None:
+            actions.declaration(state, actor_id, declaration)
+    return None
+
+
+def guard_voice(state: CombatState, actor: CombatParticipant, declaration: Declaration) -> None:
+    for actions in action_registrations():
+        if actions.voice is not None:
+            actions.voice(state, actor, declaration)
+
+
+def validate_pool_action(state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration) -> bool:
+    kind = action_kind(action)
+    for actions in action_registrations():
+        if actions.pool_admission is not None and kind in actions.special_kinds:
+            actions.pool_admission(state, actor, declaration)
+            return True
+    return False
+
+
+def allows_structure_target(
+    state: CombatState, actor: CombatParticipant, declaration: Declaration, target: CombatParticipant
+) -> bool:
+    return any(
+        actions.structure_target is not None and actions.structure_target(state, actor, declaration, target)
+        for actions in action_registrations()
+    )
+
+
+def range_refusal(state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration) -> str | None:
+    for actions in action_registrations():
+        if actions.range_check is not None and (reason := actions.range_check(state, actor, action, declaration)):
+            return reason
+    return None
+
+
+def search_for(action: str | None) -> EncounterSearch | None:
+    for actions in action_registrations():
+        if actions.search is not None and action in actions.search.ids:
+            return actions.search
+    return None
+
+
+async def resolve_special(
+    session: SessionData,
+    state: CombatState,
+    actor: CombatParticipant,
+    action: dict,
+    declaration: Declaration,
+    **deps: Unpack[SpecialActionDeps],
+) -> dict | None:
+    kind = action_kind(action)
+    for actions in action_registrations():
+        if actions.special is not None and kind in actions.special_kinds:
+            result = await actions.special(session, state, actor, action, declaration, **deps)
+            if result is not None:
+                return result
+    return None
+
+
+def prepare_area(
+    state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration, head: dict | None
+) -> tuple[dict, list[str]] | None:
+    for actions in action_registrations():
+        if actions.area is not None and (prepared := actions.area(state, actor, action, declaration, head)) is not None:
+            return prepared
+    return None
+
+
+async def resolve_weapon(
+    session: SessionData,
+    state: CombatState,
+    packet: ResolutionPacket,
+    actor: CombatParticipant,
+    target: CombatParticipant,
+    action: dict,
+    head: dict | None,
+    deps: dict,
+) -> dict | None:
+    for actions in action_registrations():
+        if actions.weapon is not None:
+            result = await actions.weapon(session, state, packet, actor, target, action, head, deps)
+            if result is not None:
+                return result
+    return None
+
+
+def weapon_refusal(state: CombatState, actor_id: str, action: dict, target_id: str) -> str | None:
+    for actions in action_registrations():
+        if actions.weapon_refusal is not None and (
+            reason := actions.weapon_refusal(state, actor_id, action, target_id)
+        ):
+            return reason
+    return None
+
+
+def automatic_hit(state: CombatState, actor_id: str, action: dict, target_id: str | None, head: dict | None) -> bool:
+    return any(
+        actions.automatic_hit is not None and actions.automatic_hit(state, actor_id, action, target_id, head)
+        for actions in action_registrations()
+    )
+
+
+def weapon_claimed(cursor: dict) -> bool:
+    return any(a.weapon_claimed is not None and a.weapon_claimed(cursor) for a in action_registrations())
+
+
+def weapon_target(
+    state: CombatState, attacker: CombatParticipant, target: CombatParticipant, action: dict, cursor: dict
+) -> tuple[CombatParticipant, dict]:
+    for actions in action_registrations():
+        if actions.weapon_target is not None:
+            target, receipt = actions.weapon_target(state, attacker, target, action, cursor)
+            if receipt:
+                return target, receipt
+    return target, {}
+
+
+async def redirect_spell(
+    session: SessionData,
+    state: CombatState,
+    caster: CombatParticipant,
+    declaration: Declaration,
+    *,
+    queries: Any,
+    conn: Any,
+    progress: PacketRolls | None,
+    receipts: list[dict],
+) -> Declaration | None:
+    for actions in action_registrations():
+        if actions.spell_redirect is not None:
+            return await actions.spell_redirect(
+                session, state, caster, declaration, queries=queries, conn=conn, progress=progress, receipts=receipts
+            )
+    return declaration
+
+
+def project_spell(
+    state: CombatState,
+    attacker: CombatParticipant,
+    declaration: Declaration,
+    spell: Spell,
+    deliveries: list[dict] | None,
+    steps: dict,
+) -> tuple[Declaration | None, list[dict] | None, Any]:
+    for actions in action_registrations():
+        if actions.spell_projection is not None:
+            return actions.spell_projection(state, attacker, declaration, spell, deliveries, steps)
+    return declaration, deliveries, None

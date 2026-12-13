@@ -2,7 +2,6 @@
 
 from dataclasses import asdict
 
-import architect_reaction
 import check_resolution_attack
 import combat_attack_summary
 import combat_cunning_action
@@ -13,6 +12,7 @@ import combat_quick_fingers
 import combat_resolution
 import concealment
 import conditions
+import encounter_action_registry
 import zhael_fate
 from combat_ability import _attach_riders, _with_variant
 from combat_ability_gate import (
@@ -28,6 +28,7 @@ from combat_ability_gate import (
 from combat_attack_roll import prepare_player_swing, promote_attack, spend_sneak_attack
 from combat_down import damage_target_unavailable
 from combat_item_rider import resolve_rider
+from combat_structures import blocked_reason, line_blocker
 from combat_support import _resolve_attack_packet, apply_rolled_attack
 from equipment_rules import resolve_weapon_profile, with_weapon_magic
 from patron_synergy_combat import attack_player, veiled_strike
@@ -224,12 +225,21 @@ async def continue_attack(
             count = 3 if attacker.level >= 17 else 2 if attacker.level >= 10 else 1
             act = {**act, "devastating_strike_dice": count}
         # Multi-target swings checked reach and melee line at sequence start; never re-check per swing.
-        target, interception = architect_reaction.weapon_target(
-            state, attacker, declared_target, act, attack_cursor, index if swing_targets is None else 0
-        )
-        if interception.get("resolved") is False:
-            attack_summaries.append({**swing_move, **interception})
+        if (
+            swing_targets is None
+            and index
+            and not encounter_action_registry.weapon_claimed(attack_cursor)
+            and (
+                wall := line_blocker(
+                    state, attacker.id, declared_target.id, melee=not check_resolution_attack._is_ranged(act)
+                )
+            )
+        ):
+            attack_summaries.append({**swing_move, "resolved": False, "reason": blocked_reason(wall)})
             break
+        target, interception = encounter_action_registry.weapon_target(
+            state, attacker, declared_target, act, attack_cursor
+        )
         swing = progress.scope("swing").with_origin(attacker.id) if progress is not None else None
         reveal = not resumed_swing and (
             not attack_summaries if swing_targets is None else all(sub.get("skipped") for sub in attack_summaries)

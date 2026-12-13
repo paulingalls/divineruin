@@ -18,9 +18,33 @@ from combat_down import damage_target_unavailable
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from combat_state import CombatState
+    from declarations import Declaration
 
 
 GEOMETRY = "Geometry Strike"
+
+
+def allows_structure_target(
+    state: CombatState, actor: CombatParticipant, declaration: Declaration, target: CombatParticipant
+) -> bool:
+    from declarations import DeclarationType
+
+    return (
+        declaration.type is DeclarationType.ATTACK
+        and (declaration.action or "").casefold() == CONSTRUCT_SLAM.casefold()
+        and target.is_structure
+        and architect_encounter.is_owner(state, actor.id)
+    )
+
+
+def prepare_area(
+    state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration, head: dict | None
+) -> tuple[dict, list[str]] | None:
+    from combat_action_availability import begin_execution
+
+    if is_cathedral(state, actor.id, action):
+        return begin_execution(state, actor, action, declaration, head), raise_cathedral(state, actor.id)
+    return None
 
 
 def is_cathedral(state: CombatState, actor_id: str, action: dict) -> bool:
@@ -142,11 +166,11 @@ async def resolve(
     action: dict,
     head: dict | None,
     deps: dict,
-) -> dict:
+) -> dict | None:
     from combat_fate import attack_sequence
 
     if not architect_encounter.is_owner(state, actor.id):
-        return await attack_sequence(session, state, packet, actor, target, action, **deps)
+        return None
 
     progress = deps.get("progress")
     steps = head if head is not None else {}
@@ -171,7 +195,7 @@ async def resolve(
         return {**result, "actor_id": actor.id, "resolved": True, "hit": True, "automatic_hit": True}
 
     if action["name"] != CONSTRUCT_SLAM:
-        return await attack_sequence(session, state, packet, actor, target, action, **deps)
+        return None
     if "architect_attack" not in steps:
         if reason := slam_refusal(state, actor.id, action, target.id):
             return {"actor_id": actor.id, "resolved": False, "reason": reason}

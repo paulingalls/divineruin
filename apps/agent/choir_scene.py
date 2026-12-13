@@ -184,8 +184,24 @@ def _snapshot_fields(data: dict) -> dict:
 
 
 def register() -> EncounterFamily:
+    import choir_actions
+    import choir_reaction
+    from encounter_action_registry import EncounterActions, EncounterSearch
+
     return EncounterFamily(
         key="choir",
+        actions=EncounterActions(
+            priority=30,
+            declaration=choir_encounter.guard_declaration,
+            stale=choir_encounter.stale_reason,
+            voice=choir_actions.guard_voice,
+            special_kinds=("charm", "silence"),
+            special=choir_actions.resolve_special,
+            search=EncounterSearch(
+                tuple(choir_encounter.SEARCH_ACTIONS), choir_encounter.SEARCH_TARGET, choir_encounter.resolve_search
+            ),
+            spell_redirect=choir_reaction.effective_declaration,
+        ),
         owner_id=choir_encounter.CREATURE_ID,
         lifecycle_priority=20,
         state_field="choir_encounter",

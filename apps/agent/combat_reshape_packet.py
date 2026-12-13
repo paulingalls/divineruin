@@ -31,7 +31,7 @@ async def resolve_reshape(
     if not declaration.reshape:
         return True
 
-    import architect_actions
+    import encounter_action_registry
     from architect_reshape import proposed_state, resolve
     from combat_ability import _find_action
     from combat_declaration_validation import validate_declaration
@@ -52,7 +52,7 @@ async def resolve_reshape(
                 target = proposal.get_participant(declaration.target_id)
                 if target is None or target_unavailable(target, action):
                     raise ValueError("The target is unavailable")
-                if reason := architect_actions.slam_refusal(proposal, actor_id, action, target.id):
+                if reason := encounter_action_registry.weapon_refusal(proposal, actor_id, action, target.id):
                     raise ValueError(reason)
         except ValueError as error:
             raise ReshapeRefused(str(error)) from error

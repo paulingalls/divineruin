@@ -125,6 +125,7 @@ async def test_terminal_tool_fight(fight: ChoirFight, seed_value: int, monkeypat
 
         counts: Counter[str] = Counter()
         executions: set[str] = set()
+        area_receipts: set[str] = set()
         windows: set[str] = set()
         redirects = 0
         searches: list[bool] = []
@@ -153,7 +154,30 @@ async def test_terminal_tool_fight(fight: ChoirFight, seed_value: int, monkeypat
                         assert receipt and receipt["round"] == round_number
                         assert receipt["action"] == action["action"].casefold() and receipt["id"] not in executions
                         executions.add(receipt["id"])
-                        counts[action["action"]] += 1
+                        name = action["action"]
+                        counts[name] += 1
+                        if name in {"Memory Scream", "Cacophony"}:
+                            damage_type = "psychic" if name == "Memory Scream" else "thunder"
+                            assert packet["action"] == name
+                            if packet["targets"]:
+                                area_receipts.add(name)
+                            assert all(
+                                target["target_id"] != h.owner_id
+                                and target["save_dc"] == 18
+                                and target["damage_type"] == damage_type
+                                for target in packet["targets"]
+                            )
+                        elif name == "Dissonant Chord" and packet["hit"]:
+                            assert packet["damage_type"] == "psychic"
+                            if not packet["target_fallen"]:
+                                assert packet["save_dc"] == 18
+                        elif name == "Stolen Melody" and not packet["save_success"]:
+                            assert packet["condition_inflicted"] == "charmed"
+                        elif name == "Silence Void":
+                            zone = h.state.choir_silences[packet["silence_zone"]]
+                            assert zone["inflicted_round"] == round_number
+                            spatial = combat_spatial.require_spatial(h.state)
+                            assert spatial["zones"][packet["silence_zone"]]["radius_ft"] == 30
                     if packet.get("action", "").startswith("choir_search_") and "dc" in packet:
                         assert packet["dc"] == 18 and packet["success"] == (packet["total"] >= 18)
                         assert packet["choir"]["phase"] == ("exposed" if packet["success"] else "search")
@@ -240,6 +264,7 @@ async def test_terminal_tool_fight(fight: ChoirFight, seed_value: int, monkeypat
         print(seed_value, round_number, outcome, counts, redirects, len(windows))
         assert outcome in ("victory", "defeat")
         assert all(counts[name] for name in KIT)
+        assert area_receipts == {"Memory Scream", "Cacophony"}
         assert counts["Cacophony"] == counts["Silence Void"] == 1
         assert any(searches) and core_hits and redirects and windows
         assert await db_mutations.load_combat_state(h.combat_id) is None

@@ -1,78 +1,52 @@
 """Structured Choir targets use the committed combat geometry."""
 
-from dataclasses import replace
 from functools import partial
+from typing import Unpack
 
+import combat_area
 import combat_spatial
+import condition_voice_rules
 import encounter_facts
-from combat_enemy_action import resolve_save_damage_action
 from combat_fate_rolls import packet_save
 from combat_legendary_resistance import finalize_save
-from combat_structures import blocking_wall
+from condition_sources import DeliveryRefused, require_hostile_targets
+from declarations import DeclarationType
+from encounter_action_registry import SpecialActionDeps
+from encounter_actions import action_kind
 
 
-def require_targets(state, actor, action, declaration):
+def require_action_targets(state, actor, action: dict, declaration) -> None:
+    if action.get("type") == "area":
+        combat_area.require_targets(state, actor, action, declaration)
+        return
     spatial = combat_spatial.require_spatial(state)
     origin = combat_spatial.position(spatial, actor.id)
-    if action.get("type") == "area":
-        aim = combat_spatial.position(spatial, declaration.target_id) if action.get("shape") == "cone" else None
-        if aim is not None:
-            combat_spatial.axis_projection(origin, aim, origin)
-        return [
-            p
-            for p in state.participants
-            if p.id != actor.id
-            and not p.is_fallen
-            and not p.is_dead
-            and (
-                combat_spatial.in_cone(origin, aim, combat_spatial.position(spatial, p.id), action["reach"])
-                if aim is not None
-                else combat_spatial.inside(origin, combat_spatial.position(spatial, p.id), action["reach"])
-            )
-            and blocking_wall(
-                state, spatial, origin, combat_spatial.position(spatial, p.id), target_id=p.id, physical=False
-            )
-            is None
-        ]
     target = state.get_participant(declaration.target_id)
     if target is None:
         raise ValueError("Choir action requires a known participant target")
     if not combat_spatial.inside(origin, combat_spatial.position(spatial, target.id), action["reach"]):
         raise ValueError("Choir target is outside the authored range")
-    return [target]
 
 
-async def resolve_area(session, state, actor, action, declaration, *, progress=None, head=None, **deps):
-    from architect_actions import is_cathedral, raise_cathedral
-    from combat_action_availability import begin_execution
+def guard_voice(state, actor, decl) -> None:
+    from choir_effects import suppressed
+    from spell_voice_rules import require_speech
 
-    deps.setdefault("reaction_save_advantage", False)
-    steps = progress.steps if progress is not None else {}
-    if "targets" not in steps:
-        if is_cathedral(state, actor.id, action):
-            action = begin_execution(state, actor, action, declaration, head)
-            steps["targets"] = raise_cathedral(state, actor.id)
-        else:
-            steps["targets"] = [target.id for target in require_targets(state, actor, action, declaration)]
-            action = begin_execution(state, actor, action, declaration, head)
-        steps["results"] = []
-    results = steps["results"]
-    for target_id in steps["targets"][len(results) :]:
-        result = await resolve_save_damage_action(
-            session,
-            actor,
-            replace(declaration, target_id=target_id),
-            action,
-            state=state,
-            progress=progress.scope("target") if progress is not None else None,
-            **deps,
-        )
-        if progress is not None:
-            if progress.paused:
-                return {}
-            steps.pop("target", None)
-        results.append({"target_id": target_id, **result})
-    return {"actor_id": actor.id, "resolved": True, "action": action["name"], "targets": results}
+    if actor.creature_id == "hollow_choir" and decl.type in (DeclarationType.ATTACK, DeclarationType.ABILITY):
+        if suppressed(actor):
+            raise DeliveryRefused("Choir abilities are suppressed")
+        require_speech(state, actor.id)
+        action = next((a for a in actor.action_pool if a["name"].lower() == (decl.action or "").lower()), None)
+        if action is not None and action_kind(action) == "charm":
+            target = state.get_participant(decl.target_id or actor.id)
+            if target is not None and condition_voice_rules.no_spoken_buffs(
+                target.conditions, state=state, actor_id=target.id
+            ):
+                raise DeliveryRefused("Melody target cannot hear the voice")
+        if action is not None and "resolution" in action:
+            require_action_targets(state, actor, action, decl)
+            if action.get("type") == "area":
+                require_hostile_targets(state, actor, decl.target_ids or [decl.target_id or actor.id], area=True)
 
 
 async def resolve_effect(
@@ -135,3 +109,16 @@ async def resolve_effect(
                     condition["choir_melody"] = True
             result.update(condition_inflicted="charmed", duration=duration)
     return result
+
+
+async def resolve_special(session, state, actor, action: dict, declaration, **deps: Unpack[SpecialActionDeps]) -> dict:
+    return await resolve_effect(
+        session,
+        state,
+        actor,
+        action,
+        declaration,
+        reaction_save_advantage=deps["reaction_save_advantage"],
+        progress=deps["progress"],
+        head=deps["head"],
+    )

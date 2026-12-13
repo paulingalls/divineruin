@@ -8,6 +8,7 @@ from acceptance.test_architect_entomb import mock_combat_agent_factory as mock_c
 from acceptance.test_architect_entomb import strike
 from acceptance.test_architect_fight import attack, declare_attack, enter, pos, reopen
 from acceptance.test_architect_terrain import set_favor
+from acceptance.test_catalog_action_runtime import runtime as runtime
 from acceptance.test_still_anchors import fresh_session
 from sample_fixtures import published_payloads
 
@@ -316,3 +317,31 @@ async def test_lethal_hit_collapses_healthy_summons_in_first_saved_snapshot(figh
     assert fight.last_result["outcome"] == "victory" and fight.last_result["xp_granted"] == 5000
     assert (await read_player_resonance(player))["current"] == resonance + 8
     assert await db_mutations.load_combat_state(state.combat_id) is None
+
+
+@pytest.mark.parametrize("target_count", [1, 2])
+async def test_summon_declaration_requires_a_targetless_ability(fight, target_count):
+    declaration = summon_declaration(fight)
+    declaration["targets"] = [fight.players[0], declaration["actor_id"]][:target_count]
+    before = await fight.snapshot()
+    refusal = await fight.command("declare_phase", {"declarations": [declaration]}, error=True)
+    assert "Summon Constructs requires a targetless ability declaration" in refusal
+    assert await fight.snapshot() == before
+
+
+async def test_summon_declaration_refuses_a_non_owner(runtime):
+    from livekit.agents.llm import ToolError
+
+    import combat_turn
+    from creature_catalog import query_creature_by_id
+    from declaration_payloads import AbilityDecl
+
+    architect = await query_creature_by_id("hollow_architect")
+    assert architect is not None
+    [summon_action] = [action for action in architect["actives"] if action.get("kind") == "summon_constructs"]
+    ctx, _, enemy = await runtime("hollow_mawling", [summon_action])
+    with pytest.raises(ToolError, match="Summon Constructs requires the Architect"):
+        await combat_turn.declare_phase(
+            ctx,
+            [AbilityDecl(kind="ability", actor_id=enemy, action=summon_action["name"], targets=[], argument_type="")],
+        )

@@ -161,6 +161,18 @@ def stale_reason(state, actor_id, declaration):
     return None
 
 
+async def resolve_search(session, state, actor, declaration, *, queries, conn, progress=None) -> dict:
+    return await search(
+        session,
+        state,
+        actor,
+        declaration,
+        queries=queries,
+        conn=conn,
+        progress=progress.scope("choir_search") if progress is not None else None,
+    )
+
+
 async def search(session, state, actor, declaration, *, queries, conn, progress=None):
     guard_declaration(state, actor.id, declaration)
     skill = SEARCH_ACTIONS[declaration.action]

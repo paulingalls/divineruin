@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
     from combat_state import CombatState
+    from encounter_action_registry import EncounterActions
 
 Facts = dict | None
 Receipt = dict[str, Facts]
@@ -53,6 +54,7 @@ class EncounterFamily:
     summary_label: str
     summary_priority: int
     validate: tuple[SnapshotValidator, ...]
+    actions: EncounterActions
     early_validate: SnapshotValidator | None = None
     snapshot_fields: Callable[[dict], dict] | None = None
     facts: Callable[[CombatState], Facts] | None = None
@@ -96,6 +98,10 @@ def _installed() -> dict[str, EncounterFamily]:
     if _families is None:
         raise RuntimeError("Encounter families have not been loaded")
     return _families
+
+
+def action_registrations() -> tuple[EncounterActions, ...]:
+    return tuple(sorted((family.actions for family in _installed().values()), key=lambda actions: actions.priority))
 
 
 @dataclass

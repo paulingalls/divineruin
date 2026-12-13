@@ -272,7 +272,6 @@ async def area_across_reload(world):
     companion.type = "companion"
     state.participants[1:1] = [_player(guest), companion]
     target_ids = [host, guest, companion.id, choir.id]
-    # An area action never includes its source (choir_actions.require_targets): the Choir is spared.
     area_ids = target_ids[:3]
     state.initiative_order = target_ids
     place_actors(state)

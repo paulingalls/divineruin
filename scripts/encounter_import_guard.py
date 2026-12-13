@@ -25,6 +25,25 @@ def content_modules() -> set[str]:
     return {path.stem for path in AGENT.glob("*.py") if path.stem.split("_")[0] in prefixes}
 
 
+def dynamic_module(node: ast.Call) -> str | None:
+    match node:
+        case (
+            ast.Call(func=ast.Name(id="__import__"))
+            | ast.Call(func=ast.Attribute(value=ast.Name(id="importlib"), attr="import_module"))
+        ):
+            argument = (
+                node.args[0]
+                if node.args
+                else next(
+                    (keyword.value for keyword in node.keywords if keyword.arg == "name"),
+                    None,
+                )
+            )
+            if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
+                return argument.value
+    return None
+
+
 def import_sites(
     path: str, node: ast.AST, modules: set[str], scope: tuple[str, ...] = ()
 ) -> Iterator[tuple[Site, int]]:
@@ -39,7 +58,17 @@ def import_sites(
             if top in modules:
                 name = alias.name if form == "from" else None
                 binding = alias.asname or name or top
-                yield (path, ".".join(scope) or "<module>", form, module, name, binding), node.lineno
+                yield (
+                    (path, ".".join(scope) or "<module>", form, module, name, binding),
+                    node.lineno,
+                )
+    elif isinstance(node, ast.Call) and (module := dynamic_module(node)) is not None:
+        top = module.split(".")[0]
+        if top in modules:
+            yield (
+                (path, ".".join(scope) or "<module>", "dynamic", module, None, top),
+                node.lineno,
+            )
     for child in ast.iter_child_nodes(node):
         yield from import_sites(path, child, modules, scope)
 

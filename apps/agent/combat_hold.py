@@ -15,7 +15,6 @@ reaches the DM through the result's ``next`` field, ADR 0008 decision 4).
 import logging
 from uuid import uuid4
 
-import architect_actions
 import combat_counter_reactions
 import combat_enhancers
 import combat_hold_conditions
@@ -25,6 +24,7 @@ import combat_opportunity
 import combat_reaction_contest
 import combat_reaction_disruption
 import combat_reaction_effect
+import encounter_action_registry
 import patron_synergy_combat
 import reaction_spend
 import thyra_thornwall
@@ -292,7 +292,7 @@ async def pump(
                     return summaries
 
                 if action is not None and head["roll"] is None:
-                    if reason := architect_actions.slam_refusal(
+                    if reason := encounter_action_registry.weapon_refusal(
                         state, head["actor_id"], action, head["declaration"]["target_id"]
                     ):
                         raise HeldActionUnresolvable(reason)

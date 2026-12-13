@@ -145,8 +145,22 @@ async def facts(session, *, queries, location_id, location):
 
 
 def register() -> EncounterFamily:
+    import still_actions
+    from action_contracts_still import STILL_ZONE_KINDS
+    from encounter_action_registry import EncounterActions, EncounterSearch
+
     return EncounterFamily(
         key="still",
+        actions=EncounterActions(
+            priority=10,
+            early_declaration=still_encounter.guard_declaration,
+            special_kinds=(*STILL_ZONE_KINDS, "attack"),
+            special=still_actions.resolve_special,
+            search=EncounterSearch(
+                tuple(still_encounter.SEARCH_ACTIONS), still_encounter.SEARCH_TARGET, still_encounter.resolve_search
+            ),
+            range_check=still_actions.owner_range_refusal,
+        ),
         owner_id=still_encounter.CREATURE_ID,
         lifecycle_priority=30,
         state_field="still_encounter",
