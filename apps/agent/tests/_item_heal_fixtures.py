@@ -3,7 +3,6 @@ from unittest.mock import patch
 
 import pytest
 from _spell_heal_fixtures import HealWalk
-from pack_files import inn_location
 
 import db_mutations
 import db_queries
@@ -48,6 +47,6 @@ class ItemHealWalk(HealWalk):
 
 @pytest.fixture(name="walk")
 async def item_heal_walk(dev_db_pool):
-    async with ItemHealWalk(dev_db_pool, location=inn_location()) as walk:
+    async with ItemHealWalk(dev_db_pool) as walk:
         await walk.patch(hp={"current": 5, "max": 20})
         yield walk

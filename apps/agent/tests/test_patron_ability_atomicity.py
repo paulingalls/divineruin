@@ -5,7 +5,6 @@ import copy
 from unittest.mock import patch
 
 from livekit.agents.llm import ToolError
-from pack_files import inn_location
 from patron_ability_walk import AbilityWalk
 
 import patron_gift_tools
@@ -14,7 +13,7 @@ DEVOTED = "fixture_wickwarden_devoted"
 
 
 async def test_independent_sessions_wait_for_player_lock_and_spend_once(dev_db_pool):
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as first:
+    async with AbilityWalk(dev_db_pool) as first:
         second = copy.copy(first)
         await second.connect()
         assert first.sd.combat_state_lock is not second.sd.combat_state_lock
@@ -50,7 +49,7 @@ async def test_independent_sessions_wait_for_player_lock_and_spend_once(dev_db_p
 
 
 async def test_failure_after_write_rolls_back_spend(dev_db_pool):
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         before = await w.state()
         write = patron_gift_tools.write_state
         reached = []
@@ -70,7 +69,7 @@ async def test_failure_after_write_rolls_back_spend(dev_db_pool):
 async def test_departure_during_player_read_cannot_spend(dev_db_pool, monkeypatch):
     import db_queries
 
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         before = await w.state()
         revoked = False
         read = db_queries.get_player

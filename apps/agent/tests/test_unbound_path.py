@@ -9,7 +9,6 @@ import pytest
 from _unbound_path_fixtures import MilestoneWalk, cast, encounter, phase, push, row
 from _unbound_path_fixtures import world as world
 from livekit.agents.llm import ToolError
-from pack_files import inn_location
 from patron_ability_walk import AbilityWalk
 from sample_fixtures import published_payloads
 
@@ -20,8 +19,8 @@ from query_tools import _query_info_impl
 @pytest.mark.parametrize("bonus,state", [(0, "overreach"), (1, "flickering")])
 async def test_guest_discovery_uses_persisted_resonance_and_bypasses_gods(dev_db_pool, bonus, state):
     async with (
-        AbilityWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w,
-        AbilityWalk(dev_db_pool, location=inn_location(), patron="kaelen") as guest,
+        AbilityWalk(dev_db_pool, patron="kaelen") as w,
+        AbilityWalk(dev_db_pool, patron="kaelen") as guest,
     ):
         await w.patch(divine_favor={"patron": "kaelen", "level": 40, "max": 100}, resonance={"current": 2})
         await guest.patch(
@@ -56,7 +55,7 @@ async def test_raw_channeling_preserves_action_and_reaction(dev_db_pool):
     import db_mutations
     import reaction_spend
 
-    async with MilestoneWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(
             **{
                 "class": "skirmisher",

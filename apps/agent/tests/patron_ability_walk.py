@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 from acceptance.seeds import seed_player_with_pools
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
+from pack_files import inn_location, selected_combat_world
 from sample_fixtures import make_mock_room
 
 import db_queries
@@ -18,10 +19,10 @@ from session_data import SessionData
 
 
 class AbilityWalk:
-    def __init__(self, pool, *, location: str = "millhaven_inn", patron: str = "veythar") -> None:
+    def __init__(self, pool, *, location: str | None = None, patron: str | None = None) -> None:
         self.pool = pool
-        self.location = location
-        self.patron = patron
+        self.location = inn_location() if location is None else location
+        self.patron = selected_combat_world("fixture_wickwarden", "veythar") if patron is None else patron
         self.player = "patron_" + uuid.uuid4().hex
         self.stack = AsyncExitStack()
         self.validator = lambda *_: None

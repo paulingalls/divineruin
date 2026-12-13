@@ -14,7 +14,7 @@ from session_data import SessionData
 
 
 async def test_reconnect_during_first_entry_preserves_the_authorized_spend(dev_db_pool):
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         await w.patch(
             divine_favor={"patron": "fixture_wickwarden", "level": 100, "max": 100},
             patron_gifts={"fixture_wickwarden_exalted": {"spent": True}},

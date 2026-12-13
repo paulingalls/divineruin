@@ -11,7 +11,7 @@ import db_session_queries
 
 
 async def test_initial_snapshot_and_activation_are_committed_and_recipient_scoped(dev_db_pool):
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         payload = await db_session_queries.get_session_init_payload(w.player, world_time=w.sd.world_time)
         assert payload.get("abilities") == await w.abilities()
         assert payload["character"]["player_id"] == w.player
@@ -36,7 +36,7 @@ async def test_initial_snapshot_and_activation_are_committed_and_recipient_scope
 
 
 async def test_unbound_session_has_empty_abilities(dev_db_pool):
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         await w.patch(divine_favor={"patron": "none", "level": 0, "max": 100})
         payload = await db_session_queries.get_session_init_payload(w.player, world_time=w.sd.world_time)
         assert payload.get("abilities") == []
@@ -49,7 +49,7 @@ async def test_rest_entry_and_decay_snapshots_follow_committed_state(dev_db_pool
     import session_hydration
     from session_data import SessionData
 
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         events = []
 
         async def sent(data, **kwargs):
@@ -106,7 +106,7 @@ async def test_spend_and_recharge_rollback_publish_nothing(dev_db_pool):
     import session_hydration
     from event_bus import EventBus
 
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         sends = cast(MagicMock, w.sd.room).local_participant.publish_data
         w.sd.event_bus = EventBus()
         bus = w.sd.event_bus
@@ -157,9 +157,9 @@ async def test_party_quest_favor_publishes_each_committed_recipient(dev_db_pool)
     from quest_tools import _update_quest_impl
 
     async with (
-        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as primary,
-        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as secondary,
-        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as unbound,
+        AbilityWalk(dev_db_pool) as primary,
+        AbilityWalk(dev_db_pool) as secondary,
+        AbilityWalk(dev_db_pool) as unbound,
     ):
         for w in (primary, secondary):
             await w.patch(

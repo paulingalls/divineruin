@@ -5,7 +5,6 @@ from collections.abc import Iterator
 import pytest
 from _unbound_path_fixtures import MilestoneWalk
 from _unbound_path_fixtures import world as world
-from pack_files import inn_location
 
 SAVES = ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
 SAVE_IDS = [f"unbound_self_reliant_{save}" for save in SAVES]
@@ -17,7 +16,7 @@ TIERS = ("Self-Reliant", "Self-Forged", "Sovereign")
 @pytest.mark.parametrize("tier", TIERS)
 @pytest.mark.parametrize("patron", [None, "none", "absent"])
 async def test_discovery(dev_db_pool, tier, patron):
-    async with MilestoneWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         favor = {"level": 0, "max": 100}
         if patron != "absent":
             favor["patron"] = patron
@@ -52,7 +51,7 @@ async def test_discovery(dev_db_pool, tier, patron):
 
 
 async def test_legacy_default(dev_db_pool):
-    async with MilestoneWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(divine_favor={"patron": "none", "level": 0, "max": 100})
         result = await w.command("query_info", {"kind": "patron"})
         assert result["autonomy"]["level"] == 0
@@ -61,7 +60,7 @@ async def test_legacy_default(dev_db_pool):
 
 @pytest.mark.parametrize("save,token", list(zip(SAVES, SAVE_IDS, strict=True)))
 async def test_save_choice_is_durable_and_one_time(dev_db_pool, save, token):
-    async with MilestoneWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(
             divine_favor={"patron": "none", "level": 0, "max": 100},
             unbound_autonomy={"level": 0, "max": 100, "tier": TIERS[0], "extra": "keep"},
@@ -86,7 +85,7 @@ async def test_save_changes_next_roll_and_survives_deed_judgment(dev_db_pool):
     import db
     import patron_deeds
 
-    async with MilestoneWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(
             divine_favor={"patron": "none", "level": 0, "max": 100},
             level=14,
@@ -118,7 +117,7 @@ async def test_save_changes_next_roll_and_survives_deed_judgment(dev_db_pool):
 
 @pytest.mark.parametrize("token", [*SAVE_IDS, IMMUNITY, MASTERY])
 async def test_follower_cannot_activate_milestones(dev_db_pool, token):
-    async with MilestoneWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         before, abilities = await w.row(), await w.abilities()
         await w.use(token, error=True)
         assert await w.row() == before
@@ -129,7 +128,7 @@ async def test_follower_cannot_activate_milestones(dev_db_pool, token):
 async def test_immunity_spend_and_long_rest(dev_db_pool, tier):
     from session_hydration import hydrate_patron_ability_session
 
-    async with MilestoneWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(divine_favor={"patron": "none", "level": 0, "max": 100})
         before = await w.row()
         assert "Self-Forged" in await w.use(IMMUNITY, error=True)
@@ -163,7 +162,7 @@ async def test_running_combat_save_and_lock(dev_db_pool):
 
     import db_mutations
 
-    async with MilestoneWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(
             divine_favor={"patron": "none", "level": 0, "max": 100},
             level=14,
@@ -268,7 +267,7 @@ async def test_pre_sovereign_echo_is_real_for_acting_member(world, tier, route):
 
 @pytest.mark.parametrize("invalid", [{"level": True}, {"max": 0}, {"tier": "unknown"}, {"save_proficiency": "WIS"}])
 async def test_malformed_autonomy_cannot_reopen_choice(dev_db_pool, invalid):
-    async with MilestoneWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(
             divine_favor={"patron": "none", "level": 0, "max": 100},
             unbound_autonomy={"level": 0, "max": 100, "tier": TIERS[0], **invalid},
@@ -281,7 +280,7 @@ async def test_malformed_autonomy_cannot_reopen_choice(dev_db_pool, invalid):
 
 
 async def test_locked_immunity_reports_durable_spend(dev_db_pool):
-    async with MilestoneWalk(dev_db_pool, location=inn_location(), patron="kaelen") as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(divine_favor={"patron": "none", "level": 0, "max": 100}, patron_gifts={IMMUNITY: {"spent": True}})
         rows = (await w.command("query_info", {"kind": "patron"}))["autonomy"]["milestones"]
         immunity = next(m for m in rows if m["id"] == IMMUNITY)

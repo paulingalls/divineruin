@@ -16,7 +16,7 @@ from session_data import SessionData
 
 
 async def test_reconnect_refreshes_favor_crossing_during_absence_without_recharge(dev_db_pool):
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         await w.patch(
             divine_favor={"patron": "fixture_wickwarden", "level": 24, "max": 61, "last_whisper_level": 0},
             patron_gifts={"fixture_wickwarden_devoted": {"spent": True}},

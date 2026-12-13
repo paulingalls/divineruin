@@ -8,7 +8,6 @@ import pytest
 from _unbound_path_fixtures import MilestoneWalk
 from acceptance._capstone_helpers import _build_state, _enemy, _player
 from acceptance.seeds import seed_known_spells, seed_player
-from pack_files import inn_location
 from voice_condition_fixtures import place_actors
 
 import db_mutations
@@ -161,5 +160,5 @@ class HealWalk(MilestoneWalk):
 
 @pytest.fixture(name="healer")
 async def spell_heal_walk(dev_db_pool):
-    async with HealWalk(dev_db_pool, location=inn_location()) as walk:
+    async with HealWalk(dev_db_pool) as walk:
         yield walk

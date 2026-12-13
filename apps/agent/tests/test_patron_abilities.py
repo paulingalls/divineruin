@@ -1,7 +1,6 @@
 """Follower abilities through the registered DM verbs."""
 
 import pytest
-from pack_files import inn_location
 from patron_ability_walk import AbilityWalk
 
 from _gods_content import load_gods
@@ -10,7 +9,7 @@ DEVOTED = "fixture_wickwarden_devoted"
 
 
 async def test_devoted_ability_spends_durably_and_requires_long_rest(dev_db_pool):
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         ability = next(a for a in await w.abilities() if a["id"] == DEVOTED)
         assert ability["eligible"] and ability["available"] and not ability["spent"]
         result = await w.use(ability["id"])
@@ -36,7 +35,7 @@ async def test_promotion_is_visible_without_capability_write(dev_db_pool):
     import db_queries
     from progression_tools import _award_divine_favor_core
 
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         await w.patch(divine_favor={"patron": "fixture_wickwarden", "level": 39, "max": 100})
         before = await w.state()
         assert "Devoted" in await w.use(DEVOTED, error=True)
@@ -61,7 +60,7 @@ async def test_promotion_is_visible_without_capability_write(dev_db_pool):
     ],
 )
 async def test_only_the_current_follower_can_spend(dev_db_pool, favor, cause):
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         await w.patch(divine_favor=favor)
         before = await w.state()
         assert cause in await w.use(DEVOTED, error=True)
@@ -78,7 +77,7 @@ async def test_pending_and_always_on_refuse_without_writes(dev_db_pool, monkeypa
     import query_patron
     from _gods_content import archetype_ids, engine_implementations, parse_gods
 
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         await w.patch(divine_favor={"patron": "fixture_wickwarden", "level": 100, "max": 100})
         before = await w.state()
         rows = copy.deepcopy(load_gods())
@@ -110,7 +109,7 @@ async def test_pending_and_always_on_refuse_without_writes(dev_db_pool, monkeypa
 
 async def test_per_session_spend_survives_both_rests(dev_db_pool):
     ability = "fixture_wickwarden_exalted"
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         await w.patch(divine_favor={"patron": "fixture_wickwarden", "level": 100, "max": 100})
         await w.use(ability)
         for rest_type in ("short", "long"):
@@ -131,7 +130,7 @@ async def test_decay_and_promotion_preserve_spent_state(dev_db_pool, spent):
     from progression_tools import _award_divine_favor_core
     from session_hydration import hydrate_session_state
 
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         markers = {"other": {"x": 1}, **({DEVOTED: {"spent": True}} if spent else {})}
         await w.patch(
             patron_gifts=markers,
@@ -161,8 +160,8 @@ async def test_decay_and_promotion_preserve_spent_state(dev_db_pool, spent):
 
 async def test_guest_does_not_borrow_hosts_patron(dev_db_pool):
     async with (
-        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as host,
-        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as guest,
+        AbilityWalk(dev_db_pool) as host,
+        AbilityWalk(dev_db_pool) as guest,
     ):
         await guest.patch(divine_favor={"patron": "none", "level": 0, "max": 100})
         host.sd.party.members.append(guest.sd.party.primary)
@@ -178,7 +177,7 @@ async def test_primary_entry_restores_once_and_new_session_restores_again(dev_db
     from session_hydration import hydrate_session_state
 
     ability = "fixture_wickwarden_exalted"
-    async with AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as w:
+    async with AbilityWalk(dev_db_pool) as w:
         await w.patch(divine_favor={"patron": "fixture_wickwarden", "level": 100, "max": 100})
         stale = await w.row()
         await w.use(ability)
@@ -203,8 +202,8 @@ async def test_guest_entry_restores_once_across_reconnect_and_rejoin(dev_db_pool
 
     ability = "fixture_wickwarden_exalted"
     async with (
-        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as host,
-        AbilityWalk(dev_db_pool, location=inn_location(), patron="fixture_wickwarden") as guest,
+        AbilityWalk(dev_db_pool) as host,
+        AbilityWalk(dev_db_pool) as guest,
     ):
         for w in (host, guest):
             await w.patch(divine_favor={"patron": "fixture_wickwarden", "level": 100, "max": 100})
