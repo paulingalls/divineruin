@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock, patch
 
 import asyncpg
 from _zhael_fate_fixtures import game_tools
+from pack_files import selected_combat_world
 from sample_fixtures import make_context
 
 import async_worker_training as worker
@@ -13,8 +14,20 @@ from dispatch_agent import DispatchAgent
 DUE = "UPDATE training_activities SET transition_at = date_trunc('milliseconds', NOW()) - INTERVAL '1 second' WHERE id = $1"
 
 
-async def start_program(player: str, program_id: str = "combat_basics", *, spell_id: str | None = None) -> dict:
-    context = make_context(player, location_id="accord_training_hall")
+def training_location() -> str:
+    return selected_combat_world("fixture_training_yard", "accord_training_hall")
+
+
+async def start_program(
+    player: str,
+    program_id: str = "combat_basics",
+    *,
+    spell_id: str | None = None,
+    location_id: str | None = None,
+) -> dict:
+    if location_id is None:
+        location_id = training_location()
+    context = make_context(player, location_id=location_id)
     call = game_tools(context.userdata, agent=DispatchAgent())
     activity = {"kind": "training", "program_id": program_id}
     if spell_id is not None:

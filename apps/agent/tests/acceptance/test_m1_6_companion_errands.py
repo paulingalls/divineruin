@@ -140,7 +140,13 @@ def _given_due_errand(harness: SimpleNamespace) -> None:
         pool = await db.get_pool()
         await seed_player(pool, player_id="player_1", class_="mage")
         await clear_async_activities(pool, "player_1")
-        harness.state["errand_id"] = await dispatch_due_errand(pool, "player_1", "2020-01-01T00:00:00+00:00")
+        harness.state["errand_id"] = await dispatch_due_errand(
+            pool,
+            "player_1",
+            "2020-01-01T00:00:00+00:00",
+            location_id="accord_guild_hall",
+            destination="millhaven",
+        )
 
     harness.run_sync(_setup())
 

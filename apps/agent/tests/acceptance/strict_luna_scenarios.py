@@ -192,7 +192,7 @@ async def prepare_case(case_id: str) -> Scenario:
             await seed_player(pool, player_id=ally)
             sd.party.members.append(PartyState.solo(ally).primary)
     elif case_id == "dispatch.resolve_midpoint":
-        training_activity_id = (await start_program(player_id))["activity_id"]
+        training_activity_id = (await start_program(player_id, location_id="accord_training_hall"))["activity_id"]
         await reach_midpoint(pool, training_activity_id)
     elif case_id == "dispatch.begin_spell_training":
         await _set_level(pool, player_id, 3)

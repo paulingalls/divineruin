@@ -16,6 +16,14 @@
     "mentor_id": "fixture_guide"
   },
   {
+    "id": "endurance_training",
+    "name": "Endurance Training",
+    "training_activity_type": "skill_practice",
+    "stat": "constitution",
+    "dc": 13,
+    "mentor_id": "fixture_guide"
+  },
+  {
     "id": "perception_drills",
     "name": "Perception Drills",
     "training_activity_type": "skill_practice",

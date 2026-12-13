@@ -145,7 +145,7 @@ def _given_awaiting_midpoint(harness: SimpleNamespace) -> None:
         pool = await db.get_pool()
         await seed_player(pool, player_id="player_1")
         await clear_training_activities(pool, "player_1")
-        activity_id = (await start_program("player_1"))["activity_id"]
+        activity_id = (await start_program("player_1", location_id="accord_training_hall"))["activity_id"]
         row = await reach_midpoint(pool, activity_id)
         training_block = format_training_section([row])
         assert training_block is not None  # awaiting_decision row always yields a block
@@ -162,7 +162,7 @@ def _given_cycle_in_progress(harness: SimpleNamespace) -> None:
         pool = await db.get_pool()
         await seed_player(pool, player_id="player_1")
         await clear_training_activities(pool, "player_1")
-        await start_program("player_1")
+        await start_program("player_1", location_id="accord_training_hall")
         await _start_training_session(harness)
 
     harness.run_sync(_setup())
