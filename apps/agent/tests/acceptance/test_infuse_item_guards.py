@@ -8,6 +8,7 @@ from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_
 from acceptance.infusion_harness import ASHMARK, CLUB, DAGGER, HANDAXE, INFUSE, SHORTSWORD, STARTER, InfusionWalk
 from acceptance.infusion_harness import walk as walk
 from acceptance.test_martial_core_kit import declare
+from sample_fixtures import published_payloads
 
 import infusion
 
@@ -39,6 +40,26 @@ async def test_starter_weapon_has_catalog_identity(walk: InfusionWalk) -> None:
     await walk.infuse(STARTER, 1)
     assert set(await walk.infusions()) == {STARTER}
     await walk.strike(1)
+
+
+@pytest.mark.parametrize("walk", [(4, True, 12)], indirect=True)
+@pytest.mark.parametrize(
+    ("command", "arguments"),
+    [("activate", {"id": INFUSE}), ("query_info", {"kind": "abilities"})],
+    ids=["activation", "discovery"],
+)
+async def test_infusion_refuses_weapon_without_catalog_id(walk: InfusionWalk, command: str, arguments: dict) -> None:
+    await walk.pool.execute(
+        "UPDATE players SET data = data #- '{equipment,main_hand,id}' WHERE player_id=$1", walk.actor
+    )
+    before = await walk.row()
+    events_before = published_payloads(walk.sd.room)
+
+    refusal = await walk.command(command, arguments, error=True)
+
+    assert "Warhammer" in refusal and "no catalog identity" in refusal
+    assert await walk.row() == before
+    assert published_payloads(walk.sd.room) == events_before
 
 
 @pytest.mark.parametrize("walk", [(10, False, 12)], indirect=True)
