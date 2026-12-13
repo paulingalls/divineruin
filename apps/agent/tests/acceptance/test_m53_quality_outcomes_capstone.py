@@ -39,6 +39,7 @@ _PLAYER = {
 
 _CRAFT_PARAMS = {
     "recipe_id": "iron_sword",
+    "npc_id": "fixture_artisan",
     "result_item_id": "iron_sword",
     "result_item_name": "Iron Sword",
     "required_materials": ["iron_ingot", "leather_strip"],
