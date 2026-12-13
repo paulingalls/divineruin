@@ -282,10 +282,15 @@ async def _start_crafting_project_impl(
     recipe = await recipes_mod.get_recipe(recipe_id)
     if recipe is None:
         raise ToolError(f"Unknown recipe: {recipe_id}")
+    npc_id = recipe["crafting_npc_id"]
     catalog = await materials_mod.get_materials_catalog()
 
     try:
         async with db_mod.transaction() as conn:
+            try:
+                await recipes_mod.require_crafting_npc(npc_id, f"Recipe {recipe_id}", conn=conn)
+            except ValueError as exc:
+                raise ToolError(str(exc)) from exc
             consumed_slot = await activity_mod.claim_activity_slot(player_id, "crafting", conn=conn)
             player = await queries_mod.get_player(player_id, conn=conn, for_update=True)
             if not player:
@@ -347,6 +352,7 @@ async def _start_crafting_project_impl(
                 "resolve_at": resolve_at.isoformat(),
                 "parameters": {
                     "recipe_id": recipe_id,
+                    "npc_id": npc_id,
                     "result_item_id": recipe["output_item"],
                     "result_item_name": recipe["name"],
                     "required_materials": alloc.flat,

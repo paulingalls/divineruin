@@ -2,6 +2,8 @@
 
 import json
 from collections.abc import AsyncIterator
+from contextlib import nullcontext
+from typing import cast
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
@@ -12,15 +14,17 @@ from acceptance._activity_shape_helpers import (
     SLOT_MIGRATION,
     TEMPLATES,
     assert_invalid_field,
+    assert_npc_prompt,
     assert_visible,
     request,
     save,
+    without_seeded_npc,
 )
 from acceptance._activity_shape_helpers import server as server
 from acceptance.purification_harness import PurificationHarness, worker_services
 from acceptance.test_artificer_slot_e2e import CRAFT, _begin, _craft_setup, _errand_setup, _post, _voice
+from livekit.agents import ToolError
 
-import activity_templates
 import async_worker
 import db
 import db_mutations
@@ -28,6 +32,7 @@ from async_worker_claim import claim_resolving, reset_stale_resolving
 from db_activity_queries import get_activity, get_due_activities, get_player_activities
 from db_inventory_snapshot import get_inventory_snapshot
 from db_training import get_due_training_transitions
+from recipes import get_recipe
 from world_schema import ContentSchemaError
 
 
@@ -198,9 +203,6 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
 ) -> None:
     app, _ = server
     activity_id = (await _begin(crafter, "crafting", CRAFT, location_id="fixture_quay"))["activity_id"]
-    # The worker's default crafter stays tied to the shipped pack until #922.
-    get_crafting_npc = activity_templates.get_crafting_npc
-    monkeypatch.setattr(activity_templates, "get_crafting_npc", lambda _npc_id: get_crafting_npc("fixture_artisan"))
     progress = AsyncMock(return_value=["Oak chips fall.", "The handle takes shape."])
     monkeypatch.setattr(async_worker, "generate_progress_snippets", progress)
     await async_worker.resolve_due_activities()
@@ -211,6 +213,7 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
 
     await db_mutations.update_activity(activity_id, {"resolve_at": "2000-01-01T00:00:00Z"})
     claims = []
+    prompts: list[tuple[str, list[str]]] = []
 
     async def synthesize(*_args: object) -> None:
         claimed = await get_activity(activity_id)
@@ -225,7 +228,7 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
         if len(claims) == 1:
             raise ValueError("offline TTS")
 
-    with worker_services(craft_face=14), patch.object(async_worker, "synthesize_segments", synthesize):
+    with worker_services(craft_face=14, prompts=prompts), patch.object(async_worker, "synthesize_segments", synthesize):
         await async_worker.resolve_due_activities()
         retry = await get_activity(activity_id)
         assert retry is not None and retry["status"] == "in_progress"
@@ -239,6 +242,12 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
             await db_mutations.update_activity(activity_id, {"resolving_at": "2000-01-01T00:00:00Z"}, conn=conn)
         await async_worker.resolve_due_activities()
 
+    [(prompt, voices)] = prompts
+    recipe = await get_recipe(CRAFT["recipe_id"])
+    assert recipe is not None
+    npc_id = recipe["crafting_npc_id"]
+    assert claims[0]["parameters"]["npc_id"] == npc_id
+    await assert_npc_prompt(npc_id, prompt, voices, crafting=True)
     assert len(claims) == 2
     assert claims[0]["outcome"] == claims[1]["outcome"]
     assert claims[0]["narration_segments"] == claims[1]["narration_segments"]
@@ -265,7 +274,104 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
     )
     collected = await get_activity(activity_id)
     assert collected is not None and (collected["status"], collected["decision"]) == ("collected", "keep")
+    assert collected["outcome"]["narrative_context"]["npc_id"] == npc_id
+    assert collected["outcome"] == resolved["outcome"]
     await assert_invalid_field(server, crafter, collected, "decision")
+
+
+@pytest.mark.parametrize("queued", ["fresh", "legacy", "explicit", "workspace", "invalid", "unseeded"])
+async def test_http_craft_resolves_with_the_persisted_narrator(
+    server, crafter: str, queued: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    app, _ = server
+    response = await _post(app, crafter, "crafting", CRAFT)
+    assert response.status_code == 200, response.text
+    activity_id = response.json()["activity_id"]
+    started = await get_activity(activity_id)
+    assert started is not None
+    parameters = dict(started["parameters"])
+    recipe = await get_recipe(CRAFT["recipe_id"])
+    assert recipe is not None
+    expected_npc = recipe["crafting_npc_id"]
+    assert parameters["npc_id"] == expected_npc
+    if queued == "legacy":
+        del parameters["npc_id"]
+    elif queued == "explicit":
+        assert expected_npc != "fixture_guide"
+        expected_npc = parameters["npc_id"] = "fixture_guide"
+    elif queued == "workspace":
+        parameters["workspace_access"] = []
+    elif queued == "invalid":
+        parameters["npc_id"] = "missing_crafting_narrator"
+    updates: dict = {"resolve_at": "2000-01-01T00:00:00Z"}
+    if queued != "fresh":
+        updates["parameters"] = parameters
+    await db_mutations.update_activity(activity_id, updates)
+
+    prompts: list[tuple[str, list[str]]] = []
+    npc = without_seeded_npc(expected_npc) if queued == "unseeded" else nullcontext()
+    async with npc:
+        with worker_services(prompts=prompts):
+            tts = cast(AsyncMock, async_worker.synthesize_segments)
+            completed = await async_worker.resolve_due_activities()
+            if completed:
+                assert await async_worker.resolve_due_activities() == 0
+    resolved = await get_activity(activity_id)
+    assert resolved is not None
+    if queued in ("invalid", "unseeded"):
+        assert resolved["status"] == "in_progress"
+        assert completed == 0
+        assert not resolved["outcome"]
+        assert activity_id in caplog.text and parameters["npc_id"] in caplog.text
+        collection = await request(app, crafter, f"{ACTIVITIES}/{activity_id}/decide", "keep")
+        assert collection.status_code == 400, collection.text
+        assert not prompts
+        tts.assert_not_awaited()
+        return
+    assert resolved["status"] == "resolved", caplog.text
+    assert completed == 1
+    tts.assert_awaited_once()
+
+    assert resolved["outcome"]["narrative_context"]["npc_id"] == expected_npc
+    assert resolved["parameters"] == parameters
+    if queued == "workspace":
+        assert resolved["outcome"]["narrative_context"]["gate"] == "workspace"
+    assert not any(activity_id in record.message and "retry" in record.message for record in caplog.records)
+    [(prompt, voices)] = prompts
+    await assert_npc_prompt(expected_npc, prompt, voices, crafting=True)
+
+
+@pytest.mark.parametrize("via", ["http", "voice"])
+async def test_missing_recipe_narrator_refuses_start_without_spending(server, crafter: str, via: str) -> None:
+    app, _ = server
+    pool = await db.get_pool()
+    recipe = await get_recipe(CRAFT["recipe_id"])
+    assert recipe is not None
+    npc_id = recipe["crafting_npc_id"]
+    inventory = await get_inventory_snapshot(crafter)
+    activities = await get_player_activities(crafter)
+    read_favor = "SELECT data->'divine_favor' FROM players WHERE player_id=$1"
+    favor = await pool.fetchval(read_favor, crafter)
+
+    async with without_seeded_npc(npc_id):
+        if via == "http":
+            response = await _post(app, crafter, "crafting", CRAFT)
+            assert response.status_code == 400, response.text
+            message = response.json()["error"]
+        else:
+            with pytest.raises(ToolError) as refused:
+                await _begin(crafter, "crafting", CRAFT, location_id="fixture_quay")
+            message = str(refused.value)
+        assert CRAFT["recipe_id"] in message and npc_id in message
+        assert await get_inventory_snapshot(crafter) == inventory
+        assert await get_player_activities(crafter) == activities
+        assert await pool.fetchval(read_favor, crafter) == favor
+
+    if via == "http":
+        response = await _post(app, crafter, "crafting", CRAFT)
+        assert response.status_code == 200, response.text
+    else:
+        assert (await _begin(crafter, "crafting", CRAFT, location_id="fixture_quay"))["activity_id"]
 
 
 @pytest.mark.parametrize(

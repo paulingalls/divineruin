@@ -115,6 +115,7 @@ def economy_references(indexes: dict, report: Callable[[str, str, str, str], Non
 
     for identity, row in (indexes["recipes"] or {}).items():
         reference("recipes", identity, "/output_item", "items", row["output_item"])
+        reference("recipes", identity, "/crafting_npc_id", "npcs", row["crafting_npc_id"])
         for field in ("materials", "optional_materials"):
             for index, material in enumerate(row[field]):
                 reference(
@@ -126,6 +127,7 @@ def economy_references(indexes: dict, report: Callable[[str, str, str, str], Non
                 )
 
     for identity, row in (indexes["training_programs"] or {}).items():
+        reference("training_programs", identity, "/mentor_id", "npcs", row["mentor_id"])
         reference(
             "training_programs",
             identity,

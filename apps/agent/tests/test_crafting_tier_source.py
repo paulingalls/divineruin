@@ -49,11 +49,13 @@ def _start_project_case(player: dict, row_tier: str, required_tier: str):
         "tainted_materials": False,
         "output_item": "test_item",
         "crafting_dc": 12,
+        "crafting_npc_id": "fixture_artisan",
         "duration_min_seconds": 900,
         "duration_max_seconds": 1800,
     }
     recipes = MagicMock()
     recipes.get_recipe = AsyncMock(return_value=recipe)
+    recipes.require_crafting_npc = AsyncMock()
     materials = MagicMock()
     materials.get_materials_catalog = AsyncMock(
         return_value={"iron_ingot": {"id": "iron_ingot", "category": "metal", "tier": 1}}

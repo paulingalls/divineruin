@@ -40,6 +40,9 @@
         "recipe_id": {
           "type": "string"
         },
+        "npc_id": {
+          "$ref": "npc.schema.json#/properties/id"
+        },
         "result_item_id": {
           "type": "string"
         },

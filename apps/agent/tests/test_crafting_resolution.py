@@ -14,6 +14,7 @@ PLAYER = {
 
 PARAMETERS = {
     "recipe_id": "iron_sword",
+    "npc_id": "fixture_artisan",
     "result_item_id": "iron_sword",
     "result_item_name": "Iron Sword",
     "required_materials": ["iron_ingot", "leather_strip"],
@@ -30,6 +31,11 @@ WEAPON_TABLES = {
     "bonus_properties": [{"id": "keen_edge", "name": "Keen Edge", "description": "It hums when it cuts."}],
     "flaws": [{"id": "dull_bite", "name": "Dull Bite", "description": "The edge drags."}],
 }
+
+
+@pytest.fixture(autouse=True)
+def seeded_narrator(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(crafting_resolution, "require_crafting_npc", AsyncMock())
 
 
 @pytest.mark.asyncio

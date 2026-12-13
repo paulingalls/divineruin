@@ -39,6 +39,7 @@ async def test_list_recipes_loads_all_seeded(reset_db_pool: str) -> None:
         "tainted_materials",
         "workspace_required",
         "crafting_dc",
+        "crafting_npc_id",
         "time",
         "duration_min_seconds",
         "duration_max_seconds",

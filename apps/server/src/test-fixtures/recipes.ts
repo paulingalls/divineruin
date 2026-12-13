@@ -21,6 +21,7 @@ function recipe(overrides: Partial<Recipe> & Pick<Recipe, "id">): Recipe {
     tainted_materials: false,
     workspace_required: "forge",
     crafting_dc: 12,
+    crafting_npc_id: "fixture_artisan",
     time: "1 day",
     duration_min_seconds: 14400,
     duration_max_seconds: 28800,

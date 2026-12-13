@@ -17,6 +17,7 @@ RECIPE = {
     "tainted_materials": False,
     "workspace_required": "forge",
     "crafting_dc": 13,
+    "crafting_npc_id": "fixture_artisan",
     "time": "4 hours",
     "duration_min_seconds": 14400,
     "duration_max_seconds": 28800,

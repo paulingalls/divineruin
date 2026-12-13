@@ -92,7 +92,7 @@ async def test_queued_crafting(
     await stock(world, known=True)
     activity = await create(world, RECIPE)
     await set_conditions(world, conditions)
-    outcome, _, _ = await poll(world, activity, seed_for_d20(roll), capture_prompt=False)
+    outcome, _, _ = await poll(world, activity, seed_for_d20(roll))
     ctx = outcome["narrative_context"]
     assert (ctx["roll"], ctx["total"], outcome["tier"]) == (roll, roll + modifier, tier)
     assert (await row(world, 0))["conditions"] == conditions
