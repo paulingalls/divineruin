@@ -2,11 +2,12 @@
 
 import json
 from collections import deque
+from collections.abc import Iterator
 from pathlib import Path
 
 import httpx
 import pytest
-from acceptance._server import mint_server_jwt
+from acceptance._server import mint_server_jwt, start_server
 
 import db
 from db_activity_queries import get_activity, get_due_activities
@@ -16,6 +17,13 @@ ACTIVITIES = "/api/activities"
 CATCHUP = "/api/catchup"
 TEMPLATES = "/api/activity-templates"
 SLOT_MIGRATION = Path(__file__).resolve().parents[4] / "scripts/migrations/093_backfill_activity_slots.sql"
+
+
+@pytest.fixture(scope="module")
+def server(migrated_db: str) -> Iterator[tuple[dict[str, str], deque[str]]]:
+    log: deque[str] = deque(maxlen=200)
+    for app in start_server(migrated_db, log_tail=log):
+        yield app, log
 
 
 async def request(app: dict[str, str], player: str, path: str, decision: str | None = None) -> httpx.Response:

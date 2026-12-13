@@ -193,6 +193,12 @@ def runtime_inputs(inventory, runtime):
         "apps/server/src/content-schema.ts",
     ):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_async_activity_shape_e2e.py")
+    for path in (
+        "apps/server/src/activities.ts",
+        "apps/server/src/catchup.ts",
+        "apps/server/src/content-schema.ts",
+    ):
+        readers[path].add(ACCEPTANCE + "test_idle_activity_shape_e2e.py")
     readers["apps/server/src/activities.ts"].update(
         ACCEPTANCE + name for name in ("test_crafted_decision_voice.py", "test_crafted_sale_guards.py")
     )
