@@ -160,7 +160,7 @@ class TestCreationOnboardingCityRoundTrip:
         cs = CreationState(
             phase="identity",
             race="human",
-            class_choice="warrior",
+            class_choice="spy",
             deity="kaelen",
             name="Aric",
             backstory="A wanderer.",
@@ -173,6 +173,6 @@ class TestCreationOnboardingCityRoundTrip:
         assert ctx.userdata.onboarding_beat == 1
         instructions = agent._instructions
         assert isinstance(instructions, str)
-        assert "Rook" in instructions
-        assert "Kite" not in instructions
-        assert "[FIXTURE_KITE," not in instructions
+        assert "Kite" in instructions
+        assert "Rook" not in instructions
+        assert "[FIXTURE_ROOK," not in instructions

@@ -124,7 +124,11 @@ class TestResolveSingleActivity:
             get_p,
             claim_p,
             revert_p,
-            patch("async_worker.db_queries.get_player", new_callable=AsyncMock, return_value=SAMPLE_PLAYER),
+            patch(
+                "async_worker.db_queries.get_player",
+                new_callable=AsyncMock,
+                return_value={**SAMPLE_PLAYER, "class": "spy"},
+            ),
             patch(
                 "errand_resolution.db_content_queries.get_location",
                 new_callable=AsyncMock,
@@ -151,9 +155,9 @@ class TestResolveSingleActivity:
         called = {**dict(zip(("errand_type", "danger_level", "companion_id"), args, strict=False)), **kwargs}
         assert called["errand_type"] == "scout"
         assert called["danger_level"] == "dangerous"
-        # SAMPLE_PLAYER is a warrior, whose assigned companion is Rook — the risk roll is
+        # A spy's assigned companion is Kite, not the fixture's default Rook — the risk roll is
         # keyed on the companion the archetype selects, not a players.data literal.
-        assert called["companion_id"] == "fixture_rook"
+        assert called["companion_id"] == "fixture_kite"
         assert mock_update.call_args_list[0][0][1]["outcome"]["narrative_context"]["risk_outcome"] == "injured"
 
     @pytest.mark.asyncio
