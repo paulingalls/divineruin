@@ -12,8 +12,6 @@ import db_content_queries
 import db_queries
 import db_session_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _expected_npc_portraits() -> dict[str, dict[str, str]]:
     rows = load_fixture_config().values()
@@ -43,9 +41,6 @@ async def _session_init(player: dict) -> dict:
 
 
 class TestSessionInitPortraits:
-    """AC5: get_session_init_payload is the producer of the companion's identity (constraint 6)
-    — nothing shipped a companion name to the client before this."""
-
     @pytest.mark.asyncio
     async def test_session_init_includes_portraits(self):
         result = await _session_init({"name": "Test", "class": "mage", "location_id": "tavern"})
@@ -57,43 +52,34 @@ class TestSessionInitPortraits:
         assert "alert" in result["portraits"]["companion"]
         expected = _expected_npc_portraits()
         assert result["portraits"]["npcs"] == expected
-        assert result["portraits"]["npcs"]["GUILDMASTER_TORIN"] == {
-            "name": "Guildmaster Torin",
-            "url": "/api/assets/images/npc_torin",
+        assert result["portraits"]["npcs"]["FIXTURE_GUIDE"] == {
+            "name": "Neri",
+            "url": "/api/assets/images/npc_fixture_guide",
         }
 
     @pytest.mark.asyncio
     async def test_payload_names_the_assigned_companion(self):
         result = await _session_init({"name": "Test", "class": "warrior", "location_id": "tavern"})
         assert result["companion"] == {
-            "id": "companion_lira",
-            "name": "Lira",
-            "voice_id": "COMPANION_LIRA",
+            "id": "fixture_rook",
+            "name": "Rook",
+            "voice_id": "FIXTURE_ROOK",
         }
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(
         ("archetype", "companion_id"),
         [
-            ("warrior", "companion_lira"),
-            ("cleric", "companion_tam"),
-            ("spy", "companion_sable"),
+            ("warrior", "fixture_rook"),
+            ("spy", "fixture_kite"),
         ],
     )
-    async def test_each_non_kael_companion_gets_its_authored_portraits(self, archetype: str, companion_id: str):
+    async def test_session_init_uses_the_assigned_companion_portraits(self, archetype: str, companion_id: str):
         result = await _session_init({"name": "Test", "class": archetype, "location_id": "tavern"})
+        assert result["companion"]["id"] == companion_id
         assert result["portraits"]["companion"] == {
             "primary": f"/api/assets/images/{companion_id}_primary",
             "alert": f"/api/assets/images/{companion_id}_alert",
-        }
-
-    @pytest.mark.asyncio
-    async def test_kael_player_still_gets_kaels_portraits(self):
-        result = await _session_init({"name": "Test", "class": "mage", "location_id": "tavern"})
-        assert result["companion"]["id"] == "companion_kael"
-        assert result["portraits"]["companion"] == {
-            "primary": "/api/assets/images/companion_kael_primary",
-            "alert": "/api/assets/images/companion_kael_alert",
         }
 
     @pytest.mark.asyncio
@@ -109,22 +95,16 @@ class TestSessionInitPortraits:
         assert result["portraits"]["npcs"]
         assert result["character"]["name"] == "Test"
 
-    def test_build_portraits_produces_valid_urls(self):
-        """_build_portraits derives every companion URL from the loaded catalog."""
-        for companion_id in ("companion_kael", "companion_lira", "companion_tam", "companion_sable"):
-            result = db._build_portraits(companion_id)
-            assert result["companion"] == {
-                "primary": f"/api/assets/images/{companion_id}_primary",
-                "alert": f"/api/assets/images/{companion_id}_alert",
-            }
+    def test_build_portraits_keeps_npc_urls_without_a_companion(self):
+        result = db._build_portraits(None)
         for portrait in result["npcs"].values():
             assert portrait["url"].startswith("/api/assets/images/npc_")
 
-        assert db._build_portraits(None)["companion"] is None
+        assert result["companion"] is None
 
     def test_resolve_player_companion_id_is_the_single_resolution_point(self):
-        assert db.resolve_player_companion_id({"class": "warrior"}) == "companion_lira"
-        assert db.resolve_player_companion_id({"class": "mage"}) == "companion_kael"
+        assert db.resolve_player_companion_id({"class": "warrior"}) == "fixture_rook"
+        assert db.resolve_player_companion_id({"class": "spy"}) == "fixture_kite"
         assert db.resolve_player_companion_id({"class": "necromancer"}) is None
         assert db.resolve_player_companion_id({"name": "no class"}) is None
         assert db.resolve_player_companion_id(None) is None

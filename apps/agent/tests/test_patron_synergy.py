@@ -10,7 +10,8 @@ from patron_ability_walk import AbilityWalk
 
 from _gods_content import load_gods
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The complete shipped god-by-archetype matrix and its documented clauses.
+pytestmark = pytest.mark.pack_acceptance
 
 ROOT = Path(__file__).resolve().parents[3]
 ROSTER = {row["id"] for row in json.loads((pack_file("archetypes.json")).read_text())}

@@ -22,7 +22,8 @@ import event_types as E
 from combat_structures import add_wall, collapse_wall
 from dice import DiceResult
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped thyra_thornwall row.
+pytestmark = pytest.mark.pack_acceptance
 
 GIFT = "thyra_thornwall"
 SEGMENT = {"start": {"x": 10, "y": -10, "z": 0}, "end": {"x": 10, "y": 10, "z": 0}}

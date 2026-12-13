@@ -10,10 +10,8 @@ from voice_condition_fixtures import place_actors
 
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
 
-
-def _make_context(player_id="player_1", location_id="accord_guild_hall", room=None):
+def _make_context(player_id="player_1", location_id="fixture_quay", room=None):
     ctx = MagicMock()
     ctx.userdata = SessionData(player_id=player_id, location_id=location_id, room=room)
     return ctx
@@ -68,7 +66,7 @@ class TestCompanionInCombat:
         mock_content.get_encounter_template = AsyncMock(return_value=SAMPLE_ENCOUNTER)
 
         ctx = _make_context()
-        ctx.userdata.companion = CompanionState(id="companion_kael", name="Kael")
+        ctx.userdata.companion = CompanionState(id="fixture_rook", name="Rook")
 
         raw = await _start_combat_impl(
             ctx,
@@ -82,16 +80,16 @@ class TestCompanionInCombat:
         result = json.loads(json_str)
 
         assert len(result["participants"]) == 3
-        companion_p = next(p for p in result["participants"] if p["name"] == "Kael")
+        companion_p = next(p for p in result["participants"] if p["name"] == "Rook")
         assert companion_p["type"] == "companion"
-        assert companion_p["ac"] == 15  # Kael profile AC at L1 (steps to 17 at L10)
+        assert companion_p["ac"] == 15
         # Stats come from the companions.json profile scaler, not npcs.json: at the player's
-        # level 1 / max HP 25, Kael's hp = floor(25 * 0.75 hp_factor) = 18.
+        # level 1 / max HP 25, Rook's hp = floor(25 * 0.75 hp_factor) = 18.
         cs = ctx.userdata.combat_state
-        kael_p = cs.get_participant("companion_kael")
-        assert kael_p is not None
-        assert kael_p.hp_current == 18
-        assert kael_p.hp_max == 18
+        rook_p = cs.get_participant("fixture_rook")
+        assert rook_p is not None
+        assert rook_p.hp_current == 18
+        assert rook_p.hp_max == 18
 
     @pytest.mark.asyncio
     async def test_start_combat_no_companion_when_absent(self):
@@ -136,7 +134,7 @@ class TestCompanionInCombat:
         mock_content.get_encounter_template = AsyncMock(return_value=SAMPLE_ENCOUNTER)
 
         ctx = _make_context()
-        ctx.userdata.companion = CompanionState(id="companion_kael", name="Kael", is_conscious=False)
+        ctx.userdata.companion = CompanionState(id="fixture_rook", name="Rook", is_conscious=False)
 
         _, json_str = await _start_combat_impl(
             ctx,
@@ -157,7 +155,7 @@ class TestCompanionInCombat:
         from combat_support import _resolve_attack_packet
 
         ctx = _make_context()
-        ctx.userdata.companion = CompanionState(id="companion_kael", name="Kael")
+        ctx.userdata.companion = CompanionState(id="fixture_rook", name="Rook")
 
         # Build combat state with companion at 1 HP
         cs = CombatState(
@@ -177,8 +175,8 @@ class TestCompanionInCombat:
                     action_pool=[{"name": "Scimitar", "damage": "1d6", "damage_type": "slashing", "properties": []}],
                 ),
                 CombatParticipant(
-                    id="companion_kael",
-                    name="Kael",
+                    id="fixture_rook",
+                    name="Rook",
                     type="companion",
                     initiative=10,
                     hp_current=1,
@@ -187,12 +185,12 @@ class TestCompanionInCombat:
                     action_pool=[{"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}],
                 ),
             ],
-            initiative_order=["player_1", "goblin_1", "companion_kael"],
+            initiative_order=["player_1", "goblin_1", "fixture_rook"],
         )
         ctx.userdata.combat_state = cs
 
         goblin = cs.get_participant("goblin_1")
-        companion = cs.get_participant("companion_kael")
+        companion = cs.get_participant("fixture_rook")
         assert goblin is not None and companion is not None
         _, conn = make_db_mod()
         queries = MagicMock(get_players_for_update=AsyncMock(return_value={"player_1": SAMPLE_PLAYER}))
@@ -248,7 +246,7 @@ class TestCompanionMemoryInTools:
         )
 
         ctx = _make_context(location_id="guild")
-        ctx.userdata.companion = CompanionState(id="companion_kael", name="Kael")
+        ctx.userdata.companion = CompanionState(id="fixture_rook", name="Rook")
 
         with patch("movement_tools.publish_game_event", new_callable=AsyncMock):
             await _move_player_impl(

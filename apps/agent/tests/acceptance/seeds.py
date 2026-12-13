@@ -11,6 +11,7 @@ import json
 from decimal import Decimal
 
 import asyncpg
+from pack_files import selected_combat_world, town_location
 
 from world_schema import validate_world_row
 
@@ -247,7 +248,14 @@ async def clear_async_activities(conn: asyncpg.Connection | asyncpg.Pool, player
     await conn.execute("DELETE FROM async_activities WHERE player_id = $1", player_id)
 
 
-async def dispatch_due_errand(conn: asyncpg.Connection | asyncpg.Pool, player_id: str, resolve_at: str) -> str:
+async def dispatch_due_errand(
+    conn: asyncpg.Connection | asyncpg.Pool,
+    player_id: str,
+    resolve_at: str,
+    *,
+    location_id: str | None = None,
+    destination: str | None = None,
+) -> str:
     """Dispatch through the registered voice tool before advancing its timer."""
     from _zhael_fate_fixtures import game_tools
     from sample_fixtures import make_context
@@ -261,7 +269,11 @@ async def dispatch_due_errand(conn: asyncpg.Connection | asyncpg.Pool, player_id
     await load_companion_profiles()
     companion = assigned_companion_id({"class": "mage"})
     assert companion is not None
-    session = make_context(player_id, location_id="accord_guild_hall").userdata
+    if location_id is None:
+        location_id = town_location()
+    if destination is None:
+        destination = selected_combat_world("fixture_outer_quay", "millhaven")
+    session = make_context(player_id, location_id=location_id).userdata
     call = game_tools(session, agent=DispatchAgent())
     with session._bind_authenticated_actor(player_id, 1, lambda *_: None):
         result = await call(
@@ -270,7 +282,7 @@ async def dispatch_due_errand(conn: asyncpg.Connection | asyncpg.Pool, player_id
                 "kind": "companion_errand",
                 "companion_id": companion,
                 "errand_type": "scout",
-                "destination": "millhaven",
+                "destination": destination,
             },
         )
     activity_id = result["activity_id"]

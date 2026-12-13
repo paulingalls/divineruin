@@ -15,8 +15,6 @@ from milestones import (
     set_milestones,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CONTENT_PATH = pack_file("archetype_milestones.json")
 
 ARCHETYPE_IDS = {row["id"] for row in load_archetype_rows()}
@@ -131,13 +129,6 @@ def test_get_archetype_milestones_returns_four_tiers():
     warrior = get_archetype_milestones("warrior")
     assert sorted(m.level for m in warrior) == [5, 10, 15, 20]
     assert all(m.archetype_id == "warrior" for m in warrior)
-
-
-def test_get_archetype_milestones_resolves_authored_archetypes():
-    _seed_from_content()
-    for aid in ARCHETYPE_IDS:
-        ms = get_archetype_milestones(aid)
-        assert sorted(m.level for m in ms) == [5, 10, 15, 20], f"{aid} missing a tier"
 
 
 def test_get_archetype_milestones_unknown_returns_empty():

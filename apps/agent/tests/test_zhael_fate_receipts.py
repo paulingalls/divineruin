@@ -18,7 +18,8 @@ import db_mutations
 from activate_tools import activate
 from check_tools import check
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_fates_thread row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_fate_keeps_the_death_save_reroll(world):

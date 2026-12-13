@@ -20,8 +20,6 @@ from quest_tools import _update_quest_impl
 from rules_engine import XP_FOR_LEVEL
 from session_data import CombatState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 FIRST_ATTRIBUTE = {
     "martial": "strength",
     "arcane": "intelligence",

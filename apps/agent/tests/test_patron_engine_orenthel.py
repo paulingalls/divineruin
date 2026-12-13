@@ -22,7 +22,8 @@ from activate_tools import activate
 from db_mutations_conditions import save_player_conditions
 from rest_tools import rest
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped orenthel_restoration_surge row.
+pytestmark = pytest.mark.pack_acceptance
 
 SURGE = "orenthel_restoration_surge"
 SPENT = {"spent": True}

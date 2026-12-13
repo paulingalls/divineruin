@@ -2,15 +2,12 @@
 
 from unittest.mock import patch
 
-import pytest
 from _spell_heal_fixtures import REGENERATE
-from _spell_heal_fixtures import spell_heal_walk as spell_heal_walk
+from heal_over_time_fixtures import cast_in_combat, set_hp
 from sample_fixtures import published_payloads
-from test_heal_over_time import cast_in_combat, set_hp
+from test_heal_over_time import fixture_healer as fixture_healer
 
 import db_mutations
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_failed_settlement_hp_write_keeps_the_live_condition_retryable(healer):

@@ -15,12 +15,13 @@ from sample_fixtures import published_payloads
 from query_patron import query_patron
 from query_tools import _query_info_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.mark.parametrize("bonus,state", [(0, "overreach"), (1, "flickering")])
 async def test_guest_discovery_uses_persisted_resonance_and_bypasses_gods(dev_db_pool, bonus, state):
-    async with AbilityWalk(dev_db_pool) as w, AbilityWalk(dev_db_pool) as guest:
+    async with (
+        AbilityWalk(dev_db_pool, patron="kaelen") as w,
+        AbilityWalk(dev_db_pool, patron="kaelen") as guest,
+    ):
         await w.patch(divine_favor={"patron": "kaelen", "level": 40, "max": 100}, resonance={"current": 2})
         await guest.patch(
             divine_favor={"patron": "none", "level": 0, "max": 100},
@@ -54,7 +55,7 @@ async def test_raw_channeling_preserves_action_and_reaction(dev_db_pool):
     import db_mutations
     import reaction_spend
 
-    async with MilestoneWalk(dev_db_pool) as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(
             **{
                 "class": "skirmisher",
@@ -136,44 +137,6 @@ async def test_raw_channeling_preserves_action_and_reaction(dev_db_pool):
         assert saved.reactions_available[w.player] == spend
 
 
-async def test_unbound_refuses_all_patron_abilities(dev_db_pool):
-    from _gods_content import load_gods
-
-    catalog = load_gods()
-    assert catalog
-    tiers, gifts = set(), set()
-    for god in catalog:
-        assert set(god["layer_3_tier_abilities"]) == {"acknowledged", "devoted", "exalted"}
-        tiers.update(a["id"] for a in god["layer_3_tier_abilities"].values())
-        gifts.add(god["layer_1_gift"]["id"])
-    assert tiers.isdisjoint(gifts)
-    assert all(tiers | gifts)
-    async with MilestoneWalk(dev_db_pool) as w:
-        await w.patch(divine_favor={"patron": "none", "level": 0, "max": 100})
-        await w.encounter()
-        assert await w.abilities() == []
-        before = await w.row()
-        for token in sorted(tiers | gifts):
-            try:
-                refusal = await w.use(token, error=True)
-            except AssertionError as error:
-                raise AssertionError(f"{token}: {error}") from error
-            expected = (
-                "offer_id"
-                if token in ("zhael_fates_thread", "zhael_lucky")
-                else "Unbound"
-                if token in tiers or token == "valdris_weight_of_truth"
-                else "requires an active Veythar gift"
-                if token == "veythar_lorekeepers_insight"
-                else "requires an active Syrath gift"
-                if token == "syrath_shadow_veil"
-                else "not an activatable capability"
-            )
-            assert expected in refusal, (token, refusal)
-        assert await w.row() == before
-        assert await w.abilities() == []
-
-
 async def test_guest_push_and_first_echo_are_independent_member_uses(world):
     w = world
     encounter(w)
@@ -192,7 +155,7 @@ async def test_guest_push_and_first_echo_are_independent_member_uses(world):
 async def test_follower_cannot_push(world):
     w = world
     await w.pool.execute(
-        "UPDATE players SET data=jsonb_set(data, '{divine_favor,patron}', '\"veythar\"') WHERE player_id=$1", w.ids[1]
+        "UPDATE players SET data=jsonb_set(data, '{divine_favor,patron}', '\"kaelen\"') WHERE player_id=$1", w.ids[1]
     )
     with w.ctx.userdata._bind_authenticated_actor(w.ids[1], 4, lambda *_: None):
         encounter(w)

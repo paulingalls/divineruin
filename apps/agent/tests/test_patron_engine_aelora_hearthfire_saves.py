@@ -19,7 +19,8 @@ from conditions import apply_condition, has_condition
 from db_mutations_concentration import read_player_concentration, update_player_concentration
 from zhael_fate import FATE
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped aelora_hearthfire row.
+pytestmark = pytest.mark.pack_acceptance
 
 SPELL = "divine_bless"
 

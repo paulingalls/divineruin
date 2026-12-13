@@ -19,7 +19,8 @@ from patron_favor import _EXALTED_PERCENT
 from terrain import TerrainType, is_natural
 from zhael_fate import FATE, FateOffer, Resumed
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped thyra_wildmothers_wrath row.
+pytestmark = pytest.mark.pack_acceptance
 
 NATURAL_DAMAGE = {
     "ancient_forest": "piercing",

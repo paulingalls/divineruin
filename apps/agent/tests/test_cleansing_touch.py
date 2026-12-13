@@ -5,12 +5,11 @@ from unittest.mock import patch
 import pytest
 from _item_heal_fixtures import ItemHealWalk, heal_roll
 from _item_heal_fixtures import item_heal_walk as item_heal_walk
-from _spell_heal_fixtures import REGENERATE, TOUCH
+from _spell_heal_fixtures import REGENERATE, TOUCH, receipt
 from acceptance.seeds import seed_known_spells
 from sample_fixtures import published_payloads
 from test_dawns_resilience import ORENTHEL, assert_gift, assert_hp
 from test_heal_synergies import scenario
-from test_spell_heal_landing import receipt
 
 import combat_spell_heal
 import db_mutations_resonance
@@ -19,7 +18,8 @@ from _gods_content import load_gods
 from caster_state import ResonanceTrack
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises Orenthel's authored Cleansing Touch and its patron interactions.
+pytestmark = pytest.mark.pack_acceptance
 
 CLEANSING = "orenthel_cleansing_touch"
 COMPONENT = {"id": CLEANSING, "resonance_removed": 1}

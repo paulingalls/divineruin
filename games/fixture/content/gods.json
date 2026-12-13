@@ -352,5 +352,310 @@
         ]
       }
     }
+  },
+  {
+    "god_id": "fixture_wickwarden",
+    "short_name": "Lumen",
+    "title": "the Wickwarden",
+    "name": "Lumen, the Wickwarden",
+    "domain": "Careful tending",
+    "description": "A lamp clicks open. Warm oil scents the air.",
+    "card_description": "Keep the lamps burning.",
+    "synergy_classes": [
+      "bard"
+    ],
+    "whisper_profile": {
+      "voice_character": "FIXTURE_LAMPLIGHTER",
+      "voice_emotion": "divine",
+      "speaking_style": "deep, direct, declarative",
+      "stinger_sound": "god_whisper_stinger",
+      "personality_prompt": "Speak as Lumen, the Wickwarden. Keep each thought brief.",
+      "displeasure_prompt": "The lamp hisses."
+    },
+    "values": [
+      "careful_tending"
+    ],
+    "opposed_values": [
+      "needless_waste"
+    ],
+    "favor_actions": {
+      "positive": [
+        {
+          "action": "fixture_tended_lamp",
+          "amount": 5,
+          "description": "Tend a lamp."
+        }
+      ],
+      "negative": [
+        {
+          "action": "fixture_broke_lamp",
+          "amount": -5,
+          "description": "Waste the oil.",
+          "opposed_value": "needless_waste"
+        }
+      ]
+    },
+    "whisper_themes": [
+      "holding fast"
+    ],
+    "temple_locations": [
+      "fixture_quay"
+    ],
+    "faction_id": "fixture_tidemenders_circle",
+    "relationships": {},
+    "world_state": {
+      "current_mood": "watchful",
+      "active_concerns": [
+        "silent bell"
+      ],
+      "secret_agenda": "Keep the ferry running."
+    },
+    "layer_1_gift": {
+      "id": "fixture_wickwarden_signal",
+      "name": "Signal",
+      "effect": "Recognize a careful signal.",
+      "trigger": "When a signal is described.",
+      "recharge": "always",
+      "status": "active",
+      "resolution": "narrated"
+    },
+    "layer_2_resonance": {
+      "name": "Two Sparks",
+      "effect": "Choose one of two echoes.",
+      "modifiers": [
+        {
+          "kind": "echo_roll_choice",
+          "applies_to": "overreach",
+          "value": 2
+        }
+      ]
+    },
+    "layer_3_tier_abilities": {
+      "acknowledged": {
+        "id": "fixture_wickwarden_acknowledged",
+        "name": "Acknowledged",
+        "effect": "Hear a brief answer about a lamp.",
+        "recharge": "always",
+        "status": "active",
+        "resolution": "narrated"
+      },
+      "devoted": {
+        "id": "fixture_wickwarden_devoted",
+        "name": "Devoted",
+        "effect": "Learn who last tended a lamp.",
+        "recharge": "long_rest",
+        "status": "active",
+        "resolution": "narrated"
+      },
+      "exalted": {
+        "id": "fixture_wickwarden_exalted",
+        "name": "Exalted",
+        "effect": "Learn where a stolen lamp was taken.",
+        "recharge": "per_session",
+        "status": "active",
+        "resolution": "narrated"
+      }
+    },
+    "layer_4_synergy_matrix": {
+      "artificer": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "bard": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Gain one on Crafting checks.",
+            "status": "active",
+            "resolution": "engine",
+            "implementation_id": "aelora_common_bond_crafting"
+          }
+        ]
+      },
+      "beastcaller": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "cleric": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "diplomat": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "druid": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "guardian": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "mage": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "marshal": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "oracle": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "paladin": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "rogue": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "seeker": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "skirmisher": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "spy": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "warden": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "warrior": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      },
+      "whisper": {
+        "type": "unexpected",
+        "name": "Lamp Lore",
+        "clauses": [
+          {
+            "effect": "Recognize a lamp signal.",
+            "status": "active",
+            "resolution": "narrated"
+          }
+        ]
+      }
+    }
   }
 ]

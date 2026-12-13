@@ -13,8 +13,6 @@ import event_types as E
 from exploration_agent import ExplorationAgent
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 class TestRoundTrip:
     """Test the full CityAgent -> Combat -> CityAgent round-trip."""
@@ -38,7 +36,7 @@ class TestRoundTrip:
         mock_content.get_location_terrain = AsyncMock(return_value="forest")
         mock_content.get_encounter_template = AsyncMock(return_value=SAMPLE_ENCOUNTER)
 
-        ctx = _make_context(location_id="greyvale_south_road")
+        ctx = _make_context(location_id="fixture_road")
 
         # Step 1: start_combat returns agent tuple and sets combat state
         raw = await _start_combat_impl(
@@ -63,7 +61,7 @@ class TestRoundTrip:
         assert ctx.userdata.in_combat is False
 
         # Step 3: Location preserved through round trip
-        assert ctx.userdata.location_id == "greyvale_south_road"
+        assert ctx.userdata.location_id == "fixture_road"
 
     @pytest.mark.asyncio
     @patch("db_content_queries.get_loot_table", new_callable=AsyncMock, return_value={"drops": []})
@@ -100,7 +98,7 @@ class TestRoundTrip:
         room = MagicMock()
         room.isconnected.return_value = True
         room.local_participant.publish_data = AsyncMock()
-        ctx = _make_context(location_id="greyvale_south_road", room=room)
+        ctx = _make_context(location_id="fixture_road", room=room)
         sd = ctx.userdata
         session = MagicMock()
         session.userdata = sd
@@ -162,7 +160,7 @@ class TestCreationOnboardingCityRoundTrip:
         cs = CreationState(
             phase="identity",
             race="human",
-            class_choice="warrior",
+            class_choice="spy",
             deity="kaelen",
             name="Aric",
             backstory="A wanderer.",
@@ -173,8 +171,8 @@ class TestCreationOnboardingCityRoundTrip:
         agent, _json_str = await finalize_character._func(ctx)
         assert isinstance(agent, OnboardingAgent)
         assert ctx.userdata.onboarding_beat == 1
-        # AC1, the creation-handoff half: a warrior's onboarding names Lira, not Kael.
         instructions = agent._instructions
         assert isinstance(instructions, str)
-        assert "Lira" in instructions
-        assert "Kael" not in instructions
+        assert "Kite" in instructions
+        assert "Rook" not in instructions
+        assert "[FIXTURE_ROOK," not in instructions

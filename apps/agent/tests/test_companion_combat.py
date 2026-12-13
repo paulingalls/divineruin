@@ -14,8 +14,6 @@ from companion_scaling import (
 )
 from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _mocks():
     mutations = MagicMock()
@@ -54,9 +52,9 @@ async def _run_combat_with_companion(companion: CompanionState):
 class TestCompanionCombatProfile:
     @pytest.mark.asyncio
     async def test_companion_stats_come_from_profile_not_npcs(self):
-        comp, content = await _run_combat_with_companion(CompanionState(id="companion_kael", name="Kael"))
+        comp, content = await _run_combat_with_companion(CompanionState(id="fixture_rook", name="Rook"))
 
-        profile = get_companion_profile("companion_kael")
+        profile = get_companion_profile("fixture_rook")
         scaled = scale_companion_stats_to_player_level(profile, SAMPLE_PLAYER["hp"]["max"], SAMPLE_PLAYER["level"])
 
         assert comp.hp_max == scaled.hp
@@ -69,35 +67,33 @@ class TestCompanionCombatProfile:
 
     @pytest.mark.asyncio
     async def test_companion_carries_save_proficiencies_from_profile(self):
-        comp, _ = await _run_combat_with_companion(CompanionState(id="companion_kael", name="Kael"))
-        profile = get_companion_profile("companion_kael")
+        comp, _ = await _run_combat_with_companion(CompanionState(id="fixture_rook", name="Rook"))
+        profile = get_companion_profile("fixture_rook")
         assert comp.saving_throw_proficiencies == list(profile.save_proficiencies)
 
     @pytest.mark.asyncio
     async def test_action_pool_is_mechanical_dice_notation(self):
-        comp, _ = await _run_combat_with_companion(CompanionState(id="companion_kael", name="Kael"))
+        comp, _ = await _run_combat_with_companion(CompanionState(id="fixture_rook", name="Rook"))
         longsword = next(a for a in comp.action_pool if a["name"] == "Longsword")
         assert longsword["damage"] == "1d8"
         assert "STR" not in longsword["damage"]
 
     @pytest.mark.asyncio
-    async def test_lira_arcane_bolt_resolves_hit_on_int_not_dex(self):
-        # Debt 785f7399 / story-008: Lira's ranged INT Arcane Bolt must resolve its hit on INT, not
-        # the ranged-default DEX. The translated action carries governing_attribute=intelligence,
-        # and attack_modifier honors it — observable because Lira's INT and DEX modifiers differ.
+    async def test_kite_ranged_attack_uses_its_governing_intelligence(self):
         from check_resolution_attack import attack_modifier
         from rules_engine import attribute_modifier, proficiency_bonus
 
-        comp, _ = await _run_combat_with_companion(CompanionState(id="companion_lira", name="Lira"))
-        bolt = next(a for a in comp.action_pool if a["name"] == "Arcane Bolt")
+        comp, _ = await _run_combat_with_companion(CompanionState(id="fixture_kite", name="Kite"))
+        bolt = next(a for a in comp.action_pool if a["name"] == "Beacon Flash")
         assert bolt["governing_attribute"] == "intelligence"
-        assert bolt.get("ranged") is True  # still ranged, but the hit stat is INT
+        assert bolt.get("ranged") is True
 
         attacker = {"attributes": comp.attributes, "level": comp.level}
         prof = proficiency_bonus(comp.level)
         int_based = attribute_modifier(comp.attributes["intelligence"]) + prof
         dex_based = attribute_modifier(comp.attributes["dexterity"]) + prof
-        assert int_based != dex_based  # the INT-vs-DEX choice is observable for Lira
+        # Ranged attacks default to DEX, so distinct modifiers make the INT override observable.
+        assert int_based != dex_based
         assert attack_modifier(attacker, bolt) == int_based
 
     @pytest.mark.asyncio
@@ -118,7 +114,7 @@ class TestCompanionCombatProfile:
         import combat_init_participants
         from companion_profiles import CompanionAttack
 
-        good = get_companion_profile("companion_kael")
+        good = get_companion_profile("fixture_rook")
         bad_attack = CompanionAttack(
             name="Broken",
             type="melee",
@@ -131,12 +127,12 @@ class TestCompanionCombatProfile:
         monkeypatch.setattr(combat_init_participants, "get_companion_profile", lambda _: corrupt)
 
         with pytest.raises(ToolError):
-            await _run_combat_with_companion(CompanionState(id="companion_kael", name="Kael"))
+            await _run_combat_with_companion(CompanionState(id="fixture_rook", name="Rook"))
 
     @pytest.mark.asyncio
     async def test_combat_stat_block_independent_of_relationship(self):
-        early = CompanionState(id="companion_kael", name="Kael", session_count=0, affinity=0)
-        bonded = CompanionState(id="companion_kael", name="Kael", session_count=50, affinity=100)
+        early = CompanionState(id="fixture_rook", name="Rook", session_count=0, affinity=0)
+        bonded = CompanionState(id="fixture_rook", name="Rook", session_count=50, affinity=100)
         comp_early, _ = await _run_combat_with_companion(early)
         comp_bonded, _ = await _run_combat_with_companion(bonded)
 

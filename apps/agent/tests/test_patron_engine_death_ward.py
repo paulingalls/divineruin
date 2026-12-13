@@ -24,7 +24,8 @@ import db_mutations
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 from rest_tools import rest
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped mortaen_death_ward row.
+pytestmark = pytest.mark.pack_acceptance
 
 WARD = "mortaen_death_ward"
 SPENT = {WARD: {"spent": True}}

@@ -14,8 +14,6 @@ import pytest
 
 import companion_relationship_queries as crq
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture(autouse=True)
 def stub_companion_hydrate_io():
@@ -47,15 +45,15 @@ class TestQuery:
     async def test_missing_row_defaults_to_new(self):
         get_p, up_p, _ = _patch_db(None)
         with get_p, up_p:
-            res = await crq.query_companion_relationship("p1", "companion_kael")
+            res = await crq.query_companion_relationship("p1", "fixture_rook")
         assert res == {"tier": "new", "rank": 1, "session_count": 0, "affinity": 0, "unlocks": []}
 
     @pytest.mark.asyncio
     async def test_trusted_unlocks_gate(self):
-        # session_count 6 -> floor rank 3 (trusted); Kael has a trusted reveal in companions.json.
+        # session_count 6 -> floor rank 3 (trusted); Rook has a trusted reveal in companions.json.
         get_p, up_p, _ = _patch_db(_row(session_count=6))
         with get_p, up_p:
-            res = await crq.query_companion_relationship("p1", "companion_kael")
+            res = await crq.query_companion_relationship("p1", "fixture_rook")
         assert res["tier"] == "trusted"
         assert res["rank"] == 3
         assert len(res["unlocks"]) >= 1
@@ -66,14 +64,14 @@ class TestCachedEffectiveRank:
     async def test_default_one(self):
         get_p, up_p, _ = _patch_db(None)
         with get_p, up_p:
-            assert await crq.cached_effective_rank("p1", "companion_kael") == 1
+            assert await crq.cached_effective_rank("p1", "fixture_rook") == 1
 
     @pytest.mark.asyncio
     async def test_floor_plus_affinity_nudge(self):
         # floor rank 3 (session_count 6) + affinity nudge (>=3) = 4.
         get_p, up_p, _ = _patch_db(_row(session_count=6, affinity=3))
         with get_p, up_p:
-            assert await crq.cached_effective_rank("p1", "companion_kael") == 4
+            assert await crq.cached_effective_rank("p1", "fixture_rook") == 4
 
 
 def _patch_affinity(*, bump_returns):
@@ -96,9 +94,9 @@ class TestApplyErrandAffinity:
         # bump is the single atomic statement returning (affinity, session_count) = (1, 1).
         bump_p, cache_p, bump, cache = _patch_affinity(bump_returns=(1, 1))
         with bump_p, cache_p:
-            new = await crq.apply_errand_affinity("p1", "companion_kael", 1)
+            new = await crq.apply_errand_affinity("p1", "fixture_rook", 1)
         assert new == 1
-        assert bump.call_args.args == ("p1", "companion_kael", 1)
+        assert bump.call_args.args == ("p1", "fixture_rook", 1)
         # cache refresh recomputes from the NEW affinity (1 < threshold) -> rank 1.
         assert cache.call_args.args[2] == 1
 
@@ -107,7 +105,7 @@ class TestApplyErrandAffinity:
         # No row -> atomic UPDATE matched nothing -> None -> 0, and no cache write.
         bump_p, cache_p, _bump, cache = _patch_affinity(bump_returns=None)
         with bump_p, cache_p:
-            new = await crq.apply_errand_affinity("p1", "companion_kael", 1)
+            new = await crq.apply_errand_affinity("p1", "fixture_rook", 1)
         assert new == 0
         cache.assert_not_awaited()
 
@@ -116,7 +114,7 @@ class TestApplyErrandAffinity:
         # The >= 0 clamp lives in the SQL (GREATEST); here the bump already returns the clamped 0.
         bump_p, cache_p, _bump, _cache = _patch_affinity(bump_returns=(0, 1))
         with bump_p, cache_p:
-            new = await crq.apply_errand_affinity("p1", "companion_kael", -1)
+            new = await crq.apply_errand_affinity("p1", "fixture_rook", -1)
         assert new == 0
 
 
@@ -125,17 +123,17 @@ class TestHydrate:
     async def test_first_meet_increments_to_one(self):
         get_p, up_p, upsert = _patch_db(None)
         with get_p, up_p:
-            cs = await crq.hydrate_companion_state("p1", "companion_kael", "Kael", player_level=1)
+            cs = await crq.hydrate_companion_state("p1", "fixture_rook", "Rook", player_level=1)
         assert cs.session_count == 1
         assert cs.affinity == 0
-        assert cs.name == "Kael"
+        assert cs.name == "Rook"
         assert upsert.call_args.kwargs["session_count"] == 1
 
     @pytest.mark.asyncio
     async def test_returning_increments_and_preserves(self):
         get_p, up_p, upsert = _patch_db(_row(session_count=4, affinity=1, session_memories=["m"]))
         with get_p, up_p:
-            cs = await crq.hydrate_companion_state("p1", "companion_kael", "Kael", player_level=1)
+            cs = await crq.hydrate_companion_state("p1", "fixture_rook", "Rook", player_level=1)
         assert cs.session_count == 5  # 4 + 1
         assert cs.affinity == 1
         assert cs.session_memories == ["m"]

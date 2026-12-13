@@ -23,6 +23,7 @@ from acceptance.purification_harness import PurificationHarness, worker_services
 from acceptance.seeds import seed_player
 from acceptance.test_artificer_slot_e2e import CRAFT, _begin, _craft_setup, _errand_setup, _post, _voice
 
+import activity_templates
 import async_worker
 import companion_idle
 import db
@@ -32,8 +33,6 @@ from db_activity_queries import get_activity, get_due_activities, get_player_act
 from db_inventory_snapshot import get_inventory_snapshot
 from db_training import get_due_training_transitions
 from world_schema import ContentSchemaError
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 @pytest.fixture(scope="module")
@@ -45,7 +44,7 @@ def server(migrated_db: str) -> Iterator[tuple[dict[str, str], deque[str]]]:
 
 @pytest.fixture
 async def purification(reset_db_pool: str) -> AsyncIterator[PurificationHarness]:
-    harness = await PurificationHarness().start()
+    harness = await PurificationHarness().start(location="fixture_quay")
     try:
         yield harness
     finally:
@@ -56,7 +55,7 @@ async def purification(reset_db_pool: str) -> AsyncIterator[PurificationHarness]
 async def crafter(reset_db_pool: str) -> AsyncIterator[str]:
     pool = await db.get_pool()
     player = f"shape_{uuid4().hex}"
-    await _craft_setup(pool, player, "artificer")
+    await _craft_setup(pool, player, "artificer", location_id="fixture_quay")
     try:
         yield player
     finally:
@@ -67,7 +66,7 @@ async def crafter(reset_db_pool: str) -> AsyncIterator[str]:
 async def errander(reset_db_pool: str) -> AsyncIterator[tuple[str, dict]]:
     pool = await db.get_pool()
     player = f"shape_{uuid4().hex}"
-    errand = await _errand_setup(pool, player)
+    errand = await _errand_setup(pool, player, location_id="fixture_quay", destination="fixture_outer_quay")
     try:
         yield player, errand
     finally:
@@ -79,7 +78,7 @@ async def idle_pool(reset_db_pool: str) -> AsyncIterator[None]:
     pool = await db.get_pool()
     system_existed = await pool.fetchval("SELECT EXISTS(SELECT FROM players WHERE player_id='system')")
     if not system_existed:
-        await seed_player(pool, player_id="system")
+        await seed_player(pool, player_id="system", location_id="fixture_quay")
     response = SimpleNamespace(
         content=[SimpleNamespace(type="text", text="The fire cracks.\nThe coals settle.")],
         usage=SimpleNamespace(input_tokens=0, output_tokens=0),
@@ -107,7 +106,7 @@ async def test_timed_producers_are_visible(server, crafter: str, errander: tuple
             assert response.status_code == 200, response.text
             receipt = response.json()
         else:
-            receipt = await _begin(player, kind, parameters)
+            receipt = await _begin(player, kind, parameters, location_id="fixture_quay")
         await assert_visible(app, player, receipt["activity_id"], kind)
         templates = await request(app, player, TEMPLATES)
         assert templates.status_code == 200, templates.text
@@ -123,7 +122,7 @@ async def test_timed_producers_are_visible(server, crafter: str, errander: tuple
         assert due[activity_id]["player_id"] == player
         if via == "voice" and kind == "companion_errand":
             with rolls({20: 14}):
-                outcome = await _voice(player)("resolve_activity", kind=kind, id=activity_id)
+                outcome = await _voice(player, "fixture_quay")("resolve_activity", kind=kind, id=activity_id)
             resolved = await get_activity(activity_id)
             assert resolved is not None and resolved["status"] == "resolved"
             assert resolved["outcome"] == outcome
@@ -142,7 +141,7 @@ async def test_purification_is_visible_until_due(server, purification: Purificat
 @pytest.mark.parametrize("malformed", [False, True], ids=["heard", "malformed"])
 async def test_idle_clip_uses_its_existing_read_surfaces(server, idle_pool: None, malformed: bool) -> None:
     app, _ = server
-    companion = "companion_kael"
+    companion = "fixture_rook"
     (clip,) = await companion_idle.generate_idle_pool(companion, count=1)
     activity_id = clip["id"]
     pool = await db.get_pool()
@@ -222,11 +221,11 @@ async def test_readers_refuse_renamed_purification_item(
 
 async def test_registered_errand_resolution_refuses_renamed_destination(errander: tuple[str, dict]) -> None:
     player, params = errander
-    activity_id = (await _begin(player, "companion_errand", params))["activity_id"]
+    activity_id = (await _begin(player, "companion_errand", params, location_id="fixture_quay"))["activity_id"]
     pool = await db.get_pool()
     await pool.execute("UPDATE async_activities SET data=data #- '{parameters,destination}' WHERE id=$1", activity_id)
     with pytest.raises(ContentSchemaError, match=f"{activity_id}: /parameters/destination"):
-        await _voice(player)("resolve_activity", kind="companion_errand", id=activity_id)
+        await _voice(player, "fixture_quay")("resolve_activity", kind="companion_errand", id=activity_id)
 
 
 @pytest.mark.parametrize("kind", ["crafting", "companion_errand", "purification"])
@@ -253,10 +252,10 @@ async def test_voice_insert_refuses_corrupt_payload(
     with monkeypatch.context() as patcher:
         patcher.setattr(db_mutations, "create_async_activity", insert)
         with pytest.raises(ContentSchemaError, match=f"activity_[a-f0-9]+: /parameters/{missing}"):
-            await _begin(player, kind, args)
+            await _begin(player, kind, args, location_id="fixture_quay")
     assert await get_inventory_snapshot(player) == before
     assert await get_player_activities(player) == []
-    receipt = await _begin(player, kind, args)
+    receipt = await _begin(player, kind, args, location_id="fixture_quay")
     assert (await get_player_activities(player))[0]["id"] == receipt["activity_id"]
 
 
@@ -276,7 +275,7 @@ async def test_idle_batch_refuses_second_clip_before_storing_any(
     pool = await db.get_pool()
     before = await get_player_activities("system")
     with pytest.raises(ContentSchemaError, match=r"idle_[a-f0-9]+: /text"):
-        await companion_idle.generate_idle_pool("companion_kael", count=2)
+        await companion_idle.generate_idle_pool("fixture_rook", count=2)
     assert len(seen) == 2
     assert await get_player_activities("system") == before
     assert await pool.fetchval("SELECT count(*) FROM async_activities WHERE id=ANY($1)", seen) == 0
@@ -286,7 +285,10 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
     server, crafter: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     app, _ = server
-    activity_id = (await _begin(crafter, "crafting", CRAFT))["activity_id"]
+    activity_id = (await _begin(crafter, "crafting", CRAFT, location_id="fixture_quay"))["activity_id"]
+    # The worker's default crafter stays tied to the shipped pack until #922.
+    get_crafting_npc = activity_templates.get_crafting_npc
+    monkeypatch.setattr(activity_templates, "get_crafting_npc", lambda _npc_id: get_crafting_npc("fixture_artisan"))
     progress = AsyncMock(return_value=["Oak chips fall.", "The handle takes shape."])
     monkeypatch.setattr(async_worker, "generate_progress_snippets", progress)
     await async_worker.resolve_due_activities()
@@ -366,7 +368,7 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
 )
 async def test_both_adapters_refuse_invalid_craft_row(server, crafter: str, mutation: str, field: str) -> None:
     app, log = server
-    activity_id = (await _begin(crafter, "crafting", CRAFT))["activity_id"]
+    activity_id = (await _begin(crafter, "crafting", CRAFT, location_id="fixture_quay"))["activity_id"]
     row = await get_activity(activity_id)
     assert row is not None
     data = {key: value for key, value in row.items() if key not in ("id", "player_id")}
@@ -394,10 +396,10 @@ async def test_both_adapters_refuse_invalid_craft_row(server, crafter: str, muta
 async def test_migration_preserves_legacy_errands(server, errander: tuple[str, dict], status: str, rolls) -> None:
     app, _ = server
     player, parameters = errander
-    activity_id = (await _begin(player, "companion_errand", parameters))["activity_id"]
+    activity_id = (await _begin(player, "companion_errand", parameters, location_id="fixture_quay"))["activity_id"]
     await db_mutations.update_activity(activity_id, {"resolve_at": "2000-01-01T00:00:00Z"})
     with rolls({20: 14}):
-        await _voice(player)("resolve_activity", kind="companion_errand", id=activity_id)
+        await _voice(player, "fixture_quay")("resolve_activity", kind="companion_errand", id=activity_id)
 
     row = await get_activity(activity_id)
     assert row is not None and row["status"] == "resolved"
@@ -442,7 +444,7 @@ async def test_migration_preserves_due_legacy_training(crafter: str) -> None:
                 "stat": "wisdom",
                 "skill": "perception",
                 "dc": 12,
-                "mentor_id": "guildmaster_torin",
+                "mentor_id": "fixture_guide",
             }
         ),
     )

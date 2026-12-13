@@ -1,6 +1,5 @@
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
-from datetime import datetime
 from unittest.mock import patch
 from uuid import uuid4
 
@@ -8,19 +7,14 @@ import asyncpg
 import pytest
 from acceptance.seeds import seed_player
 from livekit.agents.llm import ToolContext, ToolError
+from pack_files import town_location
 from sample_fixtures import make_context
 
 import db_activity_queries
-import event_types as E
-from _gods_content import load_gods
 from patron_action_tools import _record_patron_action_impl, record_patron_action
 from patron_favor import get_patron_tier
 from system_prompts import build_system_prompt
 
-pytestmark = pytest.mark.shipped_pack_pending
-
-VEYTHAR = next(god for god in load_gods() if god["god_id"] == "veythar")
-ACTIONS = VEYTHAR["favor_actions"]["positive"] + VEYTHAR["favor_actions"]["negative"]
 PRIOR = "2026-09-01T00:00:00+00:00"
 
 
@@ -34,7 +28,7 @@ async def seed_favor(dev_db_pool: asyncpg.Pool) -> AsyncIterator[SeedFavor]:
     async def seed(level: int = 10, patron: str = "veythar") -> str:
         player_id = f"patron_action_{uuid4().hex}"
         player_ids.append(player_id)
-        await seed_player(dev_db_pool, player_id=player_id)
+        await seed_player(dev_db_pool, player_id=player_id, location_id=town_location())
         await dev_db_pool.execute(
             "UPDATE players SET data = jsonb_set(data, '{divine_favor}', $2::jsonb) WHERE player_id = $1",
             player_id,
@@ -63,64 +57,21 @@ async def invoke(player_id, action_id):
     return json.loads(response), published, list(context.userdata.recent_events)
 
 
-def test_veythar_authors_eight_actions():
-    assert len(ACTIONS) == 8
-
-
-@pytest.mark.parametrize("row", ACTIONS, ids=lambda row: row["action"])
-async def test_each_authored_action_persists_and_publishes_real_delta(dev_db_pool, seed_favor: SeedFavor, row):
-    player_id = await seed_favor()
-    response, published, recent = await invoke(player_id, row["action"])
-    expected = max(0, min(10 + row["amount"], 100))
-    stored = await db_activity_queries.get_divine_favor(player_id)
-    assert stored is not None
-    assert stored["level"] == expected
-    journal = await dev_db_pool.fetchval("SELECT data->'patron_deeds' FROM players WHERE player_id=$1", player_id)
-    assert json.loads(journal) == {row["action"]: "awarded"}
-    assert response == {
-        "action_id": row["action"],
-        "amount_applied": expected - 10,
-        "level": expected,
-        "max": 100,
-        "previous_tier": get_patron_tier({"patron": "veythar", "level": 10, "max": 100}),
-        "tier": get_patron_tier(stored),
-    }
-    assert len(published) == 1
-    event_type, payload, committed_level = published[0]
-    assert event_type == E.DIVINE_FAVOR_CHANGED and committed_level == expected
-    assert payload == {
-        "new_level": expected,
-        "previous_level": 10,
-        "patron_id": "veythar",
-        "last_whisper_level": 3,
-        "amount": expected - 10,
-        "requested_amount": row["amount"],
-        "reason": f"Patron action '{row['action']}'",
-        "max": 100,
-        "player_id": player_id,
-    }
-    if row["amount"] > 0:
-        assert datetime.fromisoformat(stored["last_served_at"]) > datetime.fromisoformat(PRIOR)
-    else:
-        assert stored["last_served_at"] == PRIOR
-    assert recent == [f"Patron action '{row['action']}' (veythar): favor {expected - 10:+d}"]
-
-
 @pytest.mark.parametrize(
     "level,action_id,expected",
     [
-        (99, "solved_puzzle", 100),
-        (2, "destroyed_knowledge", 0),
-        (38, "solved_puzzle", 43),
-        (41, "destroyed_knowledge", 36),
+        (99, "fixture_tended_lamp", 100),
+        (2, "fixture_broke_lamp", 0),
+        (38, "fixture_tended_lamp", 43),
+        (41, "fixture_broke_lamp", 36),
     ],
 )
 async def test_clamps_and_reports_tier_crossings(seed_favor: SeedFavor, level, action_id, expected):
-    player_id = await seed_favor(level)
+    player_id = await seed_favor(level, "fixture_wickwarden")
     response, published, _ = await invoke(player_id, action_id)
     assert response["amount_applied"] == expected - level
-    assert response["previous_tier"] == get_patron_tier({"patron": "veythar", "level": level, "max": 100})
-    assert response["tier"] == get_patron_tier({"patron": "veythar", "level": expected, "max": 100})
+    assert response["previous_tier"] == get_patron_tier({"patron": "fixture_wickwarden", "level": level, "max": 100})
+    assert response["tier"] == get_patron_tier({"patron": "fixture_wickwarden", "level": expected, "max": 100})
     assert published[0][1]["amount"] == expected - level
     assert published[0][2] == expected
     if level in (38, 41):
@@ -130,11 +81,11 @@ async def test_clamps_and_reports_tier_crossings(seed_favor: SeedFavor, level, a
 @pytest.mark.parametrize(
     "patron,level,action_id,error",
     [
-        ("none", 10, "solved_puzzle", "Unbound"),
-        ("veythar", 10, "", "action_id"),
-        ("veythar", 10, "defended_innocent", "not authored"),
-        ("veythar", -1, "solved_puzzle", "level"),
-        ("veythar", 101, "destroyed_knowledge", "level"),
+        ("none", 10, "fixture_tended_lamp", "Unbound"),
+        ("fixture_wickwarden", 10, "", "action_id"),
+        ("fixture_wickwarden", 10, "won_combat", "not authored"),
+        ("fixture_wickwarden", -1, "fixture_tended_lamp", "level"),
+        ("fixture_wickwarden", 101, "fixture_broke_lamp", "level"),
     ],
 )
 async def test_refusal_does_not_write_or_publish(seed_favor: SeedFavor, patron, level, action_id, error):

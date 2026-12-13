@@ -12,7 +12,8 @@ from weapon_fixtures import DAGGER
 
 from exploration_agent import ExplorationAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_unravel_fate row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("scope", ["breach_round", "departed_breacher", "later_round", "other_combat"])

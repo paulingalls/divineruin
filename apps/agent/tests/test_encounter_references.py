@@ -6,7 +6,8 @@ from pack_files import pack_file
 
 from encounter_references import validate_encounter_references
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Validates every authored reference template against the shipped creature catalog.
+pytestmark = pytest.mark.pack_acceptance
 
 ROOT = Path(__file__).resolve().parents[3]
 CASES = json.loads((ROOT / "packages/shared/fixtures/encounter_references.json").read_text())

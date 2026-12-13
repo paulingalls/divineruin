@@ -9,8 +9,6 @@ from bg_speech import PendingSpeech, SpeechPriority
 from exploration_agent import ExplorationAgent
 from session_data import CompanionState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @contextmanager
 def _mock_db_for_warm_layer(quests=None, location=None, npcs=None, training=None):
@@ -94,7 +92,7 @@ class TestWarmLayerRebuild:
         mock_sd.combat_state = None
         # A real CompanionState, not a MagicMock: the static layer renders the companion
         # section from the catalog profile, so a mock id raises "Unknown companion".
-        mock_sd.companion = CompanionState(id="companion_kael", name="Kael")
+        mock_sd.companion = CompanionState(id="fixture_rook", name="Rook")
 
         bp = BackgroundProcess(mock_session, mock_sd)
 
@@ -215,7 +213,7 @@ class TestWarmLayerRebuild:
         mock_session = MagicMock()
         mock_session.current_agent = ExplorationAgent()
         sd = SessionData(player_id="p1", location_id="tavern")
-        sd.companion = CompanionState(id="companion_lira", name="Lira")
+        sd.companion = CompanionState(id="fixture_rook", name="Rook")
 
         bp = BackgroundProcess(mock_session, sd)
 
@@ -224,14 +222,14 @@ class TestWarmLayerRebuild:
                 with patch("background_process.build_full_prompt", side_effect=lambda static, warm: static):
                     mock_build.return_value = "warm one"
                     await bp._rebuild_warm_layer()
-                    assert "## Companion — Lira" in bp._cached_static
+                    assert "## Companion — Rook" in bp._cached_static
 
-                    sd.companion = CompanionState(id="companion_tam", name="Tam")
+                    sd.companion = CompanionState(id="fixture_kite", name="Kite")
                     mock_build.return_value = "warm two"
                     await bp._rebuild_warm_layer()
 
-        assert "## Companion — Tam" in bp._cached_static
-        assert "## Companion — Lira" not in bp._cached_static
+        assert "## Companion — Kite" in bp._cached_static
+        assert "## Companion — Rook" not in bp._cached_static
 
 
 class TestPendingSpeech:

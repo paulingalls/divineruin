@@ -31,7 +31,8 @@ from mode_tools import enter_mode
 from query_tools import query_info
 from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires shipped rows kaelen_iron_resolve, kaelen_battle_cry_of_the_ironhand and kaelen_kaelens_judgment.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def iron_resolve_through_enemy_attack(world, archetype, before, damage, fires):

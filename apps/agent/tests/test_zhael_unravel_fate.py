@@ -28,7 +28,8 @@ from patron_passives import effective_hp
 from resonance import get_resonance_state
 from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_unravel_fate row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def test_unravel_fate_catalog_matches_design() -> None:

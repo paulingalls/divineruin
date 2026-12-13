@@ -8,5 +8,6 @@
   "kaelen_war_songs": "patron_synergy_combat:inspire_attack_upgrade",
   "kaelen_last_salute": "patron_synergy:context_skill_bonus",
   "kaelen_battle_omen": "patron_synergy:context_skill_bonus",
-  "kaelen_oath_of_valor": "patron_synergy_combat:outnumbered_rider"
+  "kaelen_oath_of_valor": "patron_synergy_combat:outnumbered_rider",
+  "aelora_common_bond_crafting": "patron_synergy:common_bond_crafting_bonus"
 }

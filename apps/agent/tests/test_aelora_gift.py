@@ -26,7 +26,8 @@ from social_tools import _check_social_impl
 from tools._discover_fixtures import _roll
 from travel_tools import _travel_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Aelora's Hearthkeeper's Bond and its live ally eligibility.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.fixture(autouse=True)

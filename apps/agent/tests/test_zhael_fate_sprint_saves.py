@@ -18,7 +18,8 @@ from activate_tools import activate
 from combat_turn import resolve_phase
 from conditions import has_condition
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_fates_thread row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def _keep(call, offer):

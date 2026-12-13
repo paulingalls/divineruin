@@ -11,7 +11,8 @@ from voice_condition_fixtures import participant
 import reaction_spend
 from conditions import apply_condition
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_moment_to_rally row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("patron, own_blow", [("thyra", False), ("zhael", True)])

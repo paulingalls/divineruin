@@ -5,11 +5,9 @@ import pytest
 
 import errand_resolution
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 COMPANION_KAEL = {
-    "id": "companion_kael",
-    "name": "Kael",
+    "id": "fixture_rook",
+    "name": "Rook",
     "relationship_tier": 2,
     "attributes": {"wisdom": 12, "charisma": 11, "intelligence": 10},
 }
@@ -23,7 +21,7 @@ def _content(location):
 
 @pytest.mark.asyncio
 async def test_resolve_errand_outcome_shape():
-    parameters = {"errand_type": "scout", "destination": "millhaven", "dc": 12}
+    parameters = {"errand_type": "scout", "destination": "fixture_outer_quay", "dc": 12}
     result = await errand_resolution.resolve_errand_outcome(
         COMPANION_KAEL, parameters, content=_content({"danger_level": 0}), rng=random.Random(1)
     )
@@ -36,7 +34,7 @@ async def test_resolve_errand_outcome_shape():
 
 @pytest.mark.asyncio
 async def test_resolve_errand_outcome_rolls_risk_from_danger():
-    parameters = {"errand_type": "scout", "destination": "greyvale_ruins_entrance", "dc": 12}
+    parameters = {"errand_type": "scout", "destination": "fixture_cave", "dc": 12}
     result = await errand_resolution.resolve_errand_outcome(
         COMPANION_KAEL, parameters, content=_content({"danger_level": 2}), rng=random.Random(2)
     )
@@ -55,7 +53,7 @@ async def test_resolve_errand_outcome_missing_location_defaults_safe():
 @pytest.mark.asyncio
 async def test_resolve_errand_outcome_missing_errand_type_fails_closed():
     """A missing errand must not fall back to the wrong scout."""
-    parameters = {"destination": "millhaven", "dc": 12}
+    parameters = {"destination": "fixture_outer_quay", "dc": 12}
     with pytest.raises(ValueError, match="errand_type"):
         await errand_resolution.resolve_errand_outcome(
             COMPANION_KAEL, parameters, content=_content({"danger_level": 0})

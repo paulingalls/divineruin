@@ -8,7 +8,7 @@ from datetime import datetime
 from unittest.mock import AsyncMock
 
 import pytest
-from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start_program
+from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start_program, training_location
 from _zhael_fate_fixtures import game_tools
 from acceptance._server import start_server
 from acceptance.seeds import seed_player
@@ -25,8 +25,6 @@ from speaker_context import build_speaker_context
 from training_rules import TrainingState, load_training_activity_types
 from warm_prompts import format_training_section
 from world_schema import ContentSchemaError
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 READ = "SELECT * FROM training_activities WHERE id = $1"
 SAVE = "UPDATE training_activities SET data = $2 WHERE id = $1"
@@ -186,7 +184,7 @@ async def assert_bad_types(row: dict, values: dict) -> None:
     [
         ("http", "arcane_study", "Arcane Study", "spell_standard"),
         ("ordinary", "perception_drills", "Perception Drills", "skill_practice"),
-        ("mentor", VARIANT, "Warrior Cleaving Blow Drathian", "technique_mentor_variant"),
+        ("mentor", VARIANT, "Fixture Wide Swing", "technique_mentor_variant"),
         ("endurance", "endurance_training", "Endurance Training", "skill_practice"),
     ],
 )
@@ -201,7 +199,7 @@ async def test_producer_rows_reach_the_midpoint(
     app, _ = server
     pool = await db.get_pool()
     if route == "http":
-        await seed_player(pool, player_id=PLAYER, class_="mage")
+        await seed_player(pool, player_id=PLAYER, class_="mage", location_id=training_location())
         await pool.execute("UPDATE players SET data = data || '{\"level\":3}' WHERE player_id = $1", PLAYER)
         await load_training_activity_types()
         async with authenticated_client(app, PLAYER) as client:
@@ -277,7 +275,7 @@ async def test_producer_rows_reach_the_midpoint(
             },
         )
 
-    await seed_player(pool, player_id=OTHER_PLAYER)
+    await seed_player(pool, player_id=OTHER_PLAYER, location_id=training_location())
     unrelated_id = (await start_program(OTHER_PLAYER))["activity_id"]
     unrelated = await pool.fetchrow(READ, unrelated_id)
     due = await pool.fetchval(DUE + " RETURNING transition_at", activity_id)
@@ -304,7 +302,7 @@ async def test_producer_rows_reach_the_midpoint(
     assert active["active"]["isAwaitingDecision"] is True
     assert datetime.fromisoformat(active["active"]["resolveAtEstimate"]) == due
     if route == "ordinary":
-        call = game_tools(make_context(PLAYER).userdata, agent=DispatchAgent())
+        call = game_tools(make_context(PLAYER, location_id=training_location()).userdata, agent=DispatchAgent())
         query = await call("query_info", kind="training_programs")
         assert query["active_training"] == [
             {"id": activity_id, "activity_type": activity_type, "state": "awaiting_decision", "program_id": template_id}
@@ -375,7 +373,7 @@ async def test_retry_preserves_the_training_row_and_completes_once(
     assert (context["training_skill"], context["training_stat"], context["mentor_id"]) == (
         "perception",
         "wisdom",
-        "guildmaster_torin",
+        "fixture_guide",
     )
     assert narrate.await_args.args[2]["activity_type"] == "training_completion"
     assert (await feed(app, activity_id))["type"] == "in_progress"

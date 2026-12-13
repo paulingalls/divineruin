@@ -11,7 +11,8 @@ from weapon_fixtures import LONGSWORD
 
 import combat_spatial
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_unravel_fate row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def swear(fight, deadline: int, *, actor=None, objective="defeat_target") -> dict:

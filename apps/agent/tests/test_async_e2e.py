@@ -11,11 +11,10 @@ from dialogue_parser import Segment
 
 pytestmark = [
     pytest.mark.usefixtures("stub_companion_errand_affinity_io", "stub_crafting_worker_io"),
-    pytest.mark.shipped_pack_pending,
 ]
 
 SAMPLE_PLAYER = {
-    "divine_favor": {"patron": "valdris", "level": 0, "max": 100},
+    "divine_favor": {"patron": "kaelen", "level": 0, "max": 100},
     "name": "Aldric",
     "level": 3,
     "class": "warrior",
@@ -59,7 +58,7 @@ class TestFullPipeline:
                 "required_materials": ["iron_ingot", "leather_strip"],
                 "skill": "arcana",
                 "dc": 13,
-                "npc_id": "grimjaw_blacksmith",
+                "npc_id": "fixture_artisan",
                 "workspace_required": "forge",
                 "workspace_access": ["field", "forge"],
                 "crafting_tier": "expert",
@@ -145,7 +144,7 @@ class TestFullPipeline:
             "activity_type": "companion_errand",
             "parameters": {
                 "errand_type": "scout",
-                "destination": "millhaven",
+                "destination": "fixture_outer_quay",
                 "dc": 12,
             },
             "resolve_at": "2025-01-01T00:00:00Z",
@@ -292,7 +291,7 @@ class TestCostVerification:
                 "recipe_name": "Iron Sword",
                 "bonus_property": None,
                 "flaw": None,
-                "npc_id": "grimjaw_blacksmith",
+                "npc_id": "fixture_artisan",
             },
             "decision_options": [
                 {"id": "keep", "label": "Keep the item"},

@@ -7,7 +7,8 @@ from pack_files import pack_file
 
 from veil_ward import VEIL_ANCHORS, WardDurationKind
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Certifies the two authored ward-anchor recipes and their described effects.
+pytestmark = pytest.mark.pack_acceptance
 
 CONTENT_DIR = pack_file("")
 

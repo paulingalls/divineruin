@@ -8,7 +8,8 @@ from patron_engine_scenarios import ENGINE_SCENARIOS
 
 from _gods_content import engine_implementations
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The complete shipped implementation registry through actual scenarios.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize(

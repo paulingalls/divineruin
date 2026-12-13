@@ -12,15 +12,13 @@ import db
 import db_mutations
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 WISDOM = "unbound_self_reliant_wisdom"
 IMMUNITY = "unbound_divine_immunity"
 
 
 @pytest.mark.parametrize("operation", ["save", "combat", "spend", "rest"])
 async def test_reward_commit_is_atomic(dev_db_pool, operation):
-    async with MilestoneWalk(dev_db_pool) as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(
             divine_favor={"patron": "none", "level": 0, "max": 100},
             unbound_autonomy={"level": 40, "max": 100, "tier": "Self-Forged"},
@@ -79,7 +77,7 @@ async def test_reward_commit_is_atomic(dev_db_pool, operation):
 
 @pytest.mark.parametrize("token", [WISDOM, IMMUNITY])
 async def test_revoked_actor_cannot_write_rewards(dev_db_pool, token):
-    async with MilestoneWalk(dev_db_pool) as w:
+    async with MilestoneWalk(dev_db_pool, patron="kaelen") as w:
         await w.patch(
             divine_favor={"patron": "none", "level": 0, "max": 100},
             unbound_autonomy={"level": 40, "max": 100, "tier": "Self-Forged"},

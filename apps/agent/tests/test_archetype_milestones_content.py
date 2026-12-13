@@ -9,7 +9,8 @@ from pack_files import pack_file
 
 from milestones import Grant, parse_milestone_row
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks authored milestone rows and tier coverage.
+pytestmark = pytest.mark.pack_acceptance
 
 MILESTONES_JSON = pack_file("archetype_milestones.json")
 

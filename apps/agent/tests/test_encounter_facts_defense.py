@@ -15,7 +15,8 @@ from voice_condition_fixtures import participant, place_actors
 
 from _gods_content import load_gods
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises Aelora's defense and Zhael's held Fate in the same attack.
+pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "zhael_second_before"
 FATE = "zhael_fates_thread"

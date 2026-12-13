@@ -9,14 +9,12 @@ import db_mutations
 import db_queries
 import session_tools
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_revocation_during_disposition_rolls_back_both_writes(world):
     w = world
     pid = w.ids[1]
     before = await db_queries.get_player(pid, conn=w.pool)
-    disposition = await db_queries.get_npc_disposition("guildmaster_torin", pid, conn=w.pool)
+    disposition = await db_queries.get_npc_disposition("fixture_guide", pid, conn=w.pool)
     live = True
 
     def validate(*_):
@@ -36,7 +34,7 @@ async def test_revocation_during_disposition_rolls_back_both_writes(world):
         with pytest.raises(RuntimeError, match="stale authenticated actor"):
             await session_tools._update_npc_disposition_impl(
                 w.ctx,
-                "guildmaster_torin",
+                "fixture_guide",
                 1,
                 "broken promise",
                 "broken_promise",
@@ -46,4 +44,4 @@ async def test_revocation_during_disposition_rolls_back_both_writes(world):
             )
         published.assert_not_awaited()
     assert await db_queries.get_player(pid, conn=w.pool) == before
-    assert await db_queries.get_npc_disposition("guildmaster_torin", pid, conn=w.pool) == disposition
+    assert await db_queries.get_npc_disposition("fixture_guide", pid, conn=w.pool) == disposition

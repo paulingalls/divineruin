@@ -8,7 +8,8 @@ from sample_fixtures import published_payloads
 
 import event_types as E
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_unravel_fate row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_rewind_restores_wild_shape_and_its_resources(fight: Fight) -> None:

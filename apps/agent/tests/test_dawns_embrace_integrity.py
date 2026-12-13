@@ -13,7 +13,8 @@ import db_mutations
 import db_queries
 import patron_zero_hp
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped orenthel_dawns_embrace row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("case", ["absent", "patron", "tier", "spent", "already-zero", "nonlethal", "hollowed"])

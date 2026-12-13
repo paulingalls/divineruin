@@ -9,7 +9,8 @@ from syrath_valdris_fixtures import world as world
 
 import ability_persistence
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises rollback after a cast consumes Syrath's authored concealment.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_later_cast_failure_rolls_back_reveal(world):

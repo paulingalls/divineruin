@@ -15,8 +15,6 @@ from settlement_templates import (
     set_settlement_templates,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _CONTENT = pack_file("")
 _ARCHETYPES = json.loads((_CONTENT / "role_archetypes.json").read_text())
 
@@ -30,19 +28,19 @@ def _seed_catalogs():
 
 
 def test_inventory_richness_emitted_and_equals_personality_modifier():
-    npc = instantiate_npc_from_template("innkeeper", "village", "prosperous")
+    npc = instantiate_npc_from_template("fixture_quay_vendor", "village", "prosperous")
     assert "inventory_richness" in npc
     assert npc["inventory_richness"] == get_settlement_personality("prosperous")["inventory_modifier"]
 
 
 def test_inventory_richness_tracks_personality_not_constant():
-    rich = instantiate_npc_from_template("innkeeper", "village", "prosperous")["inventory_richness"]
-    lean = instantiate_npc_from_template("innkeeper", "village", "struggling")["inventory_richness"]
+    rich = instantiate_npc_from_template("fixture_quay_vendor", "village", "prosperous")["inventory_richness"]
+    lean = instantiate_npc_from_template("fixture_quay_vendor", "village", "struggling")["inventory_richness"]
     assert rich == get_settlement_personality("prosperous")["inventory_modifier"]
     assert lean == get_settlement_personality("struggling")["inventory_modifier"]
     assert rich != lean
 
 
 def test_inventory_richness_override_wins():
-    npc = instantiate_npc_from_template("innkeeper", "village", "prosperous", {"inventory_richness": 3.0})
+    npc = instantiate_npc_from_template("fixture_quay_vendor", "village", "prosperous", {"inventory_richness": 3.0})
     assert npc["inventory_richness"] == 3.0

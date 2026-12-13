@@ -17,7 +17,8 @@ import spell_casting
 import spells
 from activate_tools import _activate_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Authored patron resonance modifiers and their generation rules.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def cast(

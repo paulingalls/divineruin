@@ -26,7 +26,8 @@ from creature_spec_pins_underground_multi_region import MULTIATTACK as FINAL_MUL
 from creature_spec_pins_underground_multi_region import SPEC as FINAL_SPEC
 from pack_files import pack_file
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks authored creature stats, loot, narration, and seed submission.
+pytestmark = pytest.mark.pack_acceptance
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))

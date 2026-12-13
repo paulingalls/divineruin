@@ -18,7 +18,8 @@ from check_tools import _check_impl
 from combat_damage import apply_attack_result
 from session_data import CombatState
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped kaelen_iron_resolve row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("writer", ["attack", "inner_fire"])

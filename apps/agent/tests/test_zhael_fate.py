@@ -26,7 +26,8 @@ from check_tools import check
 from query_tools import query_info
 from rest_tools import rest
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_fates_thread row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_unanswered_reroll_settles_original_before_query(world):

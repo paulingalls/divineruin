@@ -1,17 +1,16 @@
 """Pack text reaches actual agent instructions through seeded startup."""
 
-import hashlib
 import json
 from collections.abc import AsyncIterator
 from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from _prompt_render_fixtures import prompt_baseline_path, render_prompts, text_instructions
 from acceptance.first_episode_harness import episode, prepare_persisted_player
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from pack_files import scratch_pack
-from test_prompt_split import render_prompts, text_instructions
 
 import db
 import prompt_world
@@ -26,9 +25,6 @@ from production_preflight import production_preflight
 
 # Pins the reviewed shipped prompt render and world/gift content.
 pytestmark = pytest.mark.pack_acceptance
-
-# Canonical JSON digest of the independent reviewed render at c4f46bc84703e2d43a25d5d866ae34eeebe50e23.
-PINNED_RENDER = "6eea5364f71a9d29ab9b31311bb5a157341dcb43f8028335dd4e5509d0f65e19"
 
 
 @pytest.fixture
@@ -61,8 +57,7 @@ async def cold_catalogs(fresh_migrated_db: str, monkeypatch: pytest.MonkeyPatch)
 async def test_shipped_pack_preflight_matches_reviewed_render(cold_catalogs) -> None:
     await seed_content.main()
     await production_preflight("agent")
-    actual = json.dumps(render_prompts(), sort_keys=True).encode()
-    assert hashlib.sha256(actual).hexdigest() == PINNED_RENDER
+    assert render_prompts() == json.loads(prompt_baseline_path().read_text())
 
 
 async def test_session_renders_seeded_world_for_every_prompt(

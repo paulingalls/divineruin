@@ -15,7 +15,8 @@ from test_zhael_foretold_words import ATTEMPT, CLAUSE, FORETELL, NPC, follower, 
 import db_queries
 import zhael_foretold_words
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_foretold_words row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("held", [False, True])

@@ -15,7 +15,8 @@ import ability_persistence
 import db_mutations
 from _gods_content import load_gods
 
-pytestmark = pytest.mark.shipped_pack_pending
+# The authored Thyra and Nythera place-healing clauses.
+pytestmark = pytest.mark.pack_acceptance
 
 VERDANT = "thyra_verdant_healing"
 TRAVELER = "nythera_travelers_blessing"

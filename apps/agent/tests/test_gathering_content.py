@@ -6,7 +6,8 @@ from pack_files import pack_file
 
 import gathering
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks gathering tables and nodes across the authored world.
+pytestmark = pytest.mark.pack_acceptance
 
 _REPO_ROOT = Path(__file__).parent.parent.parent.parent
 _LOCATIONS = pack_file("locations.json")

@@ -22,7 +22,8 @@ from combat_state import CombatState
 from combat_turn import declare_phase, resolve_phase
 from query_tools import query_info
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises held patron defenses across ally revival and Fate settlement.
+pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "mortaen_threshold_shield"
 

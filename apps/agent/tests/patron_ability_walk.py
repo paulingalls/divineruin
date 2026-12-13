@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 from acceptance.seeds import seed_player_with_pools
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
+from pack_files import inn_location, selected_combat_world
 from sample_fixtures import make_mock_room
 
 import db_queries
@@ -18,20 +19,20 @@ from session_data import SessionData
 
 
 class AbilityWalk:
-    def __init__(self, pool, *, location: str = "millhaven_inn") -> None:
+    def __init__(self, pool, *, location: str | None = None, patron: str | None = None) -> None:
         self.pool = pool
-        self.location = location
+        self.location = inn_location() if location is None else location
+        self.patron = selected_combat_world("fixture_wickwarden", "veythar") if patron is None else patron
         self.player = "patron_" + uuid.uuid4().hex
         self.stack = AsyncExitStack()
         self.validator = lambda *_: None
 
     async def __aenter__(self):
         await self.stack.__aenter__()
-        await seed_player_with_pools(self.pool, player_id=self.player)
+        await seed_player_with_pools(self.pool, player_id=self.player, location_id=self.location)
         self.stack.push_async_callback(self.pool.execute, "DELETE FROM players WHERE player_id=$1", self.player)
         await self.patch(
-            location_id=self.location,
-            divine_favor={"patron": "veythar", "level": 40, "max": 100, "last_whisper_level": 0},
+            divine_favor={"patron": self.patron, "level": 40, "max": 100, "last_whisper_level": 0},
             patron_gifts={"other": {"x": 1}},
             keepsake="unchanged",
         )

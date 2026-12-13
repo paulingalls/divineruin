@@ -4,12 +4,10 @@ import json
 from typing import cast
 from unittest.mock import MagicMock, patch
 
-import pytest
+from pack_files import inn_location
 from patron_ability_walk import AbilityWalk
 
 import db_session_queries
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 async def test_initial_snapshot_and_activation_are_committed_and_recipient_scoped(dev_db_pool):
@@ -25,11 +23,11 @@ async def test_initial_snapshot_and_activation_are_committed_and_recipient_scope
             event = json.loads(data)
             if event["type"] == "patron_abilities_updated":
                 row = await w.row()
-                assert row["patron_gifts"]["veythar_lorekeepers_library"]["spent"] is True
+                assert row["patron_gifts"]["fixture_wickwarden_devoted"]["spent"] is True
                 captured.append((event, kwargs))
 
         cast(MagicMock, w.sd.room).local_participant.publish_data.side_effect = sent
-        await w.use("veythar_lorekeepers_library")
+        await w.use("fixture_wickwarden_devoted")
         assert len(captured) == 1
         event, kwargs = captured[0]
         assert kwargs["destination_identities"] == [w.player]
@@ -65,15 +63,15 @@ async def test_rest_entry_and_decay_snapshots_follow_committed_state(dev_db_pool
                 events.append(event)
 
         cast(MagicMock, w.sd.room).local_participant.publish_data.side_effect = sent
-        await w.use("veythar_lorekeepers_library")
+        await w.use("fixture_wickwarden_devoted")
         await w.command("rest", {"rest_type": "short", "use_song_of_rest": False})
         await w.command("rest", {"rest_type": "long", "use_song_of_rest": False})
         assert [e["abilities"][1]["state"] for e in events] == ["spent", "spent", "ready"]
-        await w.use("veythar_lorekeepers_library")
+        await w.use("fixture_wickwarden_devoted")
         now = datetime.now(UTC)
         await w.patch(
             divine_favor={
-                "patron": "veythar",
+                "patron": "fixture_wickwarden",
                 "level": 40,
                 "max": 100,
                 "last_whisper_level": 0,
@@ -83,19 +81,17 @@ async def test_rest_entry_and_decay_snapshots_follow_committed_state(dev_db_pool
         await session_hydration.apply_session_favor_decay(w.sd, w.player, conn=dev_db_pool, now=now)
         assert events[-1]["abilities"][1]["state"] == "locked"
         assert events[-1]["abilities"][1]["spent"] is True
-        await w.patch(
-            divine_favor={"patron": "zhael", "level": 60, "max": 100},
-            patron_gifts={"zhael_fates_thread": {"spent": True}},
-        )
-        # Use the authored per-session id, rather than a second recharge rule.
         from _gods_content import load_gods
 
-        zhael = next(p for p in load_gods() if p["god_id"] == "zhael")
-        gift = zhael["layer_3_tier_abilities"]["devoted"]["id"]
-        await w.patch(patron_gifts={gift: {"spent": True}})
-        fresh = SessionData(player_id=w.player, location_id="millhaven_inn", room=w.sd.room)
+        patron = next(p for p in load_gods() if p["god_id"] == "fixture_wickwarden")
+        gift = patron["layer_3_tier_abilities"]["exalted"]["id"]
+        await w.patch(
+            divine_favor={"patron": "fixture_wickwarden", "level": 80, "max": 100},
+            patron_gifts={gift: {"spent": True}},
+        )
+        fresh = SessionData(player_id=w.player, location_id=inn_location(), room=w.sd.room)
         await session_hydration.hydrate_patron_ability_session(fresh, w.player, conn=dev_db_pool)
-        assert events[-1]["abilities"][1]["state"] == "ready"
+        assert events[-1]["abilities"][2]["state"] == "ready"
         await w.patch(patron_gifts={gift: {"spent": True}})
         count = len(events)
         await session_hydration.hydrate_patron_ability_session(fresh, w.player, conn=dev_db_pool)
@@ -123,14 +119,14 @@ async def test_spend_and_recharge_rollback_publish_nothing(dev_db_pool):
             raise ValueError("after spend")
 
         with patch.object(patron_gift_tools, "write_state", fail):
-            await w.use("veythar_lorekeepers_library", error=True)
+            await w.use("fixture_wickwarden_devoted", error=True)
         assert reached == [True]
-        assert not (await w.row()).get("patron_gifts", {}).get("veythar_lorekeepers_library")
+        assert not (await w.row()).get("patron_gifts", {}).get("fixture_wickwarden_devoted")
         sends.assert_not_awaited()
         assert bus.drain() == []
         await w.patch(
-            divine_favor={"patron": "zhael", "level": 40, "max": 61},
-            patron_gifts={"zhael_prophecy_fragment": {"spent": True}},
+            divine_favor={"patron": "fixture_wickwarden", "level": 50, "max": 61},
+            patron_gifts={"fixture_wickwarden_exalted": {"spent": True}},
         )
         before = await w.state()
         recharge = patron_gift_tools.recharge
@@ -166,7 +162,9 @@ async def test_party_quest_favor_publishes_each_committed_recipient(dev_db_pool)
         AbilityWalk(dev_db_pool) as unbound,
     ):
         for w in (primary, secondary):
-            await w.patch(divine_favor={"patron": "veythar", "level": 24, "max": 61, "last_whisper_level": 0})
+            await w.patch(
+                divine_favor={"patron": "fixture_wickwarden", "level": 24, "max": 61, "last_whisper_level": 0}
+            )
         await unbound.patch(divine_favor={"patron": "none", "level": 0, "max": 61})
         content = MagicMock()
         content.get_quest = AsyncMock(

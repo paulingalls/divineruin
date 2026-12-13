@@ -17,7 +17,8 @@ from conditions import apply_condition
 from dialogue_parser import Segment
 from exploration_agent import ExplorationAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped veythar_arcane_revelation row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def _setup(
@@ -100,7 +101,7 @@ async def _complete_practice(walk: MilestoneWalk) -> None:
         program_id,
     )
     walk.stack.push_async_callback(walk.pool.execute, "DELETE FROM training_programs WHERE id=$1", program_id)
-    activity_id = (await start_program(walk.player, program_id))["activity_id"]
+    activity_id = (await start_program(walk.player, program_id, location_id="accord_training_hall"))["activity_id"]
     await reach_midpoint(walk.pool, activity_id)
     await choose_training(walk.player, activity_id, "fundamentals")
     await walk.pool.execute(DUE, activity_id)

@@ -14,7 +14,8 @@ from voice_condition_fixtures import participant
 
 import db_mutations
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_fates_thread row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("settlement", ["choice", "reload", "departed", "replaced"])

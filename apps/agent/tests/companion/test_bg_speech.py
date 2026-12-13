@@ -12,11 +12,9 @@ from bg_speech import COMPANION_IDLE_SECS, SpeechPriority
 from event_bus import GameEvent
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _make_session_data(**kwargs: object) -> SessionData:
-    sd = SessionData(player_id="player_1", location_id="accord_guild_hall")
+    sd = SessionData(player_id="player_1", location_id="fixture_quay")
     for key, value in kwargs.items():
         setattr(sd, key, value)
     return sd
@@ -37,43 +35,43 @@ def _make_bg(session_data=None) -> tuple[BackgroundProcess, MagicMock, MagicMock
 
 
 class TestCompanionSpeechInEvents:
-    def test_location_changed_with_companion_mentions_kael(self):
+    def test_location_changed_with_companion_mentions_rook(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael", last_speech_time=time.time())
+        sd.companion = CompanionState(id="fixture_rook", name="Rook", last_speech_time=time.time())
         bg, _, _ = _make_bg(session_data=sd)
         events = [GameEvent(event_type=E.LOCATION_CHANGED, payload={"new_location": "market"})]
         bg._handle_events(events)
         assert len(bg._speech_queue) == 1
-        assert "COMPANION_KAEL" in bg._speech_queue[0].instructions
+        assert "FIXTURE_ROOK" in bg._speech_queue[0].instructions
 
-    def test_location_changed_without_companion_no_kael(self):
+    def test_location_changed_without_companion_no_rook(self):
         sd = _make_session_data()
         bg, _, _ = _make_bg(session_data=sd)
         events = [GameEvent(event_type=E.LOCATION_CHANGED, payload={"new_location": "market"})]
         bg._handle_events(events)
         assert len(bg._speech_queue) == 1
-        assert "COMPANION_KAEL" not in bg._speech_queue[0].instructions
+        assert "FIXTURE_ROOK" not in bg._speech_queue[0].instructions
 
     def test_quest_updated_with_companion(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael")
+        sd.companion = CompanionState(id="fixture_rook", name="Rook")
         bg, _, _ = _make_bg(session_data=sd)
         events = [GameEvent(event_type=E.QUEST_UPDATED, payload={"quest_name": "Test", "objective": "Do thing"})]
         bg._handle_events(events)
-        assert "COMPANION_KAEL" in bg._speech_queue[0].instructions
+        assert "FIXTURE_ROOK" in bg._speech_queue[0].instructions
 
     def test_combat_ended_victory_with_companion(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael")
+        sd.companion = CompanionState(id="fixture_rook", name="Rook")
         bg, _, _ = _make_bg(session_data=sd)
         events = [GameEvent(event_type=E.COMBAT_ENDED, payload={"outcome": "victory"})]
         bg._handle_events(events)
-        assert "COMPANION_KAEL" in bg._speech_queue[0].instructions
+        assert "FIXTURE_ROOK" in bg._speech_queue[0].instructions
         assert sd.companion.emotional_state == "relieved"
 
     def test_combat_ended_victory_restores_unconscious_companion(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael", is_conscious=False)
+        sd.companion = CompanionState(id="fixture_rook", name="Rook", is_conscious=False)
         bg, _, _ = _make_bg(session_data=sd)
         events = [GameEvent(event_type=E.COMBAT_ENDED, payload={"outcome": "victory"})]
         bg._handle_events(events)
@@ -82,7 +80,7 @@ class TestCompanionSpeechInEvents:
 
     def test_disposition_changed_with_companion(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael")
+        sd.companion = CompanionState(id="fixture_rook", name="Rook")
         bg, _, _ = _make_bg(session_data=sd)
         events = [
             GameEvent(
@@ -100,14 +98,14 @@ class TestCompanionIdleSpeech:
     def test_queues_speech_after_idle(self):
         sd = _make_session_data()
         sd.companion = CompanionState(
-            id="companion_kael",
-            name="Kael",
+            id="fixture_rook",
+            name="Rook",
             last_speech_time=time.time() - COMPANION_IDLE_SECS - 1,
         )
         bg, _, _ = _make_bg(session_data=sd)
         bg._check_companion_idle()
         assert len(bg._speech_queue) == 1
-        assert "COMPANION_KAEL" in bg._speech_queue[0].instructions
+        assert "FIXTURE_ROOK" in bg._speech_queue[0].instructions
         assert bg._speech_queue[0].priority == SpeechPriority.ROUTINE
 
     def test_skips_during_combat(self):
@@ -120,8 +118,8 @@ class TestCompanionIdleSpeech:
         )
         sd = _make_session_data(combat_state=cs)
         sd.companion = CompanionState(
-            id="companion_kael",
-            name="Kael",
+            id="fixture_rook",
+            name="Rook",
             last_speech_time=time.time() - 100,
         )
         bg, _, _ = _make_bg(session_data=sd)
@@ -137,8 +135,8 @@ class TestCompanionIdleSpeech:
     def test_skips_when_unconscious(self):
         sd = _make_session_data()
         sd.companion = CompanionState(
-            id="companion_kael",
-            name="Kael",
+            id="fixture_rook",
+            name="Rook",
             is_conscious=False,
             last_speech_time=time.time() - 100,
         )
@@ -148,7 +146,7 @@ class TestCompanionIdleSpeech:
 
     def test_skips_when_no_speech_time(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael", last_speech_time=0)
+        sd.companion = CompanionState(id="fixture_rook", name="Rook", last_speech_time=0)
         bg, _, _ = _make_bg(session_data=sd)
         bg._check_companion_idle()
         assert len(bg._speech_queue) == 0
@@ -157,7 +155,7 @@ class TestCompanionIdleSpeech:
 class TestEmotionalState:
     def test_location_changed_sets_curious(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael")
+        sd.companion = CompanionState(id="fixture_rook", name="Rook")
         bg, _, _ = _make_bg(session_data=sd)
         events = [GameEvent(event_type=E.LOCATION_CHANGED, payload={"new_location": "market"})]
         bg._handle_events(events)
@@ -165,7 +163,7 @@ class TestEmotionalState:
 
     def test_quest_updated_sets_focused(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael")
+        sd.companion = CompanionState(id="fixture_rook", name="Rook")
         bg, _, _ = _make_bg(session_data=sd)
         events = [GameEvent(event_type=E.QUEST_UPDATED, payload={"quest_name": "Test", "objective": "Do"})]
         bg._handle_events(events)
@@ -173,7 +171,7 @@ class TestEmotionalState:
 
     def test_combat_ended_sets_relieved(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael")
+        sd.companion = CompanionState(id="fixture_rook", name="Rook")
         bg, _, _ = _make_bg(session_data=sd)
         events = [GameEvent(event_type=E.COMBAT_ENDED, payload={"outcome": "victory"})]
         bg._handle_events(events)
@@ -181,7 +179,7 @@ class TestEmotionalState:
 
     def test_negative_disposition_sets_troubled(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael")
+        sd.companion = CompanionState(id="fixture_rook", name="Rook")
         bg, _, _ = _make_bg(session_data=sd)
         events = [
             GameEvent(
@@ -197,12 +195,12 @@ class TestDeliverSpeechUpdatesCompanionTime:
     @pytest.mark.asyncio
     async def test_companion_speech_updates_last_speech_time(self):
         sd = _make_session_data()
-        sd.companion = CompanionState(id="companion_kael", name="Kael", last_speech_time=0)
+        sd.companion = CompanionState(id="fixture_rook", name="Rook", last_speech_time=0)
         bg, _, _session = _make_bg(session_data=sd)
         from bg_speech import PendingSpeech
 
         bg._speech_queue = [
-            PendingSpeech(priority=SpeechPriority.IMPORTANT, instructions="Use [COMPANION_KAEL, calm] tag."),
+            PendingSpeech(priority=SpeechPriority.IMPORTANT, instructions="Use [FIXTURE_ROOK, calm] tag."),
         ]
         await bg._deliver_speech()
         assert sd.companion.last_speech_time > 0
@@ -212,7 +210,7 @@ def _in_combat(sd: SessionData) -> None:
     sd.combat_state = CombatState(
         combat_id="c1",
         participants=[
-            CombatParticipant(id="player_1", name="Kael", type="player", initiative=15, hp_current=20, hp_max=20, ac=14)
+            CombatParticipant(id="player_1", name="Rook", type="player", initiative=15, hp_current=20, hp_max=20, ac=14)
         ],
         initiative_order=["player_1"],
     )

@@ -7,7 +7,8 @@ import _gods_content
 from kaelen_gift import trigger_iron_resolve
 from session_data import CombatParticipant
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped kaelen_iron_resolve row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 def player(pid="player_1", hp=4, kind="player"):

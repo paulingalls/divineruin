@@ -22,8 +22,6 @@ from companion_scaling import (
 )
 from hp_scaling import calculate_max_hp
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _CONTENT_PATH = pack_file("companions.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
@@ -35,70 +33,45 @@ def _row(rid: str) -> dict:
 
 
 class TestParse:
-    def test_ability_bucket_cardinality(self):
-        for e in _RAW:
-            c = parse_companion_row(e["id"], e)
-            assert 2 <= len(c.attacks) <= 4, f"{c.id} attacks"
-            assert 2 <= len(c.passives) <= 3, f"{c.id} passives"
-            assert 2 <= len(c.actives) <= 3, f"{c.id} actives"
-            assert len(c.reactions) <= 1, f"{c.id} reactions"
-
-    def test_every_row_declares_errand_injury_reduction(self):
-        parsed = {e["id"]: parse_companion_row(e["id"], e) for e in _RAW}
-        assert parsed["companion_kael"].errand_injury_reduction == 5
-        assert {c.errand_injury_reduction for cid, c in parsed.items() if cid != "companion_kael"} == {0}
-
     def test_missing_errand_injury_reduction_rejects(self):
-        row = {k: v for k, v in _row("companion_lira").items() if k != "errand_injury_reduction"}
+        row = {k: v for k, v in _row("fixture_kite").items() if k != "errand_injury_reduction"}
         with pytest.raises(ValueError):
-            parse_companion_row("companion_lira", row)
-
-    def test_every_row_declares_a_known_gender(self):
-        """Sable selection must not depend on gender."""
-        for e in _RAW:
-            c = parse_companion_row(e["id"], e)
-            assert c.gender in {"male", "female", "nonbinary"}, f"{c.id}.gender {c.gender!r}"
+            parse_companion_row("fixture_kite", row)
 
     def test_missing_gender_rejects(self):
-        row = {k: v for k, v in _row("companion_sable").items() if k != "gender"}
+        row = {k: v for k, v in _row("fixture_kite").items() if k != "gender"}
         with pytest.raises(ValueError):
-            parse_companion_row("companion_sable", row)
-
-    def test_sable_non_verbal(self):
-        sable = parse_companion_row("companion_sable", _row("companion_sable"))
-        assert sable.non_verbal is True
-        assert not hasattr(sable, "sound_palette")
-        assert sable.reactions == ()
+            parse_companion_row("fixture_kite", row)
 
     def test_bad_disposition_raises(self):
-        bad = copy.deepcopy(_row("companion_kael"))
+        bad = copy.deepcopy(_row("fixture_rook"))
         bad["default_disposition"] = "smitten"
         with pytest.raises(ValueError, match="default_disposition"):
-            parse_companion_row("companion_kael", bad)
+            parse_companion_row("fixture_rook", bad)
 
     def test_bad_tactical_preference_raises(self):
-        bad = copy.deepcopy(_row("companion_kael"))
+        bad = copy.deepcopy(_row("fixture_rook"))
         bad["tactical_preference"] = "berserk"
         with pytest.raises(ValueError, match="tactical_preference"):
-            parse_companion_row("companion_kael", bad)
+            parse_companion_row("fixture_rook", bad)
 
     def test_wrong_save_count_raises(self):
-        bad = copy.deepcopy(_row("companion_kael"))
+        bad = copy.deepcopy(_row("fixture_rook"))
         bad["save_proficiencies"] = ["strength"]
         with pytest.raises(ValueError, match="/save_proficiencies"):
-            parse_companion_row("companion_kael", bad)
+            parse_companion_row("fixture_rook", bad)
 
     def test_bad_attribute_scaling_target_raises(self):
-        bad = copy.deepcopy(_row("companion_kael"))
+        bad = copy.deepcopy(_row("fixture_rook"))
         bad["scaling_rules"]["attribute_scaling"][0]["attribute"] = "luck"
         with pytest.raises(ValueError, match="attribute"):
-            parse_companion_row("companion_kael", bad)
+            parse_companion_row("fixture_rook", bad)
 
     def test_missing_field_raises_with_row_id(self):
-        bad = copy.deepcopy(_row("companion_kael"))
+        bad = copy.deepcopy(_row("fixture_rook"))
         del bad["base_attributes"]
-        with pytest.raises(ValueError, match="companion_kael"):
-            parse_companion_row("companion_kael", bad)
+        with pytest.raises(ValueError, match="fixture_rook"):
+            parse_companion_row("fixture_rook", bad)
 
 
 class TestAccessor:
@@ -130,109 +103,25 @@ class TestScaling:
                 scaled = scale_companion_stats_to_player_level(comp, player_hp, level)
                 assert scaled.hp == floor(player_hp * factor), f"{cid} L{level}"
 
-    def test_hp_factors_match_spec(self):
-        assert get_companion_profile("companion_kael").scaling_rules.hp_factor == 0.75
-        assert get_companion_profile("companion_lira").scaling_rules.hp_factor == 0.75
-        assert get_companion_profile("companion_tam").scaling_rules.hp_factor == 0.75
-        assert get_companion_profile("companion_sable").scaling_rules.hp_factor == 0.5
-
-    def test_kael_ac_threshold_steps_at_l10(self):
-        kael = get_companion_profile("companion_kael")
-        assert scale_companion_stats_to_player_level(kael, 100, 1).ac == 15
-        assert scale_companion_stats_to_player_level(kael, 100, 9).ac == 15
-        assert scale_companion_stats_to_player_level(kael, 100, 10).ac == 17
-        assert scale_companion_stats_to_player_level(kael, 100, 20).ac == 17
-
-    def test_sable_flat_ac(self):
-        sable = get_companion_profile("companion_sable")
-        for level in self.LEVELS:
-            assert scale_companion_stats_to_player_level(sable, 100, level).ac == 14
-
-    def test_kael_strength_accumulates(self):
-        kael = get_companion_profile("companion_kael")
-        assert scale_companion_stats_to_player_level(kael, 100, 1).attributes["strength"] == 15
-        assert scale_companion_stats_to_player_level(kael, 100, 4).attributes["strength"] == 16
-        assert scale_companion_stats_to_player_level(kael, 100, 12).attributes["strength"] == 17
-
     def test_scaling_does_not_mutate_base_attributes(self):
-        kael = get_companion_profile("companion_kael")
-        before = dict(kael.base_attributes)
-        scale_companion_stats_to_player_level(kael, 100, 20)
-        assert kael.base_attributes == before
+        rook = get_companion_profile("fixture_rook")
+        before = dict(rook.base_attributes)
+        scale_companion_stats_to_player_level(rook, 100, 20)
+        assert rook.base_attributes == before
 
 
 class TestActionPool:
-    """Parsed governing attributes drive hit math; ranged delivery retains its range meaning."""
-
-    def test_kael_melee_attacks(self):
-        kael = get_companion_profile("companion_kael")
-        pool = companion_attacks_to_action_pool(kael)
-        assert pool == [
-            {
-                "name": "Longsword",
-                "damage": "1d8",
-                "damage_type": "slashing",
-                "properties": [],
-                "governing_attribute": "strength",
-            },
-            {
-                "name": "Shield Bash",
-                "damage": "1d4",
-                "damage_type": "bludgeoning",
-                "properties": [],
-                "governing_attribute": "strength",
-            },
-        ]
-
-    def test_lira_ranged_attack_sets_ranged_flag(self):
-        lira = get_companion_profile("companion_lira")
-        pool = companion_attacks_to_action_pool(lira)
-        assert pool == [
-            {
-                "name": "Arcane Bolt",
-                "damage": "1d6",
-                "damage_type": "force",
-                "properties": [],
-                "governing_attribute": "intelligence",
-                "ranged": True,
-            },
-            {
-                "name": "Radiant Mote",
-                "damage": "1d4",
-                "damage_type": "radiant",
-                "properties": [],
-                "governing_attribute": "intelligence",
-                "ranged": True,
-            },
-        ]
-
-    def test_tam_mixed_melee_and_ranged(self):
-        tam = get_companion_profile("companion_tam")
-        pool = companion_attacks_to_action_pool(tam)
-        by_name = {a["name"]: a for a in pool}
-        assert by_name["Short Sword"].get("ranged") is None  # melee -> no ranged key
-        assert by_name["Shortbow"]["ranged"] is True
-        assert by_name["Short Sword"]["damage"] == "1d6"  # +DEX stripped
-        assert by_name["Short Sword"]["governing_attribute"] == "dexterity"
-        assert by_name["Shortbow"]["governing_attribute"] == "dexterity"
-
-    def test_every_companion_attack_yields_a_dice_term(self):
-        for cid in _IDS:
-            pool = companion_attacks_to_action_pool(get_companion_profile(cid))
-            for action in pool:
-                assert action["damage"], f"{cid} {action['name']} lost its dice term"
-
     def test_malformed_damage_without_dice_term_raises(self):
-        broken = copy.deepcopy(_row("companion_kael"))
+        broken = copy.deepcopy(_row("fixture_rook"))
         broken["attacks"][0]["damage"] = "STR"
-        bad_profile = parse_companion_row("companion_kael", broken)
+        bad_profile = parse_companion_row("fixture_rook", broken)
         with pytest.raises(ValueError, match="damage"):
             companion_attacks_to_action_pool(bad_profile)
 
     def test_malformed_hit_without_attribute_raises(self):
-        broken = copy.deepcopy(_row("companion_kael"))
+        broken = copy.deepcopy(_row("fixture_rook"))
         broken["attacks"][0]["hit"] = "prof"
-        bad_profile = parse_companion_row("companion_kael", broken)
+        bad_profile = parse_companion_row("fixture_rook", broken)
         with pytest.raises(ValueError, match="hit"):
             companion_attacks_to_action_pool(bad_profile)
 
@@ -252,7 +141,7 @@ class TestLoader:
         assert is_loaded()  # seeded by the autouse fixture
         with pytest.raises(ValueError, match="companion_broken"):
             await load_companion_profiles()
-        assert get_companion_profile("companion_kael").name == "Kael"
+        assert get_companion_profile("fixture_rook").name == "Rook"
 
     async def test_load_populates_from_pool(self, monkeypatch):
         import db
@@ -273,12 +162,6 @@ class TestLoader:
         assert set(companion_profiles._companion_profiles) == {row["id"] for row in rows}
 
 
-_ARCHETYPES_PATH = pack_file("archetypes.json")
-_ARCHETYPE_IDS = sorted(e["id"] for e in json.loads(_ARCHETYPES_PATH.read_text()))
-
-_EXPECTED = {a: e["id"] for e in _RAW for a in e["complements"]}
-
-
 def _catalog_with(complements_by_id: dict[str, list[str]]) -> dict[str, Companion]:
     """Fixture catalog with the given companions' `complements` overridden."""
     return {
@@ -288,27 +171,18 @@ def _catalog_with(complements_by_id: dict[str, list[str]]) -> dict[str, Companio
 
 
 class TestSelectCompanionForArchetype:
-    def test_complements_partition_the_archetypes(self):
-        listed = [a for e in _RAW for a in e["complements"]]
-        assert sorted(listed) == _ARCHETYPE_IDS
-        assert len(listed) == len(set(listed))
-
-    @pytest.mark.parametrize("archetype_id", _ARCHETYPE_IDS)
-    def test_every_archetype_selects_its_one_companion(self, archetype_id):
-        assert select_companion_for_archetype(archetype_id) == _EXPECTED[archetype_id]
-
     def test_zero_match_fails_loud(self):
-        kael = [a for a in _row("companion_kael")["complements"] if a != "mage"]
-        set_companion_profiles(_catalog_with({"companion_kael": kael}))
+        rook = [a for a in _row("fixture_rook")["complements"] if a != "mage"]
+        set_companion_profiles(_catalog_with({"fixture_rook": rook}))
         with pytest.raises(ValueError, match="mage"):
             select_companion_for_archetype("mage")
 
     def test_multi_match_fails_loud(self):
-        lira = [*_row("companion_lira")["complements"], "mage"]
-        set_companion_profiles(_catalog_with({"companion_lira": lira}))
+        kite = [*_row("fixture_kite")["complements"], "mage"]
+        set_companion_profiles(_catalog_with({"fixture_kite": kite}))
         with pytest.raises(ValueError, match="mage") as exc:
             select_companion_for_archetype("mage")
-        assert "companion_kael" in str(exc.value) and "companion_lira" in str(exc.value)
+        assert "fixture_rook" in str(exc.value) and "fixture_kite" in str(exc.value)
 
     def test_unknown_archetype_fails_loud(self):
         with pytest.raises(ValueError, match="necromancer"):

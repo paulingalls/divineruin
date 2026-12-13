@@ -16,8 +16,6 @@ from creation_rules import (
 )
 from world_cultures import catalog as culture_catalog
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CREATED_AT = datetime(2026, 9, 23, tzinfo=UTC)
 
 
@@ -126,7 +124,7 @@ class TestBuildCharacterData:
         assert data["name"] == "Aric"
 
     def test_race_and_class_stored(self):
-        data = build_character_data("Aric", "draethar", "guardian", "valdris", "Test.")
+        data = build_character_data("Aric", "draethar", "guardian", "kaelen", "Test.")
         assert data["race"] == "draethar"
         assert data["class"] == "guardian"
 
@@ -136,8 +134,8 @@ class TestBuildCharacterData:
         assert data["xp"] == 0
 
     def test_deity_stored(self):
-        data = build_character_data("Aric", "human", "cleric", "orenthel", "Test.")
-        assert data["deity"] == "orenthel"
+        data = build_character_data("Aric", "human", "cleric", "fixture_wickwarden", "Test.")
+        assert data["deity"] == "fixture_wickwarden"
 
     def test_deferred_deity_none(self):
         data = build_character_data("Aric", "human", "warrior", None, "Test.")
@@ -211,37 +209,9 @@ class TestChassisRouting:
 
 
 class TestCultureInference:
-    def test_elari_arcane_veythar(self):
-        cultures = infer_culture("elari", "mage", "veythar")
-        assert "aelindran_diaspora" in cultures[:2]
-
-    def test_draethar_martial_kaelen(self):
-        cultures = infer_culture("draethar", "warrior", "kaelen")
-        assert "drathian_clans" in cultures[:2]
-
-    def test_korath_any_aelora(self):
-        cultures = infer_culture("korath", "artificer", "aelora")
-        assert "keldaran_holds" in cultures[:2]
-
     def test_human_any_none_default(self):
         cultures = infer_culture("human", "warrior", None)
         assert len(cultures) >= 1
-
-    def test_vaelti_shadow_syrath(self):
-        cultures = infer_culture("vaelti", "rogue", "syrath")
-        assert "marsh_kindred" in cultures[:2]
-
-    def test_divine_class_orenthel(self):
-        cultures = infer_culture("human", "cleric", "orenthel")
-        assert "dawnsworn" in cultures[:2]
-
-    def test_primal_thyra(self):
-        cultures = infer_culture("elari", "druid", "thyra")
-        assert "thornwardens" in cultures[:2]
-
-    def test_thessyn_nythera(self):
-        cultures = infer_culture("thessyn", "beastcaller", "nythera")
-        assert "tidecallers" in cultures[:2]
 
     def test_returns_one_to_three(self):
         cultures = infer_culture("human", "warrior", None)

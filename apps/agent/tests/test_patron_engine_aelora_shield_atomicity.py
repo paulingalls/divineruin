@@ -13,7 +13,8 @@ from livekit.agents.llm import ToolError
 import db_mutations
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped aelora_community_shield row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_failure_after_checkpoint_rolls_back_grant_and_spend(world: SimpleNamespace) -> None:

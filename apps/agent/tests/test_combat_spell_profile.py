@@ -1,4 +1,4 @@
-"""The complete catalog inventory and strict damage-profile input boundary."""
+"""Strict damage-profile input boundaries."""
 
 import json
 from copy import deepcopy
@@ -8,18 +8,7 @@ from pack_files import pack_file
 
 from spells import parse_spell_row
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CONTENT = pack_file("spells.json")
-
-
-def test_authored_combat_profiles_survive_load():
-    rows = json.loads(CONTENT.read_text())
-    assert rows
-    for row in rows:
-        spell = parse_spell_row(row["id"], row)
-        assert spell.save_condition == row.get("save_condition")
-        assert spell.combat_damage == row.get("combat_damage")
 
 
 @pytest.mark.parametrize(

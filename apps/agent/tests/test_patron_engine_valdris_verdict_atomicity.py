@@ -11,7 +11,8 @@ from livekit.agents.llm import ToolError
 import db_mutations
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped valdris_the_scales_verdict row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_verdict_checkpoint_failure_rolls_back_damage_and_spend(world) -> None:

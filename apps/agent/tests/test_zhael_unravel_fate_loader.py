@@ -9,7 +9,8 @@ from livekit.agents.llm import ToolError
 
 import combat_round_checkpoint as checkpoints
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_unravel_fate row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("legacy", ["previous_image", "whole_row"])

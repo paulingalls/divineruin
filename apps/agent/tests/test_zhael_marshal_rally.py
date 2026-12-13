@@ -12,7 +12,8 @@ from test_encounter_facts_damage import GOBLIN, fight, goblin_strike
 import reaction_spend
 from _gods_content import load_gods
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_moment_to_rally row.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def intercede_then_save(world) -> None:

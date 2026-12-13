@@ -3,15 +3,15 @@
 import pytest
 from _item_heal_fixtures import ItemHealWalk, heal_roll
 from _item_heal_fixtures import item_heal_walk as item_heal_walk
-from _spell_heal_fixtures import MASS, REGENERATE, WOUNDS
+from _spell_heal_fixtures import MASS, REGENERATE, WOUNDS, receipt
 from acceptance.seeds import seed_known_spells
+from heal_over_time_fixtures import declare_defend, effects, set_hp
 from sample_fixtures import published_payloads
-from test_heal_over_time import declare_defend, effects, set_hp
-from test_spell_heal_landing import receipt
 
 import spells
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped orenthel_dawns_resilience row.
+pytestmark = pytest.mark.pack_acceptance
 
 GIFT = "orenthel_dawns_resilience"
 ORENTHEL = {"patron": "orenthel", "level": 0, "max": 100}

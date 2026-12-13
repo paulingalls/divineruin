@@ -20,7 +20,8 @@ from _gods_content import load_gods
 from activate_tools import activate
 from combat_turn import resolve_phase
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped syrath_veiled_strike row.
+pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "syrath_veiled_strike"
 

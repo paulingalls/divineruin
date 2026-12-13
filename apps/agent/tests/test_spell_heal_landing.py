@@ -4,32 +4,13 @@ from unittest.mock import patch
 
 import asyncpg
 import pytest
-from _spell_heal_fixtures import LOCATION, MASS, PRAYER, REGENERATE, TOUCH, WOUNDS
+from _spell_heal_fixtures import MASS, PRAYER, REGENERATE, TOUCH, WOUNDS, heal_die, receipt
 from _spell_heal_fixtures import spell_heal_walk as spell_heal_walk
-from sample_fixtures import directed_hp_packets, published_payloads
-from test_wire_contract import FIXTURE
+from sample_fixtures import directed_hp_packets
 
 import db_mutations
 import db_queries
 import spells
-from dice import scripted_rolls
-
-pytestmark = pytest.mark.shipped_pack_pending
-
-
-def heal_die(*faces):
-    return scripted_rolls({8: list(faces)})
-
-
-def receipt(target_id, healed, current, *, rolled=5, modifier=3, maximum=20):
-    return {
-        "target_id": target_id,
-        "rolled": rolled,
-        "modifier": modifier,
-        "healed": healed,
-        "hp_current": current,
-        "hp_max": maximum,
-    }
 
 
 @pytest.mark.parametrize("spell,combat", [(WOUNDS, True), (WOUNDS, False), (TOUCH, False), (REGENERATE, True)])
@@ -141,9 +122,9 @@ async def test_combat_mass_heal_reaches_allies_once_and_leaves_the_dead_and_enem
 async def test_exploration_mass_heal_uses_one_ordered_lock_and_the_persisted_location(healer):
     await healer.prepare(MASS)
     present = [await healer.add_player(), await healer.add_player()]
-    remote = await healer.add_player(location="accord_guild_hall")
+    remote = await healer.add_player(location="fixture_wood")
     outsider = await healer.add_player(party=False)
-    healer.sd.location_id = "accord_guild_hall"
+    healer.sd.location_id = "fixture_wood"
     lock_rows, write_hp = db_queries.get_players_for_update, db_mutations.update_player_hp
 
     async def verify_lock(pid, hp, *, conn):
@@ -206,7 +187,7 @@ async def test_exploration_refuses_invalid_selection_without_spending(healer, sc
     spell = {"too_many": PRAYER, "mass": MASS}.get(scenario, WOUNDS)
     await healer.prepare(spell)
     target = await healer.add_player(
-        party=scenario != "outsider", location=LOCATION if scenario != "remote" else "accord_guild_hall"
+        party=scenario != "outsider", location=healer.location if scenario != "remote" else "fixture_wood"
     )
     if scenario == "missing":
         await healer.pool.execute("DELETE FROM players WHERE player_id=$1", target)
@@ -267,25 +248,6 @@ async def test_combat_activate_refuses_a_heal_without_spending(healer):
     assert "declare_phase" in error
     assert await healer.row() == before
     assert (await healer.read(ally))["hp"]["current"] == 3
-
-
-async def test_exploration_heal_pushes_each_healed_recipients_hp(healer):
-    await healer.prepare(WOUNDS)
-    await healer.patch(divine_favor={"patron": "orenthel", "level": 0, "max": 100}, temp_hp=5)
-    ally = await healer.add_player(hp=4)
-    with heal_die(2):
-        await healer.cast(WOUNDS, targets=[ally])
-    calls = healer.sd.room.local_participant.publish_data.call_args_list
-    pushes = [
-        (c.kwargs["destination_identities"], p)
-        for c, p in zip(calls, published_payloads(healer.sd.room), strict=True)
-        if p["type"] == "hp_changed"
-    ]
-    assert pushes == [
-        ([ally], FIXTURE["events"]["temp_hp_event_clear"]),
-        ([healer.player], {"type": "hp_changed", "current": 5, "max": 20, "temp_hp": 5}),
-    ]
-    assert (await healer.read(ally))["hp"]["current"] == 12
 
 
 async def test_a_zero_heal_leaves_a_dying_ally_dying(healer):

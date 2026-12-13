@@ -675,5 +675,64 @@
     "weight": 0.4,
     "description": "A crystal that warms the palm and hums a single low note.",
     "kind": "high_tier_arcane"
+  },
+  {
+    "id": "living_stone",
+    "name": "Living Stone",
+    "category": "stone",
+    "tier": 4,
+    "rarity": "legendary",
+    "source": "Quarried from the Architect's construction zone, where the rock still reshapes itself.",
+    "weight": 3.0,
+    "description": "Grey stone that flows like slow water and re-forms when you look away.",
+    "kind": "volatile"
+  },
+  {
+    "id": "viper_venom",
+    "name": "Viper Venom Dose",
+    "category": "reagent",
+    "tier": 1,
+    "rarity": "uncommon",
+    "source": "Harvested from Rock Viper.",
+    "weight": 0.1,
+    "description": "A stoppered dose of venom with a sharp, bitter smell.",
+    "crafting_use": "trade",
+    "kind": "venom"
+  },
+  {
+    "id": "viper_skin",
+    "name": "Viper Skin",
+    "category": "hide",
+    "tier": 1,
+    "rarity": "uncommon",
+    "source": "Harvested from Rock Viper.",
+    "weight": 0.2,
+    "description": "A thin, dry skin that whispers when it bends.",
+    "crafting_use": "trade",
+    "kind": "pelt"
+  },
+  {
+    "id": "architect_blueprint_fragment",
+    "name": "Architect's Blueprint Fragment",
+    "category": "arcane",
+    "tier": 4,
+    "rarity": "legendary",
+    "source": "Recovered from the Architect's structures.",
+    "weight": 0.1,
+    "description": "Patterns for impossible structures.",
+    "crafting_use": "trade",
+    "kind": "named_fragment"
+  },
+  {
+    "id": "void_touched_foundation",
+    "name": "Void-touched Foundation",
+    "category": "hollow_residue",
+    "tier": 4,
+    "rarity": "legendary",
+    "source": "Recovered from the Architect's central construction.",
+    "weight": 0.1,
+    "description": "A fragment of an unknown foundational structure.",
+    "crafting_use": "trade",
+    "kind": "named_fragment"
   }
 ]

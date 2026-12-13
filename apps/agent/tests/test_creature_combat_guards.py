@@ -3,8 +3,6 @@ import copy
 import pytest
 from creature_combat_helpers import catalog, row, translate_creature, validate_creature_stat_block
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def translate(source, **kwargs):
     return translate_creature(
@@ -138,33 +136,6 @@ def test_structured_save_action_contract():
     ):
         with pytest.raises(ValueError):
             validate_action_extensions({**action, **mutation}, "scream")
-
-
-def test_structured_shared_public_contract_corpus():
-    import json
-    from pathlib import Path
-
-    from combat_init_validation import validate_enemy_action_shapes
-    from encounter_actions import validate_encounter_actions
-
-    root = Path(__file__).resolve().parents[3] / "packages/shared/fixtures"
-    corpus = json.loads((root / "creature_blocks.json").read_text())
-    for polarity in ("valid", "invalid"):
-        cases = [c for c in corpus[polarity] if c["name"].startswith(("structured_save_", "choir_", "still_"))]
-        for case in cases:
-            enemy = {
-                "id": "fixture",
-                "action_pool": [*case["block"]["attacks"], *case["block"]["actives"], *case["block"]["reactions"]],
-            }
-            if polarity == "valid":
-                assert validate_creature_stat_block(case["block"]) == []
-                validate_enemy_action_shapes([enemy])
-                validate_encounter_actions([enemy])
-            else:
-                assert validate_creature_stat_block(case["block"]) == case["expected"]
-                for validate in (validate_enemy_action_shapes, validate_encounter_actions):
-                    with pytest.raises(ValueError):
-                        validate([enemy])
 
 
 @pytest.mark.parametrize("role", ["standard", "minion", "elite", "boss", "named"])

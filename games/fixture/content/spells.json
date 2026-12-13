@@ -1695,5 +1695,52 @@
     "hostile": true,
     "combat_aid": true,
     "healing": false
+  },
+  {
+    "id": "primal_speak_with_animals",
+    "voice_class": "non_area",
+    "name": "Speak with Animals",
+    "source": "primal",
+    "spell_tier": "minor",
+    "focus_cost": 1,
+    "mechanics": "Communicate with animals for 10 minutes; they understand speech and answer within their intelligence. 0 Resonance.",
+    "narration_cue": "The birdsong sharpens into meaning. The fox stops and really looks at you.",
+    "resonance_by_source": {
+      "primal": 0
+    },
+    "audio_cue": "Nature ambient shift",
+    "concentration": false,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": false
+  },
+  {
+    "id": "divine_prayer_of_healing",
+    "voice_class": "non_area",
+    "name": "Prayer of Healing",
+    "source": "divine",
+    "spell_tier": "standard",
+    "focus_cost": 4,
+    "mechanics": "Out of combat only. Over 10 minutes, restore 2d8 + WIS mod HP to up to six party members at your location.",
+    "narration_cue": "You kneel and pray. The divine warmth seeps in slowly — the steady warmth of being tended.",
+    "resonance_by_source": {
+      "divine": 1
+    },
+    "audio_cue": "Extended gentle choral tone",
+    "concentration": false,
+    "sound_id": "spell_heal",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": true,
+    "max_targets": 6,
+    "heal": {
+      "dice": "2d8",
+      "attribute": "wisdom",
+      "recipients": "selected",
+      "out_of_combat_only": true
+    }
   }
 ]

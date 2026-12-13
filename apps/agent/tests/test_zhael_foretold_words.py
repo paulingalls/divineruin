@@ -14,7 +14,8 @@ import db_queries
 from check_tools import check
 from query_tools import query_info
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Requires the shipped zhael_foretold_words row.
+pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "zhael_foretold_words"
 NPC = SOCIAL["npc_id"]

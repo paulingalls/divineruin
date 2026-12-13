@@ -8,7 +8,8 @@ from pack_files import pack_file
 
 from _gods_content import admit_gods, archetype_ids, engine_implementations, load_gods
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Authored Layer 1-4 rows and complete shipped-tier and modifier contracts.
+pytestmark = pytest.mark.pack_acceptance
 
 ROOT = Path(__file__).resolve().parents[3]
 CORPUS = json.loads((ROOT / "packages/shared/fixtures/god_profiles.json").read_text())

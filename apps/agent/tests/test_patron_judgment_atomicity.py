@@ -11,7 +11,8 @@ import db_mutations
 import db_queries
 from ability_persistence import update_player_resources
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Kaelen's Judgment reward and checkpoint settlement.
+pytestmark = pytest.mark.pack_acceptance
 
 
 async def test_judgment_checkpoint_failure_rolls_back_reward(world):
