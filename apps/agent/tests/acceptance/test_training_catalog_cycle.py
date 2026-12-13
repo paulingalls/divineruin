@@ -15,7 +15,6 @@ from _training_cycle_fixtures import training_location
 from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.seeds import seed_mentor_training_gates, seed_player, seed_warrior_owning_base
-from pack_files import selected_combat_world
 from sample_fixtures import make_context
 
 import abilities
@@ -151,9 +150,9 @@ async def test_perception_drills_fundamentals_advance_the_seeded_skill(
     assert next_cycle is not None and next_cycle["state"] == "running_first_half"
 
 
-VARIANT = selected_combat_world("fixture_wide_swing", "warrior_cleaving_blow_drathian")
+VARIANT = "fixture_wide_swing"
 BASE = "warrior_cleaving_blow"
-MENTOR = selected_combat_world("fixture_mentor", "mentor_drathian_warleader")
+MENTOR = "fixture_mentor"
 TYPES = ("skill_practice", "technique_mentor_variant")
 PROGRAM = "perception_drills"
 
