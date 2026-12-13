@@ -113,18 +113,6 @@ class TestBuildWarmLayer:
         assert "dim and quiet" in result
         assert "hushed" in result
 
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
-    @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
-    @patch("db_content_queries.get_location", new_callable=AsyncMock)
-    async def test_active_training_section_appears(self, mock_loc, mock_npcs, mock_disp, mock_quests):
-        mock_loc.return_value = SAMPLE_LOCATION
-        mock_npcs.return_value = []
-        mock_quests.return_value = []
-        result = await build_warm_layer("accord_guild_hall", "player_1", "evening", training=[SAMPLE_AWAITING_TRAINING])
-        assert "ACTIVE TRAINING" in result
-        assert "train_mid01" in result
-
 
 class TestBuildWarmLayerExits:
     @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)

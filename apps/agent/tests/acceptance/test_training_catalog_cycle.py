@@ -5,7 +5,8 @@ import json
 from collections.abc import Iterator
 from dataclasses import asdict
 from datetime import datetime, timedelta
-from unittest.mock import AsyncMock
+from typing import Any
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import asyncpg
@@ -265,14 +266,9 @@ async def test_second_cycle_narrates_engine_refusal(reset_db_pool: str, route: s
             ("begin_activity", {"activity": {"kind": "training", "program_id": "combat_basics", "spell_id": None}}),
         ]
     )
-    delivered_instructions = []
+    model.preamble = "I need to check what programs are available to you first, so I can start the right one with the correct details."
 
     def render(chat_ctx: llm.ChatContext) -> str:
-        delivered_instructions.extend(
-            item.text_content or ""
-            for item in chat_ctx.items
-            if isinstance(item, llm.ChatMessage) and item.role in ("system", "developer")
-        )
         return next(
             item.output
             for item in chat_ctx.items
@@ -286,28 +282,41 @@ async def test_second_cycle_narrates_engine_refusal(reset_db_pool: str, route: s
         started = await voice_start(player_id, route)
         before = await pool.fetch(snapshot, player_id)
         await session.start(agent)
-        with userdata._bind_authenticated_actor(player_id, 1, lambda *_: None):
-            turn = await session.run(user_input="Begin Combat Fundamentals.")
+        before_begin: list[llm.ChatContext] = []
+        chat = model.chat
 
-        begin_index, begin = next(
-            (index, event.item)
-            for index, event in enumerate(turn.events)
-            if event.type == "function_call" and event.item.name == "begin_activity"
-        )
-        query = next(
-            event.item
-            for event in turn.events[:begin_index]
-            if event.type == "function_call_output" and event.item.name == "query_info"
-        )
-        assert not query.is_error, query.output
-        programs = json.loads(query.output)
-        receipt_index, receipt = next(
-            (index, event.item)
-            for index, event in enumerate(turn.events[begin_index + 1 :], start=begin_index + 1)
-            if event.type == "function_call_output" and event.item.call_id == begin.call_id
-        )
+        def capture_chat(**request: Any) -> llm.LLMStream:
+            if len(model.calls) == 1 and request.get("tool_choice") != "none":
+                before_begin.append(request["chat_ctx"].copy())
+            return chat(**request)
+
+        with patch.object(model, "chat", side_effect=capture_chat):
+            with userdata._bind_authenticated_actor(player_id, 1, lambda *_: None):
+                turn = await session.run(user_input="Let's begin the Combat Fundamentals training right now")
+
+        preamble, query, query_result, begin, receipt, reply = [
+            event.item for event in turn.events if event.type != "message" or event.item.role == "assistant"
+        ]
+        assert isinstance(preamble, llm.ChatMessage) and isinstance(reply, llm.ChatMessage)
+        assert isinstance(query, llm.FunctionCall) and isinstance(begin, llm.FunctionCall)
+        assert isinstance(query_result, llm.FunctionCallOutput) and isinstance(receipt, llm.FunctionCallOutput)
+        assert preamble.text_content == model.preamble
+        assert query.name == "query_info" and query_result.call_id == query.call_id
+        assert begin.name == "begin_activity" and receipt.call_id == begin.call_id
+        assert not query_result.is_error, query_result.output
         assert receipt.is_error, receipt.output
-        assert [row["id"] for row in programs["active_training"]] == [started["activity_id"]]
+        assert reply.text_content == receipt.output
+
+        (begin_context,) = before_begin
+        (delivered_query,) = [
+            item
+            for item in begin_context.items
+            if isinstance(item, llm.FunctionCallOutput) and item.call_id == query.call_id
+        ]
+        assert delivered_query.output == query_result.output
+        programs = json.loads(delivered_query.output)
+        assert set(programs) == {"programs", "spell_learning_progress"}
+        assert started["activity_id"] not in delivered_query.output
         assert await pool.fetch(snapshot, player_id) == before
         assert len(before) == 1
         active_name = (
@@ -317,18 +326,23 @@ async def test_second_cycle_narrates_engine_refusal(reset_db_pool: str, route: s
         )
         assert active_name != next(row["name"] for row in programs["programs"] if row["id"] == "combat_basics")
         assert receipt.output.startswith(f"Training slot is full. {active_name} is already in progress.")
-        assert "until the current one completes" in receipt.output
+        assert (
+            "You cannot start another training cycle or switch programs until the current one completes."
+            in receipt.output
+        )
         assert "offer to check their current cycle" in receipt.output
-        (reply,) = [
-            event.item.text_content
-            for event in turn.events[receipt_index + 1 :]
-            if event.type == "message" and event.item.role == "assistant"
-        ]
-        assert reply == receipt.output
 
         if route == "ordinary":
-            instructions = "\n".join(delivered_instructions)
-            assert "If a cycle is in progress, plainly say another cannot start." not in instructions
+            instructions = "\n".join(
+                item.text_content or ""
+                for item in begin_context.items
+                if isinstance(item, llm.ChatMessage) and item.role in ("system", "developer")
+            )
+            assert (
+                'When the player names a training program and asks to start, call begin_activity with kind="training"'
+                in instructions
+            )
+            assert "Only start when the player asks to start." in instructions
             assert "Call begin_activity even if a cycle is already in progress." in instructions
             assert "Narrate the result only after begin_activity returns." in instructions
             schemas = llm.ToolContext(agent.tools).parse_function_tools("openai", strict=True)
