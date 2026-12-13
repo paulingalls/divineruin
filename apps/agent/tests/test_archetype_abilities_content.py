@@ -7,7 +7,8 @@ import pytest
 from archetypes_config_fixture import load_archetype_rows
 from pack_files import pack_file
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks every authored archetype ability and elective pool.
+pytestmark = pytest.mark.pack_acceptance
 
 ABILITIES_JSON = pack_file("archetype_abilities.json")
 

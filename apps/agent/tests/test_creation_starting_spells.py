@@ -11,8 +11,6 @@ from creation_tools import finalize_character
 from session_data import CreationState, SessionData
 from spells import get_spell
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 _finalize: Any = finalize_character._func
 
 
@@ -90,7 +88,7 @@ def _caster_state(archetype_id: str = "mage") -> CreationState:
         phase="identity",
         race="elari",
         class_choice=archetype_id,
-        deity="veythar",
+        deity="kaelen",
         name="Aric",
         backstory="Seeker of truth.",
     )

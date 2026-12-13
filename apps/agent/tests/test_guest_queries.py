@@ -7,8 +7,6 @@ from sample_fixtures import make_context
 from query_patron import query_patron
 from query_tools import _query_abilities_impl, _query_inventory_impl, _query_npc_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def guest_context():
     return make_context(party_member_ids=["player_2"])
@@ -30,14 +28,14 @@ async def test_guest_abilities_read_guest_class_ownership_spells_and_variant():
     queries = MagicMock(get_player=AsyncMock(return_value={"class": "warrior", "level": 8}))
     persistence = MagicMock(
         get_character_abilities=AsyncMock(return_value=[{"ability_id": "warrior_cleaving_blow"}]),
-        get_active_variant=AsyncMock(return_value="warrior_cleaving_blow_drathian"),
+        get_active_variant=AsyncMock(return_value="fixture_wide_swing"),
     )
     library = MagicMock(get_known=AsyncMock(return_value=[]))
     with ctx.userdata._bind_authenticated_actor("player_2", 4, lambda *_: None):
         result = json.loads(
             await _query_abilities_impl(ctx, queries=queries, persistence=persistence, character_spells_mod=library)
         )
-    assert any(row.get("active_variant_id") == "warrior_cleaving_blow_drathian" for row in result["abilities"])
+    assert any(row.get("active_variant_id") == "fixture_wide_swing" for row in result["abilities"])
     queries.get_player.assert_awaited_once_with("player_2")
     persistence.get_character_abilities.assert_awaited_once_with("player_2")
     library.get_known.assert_awaited_once_with("player_2")
@@ -52,7 +50,7 @@ async def test_guest_patron_describes_guest_standing():
         get_player=AsyncMock(
             side_effect=lambda pid: {
                 "class": "warrior",
-                "divine_favor": {"patron": "veythar", "level": 24 if pid == "player_2" else 0, "max": 61},
+                "divine_favor": {"patron": "fixture_wickwarden", "level": 24 if pid == "player_2" else 0, "max": 61},
             }
         )
     )

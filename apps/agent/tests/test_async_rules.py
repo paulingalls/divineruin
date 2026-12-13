@@ -8,11 +8,9 @@ from async_rules import (
     resolve_crafting,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 SAMPLE_PLAYER = {
     "class": "warrior",
-    "divine_favor": {"patron": "valdris", "level": 0, "max": 100},
+    "divine_favor": {"patron": "kaelen", "level": 0, "max": 100},
     "level": 3,
     "attributes": {
         "strength": 14,

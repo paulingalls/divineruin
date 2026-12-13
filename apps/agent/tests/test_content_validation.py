@@ -6,7 +6,8 @@ from sample_fixtures import catalog_encounters
 
 from creature_tiers import tier_for_player_level
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks cross-references and authored rows across the shipped world.
+pytestmark = pytest.mark.pack_acceptance
 
 CONTENT_DIR = pack_file("")
 

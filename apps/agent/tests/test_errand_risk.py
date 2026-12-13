@@ -5,8 +5,6 @@ from sample_fixtures import FixedRng
 
 from errand_risk import ERRAND_RISK_TABLE, numeric_to_danger, roll_errand_risk
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 SPEC_CELLS = {
     "safe|scout": (0, 0),
     "safe|social": (0, 0),
@@ -49,32 +47,32 @@ class TestNumericToDanger:
 class TestRollErrandRisk:
     def test_safe_destination_always_none(self):
         for roll in (1, 50, 100):
-            assert roll_errand_risk("scout", "safe", "companion_kael", FixedRng(roll)) == "none"
+            assert roll_errand_risk("scout", "safe", "fixture_rook", FixedRng(roll)) == "none"
 
     def test_blocked_or_absent_cell_is_none(self):
-        assert roll_errand_risk("social", "extreme", "companion_lira", FixedRng(1)) == "none"
+        assert roll_errand_risk("social", "extreme", "fixture_kite", FixedRng(1)) == "none"
 
     def test_extreme_scout_boundaries(self):
         def roll(v):
-            return roll_errand_risk("scout", "extreme", "companion_lira", FixedRng(v))
+            return roll_errand_risk("scout", "extreme", "fixture_kite", FixedRng(v))
 
         assert roll(15) == "emergency"
         assert roll(16) == "injured"
         assert roll(55) == "injured"
         assert roll(56) == "none"
 
-    def test_reduction_is_read_from_the_companion_row_not_a_kael_table(self):
+    def test_reduction_is_read_from_the_companion_row(self):
         def roll(cid, v):
             return roll_errand_risk("scout", "dangerous", cid, FixedRng(v))
 
-        assert roll("companion_lira", 30) == "injured"  # no reduction: 5 + 25 = 30
-        assert roll("companion_kael", 30) == "none"  # 5 + 20 = 25, so 30 -> none
-        assert roll("companion_kael", 25) == "injured"
-        assert roll("companion_kael", 5) == "emergency"  # emergency band unaffected
+        assert roll("fixture_kite", 30) == "injured"  # no reduction: 5 + 25 = 30
+        assert roll("fixture_rook", 30) == "none"  # 5 + 20 = 25, so 30 -> none
+        assert roll("fixture_rook", 25) == "injured"
+        assert roll("fixture_rook", 5) == "emergency"  # emergency band unaffected
 
     def test_unknown_companion_id_fails_loud(self):
         with pytest.raises(ValueError, match="companion_x"):
             roll_errand_risk("scout", "dangerous", "companion_x", FixedRng(30))
 
     def test_default_rng_returns_valid_outcome(self):
-        assert roll_errand_risk("scout", "dangerous", "companion_kael") in {"none", "injured", "emergency"}
+        assert roll_errand_risk("scout", "dangerous", "fixture_rook") in {"none", "injured", "emergency"}

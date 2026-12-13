@@ -9,8 +9,6 @@ from exploration_agent import ExplorationAgent
 from session_data import CompanionState, SessionData
 from system_prompts import build_system_prompt
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _fake_hydrated_companion(
     _player_id: str, companion_id: str, name: str, *, player_level: int = 1, conn=None
@@ -64,10 +62,10 @@ async def _run_dm_session(player: dict) -> tuple[MagicMock, AsyncMock, SessionDa
 
 class TestReturningPlayerCompanion:
     @pytest.mark.asyncio
-    async def test_session_start_hydrates_the_archetype_complement_not_kael(self):
+    async def test_session_start_hydrates_the_nondefault_archetype_complement(self):
         player = {
             "name": "Aric",
-            "class": "warrior",
+            "class": "spy",
             "level": 19,
             "location_id": "accord_guild_hall",
             "flags": {"onboarding_beat": "complete", "companion_met": True},
@@ -75,17 +73,17 @@ class TestReturningPlayerCompanion:
 
         _session, hydrate, userdata = await _run_dm_session(player)
 
-        hydrate.assert_awaited_once_with("player_1", "companion_lira", "Lira", player_level=19, conn=None)
+        hydrate.assert_awaited_once_with("player_1", "fixture_kite", "Kite", player_level=19, conn=None)
         companion = userdata.companion
         assert companion is not None
-        assert companion.id == "companion_lira"
-        assert companion.name == "Lira"
+        assert companion.id == "fixture_kite"
+        assert companion.name == "Kite"
         assert companion.player_level == 19
         assert companion.session_count == 1
         assert companion.last_speech_time > 0
 
     @pytest.mark.asyncio
-    async def test_unassignable_archetype_fails_loud_instead_of_defaulting_to_kael(self):
+    async def test_unassignable_archetype_fails_loud_instead_of_defaulting(self):
         player = {
             "name": "Aric",
             "class": "necromancer",
@@ -116,24 +114,24 @@ class TestReturningPlayerCompanion:
 
 class TestCompanionPrompt:
     def test_verbal_companion_section_uses_assigned_profile(self):
-        profile = get_companion_profile("companion_lira")
+        profile = get_companion_profile("fixture_rook")
 
         prompt = build_system_prompt(
             "accord_guild_hall",
             CompanionState(id=profile.id, name=profile.name),
         )
 
-        assert "## Companion — Lira" in prompt
+        assert "## Companion — Rook" in prompt
         assert f"[{profile.voice_id}, emotion]" in prompt
         # Constraint 6: begin_activity(kind="companion_errand") refuses any id but the assigned
         # one, and the prompt is the only channel that can produce it — the DM sees the name and
-        # the voice tag everywhere else, never `companion_lira`.
+        # the voice tag everywhere else, never the tool id.
         assert f"Tool id: {profile.id}" in prompt
-        assert "companion_kael" not in prompt
+        assert "fixture_kite" not in prompt
         assert profile.speech_style in prompt
         assert all(trait in prompt for trait in profile.personality)
         assert all(mannerism in prompt for mannerism in profile.mannerisms)
-        assert "## Companion — Kael" not in prompt
+        assert "## Companion — Kite" not in prompt
         # Cost model: the section rides the CACHED static layer, so it must not vary with the
         # per-turn mutable half of CompanionState. Reds the moment affinity/session_count/mood
         # is interpolated into it.
@@ -151,14 +149,14 @@ class TestCompanionPrompt:
         )
 
     def test_non_verbal_companion_is_profiled_without_dialogue_instruction(self):
-        profile = get_companion_profile("companion_sable")
+        profile = get_companion_profile("fixture_kite")
 
         prompt = build_system_prompt(
             "accord_guild_hall",
             CompanionState(id=profile.id, name=profile.name),
         )
 
-        assert "## Companion — Sable" in prompt
+        assert "## Companion — Kite" in prompt
         assert profile.voice_id in prompt
         assert f"Tool id: {profile.id}" in prompt
         assert profile.speech_style in prompt

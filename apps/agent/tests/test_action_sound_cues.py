@@ -21,8 +21,6 @@ from travel_tools import _travel_impl
 from veil_anchor_tools import _deploy_veil_anchor_impl
 from veil_ward_tools import _activate_veil_ward_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CASES = {
     "travel": "action_travel",
     "move": "action_move",
@@ -333,12 +331,10 @@ async def test_variant_cues_out_of_combat_only():
         ctx, _log = recorded_context()
         ctx.userdata.combat_state = combat_state
         ability = MagicMock(_request_ability_activation_impl=AsyncMock(return_value='{"activated": true}'))
-        raw = await _activate_impl(ctx, "warrior_cleaving_blow_drathian", ability_mod=ability)
+        raw = await _activate_impl(ctx, "fixture_wide_swing", ability_mod=ability)
         assert json.loads(raw)["activated"] is True
         ability._request_ability_activation_impl.assert_awaited_once()
-        assert (
-            ability._request_ability_activation_impl.await_args.kwargs["variant_id"] == "warrior_cleaving_blow_drathian"
-        )
+        assert ability._request_ability_activation_impl.await_args.kwargs["variant_id"] == "fixture_wide_swing"
         assert cues(ctx) == expected
 
 
@@ -364,7 +360,7 @@ async def test_spell_backed_ability_uses_spell_sound_only():
 async def test_gather_cue_follows_grant_commit_and_absence_branches():
     from tools._helpers import SAMPLE_PLAYER
 
-    location = {"region": "greyvale", "resource_table": {"common": ["medicinal_herb"], "uncommon": [], "rare": []}}
+    location = {"region": "fixture_isle", "resource_table": {"common": ["medicinal_herb"], "uncommon": [], "rare": []}}
 
     async def invoke(ctx, log, *, roll, available=True):
         db, _conn = db_with_commit(log)
@@ -375,7 +371,7 @@ async def test_gather_cue_follows_grant_commit_and_absence_branches():
         )
         mutations = MagicMock(add_inventory_item=AsyncMock(side_effect=lambda *a, **k: log.append(("grant", a[1]))))
         content = MagicMock(
-            get_location=AsyncMock(return_value=location if available else {"region": "greyvale"}),
+            get_location=AsyncMock(return_value=location if available else {"region": "fixture_isle"}),
             get_gathering_nodes_at_location=AsyncMock(return_value=[]),
             get_material_definition=AsyncMock(return_value={"name": "Medicinal Herb"}),
         )

@@ -22,7 +22,8 @@ from _gods_content import load_gods
 from combat_death_save import request_death_save
 from combat_turn import declare_phase, resolve_phase
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises authored patron healing and death-save effects.
+pytestmark = pytest.mark.pack_acceptance
 
 MERCY = "zhael_appointed_mercy"
 Call = Callable[..., Awaitable[Any]]

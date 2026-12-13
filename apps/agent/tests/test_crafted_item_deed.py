@@ -19,8 +19,6 @@ import db_mutations
 import patron_deeds
 from dialogue_parser import Segment
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def activity_row(activity_id, **kwargs):
     row = await db_activity_queries.get_activity(activity_id, **kwargs)
@@ -64,7 +62,7 @@ async def craft(dev_db_pool, monkeypatch):
             params = {"item_id": "rend_shard", "quantity": 2}
         elif kind == "companion_errand":
             original = await player()
-            params = await _errand_setup(pool, pid)
+            params = await _errand_setup(pool, pid, location_id="fixture_quay", destination="fixture_outer_quay")
             await pool.execute(
                 "UPDATE players SET data=$2 WHERE player_id=$1",
                 pid,
@@ -117,7 +115,7 @@ async def craft(dev_db_pool, monkeypatch):
             proficiencies=["arcana"],
             sentinel="preserve",
             patron_deeds={"healed_ally": "pending"},
-            divine_favor={"patron": "aelora", "balance": 7, "tier": "Acknowledged"},
+            divine_favor={"patron": "kaelen", "balance": 7, "tier": "Acknowledged"},
         )
         await pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", pid, json.dumps(data))
         yield SimpleNamespace(

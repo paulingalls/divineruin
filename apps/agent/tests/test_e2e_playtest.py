@@ -16,8 +16,6 @@ from exploration_agent import ExplorationAgent
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _make_context(location_id: str, companion: CompanionState | None = None) -> MagicMock:
     ctx = MagicMock()
@@ -29,7 +27,7 @@ def _make_context(location_id: str, companion: CompanionState | None = None) -> 
     return ctx
 
 
-COMPANION = CompanionState(id="companion_kael", name="Kael")
+COMPANION = CompanionState(id="fixture_rook", name="Rook")
 
 
 class TestNewPlayerHandoffChain:
@@ -203,7 +201,7 @@ class TestNewPlayerHandoffChain:
         assert ctx.session.current_agent is agent
         assert agent._agent_type == REGION_WILDERNESS
         assert ctx.userdata.companion is not None
-        assert ctx.userdata.companion.name == "Kael"
+        assert ctx.userdata.companion.name == "Rook"
 
 
 class TestCombatRoundTrip:

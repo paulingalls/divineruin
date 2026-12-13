@@ -2,7 +2,6 @@ import time
 from contextlib import contextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
 from speech_handles import completed_handle
 
 import event_types as E
@@ -10,8 +9,6 @@ from background_process import BackgroundProcess
 from bg_speech import PendingSpeech, SpeechPriority
 from event_bus import GameEvent
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 @contextmanager
@@ -173,7 +170,7 @@ class TestCheckSceneBeatHints:
         defaults = {"last_player_speech_time": time.time() - 50}
         defaults.update(kwargs)
         sd = _make_session_data(**defaults)
-        sd.companion = CompanionState(id="companion_kael", name="Kael")
+        sd.companion = CompanionState(id="fixture_rook", name="Rook")
         return sd
 
     def test_no_hint_before_delay(self):
@@ -341,29 +338,29 @@ class TestGodWhisperFlow:
         assert len(bg._speech_queue) == 0
 
     def test_divine_favor_within_cooldown_no_whisper(self):
-        sd = _make_session_data(patron_id="syrath")
+        sd = _make_session_data(patron_id="kaelen")
         bg, _, _ = _make_bg(session_data=sd)
         events = [
             GameEvent(
                 event_type=E.DIVINE_FAVOR_CHANGED,
-                payload={"new_level": 40, "last_whisper_level": 25, "patron_id": "syrath", "amount": 5},
+                payload={"new_level": 40, "last_whisper_level": 25, "patron_id": "kaelen", "amount": 5},
             )
         ]
         bg._handle_events(events)
         assert len(bg._speech_queue) == 0
 
     def test_divine_favor_after_cooldown_triggers(self):
-        sd = _make_session_data(patron_id="veythar")
+        sd = _make_session_data(patron_id="fixture_wickwarden")
         bg, _, _ = _make_bg(session_data=sd)
         events = [
             GameEvent(
                 event_type=E.DIVINE_FAVOR_CHANGED,
-                payload={"new_level": 50, "last_whisper_level": 25, "patron_id": "veythar", "amount": 5},
+                payload={"new_level": 50, "last_whisper_level": 25, "patron_id": "fixture_wickwarden", "amount": 5},
             )
         ]
         bg._handle_events(events)
         assert len(bg._speech_queue) == 1
-        assert "Veythar" in bg._speech_queue[0].instructions
+        assert "Lumen, the Wickwarden" in bg._speech_queue[0].instructions
 
     def test_world_event_god_whisper_queues(self):
         sd = _make_session_data(patron_id="kaelen")
@@ -380,7 +377,10 @@ class TestGodWhisperFlow:
         assert bg._speech_queue[0].stinger_sound == "god_whisper_stinger"
 
     def test_god_whisper_uses_correct_deity_profile(self):
-        for deity_id in ["kaelen", "syrath", "veythar"]:
+        for deity_id, personality in [
+            ("kaelen", "Sound like a calm watch captain."),
+            ("fixture_wickwarden", "Speak as Lumen, the Wickwarden."),
+        ]:
             sd = _make_session_data(patron_id=deity_id)
             bg, _, _ = _make_bg(session_data=sd)
             events = [
@@ -392,4 +392,5 @@ class TestGodWhisperFlow:
             bg._handle_events(events)
             assert len(bg._speech_queue) == 1
             instructions = bg._speech_queue[0].instructions
-            assert f"GOD_{deity_id.upper()}" in instructions
+            assert "FIXTURE_BRINDLE" in instructions
+            assert personality in instructions

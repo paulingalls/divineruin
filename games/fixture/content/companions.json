@@ -103,7 +103,12 @@
     "passives": [],
     "actives": [],
     "reactions": [],
-    "progression": [],
+    "progression": [
+      {
+        "level": 20,
+        "gains": "Legendary: once per session, immune to all damage for 1 round"
+      }
+    ],
     "relationship_unlocks": {
       "trusted": ["Rook tells you about the lost ferry."],
       "bonded": ["Rook shows you the spare clapper he hid beneath the winch."],
@@ -164,7 +169,7 @@
       "strength": 15,
       "dexterity": 12,
       "constitution": 14,
-      "intelligence": 10,
+      "intelligence": 16,
       "wisdom": 12,
       "charisma": 10
     },
@@ -217,6 +222,14 @@
         "damage": "1d6+DEX",
         "damage_type": "bludgeoning",
         "reach": "30 ft"
+      },
+      {
+        "name": "Beacon Flash",
+        "type": "ranged",
+        "hit": "INT+prof",
+        "damage": "1d8+INT",
+        "damage_type": "force",
+        "reach": "30 ft"
       }
     ],
     "passives": [],
@@ -228,7 +241,7 @@
       "bonded": ["Kite reveals her cache of copper."],
       "legendary": ["Kite brings back a lost ferry signal."]
     },
-    "errand_injury_reduction": 5,
+    "errand_injury_reduction": 0,
     "complements": ["spy", "whisper", "beastcaller", "warden"],
     "voice_id": "FIXTURE_KITE",
     "voice_notes": "A short trill.",

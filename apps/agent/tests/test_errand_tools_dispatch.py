@@ -6,8 +6,6 @@ from sample_fixtures import make_context
 
 from errand_tools import _dispatch_companion_errand_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def _queries(player_class="mage"):
     mod = MagicMock()
@@ -27,15 +25,15 @@ class TestDispatchGatesTheAssignedCompanion:
     """Assignment must resolve each player's companion independently."""
 
     @pytest.mark.asyncio
-    async def test_caller_naming_kael_cannot_smuggle_sable_past_a_block(self):
+    async def test_caller_cannot_substitute_rook_for_blocked_kite(self):
         ctx = make_context()
         mutations = _mutations()
-        with pytest.raises(ToolError, match="assigned companion is companion_sable"):
+        with pytest.raises(ToolError, match="assigned companion is fixture_kite"):
             await _dispatch_companion_errand_impl(
                 ctx,
-                "companion_kael",
-                "social",
-                "millhaven",
+                "fixture_rook",
+                "relationship",
+                "fixture_outer_quay",
                 queries_mod=_queries("beastcaller"),
                 mutations_mod=mutations,
             )
@@ -44,12 +42,12 @@ class TestDispatchGatesTheAssignedCompanion:
     @pytest.mark.asyncio
     async def test_mismatched_companion_is_refused_even_when_unblocked(self):
         ctx = make_context()
-        with pytest.raises(ToolError, match="companion_lira is not this player's companion"):
+        with pytest.raises(ToolError, match="fixture_kite is not this player's companion"):
             await _dispatch_companion_errand_impl(
                 ctx,
-                "companion_lira",
+                "fixture_kite",
                 "scout",
-                "millhaven",
+                "fixture_outer_quay",
                 queries_mod=_queries("mage"),
             )
 
@@ -61,9 +59,9 @@ class TestDispatchGatesTheAssignedCompanion:
         with pytest.raises(ToolError, match="no class"):
             await _dispatch_companion_errand_impl(
                 ctx,
-                "companion_kael",
+                "fixture_rook",
                 "scout",
-                "millhaven",
+                "fixture_outer_quay",
                 queries_mod=queries,
             )
 
@@ -74,8 +72,8 @@ class TestDispatchGatesTheAssignedCompanion:
         with pytest.raises(ToolError, match="matches 0 companions"):
             await _dispatch_companion_errand_impl(
                 ctx,
-                "companion_kael",
+                "fixture_rook",
                 "scout",
-                "millhaven",
+                "fixture_outer_quay",
                 queries_mod=_queries("necromancer"),
             )

@@ -4,7 +4,8 @@ import random
 import pytest
 from pack_files import pack_file
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks the shipped companion frame inventory against authored errand templates.
+pytestmark = pytest.mark.pack_acceptance
 
 # Read the companion restrictions enforced by errand_dispatch_refusal. Unblocking a pair
 # without adding its companion frame would produce an empty `Errand frame:`.

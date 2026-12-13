@@ -3,7 +3,8 @@ import json
 import pytest
 from pack_files import pack_file
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks tactics and morale across all authored non-Hollow creatures.
+pytestmark = pytest.mark.pack_acceptance
 
 CREATURES = pack_file("creatures.json")
 

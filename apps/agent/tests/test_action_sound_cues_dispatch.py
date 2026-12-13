@@ -27,8 +27,6 @@ from recipe_tools import _learn_impl
 from repair_item import _repair_item_impl
 from training_tools import _resolve_training_midpoint_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 NEW_IDS = {
     "training": "action_begin_training",
     "crafting": "action_begin_crafting",
@@ -419,7 +417,7 @@ async def test_real_begin_writes_before_router_cue(kind):
                 rng=random.Random(1),
             )
         )
-        args = {"companion_id": "companion_kael", "errand_type": "scout", "destination": "millhaven"}
+        args = {"companion_id": "fixture_rook", "errand_type": "scout", "destination": "fixture_outer_quay"}
         write = mutations.create_async_activity
     else:
         from test_crafting_tools_workspaces import _pricing, _queries

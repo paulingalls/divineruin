@@ -11,7 +11,8 @@ from pack_files import pack_file
 
 from materials import parse_material_row
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks the three authored Hollow bosses and their loot.
+pytestmark = pytest.mark.pack_acceptance
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))

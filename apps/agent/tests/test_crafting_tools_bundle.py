@@ -5,14 +5,11 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
-from pack_files import pack_file
 from sample_fixtures import make_context, make_db_mod
 from test_crafting_tools_workspaces import _content, _pricing, _queries
 
 import workspace as ws
 from crafting_tools import _query_available_workspaces_impl, _rent_workspace_impl
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 BUNDLE = ws.COMBINED_FORGE_LAB_TOKEN
 
@@ -154,11 +151,6 @@ class TestBundleLocationGate:
         content = _content("village")
         await _rent("forge", content=content, mutations=_mutations(("rent_solo",)))
         content.get_location.assert_not_awaited()
-
-    def test_accord_forge_authors_both_bundle_workspace_tags(self):
-        locations = json.loads((pack_file("locations.json")).read_text())
-        accord_forge = next(location for location in locations if location["id"] == "accord_forge")
-        assert {ws.WorkspaceType.FORGE.value, ws.WorkspaceType.LABORATORY.value} <= set(accord_forge["tags"])
 
 
 class TestUnrentableTokens:

@@ -683,5 +683,84 @@
         "requires": []
       }
     ]
+  },
+  {
+    "id": "loot_rock_viper",
+    "description": "Spec harvest drops for Rock Viper.",
+    "drops": [
+      {
+        "item_id": "viper_venom",
+        "chance": 0.75,
+        "quantity": 1,
+        "requires": [
+          {
+            "skill": "survival",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "viper_skin",
+        "chance": 0.5,
+        "quantity": 1,
+        "requires": [
+          {
+            "skill": "survival",
+            "tier": "trained"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "loot_hollow_architect",
+    "description": "Architect structure harvest.",
+    "hollow_residue": true,
+    "drops": [
+      {
+        "item_id": "architect_blueprint_fragment",
+        "quantity": "1d4",
+        "chance": 1,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "living_stone",
+        "quantity": "2d6",
+        "chance": 1,
+        "requires": [
+          {
+            "skill": "crafting",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "named_fragment",
+        "quantity": 1,
+        "chance": 1,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "expert"
+          }
+        ]
+      },
+      {
+        "item_id": "void_touched_foundation",
+        "quantity": 1,
+        "chance": 0.5,
+        "requires": [
+          {
+            "skill": "arcana",
+            "tier": "expert"
+          }
+        ]
+      }
+    ]
   }
 ]

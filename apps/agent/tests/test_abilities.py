@@ -3,7 +3,6 @@
 import json
 
 import pytest
-from archetypes_config_fixture import load_archetype_rows
 from pack_files import pack_file
 
 from abilities import (
@@ -18,11 +17,7 @@ from abilities import (
     set_abilities,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CONTENT_PATH = pack_file("archetype_abilities.json")
-
-ARCHETYPE_IDS = {row["id"] for row in load_archetype_rows()}
 
 _SMITE_ROW = {
     "id": "paladin_divine_smite",
@@ -114,13 +109,6 @@ def test_get_archetype_abilities_filters_by_archetype():
     mage = get_archetype_abilities("mage")
     assert mage and all(a.archetype_id == "mage" for a in mage)
     assert "elective" not in {a.ability_type for a in mage}
-
-
-def test_get_archetype_abilities_resolves_authored_archetypes():
-    _seed_from_content()
-    for aid in ARCHETYPE_IDS:
-        abilities = get_archetype_abilities(aid)
-        assert abilities, f"{aid} resolves no abilities"
 
 
 def test_get_archetype_abilities_unknown_returns_empty():

@@ -1,10 +1,9 @@
 from datetime import datetime, timedelta, tzinfo
 
 import pytest
+from test_aethos_clock import corpus_clock as corpus_clock
 
 from aethos_clock import aethos_day, parse_world_clock
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 class NoOffset(tzinfo):
@@ -18,6 +17,7 @@ def test_aethos_day_rejects_timezone_less_instants(zone: tzinfo | None) -> None:
         aethos_day(datetime(2026, 1, 1, tzinfo=zone))
 
 
+@pytest.mark.usefixtures("corpus_clock")
 def test_aethos_day_accepts_an_aware_instant_with_an_offset() -> None:
     assert aethos_day(datetime.fromisoformat("2026-01-01T06:00:00-05:00")) == 1
 

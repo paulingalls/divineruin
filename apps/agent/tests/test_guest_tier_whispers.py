@@ -14,12 +14,10 @@ from bg_speech import PendingSpeech, SpeechPriority
 from event_bus import GameEvent
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 def crossing(player="guest", *, negative=False, reason="deed judgment"):
     payload = dict(
-        patron_id="aelora" if player == "guest" else "kaelen",
+        patron_id="fixture_wickwarden" if player == "guest" else "kaelen",
         previous_level=40 if negative else 35,
         new_level=35 if negative else 40,
         amount=-5 if negative else 5,
@@ -36,7 +34,9 @@ def crossing(player="guest", *, negative=False, reason="deed judgment"):
 async def table():
     sd = SessionData(player_id="host", location_id="hall", patron_id="kaelen")
     for pid in ("guest", "third"):
-        sd.party.members.append(SessionData(player_id=pid, location_id="hall", patron_id="aelora").party.primary)
+        sd.party.members.append(
+            SessionData(player_id=pid, location_id="hall", patron_id="fixture_wickwarden").party.primary
+        )
     live = set(sd.party.member_ids)
     owner = MagicMock()
     owner.lifecycle.is_live.side_effect = lambda pid: pid in live
@@ -107,7 +107,9 @@ async def test_due_crossing_names_and_marks_its_recipient(player):
         recipient = player or "host"
         t.session.generate_reply.assert_called_once()
         instructions = t.session.generate_reply.call_args.kwargs["instructions"]
-        assert f"GOD_{'AELORA' if player else 'KAELEN'}" in instructions
+        assert "FIXTURE_BRINDLE" in instructions
+        patron_prompt = "Speak as Lumen, the Wickwarden." if player else "Sound like a calm watch captain."
+        assert patron_prompt in instructions
         assert f"Name {recipient}" in instructions
         assert "aloud" in instructions
         t.names.assert_awaited_once_with(recipient)

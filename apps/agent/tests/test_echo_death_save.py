@@ -19,7 +19,8 @@ import db_mutations
 from combat_death_save import request_death_save
 from combat_turn import declare_phase, resolve_phase
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises death-save settlement for Thyra's authored Echo.
+pytestmark = pytest.mark.pack_acceptance
 
 ToolCall = Callable[..., Awaitable[Any]]
 DestroyedEcho = tuple[Fight, ToolCall, dict]

@@ -1695,5 +1695,25 @@
     "hostile": true,
     "combat_aid": true,
     "healing": false
+  },
+  {
+    "id": "primal_speak_with_animals",
+    "voice_class": "non_area",
+    "name": "Speak with Animals",
+    "source": "primal",
+    "spell_tier": "minor",
+    "focus_cost": 1,
+    "mechanics": "Communicate with animals for 10 minutes; they understand speech and answer within their intelligence. 0 Resonance.",
+    "narration_cue": "The birdsong sharpens into meaning. The fox stops and really looks at you.",
+    "resonance_by_source": {
+      "primal": 0
+    },
+    "audio_cue": "Nature ambient shift",
+    "concentration": false,
+    "sound_id": "spell_nature",
+    "verbal": true,
+    "hostile": false,
+    "combat_aid": false,
+    "healing": false
   }
 ]
