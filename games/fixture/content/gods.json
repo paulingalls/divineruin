@@ -442,7 +442,7 @@
       "devoted": {
         "id": "fixture_wickwarden_devoted",
         "name": "Devoted",
-        "effect": "Hear a brief answer about a lamp.",
+        "effect": "Learn who last tended a lamp.",
         "recharge": "long_rest",
         "status": "active",
         "resolution": "narrated"
@@ -450,7 +450,7 @@
       "exalted": {
         "id": "fixture_wickwarden_exalted",
         "name": "Exalted",
-        "effect": "Hear a brief answer about a lamp.",
+        "effect": "Learn where a stolen lamp was taken.",
         "recharge": "per_session",
         "status": "active",
         "resolution": "narrated"
