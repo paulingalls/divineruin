@@ -31,11 +31,13 @@ async def test_load_rejects_corrupt_still_snapshots(still):
     def participant_with_id(data, target):
         return next(row for row in data["participants"] if row["id"] == target)
 
-    def remove_anchor(data):
-        data["participants"].remove(participant_with_id(data, anchor))
-        data["initiative_order"].remove(anchor)
-        data["spatial"]["positions"].pop(anchor)
-        data["spatial"]["speeds"].pop(anchor)
+    def remove_participant(data, target):
+        data["participants"].remove(participant_with_id(data, target))
+        data["initiative_order"].remove(target)
+        data["spatial"]["positions"].pop(target)
+        data["spatial"]["speeds"].pop(target)
+        zones = data["spatial"]["zones"]
+        data["spatial"]["zones"] = {key: zone for key, zone in zones.items() if zone["center_id"] != target}
 
     def set_pending(data, target, execution_id, *, dormant=False):
         participant_with_id(data, record["owner_id"])["still_dormant"] = dormant
@@ -46,7 +48,8 @@ async def test_load_rejects_corrupt_still_snapshots(still):
     mutations = [
         lambda data: data.pop("still_encounter"),
         lambda data: data["still_encounter"]["anchor_ids"].__setitem__(1, anchor),
-        remove_anchor,
+        lambda data: remove_participant(data, anchor),
+        lambda data: remove_participant(data, record["owner_id"]),
         lambda data: participant_with_id(data, anchor).update(hp_current=41),
         lambda data: data["still_encounter"]["revealed_ids"].append("unknown"),
         lambda data: data["still_encounter"].update(phase="destroyed"),

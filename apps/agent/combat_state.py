@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-import choir_effects
 import combat_order_riders
 import combat_reaction_contest
 import combat_round_checkpoint
@@ -12,6 +11,7 @@ import combat_structures
 import combat_wrongdoing
 import condition_sources
 import encounter_facts
+import encounter_registry
 import reaction_spend
 import reaction_windows
 from combat_attack_roll import held_reaction_ac
@@ -177,7 +177,7 @@ class CombatState:
             architect_encounter=data.get("architect_encounter"),
             still_encounter=data.get("still_encounter"),
             choir_encounter=data.get("choir_encounter"),
-            choir_silences=choir_effects.validate_data(data),
+            **encounter_registry.snapshot_fields(data),
             spatial=(
                 combat_spatial.validate_spatial(data["spatial"], [p["id"] for p in data["participants"]])
                 if data.get("spatial") is not None
@@ -236,18 +236,12 @@ class CombatState:
             ),
         )
 
-        import architect_actions
-        import architect_encounter
-        import choir_encounter
         import combat_legendary
-        import still_encounter
 
         combat_structures.validate_participants(state)
-        architect_encounter.validate(state)
+        encounter_registry.validate_before_legendary(state)
         combat_legendary.validate(state)
-        architect_actions.validate_continuations(state)
-        choir_encounter.validate(state)
-        still_encounter.validate(state)
+        encounter_registry.validate(state)
         state.round_checkpoints = combat_round_checkpoint.load_history(
             data.get("round_checkpoints", []), state.combat_id, state.round_number
         )

@@ -20,6 +20,7 @@ CATALOGS = (
     ("aethos_clock", "load_world_clock"),
     ("action_sound_content", "load_sound_catalogs"),
     ("creature_loot_catalog", "load_loot_ids"),
+    ("encounter_registry_catalog", "load_encounter_families"),
     ("unbound_autonomy", "load_unbound_catalog"),
     ("spells", "load_spells"),
     ("racial_resonance", "load_racial_resonance"),

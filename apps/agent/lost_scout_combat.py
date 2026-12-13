@@ -2,7 +2,6 @@
 
 from livekit.agents.llm import ToolError
 
-import combat_round_checkpoint
 import db_content_queries
 import lost_scout_scene as scene
 
@@ -16,18 +15,14 @@ async def locked_record(session, *, queries, conn):
     return scene.read(player)
 
 
-async def start(session, state, *, mutations, queries, db_mod, content=db_content_queries):
+async def start(session, *, mutations, queries, conn) -> None:
     actor_id = session.acting_player_id
-    async with db_mod.transaction() as conn:
-        record = await locked_record(session, queries=queries, conn=conn)
-        if record["cleared"]:
-            raise ToolError("The Lost Scout has already been defeated.")
-        session.validate_acting_player(actor_id)
-        record["outcome"] = "fought"
-        await scene.write(session.primary_player_id, record, mutations=mutations, conn=conn)
-        await combat_round_checkpoint.capture(
-            session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content
-        )
+    record = await locked_record(session, queries=queries, conn=conn)
+    if record["cleared"]:
+        raise ToolError("The Lost Scout has already been defeated.")
+    session.validate_acting_player(actor_id)
+    record["outcome"] = "fought"
+    await scene.write(session.primary_player_id, record, mutations=mutations, conn=conn)
 
 
 async def residue(session, state, *, mutations, queries, conn):

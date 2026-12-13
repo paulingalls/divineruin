@@ -21,11 +21,14 @@ from proof_content_sql import content_validation_tasks
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
     E2E_PYTHON,
+    ENCOUNTER_MANIFEST,
+    ENCOUNTER_REGISTRY,
     SHARED_INPUTS,
     SYNTHETIC,
     audit_content,
     audit_selection,
     content_inventory,
+    encounter_registration_roots,
     load_families,
     select_content,
     select_sources,
@@ -424,6 +427,20 @@ def main():
         tasks[name]["keyed"] += sorted(selected)
         tasks[name]["inputs"] += sorted(selected)
     audit_content(tasks, inventory, families, content)
+    for name, meta in inventory.items():
+        if ENCOUNTER_REGISTRY in meta["content_closure"]:
+            registry_keys = [
+                content_path(meta["pack"], ENCOUNTER_MANIFEST),
+                ENCOUNTER_REGISTRY,
+                "apps/agent/encounter_registry_catalog.py",
+                *sorted(encounter_registration_roots(meta["pack"])),
+            ]
+            tasks[name]["inputs"] += [
+                *registry_keys,
+                "schema/encounter_families.schema.json",
+                "schema/creatures.schema.json",
+            ]
+            tasks[name]["keyed"] += registry_keys
     fixture_task = tasks["agent-acceptance:test_fixture_pack"]
     fixture_content = {path for path in content if path.startswith(f"{FIXTURE}/")}
     fixture_task["inputs"] += sorted(fixture_content)

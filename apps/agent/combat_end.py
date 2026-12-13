@@ -19,6 +19,7 @@ import db_mutations
 import db_mutations_reputation
 import db_mutations_veil_ward
 import db_queries
+import encounter_registry
 import enemy_pockets
 import event_types as E
 import first_episode
@@ -165,24 +166,22 @@ async def _end_combat_db(
     Returns the data finish needs to build the response.
 
     ``rng`` seeds the currency rolls (a fresh system Random by default)."""
-    import architect_encounter
-    import architect_scene
-    import choir_scene
     import concealment
     import lost_scout_combat
-    import still_encounter
-    import still_scene
 
     await enemy_pockets.initialize(cs, conn=conn, queries=queries, content=content)
     cs.order_riders.clear()
-    await architect_scene.end(session, cs, outcome, mutations=mutations, queries=queries, conn=conn)
-    await still_scene.end(session, cs, outcome, mutations=mutations, queries=queries, conn=conn)
+    await encounter_registry.end(
+        session, cs, outcome, "before_settlement", mutations=mutations, queries=queries, conn=conn
+    )
 
     quest_updates = await quest_progress.advance_on_combat_end(
         session, cs, outcome, conn=conn, sink=sink, queries=queries, mutations=mutations, content=content
     )
     episode = await first_episode.settle(session, cs, conn=conn, sink=sink)
-    await choir_scene.end(session, cs, outcome, mutations=mutations, queries=queries, conn=conn)
+    await encounter_registry.end(
+        session, cs, outcome, "after_settlement", mutations=mutations, queries=queries, conn=conn
+    )
     rng = rng or random.Random()
     actor_id = session.acting_player_id
     primary_id = session.primary_player_id
@@ -351,14 +350,10 @@ async def _end_combat_db(
         )
     await _publish_sounds(session, [COMBAT_SOUND_EXPORTS[_STINGER_SOUND[outcome]]], sink=sink)
 
-    import choir_encounter
-
     return {
         "quest_updates": quest_updates,
         "episode": episode,
-        "architect": architect_encounter.facts(cs),
-        "choir": await choir_encounter.facts(cs, queries=queries, conn=conn),
-        "still": still_encounter.settlement_facts(cs, rewards.spoils.loot_pool),
+        **await encounter_registry.settlement_facts(cs, rewards.spoils.loot_pool, queries=queries, conn=conn),
         "xp_total": rewards.spoils.xp_total,
         "xp_granted": rewards.xp.xp_granted,
         "summary_xp_granted": rewards.xp.summary_xp_granted,

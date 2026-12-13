@@ -9,6 +9,7 @@ from acceptance.first_episode_settlement_harness import fragment_player as fragm
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import db_queries
+import encounter_registry
 from combat_end import end_combat
 from mode_tools import enter_mode
 
@@ -20,7 +21,14 @@ async def test_episode_rolls_back_with_combat_and_can_retry(fragment_player):
     ctx = await fragment_player()
     sd = ctx.userdata
     before = (list(sd.session_quests_progressed), list(sd.recent_events), published_payloads(sd.room))
-    with patch("choir_scene.end", side_effect=RuntimeError("abort after episode writes")):
+    settle = encounter_registry.end
+
+    async def abort_after_settlement(*args, **kwargs):
+        if args[3] == "after_settlement":
+            raise RuntimeError("abort after episode writes")
+        return await settle(*args, **kwargs)
+
+    with patch("encounter_registry.end", side_effect=abort_after_settlement):
         with pytest.raises(RuntimeError, match="abort after episode writes"):
             await end_combat(ctx, "fled")
     assert await db_queries.get_player_flag_value(sd.player_id, "first_episode") == "rider"

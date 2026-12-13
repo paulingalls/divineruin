@@ -190,6 +190,7 @@ def missing_catalogs(h):
         "action_sounds",
         "unbound",
         "god_agent_state",
+        "encounter_families",
         "engine_implementations",
         "loot_tables",
     )

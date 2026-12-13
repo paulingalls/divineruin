@@ -10,6 +10,7 @@ from action_sound_content import SoundCatalogError, parse_sound_catalogs
 from archetypes import parse_archetype_row
 from companion_profiles import parse_companion_row
 from economy_pricing import parse_economy_pricing
+from encounter_family_content import unknown_families
 from hollowed_hallucinations import parse_hollowed_hallucination_row
 from inventory_pools import bound_inventory_pools, parse_inventory_pools
 from item_effects import parse_item_row
@@ -108,10 +109,14 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
             report("gods", "<file>", "data", str(error))
 
 
-def economy_references(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+def catalog_references(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
     def reference(kind: str, identity: str, field: str, target: str, value: str) -> None:
         if indexes.get(target) is not None and value not in indexes[target]:
             report(kind, identity, field, f"unknown {target} reference {value!r}")
+
+    if families := indexes.get("encounter_families"):
+        for identity, error in unknown_families(indexes["creatures"] or {}, families["encounter_families"]):
+            report("creatures", identity, "/encounter_family", error)
 
     for identity, row in (indexes["recipes"] or {}).items():
         reference("recipes", identity, "/output_item", "items", row["output_item"])
@@ -153,7 +158,7 @@ def economy_references(indexes: dict, report: Callable[[str, str, str, str], Non
 
 
 def check_economy_catalogs(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
-    economy_references(indexes, report)
+    catalog_references(indexes, report)
     pools, items = indexes["inventory_pools"], indexes["items"]
     if pools and items:
 

@@ -173,41 +173,6 @@ async def test_choir_core_attack_damage_policy(damage_type, expected, mock_comba
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("phase", ["search", "exposed"])
-async def test_choir_search_and_exposed_reload(phase, mock_combat_agent_factory):
-    from session_data import CombatState
-
-    ctx, _, _, _ = await start_choir()
-    state = ctx.userdata.combat_state
-    state.choir_encounter["phase"] = phase
-    assert CombatState.from_dict(state.to_dict()).to_dict() == state.to_dict()
-    for defect in [
-        "missing",
-        "bad_phase",
-        "dangling",
-        "false_destroyed",
-        "bad_receipt",
-        "unknown_receipt",
-        "future_receipt",
-    ]:
-        data = state.to_dict()
-        if defect == "missing":
-            data.pop("choir_encounter")
-        elif defect == "bad_phase":
-            data["choir_encounter"]["phase"] = "invalid"
-        elif defect == "dangling":
-            data["choir_encounter"]["owner_id"] = "absent"
-        elif defect == "false_destroyed":
-            data["choir_encounter"]["phase"] = "destroyed"
-        else:
-            actor = "unknown" if defect == "unknown_receipt" else "player_1"
-            turn = False if defect == "bad_receipt" else state.round_number + 1 if defect == "future_receipt" else 1
-            data["choir_encounter"]["aura_receipts"] = {actor: turn}
-        with pytest.raises(ValueError, match="Choir"):
-            CombatState.from_dict(data)
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize("phase", ["search", "exposed"])
 @pytest.mark.parametrize("distance,eligible", [(600, True), (600.01, False)])
 async def test_choir_aura_turn_start_once_across_hold_resume(phase, distance, eligible, mock_combat_agent_factory):
     from unittest.mock import MagicMock, patch
