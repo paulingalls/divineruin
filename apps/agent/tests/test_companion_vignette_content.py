@@ -26,7 +26,8 @@ from pack_files import pack_file
 
 from companion_profiles import parse_companion_row
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks every authored companion vignette for character and voice consistency.
+pytestmark = pytest.mark.pack_acceptance
 
 _CONTENT_PATH = pack_file("companions.json")
 _RAW = json.loads(_CONTENT_PATH.read_text())

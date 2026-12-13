@@ -16,16 +16,14 @@ from dialogue_parser import Segment
 from errand_resolution import companion_errand_data, resolve_errand_outcome
 from errand_tools import _resolve_companion_errand_impl
 
-pytestmark = [pytest.mark.usefixtures("stub_companion_errand_affinity_io"), pytest.mark.shipped_pack_pending]
+pytestmark = [pytest.mark.usefixtures("stub_companion_errand_affinity_io")]
 
 ASSIGNMENTS = [
-    ("mage", "companion_kael", "Kael"),
-    ("warrior", "companion_lira", "Lira"),
-    ("cleric", "companion_tam", "Tam"),
-    ("spy", "companion_sable", "Sable"),
+    ("mage", "fixture_rook", "Rook"),
+    ("spy", "fixture_kite", "Kite"),
 ]
 
-_ERRAND_PARAMS = {"errand_type": "scout", "destination": "millhaven", "dc": 12}
+_ERRAND_PARAMS = {"errand_type": "scout", "destination": "fixture_outer_quay", "dc": 12}
 
 
 class TestCompanionErrandData:
@@ -57,7 +55,11 @@ class TestWorkerPath:
             get_p,
             claim_p,
             revert_p,
-            patch("async_worker.db_queries.get_player", new_callable=AsyncMock, return_value=SAMPLE_PLAYER),
+            patch(
+                "async_worker.db_queries.get_player",
+                new_callable=AsyncMock,
+                return_value={**SAMPLE_PLAYER, "class": "spy"},
+            ),
             patch(
                 "errand_resolution.db_content_queries.get_location",
                 new_callable=AsyncMock,
@@ -83,10 +85,10 @@ class TestWorkerPath:
 
         affinity.assert_awaited_once()
         nudge = affinity.await_args
-        assert nudge is not None and nudge.args[:2] == ("player_1", "companion_lira")
+        assert nudge is not None and nudge.args[:2] == ("player_1", "fixture_kite")
         cached = update.call_args_list[0][0][1]["outcome"]["narrative_context"]
-        assert cached["companion_id"] == "companion_lira"
-        assert cached["companion_name"] == "Lira"
+        assert cached["companion_id"] == "fixture_kite"
+        assert cached["companion_name"] == "Kite"
 
 
 class TestToolPath:
@@ -172,6 +174,13 @@ class TestToolPath:
         mutations_mod.update_activity.assert_not_awaited()
 
 
+@pytest.fixture
+def fixture_errand_frames(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(COMPANION_ERRAND_FRAMES, "fixture_rook", {"scout": "Rook listens from the gangplank."})
+    monkeypatch.setitem(COMPANION_ERRAND_FRAMES, "fixture_kite", {"scout": "Kite circles above the harbor."})
+
+
+@pytest.mark.usefixtures("fixture_errand_frames")
 class TestNarrationVoice:
     @pytest.mark.parametrize("archetype,companion_id,name", ASSIGNMENTS)
     def test_narration_prompt_voices_the_assigned_companion(self, archetype, companion_id, name):
@@ -180,7 +189,7 @@ class TestNarrationVoice:
                 "companion_id": companion_id,
                 "companion_name": name,
                 "errand_type": "scout",
-                "destination": "millhaven",
+                "destination": "fixture_outer_quay",
                 "tier": "success",
             },
             "information_gained": ["The road is clear."],
@@ -194,7 +203,7 @@ class TestNarrationVoice:
             # A registered voice id is exactly why this needs saying: handed to the narration
             # tool's character enum, TTS would speak a companion whose design is silence.
             assert voice_ids == []
-            assert "COMPANION_SABLE" not in prompt
+            assert "FIXTURE_KITE" not in prompt
             assert "non-verbal" in prompt
         else:
             assert voice_ids == [get_companion_context(companion_id)["voice_id"]]
@@ -216,6 +225,6 @@ class TestNarrationVoice:
         with pytest.raises(ValueError, match=f"{companion_id}.*scout"):
             build_narration_prompt("companion_errand", outcome)
 
-    def test_unknown_companion_never_falls_back_to_kael(self):
+    def test_unknown_companion_has_no_errand_context(self):
         with pytest.raises(ValueError, match="companion_ghost"):
             get_companion_context("companion_ghost")

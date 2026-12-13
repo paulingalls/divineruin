@@ -16,14 +16,14 @@ from voice_condition_fixtures import participant
 import db_mutations
 import resource_costs
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 ABILITY_ID = "diplomat_de_escalate"
 
 
-@pytest.mark.parametrize(("patron", "archetype"), [("kaelen", "warrior"), ("mortaen", "druid"), ("zhael", "bard")])
+@pytest.mark.parametrize(
+    ("patron", "archetype"), [("kaelen", "warrior"), ("kaelen", "druid"), ("fixture_wickwarden", "bard")]
+)
 async def test_unlearned_deescalation_reopens_declaration(world: SimpleNamespace, patron: str, archetype: str) -> None:
-    async with fight(world, patron, archetype=archetype) as f:
+    async with fight(world, patron, archetype=archetype, ally_patron="kaelen") as f:
         await configure(world, patron, archetype, level=1, focus={"current": 10, "max": 10})
         state = f.session.combat_state
         participant(state, f.hero).archetype_id = "diplomat"
@@ -49,8 +49,8 @@ async def test_unlearned_deescalation_reopens_declaration(world: SimpleNamespace
 
 
 async def test_diplomat_with_insufficient_focus_reopens_declaration(world: SimpleNamespace) -> None:
-    async with fight(world, "aelora", archetype="diplomat") as f:
-        await configure(world, "aelora", "diplomat", level=1, focus={"current": 2, "max": 10})
+    async with fight(world, "fixture_wickwarden", archetype="diplomat", ally_patron="kaelen") as f:
+        await configure(world, "fixture_wickwarden", "diplomat", level=1, focus={"current": 2, "max": 10})
         state = f.session.combat_state
         participant(state, f.hero).level = 1
         before = state.to_dict()
@@ -79,8 +79,8 @@ async def test_diplomat_with_insufficient_focus_reopens_declaration(world: Simpl
 
 
 async def test_level_one_diplomat_can_deescalate_for_three_focus(world: SimpleNamespace) -> None:
-    async with fight(world, "aelora", archetype="diplomat") as f:
-        await configure(world, "aelora", "diplomat", level=1, focus={"current": 3, "max": 10})
+    async with fight(world, "fixture_wickwarden", archetype="diplomat", ally_patron="kaelen") as f:
+        await configure(world, "fixture_wickwarden", "diplomat", level=1, focus={"current": 3, "max": 10})
         state = f.session.combat_state
         participant(state, f.hero).level = 1
         await db_mutations.save_combat_state(f.combat_id, state.to_dict())

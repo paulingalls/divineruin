@@ -27,7 +27,8 @@ from combat_participant import CombatParticipant
 from combat_structures import add_wall
 from creature_combat_loader import load_creature_enemy
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises Mortaen's authored renewal through encounter settlement.
+pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "mortaen_death_feeds_renewal"
 

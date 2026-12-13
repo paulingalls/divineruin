@@ -19,7 +19,8 @@ from _gods_content import load_gods
 from caster_state import ResonanceTrack
 from session_data import SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises Orenthel's authored Cleansing Touch and its patron interactions.
+pytestmark = pytest.mark.pack_acceptance
 
 CLEANSING = "orenthel_cleansing_touch"
 COMPONENT = {"id": CLEANSING, "resonance_removed": 1}

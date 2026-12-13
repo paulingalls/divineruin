@@ -14,8 +14,6 @@ from mode_tools import _enter_mode_impl
 from onboarding_tools import advance_onboarding_beat
 from session_data import CompanionState, CreationState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 CASES = {
     "blacksmith": "action_enter_mode_blacksmith",
     "dispatch": "action_enter_mode_dispatch",
@@ -110,7 +108,7 @@ def meeting():
         patch(
             "onboarding_tools.hydrate_assigned_companion_state",
             new_callable=AsyncMock,
-            return_value=CompanionState(id="companion_lira", name="Lira"),
+            return_value=CompanionState(id="fixture_rook", name="Rook"),
         ),
     ):
         yield conn

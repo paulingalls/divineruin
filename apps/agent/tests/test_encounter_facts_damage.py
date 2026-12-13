@@ -27,7 +27,8 @@ from combat_turn import declare_phase, resolve_phase
 from condition_restrictions import cannot_act
 from query_tools import query_info
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises Mortaen's Last Vigil and Zhael's Threaded Blade.
+pytestmark = pytest.mark.pack_acceptance
 
 MORTAEN = "mortaen_last_vigil"
 ZHAEL = "zhael_threaded_blade"
@@ -101,6 +102,7 @@ async def fight(
     patron: str,
     *,
     archetype: str = "warrior",
+    ally_patron: str = "thyra",
     ally_hp: int = 5,
     goblin_hp: int = 50,
     hollowed: bool = False,
@@ -109,7 +111,7 @@ async def fight(
     f = Fight(world)
     gifts = {key: {"spent": True} for key in ("zhael_fates_thread", "zhael_lucky")}
     await configure(world, patron, archetype, level=5, flags={"extra_attack": extra}, patron_gifts=gifts)
-    await configure(world, "thyra", "warrior", index=1, hp={"current": ally_hp, "max": 20})
+    await configure(world, ally_patron, "warrior", index=1, hp={"current": ally_hp, "max": 20})
     state = _build_state(f.combat_id, f.hero, [_enemy(OTHER, 50), _enemy(GOBLIN, goblin_hp)])
     hero = participant(state, f.hero)
     hero.archetype_id, hero.level = archetype, 5

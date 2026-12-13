@@ -14,8 +14,6 @@ from companion_relationship import (
 )
 from session_data import CompanionState
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 class TestSessionFloor:
     @pytest.mark.parametrize(
@@ -100,7 +98,7 @@ class TestUnlocksUpTo:
 class TestAssignedCompanionHydration:
     @pytest.mark.asyncio
     async def test_seeds_and_hydrates_the_companion_the_archetype_selects(self):
-        lira = CompanionState(id="companion_lira", name="Lira", session_count=1)
+        kite = CompanionState(id="fixture_kite", name="Kite", session_count=1)
         with (
             patch(
                 "db_mutations_companion.insert_companion_relationship_if_absent",
@@ -110,16 +108,16 @@ class TestAssignedCompanionHydration:
             patch(
                 "companion_relationship_queries.hydrate_companion_state",
                 new_callable=AsyncMock,
-                return_value=lira,
+                return_value=kite,
             ) as hydrate,
         ):
             result = await companion_relationship_queries.hydrate_assigned_companion_state(
-                "player_1", {"class": "warrior", "level": 12}
+                "player_1", {"class": "spy", "level": 12}
             )
 
-        insert.assert_awaited_once_with("player_1", "companion_lira", conn=None)
-        hydrate.assert_awaited_once_with("player_1", "companion_lira", "Lira", player_level=12, conn=None)
-        assert result is lira
+        insert.assert_awaited_once_with("player_1", "fixture_kite", conn=None)
+        hydrate.assert_awaited_once_with("player_1", "fixture_kite", "Kite", player_level=12, conn=None)
+        assert result is kite
 
     @pytest.mark.asyncio
     async def test_unselectable_archetype_writes_nothing(self):

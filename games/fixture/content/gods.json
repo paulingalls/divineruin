@@ -365,7 +365,7 @@
       "bard"
     ],
     "whisper_profile": {
-      "voice_character": "FIXTURE_BRINDLE",
+      "voice_character": "FIXTURE_LAMPLIGHTER",
       "voice_emotion": "divine",
       "speaking_style": "deep, direct, declarative",
       "stinger_sound": "god_whisper_stinger",

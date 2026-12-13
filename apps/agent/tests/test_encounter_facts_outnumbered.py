@@ -17,7 +17,8 @@ from voice_condition_fixtures import participant, place_actors
 from creature_combat_loader import load_creature_enemy
 from dice import DiceResult, roll
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Exercises the authored Kaelen oath within the shipped encounter context.
+pytestmark = pytest.mark.pack_acceptance
 
 OATH = "kaelen_oath_of_valor"
 

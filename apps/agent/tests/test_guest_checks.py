@@ -14,8 +14,6 @@ from conditions import apply_condition
 from gathering_tools import _check_gather_impl
 from social_tools import _check_social_impl
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 @pytest.fixture(autouse=True)
 def skill_transaction_seams(monkeypatch):
@@ -263,7 +261,7 @@ async def test_guest_gather_uses_own_tier_and_grants_own_materials():
     content = MagicMock(
         get_location=AsyncMock(
             return_value={
-                "region": "greyvale",
+                "region": "fixture_isle",
                 "resource_table": {"common": ["herb"], "uncommon": ["root"], "rare": ["star"]},
             }
         ),
@@ -433,7 +431,7 @@ def call_check(mode, d20, ctx, queries, db_writes):
         get_item=AsyncMock(return_value=None),
         get_location=AsyncMock(
             return_value={
-                "region": "greyvale",
+                "region": "fixture_isle",
                 "resource_table": {"common": ["herb"], "uncommon": ["root"], "rare": ["star"]},
                 "hidden_elements": [{"id": "secret", "discover_skill": "perception", "dc": 19}],
             }

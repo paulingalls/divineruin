@@ -10,7 +10,8 @@ from creature_combat_helpers import validate_creature_stat_block
 from creature_seed_connection import CreatureSeedConnection
 from pack_files import pack_file
 
-pytestmark = pytest.mark.shipped_pack_pending
+# Checks the authored encounter creature specifications and seed rows.
+pytestmark = pytest.mark.pack_acceptance
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "scripts"))
