@@ -101,6 +101,7 @@ class Companion:
     complements: tuple[str, ...]
     voice_id: str
     errand_injury_reduction: int
+    errand_frames: dict[str, str]
     gender: str
     onboarding_meeting: str
     portrait: CompanionPortrait | None = None
@@ -200,6 +201,7 @@ def parse_companion_row(companion_id: str, data: dict) -> Companion:
         complements=tuple(data["complements"]),
         voice_id=data["voice_id"],
         errand_injury_reduction=int(data["errand_injury_reduction"]),
+        errand_frames=data["errand_frames"],
         gender=data["gender"],
         onboarding_meeting=data["onboarding_meeting"],
         portrait=None if portrait is None else CompanionPortrait(primary=portrait["primary"], alert=portrait["alert"]),

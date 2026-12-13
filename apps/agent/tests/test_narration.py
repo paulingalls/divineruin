@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from _narration_fixtures import _training_outcome
 
-from activity_templates import COMPANION_ERRAND_FRAMES, build_narration_prompt
+from activity_templates import build_narration_prompt
 from narration import (
     MODEL,
     _sanitize_player_text,
@@ -263,8 +263,7 @@ class TestGenerateActivityNarration:
         assert "Venn" in prompt
 
     @pytest.mark.asyncio
-    async def test_companion_errand_narration(self, monkeypatch):
-        monkeypatch.setitem(COMPANION_ERRAND_FRAMES, "fixture_rook", {"scout": "Rook listens from the ridge."})
+    async def test_companion_errand_narration(self):
         activity_data = {"activity_type": "companion_errand"}
         mock_response = _mock_tool_use_response(
             segments=[
