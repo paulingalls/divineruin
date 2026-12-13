@@ -17,15 +17,11 @@ async def resolve_crafting_outcome(activity: dict, player_data: dict, *, rng: ra
     """Resolve a crafting activity to an outcome dict, with quality tables threaded in.
 
     A queued row with a valid narrator can resolve without a recipe or quality table.
-    Older rows without a narrator need the seeded recipe to supply one.
     """
     parameters = activity.get("parameters", {})
     recipe_id = parameters.get("recipe_id", "")
     recipe = await get_recipe(recipe_id)
-    if "npc_id" in parameters:
-        npc_id = parameters["npc_id"]
-    else:
-        npc_id = recipe["crafting_npc_id"] if recipe is not None else None
+    npc_id = parameters["npc_id"]
     await require_crafting_npc(npc_id, f"Crafting activity {activity.get('id')} (recipe {recipe_id!r})")
     quality_tables = await get_quality_outcomes(recipe["category"]) if recipe else None
     outcome = resolve_crafting(

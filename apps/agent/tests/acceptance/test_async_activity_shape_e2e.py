@@ -279,7 +279,7 @@ async def test_worker_retry_preserves_cache_and_collection_releases_result(
     await assert_invalid_field(server, crafter, collected, "decision")
 
 
-@pytest.mark.parametrize("queued", ["fresh", "legacy", "explicit", "workspace", "invalid", "unseeded"])
+@pytest.mark.parametrize("queued", ["fresh", "explicit", "workspace", "invalid", "unseeded"])
 async def test_http_craft_resolves_with_the_persisted_narrator(
     server, crafter: str, queued: str, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -294,9 +294,7 @@ async def test_http_craft_resolves_with_the_persisted_narrator(
     assert recipe is not None
     expected_npc = recipe["crafting_npc_id"]
     assert parameters["npc_id"] == expected_npc
-    if queued == "legacy":
-        del parameters["npc_id"]
-    elif queued == "explicit":
+    if queued == "explicit":
         assert expected_npc != "fixture_guide"
         expected_npc = parameters["npc_id"] = "fixture_guide"
     elif queued == "workspace":
