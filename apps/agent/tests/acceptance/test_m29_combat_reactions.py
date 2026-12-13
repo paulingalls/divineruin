@@ -71,7 +71,6 @@ from combat_support import _participant_roster
 from session_data import SessionData
 
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     # The skipif is the not-opted-in path; REQUIRE_REAL_LLM=1 suppresses it so the real_llm
     # fixture fails the lane LOUD instead of keeping a false green (story-019 AC1).
     pytest.mark.skipif(
@@ -119,7 +118,7 @@ def _entry_context(state) -> ChatContext:
         role="system",
         content=(
             "Combat begins: a mawling lunges out of the dark, claws scraping stone. "
-            "Location: Accord Guild Hall. "
+            f"Location: {state.location_id}. "
             f"Combatants: {json.dumps(roster)}"
         ),
     )
@@ -148,7 +147,7 @@ async def _apply_hot_line(agent, utterance: str) -> None:
     """Put THIS turn's combat hot line in front of the model, exactly one at a time.
 
     ``session.run()`` reaches ``generate_reply`` directly and never calls
-    ``on_user_turn_completed`` (measured at test_combat_cache_prefix.py:76-79), so CombatAgent's
+    ``on_user_turn_completed``, so CombatAgent's
     per-turn hot layer — the round and every participant's HP status — would be absent from a
     harness turn. It is not cosmetic: without it the DM declared the PLAYER ONLY in 2 of 6 measured
     runs, never held an enemy action, and no reaction window ever opened.
@@ -208,7 +207,7 @@ def _nudge_until(harness: SimpleNamespace, ready, *, attempts: int, unmet) -> No
 @given("a rogue in combat against a mawling")
 def _given_rogue_in_combat(harness: SimpleNamespace) -> None:
     state = _build_state(f"combat_m29_{uuid4().hex[:8]}", _PLAYER_ID, [_enemy(_ENEMY_ID, hp=30)])
-    session_data = SessionData(player_id=_PLAYER_ID, location_id="accord_guild_hall", room=make_mock_room())
+    session_data = SessionData(player_id=_PLAYER_ID, location_id=state.location_id, room=make_mock_room())
 
     async def _setup() -> None:
         pool = await db.get_pool()

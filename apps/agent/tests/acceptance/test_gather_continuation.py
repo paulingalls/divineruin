@@ -27,7 +27,6 @@ from gameplay_llm import LUNA_MODEL
 from system_prompts import build_system_prompt
 
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     pytest.mark.skipif(
         not os.environ.get("OPENAI_API_KEY") and not os.environ.get("REQUIRE_REAL_LLM"),
         reason="OpenAI continuation acceptance requires OPENAI_API_KEY",
@@ -35,7 +34,7 @@ pytestmark = [
     pytest.mark.openai_real_llm,
 ]
 
-_LOCATION = "greyvale_south_road"
+_LOCATION = "fixture_path"
 _USAGE_PATH = Path("/tmp/divineruin_gather_continuation_usage.json")
 
 

@@ -6,7 +6,7 @@ const markerModule = resolve(import.meta.dir, "../packages/shared/fixtures/pack-
 const fixture = resolve(import.meta.dir, "../games/fixture");
 const shipped = resolve(import.meta.dir, "../games/divineruin");
 
-export type PackSelection = "fixture" | "acceptance" | "pending";
+export type PackSelection = "fixture" | "acceptance";
 
 export function selectedPack(selection: PackSelection): string {
   return selection === "fixture" ? defaultTestPack() : shipped;
@@ -20,7 +20,7 @@ export function templateVariable(pack: string): string {
 
 export function readPackSelection(file: string, contents: string): PackSelection {
   const tree = ts.createSourceFile(file, contents, ts.ScriptTarget.Latest, true);
-  const bindings = new Map<string, "acceptance" | "pending">();
+  const bindings = new Set<string>();
   const unsupported = () =>
     new Error(`${file}: use one top-level, zero-argument shipped-pack declaration`);
   for (const statement of tree.statements) {
@@ -38,9 +38,9 @@ export function readPackSelection(file: string, contents: string): PackSelection
     if (ts.isNamespaceImport(named)) throw unsupported();
     for (const entry of named.elements) {
       const name = (entry.propertyName ?? entry.name).text;
-      if (name !== "packAcceptanceFile" && name !== "shippedPackPendingFile") continue;
+      if (name !== "packAcceptanceFile") continue;
       if (clause.isTypeOnly || entry.isTypeOnly) throw unsupported();
-      bindings.set(entry.name.text, name === "packAcceptanceFile" ? "acceptance" : "pending");
+      bindings.add(entry.name.text);
     }
   }
 
@@ -48,8 +48,7 @@ export function readPackSelection(file: string, contents: string): PackSelection
   function visit(node: ts.Node) {
     if (ts.isImportDeclaration(node)) return;
     if (ts.isIdentifier(node)) {
-      const marker = bindings.get(node.text);
-      if (marker) {
+      if (bindings.has(node.text)) {
         const call = node.parent;
         if (
           !ts.isCallExpression(call) ||
@@ -62,7 +61,7 @@ export function readPackSelection(file: string, contents: string): PackSelection
           selection !== "fixture"
         )
           throw unsupported();
-        selection = marker;
+        selection = "acceptance";
       }
     }
     ts.forEachChild(node, visit);

@@ -340,7 +340,8 @@ that explicitly enables strict. The current false-flag inventory is:
 - `apps/agent/tests/acceptance/test_m1_5_training_cycle.py`.
 - `apps/agent/tests/acceptance/test_m1_6_companion_errands.py`.
 - `apps/agent/tests/acceptance/test_m29_combat_reactions.py` and its feature description.
-- `apps/agent/tests/acceptance/test_combat_cache_prefix.py`.
+
+`apps/agent/tests/test_warm_layer_during_combat.py` checks the warm layer deterministically. Provider cache hits have no live gate.
 
 Re-inventory at implementation time. Replace source-only flag assertions with tests
 of the factory and actual emitted requests. Run the Python lane and required

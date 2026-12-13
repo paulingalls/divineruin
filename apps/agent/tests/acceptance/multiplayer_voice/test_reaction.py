@@ -19,6 +19,7 @@ from livekit.agents import Agent, AgentSession, llm
 from livekit.agents.llm import ToolContext
 from livekit.agents.testing import fake_job_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
+from pack_files import town_location
 
 import db
 import db_mutations_concentration
@@ -36,7 +37,6 @@ from session_startup import gameplay_room_options
 # .env.example's placeholder); REQUIRE_REAL_LLM=1 suppresses it so the conftest fixture
 # fails this lane LOUD rather than letting it absent itself from the boundary.
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     pytest.mark.live_voice,
     pytest.mark.skipif(
         not has_live_voice_key(os.environ) and not os.environ.get("REQUIRE_REAL_LLM"),
@@ -114,7 +114,7 @@ def _combat(player_one: str, player_two: str) -> CombatState:
         initiative_order=[player_one, player_two, enemy.id],
         round_number=1,
         current_turn_index=2,
-        location_id="accord_guild_hall",
+        location_id=town_location(),
         beat="narration",
     )
     state.held_actions = [
@@ -151,7 +151,7 @@ async def test_two_real_voices_spend_separately_in_one_reaction_window(
 ) -> None:
     harness = MultiplayerVoiceHarness(livekit_server)
     one, two = harness.player_one_identity, harness.player_two_identity
-    userdata = SessionData(player_id=one, location_id="accord_guild_hall")
+    userdata = SessionData(player_id=one, location_id=town_location())
     state = _combat(one, two)
     userdata.combat_state = state
     assert state.open_window is not None
@@ -165,8 +165,12 @@ async def test_two_real_voices_spend_separately_in_one_reaction_window(
     schema = ToolContext([activate]).parse_function_tools("anthropic", strict=True)[0]["input_schema"]
     assert set(schema["properties"]) == {"id", "target_id", "target_ids"}
 
-    await seed_player_with_pools(pool, player_id=one, class_="guardian", stamina_current=10)
-    await seed_player_with_pools(pool, player_id=two, class_="guardian", stamina_current=10)
+    await seed_player_with_pools(
+        pool, player_id=one, class_="guardian", location_id=state.location_id, stamina_current=10
+    )
+    await seed_player_with_pools(
+        pool, player_id=two, class_="guardian", location_id=state.location_id, stamina_current=10
+    )
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', '5'::jsonb) WHERE player_id = ANY($1)",
         [one, two],
