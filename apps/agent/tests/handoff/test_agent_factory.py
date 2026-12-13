@@ -1,11 +1,7 @@
 """Tests for create_gameplay_agent — returns one ExplorationAgent, region by region_type."""
 
-import pytest
-
 from exploration_agent import ExplorationAgent
 from session_data import CompanionState
-
-pytestmark = pytest.mark.shipped_pack_pending
 
 
 class TestGameplayAgentFactory:
@@ -14,21 +10,21 @@ class TestGameplayAgentFactory:
     def test_city_region(self):
         from gameplay_agent import create_gameplay_agent
 
-        agent = create_gameplay_agent("city", "accord_guild_hall")
+        agent = create_gameplay_agent("city", "fixture_quay")
         assert isinstance(agent, ExplorationAgent)
         assert agent._agent_type == "city"
 
     def test_wilderness_region(self):
         from gameplay_agent import create_gameplay_agent
 
-        agent = create_gameplay_agent("wilderness", "greyvale_south_road")
+        agent = create_gameplay_agent("wilderness", "fixture_road")
         assert isinstance(agent, ExplorationAgent)
         assert agent._agent_type == "wilderness"
 
     def test_dungeon_region(self):
         from gameplay_agent import create_gameplay_agent
 
-        agent = create_gameplay_agent("dungeon", "greyvale_ruins_entrance")
+        agent = create_gameplay_agent("dungeon", "fixture_cave")
         assert isinstance(agent, ExplorationAgent)
         assert agent._agent_type == "dungeon"
 
@@ -42,6 +38,6 @@ class TestGameplayAgentFactory:
     def test_passes_companion(self):
         from gameplay_agent import create_gameplay_agent
 
-        companion = CompanionState(id="companion_kael", name="Kael")
-        agent = create_gameplay_agent("city", "accord_guild_hall", companion=companion)
+        companion = CompanionState(id="fixture_rook", name="Rook")
+        agent = create_gameplay_agent("city", "fixture_quay", companion=companion)
         assert isinstance(agent, ExplorationAgent)

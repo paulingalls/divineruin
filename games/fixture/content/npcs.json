@@ -30,6 +30,7 @@
     "secrets": [],
     "faction": "fixture_tidemenders_circle",
     "voice_id": "FIXTURE_GUIDE",
+    "portrait": "npc_fixture_guide",
     "voice_notes": "Quiet and brisk."
   },
   {

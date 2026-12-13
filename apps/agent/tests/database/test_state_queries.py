@@ -9,8 +9,6 @@ from pack_files import pack_file
 
 import db_queries
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 class TestStateQueries:
     """Test non-cached state queries (player, NPC dispositions, inventory)."""

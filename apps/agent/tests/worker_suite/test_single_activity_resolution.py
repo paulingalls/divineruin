@@ -10,8 +10,6 @@ from worker_suite._samples import SAMPLE_ACTIVITY, SAMPLE_PLAYER
 from async_worker import _resolve_single_activity
 from dialogue_parser import Segment
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 class TestResolveSingleActivity:
     @pytest.mark.asyncio
@@ -68,7 +66,7 @@ class TestResolveSingleActivity:
             "activity_type": "companion_errand",
             "parameters": {
                 "errand_type": "scout",
-                "destination": "millhaven",
+                "destination": "fixture_outer_quay",
                 "dc": 12,
             },
         }
@@ -89,15 +87,15 @@ class TestResolveSingleActivity:
                 "async_worker.generate_activity_narration",
                 new_callable=AsyncMock,
                 return_value=(
-                    [Segment("COMPANION_KAEL", "neutral", "Kael returns.")],
-                    "Kael returns.",
-                    "Kael returns from scouting.",
+                    [Segment("FIXTURE_ROOK", "neutral", "Rook returns.")],
+                    "Rook returns.",
+                    "Rook returns from scouting.",
                 ),
             ),
             patch("async_worker.synthesize_segments", new_callable=AsyncMock, return_value="activity_abc123.mp3"),
             patch("async_worker.db_mutations.update_activity", new_callable=AsyncMock) as mock_update,
             patch("async_worker.mark_resolved", new_callable=AsyncMock) as mock_mark,
-            patch("async_worker.generate_notification_hook", new_callable=AsyncMock, return_value="Kael returns."),
+            patch("async_worker.generate_notification_hook", new_callable=AsyncMock, return_value="Rook returns."),
             patch("async_worker.send_push_notification", new_callable=AsyncMock),
         ):
             await _resolve_single_activity(activity)
@@ -117,7 +115,7 @@ class TestResolveSingleActivity:
         activity = {
             **SAMPLE_ACTIVITY,
             "activity_type": "companion_errand",
-            "parameters": {"errand_type": "scout", "destination": "greyvale_ruins_entrance", "dc": 12},
+            "parameters": {"errand_type": "scout", "destination": "fixture_cave", "dc": 12},
         }
 
         _conn, txn_p, get_p, claim_p, revert_p = patch_claim_stack(activity)
@@ -136,7 +134,7 @@ class TestResolveSingleActivity:
             patch(
                 "async_worker.generate_activity_narration",
                 new_callable=AsyncMock,
-                return_value=([Segment("COMPANION_KAEL", "neutral", "x")], "x", "x"),
+                return_value=([Segment("FIXTURE_ROOK", "neutral", "x")], "x", "x"),
             ),
             patch("async_worker.synthesize_segments", new_callable=AsyncMock, return_value="a.mp3"),
             patch("async_worker.db_mutations.update_activity", new_callable=AsyncMock) as mock_update,
@@ -153,9 +151,9 @@ class TestResolveSingleActivity:
         called = {**dict(zip(("errand_type", "danger_level", "companion_id"), args, strict=False)), **kwargs}
         assert called["errand_type"] == "scout"
         assert called["danger_level"] == "dangerous"
-        # SAMPLE_PLAYER is a warrior, whose assigned companion is Lira — the risk roll is
+        # SAMPLE_PLAYER is a warrior, whose assigned companion is Rook — the risk roll is
         # keyed on the companion the archetype selects, not a players.data literal.
-        assert called["companion_id"] == "companion_lira"
+        assert called["companion_id"] == "fixture_rook"
         assert mock_update.call_args_list[0][0][1]["outcome"]["narrative_context"]["risk_outcome"] == "injured"
 
     @pytest.mark.asyncio
@@ -178,7 +176,7 @@ class TestResolveSingleActivity:
             patch(
                 "async_worker.generate_activity_narration",
                 new_callable=AsyncMock,
-                return_value=([Segment("COMPANION_KAEL", "neutral", "x")], "x", "x"),
+                return_value=([Segment("FIXTURE_ROOK", "neutral", "x")], "x", "x"),
             ),
             patch("async_worker.synthesize_segments", new_callable=AsyncMock, return_value="a.mp3"),
             patch("async_worker.db_mutations.update_activity", new_callable=AsyncMock),
