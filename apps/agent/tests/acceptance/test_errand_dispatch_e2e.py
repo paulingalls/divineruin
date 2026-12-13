@@ -1,4 +1,4 @@
-"""Exercise errand admission over HTTP and through the registered voice tool."""
+"""Exercise errand admission across surfaces and narration through the worker."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from collections.abc import AsyncIterator, Iterator
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Any
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import asyncpg
@@ -16,12 +17,15 @@ import pytest
 from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.seeds import seed_player
+from anthropic.types import Message, ToolUseBlock, Usage
 from livekit.agents import ToolError
 from sample_fixtures import make_context
 
 import db
+from async_worker import _resolve_single_activity
 from companion_profiles import load_companion_profiles
 from companion_refusal import assigned_companion_id
+from db_activity_queries import get_activity
 from db_mutations import set_player_flag
 from dispatch_agent import DispatchAgent
 
@@ -230,3 +234,65 @@ async def test_both_surfaces_admit_with_template_duration(
                 datetime.fromisoformat(data["resolve_at"]) - datetime.fromisoformat(data["start_time"])
             ).total_seconds()
             assert DURATION[0] <= seconds <= DURATION[1]
+
+
+async def test_registered_kite_scout_uses_the_stored_frame_and_narrator_voice(
+    reset_db_pool: str,
+    content_cache_namespace: None,
+) -> None:
+    pool = await db.get_pool()
+    player_id = "player_errand_kite_narration"
+    frame = "A loose shutter clacks. Kite folds its wings and drops toward the sound."
+    edit = ("companions", "fixture_kite", "errand_frames", json.dumps({"scout": frame}))
+    response = Message(
+        id="msg_kite_scout",
+        model="test",
+        role="assistant",
+        type="message",
+        stop_reason="tool_use",
+        usage=Usage(input_tokens=1, output_tokens=1),
+        content=[
+            ToolUseBlock(
+                id="tool_kite_scout",
+                name="narration_result",
+                type="tool_use",
+                input={
+                    "segments": [{"character": "DM_NARRATOR", "emotion": "neutral", "text": "Kite lands on the rail."}],
+                    "summary": "Kite returns.",
+                },
+            )
+        ],
+    )
+
+    try:
+        async with _catalog_edit(pool, edit):
+            params = await _player(pool, player_id, "beastcaller", "scout", RUINS)
+            receipt = await _voice(player_id, params)
+            activity = await get_activity(receipt["activity_id"])
+            assert activity is not None
+            with (
+                patch("narration._client.messages.create", AsyncMock(return_value=response)) as create,
+                patch("async_worker.synthesize_segments", AsyncMock()),
+                patch("async_worker.generate_notification_hook", AsyncMock(return_value="Kite returns.")),
+                patch("async_worker.send_push_notification", AsyncMock()),
+            ):
+                await _resolve_single_activity(activity)
+    finally:
+        await load_companion_profiles()
+
+    create.assert_awaited_once()
+    call = create.await_args
+    assert call is not None
+    request = call.kwargs
+    prompt = request["messages"][0]["content"]
+    assert f"Errand frame: {frame}" in prompt.splitlines()
+    assert "Kite's return" in prompt
+    assert "Kite is non-verbal" in prompt
+    assert "FIXTURE_KITE" not in prompt
+    character = request["tools"][0]["input_schema"]["properties"]["segments"]["items"]["properties"]["character"]
+    assert character["enum"] == ["DM_NARRATOR"]
+    resolved = await get_activity(receipt["activity_id"])
+    assert resolved is not None
+    assert resolved["status"] == "resolved"
+    assert resolved["outcome"]["narrative_context"]["companion_id"] == "fixture_kite"
+    assert [segment["character"] for segment in resolved["narration_segments"]] == ["DM_NARRATOR"]
