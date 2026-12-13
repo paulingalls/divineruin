@@ -11,7 +11,7 @@ import db_mutations
 from combat_spatial import position
 from combat_structures import add_wall
 
-# The shipped thyra thornwall atomicity gift or named engine policy.
+# Requires the shipped thyra_thornwall row.
 pytestmark = pytest.mark.pack_acceptance
 
 

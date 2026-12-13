@@ -19,7 +19,7 @@ from patron_favor import _EXALTED_PERCENT
 from terrain import TerrainType, is_natural
 from zhael_fate import FATE, FateOffer, Resumed
 
-# The shipped thyra wrath gift or named engine policy.
+# Requires the shipped thyra_wildmothers_wrath row.
 pytestmark = pytest.mark.pack_acceptance
 
 NATURAL_DAMAGE = {

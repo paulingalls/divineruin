@@ -32,7 +32,7 @@ from conditions import apply_condition
 from exploration_agent import ExplorationAgent
 from zhael_fate import FATE, FateOffer, Resumed
 
-# The shipped aelora hearthfire gift or named engine policy.
+# Requires the shipped aelora_hearthfire row.
 pytestmark = pytest.mark.pack_acceptance
 
 

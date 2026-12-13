@@ -15,7 +15,7 @@ from combat_end import end_combat
 from combat_turn import declare_phase, resolve_phase
 from session_data import SessionData
 
-# Zhael's authored entitlement and fate callers behavior.
+# Requires the shipped zhael_fates_thread row.
 pytestmark = pytest.mark.pack_acceptance
 
 

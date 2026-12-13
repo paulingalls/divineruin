@@ -6,7 +6,7 @@ from combat._round_checkpoint_helpers import Fight
 
 from patron_synergy import get_archetype_synergy
 
-# The shipped thyra wild shape gift or named engine policy.
+# Requires the shipped thyra_wild_shape row.
 pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "thyra_wild_shape"

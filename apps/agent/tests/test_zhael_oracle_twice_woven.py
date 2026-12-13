@@ -12,7 +12,7 @@ from query_tools import query_info
 from rest_tools import rest
 from zhael_fate import FATE
 
-# Zhael's authored entitlement and oracle twice woven behavior.
+# Requires the shipped zhael_twice_woven row.
 pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "zhael_twice_woven"

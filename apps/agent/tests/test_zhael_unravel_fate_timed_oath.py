@@ -11,7 +11,7 @@ from weapon_fixtures import LONGSWORD
 
 import combat_spatial
 
-# Zhael's authored entitlement and unravel fate timed oath behavior.
+# Requires the shipped zhael_unravel_fate row.
 pytestmark = pytest.mark.pack_acceptance
 
 

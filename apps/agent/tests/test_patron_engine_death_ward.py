@@ -24,7 +24,7 @@ import db_mutations
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 from rest_tools import rest
 
-# The shipped death ward gift or named engine policy.
+# Requires the shipped mortaen_death_ward row.
 pytestmark = pytest.mark.pack_acceptance
 
 WARD = "mortaen_death_ward"

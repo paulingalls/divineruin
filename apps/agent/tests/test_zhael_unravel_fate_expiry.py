@@ -9,7 +9,7 @@ from _zhael_unravel_fixtures import fight as fight
 from acceptance.test_valdris_party_yield import ability_action
 from combat._round_checkpoint_helpers import Fight
 
-# Zhael's authored entitlement and unravel fate expiry behavior.
+# Requires the shipped zhael_unravel_fate row.
 pytestmark = pytest.mark.pack_acceptance
 
 

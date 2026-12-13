@@ -11,7 +11,7 @@ from voice_condition_fixtures import participant
 import reaction_spend
 from conditions import apply_condition
 
-# Zhael's authored entitlement and marshal rally guards behavior.
+# Requires the shipped zhael_moment_to_rally row.
 pytestmark = pytest.mark.pack_acceptance
 
 

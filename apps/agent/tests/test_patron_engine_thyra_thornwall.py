@@ -22,7 +22,7 @@ import event_types as E
 from combat_structures import add_wall, collapse_wall
 from dice import DiceResult
 
-# The shipped thyra thornwall gift or named engine policy.
+# Requires the shipped thyra_thornwall row.
 pytestmark = pytest.mark.pack_acceptance
 
 GIFT = "thyra_thornwall"

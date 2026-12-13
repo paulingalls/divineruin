@@ -35,7 +35,7 @@ import event_types as E
 from combat_agent import CombatAgent
 from dispatch_agent import DispatchAgent
 
-# The shipped nythera gift or named engine policy.
+# Requires shipped rows nythera_uncharted_senses, nythera_uncharted_handling and nythera_beyond_the_horizon.
 pytestmark = pytest.mark.pack_acceptance
 
 

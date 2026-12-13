@@ -18,7 +18,7 @@ from check_tools import _check_impl
 from combat_damage import apply_attack_result
 from session_data import CombatState
 
-# The shipped kaelen gift tools gift or named engine policy.
+# Requires the shipped kaelen_iron_resolve row.
 pytestmark = pytest.mark.pack_acceptance
 
 

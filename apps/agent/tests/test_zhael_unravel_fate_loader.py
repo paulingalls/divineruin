@@ -9,7 +9,7 @@ from livekit.agents.llm import ToolError
 
 import combat_round_checkpoint as checkpoints
 
-# Zhael's authored entitlement and unravel fate loader behavior.
+# Requires the shipped zhael_unravel_fate row.
 pytestmark = pytest.mark.pack_acceptance
 
 

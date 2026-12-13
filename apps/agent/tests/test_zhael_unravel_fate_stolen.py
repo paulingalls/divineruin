@@ -8,7 +8,7 @@ from db_inventory_snapshot import get_inventory_snapshot
 from db_mutations import add_inventory_item, remove_inventory_item
 from db_mutations_inventory import transact_inventory
 
-# Zhael's authored entitlement and unravel fate stolen behavior.
+# Requires the shipped zhael_unravel_fate row.
 pytestmark = pytest.mark.pack_acceptance
 
 

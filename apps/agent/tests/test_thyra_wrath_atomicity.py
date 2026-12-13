@@ -15,7 +15,7 @@ import combat_phase
 import event_types as E
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 
-# The shipped thyra wrath atomicity gift or named engine policy.
+# Requires the shipped thyra_wildmothers_wrath row.
 pytestmark = pytest.mark.pack_acceptance
 
 

@@ -37,7 +37,7 @@ import db_mutations
 from activate_tools import activate
 from query_tools import query_info
 
-# The shipped mortaen gift or named engine policy.
+# Requires shipped rows mortaen_death_ward and mortaen_speak_with_dead.
 pytestmark = pytest.mark.pack_acceptance
 
 

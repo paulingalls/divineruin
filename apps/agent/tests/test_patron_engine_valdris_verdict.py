@@ -37,7 +37,7 @@ from patron_favor import _EXALTED_PERCENT
 from patron_zero_hp import DAWNS_EMBRACE, DEATH_WARD
 from zhael_fate import FATE, FateOffer
 
-# The shipped valdris verdict gift or named engine policy.
+# Requires the shipped valdris_the_scales_verdict row.
 pytestmark = pytest.mark.pack_acceptance
 
 

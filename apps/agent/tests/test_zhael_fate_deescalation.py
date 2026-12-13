@@ -14,7 +14,7 @@ from voice_condition_fixtures import participant
 
 import db_mutations
 
-# Zhael's authored entitlement and fate deescalation behavior.
+# Requires the shipped zhael_fates_thread row.
 pytestmark = pytest.mark.pack_acceptance
 
 

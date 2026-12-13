@@ -26,7 +26,7 @@ from check_tools import check
 from query_tools import query_info
 from rest_tools import rest
 
-# Zhael's authored entitlement and fate behavior.
+# Requires the shipped zhael_fates_thread row.
 pytestmark = pytest.mark.pack_acceptance
 
 

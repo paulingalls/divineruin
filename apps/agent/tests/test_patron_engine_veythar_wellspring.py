@@ -30,7 +30,7 @@ from session_hydration import hydrate_patron_ability_session
 from veil_ward import WardScope
 from zhael_fate import FATE
 
-# The shipped veythar wellspring gift or named engine policy.
+# Requires the shipped veythar_wellspring_echo row.
 pytestmark = pytest.mark.pack_acceptance
 
 ECHO = "veythar_wellspring_echo"

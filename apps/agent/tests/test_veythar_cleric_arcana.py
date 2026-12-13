@@ -17,7 +17,7 @@ from conditions import apply_condition
 from dialogue_parser import Segment
 from exploration_agent import ExplorationAgent
 
-# The shipped veythar cleric arcana gift or named engine policy.
+# Requires the shipped veythar_arcane_revelation row.
 pytestmark = pytest.mark.pack_acceptance
 
 

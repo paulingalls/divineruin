@@ -17,7 +17,7 @@ from combat_death_save import request_death_save
 from combat_end import end_combat
 from conditions import apply_condition
 
-# Zhael's authored entitlement and marshal rally saves behavior.
+# Requires the shipped zhael_moment_to_rally row.
 pytestmark = pytest.mark.pack_acceptance
 
 MANUAL = {"kind": "save", "save_type": "wisdom", "dc": 11, "effect_on_fail": "shaken"}

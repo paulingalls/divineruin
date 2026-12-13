@@ -12,7 +12,7 @@ from weapon_fixtures import DAGGER
 
 from exploration_agent import ExplorationAgent
 
-# Zhael's authored entitlement and unravel fate oath behavior.
+# Requires the shipped zhael_unravel_fate row.
 pytestmark = pytest.mark.pack_acceptance
 
 

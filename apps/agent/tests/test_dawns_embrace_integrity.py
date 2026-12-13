@@ -13,7 +13,7 @@ import db_mutations
 import db_queries
 import patron_zero_hp
 
-# The shipped dawns embrace integrity gift or named engine policy.
+# Requires the shipped orenthel_dawns_embrace row.
 pytestmark = pytest.mark.pack_acceptance
 
 

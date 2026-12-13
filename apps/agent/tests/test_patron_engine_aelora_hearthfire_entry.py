@@ -28,7 +28,7 @@ from declarations import Declaration, DeclarationType
 from patron_gift_tools import write_state
 from zhael_fate import FATE
 
-# The shipped aelora hearthfire entry gift or named engine policy.
+# Requires the shipped aelora_hearthfire row.
 pytestmark = pytest.mark.pack_acceptance
 
 

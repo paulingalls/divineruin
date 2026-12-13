@@ -3,7 +3,7 @@ from _zhael_unravel_fixtures import GIFT, assert_refused, favor, opening, patch_
 from _zhael_unravel_fixtures import fight as fight
 from combat._round_checkpoint_helpers import Fight
 
-# Zhael's authored entitlement and unravel fate activation guards behavior.
+# Requires the shipped zhael_unravel_fate row.
 pytestmark = pytest.mark.pack_acceptance
 
 

@@ -18,7 +18,7 @@ import db_mutations
 from activate_tools import activate
 from check_tools import check
 
-# Zhael's authored entitlement and fate receipts behavior.
+# Requires the shipped zhael_fates_thread row.
 pytestmark = pytest.mark.pack_acceptance
 
 

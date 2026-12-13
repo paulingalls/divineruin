@@ -17,7 +17,7 @@ from conditions import apply_condition
 from tools._discover_fixtures import _roll
 from tools._helpers import _skill_mocks
 
-# The shipped thyra gift gift or named engine policy.
+# Requires the shipped thyra_natures_pulse row.
 pytestmark = pytest.mark.pack_acceptance
 
 

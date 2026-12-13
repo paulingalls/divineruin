@@ -10,7 +10,7 @@ from sample_fixtures import published_payloads
 
 import spells
 
-# The shipped dawns resilience gift or named engine policy.
+# Requires the shipped orenthel_dawns_resilience row.
 pytestmark = pytest.mark.pack_acceptance
 
 GIFT = "orenthel_dawns_resilience"

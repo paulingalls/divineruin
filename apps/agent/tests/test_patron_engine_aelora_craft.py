@@ -21,7 +21,7 @@ from dialogue_parser import Segment
 from dispatch_agent import DispatchAgent
 from quality_outcomes import get_quality_outcomes
 
-# The shipped aelora craft gift or named engine policy.
+# Requires the shipped aelora_craft_blessing row.
 pytestmark = pytest.mark.pack_acceptance
 
 BLESSING = {"id": "aelora_craft_blessing", "name": "Craft Blessing", "patron": "aelora"}

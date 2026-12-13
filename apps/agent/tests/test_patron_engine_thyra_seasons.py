@@ -17,7 +17,7 @@ import world_season
 from check_tools import check
 from rules_engine import SKILLS
 
-# The shipped thyra seasons gift or named engine policy.
+# Requires the shipped thyra_seasonal_attunement row.
 pytestmark = pytest.mark.pack_acceptance
 
 MIGRATIONS = Path(__file__).resolve().parents[3] / "scripts" / "migrations"

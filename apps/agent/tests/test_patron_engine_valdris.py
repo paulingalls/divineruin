@@ -23,7 +23,7 @@ from combat_turn import declare_phase, resolve_phase
 from mode_tools import enter_mode
 from query_tools import query_info
 
-# The shipped valdris gift or named engine policy.
+# Requires shipped rows valdris_mark_of_justice and valdris_weight_of_truth.
 pytestmark = pytest.mark.pack_acceptance
 
 GIFT = "valdris_mark_of_justice"

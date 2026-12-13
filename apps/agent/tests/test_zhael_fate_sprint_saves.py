@@ -18,7 +18,7 @@ from activate_tools import activate
 from combat_turn import resolve_phase
 from conditions import has_condition
 
-# Zhael's authored entitlement and fate sprint saves behavior.
+# Requires the shipped zhael_fates_thread row.
 pytestmark = pytest.mark.pack_acceptance
 
 

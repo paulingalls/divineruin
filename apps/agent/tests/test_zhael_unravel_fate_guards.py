@@ -41,7 +41,7 @@ from participant_lifecycle import _setup_party_join
 from session_data import CompanionState
 from session_hydration import hydrate_patron_ability_session
 
-# Zhael's authored entitlement and unravel fate guards behavior.
+# Requires the shipped zhael_unravel_fate row.
 pytestmark = pytest.mark.pack_acceptance
 
 JOINER_REFUSAL = "Unravel Fate cannot rewind this round. Someone joined the fight after it began."

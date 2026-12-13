@@ -28,7 +28,7 @@ import event_types as E
 from session_data import CompanionState
 from zhael_fate import FATE, FateOffer, Resumed
 
-# The shipped aelora shield gift or named engine policy.
+# Requires the shipped aelora_community_shield row.
 pytestmark = pytest.mark.pack_acceptance
 
 

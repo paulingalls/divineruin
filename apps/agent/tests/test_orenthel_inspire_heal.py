@@ -24,7 +24,7 @@ from dice import DiceResult, roll
 from query_tools import query_info
 from session_data import CompanionState
 
-# The shipped orenthel inspire heal gift or named engine policy.
+# Requires the shipped orenthel_inspire_heal row.
 pytestmark = pytest.mark.pack_acceptance
 
 HEAL = "orenthel_inspire_heal"

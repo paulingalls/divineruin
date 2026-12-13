@@ -4,7 +4,7 @@ from _zhael_unravel_fixtures import fight as fight
 
 import db_mutations
 
-# Zhael's authored entitlement and unravel fate fault behavior.
+# Requires the shipped zhael_unravel_fate row.
 pytestmark = pytest.mark.pack_acceptance
 
 

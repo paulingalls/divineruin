@@ -8,7 +8,7 @@ from sample_fixtures import published_payloads
 
 import event_types as E
 
-# Zhael's authored entitlement and unravel fate wild shape behavior.
+# Requires the shipped zhael_unravel_fate row.
 pytestmark = pytest.mark.pack_acceptance
 
 

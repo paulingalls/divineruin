@@ -15,7 +15,7 @@ from test_zhael_foretold_words import ATTEMPT, CLAUSE, FORETELL, NPC, follower, 
 import db_queries
 import zhael_foretold_words
 
-# Zhael's authored entitlement and foretold words atomicity behavior.
+# Requires the shipped zhael_foretold_words row.
 pytestmark = pytest.mark.pack_acceptance
 
 

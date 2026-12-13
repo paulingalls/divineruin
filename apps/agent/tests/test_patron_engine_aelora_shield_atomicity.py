@@ -13,7 +13,7 @@ from livekit.agents.llm import ToolError
 import db_mutations
 import db_queries
 
-# The shipped aelora shield atomicity gift or named engine policy.
+# Requires the shipped aelora_community_shield row.
 pytestmark = pytest.mark.pack_acceptance
 
 

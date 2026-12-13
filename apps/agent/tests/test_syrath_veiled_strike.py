@@ -20,7 +20,7 @@ from _gods_content import load_gods
 from activate_tools import activate
 from combat_turn import resolve_phase
 
-# The shipped syrath veiled strike gift or named engine policy.
+# Requires the shipped syrath_veiled_strike row.
 pytestmark = pytest.mark.pack_acceptance
 
 CLAUSE = "syrath_veiled_strike"

@@ -12,7 +12,7 @@ from test_dawns_resilience import prepare_follower
 import db_mutations
 import spells
 
-# The shipped dawns resilience atomicity gift or named engine policy.
+# Requires the shipped orenthel_dawns_resilience row.
 pytestmark = pytest.mark.pack_acceptance
 
 

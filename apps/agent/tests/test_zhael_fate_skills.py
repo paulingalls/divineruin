@@ -32,7 +32,7 @@ from db_content_queries import get_gathering_nodes_at_location
 from party_state import PartyState
 from patron_gifts import VEYTHAR_INSIGHT
 
-# Zhael's authored entitlement and fate skills behavior.
+# Requires the shipped zhael_fates_thread row.
 pytestmark = pytest.mark.pack_acceptance
 
 

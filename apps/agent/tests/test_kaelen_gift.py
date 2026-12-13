@@ -7,7 +7,7 @@ import _gods_content
 from kaelen_gift import trigger_iron_resolve
 from session_data import CombatParticipant
 
-# The shipped kaelen gift gift or named engine policy.
+# Requires the shipped kaelen_iron_resolve row.
 pytestmark = pytest.mark.pack_acceptance
 
 

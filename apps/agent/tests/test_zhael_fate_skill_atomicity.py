@@ -14,7 +14,7 @@ from sample_fixtures import published_payloads
 import db_queries
 import quest_progress
 
-# Zhael's authored entitlement and fate skill atomicity behavior.
+# Requires the shipped zhael_fates_thread row.
 pytestmark = pytest.mark.pack_acceptance
 
 

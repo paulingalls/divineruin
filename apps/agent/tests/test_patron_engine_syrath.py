@@ -19,7 +19,7 @@ from combat_turn import declare_phase, resolve_phase
 from conditions import apply_condition
 from query_tools import query_info
 
-# The shipped syrath gift or named engine policy.
+# Requires the shipped syrath_veilstep row.
 pytestmark = pytest.mark.pack_acceptance
 
 VEILSTEP = "syrath_veilstep"

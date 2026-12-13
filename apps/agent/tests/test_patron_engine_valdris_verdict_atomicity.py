@@ -11,7 +11,7 @@ from livekit.agents.llm import ToolError
 import db_mutations
 import db_queries
 
-# The shipped valdris verdict atomicity gift or named engine policy.
+# Requires the shipped valdris_the_scales_verdict row.
 pytestmark = pytest.mark.pack_acceptance
 
 

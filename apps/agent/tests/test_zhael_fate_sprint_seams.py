@@ -9,7 +9,7 @@ from acceptance.test_kaelen_iron_resolve_capstone import required_player
 import db_mutations
 from combat_attack_roll import roll_attack
 
-# Zhael's authored entitlement and fate sprint seams behavior.
+# Requires the shipped zhael_fates_thread row.
 pytestmark = pytest.mark.pack_acceptance
 
 
