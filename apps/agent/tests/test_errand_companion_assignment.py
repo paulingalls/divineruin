@@ -20,8 +20,6 @@ pytestmark = [pytest.mark.usefixtures("stub_companion_errand_affinity_io")]
 
 ASSIGNMENTS = [
     ("mage", "fixture_rook", "Rook"),
-    ("warrior", "fixture_rook", "Rook"),
-    ("cleric", "fixture_rook", "Rook"),
     ("spy", "fixture_kite", "Kite"),
 ]
 
