@@ -170,9 +170,15 @@ async def facts(session, *, queries, location_id: str, location: dict) -> dict |
 def register() -> EncounterFamily:
     import architect_actions
     from encounter_action_registry import EncounterActions
+    from encounter_turn_registry import EncounterTurns
 
     return EncounterFamily(
         key="architect",
+        turns=EncounterTurns(
+            expire_before_wrap=architect_reaction.expire_walls,
+            advance_round=architect_constructs.expire,
+            resolution_order=architect_constructs.resolution_order,
+        ),
         actions=EncounterActions(
             priority=20,
             pool_admission=architect_constructs.validate_declaration,

@@ -123,6 +123,11 @@ class EncounterActions:
         | None
     ) = None
     spell_redirect: SpellRedirect | None = None
+    suppressed: Callable[[CombatParticipant], bool] | None = None
+
+
+def suppressed(actor: CombatParticipant) -> bool:
+    return any(actions.suppressed is not None and actions.suppressed(actor) for actions in action_registrations())
 
 
 def guard_early_declaration(state: CombatState, actor_id: str, declaration: Declaration) -> None:

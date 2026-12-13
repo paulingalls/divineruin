@@ -13,7 +13,7 @@ from activate_tools import activate
 from check_tools import check
 from combat_end import end_combat
 from combat_turn import declare_phase, resolve_phase
-from session_data import SessionData
+from session_data import CombatState, SessionData
 
 # Requires the shipped zhael_fates_thread row.
 pytestmark = pytest.mark.pack_acceptance
@@ -363,3 +363,85 @@ async def test_choir_hostile_aura_recovers_an_outstanding_original(world):
     from _zhael_fate_choir import hostile_aura_reload
 
     await hostile_aura_reload(world)
+
+
+@pytest.mark.parametrize(("hostile", "blocked"), [(False, False), (True, False), (True, True)])
+async def test_melody_approach_waits_for_aura_fate(world, hostile: bool, blocked: bool) -> None:
+    from _zhael_fate_choir import _choir_state
+    from _zhael_fate_fixtures import keep_original
+    from acceptance.choir_harness import ability
+    from acceptance.mawling_harness import drain_round
+    from voice_condition_fixtures import participant, spatial_record
+
+    from condition_catalog import IRON_STANCE
+    from conditions import apply_condition
+
+    pid = world.ids[0]
+    session, state, choir = await _choir_state(world)
+    target = pid
+    if hostile:
+        guard = _enemy("guard", 30)
+        state.participants.append(guard)
+        state.initiative_order.append(guard.id)
+        place_actors(state)
+        target = guard.id
+    spatial = spatial_record(state)
+    origin = {**spatial["positions"][choir.id], "x": spatial["positions"][choir.id]["x"] + 20}
+    spatial["positions"][target] = origin
+    spatial["speeds"][target] = 10
+    declarations = [defend(pid)]
+    if hostile and not blocked:
+        spatial["positions"][pid] = {**origin, "x": origin["x"] - 5}
+        declarations.append(attack(target, pid, participant(state, target).action_pool[0]["name"]))
+    elif hostile:
+        declarations.append(defend(target))
+    call = game_tools(session, declare_phase, resolve_phase, activate)
+
+    async def reload() -> CombatState:
+        saved = await db_mutations.load_combat_state(state.combat_id)
+        assert saved is not None
+        return saved
+
+    try:
+        await call("declare_phase", declarations=[defend(pid), ability(choir.id, "Stolen Melody", target)])
+        with world.rolls({20: [20, 1], 4: [4], 6: 1}):
+            packets, _ = await drain_round(session, lambda verb, arguments: call(verb, **arguments), reload)
+        assert any(packet.get("condition_inflicted") == "charmed" for packet in packets)
+        await seat_follower(world)
+        if blocked:
+            current = session.combat_state
+            assert current is not None
+            actor = participant(current, target)
+            actor.conditions = apply_condition(actor.conditions, IRON_STANCE, source=target)
+            await db_mutations.save_combat_state(state.combat_id, current.to_dict())
+
+        await call("declare_phase", declarations=declarations)
+        faces = [19, 17, 16 if blocked else 1] if hostile else [19]
+        with world.rolls({20: faces, 6: 1}):
+            _, offer = await open_offer(call, "resolve_phase", kind="save", roller=pid)
+            if hostile:
+                await keep_original(call, offer)
+                _, offer = await open_offer(call, "resolve_phase", kind="save", roller=target)
+            pending = await reload()
+            assert spatial_record(pending)["positions"][target] == origin
+            assert participant(pending, target).choir_movement_round is None
+            resumed = await keep_original(call, offer)
+        expected = origin if blocked else {**origin, "x": origin["x"] - 10}
+        if hostile and not blocked:
+            # The attack's own hold exposes the position before packet execution can move the guard.
+            assert (resumed["fate_offer"]["roll_kind"], resumed["fate_offer"]["roller_id"]) == ("attack", target)
+            assert spatial_record(await reload())["positions"][target] == expected
+            with world.rolls({6: 1}):
+                await keep_original(call, resumed["fate_offer"])
+        saved = await reload()
+        assert participant(saved, target).choir_movement_round == pending.round_number
+        assert spatial_record(saved)["positions"][target] == expected
+        if blocked:
+            [receipt] = [effect for packet in resumed["packets"] for effect in packet.get("turn_start_effects", [])]
+            assert (receipt["effect"], receipt["movement_blocked"], receipt["moved_ft"]) == (
+                "choir_approach",
+                "Iron Stance",
+                0,
+            )
+    finally:
+        await db_mutations.delete_combat_state(state.combat_id)

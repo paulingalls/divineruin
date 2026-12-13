@@ -8,6 +8,7 @@ import combat_damage_results
 import combat_grapple
 import combat_phase
 import combat_regeneration
+import encounter_turn_registry
 from combat_down import is_terminally_down
 from condition_catalog import CONDITION_CATALOG
 from condition_restrictions import cannot_act
@@ -15,12 +16,15 @@ from dice import roll as dice_roll
 
 
 def _finish_packet_start(state, actor) -> dict | None:
-    from choir_effects import approach
     from combat_turn_flight import flight_condition
     from condition_catalog import IRON_STANCE
     from conditions import remove_condition
 
-    movement = approach(state, actor) if actor is None or flight_condition(actor) is None else None
+    movement = (
+        encounter_turn_registry.forced_movement(state, actor)
+        if actor is None or flight_condition(actor) is None
+        else None
+    )
     if actor is not None:
         actor.conditions = remove_condition(actor.conditions, IRON_STANCE)
     return movement
@@ -29,9 +33,8 @@ def _finish_packet_start(state, actor) -> dict | None:
 async def start_choir_packet(
     session, state, actor, *, conn, queries, concentration_break_mod, sink, progress, effects: list[dict]
 ) -> dict | None:
-    import choir_encounter
 
-    await choir_encounter.turn_start(
+    paused = await encounter_turn_registry.turn_start(
         session,
         state,
         actor,
@@ -39,9 +42,9 @@ async def start_choir_packet(
         queries=queries,
         concentration_break_mod=concentration_break_mod,
         sink=sink,
-        progress=progress.scope("choir_aura") if progress is not None else None,
+        progress=progress,
     )
-    if progress is not None and progress.paused:
+    if paused:
         return None
     movement = _finish_packet_start(state, actor)
     if movement is not None and "movement_blocked" in movement:
@@ -54,7 +57,6 @@ start_packet = start_choir_packet
 
 
 async def start_held_packet(session, state, head: dict, fate_rolls, deps: dict) -> list[dict] | None:
-    import choir_encounter
     import combat_veilrender
     from combat_fate_rolls import PacketRolls
 
@@ -64,18 +66,18 @@ async def start_held_packet(session, state, head: dict, fate_rolls, deps: dict) 
         if fate_rolls is not None and session.fate_lock.locked()
         else None
     )
-    aura = progress.scope("choir_aura") if progress is not None and state.choir_encounter is not None else None
-    await choir_encounter.turn_start(
+    paused = await encounter_turn_registry.turn_start(
         session,
         state,
         actor,
         conn=deps.get("conn"),
         queries=deps["queries"],
         concentration_break_mod=deps["concentration_break_mod"],
-        progress=aura,
+        progress=progress,
+        held=True,
         sink=deps.get("sink"),
     )
-    if aura is not None and aura.paused:
+    if paused:
         return None
     field = progress.scope("veilrender") if progress is not None else None
     effects = await combat_veilrender.turn_start(session, state, actor, **{**deps, "progress": field})
