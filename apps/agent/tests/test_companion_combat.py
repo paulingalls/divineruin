@@ -92,6 +92,7 @@ class TestCompanionCombatProfile:
         prof = proficiency_bonus(comp.level)
         int_based = attribute_modifier(comp.attributes["intelligence"]) + prof
         dex_based = attribute_modifier(comp.attributes["dexterity"]) + prof
+        # Ranged attacks default to DEX, so distinct modifiers make the INT override observable.
         assert int_based != dex_based
         assert attack_modifier(attacker, bolt) == int_based
 
