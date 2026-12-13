@@ -32,6 +32,7 @@ import tool_preconditions
 from session_data import SessionData
 from tool_support import _validate_id
 from training_rules import get_cycles_required
+from training_slot_refusal import slot_full_reason
 
 logger = logging.getLogger("divineruin.mentor_variant_tools")
 
@@ -130,7 +131,7 @@ async def _learn_variant_impl(
                 conn=conn,
             )
     except db_activity_queries.ActivitySlotFull as exc:
-        raise ToolError(f"{exc}. {db_activity_queries.TRAINING_SLOT_GUIDANCE}") from exc
+        raise ToolError(await slot_full_reason(exc, player_id, db_training_mod)) from exc
 
     logger.info("learn variant: player=%s variant=%s mentor=%s", player_id, variant_id, variant.mentor_id)
     return json.dumps(

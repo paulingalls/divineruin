@@ -29,6 +29,7 @@ from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from session_data import SessionData
 from tool_support import _validate_id
 from training_rules import TrainingState, resolve_midpoint_decision
+from training_slot_refusal import slot_full_reason
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -209,7 +210,7 @@ async def _initiate_training_cycle_impl(
                 conn=conn,
             )
     except db_activity_queries.ActivitySlotFull as exc:
-        raise ToolError(f"{exc}. {db_activity_queries.TRAINING_SLOT_GUIDANCE}") from exc
+        raise ToolError(await slot_full_reason(exc, player_id, db_training_mod)) from exc
 
     return json.dumps(
         {

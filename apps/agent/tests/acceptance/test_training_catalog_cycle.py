@@ -14,8 +14,11 @@ import pytest
 from _training_cycle_fixtures import training_location
 from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
+from acceptance.first_episode_harness import EpisodeModel
 from acceptance.seeds import seed_mentor_training_gates, seed_player, seed_warrior_owning_base
-from sample_fixtures import make_context
+from livekit.agents import AgentSession, llm
+from livekit.agents.llm import ToolError
+from sample_fixtures import make_context, make_mock_room
 
 import abilities
 import async_worker_training as worker
@@ -250,6 +253,93 @@ async def voice_start(player_id: str, route: str) -> dict:
 
 
 @pytest.mark.parametrize("route", ["ordinary", "mentor"])
+async def test_second_cycle_narrates_engine_refusal(reset_db_pool: str, route: str) -> None:
+    pool = await db.get_pool()
+    player_id = f"player_second_cycle_{route}"
+    snapshot = "SELECT * FROM training_activities WHERE player_id = $1 ORDER BY id"
+    agent = DispatchAgent()
+    userdata = make_context(player_id, location_id=training_location(), room=make_mock_room()).userdata
+    model = EpisodeModel(
+        [
+            ("query_info", {"kind": "training_programs", "target_id": None}),
+            ("begin_activity", {"activity": {"kind": "training", "program_id": "combat_basics", "spell_id": None}}),
+        ]
+    )
+    delivered_instructions = []
+
+    def render(chat_ctx: llm.ChatContext) -> str:
+        delivered_instructions.extend(
+            item.text_content or ""
+            for item in chat_ctx.items
+            if isinstance(item, llm.ChatMessage) and item.role in ("system", "developer")
+        )
+        return next(
+            item.output
+            for item in chat_ctx.items
+            if isinstance(item, llm.FunctionCallOutput) and model.calls.get(item.call_id) == "begin_activity"
+        )
+
+    model.render = render
+    session = AgentSession(llm=model, userdata=userdata, max_tool_steps=5)
+    try:
+        await prepare_voice(pool, player_id, route)
+        started = await voice_start(player_id, route)
+        before = await pool.fetch(snapshot, player_id)
+        await session.start(agent)
+        with userdata._bind_authenticated_actor(player_id, 1, lambda *_: None):
+            turn = await session.run(user_input="Begin Combat Fundamentals.")
+
+        begin_index, begin = next(
+            (index, event.item)
+            for index, event in enumerate(turn.events)
+            if event.type == "function_call" and event.item.name == "begin_activity"
+        )
+        query = next(
+            event.item
+            for event in turn.events[:begin_index]
+            if event.type == "function_call_output" and event.item.name == "query_info"
+        )
+        assert not query.is_error, query.output
+        programs = json.loads(query.output)
+        receipt_index, receipt = next(
+            (index, event.item)
+            for index, event in enumerate(turn.events[begin_index + 1 :], start=begin_index + 1)
+            if event.type == "function_call_output" and event.item.call_id == begin.call_id
+        )
+        assert receipt.is_error, receipt.output
+        assert [row["id"] for row in programs["active_training"]] == [started["activity_id"]]
+        assert await pool.fetch(snapshot, player_id) == before
+        assert len(before) == 1
+        active_name = (
+            "Cleaving Blow, Spindle quay practice"
+            if route == "mentor"
+            else json.loads(before[0]["data"])["program_name"]
+        )
+        assert active_name != next(row["name"] for row in programs["programs"] if row["id"] == "combat_basics")
+        assert receipt.output.startswith(f"Training slot is full. {active_name} is already in progress.")
+        assert "until the current one completes" in receipt.output
+        assert "offer to check their current cycle" in receipt.output
+        (reply,) = [
+            event.item.text_content
+            for event in turn.events[receipt_index + 1 :]
+            if event.type == "message" and event.item.role == "assistant"
+        ]
+        assert reply == receipt.output
+
+        if route == "ordinary":
+            instructions = "\n".join(delivered_instructions)
+            assert "If a cycle is in progress, plainly say another cannot start." not in instructions
+            assert "Call begin_activity even if a cycle is already in progress." in instructions
+            assert "Narrate the result only after begin_activity returns." in instructions
+            schemas = llm.ToolContext(agent.tools).parse_function_tools("openai", strict=True)
+            begin_schema = next(schema["function"] for schema in schemas if schema["function"]["name"] == begin.name)
+            assert "Call begin_activity even if a cycle is already in progress." in begin_schema["description"]
+    finally:
+        await session.aclose()
+        await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
+
+
+@pytest.mark.parametrize("route", ["ordinary", "mentor"])
 async def test_registered_training_start(training_server: dict[str, str], reset_db_pool: str, route: str) -> None:
     pool = await db.get_pool()
     player_id = f"player_catalog_start_{route}"
@@ -346,4 +436,23 @@ async def test_missing_type_rolls_back_create(training_server: dict[str, str], r
             "INSERT INTO training_activity_types (id, data, created_at, updated_at) VALUES ($1, $2, $3, $4)",
             *original,
         )
+        await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
+
+
+async def test_variant_start_names_the_blocking_program(reset_db_pool: str) -> None:
+    pool = await db.get_pool()
+    player_id = "player_variant_blocked_by_program"
+    snapshot = "SELECT * FROM training_activities WHERE player_id = $1 ORDER BY id"
+    try:
+        await prepare_voice(pool, player_id, "mentor")
+        await voice_start(player_id, "ordinary")
+        before = await pool.fetch(snapshot, player_id)
+        session = make_context(player_id, location_id=training_location()).userdata
+        call = game_tools(session, agent=DispatchAgent())
+        with session._bind_authenticated_actor(player_id, 1, lambda *_: None), pytest.raises(ToolError) as refused:
+            await call("learn", kind="variant", id=VARIANT, source="")
+        program_name = json.loads(before[0]["data"])["program_name"]
+        assert str(refused.value).startswith(f"Training slot is full. {program_name} is already in progress.")
+        assert await pool.fetch(snapshot, player_id) == before
+    finally:
         await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
