@@ -11,7 +11,7 @@ These milestones define the deep game mechanics implementation, building on the 
 | Phase | Doc | Status | Delivered | Notes |
 |---|---|---|---|---|
 | 0 · Doc Updates | [00_doc_updates.md](00_doc_updates.md) | ✅ Delivered | 22/23 ACs | Documentation evidence and decisions in [REMAINING.md](REMAINING.md). |
-| 1 · Core Systems | [01_core_systems.md](01_core_systems.md) | 🟡 Partial | 43/44 ACs | Voice assignment of the standard array at creation is open; Artificer-slot evidence in [REMAINING.md](REMAINING.md). |
+| 1 · Core Systems | [01_core_systems.md](01_core_systems.md) | 🟡 Partial | 44/45 ACs | Voice assignment of the standard array at creation is open; Artificer-slot evidence in [REMAINING.md](REMAINING.md). |
 | 2 · Archetypes | [02_archetypes.md](02_archetypes.md) | ✅ **Complete** | 34/34 ACs | Reaction mechanics and spoken-pause limits in [REMAINING.md](REMAINING.md). |
 | 3 · Magic | [03_magic.md](03_magic.md) | 🟡 Partial | 34/34 ACs | [Spell ledger](03_spell_ledger.md) records 29 engine, 4 narrated, 54 unwired and 0 uncertified spells. **†Veil Ward** |
 | 4 · Combat | [04_combat.md](04_combat.md) | ✅ Complete | 83/83 ACs | Retreat, opportunity attacks, all 16 martial combat electives, weapon equip proficiency, and the five Marshal orders (Direct Strike, Coordinated Assault, Sacrifice Play, Reposition, Field Medic Order) are exercised. Registered tools cover Quick Fingers item transfers, wary retaliation and Fate continuation. |

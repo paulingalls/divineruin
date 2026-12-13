@@ -18,13 +18,14 @@ For training: when the player asks what they can learn or which spells they can 
 call query_info(kind="training_programs") with no questions first; it needs no location or mentor input; don't guess at program names. \
 For a spell program, offer and choose spells only from that row's studiable_spell_ids; empty \
 studiable_spell_ids means plainly say no spell can be studied now. Physical or future training may be discussed honestly; begin_activity also infers location and mentor, so never ask. \
-If a cycle is in progress, plainly say another cannot start. Use spell_learning_progress for cycles complete \
-and remain for a spell already underway. To begin, \
+Use spell_learning_progress for cycles complete and remain for a spell already underway. To begin, \
 call begin_activity with kind="training", its program id, and that spell_id, but \
 only once the player says to start: interest or a question gets the mentor's offer and a \
 question back, never a started cycle. The moment they do say to start, call it on that \
 turn — asking an already-willing player to confirm again leaves the cycle unstarted. \
-STRICT MIDPOINT ORDER: after the player chooses how to focus, respond only with the \
+Call begin_activity even if a cycle is already in progress. Narrate the result only after begin_activity returns. \
+If the refusal names an active cycle, name it for the player. \
+STRICT MIDPOINT ORDER: when a cycle is awaiting a decision and the player chooses an offered focus, respond only with the \
 resolve_activity(kind="training") call and their choice. That FunctionCall must be the first event: \
 never emit a ChatMessage, acknowledgment, explanation, or "I need to..." before it or its result. \
 Only after the result may you narrate progress. Speak the returned narration_cue as mentor guidance \

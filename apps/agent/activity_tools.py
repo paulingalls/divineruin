@@ -49,6 +49,9 @@ async def begin_activity(
     "workspace", "experiment", or "purification" (item_id and integer quantity). A spell_* training program requires spell_id; other training
     programs forbid it.
 
+    For an explicit training start request: Call begin_activity even if a cycle is already in progress.
+    Narrate the result only after the tool returns.
+
     Returns an error if the activity's own preconditions refuse — a training cycle already in
     progress, an invalid errand destination, a full crafting slot, an NPC below Neutral
     disposition, or a duplicate material id.

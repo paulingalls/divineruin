@@ -166,6 +166,7 @@ Deepens the existing rules engine with attribute resolution, skill advancement, 
 
 **Acceptance criteria:**
 - [x] Training cycle advances through all states: initiated → first_half → midpoint → second_half → complete <!-- evidence: apps/agent/training_rules.py:32 TrainingState; apps/agent/async_worker.py:222 advance_training_cycles -->
+- [x] A second voice training start returns an engine refusal naming the active program or mentor variant and leaves training rows unchanged <!-- evidence: apps/agent/tests/acceptance/test_training_catalog_cycle.py::test_second_cycle_narrates_engine_refusal -->
 - [x] Each activity type has defined duration ranges and micro-bonus options <!-- evidence: 8 types in apps/agent/training_rules.py:21 TrainingActivityType; loaded from training_activity_types JSONB (training_rules.py:152); seed scripts/migrations/017_training_content.sql -->
 - [x] Midpoint decision is mandatory — cycle cannot advance without it <!-- evidence: awaiting_decision is terminal in async_worker (never auto-advances); resolve_midpoint_decision raises ValueError on invalid id -->
 - [x] Skill practice training increments the same use counter as session use (M1.2 hybrid advancement) <!-- evidence: apps/agent/async_worker_training.py:apply_skill_practice_advancement (Wave 2.5 extraction); pinned by apps/agent/tests/test_hybrid_counter.py -->
