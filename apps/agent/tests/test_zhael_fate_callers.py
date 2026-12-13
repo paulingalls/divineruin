@@ -163,6 +163,8 @@ async def test_hostile_attack_holds_before_impact(world, original, kept, damage)
             assert offer["die"] == original
             assert offer["abilities"] == [{"id": "zhael_fates_thread", "eligible_followers": [player_id]}]
             held = await db_mutations.load_combat_state(state.combat_id)
+            assert held is not None
+            assert "choir_aura" not in held.held_actions[0].get("roll_steps", {})
             assert required_player(held, player_id).hp_current == 100
             args = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}
             await call("activate", **args)

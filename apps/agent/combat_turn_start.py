@@ -30,7 +30,7 @@ def _finish_packet_start(state, actor) -> dict | None:
     return movement
 
 
-async def start_choir_packet(
+async def start_packet(
     session, state, actor, *, conn, queries, concentration_break_mod, sink, progress, effects: list[dict]
 ) -> dict | None:
 
@@ -51,9 +51,6 @@ async def start_choir_packet(
         effects.append({"effect": "choir_approach", **movement})
         return None
     return movement
-
-
-start_packet = start_choir_packet
 
 
 async def start_held_packet(session, state, head: dict, fate_rolls, deps: dict) -> list[dict] | None:
