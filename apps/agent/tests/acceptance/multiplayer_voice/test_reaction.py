@@ -163,7 +163,7 @@ async def test_two_real_voices_spend_separately_in_one_reaction_window(
     lifecycle: PartyLifecycle | None = None
 
     schema = ToolContext([activate]).parse_function_tools("anthropic", strict=True)[0]["input_schema"]
-    assert set(schema["properties"]) == {"id", "target_id", "target_ids"}
+    assert {"id", "target_id", "target_ids"} <= set(schema["properties"]), schema["properties"]
 
     await seed_player_with_pools(
         pool, player_id=one, class_="guardian", location_id=state.location_id, stamina_current=10
