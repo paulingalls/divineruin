@@ -2,7 +2,7 @@
 
 import json
 from collections import deque
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from dataclasses import asdict
 from datetime import datetime
 from unittest.mock import AsyncMock
@@ -10,7 +10,7 @@ from unittest.mock import AsyncMock
 import pytest
 from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start_program, training_location
 from acceptance._activity_shape_helpers import assert_npc_prompt
-from acceptance._server import start_server
+from acceptance._activity_shape_helpers import server as server
 from acceptance._training_shape_helpers import SAVE, assert_bad_types, assert_refused, assert_required
 from acceptance.seeds import seed_player
 from acceptance.test_training_catalog_cycle import VARIANT, authenticated_client, prepare_voice, voice_start
@@ -30,13 +30,6 @@ from world_schema import ContentSchemaError
 READ = "SELECT * FROM training_activities WHERE id = $1"
 PLAYER = "player_training_shape"
 OTHER_PLAYER = "player_training_shape_other"
-
-
-@pytest.fixture(scope="module")
-def server(migrated_db: str) -> Iterator[tuple[dict[str, str], deque[str]]]:
-    log: deque[str] = deque(maxlen=200)
-    for app in start_server(migrated_db, log_tail=log):
-        yield app, log
 
 
 @pytest.fixture
