@@ -9,13 +9,12 @@ from _mortaen_threshold_fixtures import (
     follower,
     rolls,
 )
-from _spell_heal_fixtures import WOUNDS
+from _spell_heal_fixtures import WOUNDS, heal_die
 from _spell_heal_fixtures import spell_heal_walk as spell_heal_walk
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from test_patron_engine_death_ward import hit, saved_target
 from test_patron_engine_valdris import reload_state
-from test_spell_heal_landing import heal_die
 
 import db_mutations
 import db_queries

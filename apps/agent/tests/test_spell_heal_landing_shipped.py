@@ -1,10 +1,9 @@
 """Real spell casts land HP through the registered exploration and combat commands."""
 
 import pytest
-from _spell_heal_fixtures import WOUNDS
+from _spell_heal_fixtures import WOUNDS, heal_die
 from _spell_heal_fixtures import spell_heal_walk as spell_heal_walk
 from sample_fixtures import published_payloads
-from test_spell_heal_landing import heal_die
 from test_wire_contract import FIXTURE
 
 # Certifies Orenthel's Renewing Spark for each healed exploration recipient.

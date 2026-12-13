@@ -182,8 +182,8 @@ async def test_spring_healing_lands_on_the_recipient(dev_db_pool, source, combat
 
 
 async def test_spring_regenerate_surge_tick_and_settle(dev_db_pool):
-    from _spell_heal_fixtures import REGENERATE, HealWalk
-    from test_heal_over_time import declare_defend, effects, heal_die, regeneration
+    from _spell_heal_fixtures import REGENERATE, HealWalk, heal_die
+    from heal_over_time_fixtures import declare_defend, effects, regeneration
 
     async with HealWalk(dev_db_pool) as walk:
         await walk.prepare(REGENERATE)

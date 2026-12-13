@@ -1,7 +1,7 @@
 """Regenerate through registered spell and combat commands."""
 
 import pytest
-from _spell_heal_fixtures import REGENERATE, HealWalk
+from _spell_heal_fixtures import REGENERATE, HealWalk, heal_die, receipt
 from heal_over_time_fixtures import (
     assert_mawling_regeneration,
     cast_in_combat,
@@ -11,7 +11,6 @@ from heal_over_time_fixtures import (
     set_hp,
 )
 from sample_fixtures import directed_hp_packets, published_payloads
-from test_spell_heal_landing import heal_die, receipt
 
 import db_mutations
 import spells

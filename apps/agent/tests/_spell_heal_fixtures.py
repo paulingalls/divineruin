@@ -13,6 +13,7 @@ from voice_condition_fixtures import place_actors
 
 import db_mutations
 import db_queries
+from dice import scripted_rolls
 from mode_tools import enter_mode
 from party_state import PartyState
 
@@ -22,6 +23,21 @@ MASS = "divine_mass_heal"
 PRAYER = "divine_prayer_of_healing"
 REGENERATE = "primal_regenerate"
 LOCATION = "millhaven_inn"
+
+
+def heal_die(*faces):
+    return scripted_rolls({8: list(faces)})
+
+
+def receipt(target_id, healed, current, *, rolled=5, modifier=3, maximum=20):
+    return {
+        "target_id": target_id,
+        "rolled": rolled,
+        "modifier": modifier,
+        "healed": healed,
+        "hp_current": current,
+        "hp_max": maximum,
+    }
 
 
 class HealWalk(MilestoneWalk):

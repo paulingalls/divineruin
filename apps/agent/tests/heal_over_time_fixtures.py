@@ -3,10 +3,9 @@
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from _spell_heal_fixtures import REGENERATE
+from _spell_heal_fixtures import REGENERATE, heal_die, receipt
 from _zhael_fate_fixtures import game_tools
 from acceptance._capstone_helpers import _d20
-from test_spell_heal_landing import heal_die, receipt
 
 import db_mutations
 from combat_turn import resolve_phase

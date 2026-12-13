@@ -4,10 +4,9 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from _item_heal_fixtures import POTION, ItemHealWalk, heal_roll
-from _spell_heal_fixtures import MASS, PRAYER, TOUCH, WOUNDS
+from _spell_heal_fixtures import MASS, PRAYER, TOUCH, WOUNDS, receipt
 from acceptance.seeds import seed_known_spells
 from test_dawns_resilience import ORENTHEL, assert_gift, assert_hp, assert_hp_push
-from test_spell_heal_landing import receipt
 
 import db_mutations
 import spells
