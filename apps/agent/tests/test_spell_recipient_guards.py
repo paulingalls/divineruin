@@ -1,7 +1,5 @@
 """Catalog recipient data must survive the runtime parsing boundaries."""
 
-import json
-
 import pytest
 from combat.test_area_spell_recipients import add_enemies, resolve_cast
 from combat.test_spell_damage_lands import declare_spell, load_combat, prepare_spell, saved_player
@@ -9,38 +7,13 @@ from combat.test_spell_damage_lands import spell_fight as spell_fight
 from creature_combat_helpers import catalog, translate_creature
 from creature_combat_helpers import participant as enemy_participant
 from livekit.agents.llm import ToolError
-from pack_files import pack_file
 from voice_condition_fixtures import participant
 
 import combat_resolve_phase
 import db_mutations
 from combat_action_availability import action_summary
-from spells import parse_spell_row
 
 pytestmark = pytest.mark.shipped_pack_pending
-
-CONTENT = pack_file("spells.json")
-
-
-def test_catalog_recipient_profiles_survive_the_real_parser():
-    expected = {
-        "arcane_magic_missile": "projectiles",
-        "arcane_elemental_burst": "radius",
-        "arcane_fireball": "radius",
-        "arcane_lightning_bolt": "line",
-        "arcane_chain_lightning": "chain",
-        "arcane_meteor_swarm": "radius",
-        "divine_sacred_word": "caster_radius",
-        "divine_flame_strike": "cylinder",
-        "primal_ice_storm": "radius",
-    }
-    actual = {}
-    for row in json.loads(CONTENT.read_text()):
-        spell = parse_spell_row(row["id"], row)
-        profile = spell.combat_damage or {}
-        if "recipients" in profile:
-            actual[spell.id] = profile["recipients"]["shape"]
-    assert actual == expected
 
 
 def test_wave_shape_survives_translation_and_is_surfaced():

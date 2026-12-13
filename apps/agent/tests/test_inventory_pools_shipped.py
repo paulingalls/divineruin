@@ -1,0 +1,44 @@
+import json
+
+import pytest
+from test_sale_pricing import ROOT, authored, catalog_rows
+
+from inventory_pools import parse_inventory_pools
+from weapon_proficiency import validate_weapon_profile
+
+pytestmark = pytest.mark.shipped_pack_pending
+
+CASES = json.loads((ROOT / "packages/shared/fixtures/inventory-pool-cases.json").read_text())
+
+
+def test_inventory_pool_loader_preserves_authored_stock():
+    authored_pools = {row["id"]: row for row in authored("inventory_pools.json")}
+    items = catalog_rows(authored("items.json"))
+    pools = parse_inventory_pools(catalog_rows(list(authored_pools.values())), items)
+    assert pools == authored_pools
+
+
+def test_masterwork_rotation_matches_the_standard_weapons() -> None:
+    items = catalog_rows(authored("items.json"))
+    by_id = {row["id"]: row["data"] for row in items}
+    pools = parse_inventory_pools(catalog_rows(authored("inventory_pools.json")), items)
+    weapons = [pools[f"weapons_armor_{grade}"] for grade in ("basic", "quality")]
+    rotation = [
+        row for pool in weapons for row in pool["tier_3_items"] if row.get("rotation_group") == "masterwork_weapons"
+    ]
+    assert rotation
+    for row in rotation:
+        assert row["settlements"] == ["city", "capital"]
+        assert row["presence_chance"] == 1
+        assert row["restock_check"] == "weekly"
+    base_id = "shortsword_basic"
+    variant_id = CASES["masterwork_variants"][base_id]
+    assert any(row["item_id"] == variant_id for row in rotation)
+    base, variant = by_id[base_id], by_id[variant_id]
+    assert validate_weapon_profile(variant_id, variant) == validate_weapon_profile(base_id, base)
+    assert variant["damage_bonus"] == 1
+    assert "well-balanced" in variant["description"]
+    assert variant["value_base"] > base["value_base"]
+    for field in ("damage_dice", "properties"):
+        assert variant[field] == base[field]
+    assert variant["effects"] == base["effects"]

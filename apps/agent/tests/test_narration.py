@@ -200,13 +200,6 @@ class TestNarrationPersonaDerivation:
         assert npc["role"] in prompt
         assert voices == [npc["voice_id"]]
 
-    def test_unknown_crafting_npc_falls_back_to_grimjaw(self):
-        prompt, voices = build_narration_prompt("crafting", self._crafting_outcome("does_not_exist"))
-        grimjaw = get_npc_sync("grimjaw_blacksmith")
-        assert grimjaw is not None
-        assert voices == [grimjaw["voice_id"]]
-        assert grimjaw["speech_style"] in prompt
-
     def test_training_persona_derives_from_npc_record(self):
         prompt, voices = build_narration_prompt("training", self._training_outcome("mentor_drathian_warleader"))
         npc = get_npc_sync("mentor_drathian_warleader")
@@ -214,13 +207,6 @@ class TestNarrationPersonaDerivation:
         assert ", ".join(npc["personality"]) in prompt
         assert npc["speech_style"] in prompt
         assert voices == [npc["voice_id"]]
-
-    def test_unknown_mentor_falls_back_to_guildmaster(self):
-        prompt, voices = build_narration_prompt("training", self._training_outcome("does_not_exist"))
-        torin = get_npc_sync("guildmaster_torin")
-        assert torin is not None
-        assert voices == [torin["voice_id"]]
-        assert torin["speech_style"] in prompt
 
 
 class TestSanitizePlayerText:

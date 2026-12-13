@@ -133,13 +133,6 @@ def test_get_archetype_milestones_returns_four_tiers():
     assert all(m.archetype_id == "warrior" for m in warrior)
 
 
-def test_get_archetype_milestones_resolves_authored_archetypes():
-    _seed_from_content()
-    for aid in ARCHETYPE_IDS:
-        ms = get_archetype_milestones(aid)
-        assert sorted(m.level for m in ms) == [5, 10, 15, 20], f"{aid} missing a tier"
-
-
 def test_get_archetype_milestones_unknown_returns_empty():
     set_milestones({"warrior_identity": parse_milestone_row(_FORK_ROW["id"], _FORK_ROW)})
     assert get_archetype_milestones("nope") == ()

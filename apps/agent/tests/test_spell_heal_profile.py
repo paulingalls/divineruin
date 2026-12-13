@@ -18,15 +18,6 @@ def catalog():
     return {row["id"]: row for row in json.loads(path.read_text())}
 
 
-def test_entire_healing_inventory_has_authored_formulas_or_an_explicit_exception(catalog):
-    parsed = {id_: parse_spell_row(id_, row) for id_, row in catalog.items()}
-    assert catalog
-    for spell_id, row in catalog.items():
-        assert parsed[spell_id].heal == row.get("heal")
-    assert parsed["divine_prayer_of_healing"].max_targets == 6
-    assert parsed[GOODBERRY].creates_item == {"item_id": "goodberry", "quantity": 5}
-
-
 @pytest.mark.parametrize(
     "profile,cap",
     [

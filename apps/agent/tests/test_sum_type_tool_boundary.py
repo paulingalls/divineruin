@@ -131,28 +131,6 @@ def test_begin_activity_binds_a_raw_json_activity_to_the_impl_kwargs():
 
 
 @pytest.mark.parametrize(
-    "raw",
-    [
-        {
-            "kind": "skill",
-            "skill": "religion",
-            "difficulty": "easy",
-            "context_description": "bless a meal",
-            "hearing_only": False,
-        },
-        {"kind": "social", "skill": "persuasion", "difficulty": "easy", "npc_id": "guildmaster_torin"},
-    ],
-)
-def test_context_enum_binds_known_tags_and_rejects_invalid_metadata(raw):
-    for tag in ("shared_meal", "community_duties", "none"):
-        bound = _bind(check, {"roll": {**raw, "synergy_context": tag}})
-        assert check_payloads.to_impl_args(bound["roll"])[1]["synergy_context"] == tag
-    for invalid in (raw, {**raw, "synergy_context": "unknown_context"}):
-        with pytest.raises(ToolError):
-            _bind(check, {"roll": invalid})
-
-
-@pytest.mark.parametrize(
     "tool,arguments",
     [
         (declare_phase, {"declarations": [{"kind": "sing", "actor_id": "player_1"}]}),

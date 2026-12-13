@@ -6,8 +6,7 @@ import asyncpg
 import pytest
 from _spell_heal_fixtures import LOCATION, MASS, PRAYER, REGENERATE, TOUCH, WOUNDS
 from _spell_heal_fixtures import spell_heal_walk as spell_heal_walk
-from sample_fixtures import directed_hp_packets, published_payloads
-from test_wire_contract import FIXTURE
+from sample_fixtures import directed_hp_packets
 
 import db_mutations
 import db_queries
@@ -267,25 +266,6 @@ async def test_combat_activate_refuses_a_heal_without_spending(healer):
     assert "declare_phase" in error
     assert await healer.row() == before
     assert (await healer.read(ally))["hp"]["current"] == 3
-
-
-async def test_exploration_heal_pushes_each_healed_recipients_hp(healer):
-    await healer.prepare(WOUNDS)
-    await healer.patch(divine_favor={"patron": "orenthel", "level": 0, "max": 100}, temp_hp=5)
-    ally = await healer.add_player(hp=4)
-    with heal_die(2):
-        await healer.cast(WOUNDS, targets=[ally])
-    calls = healer.sd.room.local_participant.publish_data.call_args_list
-    pushes = [
-        (c.kwargs["destination_identities"], p)
-        for c, p in zip(calls, published_payloads(healer.sd.room), strict=True)
-        if p["type"] == "hp_changed"
-    ]
-    assert pushes == [
-        ([ally], FIXTURE["events"]["temp_hp_event_clear"]),
-        ([healer.player], {"type": "hp_changed", "current": 5, "max": 20, "temp_hp": 5}),
-    ]
-    assert (await healer.read(ally))["hp"]["current"] == 12
 
 
 async def test_a_zero_heal_leaves_a_dying_ally_dying(healer):

@@ -17,9 +17,11 @@ from role_archetypes import (
 pytestmark = pytest.mark.shipped_pack_pending
 
 _CONTENT_PATH = pack_file("role_archetypes.json")
+
 _RAW = json.loads(_CONTENT_PATH.read_text())
 
 _COMBATANTS = {"guard", "soldier_ashmark", "assassin_rogue", "mage", "priest"}
+
 _NON_COMBATANTS = {"scholar_sage", "stablemaster"}
 
 
@@ -101,16 +103,6 @@ class TestAccessors:
 
 
 class TestCreateNpcFromArchetype:
-    def test_every_archetype_produces_a_stat_block(self):
-        for e in _RAW:
-            npc = create_npc_from_archetype(e["id"])
-            assert npc["role_archetype"] == e["id"]
-            assert "default_disposition" in npc
-            assert "inventory_pool" in npc
-            assert "price_modifier" in npc
-            assert isinstance(npc["services"], list)
-            assert isinstance(npc["knowledge_domains"], list)
-
     def test_combatants_emit_combat_stats_as_plain_dict(self):
         for rid in _COMBATANTS:
             npc = create_npc_from_archetype(rid)

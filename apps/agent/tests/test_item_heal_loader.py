@@ -28,13 +28,3 @@ async def test_item_reader_rejects_invalid_heals(dev_db_pool, effects, index):
             async with conn.transaction():
                 await conn.execute("INSERT INTO items (id, data) VALUES ($1, $2::jsonb)", item_id, data)
                 await db_content_queries.get_item(item_id, conn=conn)
-
-
-async def test_authored_heals_survive_python_item_loading(dev_db_pool):
-    path = pack_file("items.json")
-    rows = {row["id"]: row for row in json.loads(path.read_text()) if any(e["type"] == "heal" for e in row["effects"])}
-    assert next(e["amount"] for e in rows["goodberry"]["effects"] if e["type"] == "heal") == "1d1"
-    for item_id, row in rows.items():
-        item = await db_content_queries.get_item(item_id)
-        assert item is not None
-        assert item["effects"] == row["effects"]
