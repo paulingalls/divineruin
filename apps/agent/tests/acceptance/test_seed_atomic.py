@@ -21,6 +21,7 @@ from patron_passives import effective_hp
         "prompt_world",
         "idle_chatter",
         "errand_frames",
+        "missing_allowed_errand_frame",
         "gathering_node",
         "location_terrain",
         "production",
@@ -65,13 +66,17 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         del row["title"]
         path.write_text(json.dumps(row))
         expected = "prompt_world.json: prompt_world: /title: required property is missing"
-    elif kind in ("idle_chatter", "errand_frames"):
+    elif kind in ("idle_chatter", "errand_frames", "missing_allowed_errand_frame"):
         path = pack / "companions.json"
         rows = json.loads(path.read_text())
         rook = next(row for row in rows if row["id"] == "fixture_rook")
-        rook.pop(kind, None)
+        if kind == "missing_allowed_errand_frame":
+            del rook["errand_frames"]["social"]
+            expected = "companions.json: fixture_rook: /errand_frames/social: missing frame for allowed errand"
+        else:
+            del rook[kind]
+            expected = f"companions.json: fixture_rook: /{kind}: required property is missing"
         path.write_text(json.dumps(rows))
-        expected = f"companions.json: fixture_rook: /{kind}: required property is missing"
         assert importlib.import_module("content_check").main() == 1
         assert expected in capsys.readouterr().out
     elif kind == "unbound_pack_file":

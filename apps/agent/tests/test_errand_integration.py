@@ -4,9 +4,9 @@ import random
 import pytest
 from pack_files import pack_file
 
-from activity_templates import build_narration_prompt, get_companion_context
+from activity_templates import get_companion_context
 
-# Checks the shipped companion frame inventory against authored errand templates.
+# Walks the authored companion profiles from the shipped pack.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -17,18 +17,6 @@ class TestCompanionContext:
             ctx = get_companion_context(companion_id)
             for key in ("name", "personality", "speech_style", "voice_id"):
                 assert ctx[key], f"{companion_id} missing '{key}'"
-
-    def test_errand_frames_cover_allowed_types(self) -> None:
-        templates = json.loads(pack_file("errand_templates.json").read_text())
-        for companion in json.loads(pack_file("companions.json").read_text()):
-            companion_id = companion["id"]
-            for template in templates:
-                if companion_id in template["blocked_companions"]:
-                    continue
-                errand_type = template["id"]
-                outcome = {"narrative_context": {"companion_id": companion_id, "errand_type": errand_type}}
-                prompt, _ = build_narration_prompt("companion_errand", outcome)
-                assert f"Errand frame: {companion['errand_frames'][errand_type]}" in prompt.splitlines()
 
 
 class TestOutcomeTiers:

@@ -82,6 +82,18 @@ class ReferenceCheck:
             return False
         return True
 
+    def errand_frames(self) -> None:
+        templates = self.entities("errand_templates")
+        for companion_id, companion in self.entities("companions").items():
+            for errand_type, template in templates.items():
+                if companion_id not in template["blocked_companions"] and errand_type not in companion["errand_frames"]:
+                    self.error(
+                        "companions",
+                        companion_id,
+                        f"/errand_frames/{errand_type}",
+                        "missing frame for allowed errand",
+                    )
+
     def locations(self) -> None:
         name = "locations"
         locations = self.entities(name)
@@ -458,6 +470,7 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
     check.npcs()
     check.quests()
     check.itineraries()
+    check.errand_frames()
     check.encounters()
     check.loot_and_gathering()
     return check.errors, check.notices
