@@ -333,7 +333,7 @@ async def test_no_combat_rejected():
     hp_mut.update_player_hp.assert_not_awaited()
 
 
-async def test_inner_fire_at_a_pause_is_not_undone_by_the_held_blow():
+async def test_inner_fire_at_a_pause_is_not_undone_by_the_held_blow(stub_weapon_catalog):
     """Reach Inner Fire through an actual held turn."""
     ctx = _ctx_at_resolution(player_hp=20, enemy_hp=20, reaction_ids=("skirmisher_sidestep", "rogue_uncanny_dodge"))
     deps = _resolve_deps(damage=3)
@@ -356,7 +356,7 @@ async def test_inner_fire_at_a_pause_is_not_undone_by_the_held_blow():
     assert session.combat_state.get_participant("player_1").hp_current == 11
 
 
-async def test_inner_fire_serialises_against_the_phase_loop():
+async def test_inner_fire_serialises_against_the_phase_loop(stub_weapon_catalog):
     """Pause after the deep copy, not at entry: only then can a concurrent update
     be lost by the stale snapshot."""
     ctx = _ctx_at_resolution(player_hp=4, enemy_hp=20, room=make_mock_room())
@@ -372,7 +372,12 @@ async def test_inner_fire_serialises_against_the_phase_loop():
     deps["mutations"].save_combat_state = AsyncMock(side_effect=gated_save)
 
     phase = asyncio.create_task(combat_turn._resolve_phase_impl(ctx, **deps))
-    await entered.wait()
+    saving = asyncio.create_task(entered.wait())
+    done, _ = await asyncio.wait({phase, saving}, return_when=asyncio.FIRST_COMPLETED)
+    if phase in done:
+        saving.cancel()
+        await phase
+        pytest.fail("Combat phase completed before saving its snapshot")
 
     burn = asyncio.create_task(_invoke(ctx, *_mocks(_player(hp_current=4), roll_total=6)))
     await asyncio.sleep(0)
