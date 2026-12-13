@@ -80,7 +80,7 @@ pytestmark = [
     pytest.mark.real_llm,
 ]
 
-# Production gameplay model (agent.py) — acceptance runs at production parity.
+# Not the gameplay model (gameplay_llm.py names Luna); the model per use awaits the eval milestone.
 _AGENT_MODEL = "claude-haiku-4-5-20251001"
 
 _PLAYER_ID = "m29_rogue"
