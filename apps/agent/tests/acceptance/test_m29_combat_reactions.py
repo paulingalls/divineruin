@@ -53,8 +53,8 @@ from acceptance._m29_transcript import (
     output_for,
     reaction_packet,
     resolve_packets,
-    tool_names,
     turn_shapes,
+    turn_trace,
 )
 from livekit.agents.llm import ChatContext, ChatMessage
 from livekit.agents.voice import AgentSession
@@ -298,14 +298,14 @@ def _bring_the_blow_forward(harness: SimpleNamespace) -> None:
 @then(parsers.parse('the agent calls the "{tool_name}" tool'))
 def _agent_calls_tool(harness: SimpleNamespace, tool_name: str) -> None:
     assert calls(harness.state["turns"], tool_name), (
-        f"no {tool_name} call; the turn called {tool_names(harness.state['turns'])}"
+        f"no {tool_name} call; the turn called {turn_trace(harness.state['turns'])}"
     )
 
 
 @then("every declaration it sent is a well-formed variant of the declaration union")
 def _declarations_are_well_formed(harness: SimpleNamespace) -> None:
     declared = calls(harness.state["turns"], "declare_phase")
-    assert declared, f"no declare_phase call; the turn called {tool_names(harness.state['turns'])}"
+    assert declared, f"no declare_phase call; the turn called {turn_trace(harness.state['turns'])}"
     accepted: list[list[dict]] = []
     for call in declared:
         payload = json.loads(call.arguments)["declarations"]
@@ -321,7 +321,7 @@ def _declarations_are_well_formed(harness: SimpleNamespace) -> None:
 @then(parsers.parse('the agent calls "activate" with the id "{ability_id}"'))
 def _agent_activates(harness: SimpleNamespace, ability_id: str) -> None:
     spent = [c for c in calls(harness.state["turns"], "activate") if json.loads(c.arguments).get("id") == ability_id]
-    assert spent, f"no activate({ability_id}); the turn called {tool_names(harness.state['turns'])}"
+    assert spent, f"no activate({ability_id}); the turn called {turn_trace(harness.state['turns'])}"
     output = output_for(harness.state["turns"], spent[-1])
     assert output.is_error is False, f"activate({ability_id}) was refused: {output.output}"
 
@@ -338,7 +338,7 @@ def _reaction_packet_reports_halved(harness: SimpleNamespace) -> None:
         attempts=2,
         unmet=lambda: (
             f"the reaction window never closed: window={sd.combat_state.open_window} "
-            f"held={len(sd.combat_state.held_actions)} tools={tool_names(harness.state['turns'])}"
+            f"held={len(sd.combat_state.held_actions)} tools={turn_trace(harness.state['turns'])}"
         ),
     )
     packet = reaction_packet(harness.state["turns"])
@@ -391,7 +391,7 @@ def _turn_truncated(harness: SimpleNamespace) -> None:
         unmet=lambda: (
             "no reply was regenerated with tool_choice='none' at the lowered ceiling — the fault "
             f"injection did not inject: steps={[h.num_steps for h in harness.state['handles']]} "
-            f"tools={tool_names(harness.state['turns'])} warnings={warnings}"
+            f"tools={turn_trace(harness.state['turns'])} warnings={warnings}"
         ),
     )
     # ...and the step arm reds INDEPENDENTLY, matched on its own message. The two arms cannot

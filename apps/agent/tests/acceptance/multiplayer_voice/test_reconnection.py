@@ -120,7 +120,7 @@ async def test_real_room_reconnect_grace_preserves_remaining_players(
         listener = await connect_room(livekit_server["ws_url"], token(f"dm-{suffix}"))
         await wait_for_peer(listener, identity=secondary_id)
 
-        userdata = SessionData(player_id=primary_id, location_id="fixture_quay")
+        userdata = SessionData(player_id=primary_id, location_id="fixture_quay", room=listener)
         lifecycle = _setup_party_join(
             listener,
             userdata,
