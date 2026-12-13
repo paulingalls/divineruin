@@ -50,6 +50,9 @@ async def start_choir_packet(
     return movement
 
 
+start_packet = start_choir_packet
+
+
 async def start_held_packet(session, state, head: dict, fate_rolls, deps: dict) -> list[dict] | None:
     import choir_encounter
     import combat_veilrender

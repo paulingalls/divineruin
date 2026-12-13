@@ -159,7 +159,7 @@ async def _resolve_action_packet(
     opportunity_attack = held_head.get("opportunity_attack", False)
     resuming_movement = player_movement is not None and player_movement.route is not None
     if not (resuming_movement or opportunity_attack or "legendary_kind" in held_head):
-        forced_move = await combat_turn_start.start_choir_packet(
+        forced_move = await combat_turn_start.start_packet(
             session,
             state,
             attacker,
