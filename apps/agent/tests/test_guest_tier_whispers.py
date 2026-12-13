@@ -107,7 +107,8 @@ async def test_due_crossing_names_and_marks_its_recipient(player):
         recipient = player or "host"
         t.session.generate_reply.assert_called_once()
         instructions = t.session.generate_reply.call_args.kwargs["instructions"]
-        assert "FIXTURE_BRINDLE" in instructions
+        voice = "FIXTURE_LAMPLIGHTER" if player else "FIXTURE_BRINDLE"
+        assert f"[{voice}, divine]" in instructions
         patron_prompt = "Speak as Lumen, the Wickwarden." if player else "Sound like a calm watch captain."
         assert patron_prompt in instructions
         assert f"Name {recipient}" in instructions

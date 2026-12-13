@@ -377,9 +377,9 @@ class TestGodWhisperFlow:
         assert bg._speech_queue[0].stinger_sound == "god_whisper_stinger"
 
     def test_god_whisper_uses_correct_deity_profile(self):
-        for deity_id, personality in [
-            ("kaelen", "Sound like a calm watch captain."),
-            ("fixture_wickwarden", "Speak as Lumen, the Wickwarden."),
+        for deity_id, voice, personality in [
+            ("kaelen", "FIXTURE_BRINDLE", "Sound like a calm watch captain."),
+            ("fixture_wickwarden", "FIXTURE_LAMPLIGHTER", "Speak as Lumen, the Wickwarden."),
         ]:
             sd = _make_session_data(patron_id=deity_id)
             bg, _, _ = _make_bg(session_data=sd)
@@ -392,5 +392,5 @@ class TestGodWhisperFlow:
             bg._handle_events(events)
             assert len(bg._speech_queue) == 1
             instructions = bg._speech_queue[0].instructions
-            assert "FIXTURE_BRINDLE" in instructions
+            assert f"[{voice}, divine]" in instructions
             assert personality in instructions
