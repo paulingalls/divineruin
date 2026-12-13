@@ -328,7 +328,7 @@ async def test_nythera_arrival_revisit_and_member_history(dev_db_pool):
         ("mortaen", "arcane_magic_missile", 6, 1),
     ],
 )
-async def test_declared_nonprimary_cast_uses_working_targets(patron, spell_id, damage, expected):
+async def test_declared_nonprimary_cast_uses_working_targets(stub_weapon_catalog, patron, spell_id, damage, expected):
     from combat._helpers import _make_combat_state, _resolve_deps
     from voice_condition_fixtures import participant, place_actors, spatial_record
     from weapon_fixtures import SHORTBOW

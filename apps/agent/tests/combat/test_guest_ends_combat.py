@@ -293,7 +293,7 @@ async def test_guest_end_combat_grants_each_members_loot_and_coin():
 
 
 @pytest.mark.asyncio
-async def test_guest_final_blow_ends_resolve_phase_and_pays_both():
+async def test_guest_final_blow_ends_resolve_phase_and_pays_both(stub_weapon_catalog):
     state = _resolution_state(player_id="player_2", enemy_hp=4)
     host = copy.deepcopy(state.participants[0])
     host.id = "player_1"
@@ -315,6 +315,13 @@ async def test_guest_final_blow_ends_resolve_phase_and_pays_both():
         ],
     )
     deps["mutations"].add_inventory_item = AsyncMock()
+
+    async def get_item(item_id, **kwargs):
+        loot_names = {"relic": "Sun Relic", "gem": "Blue Gem"}
+        if item_id in loot_names:
+            return {"name": loot_names[item_id]}
+        return await stub_weapon_catalog(item_id, **kwargs)
+
     with ctx.userdata._bind_authenticated_actor("player_2", 1, lambda *_: None):
         import combat_turn
 
@@ -322,7 +329,7 @@ async def test_guest_final_blow_ends_resolve_phase_and_pays_both():
             with (
                 patch(
                     "db_content_queries.get_item",
-                    AsyncMock(side_effect=lambda item_id: {"name": {"relic": "Sun Relic", "gem": "Blue Gem"}[item_id]}),
+                    AsyncMock(side_effect=get_item),
                 ),
                 patch("db_content_queries.get_material_definition", AsyncMock(return_value=None)),
             ):

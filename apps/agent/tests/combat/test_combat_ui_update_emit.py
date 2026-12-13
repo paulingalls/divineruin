@@ -122,7 +122,7 @@ async def test_ally_commit_emits_ui_update_with_the_ally_bands_damage():
     assert combatants["goblin_scout_1"]["hpCurrent"] == 17
 
 
-async def test_pre_roll_pause_emits_ui_update_with_the_ally_bands_damage():
+async def test_pre_roll_pause_emits_ui_update_with_the_ally_bands_damage(stub_weapon_catalog):
     ctx = _ctx_at_resolution(enemy_hp=20, reaction_ids=("skirmisher_sidestep",))
     deps = _resolve_deps(damage=3)
 
@@ -162,7 +162,7 @@ async def test_pause_ui_update_reads_damage_applied_in_the_pausing_call():
     assert combatants["player_2"]["hpCurrent"] == 17
 
 
-async def test_wrap_ui_removes_expired_iron_resolve():
+async def test_wrap_ui_removes_expired_iron_resolve(stub_weapon_catalog):
     ctx = _ctx_at_resolution(enemy_hp=100)
     pc = ctx.userdata.combat_state.get_participant("player_1")
     pc.conditions = [{"type": "iron_resolve", "duration": 1, "source": "kaelen_iron_resolve", "stacks": 1}]

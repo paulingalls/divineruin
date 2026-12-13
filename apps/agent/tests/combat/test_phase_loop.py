@@ -13,6 +13,8 @@ from check_resolution_attack import AttackResult
 from combat_turn import _declare_phase_impl
 from session_data import CombatParticipant
 
+pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
+
 
 def _make_mutations():
     m = combat_end_mutations()

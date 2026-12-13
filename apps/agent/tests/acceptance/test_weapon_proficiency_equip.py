@@ -101,6 +101,10 @@ def test_attack_refuses_weapon_without_catalog_id(harness: SimpleNamespace, prof
         await walk.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", walk.player, json.dumps(row))
         fight = await enter_fight(walk)
         foe = await adjacent_foe(fight)
+        actor = (await fight.reload()).get_participant(walk.player)
+        assert actor is not None
+        (action,) = [action for action in actor.action_pool if action["name"] == weapon["name"]]
+        assert "id" not in action and (PROFILE_FIELDS.keys() <= action.keys()) == profile_fields
         await declare_weapon(fight, foe, weapon["name"])
 
         for _ in range(12):

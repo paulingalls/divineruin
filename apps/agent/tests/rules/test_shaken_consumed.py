@@ -12,6 +12,8 @@ from combat_phase import ResolutionPacket
 from conditions import apply_condition
 from declarations import Declaration, DeclarationType
 
+pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
+
 WEAPON = LONGSWORD
 
 
