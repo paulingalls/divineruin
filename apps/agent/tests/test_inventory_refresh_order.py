@@ -4,7 +4,7 @@ import pytest
 from inventory_snapshot_fixture import snapshot_query
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
-from tools.test_gathering_tools import _NODE, _WILDERNESS, _gather_mocks, _run
+from tools._gathering_fixtures import _NODE, _WILDERNESS, _gather_mocks, _run
 
 _GATHERING_LOCATION = {**_WILDERNESS, "id": "fixture_wood", "region": "fixture_isle"}
 

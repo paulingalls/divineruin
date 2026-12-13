@@ -211,8 +211,8 @@ async def test_other_skill_producers_get_advantage(world, producer):
     import choir_encounter
     from combat_packet import _resolve_one_packet
     from declarations import Declaration, DeclarationType
-    from tools.test_gathering_tools import _gather_mocks
-    from tools.test_gathering_tools import _run as gather_run
+    from tools._gathering_fixtures import _gather_mocks
+    from tools._gathering_fixtures import _run as gather_run
 
     ctx, player, terrain_read, _ = world
     with patch("check_resolution.dice_roll", side_effect=[_roll(2), _roll(18)]) as rolls:

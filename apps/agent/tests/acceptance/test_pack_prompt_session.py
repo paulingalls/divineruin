@@ -7,11 +7,11 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from _prompt_render_fixtures import render_prompts, text_instructions
 from acceptance.first_episode_harness import episode, prepare_persisted_player
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from pack_files import scratch_pack
-from test_prompt_split import render_prompts, text_instructions
 
 import db
 import prompt_world
