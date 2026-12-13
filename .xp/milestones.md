@@ -15,7 +15,7 @@ Any time, never blocked by the stages: First share (do now; real play is the
 cheapest feedback), One owner per rule M16.1, Engine stands apart from content,
 Testable design, SessionData split by actor, Narrated-only mechanics, Archetype
 synergies, Core residuals, Test helpers stand apart from the pack, Prompt caching
-on every LLM path.
+on every LLM path, Each LLM use runs on a model chosen by eval.
 
 - **Stage A. Content is a release.** Outcome: a fixture region goes live on a
   running stack with no code change. Live world M17.1 (with One owner M16.2),
@@ -232,6 +232,13 @@ Goal: "we really want to leverage that as much as we can" (human 2026-12-12, on 
 Measure: python3 -c 'import glob,re; P=["gameplay_luna","narration","companion_idle","god_whisper_generator","session_summary","world_news"]; ok=lambda p: any(re.search(r"^(cached_share: (0\.[5-9]\d*|1(\.0+)?)|uncacheable: \S)",open(f).read(),re.M) for f in glob.glob("docs/research/prompt_cache/"+p+".md")); m=[p for p in P if not ok(p)]; print("distance=%d missing=%s" % (len(m),",".join(m)))'
 `distance` counts LLM paths with no record at `docs/research/prompt_cache/<path>.md`. A record counts when it carries `cached_share: <0.5 or more>`, the share of prompt tokens the provider reported as cache reads across a repeated-session human-approved paid run. It also counts when it carries `uncacheable: <reason>`, for example a prompt below the provider's minimum cacheable length. Paths: gameplay_luna, narration, companion_idle, god_whisper_generator, session_summary, world_news. A new LLM path joins the list. Reading at creation (sprint-fixture-close 9a29ff02, 2026-12-12): distance=6.
 Candidates: first a paid measurement harness that runs a multi-turn gameplay session and each background generator twice, and reads `prompt_cached_tokens`/`cache_creation_tokens` from the provider usage (`token_tracker.py` already collects them per request). Then the fixes it points at: a stable Luna prefix (static instructions first, per-turn state last) with `prompt_cache_key` per session; `cache_control` on the Haiku system blocks that clear the minimum length; and a fast-lane guard that the cached prefix is byte-stable across turns, which `test_warm_layer_during_combat.py` already does for combat. Each paid run needs its own human approval.
+
+## Each LLM use runs on a model chosen by eval
+
+Goal: "We don't actually have a production setup yet, and we should probably do some evals to pick the best model and effort for each use. We should create a milestone for that." (human 2026-12-13). Each LLM use runs on the model and reasoning effort that a recorded eval chose, and the paid acceptance tests drive that same choice. At creation, nothing has been chosen by eval. `llm_config.py` and `gameplay_llm.py` name GPT-6 Luna for gameplay voice and Claude Haiku for background text. The training, errand and combat-reaction paid tests drive Haiku with a comment calling it the production model; only `test_gather_continuation.py` drives Luna.
+Measure: python3 -c 'import glob,re; P=["gameplay_voice","narration","companion_idle","god_whisper_generator","session_summary","world_news"]; ok=lambda p: any(re.search(r"^chosen: \S+ effort=\S+$",open(f).read(),re.M) for f in glob.glob("docs/research/model_eval/"+p+".md")); m=[p for p in P if not ok(p)]; print("distance=%d missing=%s" % (len(m),",".join(m)))'
+`distance` counts LLM uses with no eval record at `docs/research/model_eval/<use>.md` carrying a line `chosen: <model id> effort=<level>`. The record also names the candidates, the scenarios, the scores, the cost per session and the latency. Uses: gameplay_voice, narration, companion_idle, god_whisper_generator, session_summary, world_news. A new LLM use joins the list. Reading at creation (sprint-fixture-close 2c88597e, 2026-12-13): distance=6.
+Candidates: first an eval harness over recorded gameplay scenarios (tool selection, refusal narration such as #937, latency to first audio, cost), runnable per candidate model and effort, with each paid run approved by the human. Then point each use and its paid acceptance tests at the chosen model through one owner (Constraint 8), so a test cannot drift from production. This interacts with "Prompt caching on every LLM path": a model change moves the caching provider.
 
 ## SessionData split by actor
 
