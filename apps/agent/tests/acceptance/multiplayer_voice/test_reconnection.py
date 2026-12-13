@@ -16,11 +16,13 @@ from acceptance._livekit_client import (
     mint_access_token,
     wait_for_peer,
 )
+from acceptance.seeds import seed_player
 from livekit import rtc
 from livekit.agents import Agent, AgentSession, utils
 from livekit.agents.testing import fake_job_context
 from livekit.plugins import deepgram
 
+import db
 from multiplayer_transcription import MultiParticipantTranscriber
 from participant_lifecycle import RECONNECT_GRACE_S, _setup_party_join, _setup_reconnection
 from session_data import SessionData
@@ -82,12 +84,16 @@ async def wait_for(predicate, description: str) -> None:
 
 
 async def test_real_room_reconnect_grace_preserves_remaining_players(
-    livekit_server: dict[str, str],
+    livekit_server: dict[str, str], reset_db_pool: str
 ) -> None:
     suffix = uuid.uuid4().hex[:10]
     room_name = f"multiplayer-reconnection-{suffix}"
     primary_id = f"primary-{suffix}"
     secondary_id = f"secondary-{suffix}"
+    # Party join recharges each member's per-session abilities from their player row.
+    pool = await db.get_pool()
+    for player_id in (primary_id, secondary_id):
+        await seed_player(pool, player_id=player_id, class_="warrior", location_id="fixture_quay")
 
     def token(identity: str) -> str:
         return mint_access_token(
@@ -114,7 +120,7 @@ async def test_real_room_reconnect_grace_preserves_remaining_players(
         listener = await connect_room(livekit_server["ws_url"], token(f"dm-{suffix}"))
         await wait_for_peer(listener, identity=secondary_id)
 
-        userdata = SessionData(player_id=primary_id, location_id="acceptance")
+        userdata = SessionData(player_id=primary_id, location_id="fixture_quay")
         lifecycle = _setup_party_join(
             listener,
             userdata,
