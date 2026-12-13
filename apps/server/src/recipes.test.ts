@@ -21,6 +21,7 @@ function validRecipeData(): Record<string, unknown> {
     tainted_materials: false,
     workspace_required: "forge",
     crafting_dc: 16,
+    crafting_npc_id: "fixture_artisan",
     time: "3 days",
     duration_min_seconds: 43200,
     duration_max_seconds: 86400,

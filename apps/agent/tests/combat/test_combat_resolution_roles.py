@@ -22,6 +22,8 @@ from combat_turn import _consume_legendary_action_impl
 from encounter_roles import EncounterRole, derive_role_stats
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
+
 
 def _boss_combat_state(*, boss_legendary=1, boss_fallen=False, enemy_fallen=False):
     """A CombatState parked at WRAP with a living player, a Boss enemy, and a Standard enemy.

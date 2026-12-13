@@ -58,7 +58,17 @@ async def test_material_does_not_enter_combat_traits(reset_db_pool):
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{equipment}', $2::jsonb) WHERE player_id = $1",
         player_id,
-        json.dumps({"main_hand": {"name": "Shortsword", "damage": "1d6", "damage_type": "piercing", "properties": []}}),
+        json.dumps(
+            {
+                "main_hand": {
+                    "id": "shortsword_basic",
+                    "name": "Shortsword",
+                    "damage": "1d6",
+                    "damage_type": "piercing",
+                    "properties": [],
+                }
+            }
+        ),
     )
     context = make_context(player_id, location_id="fixture_quay")
     result = await combat_init._start_combat_impl(context, "hollow_wisp", "A wisp appears.")

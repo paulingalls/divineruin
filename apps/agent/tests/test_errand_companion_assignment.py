@@ -9,7 +9,7 @@ from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_db_mod
 from worker_suite._samples import SAMPLE_ACTIVITY, SAMPLE_PLAYER
 
-from activity_templates import COMPANION_ERRAND_FRAMES, build_narration_prompt, get_companion_context
+from activity_templates import build_narration_prompt, get_companion_context
 from async_worker import _resolve_single_activity
 from companion_profiles import get_companion_profile
 from dialogue_parser import Segment
@@ -174,20 +174,12 @@ class TestToolPath:
         mutations_mod.update_activity.assert_not_awaited()
 
 
-@pytest.fixture
-def fixture_errand_frames(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setitem(COMPANION_ERRAND_FRAMES, "fixture_rook", {"scout": "Rook listens from the gangplank."})
-    monkeypatch.setitem(COMPANION_ERRAND_FRAMES, "fixture_kite", {"scout": "Kite circles above the harbor."})
-
-
-@pytest.mark.usefixtures("fixture_errand_frames")
 class TestNarrationVoice:
-    @pytest.mark.parametrize("archetype,companion_id,name", ASSIGNMENTS)
-    def test_narration_prompt_voices_the_assigned_companion(self, archetype, companion_id, name):
+    def test_narration_prompt_voices_the_assigned_companion(self) -> None:
+        companion_id = companion_errand_data({"class": "mage"})["id"]
         outcome = {
             "narrative_context": {
                 "companion_id": companion_id,
-                "companion_name": name,
                 "errand_type": "scout",
                 "destination": "fixture_outer_quay",
                 "tier": "success",
@@ -198,28 +190,15 @@ class TestNarrationVoice:
 
         prompt, voice_ids = build_narration_prompt("companion_errand", outcome)
 
-        assert name in prompt
-        if get_companion_profile(companion_id).non_verbal:
-            # A registered voice id is exactly why this needs saying: handed to the narration
-            # tool's character enum, TTS would speak a companion whose design is silence.
-            assert voice_ids == []
-            assert "FIXTURE_KITE" not in prompt
-            assert "non-verbal" in prompt
-        else:
-            assert voice_ids == [get_companion_context(companion_id)["voice_id"]]
+        assert "Rook" in prompt
+        assert voice_ids == [get_companion_profile(companion_id).voice_id]
         for other_id, other_name in ((c, n) for _a, c, n in ASSIGNMENTS if c != companion_id):
             assert other_name not in prompt
             assert other_id.upper() not in prompt
 
-    @pytest.mark.parametrize("missing_companion_frames", [True, False])
-    def test_allowed_errand_with_missing_frame_refuses_narration(
-        self, monkeypatch: pytest.MonkeyPatch, missing_companion_frames: bool
-    ) -> None:
+    def test_allowed_errand_with_missing_frame_refuses_narration(self, monkeypatch: pytest.MonkeyPatch) -> None:
         companion_id = companion_errand_data({"class": "spy"})["id"]
-        if missing_companion_frames:
-            monkeypatch.delitem(COMPANION_ERRAND_FRAMES, companion_id)
-        else:
-            monkeypatch.delitem(COMPANION_ERRAND_FRAMES[companion_id], "scout")
+        monkeypatch.delitem(get_companion_profile(companion_id).errand_frames, "scout")
         outcome = {"narrative_context": {"companion_id": companion_id, "errand_type": "scout"}}
 
         with pytest.raises(ValueError, match=f"{companion_id}.*scout"):

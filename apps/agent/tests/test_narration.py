@@ -1,9 +1,9 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from _narration_fixtures import _crafting_outcome, _training_outcome
+from _narration_fixtures import _training_outcome
 
-from activity_templates import COMPANION_ERRAND_FRAMES, build_narration_prompt
+from activity_templates import build_narration_prompt
 from narration import (
     MODEL,
     _sanitize_player_text,
@@ -162,15 +162,6 @@ class TestCraftingQualityNote:
 class TestNarrationPersonaDerivation:
     """Read the persisted persona rather than a duplicated activity catalog."""
 
-    def test_crafting_persona_derives_from_npc_record(self):
-        prompt, voices = build_narration_prompt("crafting", _crafting_outcome("fixture_artisan"))
-        npc = get_npc_sync("fixture_artisan")
-        assert npc is not None
-        assert ", ".join(npc["personality"]) in prompt
-        assert npc["speech_style"] in prompt
-        assert npc["role"] in prompt
-        assert voices == [npc["voice_id"]]
-
     def test_training_persona_derives_from_npc_record(self):
         prompt, voices = build_narration_prompt("training", _training_outcome("fixture_mentor"))
         npc = get_npc_sync("fixture_mentor")
@@ -272,8 +263,7 @@ class TestGenerateActivityNarration:
         assert "Venn" in prompt
 
     @pytest.mark.asyncio
-    async def test_companion_errand_narration(self, monkeypatch):
-        monkeypatch.setitem(COMPANION_ERRAND_FRAMES, "fixture_rook", {"scout": "Rook listens from the ridge."})
+    async def test_companion_errand_narration(self):
         activity_data = {"activity_type": "companion_errand"}
         mock_response = _mock_tool_use_response(
             segments=[

@@ -9,6 +9,8 @@ from weapon_fixtures import LONGSWORD
 import concentration_break
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
+
 
 def _real_break_with_stubbed_persist():
     """A concentration_break_mod stand-in that runs the REAL break_concentration_on_damage (so the

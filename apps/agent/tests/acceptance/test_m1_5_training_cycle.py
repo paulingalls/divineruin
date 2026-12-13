@@ -15,12 +15,13 @@ thread rather than one run_until_complete per step.
 
 from __future__ import annotations
 
+import json
 import os
 from types import SimpleNamespace
 from typing import Any
 
 import pytest
-from _training_cycle_fixtures import reach_midpoint, start_program
+from _training_cycle_fixtures import reach_midpoint, start_program, training_location
 from acceptance._judged_turn import last_assistant_message_index
 from acceptance._midpoint_order import assert_training_midpoint
 from acceptance._training_trace import (
@@ -35,18 +36,19 @@ from acceptance._training_trace import (
 from acceptance.seeds import clear_training_activities, seed_player
 from livekit.agents.llm import ChatContext
 from livekit.agents.voice import AgentSession
+from livekit.agents.voice.run_result import FunctionCallEvent, FunctionCallOutputEvent
 from livekit.plugins import anthropic
 from pytest_bdd import given, parsers, scenarios, then, when
 from sample_fixtures import make_mock_room
 
 import db
+import db_activity_queries
 import db_training
 from dispatch_agent import create_dispatch_agent
 from session_data import SessionData
 from warm_prompts import format_training_section
 
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     # The skipif is the not-opted-in path (automatic tiers keep paid approval empty).
     # REQUIRE_REAL_LLM=1 suppresses it so the real_llm fixture can fail the lane LOUD instead
     # — a skipif firing first would keep the false green (story-019 AC1).
@@ -57,7 +59,7 @@ pytestmark = [
     pytest.mark.real_llm,
 ]
 
-# Production gameplay model (agent.py) — acceptance runs at production parity.
+# Not the gameplay model (gameplay_llm.py names Luna); the model per use awaits the eval milestone.
 _AGENT_MODEL = "claude-haiku-4-5-20251001"
 
 _ACTIVE_CYCLE_INTENT = (
@@ -78,6 +80,8 @@ _ELIGIBLE_SPELL_INTENT = (
     "currently available."
 )
 
+_TRAINING_ROWS = "SELECT * FROM training_activities WHERE player_id = $1 ORDER BY id"
+
 scenarios("features/m1_5_training_cycle.feature")
 
 # The `harness` fixture (per-scenario event loop on a background thread + run_sync)
@@ -85,7 +89,7 @@ scenarios("features/m1_5_training_cycle.feature")
 
 
 async def _start_training_session(harness: SimpleNamespace, chat_ctx: ChatContext | None = None) -> None:
-    session_data = SessionData(player_id="player_1", location_id="accord_training_hall", room=make_mock_room())
+    session_data = SessionData(player_id="player_1", location_id=training_location(), room=make_mock_room())
     session = AgentSession(
         # Parity with agent.py: strict schemas are interim-OFF. At the plugin default this
         # dispatch session 400s before any turn runs ("compiled grammar is too large").
@@ -107,7 +111,7 @@ async def _seed_training_player(harness: SimpleNamespace, *, class_: str, level:
         pool,
         player_id="player_1",
         class_=class_,
-        location_id="accord_training_hall",
+        location_id=training_location(),
     )
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', $2::jsonb) WHERE player_id = $1",
@@ -122,7 +126,7 @@ async def _seed_training_player(harness: SimpleNamespace, *, class_: str, level:
 def _given_no_active_training(harness: SimpleNamespace) -> None:
     async def _setup() -> None:
         pool = await db.get_pool()
-        await seed_player(pool, player_id="player_1")
+        await seed_player(pool, player_id="player_1", location_id=training_location())
         await clear_training_activities(pool, "player_1")
         await _start_training_session(harness)
 
@@ -143,9 +147,9 @@ def _given_eligible_caster(harness: SimpleNamespace) -> None:
 def _given_awaiting_midpoint(harness: SimpleNamespace) -> None:
     async def _setup() -> None:
         pool = await db.get_pool()
-        await seed_player(pool, player_id="player_1")
+        await seed_player(pool, player_id="player_1", location_id=training_location())
         await clear_training_activities(pool, "player_1")
-        activity_id = (await start_program("player_1", location_id="accord_training_hall"))["activity_id"]
+        activity_id = (await start_program("player_1", location_id=training_location()))["activity_id"]
         row = await reach_midpoint(pool, activity_id)
         training_block = format_training_section([row])
         assert training_block is not None  # awaiting_decision row always yields a block
@@ -160,9 +164,17 @@ def _given_awaiting_midpoint(harness: SimpleNamespace) -> None:
 def _given_cycle_in_progress(harness: SimpleNamespace) -> None:
     async def _setup() -> None:
         pool = await db.get_pool()
-        await seed_player(pool, player_id="player_1")
+        await seed_player(pool, player_id="player_1", location_id=training_location())
         await clear_training_activities(pool, "player_1")
-        await start_program("player_1", location_id="accord_training_hall")
+        started = await start_program("player_1", location_id=training_location())
+        activity_id = started["activity_id"]
+        assert isinstance(activity_id, str) and activity_id, started
+        before = await pool.fetch(_TRAINING_ROWS, "player_1")
+        assert len(before) == 1 and str(before[0]["id"]) == activity_id, before
+        active = await db_training.get_player_active_training_activities("player_1")
+        assert [row["id"] for row in active] == [activity_id], active
+        harness.state["training_before"] = before
+        harness.state["active_program"] = active[0]["data"]["program_name"]
         await _start_training_session(harness)
 
     harness.run_sync(_setup())
@@ -221,6 +233,41 @@ def _narrates_continuing(harness: SimpleNamespace) -> None:
 
 @then("the agent narrates that a cycle is already in progress")
 def _narrates_in_progress(harness: SimpleNamespace) -> None:
+    events = harness.state["result"].events
+    calls = [
+        (index, event.item)
+        for index, event in enumerate(events)
+        if isinstance(event, FunctionCallEvent) and event.item.name == "begin_activity"
+    ]
+    assert calls, "expected a begin_activity call"
+    refusals = []
+    for call_index, call in calls:
+        assert json.loads(call.arguments)["activity"]["kind"] == "training", call.arguments
+        outputs = [
+            (index, event.item)
+            for index, event in enumerate(events)
+            if isinstance(event, FunctionCallOutputEvent) and event.item.call_id == call.call_id
+        ]
+        assert len(outputs) == 1, f"expected one output for begin_activity ({call.call_id}), got {outputs}"
+        output_index, output = outputs[0]
+        assert output_index > call_index, "begin_activity output preceded its call"
+        assert output.is_error, output.output
+        refusals.append(output.output)
+    # A recoverable mis-call (a guessed program id) may precede the refusal; the row
+    # snapshot below proves no cycle started either way.
+    facts = (
+        "Training slot is full",
+        f"{harness.state['active_program']} is already in progress.",
+        db_activity_queries.TRAINING_SLOT_GUIDANCE,
+    )
+    assert any(all(fact in text for fact in facts) for text in refusals), refusals
+
+    async def _check_rows() -> None:
+        pool = await db.get_pool()
+        after = await pool.fetch(_TRAINING_ROWS, "player_1")
+        assert after == harness.state["training_before"], f"refused training changed rows: {after!r}"
+
+    harness.run_sync(_check_rows())
     _judge(harness, _ACTIVE_CYCLE_INTENT)
 
 

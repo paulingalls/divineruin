@@ -183,6 +183,18 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
         return Response.json({ error: "Unknown recipe" }, { status: 400 });
       }
 
+      const [narrator] = await sql<{ id: string }[]>`
+        SELECT id FROM npcs WHERE id = ${recipe.crafting_npc_id}
+      `;
+      if (!narrator) {
+        return Response.json(
+          {
+            error: `Recipe ${recipeId}: crafting narrator '${recipe.crafting_npc_id}' is missing from seeded NPCs`,
+          },
+          { status: 400 },
+        );
+      }
+
       materialsToConsume = recipeMaterialIds(recipe);
 
       // The resolver uses the access snapshot captured at creation, even if a rental later expires.
@@ -222,11 +234,9 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
           ? "trained"
           : "untrained");
 
-      // skill/npc_id are intentionally omitted — the resolver defaults them
-      // (arcana / grimjaw_blacksmith). Per-recipe skill+NPC were dropped from the
-      // M5.1 Recipe schema; revisit in M5.2 (decision crafting-check-skill).
       activityParams = {
         recipe_id: recipe.id,
+        npc_id: recipe.crafting_npc_id,
         result_item_id: recipe.output_item,
         result_item_name: recipe.name,
         required_materials: materialsToConsume,

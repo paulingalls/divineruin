@@ -11,7 +11,7 @@ These milestones define the deep game mechanics implementation, building on the 
 | Phase | Doc | Status | Delivered | Notes |
 |---|---|---|---|---|
 | 0 · Doc Updates | [00_doc_updates.md](00_doc_updates.md) | ✅ Delivered | 22/23 ACs | Documentation evidence and decisions in [REMAINING.md](REMAINING.md). |
-| 1 · Core Systems | [01_core_systems.md](01_core_systems.md) | 🟡 Partial | 43/44 ACs | Voice assignment of the standard array at creation is open; Artificer-slot evidence in [REMAINING.md](REMAINING.md). |
+| 1 · Core Systems | [01_core_systems.md](01_core_systems.md) | 🟡 Partial | 44/45 ACs | Voice assignment of the standard array at creation is open; Artificer-slot evidence in [REMAINING.md](REMAINING.md). |
 | 2 · Archetypes | [02_archetypes.md](02_archetypes.md) | ✅ **Complete** | 34/34 ACs | Reaction mechanics and spoken-pause limits in [REMAINING.md](REMAINING.md). |
 | 3 · Magic | [03_magic.md](03_magic.md) | 🟡 Partial | 34/34 ACs | [Spell ledger](03_spell_ledger.md) records 29 engine, 4 narrated, 54 unwired and 0 uncertified spells. **†Veil Ward** |
 | 4 · Combat | [04_combat.md](04_combat.md) | ✅ Complete | 83/83 ACs | Retreat, opportunity attacks, all 16 martial combat electives, weapon equip proficiency, and the five Marshal orders (Direct Strike, Coordinated Assault, Sacrifice Play, Reposition, Field Medic Order) are exercised. Registered tools cover Quick Fingers item transfers, wary retaliation and Fate continuation. |
@@ -27,7 +27,7 @@ These milestones define the deep game mechanics implementation, building on the 
 | 14 · Engine Completeness | [14_engine_completeness.md](14_engine_completeness.md) | 🟡 Partial | 34/118 ACs | Base mechanics, gameplay systems, audio and HUD, multiplayer and social, and platform. |
 | 15 · Content Coverage | [15_content_coverage.md](15_content_coverage.md) | ⬜ Open | 1/11 ACs | Authored world and story data, from quest hints and encounters to Sessions 4–5. |
 | 16 · One Owner per Rule | [16_one_owner_per_rule.md](16_one_owner_per_rule.md) | 🟡 Partial | 36/61 ACs | Rules, content loaders, enum lists and wire contracts written in both Python and TypeScript. The content checker applies a schema to every pack file. |
-| 17 · Live World | [17_live_world.md](17_live_world.md) | ⬜ Open | 7/58 ACs | Content releases, sound and voice as content, the play ledger, operator commands, staging and the content workbench. Adopted 2026-11-29. |
+| 17 · Live World | [17_live_world.md](17_live_world.md) | ⬜ Open | 8/58 ACs | Content releases, sound and voice as content, the play ledger, operator commands, staging and the content workbench. Adopted 2026-11-29. |
 
 > **† Veil Ward.** M24 shipped the location/encounter-scoped, party-wide, duration-bound, multi-source ward model in sprint-040 (`057_veil_ward_scope.sql`), including the Phase 3 source durations and Phase 5 Artificer Veil Anchor recipe. Phase 10 M10.2 ships the Druid terrain gate and ancient-forest discount; Phase 11 owns ambient and Sacred-site world wards.
 

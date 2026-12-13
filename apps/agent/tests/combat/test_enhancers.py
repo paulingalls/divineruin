@@ -14,7 +14,7 @@ from combat_phase import ResolutionPacket
 from declarations import Declaration, DeclarationType
 from session_data import CombatParticipant, CombatState
 
-pytestmark = pytest.mark.asyncio
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("stub_weapon_catalog")]
 
 _WEAPON = dict(LONGSWORD)
 

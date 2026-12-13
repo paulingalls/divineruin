@@ -114,7 +114,7 @@ async def craft(
 async def resolve_club(bench: SimpleNamespace, *, options: list[dict] | None = None) -> str:
     await stock(bench, known=True)
     queued = await create(bench, "wooden_club")
-    outcome, _, _ = await poll(bench, queued, seed_for_d20(8), capture_prompt=False)
+    outcome, _, _ = await poll(bench, queued, seed_for_d20(8))
     assert (outcome["tier"], outcome["crafted_item_id"], outcome["decision_options"]) == (
         "success",
         CLUB,

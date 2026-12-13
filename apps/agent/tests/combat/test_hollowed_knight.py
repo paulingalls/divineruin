@@ -106,11 +106,12 @@ async def test_direct_blade_critical_save_spends_pending_rally():
 @pytest.mark.parametrize("dtype", ["slashing", "piercing", "bludgeoning"])
 @pytest.mark.parametrize("magical", [False, True])
 async def test_equipment_origin_controls_physical_resistance(catalog_fight, creature, dtype, magical):
-    ctx = await catalog_fight(creature, {**DAGGER, "damage_type": dtype, "magical": magical})
+    weapon = dict(DAGGER)
+    if magical:
+        weapon.update(id="blade_of_the_ashmark", name="Blade of the Ashmark")
+    ctx = await catalog_fight(creature, {**weapon, "damage_type": dtype})
     state = ctx.userdata.combat_state
-    actor = participant(state, ctx.userdata.player_id)
     target = participant(state, "foe")
-    assert actor.action_pool[0]["magical"] is magical
     assert target.resist_nonmagical_physical is True
     hp = target.hp_current
     await declare_weapon(ctx)

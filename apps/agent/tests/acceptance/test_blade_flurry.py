@@ -23,7 +23,13 @@ from combat_support import _resolve_attack_packet
 
 FLURRY = "rogue_blade_flurry"
 KELDARAN = "rogue_blade_flurry_keldaran"
-WEAPON = {"name": "Shortsword", "damage": "1d6", "damage_type": "piercing", "properties": ["finesse"]}
+WEAPON = {
+    "id": "shortsword_basic",
+    "name": "Shortsword",
+    "damage": "1d6",
+    "damage_type": "piercing",
+    "properties": ["finesse"],
+}
 FACES = (3, 15, 4, 16, 5, 17)
 
 

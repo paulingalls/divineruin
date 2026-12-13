@@ -30,8 +30,8 @@ from declaration_payloads import AbilityDecl, AttackDecl, Destination, MoveDecl
 
 FIRE = "primal_faerie_fire"
 SLOW = "arcane_slow"
-SLING = {**SHORTBOW, "name": "Sling", "weapon_kind": "sling", "damage_type": "bludgeoning"}
-CROSSBOW = {**SHORTBOW, "name": "Light Crossbow", "weapon_kind": "light_crossbow"}
+SLING = {**SHORTBOW, "id": "sling_common", "name": "Sling", "weapon_kind": "sling", "damage_type": "bludgeoning"}
+CROSSBOW = {**SHORTBOW, "id": "crossbow_light", "name": "Light Crossbow", "weapon_kind": "light_crossbow"}
 
 
 def slow(actor, *targets):

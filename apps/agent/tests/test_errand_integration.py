@@ -4,50 +4,19 @@ import random
 import pytest
 from pack_files import pack_file
 
-# Checks the shipped companion frame inventory against authored errand templates.
-pytestmark = pytest.mark.pack_acceptance
+from activity_templates import get_companion_context
 
-# Read the companion restrictions enforced by errand_dispatch_refusal. Unblocking a pair
-# without adding its companion frame would produce an empty `Errand frame:`.
-_TEMPLATES = json.loads((pack_file("errand_templates.json")).read_text())
-VALID_ERRAND_TYPES = {t["id"] for t in _TEMPLATES}
-COMPANION_BLOCKED_ERRAND_TYPES: dict[str, frozenset[str]] = {}
-for _t in _TEMPLATES:
-    for _cid in _t["blocked_companions"]:
-        COMPANION_BLOCKED_ERRAND_TYPES[_cid] = COMPANION_BLOCKED_ERRAND_TYPES.get(_cid, frozenset()) | frozenset(
-            {_t["id"]}
-        )
+# Walks the authored companion profiles from the shipped pack.
+pytestmark = pytest.mark.pack_acceptance
 
 
 class TestCompanionContext:
-    REQUIRED_KEYS = {"name", "personality", "speech_style", "voice_id", "errand_frames"}
-
-    def test_all_four_companions_have_errand_frames(self) -> None:
-        from activity_templates import COMPANION_ERRAND_FRAMES
-
-        assert set(COMPANION_ERRAND_FRAMES.keys()) == {
-            "companion_kael",
-            "companion_lira",
-            "companion_tam",
-            "companion_sable",
-        }
-
     def test_each_companion_has_required_keys(self) -> None:
-        from activity_templates import COMPANION_ERRAND_FRAMES, get_companion_context
-
-        for cid in COMPANION_ERRAND_FRAMES:
-            ctx = get_companion_context(cid)
-            for key in self.REQUIRED_KEYS:
-                assert ctx[key], f"{cid} missing '{key}'"
-
-    def test_errand_frames_cover_allowed_types(self) -> None:
-        from activity_templates import COMPANION_ERRAND_FRAMES
-
-        for cid, frames in COMPANION_ERRAND_FRAMES.items():
-            blocked = COMPANION_BLOCKED_ERRAND_TYPES.get(cid, frozenset())
-            allowed = VALID_ERRAND_TYPES - blocked
-            for etype in allowed:
-                assert etype in frames, f"{cid} missing errand_frame for '{etype}'"
+        for companion in json.loads(pack_file("companions.json").read_text()):
+            companion_id = companion["id"]
+            ctx = get_companion_context(companion_id)
+            for key in ("name", "personality", "speech_style", "voice_id"):
+                assert ctx[key], f"{companion_id} missing '{key}'"
 
 
 class TestOutcomeTiers:

@@ -10,14 +10,14 @@ Feature: M29 combat reactions — the real DM at the Beat-3 window
 
   Scenario: A real Haiku turn fills the declaration union
     Given a rogue in combat against a mawling
-    When the player says "I cut at the mawling with my longsword!"
+    When the player says "I cut at the mawling with my training blade!"
     Then the agent calls the "declare_phase" tool
     And every declaration it sent is a well-formed variant of the declaration union
     And no turn was truncated at the tool-step ceiling
 
   Scenario: A reaction at the post-roll window halves the blow before it is written
     Given a rogue in combat against a mawling
-    When the player says "I cut at the mawling with my longsword!"
+    When the player says "I cut at the mawling with my training blade!"
     And the DM brings the mawling's blow forward until the strike is rolled
     And the player says "I twist with it — Uncanny Dodge!"
     Then the agent calls "activate" with the id "rogue_uncanny_dodge"
@@ -28,5 +28,5 @@ Feature: M29 combat reactions — the real DM at the Beat-3 window
   Scenario: The truncation guard reds when the ceiling is lowered
     Given a rogue in combat against a mawling
     And the session's tool-step ceiling is lowered to 1
-    When the player says "I cut at the mawling with my longsword!"
+    When the player says "I cut at the mawling with my training blade!"
     Then the turn was truncated at the tool-step ceiling

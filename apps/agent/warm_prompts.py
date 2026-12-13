@@ -10,6 +10,7 @@ from guidance_ladder import QuestObjective, rank_objectives
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
 from session_data import CombatState
+from training_slot_refusal import training_cycle_name
 
 if TYPE_CHECKING:
     from hollowed_hallucinations import PlayerHallucination
@@ -183,10 +184,9 @@ def format_training_section(active_cycles: list[dict]) -> str | None:
         return None
     lines = ["ACTIVE TRAINING"]
     for cycle in active_cycles:
-        data = cycle.get("data") or {}
-        program = data.get("program_name") or cycle.get("activity_type", "training")
-        lines.append(f"- {program} (id: {cycle['id']}) — {cycle['state']}")
+        lines.append(f"- {training_cycle_name(cycle)} (id: {cycle['id']}) — {cycle['state']}")
         if cycle["state"] == "awaiting_decision":
+            data = cycle["data"]
             prompt = data.get("decision_prompt")
             if prompt:
                 lines.append(f"  Midpoint decision needed: {prompt}")
@@ -228,7 +228,7 @@ async def build_warm_layer(
     location: dict | None = None,
     npcs_raw: list[dict] | None = None,
     scene_cache: dict[str, dict] | None = None,
-    training: list[dict] | None = None,
+    training_by_player: dict[str, list[dict]] | None = None,
     first_episode_phase: bool | int | str | None = None,
     party_member_ids: tuple[str, ...] | None = None,
     quest_decisions: dict[str, dict[str, str]] | None = None,
@@ -398,11 +398,9 @@ async def build_warm_layer(
             scene_bits.insert(1, f"ambient: {ambient}")
         sections.append("SCENE — " + " | ".join(scene_bits))
 
-    # Active training cycles (surfaces the cycle id so the DM can resolve midpoints)
-    if training:
-        training_section = format_training_section(training)
-        if training_section:
-            sections.append(f"Host player {player_id}\n{training_section}")
+    for member_id in party_member_ids if party_member_ids is not None else (player_id,):
+        if training_section := format_training_section((training_by_player or {}).get(member_id, [])):
+            sections.append(f"Player {member_id}\n{training_section}")
 
     for member_id, activities in (resolved_activities_by_player or {}).items():
         if party_member_ids is not None and member_id not in party_member_ids:

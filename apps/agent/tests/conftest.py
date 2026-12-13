@@ -226,10 +226,27 @@ def stub_creation_portrait_generation():
 
 
 @pytest.fixture
+def stub_weapon_catalog() -> Iterator[AsyncMock]:
+    from copy import deepcopy
+
+    from item_effects import parse_item_row
+
+    items = {row["id"]: row for row in json.loads(pack_file("items.json").read_text())}
+
+    def get_item(item_id: str, **_kwargs: object) -> dict | None:
+        row = items.get(item_id)
+        return parse_item_row(item_id, deepcopy(row)) if row is not None else None
+
+    with patch("db_content_queries.get_item", new_callable=AsyncMock, side_effect=get_item) as catalog:
+        yield catalog
+
+
+@pytest.fixture
 def stub_crafting_worker_io() -> Iterator[None]:
     items = {row["id"]: row for row in json.loads(pack_file("items.json").read_text())}
     pricing = next(row for row in json.loads(pack_file("pricing.json").read_text()) if row["id"] == "economy")
     with (
+        patch("crafting_resolution.require_crafting_npc", new_callable=AsyncMock),
         patch("crafting_resolution.get_item", new_callable=AsyncMock, side_effect=items.get),
         patch("crafting_resolution.get_economy_pricing", new_callable=AsyncMock, return_value=pricing),
         patch("async_worker.db_mutations.increment_crafting_skill_counter", new_callable=AsyncMock),

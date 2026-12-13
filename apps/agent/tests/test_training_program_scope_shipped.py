@@ -7,7 +7,6 @@ from archetypes_config_fixture import load_archetype_rows
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_db_mod, training_start_stub
 from test_training_program_scope import _dependencies, _spell_programs
-from test_training_program_scope import training_activity_read as training_activity_read
 
 import archetypes
 import spells

@@ -38,6 +38,7 @@ export async function parseRecipeRow(id: string, raw: unknown): Promise<Recipe> 
     tainted_materials: data.tainted_materials,
     workspace_required: data.workspace_required,
     crafting_dc: data.crafting_dc,
+    crafting_npc_id: data.crafting_npc_id,
     time: data.time,
     duration_min_seconds: data.duration_min_seconds,
     duration_max_seconds: data.duration_max_seconds,

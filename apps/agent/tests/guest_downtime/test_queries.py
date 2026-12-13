@@ -1,17 +1,27 @@
 import json
 from functools import partial
 
+import asyncpg
 import pytest
+from _training_cycle_fixtures import reach_midpoint, start_program, training_location
+from _zhael_fate_fixtures import game_tools
+from acceptance.seeds import seed_player
+from livekit.agents import AgentSession
+from sample_fixtures import make_context
+from test_aelora_gift import _live_party
 
+from background_process import BackgroundProcess
 from crafting_tools import _query_available_workspaces_impl
+from dispatch_agent import DispatchAgent
 from query_tools import _query_info_impl
+from training_rules import load_training_activity_types
 from training_tools import _query_training_programs_impl
 
 from . import guest_context, module, player_by_id, seam
 
 
 @pytest.mark.asyncio
-async def test_query_info_training_uses_guest_eligibility_progress_and_cycle():
+async def test_query_info_training_uses_guest_learning_progress():
     context, actor = guest_context()
     queries = module(get_player=None)
     queries.get_player.side_effect = player_by_id
@@ -19,25 +29,11 @@ async def test_query_info_training_uses_guest_eligibility_progress_and_cycle():
     library.list_learning_progress.side_effect = lambda player_id: (
         [{"spell_id": "guest_spell", "cycles_completed": 1}] if player_id == "player_2" else []
     )
-    training = module(get_player_active_training_activities=None)
-    training.get_player_active_training_activities.side_effect = lambda player_id: (
-        [
-            {
-                "id": "guest_cycle",
-                "activity_type": "technique_base",
-                "state": "running_first_half",
-                "data": {"program_id": "combat_basics"},
-            }
-        ]
-        if player_id == "player_2"
-        else []
-    )
     handler = seam(
         _query_training_programs_impl=partial(
             _query_training_programs_impl,
             queries_mod=queries,
             character_spells_mod=library,
-            db_training_mod=training,
             db_content_mod=module(
                 list_training_programs=[{"id": "combat_basics", "training_activity_type": "technique_base"}]
             ),
@@ -46,8 +42,59 @@ async def test_query_info_training_uses_guest_eligibility_progress_and_cycle():
     with actor:
         result = json.loads(await _query_info_impl(context, "training_programs", training_mod=handler))
     assert result["spell_learning_progress"][0]["spell_id"] == "guest_spell"
-    assert result["active_training"][0]["id"] == "guest_cycle"
-    training.get_player_active_training_activities.assert_awaited_once_with("player_2")
+
+
+async def test_guest_midpoint_reaches_dispatch_instructions(dev_db_pool: asyncpg.Pool) -> None:
+    host, guest = "player_training_warm_host", "player_training_warm_guest"
+    location = training_location()
+    userdata = make_context(host, location_id=location, party_member_ids=[guest]).userdata
+    lifecycle = _live_party(userdata, host, guest)
+    session = AgentSession(userdata=userdata)
+    dispatch = DispatchAgent()
+    session.update_agent(dispatch)
+    background = BackgroundProcess(session, userdata)
+    try:
+        for player in (host, guest):
+            await seed_player(dev_db_pool, player_id=player, location_id=location)
+        await load_training_activity_types()
+        host_start = await start_program(host)
+        host_cycle = host_start["activity_id"]
+        call = game_tools(userdata, agent=dispatch)
+        generation = await lifecycle.authorize(guest)
+        assert generation is not None
+        with userdata._bind_authenticated_actor(guest, generation, lifecycle.require_authorized):
+            started = await call("begin_activity", activity={"kind": "training", "program_id": "combat_basics"})
+        cycle = started["activity_id"]
+        waiting = await reach_midpoint(dev_db_pool, cycle)
+
+        await background.refresh_companion_context()
+        host_section = (
+            f"Player {host}\nACTIVE TRAINING\n- {host_start['program_name']} (id: {host_cycle}) — running_first_half"
+        )
+        instructions = dispatch.instructions
+        assert isinstance(instructions, str)
+        assert host_section in instructions
+        assert f"Player {guest}\nACTIVE TRAINING" in instructions
+        lines = instructions.splitlines()
+        index = lines.index(f"Player {guest}")
+        assert lines[index + 1 : index + 4] == [
+            "ACTIVE TRAINING",
+            f"- {started['program_name']} (id: {cycle}) — awaiting_decision",
+            f"  Midpoint decision needed: {waiting['data']['decision_prompt']}",
+        ]
+        for option in waiting["data"]["decision_options"]:
+            assert f"{option['label']} ({option['id']})" in lines[index + 4]
+
+        lifecycle.mark_departed(guest)
+        await background.refresh_companion_context()
+        instructions = dispatch.instructions
+        assert isinstance(instructions, str)
+        assert cycle not in instructions
+        assert host_section in instructions
+    finally:
+        await session.aclose()
+        await lifecycle.aclose()
+        await dev_db_pool.execute("DELETE FROM players WHERE player_id = ANY($1)", [host, guest])
 
 
 @pytest.mark.asyncio

@@ -5,6 +5,7 @@ import os
 import uuid
 from types import SimpleNamespace
 from typing import Any, cast
+from unittest.mock import AsyncMock
 
 import pytest
 from acceptance._live_voice import has_live_voice_key
@@ -16,21 +17,22 @@ from acceptance._livekit_client import (
     mint_access_token,
     wait_for_peer,
 )
+from acceptance.seeds import seed_player
 from livekit import rtc
 from livekit.agents import Agent, AgentSession, utils
 from livekit.agents.testing import fake_job_context
 from livekit.plugins import deepgram
 
+import db
 from multiplayer_transcription import MultiParticipantTranscriber
 from participant_lifecycle import RECONNECT_GRACE_S, _setup_party_join, _setup_reconnection
 from session_data import SessionData
-from session_startup import gameplay_room_options
+from session_startup import GameplayInputOwner, gameplay_room_options
 
 # The skipif is the not-opted-in path (a run without the secret, a worktree carrying
 # .env.example's placeholder); REQUIRE_REAL_LLM=1 suppresses it so the conftest fixture
 # fails this lane LOUD rather than letting it absent itself from the boundary.
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     pytest.mark.live_voice,
     pytest.mark.skipif(
         not has_live_voice_key(os.environ) and not os.environ.get("REQUIRE_REAL_LLM"),
@@ -83,12 +85,24 @@ async def wait_for(predicate, description: str) -> None:
 
 
 async def test_real_room_reconnect_grace_preserves_remaining_players(
-    livekit_server: dict[str, str],
+    livekit_server: dict[str, str], reset_db_pool: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # The primary's expired grace hands the room to the remaining player through the LiveKit API.
+    for key, value in (
+        ("LIVEKIT_URL", livekit_server["ws_url"]),
+        ("LIVEKIT_API_KEY", livekit_server["api_key"]),
+        ("LIVEKIT_API_SECRET", livekit_server["api_secret"]),
+    ):
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr("session_end.generate_session_summary", AsyncMock(return_value={"summary": "recap"}))
     suffix = uuid.uuid4().hex[:10]
     room_name = f"multiplayer-reconnection-{suffix}"
     primary_id = f"primary-{suffix}"
     secondary_id = f"secondary-{suffix}"
+    # Party join recharges each member's per-session abilities from their player row.
+    pool = await db.get_pool()
+    for player_id in (primary_id, secondary_id):
+        await seed_player(pool, player_id=player_id, class_="warrior", location_id="fixture_quay")
 
     def token(identity: str) -> str:
         return mint_access_token(
@@ -115,7 +129,7 @@ async def test_real_room_reconnect_grace_preserves_remaining_players(
         listener = await connect_room(livekit_server["ws_url"], token(f"dm-{suffix}"))
         await wait_for_peer(listener, identity=secondary_id)
 
-        userdata = SessionData(player_id=primary_id, location_id="acceptance")
+        userdata = SessionData(player_id=primary_id, location_id="fixture_quay", room=listener)
         lifecycle = _setup_party_join(
             listener,
             userdata,
@@ -123,6 +137,8 @@ async def test_real_room_reconnect_grace_preserves_remaining_players(
             resonance_mod=Resonance(),
             concentration_mod=Concentration(),
         )
+        # Session startup installs this owner; guest departure reads the lifecycle through it.
+        userdata.multiplayer_owner = cast(GameplayInputOwner, SimpleNamespace(lifecycle=lifecycle))
         dm_session = AgentSession(max_tool_steps=5, userdata=userdata)
         dm_session.output.set_audio_enabled(False)
         closed = asyncio.Event()
@@ -159,6 +175,11 @@ async def test_real_room_reconnect_grace_preserves_remaining_players(
         grace_close_started = asyncio.Event()
 
         class SessionBridge:
+            @property
+            def room_io(self):
+                assert dm_session is not None
+                return dm_session.room_io
+
             def on(self, event, callback):
                 assert dm_session is not None
                 dm_session.on(event, callback)
@@ -241,11 +262,17 @@ async def test_real_room_reconnect_grace_preserves_remaining_players(
             "second reconnect deadline armed",
         )
         await clock.advance(RECONNECT_GRACE_S)
-        await wait_for(grace_close_started.is_set, "session close after reconnect grace")
-        await wait_for(lambda: reconnect_owner.close_task is not None, "reconnect cleanup on DM close")
-        assert reconnect_owner.close_task is not None
-        await asyncio.wait_for(reconnect_owner.close_task, 10)
-        assert reconnect_owner._closed
+        await wait_for(lambda: not userdata.party.contains(primary_id), "primary departure after reconnect grace")
+        assert userdata.primary_player_id == secondary_id
+        await wait_for(
+            lambda: (
+                dm_session.room_io.linked_participant is not None
+                and dm_session.room_io.linked_participant.identity == secondary_id
+            ),
+            "RoomIO handoff to the remaining player",
+        )
+        assert not grace_close_started.is_set()
+        assert not closed.is_set()
     finally:
         if reconnect_owner is not None:
             await reconnect_owner.aclose()

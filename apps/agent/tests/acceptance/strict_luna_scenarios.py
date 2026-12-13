@@ -80,7 +80,15 @@ def _combat_state(player_id: str, case_id: str, *, beat: str = "declaration") ->
                 hp_max=30,
                 ac=15,
                 level=6,
-                action_pool=[{"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}],
+                action_pool=[
+                    {
+                        "id": "longsword_guild",
+                        "name": "Longsword",
+                        "damage": "1d8",
+                        "damage_type": "slashing",
+                        "properties": [],
+                    }
+                ],
             ),
             CombatParticipant(
                 id=enemy_id,

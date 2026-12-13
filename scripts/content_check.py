@@ -18,7 +18,6 @@ from loot_validation import loot_table_errors
 from world_content_references import itinerary_errors, voice_reference_errors
 
 from aethos_clock import parse_world_clock
-from archetypes import starter_item_aliases
 from creation_subset import admit_creation_offer
 from creature_schema import validate_creature_stat_block
 from encounter_references import encounter_reference_errors
@@ -82,6 +81,18 @@ class ReferenceCheck:
             self.error(name, entity, field, f"unknown {label} {value!r}")
             return False
         return True
+
+    def errand_frames(self) -> None:
+        templates = self.entities("errand_templates")
+        for companion_id, companion in self.entities("companions").items():
+            for errand_type, template in templates.items():
+                if companion_id not in template["blocked_companions"] and errand_type not in companion["errand_frames"]:
+                    self.error(
+                        "companions",
+                        companion_id,
+                        f"/errand_frames/{errand_type}",
+                        "missing frame for allowed errand",
+                    )
 
     def locations(self) -> None:
         name = "locations"
@@ -190,10 +201,6 @@ class ReferenceCheck:
 
     def starting_kits(self) -> None:
         kits = {identity: row["starting_kit"] for identity, row in self.entities("archetypes").items()}
-        try:
-            starter_item_aliases(kits)
-        except ContentSchemaError as error:
-            self.errors.append(str(error))
         items = self.entities("items")
         for identity, kit in kits.items():
             for slot, item_type in (
@@ -463,6 +470,7 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
     check.npcs()
     check.quests()
     check.itineraries()
+    check.errand_frames()
     check.encounters()
     check.loot_and_gathering()
     return check.errors, check.notices

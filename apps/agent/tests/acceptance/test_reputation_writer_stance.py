@@ -11,7 +11,7 @@ import combat_init
 import db
 import db_mutations_reputation
 
-_WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
+_WEAPON = {"id": "longsword_guild", "name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 
 
 async def _seed_armed_player(pool, player_id: str) -> None:

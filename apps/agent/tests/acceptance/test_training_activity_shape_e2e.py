@@ -2,41 +2,34 @@
 
 import json
 from collections import deque
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from dataclasses import asdict
 from datetime import datetime
 from unittest.mock import AsyncMock
 
 import pytest
 from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start_program, training_location
-from _zhael_fate_fixtures import game_tools
-from acceptance._server import start_server
+from acceptance._activity_shape_helpers import assert_npc_prompt
+from acceptance._activity_shape_helpers import server as server
+from acceptance._training_shape_helpers import SAVE, assert_bad_types, assert_refused, assert_required
 from acceptance.seeds import seed_player
 from acceptance.test_training_catalog_cycle import VARIANT, authenticated_client, prepare_voice, voice_start
-from sample_fixtures import make_context
 
 import async_worker_training as worker
 import db
 import db_queries
 import db_training
+from activity_templates import build_narration_prompt
+from db_content_queries import get_training_program
 from dialogue_parser import Segment
-from dispatch_agent import DispatchAgent
 from speaker_context import build_speaker_context
 from training_rules import TrainingState, load_training_activity_types
 from warm_prompts import format_training_section
 from world_schema import ContentSchemaError
 
 READ = "SELECT * FROM training_activities WHERE id = $1"
-SAVE = "UPDATE training_activities SET data = $2 WHERE id = $1"
 PLAYER = "player_training_shape"
 OTHER_PLAYER = "player_training_shape_other"
-
-
-@pytest.fixture(scope="module")
-def server(migrated_db: str) -> Iterator[tuple[dict[str, str], deque[str]]]:
-    log: deque[str] = deque(maxlen=200)
-    for app in start_server(migrated_db, log_tail=log):
-        yield app, log
 
 
 @pytest.fixture
@@ -153,30 +146,6 @@ async def active_templates(app: dict[str, str]) -> list[dict]:
     assert response.status_code == 200, response.text
     training = next(group for group in response.json()["groups"] if group["type"] == "training")
     return [item for item in training["items"] if item["active"] is not None]
-
-
-async def assert_refused(row: dict, changed: object, field: str) -> None:
-    pool = await db.get_pool()
-    activity_id = row["id"]
-    await pool.execute(SAVE, activity_id, json.dumps(changed))
-    try:
-        pointer = f"/data/{field}" if field else "/data"
-        with pytest.raises(ContentSchemaError, match=f"{activity_id}: {pointer}:"):
-            await db_training.get_training_activity(activity_id)
-    finally:
-        await pool.execute(SAVE, activity_id, json.dumps(row["data"]))
-
-
-async def assert_required(row: dict, *fields: str) -> None:
-    for field in fields:
-        changed = row["data"].copy()
-        del changed[field]
-        await assert_refused(row, changed, field)
-
-
-async def assert_bad_types(row: dict, values: dict) -> None:
-    for field, value in values.items():
-        await assert_refused(row, {**row["data"], field: value}, field)
 
 
 @pytest.mark.parametrize(
@@ -301,24 +270,21 @@ async def test_producer_rows_reach_the_midpoint(
     assert active["id"] == template_id
     assert active["active"]["isAwaitingDecision"] is True
     assert datetime.fromisoformat(active["active"]["resolveAtEstimate"]) == due
+    cycle_name = "Cleaving Blow, Spindle quay practice" if route == "mentor" else title
+    warm = format_training_section([waiting])
+    assert warm is not None
+    assert f"- {cycle_name} (id: {activity_id}) — awaiting_decision" in warm
+    player = await db_queries.get_player(PLAYER)
+    assert player is not None
+    assert build_speaker_context(PLAYER, player, [], [], [waiting]).activity == cycle_name
     if route == "ordinary":
-        call = game_tools(make_context(PLAYER, location_id=training_location()).userdata, agent=DispatchAgent())
-        query = await call("query_info", kind="training_programs")
-        assert query["active_training"] == [
-            {"id": activity_id, "activity_type": activity_type, "state": "awaiting_decision", "program_id": template_id}
-        ]
-        player = await db_queries.get_player(PLAYER)
-        assert player is not None
-        summary = build_speaker_context(PLAYER, player, [], [], [waiting])
-        assert summary.activity == title
         await pool.execute("UPDATE training_activities SET state = 'initiated' WHERE id = $1", activity_id)
         try:
             with pytest.raises(ContentSchemaError, match=f"{activity_id}: /state:"):
                 await db_training.get_training_activity(activity_id)
         finally:
             await pool.execute("UPDATE training_activities SET state = 'awaiting_decision' WHERE id = $1", activity_id)
-        warm = format_training_section([waiting])
-        assert warm is not None and activity_id in warm and waiting["data"]["decision_prompt"] in warm
+        assert waiting["data"]["decision_prompt"] in warm
         await assert_required(waiting, "decision_presented", "decision_prompt", "decision_options")
         await assert_bad_types(waiting, {"decision_presented": False, "decision_prompt": False, "decision_options": {}})
         await assert_refused(
@@ -328,8 +294,58 @@ async def test_producer_rows_reach_the_midpoint(
         )
 
 
+@pytest.fixture
+def completion_narration(monkeypatch: pytest.MonkeyPatch) -> tuple[AsyncMock, list[tuple[str, list[str]]]]:
+    prompts: list[tuple[str, list[str]]] = []
+
+    async def narrate(outcome: dict, _player: dict, activity: dict) -> tuple[list[Segment], str, str]:
+        prompts.append(build_narration_prompt(activity["activity_type"], outcome))
+        segment = Segment("DM_NARRATOR", "neutral", "Your senses sharpen.")
+        return [segment], segment.text, "Training complete."
+
+    provider = AsyncMock(side_effect=narrate)
+    monkeypatch.setattr(worker, "generate_activity_narration", provider)
+    monkeypatch.setattr(worker, "generate_notification_hook", AsyncMock(return_value="Complete."))
+    return provider, prompts
+
+
+async def test_mentor_variant_completes_with_its_explicit_mentor(
+    server: tuple[dict[str, str], deque[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    push: AsyncMock,
+    completion_narration: tuple[AsyncMock, list[tuple[str, list[str]]]],
+) -> None:
+    app, _ = server
+    pool = await db.get_pool()
+    await prepare_voice(pool, PLAYER, "mentor")
+    activity_id = (await voice_start(PLAYER, "mentor"))["activity_id"]
+    waiting = await reach_midpoint(pool, activity_id)
+    data = waiting["data"]
+    assert "program_id" not in data
+    await choose_training(PLAYER, activity_id, data["decision_options"][0]["id"])
+
+    speech = AsyncMock()
+    monkeypatch.setattr(worker, "synthesize_segments", speech)
+    await pool.execute(DUE, activity_id)
+    assert await worker.advance_training_cycles() == 1
+    complete = await db_training.get_training_activity(activity_id)
+    assert complete is not None and complete["state"] == "complete"
+    assert complete["data"]["mentor_id"] == data["mentor_id"]
+    assert complete["data"]["cultural_attribution"] == data["cultural_attribution"]
+    narrate, prompts = completion_narration
+    narrate.assert_awaited_once()
+    [(prompt, voices)] = prompts
+    await assert_npc_prompt(data["mentor_id"], prompt, voices)
+    assert data["cultural_attribution"] in prompt
+    speech.assert_awaited_once()
+    assert (await feed(app, activity_id))["type"] == "resolved"
+
+
 async def test_retry_preserves_the_training_row_and_completes_once(
-    server: tuple[dict[str, str], deque[str]], monkeypatch: pytest.MonkeyPatch, push: AsyncMock
+    server: tuple[dict[str, str], deque[str]],
+    monkeypatch: pytest.MonkeyPatch,
+    push: AsyncMock,
+    completion_narration: tuple[AsyncMock, list[tuple[str, list[str]]]],
 ) -> None:
     app, _ = server
     pool = await db.get_pool()
@@ -347,9 +363,7 @@ async def test_retry_preserves_the_training_row_and_completes_once(
     await assert_bad_types(running, {"decision_id": False, "second_half_seconds": "60", "micro_bonus": []})
 
     segment = Segment("DM_NARRATOR", "neutral", "Your senses sharpen.")
-    narrate = AsyncMock(return_value=([segment], segment.text, "Training complete."))
-    monkeypatch.setattr(worker, "generate_activity_narration", narrate)
-    monkeypatch.setattr(worker, "generate_notification_hook", AsyncMock(return_value="Complete."))
+    narrate, prompts = completion_narration
     due = await pool.fetchval(DUE + " RETURNING transition_at", activity_id)
     initial = await db_queries.get_single_skill_advancement(PLAYER, "perception")
 
@@ -368,12 +382,17 @@ async def test_retry_preserves_the_training_row_and_completes_once(
     assert running["data"].items() <= cached["data"].items()
     assert cached["data"]["narration_text"] == segment.text
     assert cached["data"]["narration_segments"] == [asdict(segment)]
+    program = await get_training_program(running["data"]["program_id"])
+    assert program is not None
+    assert running["data"]["mentor_id"] == program["mentor_id"] == "fixture_guide"
+    [(prompt, voices)] = prompts
+    await assert_npc_prompt(program["mentor_id"], prompt, voices)
     assert narrate.await_args is not None
     context = narrate.await_args.args[0]["narrative_context"]
     assert (context["training_skill"], context["training_stat"], context["mentor_id"]) == (
         "perception",
         "wisdom",
-        "fixture_guide",
+        program["mentor_id"],
     )
     assert narrate.await_args.args[2]["activity_type"] == "training_completion"
     assert (await feed(app, activity_id))["type"] == "in_progress"

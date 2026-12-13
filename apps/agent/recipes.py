@@ -4,6 +4,8 @@ import json
 import logging
 from typing import cast
 
+import asyncpg
+
 from world_schema import validate_world_row
 
 logger = logging.getLogger("divineruin.recipes")
@@ -35,6 +37,7 @@ def parse_recipe_row(recipe_id: str, raw: object) -> dict:
         "tainted_materials": data["tainted_materials"],
         "workspace_required": data["workspace_required"],
         "crafting_dc": int(data["crafting_dc"]),
+        "crafting_npc_id": data["crafting_npc_id"],
         "time": data["time"],
         "duration_min_seconds": min_seconds,
         "duration_max_seconds": max_seconds,
@@ -44,6 +47,15 @@ def parse_recipe_row(recipe_id: str, raw: object) -> dict:
         "discovery_sources": data["discovery_sources"],
         "narration_cues": data["narration_cues"],
     }
+
+
+async def require_crafting_npc(npc_id: str | None, source: str, *, conn: asyncpg.Connection | None = None) -> None:
+    """Require the exact NPC in seeded content, even if the persona is cached."""
+    import db
+
+    connection = conn if conn is not None else await db.get_pool()
+    if not await connection.fetchval("SELECT 1 FROM npcs WHERE id = $1", npc_id):
+        raise ValueError(f"{source}: crafting narrator {npc_id!r} is missing from seeded NPCs")
 
 
 async def get_recipe(recipe_id: str) -> dict | None:

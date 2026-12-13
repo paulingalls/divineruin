@@ -81,6 +81,11 @@ class TestOutcomeCarriesCulturalAttribution:
 
     def test_replaced_attribution_is_none_without_replacement(self):
         completion = CompletionResult(state="complete", counter_increment=0, micro_bonus={})
-        data = {"variant_id": "v", "ability_id": "a", "cultural_attribution": "Drathian Clans technique"}
+        data = {
+            "variant_id": "v",
+            "ability_id": "a",
+            "mentor_id": "fixture_mentor",
+            "cultural_attribution": "Drathian Clans technique",
+        }
         outcome = build_training_completion_outcome(completion, data, None)
         assert outcome["narrative_context"]["replaced_cultural_attribution"] is None

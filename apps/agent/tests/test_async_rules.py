@@ -142,7 +142,6 @@ class TestResolveCrafting:
         assert "recipe_name" in ctx
         assert "bonus_property" in ctx
         assert "flaw" in ctx
-        assert ctx["npc_id"] == "grimjaw_blacksmith"
 
     def test_deterministic_with_rng(self):
         r1 = _resolve_craft(self.PARAMS, rng=random.Random(_seed_for_d20(20)))

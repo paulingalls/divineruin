@@ -53,8 +53,8 @@ from acceptance._m29_transcript import (
     output_for,
     reaction_packet,
     resolve_packets,
-    tool_names,
     turn_shapes,
+    turn_trace,
 )
 from livekit.agents.llm import ChatContext, ChatMessage
 from livekit.agents.voice import AgentSession
@@ -71,7 +71,6 @@ from combat_support import _participant_roster
 from session_data import SessionData
 
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     # The skipif is the not-opted-in path; REQUIRE_REAL_LLM=1 suppresses it so the real_llm
     # fixture fails the lane LOUD instead of keeping a false green (story-019 AC1).
     pytest.mark.skipif(
@@ -81,7 +80,7 @@ pytestmark = [
     pytest.mark.real_llm,
 ]
 
-# Production gameplay model (agent.py) — acceptance runs at production parity.
+# Not the gameplay model (gameplay_llm.py names Luna); the model per use awaits the eval milestone.
 _AGENT_MODEL = "claude-haiku-4-5-20251001"
 
 _PLAYER_ID = "m29_rogue"
@@ -119,7 +118,7 @@ def _entry_context(state) -> ChatContext:
         role="system",
         content=(
             "Combat begins: a mawling lunges out of the dark, claws scraping stone. "
-            "Location: Accord Guild Hall. "
+            f"Location: {state.location_id}. "
             f"Combatants: {json.dumps(roster)}"
         ),
     )
@@ -148,7 +147,7 @@ async def _apply_hot_line(agent, utterance: str) -> None:
     """Put THIS turn's combat hot line in front of the model, exactly one at a time.
 
     ``session.run()`` reaches ``generate_reply`` directly and never calls
-    ``on_user_turn_completed`` (measured at test_combat_cache_prefix.py:76-79), so CombatAgent's
+    ``on_user_turn_completed``, so CombatAgent's
     per-turn hot layer — the round and every participant's HP status — would be absent from a
     harness turn. It is not cosmetic: without it the DM declared the PLAYER ONLY in 2 of 6 measured
     runs, never held an enemy action, and no reaction window ever opened.
@@ -208,7 +207,7 @@ def _nudge_until(harness: SimpleNamespace, ready, *, attempts: int, unmet) -> No
 @given("a rogue in combat against a mawling")
 def _given_rogue_in_combat(harness: SimpleNamespace) -> None:
     state = _build_state(f"combat_m29_{uuid4().hex[:8]}", _PLAYER_ID, [_enemy(_ENEMY_ID, hp=30)])
-    session_data = SessionData(player_id=_PLAYER_ID, location_id="accord_guild_hall", room=make_mock_room())
+    session_data = SessionData(player_id=_PLAYER_ID, location_id=state.location_id, room=make_mock_room())
 
     async def _setup() -> None:
         pool = await db.get_pool()
@@ -299,14 +298,14 @@ def _bring_the_blow_forward(harness: SimpleNamespace) -> None:
 @then(parsers.parse('the agent calls the "{tool_name}" tool'))
 def _agent_calls_tool(harness: SimpleNamespace, tool_name: str) -> None:
     assert calls(harness.state["turns"], tool_name), (
-        f"no {tool_name} call; the turn called {tool_names(harness.state['turns'])}"
+        f"no {tool_name} call; the turn called {turn_trace(harness.state['turns'])}"
     )
 
 
 @then("every declaration it sent is a well-formed variant of the declaration union")
 def _declarations_are_well_formed(harness: SimpleNamespace) -> None:
     declared = calls(harness.state["turns"], "declare_phase")
-    assert declared, f"no declare_phase call; the turn called {tool_names(harness.state['turns'])}"
+    assert declared, f"no declare_phase call; the turn called {turn_trace(harness.state['turns'])}"
     accepted: list[list[dict]] = []
     for call in declared:
         payload = json.loads(call.arguments)["declarations"]
@@ -322,7 +321,7 @@ def _declarations_are_well_formed(harness: SimpleNamespace) -> None:
 @then(parsers.parse('the agent calls "activate" with the id "{ability_id}"'))
 def _agent_activates(harness: SimpleNamespace, ability_id: str) -> None:
     spent = [c for c in calls(harness.state["turns"], "activate") if json.loads(c.arguments).get("id") == ability_id]
-    assert spent, f"no activate({ability_id}); the turn called {tool_names(harness.state['turns'])}"
+    assert spent, f"no activate({ability_id}); the turn called {turn_trace(harness.state['turns'])}"
     output = output_for(harness.state["turns"], spent[-1])
     assert output.is_error is False, f"activate({ability_id}) was refused: {output.output}"
 
@@ -339,7 +338,7 @@ def _reaction_packet_reports_halved(harness: SimpleNamespace) -> None:
         attempts=2,
         unmet=lambda: (
             f"the reaction window never closed: window={sd.combat_state.open_window} "
-            f"held={len(sd.combat_state.held_actions)} tools={tool_names(harness.state['turns'])}"
+            f"held={len(sd.combat_state.held_actions)} tools={turn_trace(harness.state['turns'])}"
         ),
     )
     packet = reaction_packet(harness.state["turns"])
@@ -392,7 +391,7 @@ def _turn_truncated(harness: SimpleNamespace) -> None:
         unmet=lambda: (
             "no reply was regenerated with tool_choice='none' at the lowered ceiling — the fault "
             f"injection did not inject: steps={[h.num_steps for h in harness.state['handles']]} "
-            f"tools={tool_names(harness.state['turns'])} warnings={warnings}"
+            f"tools={turn_trace(harness.state['turns'])} warnings={warnings}"
         ),
     )
     # ...and the step arm reds INDEPENDENTLY, matched on its own message. The two arms cannot

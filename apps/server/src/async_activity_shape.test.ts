@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import {
   craftBounds,
+  craftNarrator,
   dbMockFactory,
   getCapturedQueries,
   makeRequest,
@@ -32,6 +33,7 @@ test("a craft missing its result name fails before the activity insert", async (
     { match: "FROM skill_advancement", result: [{ tier: "expert" }] },
     { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
     craftBounds,
+    craftNarrator,
     { match: "LEFT JOIN items", result: [{ inventory_revision: "7", item_id: null }] },
     {
       match: "item_id IN",

@@ -109,7 +109,7 @@ def build_training_completion_outcome(
 
     return {
         "narrative_context": {
-            "mentor_id": data.get("mentor_id", "guildmaster_torin"),
+            "mentor_id": data["mentor_id"],
             "training_stat": data.get("stat", "unknown"),
             "training_skill": data.get("skill"),
             "tier": tier,

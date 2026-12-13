@@ -241,7 +241,7 @@ async def test_petrified_resistance_does_not_stack_with_catalog_affinity(walk: M
     )
     await walk.pool.execute(
         """UPDATE players SET data = jsonb_set(data, '{equipment,main_hand}',
-           '{"name":"Spear","damage":"1d6","damage_type":"piercing"}') WHERE player_id = $1""",
+           '{"id":"spear_common","name":"Spear","damage":"1d6","damage_type":"piercing"}') WHERE player_id = $1""",
         actor,
     )
     await enter(walk)

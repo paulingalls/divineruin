@@ -19,9 +19,14 @@ def calls(turns: list, name: str) -> list:
     return [e.item for t in turns for e in t.events if isinstance(e, FunctionCallEvent) and e.item.name == name]
 
 
-def tool_names(turns: list) -> list[str]:
-    """Every tool the model called, in order — the context a failed expectation needs."""
-    return [e.item.name for t in turns for e in t.events if isinstance(e, FunctionCallEvent)]
+def turn_trace(turns: list) -> list[str]:
+    """Every tool the model called, and anything it said instead, in order: the context a failed expectation needs."""
+    return [
+        e.item.name if isinstance(e, FunctionCallEvent) else f"said: {e.item.text_content!r}"
+        for t in turns
+        for e in t.events
+        if isinstance(e, FunctionCallEvent) or getattr(e, "type", None) == "message"
+    ]
 
 
 def output_for(turns: list, call) -> Any:

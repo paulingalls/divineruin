@@ -26,10 +26,12 @@ import archetypes
 import conditions
 import creation_tools
 import db
+import db_content_queries
 import db_queries
 import event_types as E
 from inventory_tools import transact
 from mode_tools import enter_mode
+from weapon_proficiency import PROFILE_FIELDS
 
 GREATSWORD = "greatsword_steel"
 SOURCE = "weapon_proficiency"
@@ -81,6 +83,46 @@ async def declare_weapon(fight: MawlingHarness, foe: str, weapon: str) -> None:
             ],
         },
     )
+
+
+@pytest.mark.parametrize("profile_fields", [False, True], ids=["name-only", "profile-only"])
+def test_attack_refuses_weapon_without_catalog_id(harness: SimpleNamespace, profile_fields: bool) -> None:
+    async def check() -> None:
+        walk = await setup(harness, "warrior")
+        item_id = "warhammer_common"
+        await equip(walk, item_id)
+        row = await walk.row()
+        weapon = row["equipment"]["main_hand"]
+        del weapon["id"]
+        if profile_fields:
+            catalog = await db_content_queries.get_item(item_id)
+            assert catalog is not None
+            weapon.update({key: catalog[key] for key in PROFILE_FIELDS})
+        await walk.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", walk.player, json.dumps(row))
+        fight = await enter_fight(walk)
+        foe = await adjacent_foe(fight)
+        actor = (await fight.reload()).get_participant(walk.player)
+        assert actor is not None
+        (action,) = [action for action in actor.action_pool if action["name"] == weapon["name"]]
+        assert "id" not in action and (PROFILE_FIELDS.keys() <= action.keys()) == profile_fields
+        await declare_weapon(fight, foe, weapon["name"])
+
+        for _ in range(12):
+            before = (await fight.reload()).to_dict()
+            player_before = await walk.row()
+            walk.events.clear()
+            receipt = await walk.command("resolve_phase", {})
+            if receipt.is_error:
+                assert "Warhammer" in receipt.output and "no catalog identity" in receipt.output, receipt.output
+                assert (await fight.reload()).to_dict() == before
+                assert await walk.row() == player_before
+                assert not walk.events
+                return
+            packets = json.loads(receipt.output)["packets"]
+            assert all(packet.get("action") != weapon["name"] for packet in packets), packets
+        pytest.fail("The player's strike never refused the unidentified weapon")
+
+    harness.run_sync(check())
 
 
 async def assert_attack(

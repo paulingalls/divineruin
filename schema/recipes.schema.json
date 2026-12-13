@@ -15,6 +15,9 @@
     "tier": {
       "enum": ["basic", "trained", "expert", "master"]
     },
+    "crafting_npc_id": {
+      "$ref": "npc.schema.json#/properties/id"
+    },
     "materials": {
       "type": "array",
       "items": {
@@ -134,6 +137,7 @@
     "tainted_materials",
     "workspace_required",
     "crafting_dc",
+    "crafting_npc_id",
     "time",
     "duration_min_seconds",
     "duration_max_seconds",

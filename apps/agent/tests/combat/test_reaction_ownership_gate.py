@@ -14,6 +14,8 @@ import reaction_spend
 from combat_init import _start_combat_impl
 from session_data import CombatParticipant, CombatState
 
+pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
+
 
 def _roundtrip_with_ownership(state, ownership) -> CombatState:
     player = state.get_participant("player_1")

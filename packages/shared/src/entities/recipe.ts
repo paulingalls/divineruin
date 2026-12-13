@@ -24,6 +24,7 @@ export interface Recipe {
   // Requirements
   workspace_required: "field" | "workshop" | "forge" | "laboratory";
   crafting_dc: number; // base DC for the crafting check
+  crafting_npc_id: string;
   time: string; // human-readable craft time, e.g. "1 hour" | "3 days"
   duration_min_seconds: number;
   duration_max_seconds: number;

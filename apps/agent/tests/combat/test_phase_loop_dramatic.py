@@ -8,6 +8,8 @@ from voice_condition_fixtures import place_actors
 from check_resolution_attack import AttackResult
 from session_data import CombatParticipant
 
+pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
+
 
 class TestResolvePhaseDramatic:
     """Use an intrinsically undramatic resolver so only phase-context promotion explains the emitted dramatic verdict."""

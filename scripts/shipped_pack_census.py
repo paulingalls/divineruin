@@ -1,4 +1,4 @@
-"""Inventory Python and TypeScript files still waiting to migrate to the engine fixture pack."""
+"""Audit Python and Bun test pack selection and Proof execution ownership."""
 
 import argparse
 import json
@@ -12,7 +12,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
-BUN_PROJECTS = {"server", "mobile", "shared", "scripts"}
 REQUIRED_UNIT_SLICES = {
     "root",
     "combat",
@@ -71,17 +70,24 @@ def proof_files(tasks: dict) -> tuple[dict[Path, str], dict[Path, str]]:
         files = [word.split("::", 1)[0] for word in arguments if word.startswith("tests/")]
         if not files or (kind is acceptance and len(files) != 1):
             raise ValueError(f"{name}: missing or malformed Python file targets")
+        if kind is unit:
+            pack = f"games/{name.removeprefix('agent-pytest-')}"
+        else:
+            packs = [word.removeprefix("GAME_PACK_DIR=") for word in arguments if word.startswith("GAME_PACK_DIR=")]
+            if len(packs) != 1:
+                raise ValueError(f"{name}: expected one GAME_PACK_DIR, got {packs}")
+            pack = packs[0]
         for file in files:
             path = Path("apps/agent", file)
-            if path in kind and (kind is unit or kind[path] != path.stem):
-                raise ValueError(f"{name}: duplicate assignment for {path}")
+            if path in kind and (kind is unit or kind[path] != pack):
+                raise ValueError(f"{name}: conflicting assignment for {path}")
             if kind is acceptance and name.split(":")[1] != path.stem:
                 raise ValueError(f"{name}: target and task disagree")
-            kind[path] = name.removeprefix("agent-pytest-") if kind is unit else path.stem
+            kind[path] = pack
     return unit, acceptance
 
 
-def python_census(family_filter: str | None, tasks: dict) -> int:
+def python_census(family_filter: str | None, tasks: dict) -> None:
     try:
         from pack_selection import (
             ACCEPTANCE,
@@ -106,7 +112,8 @@ def python_census(family_filter: str | None, tasks: dict) -> int:
         raise ValueError(f"incomplete Python file inventory: {sorted(files ^ walked)}")
     families = load_families(content_inventory())
     counts = Counter()
-    pending = {}
+    inventory = {}
+    paid = {}
     units, deterministic = set(), set()
     for path in sorted(files):
         marks = file_marks(path)
@@ -122,8 +129,10 @@ def python_census(family_filter: str | None, tasks: dict) -> int:
             family = f"unit:{directory.parts[0] if directory.parts else 'root'}"
             units.add(path)
         counts[family] += 1
-        if "shipped_pack_pending" in marks:
-            pending.setdefault(family, []).append((path, bool(marks & PAID_MARKS)))
+        pack = file_pack(path)
+        inventory.setdefault(family, {})[path] = pack
+        if marks & PAID_MARKS:
+            paid[path] = pack
 
     required = {f"unit:{slice_name}" for slice_name in REQUIRED_UNIT_SLICES}
     required |= set(families) - {"mobile-e2e", "web-e2e"}
@@ -139,28 +148,25 @@ def python_census(family_filter: str | None, tasks: dict) -> int:
     ):
         if actual != planned.keys():
             raise ValueError(f"{kind} execution inventory mismatch: {sorted(actual ^ planned.keys())}")
-    for path, pack_name in unit_proof.items():
-        if file_pack(path).rsplit("/", 1)[1] != pack_name:
-            raise ValueError(f"unit execution selects the wrong pack for {path}")
+        for path, pack in planned.items():
+            if file_pack(path) != pack:
+                raise ValueError(f"{kind} execution selects the wrong pack for {path}: {pack}")
 
-    total = paid = 0
-    for family in sorted(counts):
+    for family, rows in sorted(inventory.items()):
         if family_filter and family_filter != family:
             continue
-        rows = pending.get(family, [])
-        total += len(rows)
-        paid += sum(unobserved for _, unobserved in rows)
-        print(f"{family}: {len(rows)} pending / {counts[family]} files")
-        for path, unobserved in rows:
-            suffix = " (unobserved (paid))" if unobserved else ""
-            print(f"  {path}{suffix}")
-    print(f"Python pending: {total} ({paid} unobserved (paid))")
-    return total
+        print(f"{family}: {len(rows)} files")
+        for path, pack in rows.items():
+            print(f"  {pack} {path}")
+    print("Paid Python files and their selected packs:")
+    for path, pack in paid.items():
+        if not family_filter or path in inventory[family_filter]:
+            print(f"  {pack} {path}")
 
 
-def bun_census(family_filter: str | None, tasks: dict) -> int:
+def bun_inventory(tasks: dict) -> dict[str, dict[str, str]]:
     bun_tasks = json.loads(Path("scripts/proof-bun-tasks.json").read_text())
-    inventory = json.loads(
+    return json.loads(
         subprocess.check_output(
             ["bun", "scripts/shipped-pack-census.ts"],
             input=json.dumps(
@@ -181,41 +187,24 @@ def bun_census(family_filter: str | None, tasks: dict) -> int:
             text=True,
         )
     )
-    total = 0
-    for project, rows in sorted(inventory.items()):
-        if family_filter and family_filter != project:
-            continue
-        total += len(rows["pending"])
-        print(f"{project}: {len(rows['pending'])} pending / {rows['total']} files")
-        for path in rows["pending"]:
-            print(f"  {path}")
-    print(f"TypeScript pending: {total}")
-    return total
-
-
-def census(family_filter: str | None, expected: int | None) -> int:
-    tasks = proof_tasks()
-    total = 0
-    if family_filter not in BUN_PROJECTS:
-        total += python_census(family_filter, tasks)
-    if family_filter is None or family_filter in BUN_PROJECTS:
-        total += bun_census(family_filter, tasks)
-    if expected is not None and total != expected:
-        print(f"Expected {expected} pending, found {total}", file=sys.stderr)
-        return 1
-    return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--family")
-    parser.add_argument("--expect", type=int)
     args = parser.parse_args()
-    if args.expect is not None and args.expect < 0:
-        parser.error("--expect must be nonnegative")
     os.chdir(ROOT)
     try:
-        return census(args.family, args.expect)
+        tasks = proof_tasks()
+        bun = bun_inventory(tasks)
+        if args.family not in bun:
+            python_census(args.family, tasks)
+        for project, rows in sorted(bun.items()):
+            if args.family is None or args.family == project:
+                print(f"{project}: {len(rows)} files")
+                for path, pack in rows.items():
+                    print(f"  {pack} {path}")
+        return 0
     except (OSError, ValueError, SyntaxError, subprocess.CalledProcessError) as error:
         print(f"shipped pack census: {error}", file=sys.stderr)
         return 2

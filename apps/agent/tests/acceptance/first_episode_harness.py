@@ -59,9 +59,11 @@ class EpisodeStream(llm.LLMStream):
         if not self.no_tools and len(model.calls) < len(model.commands):
             name, arguments = model.commands[len(model.calls)]
             call_id = uuid.uuid4().hex
+            preamble = model.preamble if not model.calls else None
             model.calls[call_id] = name
             delta = llm.ChoiceDelta(
                 role="assistant",
+                content=preamble,
                 tool_calls=[
                     llm.FunctionToolCall(
                         name=name,
@@ -84,6 +86,7 @@ class EpisodeStream(llm.LLMStream):
 
 class EpisodeModel(ScenarioModel):
     fragment_narration = False
+    preamble: str | None = None
     render: Callable[[llm.ChatContext], str] | None = None
 
     def chat(self, *, chat_ctx, tools=None, conn_options=DEFAULT_API_CONNECT_OPTIONS, tool_choice=None, **kwargs):

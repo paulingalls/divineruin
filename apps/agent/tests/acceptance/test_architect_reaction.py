@@ -40,6 +40,7 @@ async def archers(reset_db_pool, request):
             if actor == harness.players[0] and sworn:
                 player["class"] = "paladin"
             player["equipment"]["main_hand"] = {
+                "id": item["id"],
                 "name": item["name"],
                 "damage": damage if actor == harness.players[0] else item["damage_dice"],
                 "damage_type": item["effects"][0]["damage_type"],
@@ -196,7 +197,9 @@ async def test_other_attacks_do_not_spend_reaction(archers, rolls, case):
 
 
 def give_melee(state, actor):
-    participant(state, actor).action_pool.append({"name": "Longsword", "damage": "1d8", "damage_type": "slashing"})
+    participant(state, actor).action_pool.append(
+        {"id": "longsword_guild", "name": "Longsword", "damage": "1d8", "damage_type": "slashing"}
+    )
 
 
 async def teach(archers, spell_id):

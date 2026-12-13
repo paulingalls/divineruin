@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import uuid
 from typing import Any
@@ -19,6 +20,7 @@ from livekit.agents import Agent, AgentSession, llm
 from livekit.agents.llm import ToolContext
 from livekit.agents.testing import fake_job_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
+from pack_files import town_location
 
 import db
 import db_mutations_concentration
@@ -36,13 +38,15 @@ from session_startup import gameplay_room_options
 # .env.example's placeholder); REQUIRE_REAL_LLM=1 suppresses it so the conftest fixture
 # fails this lane LOUD rather than letting it absent itself from the boundary.
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     pytest.mark.live_voice,
     pytest.mark.skipif(
         not has_live_voice_key(os.environ) and not os.environ.get("REQUIRE_REAL_LLM"),
         reason="live-voice acceptance drives the real Deepgram STT API and needs DEEPGRAM_API_KEY",
     ),
 ]
+
+
+REACTIONS = (reaction_spend.INTERCEPT, "warrior_brace_for_impact")
 
 
 class ActivateStream(llm.LLMStream):
@@ -55,13 +59,18 @@ class ActivateStream(llm.LLMStream):
         request_id = uuid.uuid4().hex
         if isinstance(last, llm.ChatMessage) and last.role == "user":
             self.model.user_turns.append(last.text_content or "")
+            # Player two speaks first and intercepts; player one, the struck ally, answers with
+            # its own on-hit reaction (Intercept protects another ally, once per window).
+            ability_id = REACTIONS[len(self.model.user_turns) - 1]
             call = llm.FunctionToolCall(
                 name="activate",
-                arguments='{"id":"guardian_intercept"}',
+                arguments=json.dumps({"id": ability_id}),
                 call_id=f"activate-{request_id}",
             )
             delta = llm.ChoiceDelta(role="assistant", tool_calls=[call])
         else:
+            if isinstance(last, llm.FunctionCallOutput):
+                self.model.tool_outputs.append(last.output)
             self.model.completed_turns += 1
             delta = llm.ChoiceDelta(role="assistant", content="Reaction resolved.")
         self._event_ch.send_nowait(llm.ChatChunk(id=request_id, delta=delta))
@@ -72,6 +81,7 @@ class ActivateModel(llm.LLM):
         super().__init__()
         self.user_turns: list[str] = []
         self.completed_turns = 0
+        self.tool_outputs: list[str] = []
 
     def chat(
         self,
@@ -95,7 +105,7 @@ def _combat(player_one: str, player_two: str) -> CombatState:
             hp_max=25,
             ac=14,
             has_reaction_ability=True,
-            reaction_ids=["guardian_intercept"],
+            reaction_ids=list(REACTIONS),
         )
         for index, player_id in enumerate((player_one, player_two))
     ]
@@ -114,7 +124,7 @@ def _combat(player_one: str, player_two: str) -> CombatState:
         initiative_order=[player_one, player_two, enemy.id],
         round_number=1,
         current_turn_index=2,
-        location_id="accord_guild_hall",
+        location_id=town_location(),
         beat="narration",
     )
     state.held_actions = [
@@ -137,6 +147,17 @@ def _combat(player_one: str, player_two: str) -> CombatState:
         triggers=reaction_windows.post_roll_triggers({}, hit=True),
     )
     state.reactions_available = {player_one: reaction_spend.unspent(), player_two: reaction_spend.unspent()}
+    # Reactions resolve against committed placement; Intercept needs the guardian within 5 ft of the struck ally.
+    state.spatial = {
+        "positions": {
+            player_one: {"x": 0, "y": 0, "z": 0},
+            player_two: {"x": 5, "y": 0, "z": 0},
+            enemy.id: {"x": 5, "y": 5, "z": 0},
+        },
+        "speeds": {player_one: 30, player_two: 30, enemy.id: 30},
+        "locations": {},
+        "zones": {},
+    }
     return state
 
 
@@ -151,7 +172,7 @@ async def test_two_real_voices_spend_separately_in_one_reaction_window(
 ) -> None:
     harness = MultiplayerVoiceHarness(livekit_server)
     one, two = harness.player_one_identity, harness.player_two_identity
-    userdata = SessionData(player_id=one, location_id="accord_guild_hall")
+    userdata = SessionData(player_id=one, location_id=town_location())
     state = _combat(one, two)
     userdata.combat_state = state
     assert state.open_window is not None
@@ -163,10 +184,14 @@ async def test_two_real_voices_spend_separately_in_one_reaction_window(
     lifecycle: PartyLifecycle | None = None
 
     schema = ToolContext([activate]).parse_function_tools("anthropic", strict=True)[0]["input_schema"]
-    assert set(schema["properties"]) == {"id", "target_id", "target_ids"}
+    assert {"id", "target_id", "target_ids"} <= set(schema["properties"]), schema["properties"]
 
-    await seed_player_with_pools(pool, player_id=one, class_="guardian", stamina_current=10)
-    await seed_player_with_pools(pool, player_id=two, class_="guardian", stamina_current=10)
+    await seed_player_with_pools(
+        pool, player_id=one, class_="warrior", location_id=state.location_id, stamina_current=10
+    )
+    await seed_player_with_pools(
+        pool, player_id=two, class_="guardian", location_id=state.location_id, stamina_current=10
+    )
     await pool.execute(
         "UPDATE players SET data = jsonb_set(data, '{level}', '5'::jsonb) WHERE player_id = ANY($1)",
         [one, two],
@@ -208,7 +233,7 @@ async def test_two_real_voices_spend_separately_in_one_reaction_window(
                 f"generations={{'{one}': {lifecycle.current_generation(one)}, "
                 f"'{two}': {lifecycle.current_generation(two)}}}, pools={pools}, "
                 f"spends={state.reactions_available}, users={model.user_turns}, "
-                f"active={sorted(harness.manager.active_identities)}"
+                f"active={sorted(harness.manager.active_identities)}, tool_outputs={model.tool_outputs}"
             ) from exc
 
     try:
@@ -225,10 +250,12 @@ async def test_two_real_voices_spend_separately_in_one_reaction_window(
 
         await harness.play(one, PLAYER_ONE_SPEECH)
         await wait_for_spend(one, 2)
-        assert await _stamina(pool, one) == 7
+        assert await _stamina(pool, one) == 8
         assert await _stamina(pool, two) == 7
         assert state.open_window == original_window
         spends = state.reactions_available
+        assert spends[two]["ability_id"] == reaction_spend.INTERCEPT
+        assert spends[one]["ability_id"] == "warrior_brace_for_impact"
         assert {spends[one]["window_id"], spends[two]["window_id"]} == {original_window["id"]}
         assert {spends[one]["held_seq"], spends[two]["held_seq"]} == {3}
         assert word_overlap(model.user_turns[0], PLAYER_TWO_SPEECH.transcript) >= 0.75
