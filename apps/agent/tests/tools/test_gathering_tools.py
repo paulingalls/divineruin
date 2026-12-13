@@ -7,6 +7,7 @@ from unittest.mock import ANY, AsyncMock, MagicMock
 import pytest
 from inventory_snapshot_fixture import snapshot_query
 from livekit.agents.llm import ToolError
+from pack_files import selected_combat_world, wilds_location
 from sample_fixtures import FixedRng, mock_txn, published_events
 
 import event_types as E
@@ -16,19 +17,23 @@ from gathering_tools import _check_gather_impl
 from session_data import SessionData
 from tools._helpers import SAMPLE_PLAYER, _make_context
 
+_WILDERNESS_ID = wilds_location()
+_DUNGEON_ID = selected_combat_world("fixture_cave", "greyvale_ruins_entrance")
+_REGION = selected_combat_world("fixture_isle", "greyvale")
+
 _WILDERNESS = {
-    "id": "fixture_wood",
-    "region": "fixture_isle",
+    "id": _WILDERNESS_ID,
+    "region": _REGION,
     "resource_table": {
         "common": ["medicinal_herb", "oak_wood"],
         "uncommon": ["iron_ore"],
         "rare": [],
     },
 }
-_DUNGEON = {"id": "fixture_cave", "region": "fixture_isle"}  # no resource_table
+_DUNGEON = {"id": _DUNGEON_ID, "region": _REGION}  # no resource_table
 _NODE = {
     "id": "n1",
-    "location_id": "fixture_wood",
+    "location_id": _WILDERNESS_ID,
     "node_type": "herb_garden",
     "resource_type": "sageroot",
     "quantity": 3,
@@ -38,7 +43,7 @@ _NODE = {
 
 _PERSISTENT_NODE = {
     "id": "pool1",
-    "location_id": "fixture_wood",
+    "location_id": _WILDERNESS_ID,
     "node_type": "hollow_residue_pool",
     "resource_type": "drift_residue",
     "quantity": 4,
@@ -70,7 +75,7 @@ def _gather_mocks(player=SAMPLE_PLAYER, location=_WILDERNESS, nodes=None):
     return queries, mutations, content, gather_mutations, db_mod
 
 
-def _ctx_with_bus(location_id="fixture_wood"):
+def _ctx_with_bus(location_id=_WILDERNESS_ID):
     ctx = _make_context(location_id=location_id)
     ctx.userdata.event_bus = MagicMock()
     return ctx
@@ -147,7 +152,7 @@ class TestNodeConsumer:
     @pytest.mark.asyncio
     async def test_dungeon_yields_only_via_node_on_rich_find(self):
         mocks = _gather_mocks(player=_EXPERT, location=_DUNGEON, nodes=[_NODE])
-        ctx = _ctx_with_bus(location_id="fixture_cave")
+        ctx = _ctx_with_bus(location_id=_DUNGEON_ID)
         result = await _run(ctx, mocks, rng_val=20)
         assert result["node_revealed"] == "n1"
         granted = [c.args[1] for c in mocks[1].add_inventory_item.await_args_list]
@@ -193,7 +198,7 @@ class TestGuards:
     async def test_no_resource_table_and_no_nodes_raises(self):
         mocks = _gather_mocks(location=_DUNGEON, nodes=[])
         with pytest.raises(ToolError, match="forage"):
-            await _run(_ctx_with_bus(location_id="fixture_cave"), mocks, rng_val=11)
+            await _run(_ctx_with_bus(location_id=_DUNGEON_ID), mocks, rng_val=11)
 
     @pytest.mark.asyncio
     async def test_unknown_material_category_raises(self):
@@ -248,7 +253,7 @@ class TestNodeRevealSignal:
         await _run(ctx, mocks, rng_val=20)  # expert + nat20 -> rich_find
         hidden = next(e for e in published_events(ctx) if e.event_type == E.HIDDEN_REVEALED)
 
-        sd = SessionData(player_id="player_1", location_id="fixture_wood")
+        sd = SessionData(player_id="player_1", location_id=_WILDERNESS_ID)
         needs_rebuild = handle_events([hidden], sd, [])
 
         assert needs_rebuild is True
@@ -265,6 +270,6 @@ class TestCheckModeRegistration:
         # resource_table) with no nodes so the impl fail-louds at its guard BEFORE the DB
         # transaction — keeping this a pure routing assertion (no db_mod injection / real conn).
         queries, mutations, content, _gm, _db = _gather_mocks(location=_DUNGEON, nodes=[])
-        ctx = _ctx_with_bus(location_id="fixture_cave")
+        ctx = _ctx_with_bus(location_id=_DUNGEON_ID)
         with pytest.raises(ToolError, match="forage"):
             await _check_impl(ctx, "gather", target="", queries=queries, mutations=mutations, content=content)
