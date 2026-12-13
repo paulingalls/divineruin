@@ -183,10 +183,6 @@ def _snapshot_fields(data: dict) -> dict:
     return {"choir_silences": choir_effects.validate_data(data)}
 
 
-async def _settle(session, state: CombatState, outcome: str, *, mutations, queries, conn) -> None:
-    await end(session, state, outcome, mutations=mutations, queries=queries, conn=conn)
-
-
 def register() -> EncounterFamily:
     return EncounterFamily(
         key="choir",
@@ -199,7 +195,7 @@ def register() -> EncounterFamily:
         start=start,
         start_stage="after_lost_scout",
         start_priority=10,
-        end=_settle,
+        end=end,
         end_stage="after_settlement",
         snapshot_fields=_snapshot_fields,
         scene_facts=choir_encounter.facts,
