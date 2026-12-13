@@ -1,6 +1,7 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from _narration_fixtures import _crafting_outcome, _training_outcome
 
 from activity_templates import COMPANION_ERRAND_FRAMES, build_narration_prompt
 from narration import (
@@ -161,36 +162,8 @@ class TestCraftingQualityNote:
 class TestNarrationPersonaDerivation:
     """Read the persisted persona rather than a duplicated activity catalog."""
 
-    def _crafting_outcome(self, npc_id):
-        return {
-            "tier": "success",
-            "narrative_context": {
-                "tier": "success",
-                "roll": 18,
-                "dc": 11,
-                "recipe_name": "Iron Sword",
-                "npc_id": npc_id,
-            },
-            "decision_options": [{"id": "keep", "label": "Keep it"}],
-        }
-
-    def _training_outcome(self, mentor_id):
-        return {
-            "tier": "breakthrough",
-            "stat_gains": {"strength": 1},
-            "narrative_context": {
-                "tier": "breakthrough",
-                "roll": 20,
-                "dc": 13,
-                "training_stat": "strength",
-                "training_skill": None,
-                "mentor_id": mentor_id,
-            },
-            "decision_options": [{"id": "rest", "label": "Rest"}],
-        }
-
     def test_crafting_persona_derives_from_npc_record(self):
-        prompt, voices = build_narration_prompt("crafting", self._crafting_outcome("fixture_artisan"))
+        prompt, voices = build_narration_prompt("crafting", _crafting_outcome("fixture_artisan"))
         npc = get_npc_sync("fixture_artisan")
         assert npc is not None
         assert ", ".join(npc["personality"]) in prompt
@@ -199,7 +172,7 @@ class TestNarrationPersonaDerivation:
         assert voices == [npc["voice_id"]]
 
     def test_training_persona_derives_from_npc_record(self):
-        prompt, voices = build_narration_prompt("training", self._training_outcome("fixture_mentor"))
+        prompt, voices = build_narration_prompt("training", _training_outcome("fixture_mentor"))
         npc = get_npc_sync("fixture_mentor")
         assert npc is not None
         assert ", ".join(npc["personality"]) in prompt

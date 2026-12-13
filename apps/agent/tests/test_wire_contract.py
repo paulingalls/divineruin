@@ -9,6 +9,7 @@ from uuid import uuid4
 
 import asyncpg
 import pytest
+from _wire_contract_fixtures import _captured_wire
 from sample_fixtures import (
     _WARRIOR_MILESTONES,
     GUILD_PLAYER,
@@ -47,17 +48,6 @@ from veil_ward import WardScope
 FIXTURE_PATH = Path(__file__).resolve().parents[3] / "packages" / "shared" / "fixtures" / "event_wire.json"
 
 FIXTURE = json.loads(FIXTURE_PATH.read_text())
-
-
-def _captured_wire(pub: AsyncMock) -> dict:
-    """Reconstruct the top-level wire object from a captured publish_game_event call.
-
-    publish_game_event(room, event_type, payload, event_bus) flat-merges
-    {"type": event_type, **payload} onto the data channel (game_events.py).
-    """
-    assert pub.await_args is not None, "publish_game_event was never awaited"
-    _room, event_type, payload, *_ = pub.await_args.args
-    return {"type": event_type, **payload}
 
 
 def test_fixture_event_types_match_python_constants() -> None:

@@ -19,45 +19,18 @@ variant tags `kind` with a `const` and pydantic's smart union resolves on it. Th
 buys a sharper validation error, not correctness, so nothing here reds on its removal.
 """
 
-import inspect
-import json
-from unittest.mock import MagicMock
-
 import pytest
-from livekit.agents.llm import FunctionTool, RawFunctionTool, ToolError
-from livekit.agents.llm.utils import prepare_function_arguments
-from livekit.agents.voice import RunContext
+from _sum_type_tool_boundary_fixtures import _bind
+from livekit.agents.llm import ToolError
 
 import activity_payloads
 import check_payloads
 import declaration_payloads
 from activity_tools import begin_activity
-from base_agent import BaseGameAgent
 from check_tools import check
 from choice_tools import select
 from combat_turn import declare_phase
 from mode_tools import enter_mode
-from session_data import SessionData
-
-
-def _call_ctx() -> RunContext:
-    """A context `prepare_function_arguments` will actually inject.
-
-    It type-checks the parameter with `isinstance(call_ctx, RunContext)` and SILENTLY drops a
-    context that fails — which then surfaces as "missing a required argument: 'context'", not as
-    anything about the payload. spec= is what makes the mock pass that check.
-    """
-    ctx = MagicMock(spec=RunContext)
-    ctx.userdata = SessionData(player_id="player_1", location_id="accord_guild_hall")
-    return ctx
-
-
-def _bind(tool, arguments: dict) -> dict:
-    """Run one raw tool call through LiveKit's validation and name what the tool would receive."""
-    (wrapped,) = BaseGameAgent(instructions="Resolve the action.", tools=[tool]).tools
-    assert isinstance(wrapped, (FunctionTool, RawFunctionTool))
-    args, kwargs = prepare_function_arguments(fnc=wrapped, json_arguments=json.dumps(arguments), call_ctx=_call_ctx())
-    return dict(inspect.signature(wrapped).bind(*args, **kwargs).arguments)
 
 
 @pytest.mark.parametrize("initiator", ["enemies", "party", None])

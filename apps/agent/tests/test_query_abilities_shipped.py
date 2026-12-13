@@ -1,17 +1,16 @@
 import json
-from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from _query_abilities_fixtures import _dependencies, _read
+from _query_abilities_fixtures import mock_context as mock_context
 from archetype_abilities_config_fixture import load_fixture_config, marshal_order_targets
 from combat._helpers import place_actors
-from livekit.agents.voice import RunContext
 
 import spells
 import wild_shape
 from combat_phase import advance_combat_phase
 from combat_spatial import add_smoke, position, require_spatial
-from query_tools import _query_abilities_impl
-from session_data import CombatParticipant, CombatState, SessionData
+from session_data import CombatParticipant, CombatState
 
 # Certifies agreement of query and declaration across authored abilities.
 pytestmark = pytest.mark.pack_acceptance
@@ -37,34 +36,7 @@ def _solo_player_state() -> CombatState:
     )
 
 
-@pytest.fixture
-def mock_context():
-    context = AsyncMock(spec=RunContext)
-    session_data = AsyncMock(spec=SessionData)
-    session_data.player_id = "test_player"
-    session_data.acting_player_id = "test_player"
-    session_data.location_id = "test_location"
-    context.userdata = session_data
-    return context
-
-
 class TestQueryAbilities:
-    def _dependencies(self, *, player=None, known=None, active_variant=None):
-        queries = MagicMock()
-        queries.get_player = AsyncMock(return_value=player)
-        persistence = MagicMock()
-        persistence.get_character_abilities = AsyncMock(return_value=known or [])
-        persistence.get_active_variant = AsyncMock(return_value=active_variant)
-        library = MagicMock()
-        library.get_known = AsyncMock(return_value=[])
-        return queries, persistence, library
-
-    async def _read(self, context, dependencies):
-        queries, persistence, library = dependencies
-        return await _query_abilities_impl(
-            context, queries=queries, persistence=persistence, character_spells_mod=library
-        )
-
     @pytest.mark.asyncio
     async def test_every_emitted_row_agrees_with_declaration_gate(self, mock_context):
         catalog = load_fixture_config()
@@ -94,8 +66,8 @@ class TestQueryAbilities:
             for level in sorted({ability.level_requirement for ability in class_abilities}):
                 actor.archetype_id = archetype_id
                 actor.level = level
-                dependencies = self._dependencies(player={"class": archetype_id, "level": level}, known=known)
-                payload = json.loads(await self._read(mock_context, dependencies))
+                dependencies = _dependencies(player={"class": archetype_id, "level": level}, known=known)
+                payload = json.loads(await _read(mock_context, dependencies))
 
                 for row in payload["abilities"]:
                     emitted_ids.add(row["id"])
