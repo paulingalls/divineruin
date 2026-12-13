@@ -100,10 +100,10 @@ async def test_combat_exit_publishes_effective_regeneration_hp(healer, mock_comb
     "outcome,down,failed_saves,healer,anchor",
     [
         ("victory", True, 0, "fixture_inn", "fixture_inn"),
-        ("fled", True, 0, "fixture_inn", "fixture_inn"),
+        ("fled", True, 0, "fixture_outer_quay", "fixture_outer_quay"),
         ("fled", True, 3, "fixture_cave", "fixture_inn"),
-        ("defeat", True, 0, "fixture_inn", "fixture_inn"),
-        ("defeat", False, 0, "fixture_inn", "fixture_inn"),
+        ("defeat", True, 0, "fixture_outer_quay", "fixture_outer_quay"),
+        ("defeat", False, 0, "fixture_outer_quay", "fixture_outer_quay"),
     ],
     indirect=["healer"],
 )
