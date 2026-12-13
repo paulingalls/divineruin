@@ -1,0 +1,92 @@
+"""Reject content imports outside the remaining combat import sites."""
+
+import ast
+import json
+from collections import Counter
+from collections.abc import Iterator
+
+from game_pack import ROOT, pack_file
+
+AGENT = ROOT / "apps/agent"
+INVENTORY = ROOT / "scripts/encounter-import-sites.json"
+Site = tuple[str, str, str, str, str | None, str]
+
+
+def content_modules() -> set[str]:
+    def read(name: str) -> list[dict]:
+        return json.loads(pack_file(name).read_text(encoding="utf-8"))
+
+    prefixes = (
+        {row["god_id"] for row in read("gods.json")}
+        | {row["id"] for row in read("racial_resonance_bonuses.json")}
+        | {row["id"].split("_")[1] for row in read("encounter_templates.json") if row["id"].startswith("hollow_")}
+        | {"wild", "lost", "first", "mentor"}
+    )
+    return {path.stem for path in AGENT.glob("*.py") if path.stem.split("_")[0] in prefixes}
+
+
+def import_sites(
+    path: str, node: ast.AST, modules: set[str], scope: tuple[str, ...] = ()
+) -> Iterator[tuple[Site, int]]:
+    if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+        scope = (*scope, node.name)
+    if isinstance(node, ast.Import) or (isinstance(node, ast.ImportFrom) and node.level == 0 and node.module):
+        form = "from" if isinstance(node, ast.ImportFrom) else "import"
+        for alias in node.names:
+            module = node.module if isinstance(node, ast.ImportFrom) else alias.name
+            assert module is not None
+            top = module.split(".")[0]
+            if top in modules:
+                name = alias.name if form == "from" else None
+                binding = alias.asname or name or top
+                yield (path, ".".join(scope) or "<module>", form, module, name, binding), node.lineno
+    for child in ast.iter_child_nodes(node):
+        yield from import_sites(path, child, modules, scope)
+
+
+def read_inventory() -> Counter[Site]:
+    rows = json.loads(INVENTORY.read_text(encoding="utf-8"))
+    if not isinstance(rows, list):
+        raise ValueError(f"{INVENTORY.name}: expected a list of import sites")
+    sites: Counter[Site] = Counter()
+    for path, scope, form, module, name, binding in rows:
+        if (
+            any(not isinstance(value, str) or not value for value in (path, scope, module, binding))
+            or form not in ("from", "import")
+            or (form == "from" and (not isinstance(name, str) or not name))
+            or (form == "import" and name is not None)
+        ):
+            raise ValueError(f"{INVENTORY.name}: invalid import site {path, scope, form, module, name, binding!r}")
+        sites[path, scope, form, module, name, binding] += 1
+    return sites
+
+
+def main() -> int:
+    allowed = read_inventory()
+    paths = sorted(AGENT.glob("combat_*.py"))
+    modules = content_modules()
+    if not paths or not modules:
+        raise ValueError("Encounter import guard requires combat sources and content modules")
+    observed: Counter[Site] = Counter()
+    failed = False
+    for path in paths:
+        relative = path.relative_to(ROOT).as_posix()
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=relative)
+        for site, lineno in import_sites(relative, tree, modules):
+            observed[site] += 1
+            if observed[site] > allowed[site]:
+                _, scope, form, module, name, binding = site
+                print(
+                    f"{relative}:{lineno}: unlisted content import in {scope}: {form} {module} {name or ''} binds {binding}"
+                )
+                failed = True
+    for site, count in sorted((allowed - observed).items()):
+        print(f"{INVENTORY.name}: remove {count} stale occurrence(s) of {site}")
+        failed = True
+    if not failed:
+        print(f"Encounter import guard matched {observed.total()} content import bindings")
+    return int(failed)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

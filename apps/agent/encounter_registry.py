@@ -1,0 +1,195 @@
+"""Combat lifecycle hooks supplied by the loaded encounter pack."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from importlib import import_module
+from typing import TYPE_CHECKING, Literal, Protocol
+
+if TYPE_CHECKING:
+    from combat_state import CombatState
+
+Facts = dict | None
+Receipt = dict[str, Facts]
+SnapshotValidator = Callable[["CombatState"], None]
+EndStage = Literal["before_settlement", "after_settlement"]
+StartStage = Literal["before_lost_scout", "after_lost_scout"]
+
+
+class Preflight(Protocol):
+    def __call__(self, session, *, queries) -> Awaitable[dict | None]: ...
+
+
+class Start(Protocol):
+    def __call__(
+        self, session, state: CombatState, retained: dict | None, *, mutations, queries, db_mod, content
+    ) -> Awaitable[Facts]: ...
+
+
+class End(Protocol):
+    def __call__(self, session, state: CombatState, outcome: str, *, mutations, queries, conn) -> Awaitable[None]: ...
+
+
+class SceneFacts(Protocol):
+    def __call__(self, state: CombatState, *, queries, conn) -> Awaitable[Facts]: ...
+
+
+@dataclass(frozen=True)
+class EncounterFamily:
+    key: str
+    owner_id: str
+    lifecycle_priority: int
+    state_field: str
+    preflight: Preflight
+    initialize: SnapshotValidator
+    start: Start
+    start_stage: StartStage
+    start_priority: int
+    initialize_priority: int
+    end: End
+    end_stage: EndStage
+    summary_label: str
+    summary_priority: int
+    validate: tuple[SnapshotValidator, ...]
+    early_validate: SnapshotValidator | None = None
+    snapshot_fields: Callable[[dict], dict] | None = None
+    facts: Callable[[CombatState], Facts] | None = None
+    scene_facts: SceneFacts | None = None
+    settlement_facts: Callable[[CombatState, list[dict]], Facts] | None = None
+    declare_facts: bool = False
+    summarize_null: bool = False
+
+
+_families: dict[str, EncounterFamily] | None = None
+
+
+def read_registrations(mapping: dict[str, str]) -> dict[str, EncounterFamily]:
+    registrations: dict[str, EncounterFamily] = {}
+    owners: set[str] = set()
+    if not mapping:
+        raise ValueError("encounter_families produced no registrations")
+    for key, module in mapping.items():
+        family = import_module(module).register()
+        if not isinstance(family, EncounterFamily) or family.key != key:
+            raise ValueError(f"{module} did not register encounter family {key!r}")
+        if (family.facts is None) == (family.scene_facts is None):
+            raise ValueError(f"encounter family {key!r} requires one facts reader")
+        if family.owner_id in owners:
+            raise ValueError(f"encounter family {key!r} repeats owner {family.owner_id!r}")
+        registrations[key] = family
+        owners.add(family.owner_id)
+    return dict(sorted(registrations.items(), key=lambda entry: entry[1].lifecycle_priority))
+
+
+def install(registrations: dict[str, EncounterFamily]) -> None:
+    global _families
+    _families = registrations
+
+
+def is_loaded() -> bool:
+    return _families is not None
+
+
+def _installed() -> dict[str, EncounterFamily]:
+    if _families is None:
+        raise RuntimeError("Encounter families have not been loaded")
+    return _families
+
+
+@dataclass
+class EncounterEntry:
+    retained: dict[EncounterFamily, dict | None]
+
+    def initialize(self, state: CombatState) -> None:
+        for family in sorted(self.retained, key=lambda hook: hook.initialize_priority):
+            family.initialize(state)
+
+    def start_hook(self, state: CombatState, stage: StartStage) -> EncounterFamily | None:
+        return min(
+            (
+                family
+                for family in self.retained
+                if family.start_stage == stage and getattr(state, family.state_field) is not None
+            ),
+            key=lambda family: family.start_priority,
+            default=None,
+        )
+
+
+async def prepare(session, enemies: list[dict], *, queries) -> EncounterEntry:
+    families = _installed()
+    selected = {families[enemy["encounter_family"]] for enemy in enemies if enemy.get("encounter_family") is not None}
+    return EncounterEntry(
+        {family: await family.preflight(session, queries=queries) for family in families.values() if family in selected}
+    )
+
+
+def snapshot_fields(data: dict) -> dict:
+    fields = {}
+    for family in _installed().values():
+        if family.snapshot_fields is not None:
+            fields.update(family.snapshot_fields(data))
+    return fields
+
+
+def validate_before_legendary(state: CombatState) -> None:
+    for family in _installed().values():
+        if family.early_validate is not None:
+            family.early_validate(state)
+
+
+def validate(state: CombatState) -> None:
+    for family in _installed().values():
+        for check in family.validate:
+            check(state)
+
+
+def entry_facts(state: CombatState, started: Receipt) -> Receipt:
+    return {
+        family.key: family.facts(state) if family.facts is not None else started.get(family.key)
+        for family in _installed().values()
+    }
+
+
+def entry_summary(response: dict) -> list[str]:
+    return [
+        f"{family.summary_label}: {json.dumps(response[family.key])}"
+        for family in sorted(_installed().values(), key=lambda hook: hook.summary_priority)
+        if family.summarize_null or response[family.key]
+    ]
+
+
+async def read_scene_facts(state: CombatState, *, queries, conn=None) -> Receipt:
+    return {
+        family.key: await family.scene_facts(state, queries=queries, conn=conn)
+        for family in _installed().values()
+        if family.scene_facts is not None
+    }
+
+
+def combat_facts(state: CombatState, *, declare: bool = False) -> Receipt:
+    return {
+        family.key: family.facts(state)
+        for family in _installed().values()
+        if family.facts is not None and (not declare or family.declare_facts)
+    }
+
+
+async def end(session, state: CombatState, outcome: str, stage: EndStage, *, mutations, queries, conn) -> None:
+    for family in _installed().values():
+        if family.end_stage == stage:
+            await family.end(session, state, outcome, mutations=mutations, queries=queries, conn=conn)
+
+
+async def settlement_facts(state: CombatState, loot_pool: list[dict], *, queries, conn) -> Receipt:
+    result = {}
+    for family in _installed().values():
+        if family.settlement_facts is not None:
+            result[family.key] = family.settlement_facts(state, loot_pool)
+        elif family.scene_facts is not None:
+            result[family.key] = await family.scene_facts(state, queries=queries, conn=conn)
+        elif family.facts is not None:
+            result[family.key] = family.facts(state)
+    return result

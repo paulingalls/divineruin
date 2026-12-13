@@ -10,6 +10,7 @@ import db_content_queries
 import still_charm
 import still_encounter
 from combat_state import load_snapshot
+from encounter_registry import EncounterFamily
 
 
 def key(location_id):
@@ -38,9 +39,7 @@ def read(player, location_id):
     return record
 
 
-async def preflight(session, encounter, *, queries):
-    if not any(e["creature_id"] == still_encounter.CREATURE_ID for e in encounter["enemies"]):
-        return None
+async def preflight(session, *, queries) -> dict | None:
     record = read(await queries.get_player(session.primary_player_id), session.location_id)
     if record is not None and record["status"] != "dormant":
         raise ToolError("The Still is already destroyed or owned by an active combat.")
@@ -148,3 +147,26 @@ async def facts(session, *, queries, location_id, location):
     if charmed:
         details["charmed_players"] = charmed
     return details or None
+
+
+def register() -> EncounterFamily:
+    return EncounterFamily(
+        key="still",
+        owner_id=still_encounter.CREATURE_ID,
+        lifecycle_priority=30,
+        state_field="still_encounter",
+        preflight=preflight,
+        initialize=still_encounter.initialize,
+        initialize_priority=20,
+        start=start,
+        start_stage="before_lost_scout",
+        start_priority=10,
+        end=end,
+        end_stage="before_settlement",
+        facts=still_encounter.facts,
+        settlement_facts=still_encounter.settlement_facts,
+        declare_facts=True,
+        summary_label="Still encounter",
+        summary_priority=20,
+        validate=(still_encounter.validate,),
+    )

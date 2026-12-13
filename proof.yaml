@@ -6,6 +6,25 @@
   ],
   "super-only": ["scripts/proof-coverage-map.json"],
   "tasks": {
+    "encounter-import-guard": {
+      "run": "GAME_PACK_DIR=games/divineruin python3 scripts/encounter_import_guard.py",
+      "sets": ["land", "super"],
+      "inputs": [
+        "scripts/encounter_import_guard.py",
+        "scripts/encounter-import-sites.json",
+        "scripts/game_pack.py",
+        "apps/agent/*.py",
+        "games/divineruin/content/gods.json",
+        "games/divineruin/content/racial_resonance_bonuses.json",
+        "games/divineruin/content/encounter_templates.json"
+      ],
+      "keyed": [
+        "apps/agent/*.py",
+        "games/divineruin/content/gods.json",
+        "games/divineruin/content/racial_resonance_bonuses.json",
+        "games/divineruin/content/encounter_templates.json"
+      ]
+    },
     "dice-patch-ratchet": {
       "run": "python3 scripts/dice_patch_ratchet.py",
       "sets": ["commit", "land", "super"],
@@ -61,6 +80,7 @@
       "apps/agent/racial_resonance.py",
       "apps/agent/recipes.py",
       "apps/agent/encounter_scene.py",
+      "apps/agent/encounter_family_content.py",
       "apps/agent/world_schema.py",
       "apps/agent/inventory_pools.py",
       "apps/agent/economy_pricing.py",

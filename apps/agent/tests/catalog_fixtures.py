@@ -40,6 +40,7 @@ def load_runtime_catalog_fixtures() -> None:
     from action_sound_content import install_sound_catalogs, parse_sound_catalogs
     from aethos_clock import install_world_clock
     from creature_loot_catalog import install_loot_ids
+    from encounter_registry import install, read_registrations
     from prompt_world import install_prompt_world
     from unbound_autonomy import install_unbound
     from voices import admit_voices, install_voices
@@ -68,6 +69,7 @@ def load_runtime_catalog_fixtures() -> None:
     install_prompt_world(read("prompt_world"))
     install_sound_catalogs(*parse_sound_catalogs(read("combat_sounds"), read("action_sounds")))
     install_world_clock(read("world_clock"))
+    install(read_registrations(read("encounter_families")))
     creation_subset.install_creation_offer(
         creation_subset.admit_creation_offer(
             read("creation_offer"), index("racial_resonance_bonuses"), index("archetypes"), indexes["gods"]

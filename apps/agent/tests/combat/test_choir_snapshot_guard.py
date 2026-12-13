@@ -51,6 +51,7 @@ async def test_choir_search_and_exposed_reload(phase, mock_combat_agent_factory)
         "missing",
         "bad_phase",
         "dangling",
+        "owner_removed",
         "false_destroyed",
         "bad_receipt",
         "unknown_receipt",
@@ -63,6 +64,14 @@ async def test_choir_search_and_exposed_reload(phase, mock_combat_agent_factory)
             data["choir_encounter"]["phase"] = "invalid"
         elif defect == "dangling":
             data["choir_encounter"]["owner_id"] = "absent"
+        elif defect == "owner_removed":
+            owner = data["choir_encounter"]["owner_id"]
+            data["participants"] = [row for row in data["participants"] if row["id"] != owner]
+            data["initiative_order"].remove(owner)
+            data["spatial"]["positions"].pop(owner)
+            data["spatial"]["speeds"].pop(owner)
+            zones = data["spatial"]["zones"]
+            data["spatial"]["zones"] = {key: zone for key, zone in zones.items() if zone["center_id"] != owner}
         elif defect == "false_destroyed":
             data["choir_encounter"]["phase"] = "destroyed"
         else:

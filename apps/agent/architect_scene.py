@@ -12,6 +12,7 @@ import combat_round_checkpoint
 import combat_spatial
 import db_content_queries
 from combat_state import CombatState, load_snapshot
+from encounter_registry import EncounterFamily
 
 
 def key(location_id: str) -> str:
@@ -40,9 +41,7 @@ def read(player: dict | None, location_id: str) -> dict | None:
     return record
 
 
-async def preflight(session, encounter: dict, *, queries) -> dict | None:
-    if not any(e["creature_id"] == architect_encounter.CREATURE_ID for e in encounter["enemies"]):
-        return None
+async def preflight(session, *, queries) -> dict | None:
     record = read(await queries.get_player(session.primary_player_id), session.location_id)
     if record is not None and record["status"] != "dormant":
         raise ToolError("The Architect is already destroyed or owned by an active combat.")
@@ -173,3 +172,27 @@ async def facts(session, *, queries, location_id: str, location: dict) -> dict |
         "encounter_id": encounter_id,
         "entry": f'enter_mode(mode="combat", encounter_id="{encounter_id}")',
     }
+
+
+def register() -> EncounterFamily:
+    from architect_actions import validate_continuations
+
+    return EncounterFamily(
+        key="architect",
+        owner_id=architect_encounter.CREATURE_ID,
+        lifecycle_priority=10,
+        state_field="architect_encounter",
+        preflight=preflight,
+        initialize=architect_encounter.initialize,
+        initialize_priority=30,
+        start=start,
+        start_stage="before_lost_scout",
+        start_priority=20,
+        end=end,
+        end_stage="before_settlement",
+        facts=architect_encounter.facts,
+        summary_label="Architect encounter",
+        summary_priority=10,
+        early_validate=architect_encounter.validate,
+        validate=(validate_continuations,),
+    )

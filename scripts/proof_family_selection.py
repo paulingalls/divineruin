@@ -27,6 +27,9 @@ E2E_CONTENT = {
     "e2e:home-character": ("companions.json", "prompt_world.json"),
 }
 
+ENCOUNTER_REGISTRY = "apps/agent/encounter_registry.py"
+ENCOUNTER_MANIFEST = "encounter_families.json"
+
 ROOTS = ("apps/agent", "apps/agent/tests", "scripts")
 SYNTHETIC = (
     "creation_tools",
@@ -135,7 +138,15 @@ def path_loaded(tree):
     )
 
 
+@cache
+def encounter_registration_roots(pack):
+    mapping = json.loads(source_text(content_path(pack, ENCOUNTER_MANIFEST)))
+    return frozenset(f"apps/agent/{module}.py" for module in mapping.values())
+
+
 def explicit_roots(path, graph):
+    if path == ENCOUNTER_REGISTRY:
+        return encounter_registration_roots(FIXTURE) | encounter_registration_roots(SHIPPED)
     local = set()
     tree = source_ast(path)
     if graph[path].get("localReason") and path not in ABSENT_IMPORTS:

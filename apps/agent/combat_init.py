@@ -11,9 +11,6 @@ import uuid
 from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
 
-import architect_encounter
-import architect_scene
-import choir_scene
 import combat_resolution as combat_resolution
 import combat_spatial
 import concentration_lifetime
@@ -21,10 +18,9 @@ import db
 import db_content_queries
 import db_mutations
 import db_queries
+import encounter_registry
 import event_types as E
 import lost_scout_combat
-import still_encounter
-import still_scene
 from combat_entry import generated_encounter, load_party_players, validate_entry_form
 from combat_init_participants import assemble_participants, collect_initiative_awards, finalize_initiative
 from combat_init_participants import class_reaction_ids as class_reaction_ids
@@ -158,14 +154,7 @@ async def _start_combat_locked(
     if member_players is None:
         member_players = await load_party_players(session, player, queries=queries)
 
-    (
-        participants,
-        spatial,
-        initiative_entries,
-        retained_choir,
-        retained_still,
-        retained_architect,
-    ) = await assemble_participants(
+    participants, spatial, initiative_entries, entry = await assemble_participants(
         session, encounter, encounter_id, member_players, scene, content=content, queries=queries
     )
 
@@ -215,37 +204,11 @@ async def _start_combat_locked(
 
     # Persist and update session
     session.validate_acting_player(actor_id)
-    from choir_effects import exposure
 
-    exposure(combat_state)
-    import choir_encounter
-
-    choir_encounter.initialize(combat_state)
-    still_encounter.initialize(combat_state)
-    architect_encounter.initialize(combat_state)
-    choir_facts = None
-    if combat_state.still_encounter is not None:
-        await still_scene.start(
-            session, combat_state, retained_still, mutations=mutations, queries=queries, db_mod=db_mod, content=content
-        )
-    elif combat_state.architect_encounter is not None:
-        await architect_scene.start(
-            session,
-            combat_state,
-            retained_architect,
-            mutations=mutations,
-            queries=queries,
-            db_mod=db_mod,
-            content=content,
-        )
-    elif lost_scout_combat.owns(combat_state):
-        await lost_scout_combat.start(
-            session, combat_state, mutations=mutations, queries=queries, db_mod=db_mod, content=content
-        )
-    else:
-        choir_facts = await choir_scene.start(
-            session, combat_state, retained_choir, mutations=mutations, queries=queries, db_mod=db_mod, content=content
-        )
+    entry.initialize(combat_state)
+    started = await start_encounter(
+        session, combat_state, entry, mutations=mutations, queries=queries, db_mod=db_mod, content=content
+    )
     concentration_lifetime.adopt(session, concentration_lifetime.combat_entry(session, combat_state))
     session.combat_state = combat_state
 
@@ -284,9 +247,7 @@ async def _start_combat_locked(
     session.record_event(f"Combat started: {encounter.get('name', encounter_id)}")
 
     response = {
-        "architect": architect_encounter.facts(combat_state),
-        "choir": choir_facts,
-        "still": still_encounter.facts(combat_state),
+        **encounter_registry.entry_facts(combat_state, started),
         "spatial": combat_spatial.facts(combat_state, actor_id),
         "combat_id": combat_id,
         "encounter_name": encounter.get("name", encounter_id),
@@ -323,14 +284,33 @@ async def _start_combat_locked(
     if testimony_receipt is not None:
         parts.append(f"Witness testimony (use the Stage for current presence): {json.dumps(testimony_receipt)}")
 
-    if response["architect"]:
-        parts.append(f"Architect encounter: {json.dumps(response['architect'])}")
-    if response["still"]:
-        parts.append(f"Still encounter: {json.dumps(response['still'])}")
-    parts.append(f"Choir encounter: {json.dumps(response['choir'])}")
+    parts.extend(encounter_registry.entry_summary(response))
     parts.append(f"Spatial facts: {json.dumps(response['spatial'])}")
 
     combat_ctx = ChatContext()
     combat_ctx.add_message(role="system", content=" ".join(parts))
 
     return create_combat_agent(chat_ctx=combat_ctx), json.dumps(response)
+
+
+async def start_encounter(
+    session, state, entry: encounter_registry.EncounterEntry, *, mutations, queries, db_mod, content
+) -> encounter_registry.Receipt:
+    from combat_round_checkpoint import capture
+
+    family = entry.start_hook(state, "before_lost_scout")
+    if family is None:
+        if lost_scout_combat.owns(state):
+            await lost_scout_combat.start(
+                session, state, mutations=mutations, queries=queries, db_mod=db_mod, content=content
+            )
+            return {}
+        family = entry.start_hook(state, "after_lost_scout")
+    if family is not None:
+        facts = await family.start(
+            session, state, entry.retained[family], mutations=mutations, queries=queries, db_mod=db_mod, content=content
+        )
+        return {family.key: facts}
+    async with db_mod.transaction() as conn:
+        await capture(session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content)
+    return {}

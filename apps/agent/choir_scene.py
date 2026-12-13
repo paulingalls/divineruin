@@ -15,6 +15,8 @@ import db_mutations
 import db_queries
 import encounter_facts
 from combat_participant import CombatParticipant
+from combat_state import CombatState
+from encounter_registry import EncounterFamily
 
 
 def key(location_id):
@@ -66,9 +68,7 @@ async def load(session, *, queries=db_queries, conn=None, location_id=None):
     return read(player, location_id)
 
 
-async def preflight(session, encounter, *, queries):
-    if not any(e["creature_id"] == "hollow_choir" for e in encounter["enemies"]):
-        return None
+async def preflight(session, *, queries) -> dict | None:
     record = await load(session, queries=queries)
     if record is not None and record["status"] in {"destroyed", "combat"}:
         raise ToolError("This Choir source is already destroyed or owned by an active combat.")
@@ -80,11 +80,7 @@ async def start(
 ):
     source = choir_encounter.owner(state)
     if source is None:
-        async with db_mod.transaction() as conn:
-            await combat_round_checkpoint.capture(
-                session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content
-            )
-        return None
+        raise ValueError("Choir start requires a source")
     async with db_mod.transaction() as conn:
         player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
         if read(player, state.location_id) != retained:
@@ -186,3 +182,39 @@ async def facts(
         "entry": 'enter_mode(mode="combat", encounter_id="hollow_choir")',
         "disadvantage_skills": ["perception", "insight", "investigation"],
     }
+
+
+def _initialize(state: CombatState) -> None:
+    choir_effects.exposure(state)
+    choir_encounter.initialize(state)
+
+
+def _snapshot_fields(data: dict) -> dict:
+    return {"choir_silences": choir_effects.validate_data(data)}
+
+
+async def _settle(session, state: CombatState, outcome: str, *, mutations, queries, conn) -> None:
+    await end(session, state, outcome, mutations=mutations, queries=queries, conn=conn)
+
+
+def register() -> EncounterFamily:
+    return EncounterFamily(
+        key="choir",
+        owner_id=choir_encounter.CREATURE_ID,
+        lifecycle_priority=20,
+        state_field="choir_encounter",
+        preflight=preflight,
+        initialize=_initialize,
+        initialize_priority=10,
+        start=start,
+        start_stage="after_lost_scout",
+        start_priority=10,
+        end=_settle,
+        end_stage="after_settlement",
+        snapshot_fields=_snapshot_fields,
+        scene_facts=choir_encounter.facts,
+        summary_label="Choir encounter",
+        summary_priority=30,
+        summarize_null=True,
+        validate=(choir_encounter.validate,),
+    )

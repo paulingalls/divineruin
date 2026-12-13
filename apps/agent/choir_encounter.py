@@ -15,12 +15,13 @@ from declarations import DeclarationType
 from dice_roll_payloads import build_saving_throw_dice_roll_payload
 from patron_synergy_combat import spell_damage_type_override
 
+CREATURE_ID = "hollow_choir"
 SEARCH_TARGET = "choir_sound"
 SEARCH_ACTIONS = {"choir_search_perception": "perception", "choir_search_arcana": "arcana"}
 
 
 def owner(state):
-    return next((p for p in state.participants if p.creature_id == "hollow_choir"), None)
+    return next((p for p in state.participants if p.creature_id == CREATURE_ID), None)
 
 
 def initialize(state):
