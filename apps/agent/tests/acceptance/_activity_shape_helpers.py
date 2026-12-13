@@ -2,20 +2,30 @@
 
 import json
 from collections import deque
+from collections.abc import AsyncIterator, Iterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
 import pytest
-from acceptance._server import mint_server_jwt
+from acceptance._server import mint_server_jwt, start_server
 
 import db
 from db_activity_queries import get_activity, get_due_activities
+from db_content_queries import get_npc
 from world_schema import ContentSchemaError
 
 ACTIVITIES = "/api/activities"
 CATCHUP = "/api/catchup"
 TEMPLATES = "/api/activity-templates"
 SLOT_MIGRATION = Path(__file__).resolve().parents[4] / "scripts/migrations/093_backfill_activity_slots.sql"
+
+
+@pytest.fixture(scope="module")
+def server(migrated_db: str) -> Iterator[tuple[dict[str, str], deque[str]]]:
+    log: deque[str] = deque(maxlen=200)
+    for app in start_server(migrated_db, log_tail=log):
+        yield app, log
 
 
 async def request(app: dict[str, str], player: str, path: str, decision: str | None = None) -> httpx.Response:
@@ -69,3 +79,32 @@ async def assert_visible(app: dict[str, str], player: str, activity_id: str, kin
     if kind == "purification":
         assert (item["title"], item["summary"]) == ("Purification", "Purification")
     assert activity_id not in {row["id"] for row in await get_due_activities()}
+
+
+async def assert_npc_prompt(npc_id: str, prompt: str, voices: list[str], *, crafting: bool = False) -> None:
+    npc = await get_npc(npc_id)
+    assert npc is not None
+    assert npc["name"] in prompt
+    assert ", ".join(npc["personality"]) in prompt
+    assert npc["speech_style"] in prompt
+    if crafting:
+        assert npc["role"] in prompt
+    assert voices == [npc["voice_id"]]
+
+
+@asynccontextmanager
+async def without_seeded_npc(npc_id: str) -> AsyncIterator[None]:
+    pool = await db.get_pool()
+    assert await get_npc(npc_id) is not None
+    removed = await pool.fetchrow("DELETE FROM npcs WHERE id=$1 RETURNING *", npc_id)
+    assert removed is not None
+    try:
+        yield
+    finally:
+        await pool.execute(
+            "INSERT INTO npcs (id, data, created_at, updated_at) VALUES ($1, $2, $3, $4)",
+            removed["id"],
+            removed["data"],
+            removed["created_at"],
+            removed["updated_at"],
+        )

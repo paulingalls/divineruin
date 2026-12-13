@@ -2,6 +2,7 @@ import { test, expect, describe, beforeEach, mock } from "bun:test";
 import {
   dbMockFactory,
   craftBounds,
+  craftNarrator,
   setQueryStubs as setBaseQueryStubs,
   type QueryStub,
   resetMockDb,
@@ -12,6 +13,7 @@ function setQueryStubs(stubs: QueryStub[]) {
   setBaseQueryStubs([
     ...stubs,
     craftBounds,
+    craftNarrator,
     { match: "LEFT JOIN items", result: [{ inventory_revision: "7", item_id: null }] },
   ]);
 }

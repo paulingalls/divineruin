@@ -9,20 +9,24 @@ from check_skill_modifier import CRAFTING_ACTIVITY_SKILL
 from db_content_queries import get_item
 from pricing_queries import get_economy_pricing
 from quality_outcomes import get_quality_outcomes
-from recipes import get_recipe
+from recipes import get_recipe, require_crafting_npc
 from sale_pricing import quote_sale
 
 
 async def resolve_crafting_outcome(activity: dict, player_data: dict, *, rng: random.Random | None = None) -> dict:
     """Resolve a crafting activity to an outcome dict, with quality tables threaded in.
 
-    Fetches the recipe's category and that category's quality_outcomes row, then calls the
-    pure resolver. None-tolerant: an unknown recipe or a missing quality row yields no
-    bonus/flaw rather than crashing — the band itself still resolves. workspace_access and
-    crafting_tier stay fail-loud in resolve_crafting (a miswired producer must surface).
+    A queued row with a valid narrator can resolve without a recipe or quality table.
+    Older rows without a narrator need the seeded recipe to supply one.
     """
     parameters = activity.get("parameters", {})
-    recipe = await get_recipe(parameters.get("recipe_id", ""))
+    recipe_id = parameters.get("recipe_id", "")
+    recipe = await get_recipe(recipe_id)
+    if "npc_id" in parameters:
+        npc_id = parameters["npc_id"]
+    else:
+        npc_id = recipe["crafting_npc_id"] if recipe is not None else None
+    await require_crafting_npc(npc_id, f"Crafting activity {activity.get('id')} (recipe {recipe_id!r})")
     quality_tables = await get_quality_outcomes(recipe["category"]) if recipe else None
     outcome = resolve_crafting(
         player_data,
@@ -34,6 +38,7 @@ async def resolve_crafting_outcome(activity: dict, player_data: dict, *, rng: ra
         rng=rng,
     )
     result = asdict(outcome)
+    result["narrative_context"]["npc_id"] = npc_id
     if outcome.tier == "success":
         item = await get_item(result["crafted_item_id"])
         if item is None:

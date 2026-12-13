@@ -126,23 +126,11 @@ def _npc_persona(npc: dict) -> dict:
     }
 
 
-def _resolve_persona(npc_id: str, fallback_id: str) -> dict:
-    """Resolve an NPC persona from the canonical catalog, falling back to fallback_id
-    for an unknown id. Raises if the catalog isn't loaded (load_npcs() at startup)."""
-    npc = get_npc_sync(npc_id) or get_npc_sync(fallback_id)
+def _resolve_persona(activity_type: str, npc_id: str | None) -> dict:
+    npc = get_npc_sync(npc_id) if npc_id is not None else None
     if npc is None:
-        raise RuntimeError(f"NPC catalog not loaded — {fallback_id!r} missing (call load_npcs() at startup)")
+        raise ValueError(f"{activity_type} narration: unknown NPC {npc_id!r}")
     return _npc_persona(npc)
-
-
-def get_crafting_npc(npc_id: str) -> dict:
-    """Crafting-NPC persona derived from the canonical NPC record (falls back to grimjaw)."""
-    return _resolve_persona(npc_id, "grimjaw_blacksmith")
-
-
-def get_training_mentor(mentor_id: str) -> dict:
-    """Training-mentor persona derived from the canonical NPC record (falls back to torin)."""
-    return _resolve_persona(mentor_id, "guildmaster_torin")
 
 
 def get_companion_context(companion_id: str) -> dict:
@@ -223,7 +211,7 @@ def build_narration_prompt(activity_type: str, outcome: dict) -> tuple[str, list
     if activity_type == "purification":
         return template.format(**ctx), []
     if activity_type == "crafting":
-        npc = get_crafting_npc(ctx.get("npc_id", "grimjaw_blacksmith"))
+        npc = _resolve_persona(activity_type, ctx.get("npc_id"))
         common_bond = ctx.get("common_bond")
         crafting_synergy = (
             f"\nName {common_bond['name']} as the source of the +{common_bond['bonus']} on the crafting check."
@@ -248,7 +236,7 @@ def build_narration_prompt(activity_type: str, outcome: dict) -> tuple[str, list
         return prompt, [npc["voice_id"]]
 
     elif activity_type in ("training", "training_completion"):
-        mentor = get_training_mentor(ctx.get("mentor_id", "guildmaster_torin"))
+        mentor = _resolve_persona(activity_type, ctx.get("mentor_id"))
         skill_note = f" (skill: {ctx['training_skill']})" if ctx.get("training_skill") else ""
         format_args: dict = {
             "mentor_name": mentor["name"],

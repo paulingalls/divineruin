@@ -25,6 +25,7 @@ def _recipe(**overrides):
         "tainted_materials": False,
         "output_item": "item_iron_sword",
         "crafting_dc": 12,
+        "crafting_npc_id": "fixture_artisan",
         "duration_min_seconds": 900,
         "duration_max_seconds": 1800,
     }
@@ -54,6 +55,7 @@ def _activity():
 def _recipes_mod(recipe):
     mod = MagicMock()
     mod.get_recipe = AsyncMock(return_value=recipe)
+    mod.require_crafting_npc = AsyncMock()
     return mod
 
 
@@ -90,6 +92,7 @@ class TestStartCraftingProject:
         assert data["activity_type"] == "crafting"
         assert {k: v for k, v in data["parameters"].items() if k not in {"workspace_required", "workspace_access"}} == {
             "recipe_id": "iron_sword",
+            "npc_id": "fixture_artisan",
             "result_item_id": "item_iron_sword",
             "result_item_name": "Iron Sword",
             "required_materials": ["iron_ingot", "iron_ingot"],

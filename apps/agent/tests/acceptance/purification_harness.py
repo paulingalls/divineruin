@@ -122,9 +122,11 @@ class PurificationHarness:
             await self.pool.execute("DELETE FROM players WHERE player_id=$1", self.pid)
 
 
-def worker_services(*, craft_face: int | None = None):
+def worker_services(*, craft_face: int | None = None, prompts: list[tuple[str, list[str]]] | None = None) -> ExitStack:
     async def narrate(outcome, player, activity):
-        build_narration_prompt(activity["activity_type"], outcome)
+        narration_prompt = build_narration_prompt(activity["activity_type"], outcome)
+        if prompts is not None:
+            prompts.append(narration_prompt)
         return (
             [Segment(character="DM_NARRATOR", emotion="neutral", text="The taint fades.")],
             "The taint fades.",

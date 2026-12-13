@@ -172,6 +172,7 @@ async def test_guest_crafts_from_own_recipe_materials_and_slot():
         "tainted_materials": False,
         "output_item": "iron_sword",
         "crafting_dc": 12,
+        "crafting_npc_id": "fixture_artisan",
         "duration_min_seconds": 900,
         "duration_max_seconds": 1800,
     }
@@ -184,7 +185,7 @@ async def test_guest_crafts_from_own_recipe_materials_and_slot():
                 queries_mod=queries,
                 mutations_mod=mutations,
                 activity_mod=activity,
-                recipes_mod=module(get_recipe=recipe),
+                recipes_mod=module(get_recipe=recipe, require_crafting_npc=None),
                 materials_mod=module(
                     get_materials_catalog={"iron_ingot": {"id": "iron_ingot", "category": "metal", "tier": 1}}
                 ),
@@ -343,6 +344,7 @@ async def test_stale_crafting_create_activity():
         "tainted_materials": False,
         "output_item": "iron_sword",
         "crafting_dc": 12,
+        "crafting_npc_id": "fixture_artisan",
         "duration_min_seconds": 900,
         "duration_max_seconds": 1800,
     }
@@ -356,7 +358,7 @@ async def test_stale_crafting_create_activity():
             queries_mod=queries,
             mutations_mod=mutations,
             activity_mod=activity,
-            recipes_mod=module(get_recipe=recipe),
+            recipes_mod=module(get_recipe=recipe, require_crafting_npc=None),
             materials_mod=module(
                 get_materials_catalog={"iron_ingot": {"id": "iron_ingot", "category": "metal", "tier": 1}}
             ),

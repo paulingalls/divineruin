@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   dbMockFactory,
   craftBounds,
+  craftNarrator,
   resetMockDb,
   setQueryStubs,
   getCapturedQueries,
@@ -35,6 +36,7 @@ function craftStubs() {
     { match: "FROM skill_advancement", result: [{ tier: "expert" }] },
     { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
     craftBounds,
+    craftNarrator,
     {
       match: "item_id IN",
       result: [
@@ -194,12 +196,16 @@ test.each(["workspace", "materials"])(
   async (reason) => {
     craftStubs();
     if (reason === "workspace")
-      setQueryStubs([{ match: "FROM players", result: [{ workspace_access: ["field"] }] }]);
+      setQueryStubs([
+        craftNarrator,
+        { match: "FROM players", result: [{ workspace_access: ["field"] }] },
+      ]);
     if (reason === "materials")
       setQueryStubs([
         { match: "FROM players", result: [{ workspace_access: ["field", "forge"] }] },
         { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
         craftBounds,
+        craftNarrator,
       ]);
     const res = await create();
     expect(res.status).toBe(400);

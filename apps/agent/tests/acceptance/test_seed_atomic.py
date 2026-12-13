@@ -25,6 +25,7 @@ from patron_passives import effective_hp
         "production",
         "ambience",
         "recipe_material",
+        "training_mentor",
         "training_first_half",
         "training_second_half",
         "voice_provider_collision",
@@ -87,6 +88,12 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         rows[0]["materials"][0]["material_id"] = "missing_material"
         path.write_text(json.dumps(rows))
         expected = f"recipes.json: {rows[0]['id']}: /materials/0/material_id: unknown materials_catalog reference"
+    elif kind == "training_mentor":
+        path = pack / "training_programs.json"
+        rows = json.loads(path.read_text())
+        rows[0]["mentor_id"] = "missing_mentor"
+        path.write_text(json.dumps(rows))
+        expected = f"training_programs.json: {rows[0]['id']}: /mentor_id: unknown npcs reference"
     elif kind.startswith("training_"):
         path = pack / "training_activity_types.json"
         rows = json.loads(path.read_text())

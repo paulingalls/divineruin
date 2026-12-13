@@ -1,17 +1,3 @@
-def _crafting_outcome(npc_id):
-    return {
-        "tier": "success",
-        "narrative_context": {
-            "tier": "success",
-            "roll": 18,
-            "dc": 11,
-            "recipe_name": "Iron Sword",
-            "npc_id": npc_id,
-        },
-        "decision_options": [{"id": "keep", "label": "Keep it"}],
-    }
-
-
 def _training_outcome(mentor_id):
     return {
         "tier": "breakthrough",

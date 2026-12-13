@@ -194,7 +194,6 @@ def resolve_crafting(
         "recipe_name": result_item_name,
         "bonus_property": bonus_property,
         "flaw": flaw,
-        "npc_id": parameters.get("npc_id", "grimjaw_blacksmith"),
     }
 
     if common_bond is not None:

@@ -22,6 +22,7 @@ SAMPLE_SPELL_ACTIVITY = {
     "data": {
         "spell_id": "arcane_fireball",
         "program_name": "Fireball Study",
+        "mentor_id": "fixture_guide",
         "decision_id": "push",
     },
     "transition_at": "2026-01-01T00:00:00Z",
