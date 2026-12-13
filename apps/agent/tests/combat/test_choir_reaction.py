@@ -95,6 +95,7 @@ async def test_shield_failed_wis16_redirects_real_spell(dev_db_pool, success, mu
         await pool.execute("DELETE FROM players WHERE player_id = $1", pid)
 
 
+@pytest.mark.usefixtures("stub_weapon_catalog")
 async def test_shield_nonverbal_nonspell_no_trigger():
     from dataclasses import replace
 
