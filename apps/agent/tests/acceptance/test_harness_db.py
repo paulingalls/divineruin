@@ -3,7 +3,7 @@
 from unittest.mock import AsyncMock
 
 import pytest
-from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start_program
+from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start_program, training_location
 from acceptance.seeds import clear_training_activities, seed_player
 
 import async_worker_training as worker
@@ -11,15 +11,13 @@ import db
 import db_training
 from dialogue_parser import Segment
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_active_training_query_excludes_completed_rows(
     reset_db_pool: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     pool = await db.get_pool()
     player = "player_harness_db"
-    await seed_player(pool, player_id=player)
+    await seed_player(pool, player_id=player, location_id=training_location())
     await clear_training_activities(pool, player)
     completed = (await start_program(player))["activity_id"]
     await reach_midpoint(pool, completed)

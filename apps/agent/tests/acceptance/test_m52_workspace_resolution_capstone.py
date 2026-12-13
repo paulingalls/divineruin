@@ -22,12 +22,10 @@ import db
 from db_mutations import add_inventory_item, add_player_known_recipe
 from dispatch_agent import DispatchAgent
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 RECIPE = "iron_shield"
-LOCATION = "millhaven"
-BUNDLE_LOCATION = "accord_forge"
-BUNDLE_NPC = "grimjaw_blacksmith"
+LOCATION = "fixture_inn"
+BUNDLE_LOCATION = "fixture_smithy"
+BUNDLE_NPC = "fixture_artisan"
 EXPIRED = "NOW() - INTERVAL '1 hour'"
 ACTIVE = "NOW() + INTERVAL '1 day'"
 INVALID_WORKSPACE = "Invalid workspace_rentals.workspace_type: kitchen"

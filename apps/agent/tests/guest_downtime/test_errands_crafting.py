@@ -17,7 +17,12 @@ from . import (
     transaction_probe,
 )
 
-pytestmark = pytest.mark.shipped_pack_pending
+
+def _errand_player_by_id(player_id: str, **kwargs: object) -> dict:
+    player = player_by_id(player_id, **kwargs)
+    if player_id == "player_1":
+        player["class"] = "spy"
+    return player
 
 
 def _guest_claim(slot):
@@ -34,7 +39,7 @@ def _guest_claim(slot):
 async def test_guest_dispatch_uses_own_companion_and_slot():
     context, actor = guest_context()
     queries = module(get_player=None)
-    queries.get_player.side_effect = player_by_id
+    queries.get_player.side_effect = _errand_player_by_id
     content = module(
         get_errand_template={
             "duration_min_seconds": 100,
@@ -49,9 +54,9 @@ async def test_guest_dispatch_uses_own_companion_and_slot():
         result = json.loads(
             await _dispatch_companion_errand_impl(
                 context,
-                "companion_kael",
+                "fixture_rook",
                 "scout",
-                "millhaven",
+                "fixture_outer_quay",
                 queries_mod=queries,
                 content_mod=content,
                 activity_mod=activity,
@@ -122,7 +127,7 @@ async def test_guest_rents_workspace_with_own_gold_and_disposition():
                 content_mod=module(
                     get_npc=None,
                     get_location={
-                        "id": "accord_guild_hall",
+                        "id": "fixture_quay",
                         "settlement_tier": "city",
                         "tags": ["forge", "laboratory"],
                     },
@@ -204,7 +209,7 @@ async def test_revoked_guest_cannot_receive_cached_errand_result():
 async def test_stale_errand_create_activity():
     context, actor, revocation = revocable_context()
     queries = module(get_player=None)
-    queries.get_player.side_effect = player_by_id
+    queries.get_player.side_effect = _errand_player_by_id
     content = module(
         get_errand_template={
             "duration_min_seconds": 100,
@@ -219,9 +224,9 @@ async def test_stale_errand_create_activity():
     with actor, pytest.raises(RuntimeError, match="stale generation"):
         await _dispatch_companion_errand_impl(
             context,
-            "companion_kael",
+            "fixture_rook",
             "scout",
-            "millhaven",
+            "fixture_outer_quay",
             queries_mod=queries,
             content_mod=content,
             activity_mod=activity,
@@ -294,7 +299,7 @@ async def test_stale_workspace_last_rental():
             content_mod=module(
                 get_npc=None,
                 get_location={
-                    "id": "accord_guild_hall",
+                    "id": "fixture_quay",
                     "settlement_tier": "city",
                     "tags": ["forge", "laboratory"],
                 },

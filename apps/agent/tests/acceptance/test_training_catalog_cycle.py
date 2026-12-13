@@ -11,9 +11,11 @@ from uuid import uuid4
 import asyncpg
 import httpx
 import pytest
+from _training_cycle_fixtures import training_location
 from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
 from acceptance.seeds import seed_mentor_training_gates, seed_player, seed_warrior_owning_base
+from pack_files import selected_combat_world
 from sample_fixtures import make_context
 
 import abilities
@@ -28,15 +30,13 @@ from dialogue_parser import Segment
 from dispatch_agent import DispatchAgent
 from training_rules import load_training_activity_types
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 async def test_perception_drills_fundamentals_advance_the_seeded_skill(
     training_server: dict[str, str], reset_db_pool: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     player_id = "player_training_catalog_cycle"
     pool = await db.get_pool()
-    await seed_player(pool, player_id=player_id)
+    await seed_player(pool, player_id=player_id, location_id=training_location())
     await load_training_activity_types()
     starting = await db_queries.get_single_skill_advancement(player_id, "perception")
 
@@ -69,7 +69,7 @@ async def test_perception_drills_fundamentals_advance_the_seeded_skill(
         "stat": "wisdom",
         "skill": "perception",
         "dc": 12,
-        "mentor_id": "guildmaster_torin",
+        "mentor_id": "fixture_guide",
     }
 
     segment = Segment("DM_NARRATOR", "neutral", "The guild hall falls quiet.")
@@ -83,7 +83,7 @@ async def test_perception_drills_fundamentals_advance_the_seeded_skill(
             "wisdom",
             "perception",
             12,
-            "guildmaster_torin",
+            "fixture_guide",
         )
         return [segment], segment.text, "Training complete."
 
@@ -106,7 +106,7 @@ async def test_perception_drills_fundamentals_advance_the_seeded_skill(
         {"id": "advanced", "label": "Experiment with advanced technique"},
     ]
 
-    call = game_tools(make_context(player_id).userdata, agent=DispatchAgent())
+    call = game_tools(make_context(player_id, location_id=training_location()).userdata, agent=DispatchAgent())
     decision = await call("resolve_activity", kind="training", id=activity_id, decision="fundamentals")
     assert (decision["activity_id"], decision["state"], decision["decision_id"]) == (
         activity_id,
@@ -151,9 +151,9 @@ async def test_perception_drills_fundamentals_advance_the_seeded_skill(
     assert next_cycle is not None and next_cycle["state"] == "running_first_half"
 
 
-VARIANT = "warrior_cleaving_blow_drathian"
+VARIANT = selected_combat_world("fixture_wide_swing", "warrior_cleaving_blow_drathian")
 BASE = "warrior_cleaving_blow"
-MENTOR = "mentor_drathian_warleader"
+MENTOR = selected_combat_world("fixture_mentor", "mentor_drathian_warleader")
 TYPES = ("skill_practice", "technique_mentor_variant")
 PROGRAM = "perception_drills"
 
@@ -232,17 +232,17 @@ async def assert_readers(server: dict[str, str], player_id: str, activity_id: st
 
 async def prepare_voice(pool: asyncpg.Pool, player_id: str, route: str) -> None:
     if route == "mentor":
-        await seed_warrior_owning_base(pool, player_id, BASE)
+        await seed_warrior_owning_base(pool, player_id, BASE, location_id=training_location())
         await seed_mentor_training_gates(pool, player_id, MENTOR)
         await abilities.load_abilities()
         await mentor_variants.load_mentor_variants()
     else:
-        await seed_player(pool, player_id=player_id)
+        await seed_player(pool, player_id=player_id, location_id=training_location())
     await load_training_activity_types()
 
 
 async def voice_start(player_id: str, route: str) -> dict:
-    session = make_context(player_id, location_id="accord_training_hall").userdata
+    session = make_context(player_id, location_id=training_location()).userdata
     call = game_tools(session, agent=DispatchAgent())
     with session._bind_authenticated_actor(player_id, 1, lambda *_: None):
         if route == "mentor":
@@ -272,7 +272,7 @@ async def test_registered_training_start(training_server: dict[str, str], reset_
                 VARIANT,
                 BASE,
                 MENTOR,
-                "Drathian Clans technique",
+                "Spindle quay practice",
             )
             progress = await mentor_variant_progress.get_learning_progress(player_id, VARIANT, conn=pool)
             assert progress is not None and progress["cycles_completed"] == 0 and progress["cycles_required"] == 3
@@ -286,7 +286,7 @@ async def test_registered_training_start(training_server: dict[str, str], reset_
                 "wisdom",
                 "perception",
                 12,
-                "guildmaster_torin",
+                "fixture_guide",
             )
             template_id = PROGRAM
         await assert_readers(training_server, player_id, receipt["activity_id"], template_id)

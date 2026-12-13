@@ -13,8 +13,6 @@ from base_agent import BaseGameAgent
 from exploration_agent import ExplorationAgent
 from session_data import CombatParticipant, CombatState, CompanionState, SessionData
 
-pytestmark = pytest.mark.shipped_pack_pending
-
 
 class TestStartCombatHandoff:
     """Test DM -> CombatAgent handoff via start_combat."""
@@ -34,7 +32,7 @@ class TestStartCombatHandoff:
         mock_content.get_location_terrain = AsyncMock(return_value="forest")
         mock_content.get_encounter_template = AsyncMock(return_value=SAMPLE_ENCOUNTER)
 
-        ctx = _make_context(location_id="greyvale_south_road")
+        ctx = _make_context(location_id="fixture_road")
         raw = await _start_combat_impl(
             ctx,
             encounter_id="wolf_pack",
@@ -65,8 +63,8 @@ class TestStartCombatHandoff:
         mock_content.get_location_terrain = AsyncMock(return_value="forest")
         mock_content.get_encounter_template = AsyncMock(return_value=SAMPLE_ENCOUNTER)
 
-        ctx = _make_context(location_id="greyvale_south_road")
-        ctx.userdata.companion = CompanionState(id="companion_kael", name="Kael")
+        ctx = _make_context(location_id="fixture_road")
+        ctx.userdata.companion = CompanionState(id="fixture_rook", name="Rook")
 
         await _start_combat_impl(
             ctx,
@@ -78,9 +76,9 @@ class TestStartCombatHandoff:
         )
 
         # SessionData should still have location and companion intact
-        assert ctx.userdata.location_id == "greyvale_south_road"
+        assert ctx.userdata.location_id == "fixture_road"
         assert ctx.userdata.companion is not None
-        assert ctx.userdata.companion.name == "Kael"
+        assert ctx.userdata.companion.name == "Rook"
         # Combat state should be set
         assert ctx.userdata.in_combat is True
 
@@ -104,8 +102,8 @@ class TestCombatHandoffContext:
         mock_content.get_location_terrain = AsyncMock(return_value="forest")
         mock_content.get_encounter_template = AsyncMock(return_value=SAMPLE_ENCOUNTER)
 
-        ctx = _make_context(location_id="greyvale_south_road")
-        ctx.userdata.cached_location_name = "Greyvale South Road"
+        ctx = _make_context(location_id="fixture_road")
+        ctx.userdata.cached_location_name = "Lime Road"
 
         await _start_combat_impl(
             ctx,
@@ -124,7 +122,7 @@ class TestCombatHandoffContext:
             if hasattr(system_msgs[0].content[0], "text")
             else str(system_msgs[0].content[0])
         )
-        assert "Greyvale South Road" in content
+        assert "Lime Road" in content
 
     @pytest.mark.asyncio
     async def test_combat_handoff_context_includes_companion(self, mock_combat_agent_factory):
@@ -142,8 +140,8 @@ class TestCombatHandoffContext:
         mock_content.get_location_terrain = AsyncMock(return_value="forest")
         mock_content.get_encounter_template = AsyncMock(return_value=SAMPLE_ENCOUNTER)
 
-        ctx = _make_context(location_id="greyvale_south_road")
-        ctx.userdata.companion = CompanionState(id="companion_kael", name="Kael")
+        ctx = _make_context(location_id="fixture_road")
+        ctx.userdata.companion = CompanionState(id="fixture_rook", name="Rook")
 
         await _start_combat_impl(
             ctx,
@@ -160,22 +158,23 @@ class TestCombatHandoffContext:
             if hasattr(system_msgs[0].content[0], "text")
             else str(system_msgs[0].content[0])
         )
-        assert "Kael" in content
+        assert "Rook" in content
 
     @pytest.mark.parametrize(
-        "companion_id",
-        ("companion_kael", "companion_lira", "companion_tam", "companion_sable"),
+        ("companion_id", "name", "voice_id", "other_voice", "non_verbal"),
+        [
+            ("fixture_rook", "Rook", "FIXTURE_ROOK", "FIXTURE_KITE", False),
+            ("fixture_kite", "Kite", "FIXTURE_KITE", "FIXTURE_ROOK", True),
+        ],
     )
     @pytest.mark.asyncio
     async def test_combat_handoff_context_names_the_assigned_companion_voice(
-        self, companion_id, mock_combat_agent_factory
+        self, companion_id, name, voice_id, other_voice, non_verbal, mock_combat_agent_factory
     ):
         """CombatAgent's own instructions carry no companion tag, so the entry context is the
-        only producer of which of the four voices to use (constraint 6)."""
+        only producer of the assigned companion voice."""
         from combat_init import _start_combat_impl
-        from companion_profiles import get_companion_profile
 
-        profile = get_companion_profile(companion_id)
         mock_mutations = MagicMock()
         mock_mutations.save_combat_state = AsyncMock()
         mock_queries = MagicMock()
@@ -187,8 +186,8 @@ class TestCombatHandoffContext:
         mock_content.get_location_terrain = AsyncMock(return_value="forest")
         mock_content.get_encounter_template = AsyncMock(return_value=SAMPLE_ENCOUNTER)
 
-        ctx = _make_context(location_id="greyvale_south_road")
-        ctx.userdata.companion = CompanionState(id=profile.id, name=profile.name)
+        ctx = _make_context(location_id="fixture_road")
+        ctx.userdata.companion = CompanionState(id=companion_id, name=name)
 
         await _start_combat_impl(
             ctx,
@@ -201,14 +200,13 @@ class TestCombatHandoffContext:
         chat_ctx = mock_combat_agent_factory.call_args.kwargs.get("chat_ctx")
         system_msgs = [item for item in chat_ctx.items if item.role == "system"]
         content = " ".join(str(m.content) for m in system_msgs)
-        assert profile.name in content
-        if profile.non_verbal:
-            assert f"[{profile.voice_id}," not in content
-            assert f"{profile.name} is non-verbal" in content
+        assert name in content
+        if non_verbal:
+            assert f"[{voice_id}," not in content
+            assert f"{name} is non-verbal" in content
         else:
-            assert f"[{profile.voice_id}," in content
-        if companion_id != "companion_kael":
-            assert "COMPANION_KAEL" not in content
+            assert f"[{voice_id}," in content
+        assert other_voice not in content
 
 
 class TestEndCombatHandoff:
@@ -220,7 +218,7 @@ class TestEndCombatHandoff:
 
         mock_mutations = combat_end_mutations()
 
-        ctx = _make_context(location_id="greyvale_south_road")
+        ctx = _make_context(location_id="fixture_road")
         ctx.userdata.combat_state = CombatState(
             combat_id="combat_test",
             participants=[
@@ -240,7 +238,7 @@ class TestEndCombatHandoff:
                 ),
             ],
             initiative_order=["player_1", "dire_wolf_1"],
-            location_id="greyvale_south_road",
+            location_id="fixture_road",
         )
 
         raw = await _end_combat_impl(ctx, outcome="victory", mutations=mock_mutations, db_mod=make_db_mod()[0])
@@ -261,7 +259,7 @@ class TestEndCombatHandoff:
 
         mock_mutations = combat_end_mutations()
 
-        ctx = _make_context(location_id="greyvale_south_road")
+        ctx = _make_context(location_id="fixture_road")
         ctx.userdata.combat_state = CombatState(
             combat_id="combat_test",
             participants=[
@@ -281,7 +279,7 @@ class TestEndCombatHandoff:
                 ),
             ],
             initiative_order=["player_1", "dire_wolf_1"],
-            location_id="greyvale_south_road",
+            location_id="fixture_road",
         )
 
         raw = await _end_combat_impl(ctx, outcome="victory", mutations=mock_mutations, db_mod=make_db_mod()[0])
@@ -302,8 +300,8 @@ class TestEndCombatHandoff:
 
         mock_mutations = combat_end_mutations()
 
-        ctx = _make_context(location_id="greyvale_south_road")
-        ctx.userdata.companion = CompanionState(id="companion_kael", name="Kael")
+        ctx = _make_context(location_id="fixture_road")
+        ctx.userdata.companion = CompanionState(id="fixture_rook", name="Rook")
         ctx.userdata.combat_state = CombatState(
             combat_id="combat_test",
             participants=[
@@ -312,7 +310,7 @@ class TestEndCombatHandoff:
                 ),
             ],
             initiative_order=["player_1"],
-            location_id="greyvale_south_road",
+            location_id="fixture_road",
         )
 
         await _end_combat_impl(ctx, outcome="fled", mutations=mock_mutations, db_mod=make_db_mod()[0])
@@ -321,9 +319,9 @@ class TestEndCombatHandoff:
         assert ctx.userdata.in_combat is False
         assert ctx.userdata.combat_state is None
         # Location and companion should persist
-        assert ctx.userdata.location_id == "greyvale_south_road"
+        assert ctx.userdata.location_id == "fixture_road"
         assert ctx.userdata.companion is not None
-        assert ctx.userdata.companion.name == "Kael"
+        assert ctx.userdata.companion.name == "Rook"
 
 
 class TestDynamicEndCombat:
@@ -340,7 +338,7 @@ class TestDynamicEndCombat:
         ctx = MagicMock()
         session = SessionData(
             player_id="player_1",
-            location_id="greyvale_south_road",
+            location_id="fixture_road",
             combat_state=CombatState(
                 combat_id="c1",
                 participants=[
@@ -358,7 +356,7 @@ class TestDynamicEndCombat:
                     )
                 ],
                 initiative_order=["wolf_1"],
-                location_id="greyvale_south_road",
+                location_id="fixture_road",
             ),
             pre_combat_agent_type="wilderness",
         )
@@ -384,7 +382,7 @@ class TestDynamicEndCombat:
         ctx = MagicMock()
         session = SessionData(
             player_id="player_1",
-            location_id="greyvale_ruins_entrance",
+            location_id="fixture_cave",
             combat_state=CombatState(
                 combat_id="c2",
                 participants=[
@@ -402,7 +400,7 @@ class TestDynamicEndCombat:
                     )
                 ],
                 initiative_order=["skeleton_1"],
-                location_id="greyvale_ruins_entrance",
+                location_id="fixture_cave",
             ),
             pre_combat_agent_type="dungeon",
         )
