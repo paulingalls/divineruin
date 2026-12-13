@@ -53,7 +53,6 @@ async def _query_training_programs_impl(
     character_spells_mod=character_spells,
     spells_mod=spells,
     leveling_mod=leveling,
-    db_training_mod=db_training,
 ) -> str:
     logger.info("query_training_programs called")
     player_id = context.userdata.acting_player_id
@@ -99,22 +98,7 @@ async def _query_training_programs_impl(
                     studiable_spell_ids.append(spell.id)
         scoped_programs.append({**program, "studiable_spell_ids": sorted(studiable_spell_ids)})
 
-    active_training = await db_training_mod.get_player_active_training_activities(player_id)
-    return json.dumps(
-        {
-            "programs": scoped_programs,
-            "spell_learning_progress": learning_progress,
-            "active_training": [
-                {
-                    "id": row["id"],
-                    "activity_type": row["activity_type"],
-                    "state": row["state"],
-                    "program_id": row["data"].get("program_id"),
-                }
-                for row in active_training
-            ],
-        }
-    )
+    return json.dumps({"programs": scoped_programs, "spell_learning_progress": learning_progress})
 
 
 async def _initiate_training_cycle_impl(

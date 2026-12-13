@@ -5,15 +5,8 @@ import pytest
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context
 
-import db_training
 from leveling import SPELL_TIERS
 from training_tools import _query_training_programs_impl
-
-
-@pytest.fixture(autouse=True)
-def training_activity_read(monkeypatch):
-    monkeypatch.setattr(db_training, "get_player_active_training_activities", AsyncMock(return_value=[]))
-
 
 ORDINARY_PROGRAM = {
     "id": "combat_basics",

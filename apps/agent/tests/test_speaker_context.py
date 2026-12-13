@@ -283,7 +283,6 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
             ],
         }
     ]
-    training = [{"id": "host_training", "state": "running_first_half", "data": {"program_name": "Host Drill"}}]
     npc = [{"id": "keeper", "name": "Keeper", "role": "guide"}]
     with (
         patch(
@@ -300,12 +299,11 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
                 quests=quests,
                 location=location,
                 npcs_raw=npc,
-                training=training,
             )
     dispositions.assert_awaited_once_with(["keeper"], "host")
     exit_check.assert_awaited_once_with("host_flag", "host")
     assert "AFFORDANCES — host player host" in warm
-    assert "Find host map" in warm and "Host player host\nACTIVE TRAINING" in warm
+    assert "Find host map" in warm
     assert "friendly" in warm and "north (locked)" in warm
     assert "SESSION COMPANION — Kael (host player host)" in warm
     assert "guest" not in warm

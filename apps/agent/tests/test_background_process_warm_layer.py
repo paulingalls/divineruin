@@ -117,7 +117,7 @@ class TestWarmLayerRebuild:
                         location=mock_location,
                         npcs_raw=mock_npcs,
                         scene_cache=None,
-                        training=None,
+                        training_by_player={"p1": []},
                         first_episode_phase=None,
                         party_member_ids=mock_sd.present_member_ids,
                         quest_decisions={},

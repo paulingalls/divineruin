@@ -384,7 +384,7 @@ class BackgroundProcess:
             logger.error("Warm layer data fetch failed", exc_info=True)
             return False
 
-        players = await self._refresh_speakers(quests, training)
+        players, training_by_player = await self._refresh_speakers(quests, training)
         primary_player = players.get(primary)
 
         try:
@@ -409,7 +409,7 @@ class BackgroundProcess:
                 location=location,
                 npcs_raw=npcs_raw,
                 scene_cache=scene_cache or None,
-                training=training or None,
+                training_by_player=training_by_player,
                 first_episode_phase=episode,
                 party_member_ids=present,
                 quest_decisions=decisions,
@@ -437,11 +437,14 @@ class BackgroundProcess:
             self._drop_queued_guidance()
         return True
 
-    async def _refresh_speakers(self, host_quests: list[dict], host_training: list[dict]) -> dict[str, dict]:
+    async def _refresh_speakers(
+        self, host_quests: list[dict], host_training: list[dict]
+    ) -> tuple[dict[str, dict], dict[str, list[dict]]]:
         member_ids = self._sd.party.member_ids
         current = self._sd.speaker_summaries
         refreshed = {pid: current[pid] for pid in member_ids if pid in current}
         players = {}
+        training_by_player = {self._sd.primary_player_id: host_training}
         for pid in member_ids:
             try:
                 player, activities = await asyncio.gather(
@@ -462,9 +465,10 @@ class BackgroundProcess:
             except TRANSIENT_IO_ERRORS:
                 logger.warning("Speaker refresh failed for %s", pid, exc_info=True)
                 continue
+            training_by_player[pid] = training
             refreshed[pid] = build_speaker_context(pid, player, quests, activities, training)
         self._sd.speaker_summaries = refreshed
-        return players
+        return players, training_by_player
 
     async def apply_cached_warm(self, agent: BaseGameAgent) -> None:
         await agent.update_instructions(build_full_prompt(agent.static_prompt(self._sd), self._last_warm_layer))

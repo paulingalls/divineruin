@@ -9,13 +9,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start_program, training_location
-from _zhael_fate_fixtures import game_tools
 from acceptance._activity_shape_helpers import assert_npc_prompt
 from acceptance._server import start_server
 from acceptance._training_shape_helpers import SAVE, assert_bad_types, assert_refused, assert_required
 from acceptance.seeds import seed_player
 from acceptance.test_training_catalog_cycle import VARIANT, authenticated_client, prepare_voice, voice_start
-from sample_fixtures import make_context
 
 import async_worker_training as worker
 import db
@@ -24,7 +22,6 @@ import db_training
 from activity_templates import build_narration_prompt
 from db_content_queries import get_training_program
 from dialogue_parser import Segment
-from dispatch_agent import DispatchAgent
 from speaker_context import build_speaker_context
 from training_rules import TrainingState, load_training_activity_types
 from warm_prompts import format_training_section
@@ -281,11 +278,6 @@ async def test_producer_rows_reach_the_midpoint(
     assert active["active"]["isAwaitingDecision"] is True
     assert datetime.fromisoformat(active["active"]["resolveAtEstimate"]) == due
     if route == "ordinary":
-        call = game_tools(make_context(PLAYER, location_id=training_location()).userdata, agent=DispatchAgent())
-        query = await call("query_info", kind="training_programs")
-        assert query["active_training"] == [
-            {"id": activity_id, "activity_type": activity_type, "state": "awaiting_decision", "program_id": template_id}
-        ]
         player = await db_queries.get_player(PLAYER)
         assert player is not None
         summary = build_speaker_context(PLAYER, player, [], [], [waiting])
