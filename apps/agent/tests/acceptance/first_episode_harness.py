@@ -92,10 +92,15 @@ class EpisodeModel(ScenarioModel):
         )
 
 
-async def until(predicate):
-    async with asyncio.timeout(25):
-        while not predicate():
-            await asyncio.sleep(0.02)
+async def until(predicate, describe: Callable[[], str] | None = None):
+    try:
+        async with asyncio.timeout(25):
+            while not predicate():
+                await asyncio.sleep(0.02)
+    except TimeoutError as exc:
+        if describe is None:
+            raise
+        raise TimeoutError(describe()) from exc
 
 
 class Episode:
@@ -137,13 +142,23 @@ class Episode:
         self.stt.epoch += 1
         assert self.source is not None
         await play_audio_frames(self.source, PLAYER_TWO_SPEECH.frames()[:150])
-        await until(lambda: len(self.model.receipts) == len(self.model.commands))
+        await until(lambda: len(self.model.receipts) == len(self.model.commands), self.stalled_turn)
         if self.model.failure:
             raise self.model.failure
         await asyncio.sleep(0.1)
         receipt = list(self.model.receipts.values())[-1]
         assert receipt.name == name and receipt.output.strip()
         return receipt
+
+    def stalled_turn(self) -> str:
+        # A bare TimeoutError under machine load names neither the command nor the session state.
+        name, arguments = self.model.commands[-1]
+        return (
+            f"no receipt for {name}({arguments}) after 25s: commands={len(self.model.commands)} "
+            f"receipts={[r.name for r in self.model.receipts.values()][-3:]} stt_epoch={self.stt.epoch} "
+            f"agent={type(self.session.current_agent).__name__} speaking={self.session.current_speech is not None} "
+            f"requests={len(self.requests)}"
+        )
 
     async def command(self, name: str, arguments: dict, *, error: bool = False) -> Any:
         receipt = await self.turn(name, **arguments)
