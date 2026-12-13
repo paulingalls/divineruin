@@ -29,17 +29,19 @@ from acceptance.seeds import clear_async_activities, dispatch_due_errand, seed_p
 from livekit.agents.llm import ChatContext
 from livekit.agents.voice import AgentSession
 from livekit.plugins import anthropic
+from pack_files import town_location
 from pytest_bdd import given, parsers, scenarios, then, when
 from sample_fixtures import make_mock_room
 
 import db
 import db_activity_queries
 import db_mutations
+from companion_profiles import get_companion_profile, load_companion_profiles
+from companion_refusal import assigned_companion_id
 from dispatch_agent import create_dispatch_agent
 from session_data import CompanionState, SessionData
 
 pytestmark = [
-    pytest.mark.shipped_pack_pending,
     # The skipif is the not-opted-in path (automatic tiers keep paid approval empty).
     # REQUIRE_REAL_LLM=1 suppresses it so the real_llm fixture can fail the lane LOUD instead
     # — a skipif firing first would keep the false green (story-019 AC1).
@@ -50,7 +52,7 @@ pytestmark = [
     pytest.mark.real_llm,
 ]
 
-# Production gameplay model (agent.py) — acceptance runs at production parity.
+# Not the gameplay model (gameplay_llm.py names Luna); the model per use awaits the eval milestone.
 _AGENT_MODEL = "claude-haiku-4-5-20251001"
 
 scenarios("features/m1_6_companion_errands.feature")
@@ -59,22 +61,23 @@ scenarios("features/m1_6_companion_errands.feature")
 # --- Dispatch scenario ---------------------------------------------------------
 
 
-@given("a player in the dispatch scene with companion Kael and a free companion slot")
+@given("a player in the dispatch scene with companion Rook and a free companion slot")
 def _given_dispatch_scene(harness: SimpleNamespace) -> None:
     async def _setup() -> None:
         pool = await db.get_pool()
-        # Mage, because the errand surfaces derive the companion from the archetype's
-        # complement and refuse a caller-named id that disagrees: a skirmisher's companion
-        # is Lira, so "Send Kael..." would be refused before any row landed.
-        await seed_player(pool, player_id="player_1", class_="mage", location_id="accord_guild_hall")
+        await seed_player(pool, player_id="player_1", class_="mage", location_id=town_location())
         await db_mutations.set_player_flag("player_1", "companion_met", True)
         await clear_async_activities(pool, "player_1")
+        await load_companion_profiles()
+        companion_id = assigned_companion_id({"class": "mage"})
+        assert companion_id is not None
+        profile = get_companion_profile(companion_id)
 
         session_data = SessionData(
             player_id="player_1",
-            location_id="accord_guild_hall",
+            location_id=town_location(),
             room=make_mock_room(),
-            companion=CompanionState(id="companion_kael", name="Kael", session_count=4),
+            companion=CompanionState(id=companion_id, name=profile.name, session_count=4),
         )
         # Brief the dispatch scene with the ids the DM needs — there is no query
         # tool for errands, so the scene context is the realistic id source. STATE
@@ -84,10 +87,8 @@ def _given_dispatch_scene(harness: SimpleNamespace) -> None:
         ctx.add_message(
             role="system",
             content=(
-                "The player is in the dispatch scene with their companion Kael (id companion_kael), "
-                "who is present and ready for an errand. Valid scouting destinations right now: "
-                "Millhaven (id millhaven), the Greyvale ruins entrance (id greyvale_ruins_entrance), "
-                "and the Accord dockside (id accord_dockside)."
+                f"The player is in the dispatch scene with their companion {profile.name} (id {companion_id}), "
+                "who is present and ready for an errand. A valid scouting destination is Far Quay (id fixture_outer_quay)."
             ),
         )
         session = AgentSession(
@@ -138,14 +139,12 @@ def _errand_row_exists(harness: SimpleNamespace) -> None:
 def _given_due_errand(harness: SimpleNamespace) -> None:
     async def _setup() -> None:
         pool = await db.get_pool()
-        await seed_player(pool, player_id="player_1", class_="mage")
+        await seed_player(pool, player_id="player_1", class_="mage", location_id=town_location())
         await clear_async_activities(pool, "player_1")
         harness.state["errand_id"] = await dispatch_due_errand(
             pool,
             "player_1",
             "2020-01-01T00:00:00+00:00",
-            location_id="accord_guild_hall",
-            destination="millhaven",
         )
 
     harness.run_sync(_setup())
@@ -164,7 +163,9 @@ def _worker_resolves(harness: SimpleNamespace) -> None:
     with (
         patch("async_worker.synthesize_segments", new_callable=AsyncMock, return_value="activity_errand01.mp3"),
         patch("async_worker.generate_world_news", new_callable=AsyncMock),
-        patch("async_worker.generate_notification_hook", new_callable=AsyncMock, return_value="Kael returns."),
+        patch(
+            "async_worker.generate_notification_hook", new_callable=AsyncMock, return_value="Your companion returns."
+        ),
         patch("async_worker.send_push_notification", new_callable=AsyncMock),
     ):
         harness.state["resolved_count"] = harness.run_sync(_run())

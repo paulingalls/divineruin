@@ -695,8 +695,8 @@ worktree-validator change tears down with its old scripts and fails; run
 
 Manual Python lanes use Proof via `bun run test:python` and `bun run test:acceptance:nollm`.
 Unmarked Python files select `games/fixture`. Module-level `pytestmark` with
-`pack_acceptance` or `shipped_pack_pending` selects `games/divineruin`, the
+`pack_acceptance` selects `games/divineruin`, the
 production default. Each process selects its pack before collection, with
 separate seeded databases and Valkey storage. Mixed direct pytest selections
-refuse and point to Proof. `python3 scripts/shipped_pack_census.py` lists pending
-files, including paid files recorded as unobserved.
+refuse and point to Proof. `python3 scripts/shipped_pack_census.py` audits pack selection and Proof ownership, and
+reports paid test files separately.

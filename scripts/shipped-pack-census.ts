@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { filePackSelection, selectedPack } from "./bun-pack-selection";
 import { isTestFile } from "./bun-test-targets";
 import { bunTestOwners } from "./proof-bun-ownership";
@@ -9,6 +9,8 @@ const projects = {
   mobile: "apps/mobile",
   shared: "packages/shared",
   scripts: "scripts",
+  web: "apps/web",
+  "design-tokens": "packages/design-tokens",
 };
 
 if (selectedPack("fixture") !== resolve("games/fixture")) {
@@ -36,10 +38,11 @@ for (const [project, directory] of Object.entries(projects)) {
       `${project}: Bun execution inventory mismatch: ${[...unexecuted, ...unlisted].sort().join(", ")}`,
     );
   }
-  const pending = [];
+  const selections = {};
   for (const path of [...files].sort()) {
-    if ((await filePackSelection(resolve(path))) === "pending") pending.push(path);
+    const pack = selectedPack(await filePackSelection(resolve(path)));
+    Object.assign(selections, { [path]: relative(process.cwd(), pack) });
   }
-  Object.assign(census, { [project]: { total: files.size, pending } });
+  Object.assign(census, { [project]: selections });
 }
 console.log(JSON.stringify(census));

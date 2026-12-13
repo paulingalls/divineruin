@@ -9,7 +9,7 @@ TESTS = Path("apps/agent/tests")
 ACCEPTANCE = TESTS / "acceptance"
 FIXTURE = "games/fixture"
 SHIPPED = "games/divineruin"
-PACK_MARKS = {"pack_acceptance", "shipped_pack_pending"}
+PACK_MARKS = {"pack_acceptance"}
 PAID_MARKS = {"real_llm", "openai_real_llm", "live_voice"}
 
 
@@ -60,8 +60,6 @@ def file_marks(path: Path) -> frozenset[str]:
             raise ValueError(f"{path}: pack markers belong only in module-level pytestmark")
         if isinstance(node, ast.ImportFrom) and any(alias.name in PACK_MARKS for alias in node.names):
             raise ValueError(f"{path}: pack marker aliases are unsupported")
-    if names >= PACK_MARKS:
-        raise ValueError(f"{path}: conflicting pack markers")
     return frozenset(names)
 
 

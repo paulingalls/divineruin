@@ -53,7 +53,7 @@ Shipped agent flow, mode handoffs, scene context, and H.1–H.8 history.
 
 ---
 
-## agent_strict_mode.md (522 lines)
+## agent_strict_mode.md (523 lines)
 
 Proposed continuation of ADR 0008: retain verbs and typed nouns, and generate selected
 complex arguments in separate strict requests. Live provider and LiveKit feasibility
@@ -69,12 +69,12 @@ Additional topics: Luna evidence and production route: Seeded 27-case Luna matri
 | 4. The two requests | 133-195 | Fixed per-mode policy, selection and argument generation, LiveKit feasibility probe |
 | 5. Integration and execution invariants | 196-243 | Tool scoping, call IDs, batches, cancellation, visible failure, request accounting |
 | 6. Cache, latency, and cost | 244-295 | Measured preliminary timings, warmup, paired voice benchmark, go/no-go conditions |
-| 7. Verification and rollout | 296-357 | Fault injections, implementation sequence, strict-off inventory, rollback |
-| 8. Alternatives and boundaries | 358-376 | Rejected approaches, reproduction procedure, limits of the evidence |
-| 9. Reproducing the research | 377-435 | Commands to rerun the probe and the request partition |
-| 10. Seeded Luna gameplay evidence | 436-476 | 27-case seeded Luna acceptance run, 2026-09-20, and its results |
-| 11. Production decision | 477-495 | On 2026-09-20 the human approved GPT-5.6 Luna for the current production rollout. |
-| 12. GPT-6 Luna route (2026-09-22) | 496-522 | Default route moves to gpt-6-luna; rates and paid acceptance results |
+| 7. Verification and rollout | 296-358 | Fault injections, implementation sequence, strict-off inventory, rollback |
+| 8. Alternatives and boundaries | 359-377 | Rejected approaches, reproduction procedure, limits of the evidence |
+| 9. Reproducing the research | 378-436 | Commands to rerun the probe and the request partition |
+| 10. Seeded Luna gameplay evidence | 437-477 | 27-case seeded Luna acceptance run, 2026-09-20, and its results |
+| 11. Production decision | 478-496 | On 2026-09-20 the human approved GPT-5.6 Luna for the current production rollout. |
+| 12. GPT-6 Luna route (2026-09-22) | 497-523 | Default route moves to gpt-6-luna; rates and paid acceptance results |
 
 ---
 
@@ -385,7 +385,7 @@ Additional topics: Transport (LiveKit): SFU model, room capacity, multiple agent
 | Authentication | 1228-1260 | Email + 6-digit verification code. No passwords, no OAuth. |
 | Infrastructure | 1261-1361 | MVP infrastructure, cloud platform, cost |
 | Development Priorities (Ordered by Dependency) | 1362-1384 | 18 ordered priorities |
-| Testing and Quality Strategy | 1385-1630 | Five test tiers. Python defaults to the fixture pack. Module-level `pack_acceptance` and `shipped_pack_pending` select the shipped pack in isolated processes and storage. The Python census lists pending files. TypeScript engine tests use `fixturePackFile`. Shipped-pack acceptance may name real ids and checks row properties. |
+| Testing and Quality Strategy | 1385-1630 | Five test tiers. Python defaults to the fixture pack. Module-level `pack_acceptance` selects the shipped pack in isolated processes and storage. The pack census audits file selections and Proof ownership. TypeScript engine tests use `fixturePackFile`. Shipped-pack acceptance may name real ids and checks row properties. |
 | Open Technical Questions | 1631-1657 | Questions resolved by LiveKit research and those still open |
 | Document Relationships | 1658-1675 | Table of the design documents, their purpose and status |
 
@@ -980,7 +980,7 @@ Canonical target for how Divine Ruin rolls out in production: **DigitalOcean, al
 
 ---
 
-## milestones/17_live_world.md (215 lines)
+## milestones/17_live_world.md (216 lines)
 
 ---
 
