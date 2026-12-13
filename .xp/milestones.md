@@ -14,7 +14,8 @@ says it is done. Work inside a stage can run in parallel.
 Any time, never blocked by the stages: First share (do now; real play is the
 cheapest feedback), One owner per rule M16.1, Engine stands apart from content,
 Testable design, SessionData split by actor, Narrated-only mechanics, Archetype
-synergies, Core residuals, Test helpers stand apart from the pack.
+synergies, Core residuals, Test helpers stand apart from the pack, Prompt caching
+on every LLM path.
 
 - **Stage A. Content is a release.** Outcome: a fixture region goes live on a
   running stack with no code change. Live world M17.1 (with One owner M16.2),
@@ -224,6 +225,13 @@ Goal: no test module imports from a `test_*` module that runs on the other game 
 Measure: python3 -c 'import ast,glob,os,re; R="apps/agent/tests/"; fs=glob.glob(R+"**/*.py",recursive=True); pk={f:bool(re.search(r"pack_acceptance|shipped_pack_pending",open(f,errors="ignore").read())) for f in fs}; ix={f[len(R):-3].replace("/","."):f for f in fs}; rs=lambda f,m: ix.get(m) or ix.get(".".join(filter(None,[os.path.dirname(f[len(R):]).replace("/","."),m]))); e=[(f,t) for f in fs for n in ast.walk(ast.parse(open(f,errors="ignore").read())) if isinstance(n,ast.ImportFrom) and n.module and n.level==0 for t in [rs(f,n.module)] if t and os.path.basename(t).startswith("test_") and pk[t]!=pk[f]]; print("distance=%d files=%d" % (len(e),len({f for f,_ in e})))'
 `distance` counts `from <module> import` statements in `apps/agent/tests/**/*.py` whose module resolves to a `test_*` file in the other pack. The pack is read from the file's `pack_acceptance` or `shipped_pack_pending` marker, and an unmarked file is fixture. `files` (importing files) is reported, not scored. Limits: relative imports and `import x` forms are not counted, and an edge inside one pack is not counted. Reading at creation (sprint-fixture-close 585a0291, 2026-12-12): distance=458 files=192.
 Candidates: move the helpers that both packs import out of their `test_*` modules into `_*_fixtures.py` modules, starting with the most-imported modules. Fold the `*_shipped.py` twins' copied helpers into those modules (fixture-units design F4). Then add a land check that refuses a new cross-pack `test_*` import.
+
+## Prompt caching on every LLM path
+
+Goal: "we really want to leverage that as much as we can" (human 2026-12-12, on prompt caching). Every LLM call path reuses a cached prompt prefix, and that reuse is measured against the provider's own usage numbers, not a model of them (Constraint 10). `docs/cost_model.md` prices the session on the system prompt being cached at 0.1× input. At creation, no live path is verified. Gameplay runs on GPT-6 Luna (`gameplay_llm.py`) with only provider-automatic caching and no `prompt_cache_key`. The five Claude Haiku background paths set no `cache_control`. The one probe, `test_combat_cache_prefix.py`, measured only the Anthropic rollback, and it was always skipped (deleted in sprint fixture-close).
+Measure: python3 -c 'import glob,re; P=["gameplay_luna","narration","companion_idle","god_whisper_generator","session_summary","world_news"]; ok=lambda p: any(re.search(r"^(cached_share: (0\.[5-9]\d*|1(\.0+)?)|uncacheable: \S)",open(f).read(),re.M) for f in glob.glob("docs/research/prompt_cache/"+p+".md")); m=[p for p in P if not ok(p)]; print("distance=%d missing=%s" % (len(m),",".join(m)))'
+`distance` counts LLM paths with no record at `docs/research/prompt_cache/<path>.md`. A record counts when it carries `cached_share: <0.5 or more>`, the share of prompt tokens the provider reported as cache reads across a repeated-session human-approved paid run. It also counts when it carries `uncacheable: <reason>`, for example a prompt below the provider's minimum cacheable length. Paths: gameplay_luna, narration, companion_idle, god_whisper_generator, session_summary, world_news. A new LLM path joins the list. Reading at creation (sprint-fixture-close 9a29ff02, 2026-12-12): distance=6.
+Candidates: first a paid measurement harness that runs a multi-turn gameplay session and each background generator twice, and reads `prompt_cached_tokens`/`cache_creation_tokens` from the provider usage (`token_tracker.py` already collects them per request). Then the fixes it points at: a stable Luna prefix (static instructions first, per-turn state last) with `prompt_cache_key` per session; `cache_control` on the Haiku system blocks that clear the minimum length; and a fast-lane guard that the cached prefix is byte-stable across turns, which `test_warm_layer_during_combat.py` already does for combat. Each paid run needs its own human approval.
 
 ## SessionData split by actor
 
