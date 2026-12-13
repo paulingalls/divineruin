@@ -4,9 +4,8 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import abilities
-import architect_constructs
-import architect_encounter
 import architect_entomb
+import combat_area
 import combat_grapple
 import combat_martial
 import combat_melee_approach
@@ -15,7 +14,7 @@ import combat_reposition
 import combat_shadow_step
 import combat_spatial_declarations
 import combat_voice_rules
-import still_encounter
+import encounter_action_registry
 import wild_shape
 from action_contracts_still import STILL_ZONE_KINDS
 from combat_ability import _find_action
@@ -95,7 +94,7 @@ def validate_declaration(
         actor.type != "player" or select_field_medic(next_state, actor_id) is None
     ):
         raise ValueError(f"{actor.name} needs an active {FIELD_MEDIC_NAME} to attack and use a healing item.")
-    still_encounter.guard_declaration(next_state, actor_id, declaration)
+    encounter_action_registry.guard_early_declaration(next_state, actor_id, declaration)
     if declaration.type is DeclarationType.MULTIATTACK:
         from combat_multiattack import expand_declaration
 
@@ -110,9 +109,7 @@ def validate_declaration(
                 target = next_state.get_participant(target_id)
                 assert target is not None
                 raise ValueError(f"{target.name} ({target_id}) is concealed and cannot be targeted.")
-    import choir_encounter
-
-    choir_encounter.guard_declaration(next_state, actor_id, declaration)
+    encounter_action_registry.guard_declaration(next_state, actor_id, declaration)
     combat_voice_rules.guard_declaration(next_state, actor, declaration)
     if combat_spatial_declarations.is_move(declaration):
         combat_spatial_declarations.validate_move(next_state, actor_id, declaration)
@@ -130,14 +127,9 @@ def validate_declaration(
         # Only the stand MANEUVER may name its own actor: a self-targeted ATTACK resolves
         # as a real swing against the actor's own AC and damage (combat_packet attack path).
         self_stand = declaration.type is DeclarationType.MANEUVER and target.id == actor.id
-        construct_slam = (
-            declaration.type is DeclarationType.ATTACK
-            and (declaration.action or "").casefold() == architect_encounter.CONSTRUCT_SLAM.casefold()
-            and target.is_structure
-            and architect_encounter.is_owner(next_state, actor.id)
-        )
+        encounter_target = encounter_action_registry.allows_structure_target(next_state, actor, declaration, target)
         strikes_thornwall = declaration.type is DeclarationType.ATTACK and target.structure_kind == THORNWALL
-        if not (self_stand or construct_slam or strikes_thornwall) and target.is_ally == actor.is_ally:
+        if not (self_stand or encounter_target or strikes_thornwall) and target.is_ally == actor.is_ally:
             raise ValueError(
                 f"{actor.name} ({actor.id}) cannot target {target.name} ({target.id}) with {declaration.type}"
             )
@@ -186,25 +178,16 @@ def validate_declaration(
             raise ValueError("Shield Bash requires an equipped melee weapon.")
     if pool_action is not None and declaration.type in (DeclarationType.ATTACK, DeclarationType.ABILITY):
         require_available(actor, pool_action)
-        if action_kind(pool_action) == architect_constructs.KIND:
-            if not architect_encounter.is_owner(next_state, actor.id):
-                raise ValueError("Summon Constructs requires the Architect")
-            if declaration.type is not DeclarationType.ABILITY or declaration.target_ids or declaration.target_id:
-                raise ValueError("Summon Constructs requires a targetless ability declaration")
+        if encounter_action_registry.validate_pool_action(next_state, actor, pool_action, declaration):
             return
         if architect_entomb.matches(actor, pool_action) and (
             reason := architect_entomb.range_refusal(next_state, actor, pool_action, declaration.target_id)
         ):
             raise ValueError(reason)
-        if still_encounter.is_owner(next_state, actor.id):
-            from still_actions import range_refusal
-
-            if reason := range_refusal(next_state, actor, pool_action, declaration):
-                raise ValueError(reason)
+        if reason := encounter_action_registry.range_refusal(next_state, actor, pool_action, declaration):
+            raise ValueError(reason)
         if pool_action.get("shape") == "cone":
-            from choir_actions import require_targets
-
-            require_targets(next_state, actor, pool_action, declaration)
+            combat_area.require_targets(next_state, actor, pool_action, declaration)
     spell = None
     if declaration.type is DeclarationType.ABILITY and actor.type == "player":
         import combat_spell_profile

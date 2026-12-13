@@ -213,3 +213,91 @@ async def test_discover_check_cannot_reveal_still_anchors(still):
     assert "Still discovery requires a declared Interact search action" in refusal
     assert (await still.reload()).still_encounter["revealed_ids"] == []
     assert published_payloads(still.sd.room) == events
+
+
+async def test_still_held_search_retains_its_saved_roll(still, rolls):
+    from acceptance.combat_harness_helpers import set_favor
+
+    response, _ = await enter(still)
+    search = response["still"]["search_actions"][0]
+    await set_favor(still, "zhael", 40)
+    await declare(still, kind="interact", action=search["action"])
+    with rolls({20: [20]}):
+        offer = (await still.command("resolve_phase", {}))["fate_offer"]
+    assert (offer["roller_id"], offer["roll_kind"], offer["die"]) == (still.players[0], "skill", 20)
+    pending = await still.reload()
+    stored = pending.ally_continuation["steps"]["still_search"]["skill"]
+    assert (stored["roll"], stored["dc"]) == (20, search["dc"])
+    assert pending.still_encounter["revealed_ids"] == []
+    with rolls({}):
+        await fresh_session(still, pending)
+        packets = await still.drain()
+    [receipt] = [packet for packet in packets if packet.get("action") == search["action"]]
+    assert (receipt["resolved"], receipt["roll"], receipt["skill"], receipt["dc"]) == (
+        True,
+        20,
+        search["skill"],
+        search["dc"],
+    )
+    state = await still.reload()
+    assert state.ally_continuation is None
+    assert state.still_encounter["revealed_ids"] == state.still_encounter["anchor_ids"][:1]
+
+
+@pytest.mark.parametrize("started", [False, True])
+async def test_still_held_touch_rechecks_range_only_before_execution(still, rolls, started):
+    from acceptance.combat_harness_helpers import set_favor
+
+    victim = still.players[0]
+    if not started:
+        await still.pool.execute(
+            """UPDATE players SET data = data || '{"class":"whisper"}'::jsonb WHERE player_id=$1""", victim
+        )
+    response, state = await enter(still)
+    await search_round(still, response["still"]["search_actions"][0], rolls=rolls)
+    await declare(still, **strike(state.still_encounter["anchor_ids"][0]))
+    with rolls({20: 1, 6: [6]}):
+        await still.drain()
+    state = await still.reload()
+    owner = state.still_encounter["owner_id"]
+    if not started:
+        assert "whisper_thought_shield" in state.get_participant(victim).reaction_ids
+    center = state.spatial["positions"][owner]
+    state.spatial["positions"][victim] = {**center, "x": center["x"] + 50}
+    before = state.get_participant(victim).hp_current
+    await still.persist()
+    await declare(still, actor_id=owner, **strike(victim, action="Serenity's Touch"))
+    with rolls({}):
+        await still.command("resolve_phase", {})
+    pending = await still.reload()
+    assert pending.held_actions[0]["declaration"]["action"] == "Serenity's Touch"
+    assert "execution_receipt" not in pending.held_actions[0]
+    if started:
+        await set_favor(still, "zhael", 40)
+        with rolls({6: [3, 4], 20: [1]}):
+            offer = (await still.command("resolve_phase", {}))["fate_offer"]
+        assert (offer["roller_id"], offer["roll_kind"], offer["die"]) == (victim, "save", 1)
+        pending = await still.reload()
+        head = pending.held_actions[0]
+        assert head["execution_receipt"]["action"] == "serenity's touch"
+        assert head["still_touch"]["landed"]["damage"] == 7
+        assert pending.get_participant(victim).hp_current == before - 7
+
+    radius = pending.get_participant(owner).hollow["corruption_aura"]
+    pending.spatial["positions"][victim] = {**center, "x": center["x"] + radius + 1}
+    pending = await still.persist()
+    with rolls({} if started else {6: 3, 20: 1}):
+        await fresh_session(still, pending)
+        result = await still.command("resolve_phase", {})
+    assert result["next"]["waiting_on"] is None
+    [receipt] = [packet for packet in result["packets"] if packet["actor_id"] == owner]
+    state = await still.reload()
+    target = state.get_participant(victim)
+    if started:
+        assert receipt["resolved"] and receipt["damage"] == 7 and receipt["charmed"]
+        assert target.hp_current == before - 7
+    else:
+        assert receipt == {"actor_id": owner, "resolved": False, "reason": "Target is outside the Still's zone."}
+        assert target.hp_current == before
+        assert not any(condition["type"] == "charmed" for condition in target.conditions)
+        assert state.get_participant(owner).last_action_execution is None

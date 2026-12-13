@@ -300,6 +300,18 @@ def settlement_facts(state, loot_pool):
     return details
 
 
+async def resolve_search(session, state, actor, declaration, *, queries, conn, progress=None) -> dict:
+    return await search(
+        session,
+        state,
+        actor,
+        declaration,
+        queries=queries,
+        conn=conn,
+        progress=progress.scope("still_search") if progress is not None else None,
+    )
+
+
 async def search(session, state, actor, declaration, *, queries, conn, progress=None):
     hidden = hidden_ids(state)
     if not hidden:

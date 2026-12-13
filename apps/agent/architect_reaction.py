@@ -88,14 +88,9 @@ def weapon_target(
     target: CombatParticipant,
     action: dict,
     cursor: dict,
-    index: int,
 ) -> tuple[CombatParticipant, dict]:
     receipt = cursor.get("reactive_architecture")
     if receipt is None:
-        if index and (
-            wall := combat_structures.line_blocker(state, attacker.id, target.id, melee=not _is_ranged(action))
-        ):
-            return target, {"resolved": False, "reason": combat_structures.blocked_reason(wall)}
         if not _is_ranged(action):
             return target, {}
         receipt = _raise_wall(state, attacker, target.id, redirect=True)

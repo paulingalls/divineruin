@@ -76,6 +76,9 @@ async def test_rejection_only_recharges_with_a_pending_anchor_attack(still):
     owner_center = state.spatial["positions"][owner.id]
     assert not combat_spatial.inside(before_position, owner_center, 30)
     await still.persist()
+    for targets in ((player.id,), (player.id, "inside")):
+        refusal = await declare(still, actor_id=owner_id, error=True, **spell("Rejection", *targets))
+        assert "The Still's zone action takes no declared targets." in refusal
     await declare(still, actor_id=owner_id, **rejection)
     await still.command("resolve_phase", {})
     state = await still.reload()

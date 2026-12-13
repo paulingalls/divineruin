@@ -168,10 +168,24 @@ async def facts(session, *, queries, location_id: str, location: dict) -> dict |
 
 
 def register() -> EncounterFamily:
-    from architect_actions import validate_continuations
+    import architect_actions
+    from encounter_action_registry import EncounterActions
 
     return EncounterFamily(
         key="architect",
+        actions=EncounterActions(
+            priority=20,
+            pool_admission=architect_constructs.validate_declaration,
+            special_kinds=(architect_constructs.KIND,),
+            special=architect_constructs.resolve_special,
+            structure_target=architect_actions.allows_structure_target,
+            area=architect_actions.prepare_area,
+            weapon=architect_actions.resolve,
+            weapon_refusal=architect_actions.slam_refusal,
+            automatic_hit=architect_actions.geometry_auto_hit,
+            weapon_target=architect_reaction.weapon_target,
+            spell_projection=architect_reaction.spell_targets,
+        ),
         owner_id=architect_encounter.CREATURE_ID,
         lifecycle_priority=10,
         state_field="architect_encounter",
@@ -187,5 +201,5 @@ def register() -> EncounterFamily:
         summary_label="Architect encounter",
         summary_priority=10,
         early_validate=architect_encounter.validate,
-        validate=(validate_continuations,),
+        validate=(architect_actions.validate_continuations,),
     )

@@ -1,11 +1,12 @@
 """Summoned enemy turns and lifetime in the Architect's encounter."""
 
 from math import cos, sin, tau
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Unpack
 
 import combat_spatial
 from combat_participant import CombatParticipant
 from dice import roll
+from encounter_action_registry import SpecialActionDeps
 
 if TYPE_CHECKING:
     from combat_state import CombatState
@@ -81,6 +82,20 @@ def _add(
     spatial["speeds"].update(speeds)
     state.initiative_order[start:start] = ids
     combat_spatial.require_spatial(state)
+
+
+def validate_declaration(state: CombatState, actor: CombatParticipant, declaration: Declaration) -> None:
+    from architect_encounter import is_owner
+    from declarations import DeclarationType
+
+    if not is_owner(state, actor.id):
+        raise ValueError("Summon Constructs requires the Architect")
+    if declaration.type is not DeclarationType.ABILITY or declaration.target_ids or declaration.target_id:
+        raise ValueError("Summon Constructs requires a targetless ability declaration")
+
+
+async def resolve_special(session, state, actor, action: dict, declaration, **_deps: Unpack[SpecialActionDeps]) -> dict:
+    return resolve(state, actor, action, declaration)
 
 
 def resolve(state: CombatState, owner: CombatParticipant, action: dict, declaration: Declaration) -> dict:

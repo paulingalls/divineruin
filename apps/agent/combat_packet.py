@@ -12,6 +12,7 @@ state and write through injected mutation/query modules, but own no transaction.
 from typing import Any
 
 import abilities
+import combat_area
 import combat_cunning_action
 import combat_maneuver
 import combat_marks
@@ -27,6 +28,7 @@ import combat_turn_flight
 import combat_turn_start
 import combat_voice_rules
 import combat_yield
+import encounter_action_registry
 import item_heal
 import spell_casting
 import thyra_thornwall
@@ -145,14 +147,7 @@ async def _resolve_action_packet(
     # non-caster packet (attack/defend) or an actor with no player ability — those branches ignore it.
     player = players_by_id.get(packet.actor_id) if players_by_id else None
 
-    import choir_encounter
-    import still_encounter
-
-    still_encounter.guard_declaration(state, packet.actor_id, decl)
-
-    stale = choir_encounter.stale_reason(state, packet.actor_id, decl)
-    if stale is None:
-        choir_encounter.guard_declaration(state, packet.actor_id, decl)
+    stale = encounter_action_registry.packet_stale_reason(state, packet.actor_id, decl)
 
     forced_move = None
     held_head = _held_head or {}
@@ -223,27 +218,8 @@ async def _resolve_action_packet(
     if item_heal.is_consume(decl):
         return await item_heal.resolve_combat(session, state, attacker, decl, conn=conn, sink=sink, queries=queries)
 
-    if decl.type is DeclarationType.INTERACT and decl.action in choir_encounter.SEARCH_ACTIONS:
-        return await choir_encounter.search(
-            session,
-            state,
-            attacker,
-            decl,
-            queries=queries,
-            conn=conn,
-            progress=progress.scope("choir_search") if progress is not None else None,
-        )
-
-    if decl.type is DeclarationType.INTERACT and decl.action in still_encounter.SEARCH_ACTIONS:
-        return await still_encounter.search(
-            session,
-            state,
-            attacker,
-            decl,
-            queries=queries,
-            conn=conn,
-            progress=progress.scope("still_search") if progress is not None else None,
-        )
+    if decl.type is DeclarationType.INTERACT and (search := encounter_action_registry.search_for(decl.action)):
+        return await search.resolve(session, state, attacker, decl, queries=queries, conn=conn, progress=progress)
 
     if decl.type is DeclarationType.YIELD:
         return combat_yield.resolve(attacker)
@@ -340,9 +316,7 @@ async def _resolve_action_packet(
         elif (
             target is not None
             and not target_unavailable(target, action)
-            and not (
-                (action.get("resolution") == "save" or action.get("shape") == "cone") and action.get("type") == "area"
-            )
+            and not combat_area.is_area(action)
             and (
                 decl.type is DeclarationType.ATTACK
                 or single_target
@@ -352,15 +326,8 @@ async def _resolve_action_packet(
         ):
             action = begin_execution(state, attacker, action, decl, _held_head)
 
-    if (
-        not attacker.is_ally
-        and action is not None
-        and (action.get("resolution") == "save" or action.get("shape") == "cone")
-        and action.get("type") == "area"
-    ):
-        from choir_actions import resolve_area
-
-        return await resolve_area(
+    if not attacker.is_ally and action is not None and combat_area.is_area(action):
+        return await combat_area.resolve_area(
             session,
             state,
             attacker,

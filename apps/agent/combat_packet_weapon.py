@@ -1,10 +1,10 @@
 """Dispatch resolved weapon actions through the encounter or swing path."""
 
-import architect_actions
 import combat_martial
+import encounter_action_registry
 from combat_ability import _with_variant
 from combat_ability_gate import CLEAVING_BLOW, declared_ability
-from combat_fate import continue_attack
+from combat_fate import attack_sequence, continue_attack
 from condition_sources import DeliveryRefused
 
 
@@ -26,7 +26,12 @@ async def resolve(
         )
     if player_movement is not None:
         attack_deps["player_movement"] = player_movement
-    return await architect_actions.resolve(session, state, packet, attacker, target, action, held_head, attack_deps)
+    special = await encounter_action_registry.resolve_weapon(
+        session, state, packet, attacker, target, action, held_head, attack_deps
+    )
+    if special is not None:
+        return special
+    return await attack_sequence(session, state, packet, attacker, target, action, **attack_deps)
 
 
 async def resolve_multi_target(session, state, packet, attacker, player, attack_deps) -> dict:
