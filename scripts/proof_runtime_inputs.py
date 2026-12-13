@@ -164,28 +164,30 @@ def runtime_inputs(inventory, runtime):
         "apps/agent/errand_tools.py",
         "apps/agent/mentor_variant_tools.py",
         "apps/agent/training_tools.py",
-        "apps/server/src/activity_create.ts",
     ):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_artificer_slot_e2e.py")
     for path in ("apps/agent/errand_tools.py", "apps/server/src/activity_create.ts"):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_errand_dispatch_e2e.py")
     for path in (
         "apps/agent/crafting_tools.py",
-        "apps/server/src/activity_create.ts",
         "apps/server/src/activity-templates-api.ts",
-        "apps/server/src/recipes.ts",
     ):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_crafting_resolution_gate_e2e.py")
-    readers["apps/server/src/activity_create.ts"].update(
-        ACCEPTANCE + name
-        for name in (
-            "test_common_bond_crafting.py",
-            "test_rest_hp_ceiling.py",
-            "test_craft_blessing_guards.py",
+    for path in ("apps/server/src/activity_create.ts", "apps/server/src/recipes.ts"):
+        readers.setdefault(path, set()).update(
+            ACCEPTANCE + name
+            for name in (
+                "test_artificer_slot_e2e.py",
+                "test_async_activity_shape_e2e.py",
+                "test_common_bond_crafting.py",
+                "test_craft_blessing_guards.py",
+                "test_crafting_resolution_gate_e2e.py",
+                "test_m52_workspace_resolution_capstone.py",
+                "test_rest_hp_ceiling.py",
+                "test_story_007_capstone.py",
+            )
         )
-    )
     for path in (
-        "apps/server/src/activity_create.ts",
         "apps/server/src/activities.ts",
         "apps/server/src/activity-templates-api.ts",
         "apps/server/src/catchup.ts",
