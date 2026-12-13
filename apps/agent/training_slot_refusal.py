@@ -1,9 +1,17 @@
-"""The refusal a training start gets when the player's training slot is taken."""
+"""Name active training cycles and explain why their slot is occupied."""
 
 import abilities
 import db_activity_queries
 import db_training
 import mentor_variants
+
+
+def training_cycle_name(row: dict) -> str:
+    data = row["data"]
+    if row["activity_type"] == "technique_mentor_variant":
+        variant = mentor_variants.get_mentor_variant(data["variant_id"])
+        return f"{abilities.get_ability(variant.ability_id).name}, {variant.cultural_attribution}"
+    return data["program_name"]
 
 
 async def slot_full_reason(
@@ -17,11 +25,5 @@ async def slot_full_reason(
     reason = f"{exc}."
     active = await db_training_mod.get_player_active_training_activities(player_id)
     if active:
-        data = active[0]["data"]
-        if "program_id" in data:
-            name = data["program_name"]
-        else:
-            variant = mentor_variants.get_mentor_variant(data["variant_id"])
-            name = f"{abilities.get_ability(variant.ability_id).name}, {variant.cultural_attribution}"
-        reason += f" {name} is already in progress."
+        reason += f" {training_cycle_name(active[0])} is already in progress."
     return f"{reason} {db_activity_queries.TRAINING_SLOT_GUIDANCE}"

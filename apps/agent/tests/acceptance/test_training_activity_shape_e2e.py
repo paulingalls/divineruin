@@ -270,19 +270,21 @@ async def test_producer_rows_reach_the_midpoint(
     assert active["id"] == template_id
     assert active["active"]["isAwaitingDecision"] is True
     assert datetime.fromisoformat(active["active"]["resolveAtEstimate"]) == due
+    cycle_name = "Cleaving Blow, Spindle quay practice" if route == "mentor" else title
+    warm = format_training_section([waiting])
+    assert warm is not None
+    assert f"- {cycle_name} (id: {activity_id}) — awaiting_decision" in warm
+    player = await db_queries.get_player(PLAYER)
+    assert player is not None
+    assert build_speaker_context(PLAYER, player, [], [], [waiting]).activity == cycle_name
     if route == "ordinary":
-        player = await db_queries.get_player(PLAYER)
-        assert player is not None
-        summary = build_speaker_context(PLAYER, player, [], [], [waiting])
-        assert summary.activity == title
         await pool.execute("UPDATE training_activities SET state = 'initiated' WHERE id = $1", activity_id)
         try:
             with pytest.raises(ContentSchemaError, match=f"{activity_id}: /state:"):
                 await db_training.get_training_activity(activity_id)
         finally:
             await pool.execute("UPDATE training_activities SET state = 'awaiting_decision' WHERE id = $1", activity_id)
-        warm = format_training_section([waiting])
-        assert warm is not None and activity_id in warm and waiting["data"]["decision_prompt"] in warm
+        assert waiting["data"]["decision_prompt"] in warm
         await assert_required(waiting, "decision_presented", "decision_prompt", "decision_options")
         await assert_bad_types(waiting, {"decision_presented": False, "decision_prompt": False, "decision_options": {}})
         await assert_refused(

@@ -10,6 +10,7 @@ from guidance_ladder import QuestObjective, rank_objectives
 from region_types import REGION_CITY, REGION_DUNGEON, REGION_WILDERNESS
 from sanitize import sanitize_for_prompt
 from session_data import CombatState
+from training_slot_refusal import training_cycle_name
 
 if TYPE_CHECKING:
     from hollowed_hallucinations import PlayerHallucination
@@ -183,10 +184,9 @@ def format_training_section(active_cycles: list[dict]) -> str | None:
         return None
     lines = ["ACTIVE TRAINING"]
     for cycle in active_cycles:
-        data = cycle.get("data") or {}
-        program = data.get("program_name") or cycle.get("activity_type", "training")
-        lines.append(f"- {program} (id: {cycle['id']}) — {cycle['state']}")
+        lines.append(f"- {training_cycle_name(cycle)} (id: {cycle['id']}) — {cycle['state']}")
         if cycle["state"] == "awaiting_decision":
+            data = cycle["data"]
             prompt = data.get("decision_prompt")
             if prompt:
                 lines.append(f"  Midpoint decision needed: {prompt}")

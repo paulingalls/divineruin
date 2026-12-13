@@ -9,6 +9,7 @@ import temp_hp
 from patron_passives import effective_hp
 from quest_world_effects import quests_for_player
 from sanitize import sanitize_for_prompt
+from training_slot_refusal import training_cycle_name
 from warm_prompts import quest_objective
 
 if TYPE_CHECKING:
@@ -53,7 +54,7 @@ def build_speaker_context(
     if activities:
         activity = activities[0].get("activity_type", "activity")
     elif training:
-        activity = training[0].get("data", {}).get("program_name") or training[0]["activity_type"]
+        activity = training_cycle_name(training[0])
     return SpeakerSummary(
         speaker_id,
         name,
