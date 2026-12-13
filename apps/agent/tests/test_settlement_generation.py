@@ -46,11 +46,6 @@ class TestGenerate:
         for role_id, n in counts.items():
             assert ranges[role_id]["min"] <= n <= ranges[role_id]["max"]
 
-    def test_hamlet_is_austere(self):
-        counts = generate_settlement_npcs("hamlet", "scholarly", rng=random.Random(1))
-        assert "fence" not in counts
-        assert all(n <= 3 for n in counts.values())
-
     def test_seeded_rng_is_deterministic(self):
         a = generate_settlement_npcs("city", "prosperous", rng=random.Random(7))
         b = generate_settlement_npcs("city", "prosperous", rng=random.Random(7))

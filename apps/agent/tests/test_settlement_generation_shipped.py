@@ -53,6 +53,13 @@ def _reachable_role_maxima() -> dict[str, int]:
 _ALL_TIERS = [*_TIER_IDS, "keldaran_hold"]
 
 
+class TestGenerate:
+    def test_hamlet_is_austere(self):
+        counts = generate_settlement_npcs("hamlet", "scholarly", rng=random.Random(1))
+        assert "merchant_jeweler" not in counts
+        assert all(n <= 3 for n in counts.values())
+
+
 class TestRoster:
     def test_same_role_trait_sets_are_distinct_at_the_largest_reachable_count(self):
         # Derived from content, not a literal: a tier/personality bump must move this test,
