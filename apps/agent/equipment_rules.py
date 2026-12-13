@@ -3,9 +3,9 @@
 from livekit.agents import ToolError
 
 import db_content_queries
-from archetypes import get_archetype_chassis, starter_item_id
+from archetypes import get_archetype_chassis
 from combat_enhancers import SHIELD_BASH_ACTION
-from weapon_proficiency import PROFILE_FIELDS, has_weapon_proficiency
+from weapon_proficiency import has_weapon_proficiency
 
 SLOTS = {"weapon": "main_hand", "armor": "armor", "shield": "shield"}
 ARMOR_WEIGHTS = {"light", "medium", "heavy"}
@@ -50,11 +50,10 @@ def needs_weapon_profile(attacker_type: str, action: dict, *, weapon_attack: boo
     )
 
 
-def weapon_item_id(weapon: dict) -> str:
-    name = weapon.get("name")
-    item_id = weapon.get("id", starter_item_id(name))
+def equipment_item_id(gear: dict) -> str:
+    item_id = gear.get("id")
     if not isinstance(item_id, str) or not item_id:
-        raise ValueError(f"Player weapon {name!r} has no catalog identity: {item_id!r}")
+        raise ToolError(f"Equipped item {gear.get('name')!r} has no catalog identity: {item_id!r}")
     return item_id
 
 
@@ -69,11 +68,9 @@ async def resolve_weapon_profile(
 
     if not needs_weapon_profile(attacker_type, action, weapon_attack=weapon_attack):
         return None
-    if "id" not in action and PROFILE_FIELDS.keys() <= action.keys():
-        return action
 
     # Older equipment and combat snapshots omit the catalog profile.
-    item_id = weapon_item_id(action)
+    item_id = equipment_item_id(action)
     item = await db_content_queries.get_item(item_id, conn=conn)
     if item is None or item.get("type") != "weapon":
         raise ValueError(f"Player weapon attack {action.get('name')!r} references invalid weapon {item_id!r}")
@@ -86,7 +83,7 @@ async def resolve_weapon_profile(
 
 
 def with_weapon_magic(action: dict, profile: dict | None) -> dict:
-    if profile is None or profile is action:
+    if profile is None:
         return action
     return {
         **action,

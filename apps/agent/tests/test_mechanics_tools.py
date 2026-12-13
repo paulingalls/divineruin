@@ -26,6 +26,7 @@ SAMPLE_PLAYER = {
     "saving_throw_proficiencies": ["strength", "constitution"],
     "equipment": {
         "main_hand": {
+            "id": "longsword_guild",
             "name": "Longsword",
             "damage": "1d8",
             "damage_type": "slashing",

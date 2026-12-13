@@ -23,12 +23,14 @@
     "saving_throw_proficiencies": ["strength", "constitution"],
     "equipment": {
       "main_hand": {
+        "id": "greataxe_basic",
         "name": "Greataxe",
         "damage": "1d12",
         "damage_type": "slashing",
         "properties": ["heavy", "two-handed"]
       },
       "armor": {
+        "id": "chain_shirt",
         "name": "Chain Shirt",
         "ac_bonus": 13
       }

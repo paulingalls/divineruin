@@ -30,16 +30,19 @@
     ],
     "equipment": {
       "main_hand": {
+        "id": "longsword_guild",
         "name": "Longsword",
         "damage": "1d8",
         "damage_type": "slashing",
         "properties": []
       },
       "armor": {
+        "id": "chain_shirt",
         "name": "Chain Shirt",
         "ac_bonus": 13
       },
       "shield": {
+        "id": "shield_wooden",
         "name": "Wooden Shield",
         "ac_bonus": 1
       }

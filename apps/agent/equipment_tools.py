@@ -5,10 +5,9 @@ import json
 from livekit.agents import ToolError
 
 import db_mutations
-from archetypes import starter_item_id
 from attribute_increase_events import publish_snapshots
 from creation_rules import calculate_ac
-from equipment_rules import loadout_entry
+from equipment_rules import equipment_item_id, loadout_entry
 from inventory_refresh import publish_inventory
 from session_data import SessionData
 
@@ -76,11 +75,9 @@ async def equip(
 
 def _starter_item(outgoing: dict | None, stacks: dict[tuple[str, str | None], dict]) -> str | None:
     """The catalog item to stow for starting gear, which has no inventory row of its own."""
-    if outgoing is None or any(
-        item_id == outgoing.get("id") and data.get("equipped", False) for (item_id, _), data in stacks.items()
-    ):
+    if outgoing is None:
         return None
-    item_id = outgoing.get("id") or starter_item_id(outgoing["name"])
-    if item_id is None:
-        raise ToolError(f"{outgoing['name']} has no catalog item to stow, so it cannot be replaced.")
-    return item_id
+    outgoing_id = equipment_item_id(outgoing)
+    if any(item_id == outgoing_id and data.get("equipped", False) for (item_id, _), data in stacks.items()):
+        return None
+    return outgoing_id

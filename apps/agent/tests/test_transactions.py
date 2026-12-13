@@ -26,7 +26,15 @@ SAMPLE_PLAYER = {
     },
     "proficiencies": ["athletics", "stealth", "perception"],
     "saving_throw_proficiencies": ["strength", "constitution"],
-    "equipment": {"main_hand": {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}},
+    "equipment": {
+        "main_hand": {
+            "id": "longsword_guild",
+            "name": "Longsword",
+            "damage": "1d8",
+            "damage_type": "slashing",
+            "properties": [],
+        }
+    },
 }
 
 SAMPLE_LOCATION = {

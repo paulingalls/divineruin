@@ -17,7 +17,7 @@ import db_mutations_concentration
 import db_queries
 from check_resolution_attack import AttackResult
 
-_WEAPON = {"name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
+_WEAPON = {"id": "longsword_guild", "name": "Longsword", "damage": "1d8", "damage_type": "slashing", "properties": []}
 _CONC_SPELL = "arcane_hold_person"  # a real concentration spell with no applied condition
 _ENCOUNTER = "hollow_wisp"
 _DEFEND = {"type": "defend"}  # a non-attacking declaration — the PC deals no damage this phase

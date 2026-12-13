@@ -129,7 +129,7 @@ async def test_resolution_preflight_refuses_before_an_earlier_ally_writes(
     if guard in ("missing", "ranged", "level", "class"):
         replacement = {
             "missing": '{"equipment":{}}',
-            "ranged": '{"equipment":{"main_hand":{"name":"Shortbow","damage":"1d6","ranged":true}}}',
+            "ranged": '{"equipment":{"main_hand":{"id":"shortbow_common","name":"Shortbow","damage":"1d6","ranged":true}}}',
             "level": '{"level":3}',
             "class": '{"class":"rogue"}',
         }[guard]
