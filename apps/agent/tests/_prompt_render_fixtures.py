@@ -1,8 +1,15 @@
 """Render prompts from the selected world and companion catalogs."""
 
+from pathlib import Path
+
 from companion_profiles_config_fixture import load_fixture_config, setup_companion_profiles_config_fixture
 from livekit.agents import Agent
 from pack_files import party_companion, selected_combat_world, town_location
+
+
+def prompt_baseline_path() -> Path:
+    filename = selected_combat_world("prompt_split_baseline.json", "prompt_split_baseline_shipped.json")
+    return Path(__file__).parent / "fixtures" / filename
 
 
 def text_instructions(agent: Agent) -> str:
