@@ -3,6 +3,7 @@ from pathlib import Path
 
 from companion_profiles_config_fixture import load_fixture_config, setup_companion_profiles_config_fixture
 from livekit.agents import Agent
+from pack_files import party_companion, selected_combat_world, town_location
 
 BASELINE = Path(__file__).parent / "fixtures/prompt_split_baseline.json"
 
@@ -58,22 +59,26 @@ def render_prompts() -> dict[str, str]:
         result[f"companion/{companion_id}/is_cue/match"] = str(is_companion_cue(cue, companion))
         result[f"companion/{companion_id}/is_cue/miss"] = str(is_companion_cue("No companion speaks here.", companion))
 
+    companion_id = party_companion()
+    companion_name = profiles[companion_id].name
     regions = (
-        ("city", "fixture_quay"),
-        ("wilderness", "fixture_wood"),
-        ("dungeon", "fixture_cave"),
+        ("city", town_location()),
+        ("wilderness", selected_combat_world("fixture_wood", "greyvale_crossroads")),
+        ("dungeon", selected_combat_world("fixture_cave", "hollow_crypt_entrance")),
     )
     for region, location in regions:
         for presence in ("absent", "present", "away"):
             companion = (
-                None if presence == "absent" else CompanionState("fixture_rook", "Rook", 20, presence == "present")
+                None
+                if presence == "absent"
+                else CompanionState(companion_id, companion_name, 20, presence == "present")
             )
             result[f"system/{region}/{presence}"] = build_system_prompt(location, companion)
 
     for region, location in regions:
         agent = ExplorationAgent(
             initial_location=location,
-            companion=CompanionState("fixture_rook", "Rook", 20),
+            companion=CompanionState(companion_id, companion_name, 20),
             region_type=region,
         )
         result[f"agent/exploration/{region}"] = text_instructions(agent)
@@ -85,7 +90,7 @@ def render_prompts() -> dict[str, str]:
         ("creation", CreationAgent),
     ):
         result[f"agent/{name}"] = text_instructions(cls())
-    result["agent/onboarding"] = text_instructions(OnboardingAgent(onboarding_beat=3, companion_id="fixture_rook"))
+    result["agent/onboarding"] = text_instructions(OnboardingAgent(onboarding_beat=3, companion_id=companion_id))
     return result
 
 
