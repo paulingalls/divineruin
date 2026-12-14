@@ -44,6 +44,7 @@ class Containment:
 
 @dataclass(frozen=True)
 class EncounterEffects:
+    ac_bonus: Callable[[CombatState, str], int] | None = None
     guard_target: Callable[[CombatState, str], None] | None = None
     guard_damage: Callable[[CombatState, CombatParticipant, CombatParticipant, DamageResult], DamageResult] | None = (
         None
@@ -133,6 +134,14 @@ def record_attack(
     for effects in effect_registrations():
         if effects.record_attack is not None:
             effects.record_attack(state, attacker, target, action)
+
+
+def ac_bonus(state: CombatState | None, participant_id: str) -> int:
+    if state is None:
+        return 0
+    return sum(
+        effects.ac_bonus(state, participant_id) for effects in effect_registrations() if effects.ac_bonus is not None
+    )
 
 
 def preserves_charm(state: CombatState | None, attacker_id: str) -> bool:

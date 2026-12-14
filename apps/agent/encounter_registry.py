@@ -9,6 +9,7 @@ from importlib import import_module
 from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
+    from combat_participant import CombatParticipant
     from combat_state import CombatState
     from encounter_action_registry import EncounterActions
     from encounter_effect_registry import EncounterEffects
@@ -76,6 +77,8 @@ class EncounterFamily:
     declare_facts: bool = False
     summarize_null: bool = False
     spatial_zone_kinds: tuple[str, ...] = ()
+    tidewalker_area_kinds: tuple[str, ...] = ()
+    legendary_resistance: bool = False
 
 
 _families: dict[str, EncounterFamily] | None = None
@@ -137,6 +140,14 @@ def turn_registrations() -> tuple[EncounterTurns, ...]:
 
 def spatial_zone_kinds() -> tuple[str, ...]:
     return tuple(kind for family in _installed().values() for kind in family.spatial_zone_kinds)
+
+
+def tidewalker_area_kinds() -> tuple[str, ...]:
+    return tuple(kind for family in _installed().values() for kind in family.tidewalker_area_kinds)
+
+
+def grants_legendary_resistance(actor: CombatParticipant) -> bool:
+    return any(family.legendary_resistance and family.owner_id == actor.creature_id for family in _installed().values())
 
 
 def effect_registrations() -> tuple[EncounterEffects, ...]:

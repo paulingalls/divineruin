@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
 KEY = "architect"
 CREATURE_ID = "hollow_architect"
+DOMAIN_KIND = "architect_domain"
 CONSTRUCT_SLAM = "Construct Slam"
 CATHEDRAL = "Cathedral"
 CATHEDRAL_RADIUS_FT = 60
@@ -152,7 +153,7 @@ def initialize(state: CombatState) -> None:
         structure_ids.append(wall_id)
     assert owner.hollow is not None
     spatial.setdefault("movement_areas", {})[f"{owner.id}_domain"] = {
-        "kind": "architect_domain",
+        "kind": DOMAIN_KIND,
         "shape": "sphere",
         "center": dict(origin),
         "radius_ft": owner.hollow["corruption_aura"],
@@ -226,7 +227,7 @@ def validate(state: CombatState) -> None:
     spatial = combat_spatial.require_spatial(state)
     _validate_cathedral(spatial, owners[0])
     areas = spatial.get("movement_areas", {})
-    domains = [area for area in areas.values() if area["kind"] == "architect_domain"]
+    domains = [area for area in areas.values() if area["kind"] == DOMAIN_KIND]
     hollow = owners[0].hollow
     if (
         len(domains) != 1

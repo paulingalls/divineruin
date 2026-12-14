@@ -39,7 +39,9 @@ async def equip_charge(fight):
 
 
 async def test_charge_spends_three_uses_then_lands_prone(fight):
-    owner = (await fight.reload()).family_records["architect"]["owner_id"]
+    state = await fight.reload()
+    owner = state.family_records["architect"]["owner_id"]
+    assert state.get_participant(owner).action_ledger["legendary resistance"]["remaining"] == 3
     await equip_charge(fight)
     for remaining in (2, 1, 0):
         packet = await charge(fight, owner)
@@ -162,7 +164,7 @@ async def test_later_recipient_hold_preserves_first_recipient_save_and_spend(fig
     owner = await prepare_cast(fight, "arcane_fireball", hp=40, caster_distance=5)
     with (
         patch("check_resolution.dice_roll", side_effect=[_d20(1), _d20(1)]) as d20,
-        patch("dice.roll", side_effect=[_damage_die(25), _damage_die(9)]) as damage,
+        patch("dice.roll", side_effect=[_damage_die(25), _damage_die(29)]) as damage,
     ):
         held = await fight.command("resolve_phase", {})
         assert held["fate_offer"]["roller_id"] == caster, held
@@ -180,6 +182,9 @@ async def test_later_recipient_hold_preserves_first_recipient_save_and_spend(fig
     first = spell_damage(packets, fight.players[0], owner)
     assert first["damage"] == 12 and first["save"]["success_override"] == "Legendary Resistance"
     second = spell_damage(packets, caster, caster)
-    assert second["damage"] == 9 and not second["save"]["success"]
-    after = (await fight.reload()).get_participant(owner)
+    assert second["damage"] == 29 and not second["save"]["success"]
+    assert "success_override" not in second["save"]
+    state = await fight.reload()
+    assert "legendary resistance" not in state.get_participant(caster).action_ledger
+    after = state.get_participant(owner)
     assert after.hp_current == 28 and after.action_ledger["legendary resistance"]["remaining"] == 2

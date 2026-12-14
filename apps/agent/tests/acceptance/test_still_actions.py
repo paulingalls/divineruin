@@ -13,6 +13,7 @@ from acceptance.test_still_anchors import still as still
 from pack_files import pack_file
 from sample_fixtures import published_payloads
 
+import combat_spatial
 import db_mutations
 import db_queries
 import event_types as E
@@ -51,10 +52,11 @@ async def assert_charm_survives_flee(still, kind, hours):
 
 
 @pytest.mark.parametrize("existing_kind", [None, "paradise_trap"])
-async def test_touch_charms_and_memory_keeps_charm_while_disabling_next_turn(still, existing_kind):
+async def test_touch_charms_and_memory_keeps_charm_while_disabling_next_turn(still, existing_kind, rolls):
     await seed_known_spells(still.pool, still.players[0], ("arcane_bolt", "arcane_elemental_burst"))
     state = await reveal_and_wake(still, count=2)
     owner_id = state.family_records["still"]["owner_id"]
+    assert "legendary resistance" not in state.get_participant(owner_id).action_ledger
     player_id = still.players[0]
     if existing_kind:
         await db_mutations.set_player_flag(
@@ -98,12 +100,23 @@ async def test_touch_charms_and_memory_keeps_charm_while_disabling_next_turn(sti
     player = still.sd.combat_state.get_participant(player_id)
     player.ac = 20
     assert player.hp_current == 93
-    await still.persist()
+    state = await still.persist()
+    assert combat_spatial.distance(state.spatial["positions"][owner_id], state.spatial["positions"][player_id]) <= aura
     await declare(still, actor_id=owner_id, **strike(player_id, action="Perfect Memory"))
-    with (
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(12)),
-        patch.object(D20Roll, "roll", lambda self, _rng=None: self.evaluate(8 if self.modifier == 12 else 1)),
-    ):
+    with rolls({20: [8, 1], 8: [4, 4, 4], 6: 1}):
+        await still.command("resolve_phase", {})
+        paused = await still.command("resolve_phase", {})
+        window = paused["next"]["waiting_on"]
+        assert window is not None, paused
+        assert (window["stage"], window["actor_id"], window["action"], window["target_id"]) == (
+            "post_roll",
+            owner_id,
+            "Perfect Memory",
+            player_id,
+        )
+        assert window["triggers"] == ["on_hit", "on_ally_hit", "on_enemy_action"]
+        assert "warrior_brace_for_impact" in {reaction["id"] for reaction in window["reactions"]}
+        assert (await still.reload()).get_participant(player_id).hp_current == 93
         packets = await still.drain()
     result = next(p for p in packets if p.get("action") == "Perfect Memory")
     assert result["hit"], result

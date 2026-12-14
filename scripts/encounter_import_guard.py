@@ -123,6 +123,7 @@ def main() -> int:
     modules = content_modules()
     if not paths or not modules:
         raise ValueError("Encounter import guard requires combat sources and content modules")
+    paths.append(AGENT / "reaction_windows.py")
     observed: Counter[Site] = Counter()
     failed = False
     for path in paths:

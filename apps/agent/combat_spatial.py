@@ -182,11 +182,10 @@ def place(state, target_id, destination):
         raise ValueError(f"Unknown participant position {target_id!r}")
     destination = point(destination)
     spatial["positions"][target_id] = destination
-    from architect_encounter import end_cathedral_after_move
-    from encounter_turn_registry import after_move, position_changed
+    from encounter_turn_registry import after_move, move_end, position_changed
 
     position_changed(state, target_id, destination)
-    end_cathedral_after_move(state, target_id)
+    move_end(state, target_id)
     after_move(state)
     return dict(spatial["positions"][target_id])
 

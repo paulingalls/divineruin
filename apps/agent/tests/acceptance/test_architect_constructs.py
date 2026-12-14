@@ -15,6 +15,7 @@ from sample_fixtures import published_payloads
 import combat_spatial
 import combat_structures
 import db_mutations
+import event_types as E
 from combat_participant import CombatParticipant
 from db_mutations_resonance import read_player_resonance
 from dice import scripted_rolls
@@ -192,7 +193,18 @@ async def fell_construct(fight, state, player, target):
 
 
 async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fight, rolls):
-    await summon(fight, 2)
+    events_before = len(published_payloads(fight.sd.room))
+    declaration = summon_declaration(fight)
+    await fight.command("declare_phase", {"declarations": [declaration]})
+    with rolls({4: [1, 1]}):
+        assert (await fight.command("resolve_phase", {}))["next"]["waiting_on"] is None
+        summoned = await fight.command("resolve_phase", {})
+    assert summoned["next"]["waiting_on"] is None
+    assert any(
+        row["actor_id"] == declaration["actor_id"] and row.get("action") == declaration["action"]
+        for row in summoned["packets"]
+    )
+    assert not [event for event in published_payloads(fight.sd.room)[events_before:] if event["type"] == E.DICE_ROLL]
     state = await fight.reload()
     target, survivor = state.family_records["architect"]["construct_ids"]
     player = fight.players[0]
@@ -208,14 +220,23 @@ async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fi
     assert wound["damage"] == 4
     state = await fight.reload()
     actor = state.get_participant(player)
-    actor.reaction_ids = ["cleric_shield_of_faith"]
+    actor.reaction_ids.append("cleric_shield_of_faith")
     actor.has_reaction_ability = True
     await fight.persist()
     await fight.command("declare_phase", {"declarations": [strike(p, player, "Slam") for p in (target, survivor)]})
-    with rolls({}):
+    with rolls({20: 19, 8: 4}):
         await fight.command("resolve_phase", {})
         paused = await fight.command("resolve_phase", {})
-    assert paused["next"]["waiting_on"]["stage"] == "pre_roll"
+    window = paused["next"]["waiting_on"]
+    assert window is not None, paused
+    assert (window["stage"], window["actor_id"], window["action"], window["target_id"]) == (
+        "pre_roll",
+        survivor,
+        "Slam",
+        player,
+    )
+    assert window["triggers"] == ["on_targeted", "on_ally_targeted", "on_enemy_action"]
+    assert "cleric_shield_of_faith" in {reaction["id"] for reaction in window["reactions"]}
     held = await fight.reload()
     assert held.held_actions[0]["actor_id"] == survivor
     assert held.get_participant(survivor).hp_current == 16
@@ -224,6 +245,18 @@ async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fi
         await fresh_session(fight, held)
         assert (await fight.reload()).to_dict() == before
     with rolls({20: [19], 8: [4]}):
+        paused = await fight.command("resolve_phase", {})
+        window = paused["next"]["waiting_on"]
+        assert window is not None, paused
+        assert (window["stage"], window["actor_id"], window["action"], window["target_id"]) == (
+            "post_roll",
+            survivor,
+            "Slam",
+            player,
+        )
+        assert window["triggers"] == ["on_hit", "on_ally_hit", "on_enemy_action"]
+        assert "warrior_brace_for_impact" in {reaction["id"] for reaction in window["reactions"]}
+        assert (await fight.reload()).get_participant(player).hp_current == actor.hp_current
         packets = await fight.drain()
     assert [p["actor_id"] for p in packets if p.get("damage")] == [survivor]
     settled = await fight.reload()
