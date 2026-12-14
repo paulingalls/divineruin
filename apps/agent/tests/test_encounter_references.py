@@ -5,6 +5,7 @@ import pytest
 from pack_files import pack_file
 
 from encounter_references import validate_encounter_references
+from encounter_registry import named_owner_ids
 
 # Validates every authored reference template against the shipped creature catalog.
 pytestmark = pytest.mark.pack_acceptance
@@ -31,18 +32,22 @@ def _placed(encounter):
 
 @pytest.mark.parametrize("encounter", CASES["valid"])
 def test_recommended_party_level_cases(encounter):
-    validate_encounter_references(encounter, CATALOG)
+    validate_encounter_references(encounter, CATALOG, named_owner_ids=named_owner_ids())
 
 
 @pytest.mark.parametrize("size", [0, -1, 1.5, True, "2", None])
 def test_recommended_party_size_rejects_invalid_values(size):
     with pytest.raises(ValueError, match="recommended_party_size"):
-        validate_encounter_references({**CASES["valid"][0], "recommended_party_size": size}, CATALOG)
+        validate_encounter_references(
+            {**CASES["valid"][0], "recommended_party_size": size}, CATALOG, named_owner_ids=named_owner_ids()
+        )
 
 
 @pytest.mark.parametrize("size", [1, 2])
 def test_recommended_party_size_accepts_positive_integers(size):
-    validate_encounter_references({**CASES["valid"][0], "recommended_party_size": size}, CATALOG)
+    validate_encounter_references(
+        {**CASES["valid"][0], "recommended_party_size": size}, CATALOG, named_owner_ids=named_owner_ids()
+    )
 
 
 def test_all_reference_templates():
@@ -51,7 +56,7 @@ def test_all_reference_templates():
     for template in templates:
         assert template["enemies"]
         assert all(set(enemy) == {"id", "creature_id", "role"} for enemy in template["enemies"])
-        validate_encounter_references(template, CATALOG)
+        validate_encounter_references(template, CATALOG, named_owner_ids=named_owner_ids())
     architect = next(row for row in templates if row["id"] == "hollow_architect")
     assert architect["enemies"] == [{"creature_id": "hollow_architect", "id": "architect", "role": "named"}]
     assert architect["scene_placement"]["zones"] == {

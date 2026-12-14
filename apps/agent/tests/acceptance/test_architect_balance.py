@@ -24,7 +24,6 @@ import character_spells
 import db
 import db_content_queries
 import db_queries
-from architect_encounter import CREATURE_ID
 from creature_catalog import query_creature_by_id
 from mode_tools import enter_mode
 from patron_passives import effective_hp
@@ -41,12 +40,12 @@ async def test_architect_balance(reset_db_pool, monkeypatch):
     monkeypatch.setattr(db, "_cache_set", AsyncMock())
     templates = json.loads((pack_file("encounter_templates.json")).read_text())
     creatures = json.loads((pack_file("creatures.json")).read_text())
-    template = next(row for row in templates if row["id"] == CREATURE_ID)
-    creature = next(row for row in creatures if row["id"] == CREATURE_ID)
-    assert await db_content_queries.get_encounter_template(CREATURE_ID) == template
-    assert await query_creature_by_id(CREATURE_ID) == creature
+    template = next(row for row in templates if row["id"] == "hollow_architect")
+    creature = next(row for row in creatures if row["id"] == "hollow_architect")
+    assert await db_content_queries.get_encounter_template("hollow_architect") == template
+    assert await query_creature_by_id("hollow_architect") == creature
     assert template["recommended_party_level"] == 20
-    assert template["enemies"] == [{"id": "architect", "creature_id": CREATURE_ID, "role": "named"}]
+    assert template["enemies"] == [{"id": "architect", "creature_id": "hollow_architect", "role": "named"}]
 
     print(f"Architect techniques tracked: {', '.join(sorted(architect_techniques()))}", flush=True)
     assert {key: set(picks) for key, picks in ELECTIVE_PICKS.items()} == {"warrior": {4, 8}, "rogue": {4, 8}}
@@ -99,10 +98,10 @@ async def reference_fight(pool: Pool, seed: int, creature: dict) -> tuple[str, i
 
 
 async def enter_reference(ctx: RunContext[SessionData], player_ids: tuple[str, ...], creature: dict) -> None:
-    assert isinstance(await enter_mode(ctx, "combat", CREATURE_ID, "Balance reference"), tuple)
+    assert isinstance(await enter_mode(ctx, "combat", "hollow_architect", "Balance reference"), tuple)
     state = ctx.userdata.combat_state
     assert state is not None
-    assert (state.location_id, state.encounter_id) == (ARCHITECT_WORKS, CREATURE_ID)
+    assert (state.location_id, state.encounter_id) == (ARCHITECT_WORKS, "hollow_architect")
     players = {actor.id: actor for actor in state.participants if actor.type == "player"}
     assert set(players) == set(player_ids)
     assert not any(actor.type == "companion" for actor in state.participants)
@@ -127,7 +126,7 @@ async def enter_reference(ctx: RunContext[SessionData], player_ids: tuple[str, .
     assert encounter is not None
     owner = state.get_participant(encounter["owner_id"])
     assert owner is not None
-    assert (owner.creature_id, owner.role, owner.hp_max) == (CREATURE_ID, "named", creature["hp"])
+    assert (owner.creature_id, owner.role, owner.hp_max) == ("hollow_architect", "named", creature["hp"])
     assert state.spatial is not None
     assert len(encounter["structure_ids"]) == 2
     assert set(encounter["structure_ids"]) == set(state.spatial["structures"])

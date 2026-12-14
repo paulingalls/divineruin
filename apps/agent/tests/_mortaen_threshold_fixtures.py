@@ -5,6 +5,7 @@ from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _zhael_fate_fixtures import attack, defend, game_tools
 from acceptance._capstone_helpers import _d20, _damage_die
+from creature_combat_helpers import family_template
 from sample_fixtures import published_payloads
 from test_aelora_gift import _live_party
 from test_patron_engine_valdris import checkpoint, reload_state
@@ -244,7 +245,7 @@ async def field_damage(world, encounter, enemy):
 
 
 async def reflected_bolt(world):
-    async with fight(world, hp=3, archetype="mage", encounter_id="hollow_choir") as call:
+    async with fight(world, hp=3, archetype="mage", encounter_id=family_template("choir")) as call:
         host = world.ids[0]
         await character_spells.record_learned(host, "arcane_bolt", "training", is_prepared=True, conn=world.pool)
         await declare(world, call, {"kind": "interact", "actor_id": host, "action": "choir_search_arcana"})
@@ -274,7 +275,7 @@ async def reflected_bolt(world):
 
 
 async def serenity_touch(world):
-    async with fight(world, hp=3, encounter_id="hollow_still") as call:
+    async with fight(world, hp=3, encounter_id=family_template("still")) as call:
         host = world.ids[0]
         record = active(world).family_records["still"]
         assert record is not None

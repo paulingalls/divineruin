@@ -3,6 +3,8 @@
 import json
 
 import pytest
+from acceptance.encounter_owner_fixtures import alternate_owner_pack as alternate_owner_pack
+from acceptance.encounter_owner_fixtures import alternate_owner_seed as alternate_owner_seed
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import WORKS, attack, enter, pos, reopen
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
@@ -30,6 +32,7 @@ async def fight(reset_db_pool):
 
 
 @pytest.mark.parametrize("history", ["known", "prior", "absent"])
+@pytest.mark.usefixtures("alternate_owner_pack")
 async def test_flee_retains_damaged_owner_and_wall(fight, history):
     state = await fight.reload()
     record = state.family_records["architect"]

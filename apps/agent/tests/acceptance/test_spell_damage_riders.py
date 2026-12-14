@@ -17,8 +17,8 @@ from acceptance.test_architect_reaction import archers as archers
 from acceptance.test_architect_reaction import cast
 from combat.test_spell_damage_lands import prepare_spell, saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
+from creature_combat_helpers import family_row, translate_creature
 from creature_combat_helpers import participant as catalog_participant
-from creature_combat_helpers import translate_creature
 from voice_condition_fixtures import participant, place_actors, spatial_record
 
 import character_spells
@@ -51,7 +51,7 @@ async def rider_foe(ctx, creature="hollow_mawling", *, hp=100, foe_id="foe"):
         state.initiative_order.append(foe_id)
     state.participants = [actor for actor in state.participants if actor.id != foe_id] + [foe]
     place_actors(state)
-    if creature == "hollow_choir" and state.encounter_id:
+    if creature == family_row("choir")["id"] and state.encounter_id:
         choir_encounter.initialize(state)
     await db_mutations.save_combat_state(state.combat_id, state.to_dict())
     return foe

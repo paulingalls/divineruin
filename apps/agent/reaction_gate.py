@@ -22,6 +22,7 @@ from communication_voice_rules import DeliveryRefused
 from condition_catalog import SHIELD_OF_FAITH
 from condition_restrictions import cannot_act, no_reactions
 from encounter_actions import ACTION_KINDS
+from encounter_registry import is_hollow_reaction_subject
 from session_data import CombatState
 
 # Ally windows name somebody other than the reactor by definition; enemy event windows describe
@@ -43,7 +44,7 @@ class ReactionUnavailable(ValueError):
 
 def is_hollow(actor) -> bool:
     return (
-        actor.creature_id == "hollow_choir" or actor.category in HOLLOW_CATEGORIES or actor.type == "temporary_hollowed"
+        is_hollow_reaction_subject(actor) or actor.category in HOLLOW_CATEGORIES or actor.type == "temporary_hollowed"
     )
 
 

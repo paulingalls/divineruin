@@ -25,7 +25,6 @@ WILDS_LOCATION = wilds_location()
 BRACE = "warrior_brace_for_impact"
 SHIELD = "mage_shield_spell"
 THOUGHT = "whisper_thought_shield"
-CHOIR = "hollow_choir"
 SPELL = "arcane_fly"
 
 

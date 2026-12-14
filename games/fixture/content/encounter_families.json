@@ -1,5 +1,4 @@
 {
   "architect": "architect_scene",
-  "choir": "choir_scene",
-  "still": "still_scene"
+  "choir": "choir_scene"
 }

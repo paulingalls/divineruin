@@ -6,6 +6,7 @@ import asyncio
 import os
 import sys
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 from urllib.parse import urlsplit, urlunsplit
@@ -115,9 +116,9 @@ def migrated_db(postgres_container: str) -> str:
     return postgres_container
 
 
-@pytest.fixture
-def fresh_migrated_db(postgres_container: str) -> Iterator[str]:
-    """Yield a separately migrated, unseeded database for each case."""
+@contextmanager
+def migrated_database(postgres_container: str) -> Iterator[str]:
+    """Create an empty migrated database and own its teardown."""
     name = f"acceptance_{uuid4().hex}"
     url = urlsplit(postgres_container)
     dsn = urlunsplit(url._replace(path=f"/{name}"))
@@ -150,3 +151,9 @@ def fresh_migrated_db(postgres_container: str) -> Iterator[str]:
         yield dsn
     finally:
         asyncio.run(drop())
+
+
+@pytest.fixture
+def fresh_migrated_db(postgres_container: str) -> Iterator[str]:
+    with migrated_database(postgres_container) as dsn:
+        yield dsn

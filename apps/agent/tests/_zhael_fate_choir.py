@@ -3,6 +3,7 @@ from _unbound_path_fixtures import row
 from _zhael_fate_fixtures import attack, defend, fate_combat_tools, game_tools, keep_original, seat_follower
 from acceptance._capstone_helpers import _build_state, _enemy, _player
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
+from creature_combat_helpers import family_row
 from sample_fixtures import published_payloads
 
 import choir_encounter
@@ -18,7 +19,7 @@ from db_mutations_concentration import update_player_concentration
 async def choir_state(world, *, exposed=False):
     pid = world.ids[0]
     session = world.ctx.userdata
-    catalog = await load_creature_enemy("hollow_choir", encounter_id="choir", enemy_id="choir", role="named")
+    catalog = await load_creature_enemy(family_row("choir")["id"], encounter_id="choir", enemy_id="choir", role="named")
     choir = enemy_participant(catalog, 10)
     choir.hp_current = choir.hp_max = 200
     state = _build_state(pid, pid, [choir])
@@ -267,7 +268,7 @@ async def area_across_reload(world):
     host, guest = world.ids
     await seat_follower(world, hp={"current": 100, "max": 100})
     await configure(world, "aelora", "mage", index=1, hp={"current": 100, "max": 100})
-    catalog = await load_creature_enemy("hollow_choir", encounter_id="choir", enemy_id="choir", role="named")
+    catalog = await load_creature_enemy(family_row("choir")["id"], encounter_id="choir", enemy_id="choir", role="named")
     choir = enemy_participant(catalog, 10)
     choir.hp_current = choir.hp_max = 200
     state = _build_state(host, host, [choir])

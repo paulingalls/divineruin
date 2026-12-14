@@ -6,7 +6,6 @@ import pytest
 from acceptance._capstone_helpers import _damage_die
 from acceptance.defensive_reactions_harness import (
     BRACE,
-    CHOIR,
     SHIELD,
     SPELL,
     THOUGHT,
@@ -24,6 +23,7 @@ from acceptance.test_guardian_intercept import INTERCEPT, SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_still_anchors import declare, strike
+from creature_combat_helpers import family_row
 
 from check_resolution import D20Roll
 from db_mutations_resonance import read_player_resonance
@@ -73,7 +73,7 @@ async def test_thought_shield_still_actions(reset_db_pool, action, intercept):
 @pytest.mark.parametrize(("archetype", "ability"), [("whisper", THOUGHT), ("mage", SHIELD)])
 async def test_memory_scream_protects_only_the_spender(reset_db_pool, archetype, ability):
     for use_reaction in (False, True):
-        async with defense_fight(archetype, CHOIR) as fight:
+        async with defense_fight(archetype, family_row("choir")["id"]) as fight:
             enemy = fight.enemies[0]
             target, ally = fight.players
             await declare(fight, actor_id=enemy, **strike(target, action="Memory Scream"))

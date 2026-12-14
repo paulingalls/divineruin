@@ -1,7 +1,7 @@
 import copy
 
 import pytest
-from creature_combat_helpers import catalog, row, translate_creature, validate_creature_stat_block
+from creature_combat_helpers import family_row, row, translate_creature, validate_creature_stat_block
 
 
 def translate(source, **kwargs):
@@ -140,7 +140,7 @@ def test_structured_save_action_contract():
 
 @pytest.mark.parametrize("role", ["standard", "minion", "elite", "boss", "named"])
 def test_choir_named_translation_preserves_authored_stats(role):
-    enemy = translate(next(r for r in catalog() if r["id"] == "hollow_choir"), role=role)
+    enemy = translate(family_row("choir"), role=role)
     assert (enemy["hp"], enemy["ac"], enemy["damage_mult"], enemy["dc_mod"], enemy["attack_mod"]) == (200, 18, 1, 0, 0)
     actions = {a["name"]: a for a in enemy["action_pool"]}
     assert set(actions) == {"Memory Scream", "Dissonant Chord", "Cacophony", "Stolen Melody", "Silence Void"}
@@ -149,14 +149,14 @@ def test_choir_named_translation_preserves_authored_stats(role):
 
 
 def test_unknown_named_refused():
-    source = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_choir"))
-    source["id"] = "hollow_unknown"
+    source = copy.deepcopy(family_row("choir"))
+    source.pop("encounter_family")
     with pytest.raises(ValueError, match="Named/custom"):
         translate(source)
 
 
 def test_architect_named_translation_preserves_authored_attacks():
-    source = next(r for r in catalog() if r["id"] == "hollow_architect")
+    source = family_row("architect")
     enemy = translate(source, role="named")
     assert enemy["hp"] == source["hp"]
     assert (enemy["ac"], enemy["level"], enemy["speed"], enemy["xp_value"]) == (19, 20, 40, 5000)

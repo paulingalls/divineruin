@@ -3,6 +3,8 @@ from acceptance.combat_harness_helpers import favor as favor
 from acceptance.combat_harness_helpers import fresh_session, pos
 from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.encounter_owner_fixtures import alternate_owner_pack as alternate_owner_pack
+from acceptance.encounter_owner_fixtures import alternate_owner_seed as alternate_owner_seed
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_architect_fight import WORKS, declare_attack, reload_held
@@ -176,6 +178,7 @@ async def test_chamber_blocks_incoming_and_outgoing_lines(fight):
 
 
 @pytest.mark.parametrize("face,success", [(2, False), (20, True)])
+@pytest.mark.usefixtures("alternate_owner_pack")
 async def test_held_entomb_save_reloads_without_reroll_or_second_spend(fight, rolls, face, success):
     owner, action = discover_entomb(fight)
     victim = fight.players[0]

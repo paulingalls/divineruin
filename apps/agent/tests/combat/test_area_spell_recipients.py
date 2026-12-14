@@ -8,6 +8,7 @@ import pytest
 from acceptance._capstone_helpers import _d20, _enemy, _resolve_round
 from combat.test_spell_damage_lands import declare_spell, load_combat, minimum_roll, prepare_spell
 from combat.test_spell_damage_lands import spell_fight as spell_fight
+from creature_combat_helpers import family_row
 from voice_condition_fixtures import participant, place_actors
 
 
@@ -327,14 +328,14 @@ async def test_absorption_keeps_other_deliveries_without_refill(spell_fight, spe
 
 
 async def test_choir_redirect_does_not_recenter_the_blast(spell_fight):
-    from creature_combat_helpers import catalog, translate_creature
     from creature_combat_helpers import participant as enemy_participant
+    from creature_combat_helpers import translate_creature
 
     import check_resolution_save
 
     ctx = spell_fight
     await prepare_spell(ctx, "arcane_fireball")
-    row = next(r for r in catalog() if r["id"] == "hollow_choir")
+    row = family_row("choir")
     ctx.userdata.combat_state.participants[1] = enemy_participant(
         translate_creature(row, encounter_id="shield", enemy_id="foe", role="standard")
     )

@@ -35,10 +35,10 @@ STILL = "ashmark_still"
 WORKS = "ashmark_architect_works"
 
 
-async def enter(harness: MawlingHarness):
+async def enter(harness: MawlingHarness, expected_template: str = "hollow_architect"):
     scene = await harness.command(enter_location.id, {"location_id": WORKS})
     entry = scene["architect"]
-    assert entry["encounter_id"] == "hollow_architect"
+    assert entry["encounter_id"] == expected_template
     assert entry["entry"] == f'enter_mode(mode="combat", encounter_id="{entry["encounter_id"]}")'
     await harness.command(enter_mode.id, {"mode": "combat", "encounter_id": entry["encounter_id"]})
     assert isinstance(harness.session.current_agent, CombatAgent)
@@ -105,7 +105,7 @@ async def test_end_combat_surfaces_registered_family_settlement(fight, monkeypat
         pass
 
     family = replace(
-        architect_scene.register(),
+        next(family for family in encounter_registry.installed_families() if family.key == "architect"),
         key="sentinel",
         owner_id="sentinel",
         end=end_sentinel,

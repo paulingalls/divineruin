@@ -4,6 +4,9 @@ from unittest.mock import patch
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import favor
+from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
+from acceptance.encounter_owner_fixtures import alternate_owner_pack as alternate_owner_pack
+from acceptance.encounter_owner_fixtures import alternate_owner_seed as alternate_owner_seed
 from acceptance.test_still_anchors import declare, destroy, enter, fresh_session, search_round, spell, strike
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_still_anchors import still as still
@@ -17,6 +20,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 @pytest.mark.parametrize("held", [False, True], ids=["immediate", "fate-held"])
+@pytest.mark.usefixtures("alternate_owner_pack")
 async def test_anchor_miss_wakes_still_only_when_resolved(still, held, rolls):
     response, state = await enter(still)
     owner = state.family_records["still"]["owner_id"]

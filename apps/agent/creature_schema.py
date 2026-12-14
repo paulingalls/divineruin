@@ -103,7 +103,7 @@ def _legality(creature: dict, loot_ids: Collection[str], regions_allowed: Collec
                     and ability.get("applies_condition")
                     and "duration" not in ability
                     and not (
-                        creature["id"] == "hollow_architect"
+                        creature.get("encounter_family") == "architect"
                         and ability["name"] == "Entomb"
                         and ability["applies_condition"] == "restrained"
                     )
@@ -185,6 +185,6 @@ def _legendary_binding(creature: dict, identifier: str, kind: object) -> bool:
         )
     return (
         (kind, identifier) in (("shift_wall", "Shift Wall"), ("reshape", "Reshape"))
-        and creature["id"] == "hollow_architect"
+        and creature.get("encounter_family") == "architect"
         and sum(active["name"] == identifier for active in creature["actives"]) == 1
     )

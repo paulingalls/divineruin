@@ -11,6 +11,7 @@ from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from combat.test_marshal_orders import DIRECT, enter
 from combat.test_marshal_orders import marshal as marshal
 from combat.test_marshal_orders import mock_combat_agent_factory as mock_combat_agent_factory
+from creature_combat_helpers import family_template
 
 import architect_scene
 import db_mutations
@@ -38,7 +39,7 @@ async def arrange(
             host,
         )
     if architect:
-        fight.encounter_id = "hollow_architect"
+        fight.encounter_id = family_template("architect")
     await enter(fight)
     state = await fight.reload()
     assert state.spatial is not None

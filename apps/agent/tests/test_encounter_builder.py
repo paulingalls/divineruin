@@ -77,6 +77,7 @@ def check(refs, catalog, tier, members, environment=ENV, difficulty="standard"):
     validate_encounter_references(
         {"id": "generated", "recommended_party_level": level, "enemies": refs},
         {r["id"] for r in catalog},
+        named_owner_ids=(),
     )
     companions = [p for p in members if p["type"] == "companion"]
     headcount = len(players) + sum(p["hp_factor"] for p in companions)

@@ -107,7 +107,7 @@ async def _start_combat_locked(
         encounter_id = encounter["id"]
 
     try:
-        testimony = validate_encounter_references(encounter)
+        testimony = validate_encounter_references(encounter, named_owner_ids=encounter_registry.named_owner_ids())
         scene = validate_scene(encounter)
     except ValueError as error:
         raise ToolError(str(error)) from error

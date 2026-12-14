@@ -6,6 +6,7 @@ from acceptance.defensive_reactions_harness import defense_fight
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_guardian_intercept import SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
+from creature_combat_helpers import family_row
 
 import db_queries
 from combat_spatial import require_spatial
@@ -39,7 +40,9 @@ async def counter_fight(
         )
         participant(state, reactor).attributes["strength"] = 16
         participant(state, reactor).enhancers.append("extra_attack")
-        name = {"bandit": SWORD, "hollow_knight": "Corrupted Blade", "hollow_architect": "Construct Slam"}[enemy_type]
+        name = {"bandit": SWORD, "hollow_knight": "Corrupted Blade", family_row("architect")["id"]: "Construct Slam"}[
+            enemy_type
+        ]
         sword = next(action for action in participant(state, attacker).action_pool if action["name"] == name)
         sword.update(type="ranged" if ranged else "melee", reach=reach)
         await fight.persist()

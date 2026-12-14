@@ -22,6 +22,7 @@ import mode_tools
 from companion_profiles import get_companion_profile
 from creation_rules import build_character_data
 from encounter_budget import calculate_encounter_budget
+from encounter_registry import family_template_ids
 from progression_tools import _award_xp_core
 from rules_engine import XP_FOR_LEVEL, attribute_modifier
 from session_data import CompanionState
@@ -107,7 +108,7 @@ async def started(reset_db_pool, monkeypatch):
             private_ids.append(encounter_id)
         if encounter_id in TARGETS:
             recommended = TARGETS[encounter_id][0]
-        elif encounter_id == "hollow_choir":
+        elif encounter_id in family_template_ids("choir"):
             recommended = 16
         else:
             template = await pool.fetchval("SELECT data FROM encounter_templates WHERE id=$1", encounter_id)

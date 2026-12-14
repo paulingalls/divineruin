@@ -12,7 +12,7 @@ import architect_zero_hp
 import combat_round_checkpoint
 import combat_spatial
 from combat_state import CombatState, load_snapshot
-from encounter_registry import EncounterFamily
+from encounter_registry import EncounterFamily, scene_template_id
 
 
 def key(location_id: str) -> str:
@@ -161,7 +161,7 @@ async def facts(session, *, queries, location_id: str, location: dict) -> dict |
             raise ValueError("Active Architect combat must be hydrated before scene narration")
         details = architect_encounter.facts(_dormant(record, location_id))
         assert details is not None
-    encounter_id = architect_encounter.CREATURE_ID
+    encounter_id = scene_template_id(architect_encounter.KEY)
     return {
         **details,
         "encounter_id": encounter_id,
@@ -169,7 +169,7 @@ async def facts(session, *, queries, location_id: str, location: dict) -> dict |
     }
 
 
-def register() -> EncounterFamily:
+def register(*, owner_id: str, template_ids: tuple[str, ...]) -> EncounterFamily:
     import architect_actions
     import architect_reshape
     from encounter_action_registry import EncounterActions, EncounterTerrain
@@ -234,7 +234,8 @@ def register() -> EncounterFamily:
             weapon_claimed=architect_reaction.weapon_claimed,
             spell_projection=architect_reaction.spell_targets,
         ),
-        owner_id=architect_encounter.CREATURE_ID,
+        owner_id=owner_id,
+        template_ids=template_ids,
         lifecycle_priority=10,
         legacy_keys=("architect_encounter",),
         preflight=preflight,

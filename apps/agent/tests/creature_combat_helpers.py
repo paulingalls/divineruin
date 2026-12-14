@@ -52,6 +52,16 @@ def catalog():
     return json.loads((pack_file("creatures.json")).read_text())
 
 
+def family_row(key: str) -> dict:
+    return next(row for row in catalog() if row.get("encounter_family") == key)
+
+
+def family_template(key: str) -> str:
+    owner = family_row(key)["id"]
+    templates = json.loads(pack_file("encounter_templates.json").read_text())
+    return next(row["id"] for row in templates if any(enemy["creature_id"] == owner for enemy in row["enemies"]))
+
+
 def selected(rows=None, validator=validate_creature_stat_block):
     rows = catalog() if rows is None else rows
     assert rows

@@ -2,6 +2,8 @@ import json
 
 import pytest
 from _zhael_fate_fixtures import defend
+from acceptance.encounter_owner_fixtures import alternate_owner_pack as alternate_owner_pack
+from acceptance.encounter_owner_fixtures import alternate_owner_seed as alternate_owner_seed
 from acceptance.test_architect_fight import (
     fight as fight,
 )
@@ -62,6 +64,7 @@ pytestmark = pytest.mark.pack_acceptance
         ("orphan_actor", "Invalid Architect pit membership"),
     ],
 )
+@pytest.mark.usefixtures("alternate_owner_pack")
 async def test_bad_architect_snapshot_cannot_load(fight, defect, reason):
     state = await fight.reload()
     data = state.to_dict()
@@ -81,7 +84,7 @@ async def test_bad_architect_snapshot_cannot_load(fight, defect, reason):
         case "owner_type":
             owner["type"] = "companion"
         case "duplicate_owner":
-            data["participants"][-1]["creature_id"] = "hollow_architect"
+            data["participants"][-1]["creature_id"] = owner["creature_id"]
         case "duplicate_owner_id":
             data["participants"].append({**owner, "creature_id": "other"})
         case "owner_identity":
