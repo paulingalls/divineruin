@@ -5,7 +5,10 @@ import json
 from collections import Counter
 from collections.abc import Iterator
 
-from game_pack import ROOT, pack_file
+if __package__:
+    from .game_pack import ROOT, pack_file
+else:
+    from game_pack import ROOT, pack_file
 
 AGENT = ROOT / "apps/agent"
 INVENTORY = ROOT / "scripts/encounter-import-sites.json"
