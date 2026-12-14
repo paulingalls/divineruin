@@ -19,6 +19,7 @@ from combat_structures import (
 from condition_restrictions import effective_speed
 from declarations import Declaration, DeclarationType
 from encounter_actions import action_kind
+from encounter_turn_registry import movement_consumed
 
 if TYPE_CHECKING:
     from combat_fate_rolls import PacketRolls
@@ -59,7 +60,7 @@ def plan(state, actor, target, action, budget) -> tuple[dict, dict | None]:
     mode = "ground" if actor.fly_speed is None else "flying"
     speed = ground_speed if actor.fly_speed is None else effective_speed(actor.fly_speed, actor.conditions)
     budget.setdefault("remaining", speed)
-    if actor.choir_movement_round == state.round_number:
+    if movement_consumed(state, actor):
         budget["remaining"] = 0
     facts = {
         "actor_id": actor.id,

@@ -222,6 +222,8 @@ def register() -> EncounterFamily:
         turns=EncounterTurns(
             turn_start=_turn_start,
             forced_movement=choir_effects.approach,
+            movement_consumed=choir_effects.movement_consumed,
+            speed_exempt=choir_effects.speed_exempt,
             advance_round=choir_effects.advance_round,
             after_move=choir_effects.exposure,
         ),
@@ -236,6 +238,7 @@ def register() -> EncounterFamily:
             search=EncounterSearch(
                 tuple(choir_encounter.SEARCH_ACTIONS), choir_encounter.SEARCH_TARGET, choir_encounter.resolve_search
             ),
+            automatic_reaction=choir_reaction.automatic_reaction,
             spell_redirect=choir_reaction.effective_declaration,
             unavailable=choir_effects.unavailable_reason,
         ),

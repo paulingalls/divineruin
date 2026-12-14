@@ -74,6 +74,18 @@ def advance_round(state):
             actor.choir_silence_exposed = is_silenced(state, actor.id)
 
 
+def movement_consumed(state, actor: CombatParticipant) -> bool:
+    return actor.choir_movement_round == state.round_number
+
+
+def melody_charm(actor: CombatParticipant) -> dict | None:
+    return next((c for c in actor.conditions if c["type"] == "charmed" and c.get("choir_melody") is True), None)
+
+
+def speed_exempt(state, actor: CombatParticipant) -> bool:
+    return movement_consumed(state, actor) or melody_charm(actor) is not None
+
+
 def approach(state, actor):
     if (
         actor is None
@@ -83,9 +95,9 @@ def approach(state, actor):
         or speed_zero(actor.conditions)
     ):
         return None
-    if actor.choir_movement_round == state.round_number:
+    if movement_consumed(state, actor):
         return {"actor_id": actor.id, "resolved": True, "movement_consumed": True}
-    charm = next((c for c in actor.conditions if c["type"] == "charmed" and c.get("choir_melody") is True), None)
+    charm = melody_charm(actor)
     if charm is None:
         return None
     source = state.get_participant(charm["source"])

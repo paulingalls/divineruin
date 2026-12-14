@@ -50,6 +50,10 @@ def anchor_ids(owner_id):
     return [f"{owner_id}_anchor_{index}" for index in range(1, len(ANCHOR_HP) + 1)]
 
 
+def dormant(actor: CombatParticipant) -> bool:
+    return actor.still_dormant
+
+
 def recharge_eligible(state: CombatState, action: dict) -> bool:
     if action.get("kind") != "rejection":
         return True
@@ -272,7 +276,7 @@ def guard_declaration(state, actor_id, declaration):
     record = read_record(state)
     if record and (
         actor_id in record["anchor_ids"]
-        or (actor_id == record["owner_id"] and state.get_participant(actor_id).still_dormant)
+        or (actor_id == record["owner_id"] and dormant(state.get_participant(actor_id)))
     ):
         raise ValueError("The Still and its anchors take no actions.")
     if declaration.type is DeclarationType.INTERACT and declaration.action in SEARCH_ACTIONS:
