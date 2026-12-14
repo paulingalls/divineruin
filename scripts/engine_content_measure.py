@@ -70,11 +70,11 @@ def main() -> None:
     listing = sys.argv[1:] == ["--list"]
     modules = content_modules()
     keys, terms = family_vocabulary()
-    paths = sorted(AGENT.glob("combat_*.py"))
+    paths = sorted([*AGENT.glob("combat_*.py"), *AGENT.glob("creature_*.py")])
     # A reading of 0 must mean the core was cleaned, not that its sources or the pack's registrations went missing.
     if not paths or not modules or not keys or not terms:
         raise SystemExit(
-            f"engine measure inputs missing: combat sources={len(paths)} content modules={len(modules)} "
+            f"engine measure inputs missing: engine sources={len(paths)} content modules={len(modules)} "
             f"family keys={len(keys)} family terms={len(terms)}"
         )
 
