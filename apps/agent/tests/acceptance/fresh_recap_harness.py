@@ -138,8 +138,7 @@ class _BackgroundErrors(logging.Handler):
         self.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
 
     def emit(self, record: logging.LogRecord) -> None:
-        if record.name == _BACKGROUND_LOGGER.name:
-            self.records.append(record)
+        self.records.append(record)
 
 
 class RecapHarness:
