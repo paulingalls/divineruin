@@ -8,6 +8,7 @@ from livekit.agents.llm import ChatContext
 from livekit.agents.voice import Agent
 
 import concentration_lifetime
+import encounter_registry
 import first_episode
 import quest_progress
 from combat_down import sync_companion_consciousness
@@ -76,11 +77,10 @@ def finish(
 
     loot = end_data.get("primary_loot", [])
     currency_gold = end_data.get("primary_currency_gold", 0)
+    family_facts, family_cues = encounter_registry.settlement_response(end_data)
     response = {
         "first_episode": episode_facts,
-        "architect": end_data.get("architect"),
-        "choir": end_data.get("choir"),
-        "still": end_data.get("still"),
+        **family_facts,
         "outcome": outcome,
         "xp_total": xp_total,
         # The XP is already GRANTED (M28 story-001) — there is no follow-up award call to cue.
@@ -120,11 +120,7 @@ def finish(
         summary_parts.append(residue)
     if episode_facts:
         summary_parts.append(episode_facts["aftermath"])
-    if cue := (end_data.get("architect") or {}).get("cue"):
-        summary_parts.append(cue)
-    for encounter in ("choir", "still"):
-        if end_data.get(encounter):
-            summary_parts.append(end_data[encounter]["cue"])
+    summary_parts.extend(family_cues)
     # The player's OWN share, not the encounter total — in a party the two differ, and narrating
     # the total would promise XP nobody received.
     if xp_granted > 0:

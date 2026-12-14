@@ -187,6 +187,7 @@ def register() -> EncounterFamily:
         end_stage="before_settlement",
         facts=still_encounter.facts,
         settlement_facts=still_encounter.settlement_facts,
+        settlement_cue_required=True,
         declare_facts=True,
         summary_label="Still encounter",
         summary_priority=20,

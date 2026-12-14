@@ -253,6 +253,7 @@ def register() -> EncounterFamily:
         end_stage="after_settlement",
         snapshot_fields=_snapshot_fields,
         scene_facts=choir_encounter.facts,
+        settlement_cue_required=True,
         summary_label="Choir encounter",
         summary_priority=30,
         summarize_null=True,

@@ -64,6 +64,7 @@ class EncounterFamily:
     facts: Callable[[CombatState], Facts] | None = None
     scene_facts: SceneFacts | None = None
     settlement_facts: Callable[[CombatState, list[dict]], Facts] | None = None
+    settlement_cue_required: bool = False
     declare_facts: bool = False
     summarize_null: bool = False
 
@@ -220,3 +221,15 @@ async def settlement_facts(state: CombatState, loot_pool: list[dict], *, queries
         elif family.facts is not None:
             result[family.key] = family.facts(state)
     return result
+
+
+def settlement_response(end_data: dict) -> tuple[Receipt, list[str]]:
+    facts = {key: end_data.get(key) for key in _installed()}
+    cues = []
+    for key, family in _installed().items():
+        if details := facts[key]:
+            if family.settlement_cue_required:
+                cues.append(details["cue"])
+            elif cue := details.get("cue"):
+                cues.append(cue)
+    return facts, cues
