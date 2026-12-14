@@ -28,8 +28,8 @@ def content_modules() -> set[str]:
 def dynamic_module(node: ast.Call) -> str | None:
     match node:
         case (
-            ast.Call(func=ast.Name(id="__import__"))
-            | ast.Call(func=ast.Attribute(value=ast.Name(id="importlib"), attr="import_module"))
+            ast.Call(func=ast.Name(id="__import__" | "import_module"))
+            | ast.Call(func=ast.Attribute(attr="import_module"))
         ):
             argument = (
                 node.args[0]
