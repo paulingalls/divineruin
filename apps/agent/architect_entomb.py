@@ -9,6 +9,7 @@ import combat_spatial
 import conditions
 from combat_participant import CombatParticipant
 from combat_structures import STRUCTURE_STATS, collapse_wall
+from encounter_registry import is_family_owner
 from encounter_turn_registry import TurnDamage
 
 if TYPE_CHECKING:
@@ -21,7 +22,7 @@ COMPRESSION = {"damage": "2d8", "damage_type": "bludgeoning"}
 
 
 def matches(actor: CombatParticipant, action: dict) -> bool:
-    return actor.creature_id == architect_encounter.CREATURE_ID and action["name"] == ACTION
+    return is_family_owner(architect_encounter.KEY, actor.creature_id) and action["name"] == ACTION
 
 
 def range_refusal(state: CombatState, actor: CombatParticipant, action: dict, target_id: str | None) -> str | None:

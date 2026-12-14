@@ -7,8 +7,8 @@ from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import WORKS
 from acceptance.test_self_buff_electives import equip
+from creature_combat_helpers import family_row, translate_creature
 from creature_combat_helpers import participant as catalog_participant
-from creature_combat_helpers import translate_creature
 from pack_files import selected_combat_world
 
 import combat_recharge
@@ -31,7 +31,7 @@ async def shadow_fight(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
         walk.encounter_id = f"shadow_{uuid4().hex}"
         walk.owns_template = True
         distant_foe = selected_combat_world("lookout", "architect")
-        distant_species = selected_combat_world("bandit", "hollow_architect")
+        distant_species = selected_combat_world("bandit", family_row("architect")["id"])
         placements = {distant_foe: pos(3000)}
         await walk.pool.execute(
             "INSERT INTO encounter_templates (id, data) VALUES ($1,$2::jsonb)",

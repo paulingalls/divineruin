@@ -10,7 +10,9 @@ from action_sound_content import SoundCatalogError, parse_sound_catalogs
 from archetypes import parse_archetype_row
 from companion_profiles import parse_companion_row
 from economy_pricing import parse_economy_pricing
-from encounter_family_content import unknown_families
+from encounter_family_content import resolve_family_owners, resolve_family_templates
+from encounter_references import encounter_reference_errors
+from encounter_scene import validate_scene
 from hollowed_hallucinations import parse_hollowed_hallucination_row
 from inventory_pools import bound_inventory_pools, parse_inventory_pools
 from item_effects import parse_item_row
@@ -109,14 +111,18 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
             report("gods", "<file>", "data", str(error))
 
 
-def catalog_references(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
+def catalog_references(indexes: dict, report: Callable[[str, str, str, str], None]) -> frozenset[str]:
+    owners: dict[str, str] = {}
+    if (families := indexes.get("encounter_families")) and (creatures := indexes.get("creatures")) is not None:
+        try:
+            owners = resolve_family_owners(families["encounter_families"], creatures)
+            resolve_family_templates(owners, indexes.get("encounter_templates") or {})
+        except ContentSchemaError as error:
+            report("encounter_families", "encounter_families", "/", str(error))
+
     def reference(kind: str, identity: str, field: str, target: str, value: str) -> None:
         if indexes.get(target) is not None and value not in indexes[target]:
             report(kind, identity, field, f"unknown {target} reference {value!r}")
-
-    if families := indexes.get("encounter_families"):
-        for identity, error in unknown_families(indexes["creatures"] or {}, families["encounter_families"]):
-            report("creatures", identity, "/encounter_family", error)
 
     for identity, row in (indexes["recipes"] or {}).items():
         reference("recipes", identity, "/output_item", "items", row["output_item"])
@@ -156,9 +162,28 @@ def catalog_references(indexes: dict, report: Callable[[str, str, str, str], Non
                     role,
                 )
 
+    return frozenset(owners.values())
+
+
+def check_encounter_templates(
+    indexes: dict, named_owner_ids: frozenset[str], report: Callable[[str, str, str, str], None]
+) -> None:
+    name = "encounter_templates"
+    for identity, row in (indexes[name] or {}).items():
+        errors = encounter_reference_errors(
+            row, indexes["creatures"], named_owner_ids=named_owner_ids, npc_ids=indexes["npcs"]
+        )
+        for field, error in errors:
+            report(name, identity, field, error)
+        if any(field == "definition" for field, _ in errors):
+            continue
+        try:
+            validate_scene(row)
+        except ValueError as error:
+            report(name, identity, "scene", str(error))
+
 
 def check_economy_catalogs(indexes: dict, report: Callable[[str, str, str, str], None]) -> None:
-    catalog_references(indexes, report)
     pools, items = indexes["inventory_pools"], indexes["items"]
     if pools and items:
 

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from combat._catalog_fixtures import deps, setup
 from combat._helpers import save_result
-from creature_combat_helpers import catalog
+from creature_combat_helpers import catalog, family_row
 from sample_fixtures import make_context
 from voice_condition_fixtures import spatial_record
 
@@ -16,14 +16,14 @@ FAILED_SAVE = save_result(False)
 
 SCREAM = {
     "kind": "attack",
-    **next(row for row in catalog() if row["id"] == "hollow_choir")["attacks"][0],
+    **family_row("choir")["attacks"][0],
 }
 
 
 @pytest.mark.parametrize("success", [True, False])
 async def test_memory_scream_save_negates(success):
     state, actor, packet = setup(SCREAM)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     actor.hp_current = actor.hp_max = 100
     saves = save_result(success, save_type="wisdom", roll=20 if success else 1, dc=18)
     d = deps()
@@ -59,7 +59,7 @@ async def test_silence_fixed_geometry_exact_expiry():
         "recharge": {"kind": "encounter", "uses": 1},
     }
     state, actor, packet = setup(action)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     initialize(state)
     result = await _resolve_one_packet(make_context().userdata, state, packet, **deps())
     assert result["resolved"]
@@ -95,7 +95,7 @@ async def test_melody_source_duration_movement(source_x, immobilized):
         "recharge": {"kind": "roll", "die": 6, "threshold": 5},
     }
     state, actor, packet = setup(action)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     spatial_record(state)["positions"][actor.id] = {"x": 100, "y": 0, "z": 0}
     with patch(SAVE_ROLL, return_value=FAILED_SAVE):
         result = await _resolve_one_packet(make_context().userdata, state, packet, **deps())
@@ -124,9 +124,9 @@ async def test_melody_source_duration_movement(source_x, immobilized):
 async def test_cacophony_branch_conditions(success):
     import copy
 
-    action = copy.deepcopy(next(r for r in catalog() if r["id"] == "hollow_choir")["actives"][1])
+    action = copy.deepcopy(family_row("choir")["actives"][1])
     state, actor, packet = setup(action)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     actor.hp_current = actor.hp_max = 100
     save = save_result(success, save_type="constitution", roll=1, dc=18)
     d = deps()
@@ -147,7 +147,7 @@ async def test_cacophony_branch_conditions(success):
 @pytest.mark.parametrize("distance,included", [(59, True), (60, True), (61, False)])
 async def test_choir_range_target_boundaries(distance, included):
     state, actor, packet = setup(SCREAM)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     actor.hp_current = 100
     spatial_record(state)["positions"][state.participants[0].id] = {"x": distance, "y": 0, "z": 0}
     d = deps()
@@ -166,9 +166,9 @@ async def test_choir_range_target_boundaries(distance, included):
 async def test_dissonant_hit_then_save(hit, success):
     from combat.test_combined_actions import _attack_result
 
-    action = next(r for r in catalog() if r["id"] == "hollow_choir")["attacks"][1]
+    action = family_row("choir")["attacks"][1]
     state, actor, packet = setup(action)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     d = deps()
     d["resolver"].resolve_attack.side_effect = None
     d["resolver"].resolve_attack.return_value = _attack_result(hit=hit)
@@ -189,9 +189,9 @@ async def test_melody_movement_requires_landed_live_charm(immune, damage, source
     from choir_effects import approach
     from condition_sources import clear_charm_from_damage
 
-    action = next(r for r in catalog() if r["id"] == "hollow_choir")["actives"][0]
+    action = family_row("choir")["actives"][0]
     state, actor, packet = setup(action)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     spatial_record(state)["positions"][actor.id] = {"x": 100, "y": 0, "z": 0}
     target = state.participants[0]
     if immune:
@@ -210,12 +210,12 @@ async def test_stale_choir_packet_refused_before_roll_or_spend() -> None:
     cacophony = next(
         action
         for creature in catalog()
-        if creature["id"] == "hollow_choir"
+        if creature["id"] == family_row("choir")["id"]
         for action in creature["actives"]
         if action["name"] == "Cacophony"
     )
     state, actor, packet = setup(cacophony)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     initialize(state)
     inflict_silence(state, actor, {"radius_ft": 30, "rounds": 3}, packet.declaration)
     state.round_number += 1
@@ -246,7 +246,7 @@ async def test_runtime_effect_roundtrip_validation():
     from combat_state import CombatState
 
     state, actor, packet = setup(SCREAM)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     initialize(state)
     inflict_silence(state, actor, {"radius_ft": 30, "rounds": 3}, packet.declaration)
     data = state.to_dict()
@@ -278,9 +278,9 @@ async def test_melody_movement_stops_at_charm_expiry():
     from choir_effects import approach
     from combat_state import CombatState
 
-    action = next(r for r in catalog() if r["id"] == "hollow_choir")["actives"][0]
+    action = family_row("choir")["actives"][0]
     state, actor, packet = setup(action)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     spatial_record(state)["positions"][actor.id] = {"x": 100, "y": 0, "z": 0}
     with (
         patch(SAVE_ROLL, return_value=FAILED_SAVE),
@@ -315,9 +315,9 @@ async def test_melody_recharge_hold_reload(face, recharged):
     import combat_recharge
     from combat_state import CombatState
 
-    action = next(r for r in catalog() if r["id"] == "hollow_choir")["actives"][0]
+    action = family_row("choir")["actives"][0]
     state, actor, packet = setup(action)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     with (
         patch(SAVE_ROLL, return_value=save_result(True)) as save,
         patch("dice.roll") as duration,

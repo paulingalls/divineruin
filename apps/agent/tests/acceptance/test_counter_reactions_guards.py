@@ -18,6 +18,7 @@ from acceptance.defensive_reactions_harness import action_packet, declare_attack
 from acceptance.test_guardian_intercept import SWORD, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_shadow_step_guards import trap
+from creature_combat_helpers import family_row
 
 import choir_effects
 import encounter_turn_registry
@@ -104,7 +105,9 @@ async def test_sidestep_blocked(reset_db_pool, obstacle, reason):
 
 
 async def sidestep_blocked(obstacle, reason):
-    async with counter_fight(SIDESTEP, enemy_type="hollow_architect" if obstacle == "pit" else "bandit") as fight:
+    async with counter_fight(
+        SIDESTEP, enemy_type=family_row("architect")["id"] if obstacle == "pit" else "bandit"
+    ) as fight:
         reactor = fight.players[0]
         enemy, *lookouts = fight.enemies
         state = await fight.reload()

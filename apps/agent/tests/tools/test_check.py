@@ -2,6 +2,7 @@ import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from creature_combat_helpers import family_row
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_db_mod
 
@@ -219,7 +220,7 @@ async def test_choir_scene_real_checks_use_disadvantage(skill, disadvantage, sce
         "owner": {
             "id": "choir_zone",
             "name": "The Choir",
-            "creature_id": "hollow_choir",
+            "creature_id": family_row("choir")["id"],
             "type": "enemy",
             "initiative": 0,
             "hp_current": 200,

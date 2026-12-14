@@ -5,7 +5,7 @@ from uuid import uuid4
 import pytest
 from acceptance.seeds import seed_player_with_pools
 from combat._helpers import save_result
-from creature_combat_helpers import catalog, participant, translate_creature
+from creature_combat_helpers import family_row, participant, translate_creature
 from sample_fixtures import make_context
 from voice_condition_fixtures import place_actors
 
@@ -24,7 +24,7 @@ async def test_shield_failed_wis16_redirects_real_spell(dev_db_pool, success, mu
     pool = dev_db_pool
     pid = "choir_caster_" + uuid4().hex
     enemy = translate_creature(
-        next(r for r in catalog() if r["id"] == "hollow_choir"),
+        family_row("choir"),
         enemy_id="choir",
         encounter_id="choir_test",
         role="standard",
@@ -105,8 +105,8 @@ async def test_shield_nonverbal_nonspell_no_trigger():
     from combat_packet import _resolve_one_packet
 
     state, choir, _ = setup()
-    choir.creature_id = "hollow_choir"
-    row = next(r for r in catalog() if r["id"] == "hollow_choir")
+    choir.creature_id = family_row("choir")["id"]
+    row = family_row("choir")
     choir.family_marks = translate_creature(row, encounter_id="fight", enemy_id=choir.id, role="named")["family_marks"]
     caster = state.participants[0]
     declaration = Declaration(type=DeclarationType.ABILITY, action="divine_bless", target_id=choir.id)
@@ -131,9 +131,9 @@ async def test_held_melody_preserves_countercharm_subject_and_save():
     import check_resolution_save
     import combat_hold
 
-    action = next(r for r in catalog() if r["id"] == "hollow_choir")["actives"][0]
+    action = family_row("choir")["actives"][0]
     state, actor, _ = setup(action)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     hold(state, actor)
     real_save = check_resolution_save.roll_participant_save
     with (
@@ -156,8 +156,8 @@ async def test_shield_unavailable_choir_cannot_redirect(condition):
     from combat_action_availability import action_summary
 
     state, choir, _ = setup()
-    choir.creature_id = "hollow_choir"
-    row = next(r for r in catalog() if r["id"] == "hollow_choir")
+    choir.creature_id = family_row("choir")["id"]
+    row = family_row("choir")
     choir.family_marks = translate_creature(row, encounter_id="fight", enemy_id=choir.id, role="named")["family_marks"]
     choir.conditions = [{"type": condition}] if condition not in ("fallen", "dead") else []
     choir.is_fallen = condition == "fallen"

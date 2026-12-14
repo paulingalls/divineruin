@@ -112,6 +112,7 @@ class ChoirFight(MawlingHarness):
                 "mage": ("arcane_bolt", "arcane_magic_missile", "arcane_disintegrate"),
                 "cleric": ("divine_sacred_flame", "divine_bless", "divine_heal_wounds", "divine_flame_strike"),
                 "skirmisher": (),
+                "diplomat": (),
                 "marshal": (),
             }[archetype]:
                 profile = spells.get_spell(spell)
@@ -124,7 +125,7 @@ class ChoirFight(MawlingHarness):
             await self.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", pid, json.dumps(promoted))
             assert await db_queries.get_player(pid) == promoted
 
-    async def enter(self) -> Payload:
+    async def enter(self, *, reentry: bool = False) -> Payload:
         home = await self.command("enter_location", {"location_id": HOME})
         assert home["location"]["id"] == HOME
         self.encounter_id = home["choir"]["encounter_id"]
@@ -132,11 +133,11 @@ class ChoirFight(MawlingHarness):
         assert isinstance(self.session.current_agent, CombatAgent)
         state = await self.reload()
         assert (state.location_id, state.encounter_id) == (HOME, self.encounter_id)
-        owners = [p for p in state.participants if p.creature_id == "hollow_choir"]
-        assert len(owners) == 1 and owners[0].role == "named"
-        self.owner_id = owners[0].id
+        self.owner_id = state.family_records["choir"]["owner_id"]
+        assert self.owner.role == "named"
         self.combat_id = state.combat_id
-        assert state.round_number == 1 and result["choir"]["phase"] == "search"
+        if not reentry:
+            assert state.round_number == 1 and result["choir"]["phase"] == "search"
         return result
 
     @property

@@ -4,7 +4,11 @@ import asyncio
 import json
 from pathlib import Path
 
-from content_agent_catalogs import PYTHON_CATALOGS, catalog_references, validate_pricing_pool_ids
+from content_agent_catalogs import (
+    PYTHON_CATALOGS,
+    catalog_references,
+    validate_pricing_pool_ids,
+)
 
 SERVER_TABLES = (
     "locations",
@@ -37,6 +41,7 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
             "world_clock",
             "unbound",
             "encounter_families",
+            "encounter_templates",
             "engine_implementations",
             "creatures",
             "action_sounds",
@@ -115,7 +120,10 @@ def _validate_python(snapshot: dict) -> None:
     indexes = {kind: {row["id"]: row["data"] for row in rows} for kind, rows in snapshot.items()}
     indexes["gods"] = indexes["god_agent_state"]
     admit_creation_offer(
-        singleton("creation_offer"), indexes["racial_resonance_bonuses"], indexes["archetypes"], indexes["gods"]
+        singleton("creation_offer"),
+        indexes["racial_resonance_bonuses"],
+        indexes["archetypes"],
+        indexes["gods"],
     )
     admit_voices(indexes)
     catalog_references(

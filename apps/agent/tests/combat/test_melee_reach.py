@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance.mawling_harness import MawlingHarness
+from creature_combat_helpers import family_row
 
 from combat_spatial import distance
 
@@ -243,7 +244,7 @@ async def test_resolution_checks_live_conditions_and_exposure(maw, changed):
         state.get_participant(actor.id).conditions = [{"type": "stunned", "duration": 3}]
     else:
         state.encounter_id = ""
-        state.get_participant(target.id).creature_id = "hollow_choir"
+        state.get_participant(target.id).creature_id = family_row("choir")["id"]
         state.spatial["zones"]["silence"] = {"kind": "silence", "center_id": actor.id, "radius_ft": 10}
     await maw.persist()
     with (

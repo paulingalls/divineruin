@@ -8,14 +8,13 @@ import architect_constructs
 import combat_spatial
 import combat_structures
 from combat_movement_cost import rectangle
-from encounter_registry import family_record
+from encounter_registry import family_record, family_template_ids, is_family_owner
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from combat_state import CombatState
 
 KEY = "architect"
-CREATURE_ID = "hollow_architect"
 DOMAIN_KIND = "architect_domain"
 CONSTRUCT_SLAM = "Construct Slam"
 CATHEDRAL = "Cathedral"
@@ -139,7 +138,7 @@ def _validate_cathedral(spatial: dict, owner: CombatParticipant | None) -> None:
 
 
 def initialize(state: CombatState) -> None:
-    owner = next((p for p in state.participants if p.creature_id == CREATURE_ID), None)
+    owner = next((p for p in state.participants if is_family_owner(KEY, p.creature_id)), None)
     if owner is None:
         return
     spatial = combat_spatial.require_spatial(state)
@@ -175,9 +174,9 @@ def initialize(state: CombatState) -> None:
 
 def validate(state: CombatState) -> None:
     record = read_record(state)
-    owners = [p for p in state.participants if p.creature_id == CREATURE_ID]
+    owners = [p for p in state.participants if is_family_owner(KEY, p.creature_id)]
     if record is None:
-        if owners or state.encounter_id == CREATURE_ID:
+        if owners or state.encounter_id in family_template_ids(KEY):
             raise ValueError("Architect snapshot is missing its encounter record")
         if state.spatial is not None:
             _validate_cathedral(state.spatial, None)

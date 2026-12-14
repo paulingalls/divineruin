@@ -1,5 +1,6 @@
 import pytest
 from combat.test_combat_spatial import pos, spatial_state
+from creature_combat_helpers import family_row
 
 import architect_encounter
 import architect_entomb
@@ -14,7 +15,7 @@ def snapshot():
     state = spatial_state()
     owner = state.get_participant("b")
     assert owner is not None
-    owner.creature_id = "hollow_architect"
+    owner.creature_id = family_row("architect")["id"]
     owner.hollow = {"corruption_aura": 2640}
     architect_encounter.initialize(state)
     return state

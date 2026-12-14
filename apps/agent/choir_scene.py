@@ -13,7 +13,7 @@ import db_queries
 import encounter_facts
 from combat_participant import CombatParticipant
 from combat_state import CombatState
-from encounter_registry import EncounterFamily, validate_participant_marks
+from encounter_registry import EncounterFamily, is_family_owner, scene_template_id, validate_participant_marks
 
 
 def key(location_id):
@@ -51,7 +51,11 @@ def read(player, location_id):
             raise ValueError("invalid retained Choir phase")
         validate_participant_marks(record["owner"], record["round"])
         source = CombatParticipant(**record["owner"])
-        if source.creature_id != "hollow_choir" or source.hp_current <= 0 or source.hollow_death_resolved:
+        if (
+            not is_family_owner(choir_encounter.KEY, source.creature_id)
+            or source.hp_current <= 0
+            or source.hollow_death_resolved
+        ):
             raise ValueError("invalid retained Choir HP owner")
     elif set(record) != {"source_id", "location_id", "status"}:
         raise ValueError("invalid destroyed Choir receipt")
@@ -152,7 +156,7 @@ async def facts(
     if record is None:
         if "choir" not in location.get("tags", []):
             return None
-        encounter_id = "hollow_choir"
+        encounter_id = scene_template_id(choir_encounter.KEY)
         template = await content.get_encounter_template(encounter_id)
         if template is None:
             raise ValueError(f"Missing Choir encounter template: {encounter_id}")
@@ -166,12 +170,13 @@ async def facts(
         return None
     if record["status"] == "combat":
         raise ValueError("Active Choir combat must be hydrated before scene narration")
+    encounter_id = scene_template_id(choir_encounter.KEY)
     return {
         "phase": record["phase"],
         "source_id": record["source_id"],
         "cue": "Familiar voices drift through a wrong hum. Every voice here may be false.",
-        "encounter_id": "hollow_choir",
-        "entry": 'enter_mode(mode="combat", encounter_id="hollow_choir")',
+        "encounter_id": encounter_id,
+        "entry": f'enter_mode(mode="combat", encounter_id="{encounter_id}")',
         "disadvantage_skills": ["perception", "insight", "investigation"],
     }
 
@@ -205,7 +210,7 @@ def _after_destruction(state: CombatState, _target: CombatParticipant) -> None:
         choir_encounter.destroyed(state)
 
 
-def register() -> EncounterFamily:
+def register(*, owner_id: str, template_ids: tuple[str, ...]) -> EncounterFamily:
     import choir_actions
     import choir_reaction
     from encounter_action_registry import EncounterActions, EncounterSearch
@@ -246,7 +251,9 @@ def register() -> EncounterFamily:
             spell_redirect=choir_reaction.effective_declaration,
             unavailable=choir_effects.unavailable_reason,
         ),
-        owner_id=choir_encounter.CREATURE_ID,
+        hollow_reaction_subject=True,
+        owner_id=owner_id,
+        template_ids=template_ids,
         lifecycle_priority=20,
         legacy_keys=("choir_encounter", "choir_silences"),
         legacy_participant_keys=(

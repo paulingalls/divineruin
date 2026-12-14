@@ -16,7 +16,7 @@ from combat_events import emit_or_publish
 from combat_fate_rolls import packet_save
 from declarations import DeclarationType
 from dice_roll_payloads import build_saving_throw_dice_roll_payload
-from encounter_registry import family_record
+from encounter_registry import family_record, is_family_owner
 from patron_synergy_combat import spell_damage_type_override
 
 if TYPE_CHECKING:
@@ -24,7 +24,6 @@ if TYPE_CHECKING:
     from combat_state import CombatState
 
 KEY = "choir"
-CREATURE_ID = "hollow_choir"
 SEARCH_TARGET = "choir_sound"
 SEARCH_ACTIONS = {"choir_search_perception": "perception", "choir_search_arcana": "arcana"}
 
@@ -34,7 +33,7 @@ def read_record(state: CombatState | None) -> dict | None:
 
 
 def owner(state):
-    return next((p for p in state.participants if p.creature_id == CREATURE_ID), None)
+    return next((p for p in state.participants if is_family_owner(KEY, p.creature_id)), None)
 
 
 def initialize(state):
@@ -149,7 +148,7 @@ def guard_declaration(state, actor_id, declaration):
 
 
 def guard_damage(combat_state, attacker, target, attack_result):
-    if target.creature_id == CREATURE_ID and (record := read_record(combat_state)) is not None:
+    if is_family_owner(KEY, target.creature_id) and (record := read_record(combat_state)) is not None:
         if not target.damage_affinities.get("immune"):
             raise ValueError("Choir damage traits missing: reset/reseed old snapshots")
         if record["phase"] != "exposed":

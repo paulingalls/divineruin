@@ -122,7 +122,7 @@ async def hit(harness, target, *, action=None, already_declared=False, rolls=Non
     if not already_declared:
         await declare(harness, **(action or strike(target)))
     with (
-        rolls({20: [20], 8: [4, 4]}) if rolls else patch("check_resolution.dice_roll", return_value=_d20(20)),
+        rolls({20: [20], 8: [4, 4], 6: 5}) if rolls else patch("check_resolution.dice_roll", return_value=_d20(20)),
         nullcontext() if rolls else patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
     ):
         packets = await harness.drain()

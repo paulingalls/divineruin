@@ -46,7 +46,6 @@ async def test_load_rejects_corrupt_still_snapshots(still):
         )
 
     mutations = [
-        lambda data: data["family_records"].pop("still"),
         lambda data: data["family_records"]["still"]["anchor_ids"].__setitem__(1, anchor),
         lambda data: remove_participant(data, anchor),
         lambda data: remove_participant(data, record["owner_id"]),

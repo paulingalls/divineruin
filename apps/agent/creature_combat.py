@@ -8,7 +8,6 @@ from combat_init_validation import validate_enemy_action_shapes
 from creature_combat_effects import deferred_effects
 from creature_schema import normalize_attack_integers, validate_creature_stat_block
 from encounter_actions import action_kind, validate_encounter_actions
-from encounter_references import NAMED_INTEGRATIONS
 from encounter_registry import produce_participant_marks
 from encounter_roles import derive_role_stats
 
@@ -66,9 +65,10 @@ def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
             **{key: int(row["hollow"][key]) for key in ("corruption_aura", "resonance_on_death")},
         }
     row = {**row, "hollow": hollow, "attacks": [normalize_attack_integers(attack) for attack in row["attacks"]]}
-    named = row["id"] in NAMED_INTEGRATIONS and hollow is not None and hollow["class"] == "named"
-    choir = named and row["id"] == "hollow_choir"
-    still = named and row["id"] == "hollow_still"
+    family = row.get("encounter_family")
+    named = family is not None and hollow is not None and hollow["class"] == "named"
+    choir = named and family == "choir"
+    still = named and family == "still"
     if named and role in ("minion", "standard", "elite", "boss", "named"):
         role = "named"
     if role not in ("minion", "standard", "elite", "boss") and not named:

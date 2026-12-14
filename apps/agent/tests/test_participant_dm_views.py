@@ -3,7 +3,7 @@ from copy import deepcopy
 from dataclasses import asdict, fields, replace
 
 import pytest
-from creature_combat_helpers import translate_creature
+from creature_combat_helpers import family_row, translate_creature
 from pack_files import pack_file
 
 import combat_support
@@ -16,12 +16,14 @@ def _projected_field_cases() -> dict[str, tuple[CombatParticipant, object]]:
     catalog_path = pack_file("creatures.json")
     catalog = {row["id"]: row for row in json.loads(catalog_path.read_text())}
     wolf = translate_creature(catalog["grey_wolf"], encounter_id="fight", enemy_id="wolf", role="standard")
-    choir_enemy = translate_creature(catalog["hollow_choir"], encounter_id="fight", enemy_id="choir", role="boss")
+    choir_enemy = translate_creature(
+        catalog[family_row("choir")["id"]], encounter_id="fight", enemy_id="choir", role="boss"
+    )
     bite = wolf["action_pool"][0]
     hero = CombatParticipant(id="p1", name="Hero", type="player", initiative=10, hp_current=10, hp_max=20, ac=12)
     fallen = replace(hero, is_fallen=True, hp_current=0)
     armed = replace(hero, action_pool=[bite])
-    choir = replace(hero, type="enemy", creature_id="hollow_choir", action_pool=choir_enemy["action_pool"])
+    choir = replace(hero, type="enemy", creature_id=family_row("choir")["id"], action_pool=choir_enemy["action_pool"])
     charged = replace(
         hero,
         action_pool=[bite | {"recharge": {"kind": "encounter", "uses": 1}}],

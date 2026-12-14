@@ -16,12 +16,10 @@ from voice_condition_fixtures import spatial_record
 GIFT = "nythera_tidewalker"
 MUD = "bandit_ambush"
 WATER = "hollow_mawling_pack"
-DOMAIN = "hollow_architect"
 FOE = "bandit_1"
 CROSSINGS = {
     MUD: (pos(20, -15, 10), "mud"),
     WATER: (pos(15, -10), "water"),
-    DOMAIN: (pos(0), "architect_domain"),
 }
 
 

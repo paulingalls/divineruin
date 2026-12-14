@@ -12,7 +12,12 @@ from game_pack import ROOT, game_pack_dir
 
 sys.path.insert(0, str(ROOT / "apps" / "agent"))
 
-from content_agent_catalogs import check_catalog_parsers, check_economy_catalogs
+from content_agent_catalogs import (
+    catalog_references,
+    check_catalog_parsers,
+    check_economy_catalogs,
+    check_encounter_templates,
+)
 from content_world_rows import WORLD_SCHEMAS, world_indexes
 from loot_validation import loot_table_errors
 from world_content_references import itinerary_errors, voice_reference_errors
@@ -20,8 +25,6 @@ from world_content_references import itinerary_errors, voice_reference_errors
 from aethos_clock import parse_world_clock
 from creation_subset import admit_creation_offer
 from creature_schema import validate_creature_stat_block
-from encounter_references import encounter_reference_errors
-from encounter_scene import validate_scene
 from npcs import admit_npcs
 from terrain import region_type
 from world_effect_targets import COMPANION_SHORTHAND, disposition_aliases
@@ -377,21 +380,6 @@ class ReferenceCheck:
                     f"unknown disposition target {target[1]!r}",
                 )
 
-    def encounters(self) -> None:
-        name = "encounter_templates"
-        creatures = self.indexes["creatures"]
-        npcs = self.indexes["npcs"]
-        for entity, row in self.entities(name).items():
-            reference_errors = encounter_reference_errors(row, creatures, npc_ids=npcs)
-            for field, message in reference_errors:
-                self.error(name, entity, field, message)
-            if any(field == "definition" for field, _ in reference_errors):
-                continue
-            try:
-                validate_scene(row)
-            except ValueError as error:
-                self.error(name, entity, "scene", str(error))
-
     def loot_and_gathering(self) -> None:
         loot_ids = self.indexes["loot_tables"]
         if loot_ids is not None:
@@ -454,6 +442,7 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
             admit_creation_offer(roster["creation_offer"], races, classes, gods)
         except ContentSchemaError as error:
             check.errors.append(str(error))
+    named_owner_ids = catalog_references(check.indexes, check.error)
     check_economy_catalogs(check.indexes, check.error)
     check.errors.extend(voice_reference_errors(check.indexes))
     if check_assets:
@@ -471,7 +460,7 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
     check.quests()
     check.itineraries()
     check.errand_frames()
-    check.encounters()
+    check_encounter_templates(check.indexes, named_owner_ids, check.error)
     check.loot_and_gathering()
     return check.errors, check.notices
 
