@@ -369,7 +369,7 @@ async def test_choir_hostile_aura_recovers_an_outstanding_original(world):
 
 @pytest.mark.parametrize(("hostile", "blocked"), [(False, False), (True, False), (True, True)])
 async def test_melody_approach_waits_for_aura_fate(world, hostile: bool, blocked: bool) -> None:
-    from _zhael_fate_choir import _choir_state
+    from _zhael_fate_choir import choir_state
     from _zhael_fate_fixtures import keep_original
     from acceptance.choir_harness import ability
     from acceptance.mawling_harness import drain_round
@@ -379,7 +379,7 @@ async def test_melody_approach_waits_for_aura_fate(world, hostile: bool, blocked
     from conditions import apply_condition
 
     pid = world.ids[0]
-    session, state, choir = await _choir_state(world)
+    session, state, choir = await choir_state(world)
     target = pid
     if hostile:
         guard = _enemy("guard", 30)
