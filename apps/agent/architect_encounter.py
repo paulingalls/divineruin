@@ -28,6 +28,52 @@ def is_owner(state: CombatState, actor_id: str) -> bool:
     return record is not None and record["owner_id"] == actor_id
 
 
+def in_pit(state: CombatState, actor_id: str) -> bool:
+    return state.architect_encounter is not None and actor_id in state.architect_encounter["pits"]
+
+
+def climb_out(state: CombatState, actor_id: str) -> bool:
+    if not in_pit(state, actor_id):
+        return False
+    assert state.architect_encounter is not None
+    del state.architect_encounter["pits"][actor_id]
+    return True
+
+
+def movement_structures(state: CombatState, spatial: dict, actor_id: str) -> dict:
+    if (record := state.architect_encounter) is not None and record["owner_id"] == actor_id:
+        owned = record["structure_ids"]
+        return {
+            **spatial,
+            "structures": {key: value for key, value in spatial.get("structures", {}).items() if key not in owned},
+        }
+    return spatial
+
+
+def defer_held_move_preflight(state: CombatState) -> bool:
+    return state.architect_encounter is not None
+
+
+def position_changed(state: CombatState, target_id: str, destination: dict) -> None:
+    if (record := state.architect_encounter) and (floor_id := record["pits"].get(target_id)):
+        floor = record["floors"][floor_id]
+        if any(not floor["min"][axis] <= destination[axis] <= floor["max"][axis] for axis in ("x", "y", "z")):
+            del record["pits"][target_id]
+
+
+def participant_departing(state: CombatState, player_id: str) -> None:
+    record = state.architect_encounter
+    if record is None:
+        return
+    from architect_entomb import source
+
+    if chamber_id := source(state, player_id):
+        chamber = state.get_participant(chamber_id)
+        assert chamber is not None
+        combat_structures.collapse_wall(state, chamber)
+    record["pits"].pop(player_id, None)
+
+
 def _inside_cathedral(spatial: dict, owner_id: str, zone: dict) -> bool:
     return combat_spatial.inside(
         combat_spatial.position(spatial, owner_id),

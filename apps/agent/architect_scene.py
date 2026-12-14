@@ -176,8 +176,16 @@ def register() -> EncounterFamily:
 
     return EncounterFamily(
         key="architect",
-        effects=EncounterEffects(destroyed=architect_zero_hp.after_destruction),
+        effects=EncounterEffects(
+            destroyed=architect_zero_hp.after_destruction,
+            participant_departing=architect_encounter.participant_departing,
+        ),
         turns=EncounterTurns(
+            in_pit=architect_encounter.in_pit,
+            climb_out=architect_encounter.climb_out,
+            movement_structures=architect_encounter.movement_structures,
+            defer_held_move_preflight=architect_encounter.defer_held_move_preflight,
+            position_changed=architect_encounter.position_changed,
             expire_before_wrap=architect_reaction.expire_walls,
             advance_round=architect_constructs.expire,
             resolution_order=architect_constructs.resolution_order,

@@ -41,10 +41,17 @@ class EncounterEffects:
     preserves_charm: Callable[[CombatState, str], bool] | None = None
     extra_vulnerability: Callable[[CombatState, CombatParticipant, dict], bool] | None = None
     destroyed: Callable[[CombatState, CombatParticipant], None] | None = None
+    participant_departing: Callable[[CombatState, str], None] | None = None
     after_damage: AfterDamage | None = None
     protected_ids: Callable[[CombatState], set[str]] | None = None
     hidden_ids: Callable[[CombatState], set[str]] | None = None
     turn_refusal: Callable[[CombatState, CombatParticipant], str | None] | None = None
+
+
+def participant_departing(state: CombatState, player_id: str) -> None:
+    for effects in effect_registrations():
+        if effects.participant_departing is not None:
+            effects.participant_departing(state, player_id)
 
 
 def guard_target(state: CombatState | None, target_id: str) -> None:

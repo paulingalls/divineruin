@@ -44,6 +44,13 @@ def anchor_ids(owner_id):
     return [f"{owner_id}_anchor_{index}" for index in range(1, len(ANCHOR_HP) + 1)]
 
 
+def recharge_eligible(state: CombatState, action: dict) -> bool:
+    if action.get("kind") != "rejection":
+        return True
+    record = state.still_encounter
+    return record is not None and record.get("pending_rejection") is not None
+
+
 def initialize(state):
     owners = [p for p in state.participants if p.creature_id == CREATURE_ID]
     if not owners:

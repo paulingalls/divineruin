@@ -39,6 +39,11 @@ class EncounterTurns:
     advance_round: Callable[[CombatState], None] | None = None
     resolution_order: Callable[[CombatState, list[str]], list[str]] | None = None
     after_move: Callable[[CombatState], None] | None = None
+    in_pit: Callable[[CombatState, str], bool] | None = None
+    climb_out: Callable[[CombatState, str], bool] | None = None
+    movement_structures: Callable[[CombatState, dict, str], dict] | None = None
+    defer_held_move_preflight: Callable[[CombatState], bool] | None = None
+    position_changed: Callable[[CombatState, str, dict], None] | None = None
     round_wrap: Callable[[CombatState], None] | None = None
 
 
@@ -102,6 +107,33 @@ def after_move(state: CombatState) -> None:
     for turns in turn_registrations():
         if turns.after_move is not None:
             turns.after_move(state)
+
+
+def in_pit(state: CombatState, actor_id: str) -> bool:
+    return any(turns.in_pit and turns.in_pit(state, actor_id) for turns in turn_registrations())
+
+
+def climb_out(state: CombatState, actor_id: str) -> bool:
+    return any(turns.climb_out and turns.climb_out(state, actor_id) for turns in turn_registrations())
+
+
+def movement_structures(state: CombatState, spatial: dict, actor_id: str) -> dict:
+    for turns in turn_registrations():
+        if turns.movement_structures is not None:
+            spatial = turns.movement_structures(state, spatial, actor_id)
+    return spatial
+
+
+def defer_held_move_preflight(state: CombatState) -> bool:
+    return any(
+        turns.defer_held_move_preflight and turns.defer_held_move_preflight(state) for turns in turn_registrations()
+    )
+
+
+def position_changed(state: CombatState, actor_id: str, destination: dict) -> None:
+    for turns in turn_registrations():
+        if turns.position_changed is not None:
+            turns.position_changed(state, actor_id, destination)
 
 
 def round_wrap(state: CombatState) -> None:

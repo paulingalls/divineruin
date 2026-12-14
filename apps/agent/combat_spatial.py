@@ -180,13 +180,10 @@ def place(state, target_id, destination):
         raise ValueError(f"Unknown participant position {target_id!r}")
     destination = point(destination)
     spatial["positions"][target_id] = destination
-    if (record := state.architect_encounter) and (floor_id := record["pits"].get(target_id)):
-        floor = record["floors"][floor_id]
-        if any(not floor["min"][axis] <= destination[axis] <= floor["max"][axis] for axis in ("x", "y", "z")):
-            del record["pits"][target_id]
     from architect_encounter import end_cathedral_after_move
-    from encounter_turn_registry import after_move
+    from encounter_turn_registry import after_move, position_changed
 
+    position_changed(state, target_id, destination)
     end_cathedral_after_move(state, target_id)
     after_move(state)
     return dict(spatial["positions"][target_id])

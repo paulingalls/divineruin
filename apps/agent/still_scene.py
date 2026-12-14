@@ -165,6 +165,7 @@ def register() -> EncounterFamily:
         ),
         turns=EncounterTurns(round_wrap=still_illusions.generate),
         actions=EncounterActions(
+            recharge_eligible=still_encounter.recharge_eligible,
             priority=10,
             early_declaration=still_encounter.guard_declaration,
             special_kinds=(*STILL_ZONE_KINDS, "attack"),

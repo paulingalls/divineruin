@@ -102,6 +102,7 @@ class EncounterActions:
     special_kinds: tuple[str, ...] = ()
     ability_kinds: tuple[str, ...] = ()
     targetless_kinds: tuple[str, ...] = ()
+    recharge_eligible: Callable[[CombatState, dict], bool] | None = None
     special: SpecialAction | None = None
     search: EncounterSearch | None = None
     range_check: RangeCheck | None = None
@@ -133,6 +134,13 @@ class EncounterActions:
     ) = None
     spell_redirect: SpellRedirect | None = None
     unavailable: Callable[[CombatParticipant], str | None] | None = None
+
+
+def recharge_eligible(state: CombatState, action: dict) -> bool:
+    return all(
+        actions.recharge_eligible is None or actions.recharge_eligible(state, action)
+        for actions in action_registrations()
+    )
 
 
 def ability_kinds() -> tuple[str, ...]:
