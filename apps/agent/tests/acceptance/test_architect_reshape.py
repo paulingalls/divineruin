@@ -34,7 +34,8 @@ async def test_wall_reshapes_in_resolution(fight):
         {"kind": "defend", "actor_id": owner, "reshape": [{"kind": "destroy_wall", "wall_id": wall}]},
     )
     assert wall in (await fight.reload()).spatial["structures"]
-    await fight.drain()
+    [packet] = [p for p in await fight.drain() if p["actor_id"] == owner and "reshape" in p]
+    assert packet["reshape"] == [{"kind": "destroy_wall", "section_id": wall}]
     state = await fight.reload()
     assert state.get_participant(wall).is_dead
     assert wall not in state.spatial["structures"]
@@ -84,6 +85,7 @@ async def test_wall_moves_keep_damage_and_change_attack_preparation(fight, rolls
     with rolls({20: [1]}):
         [packet] = [p for p in await fight.drain() if p["actor_id"] == owner]
     assert not packet["hit"]
+    assert packet["reshape"] == [{"kind": "destroy_wall", "section_id": wall}]
 
 
 async def test_round_budget_is_strictly_below_half(fight):
@@ -150,7 +152,7 @@ async def test_refusal_changes_no_geometry(fight, operation, reason):
 
 
 async def test_player_cannot_reshape(fight):
-    state = await fight.reload()
+    before, rows = await fight.snapshot()
     player = fight.players[0]
     failure = await fight.command(
         "declare_phase",
@@ -165,8 +167,8 @@ async def test_player_cannot_reshape(fight):
         },
         error=True,
     )
-    assert "Only the Architect" in failure
-    assert (await fight.reload()).to_dict() == state.to_dict()
+    assert failure == "Only the Architect can Reshape"
+    assert await fight.snapshot() == (before, rows)
 
 
 async def test_architect_incapacitated_after_declaration_spends_nothing(fight):

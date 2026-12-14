@@ -22,14 +22,20 @@ from combat_fate_rolls import PacketRolls, packet_save
 from combat_legendary_resistance import finalize_save
 from combat_movement_cost import rectangle
 from condition_restrictions import cannot_act
+from declarations import DeclarationType
+from reshape_payloads import parse_operations
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from combat_state import CombatState
+    from declarations import Declaration
     from session_data import SessionData
 
 MAX_SECTION_FT = 20
 MAX_RANGE_FT = 120
+
+SHIFT_WALL = "shift_wall"
+LEGENDARY_ACTIONS = {SHIFT_WALL: "Shift Wall", "reshape": "Reshape"}
 
 
 def remaining(state: CombatState, owner: CombatParticipant) -> int:
@@ -53,6 +59,36 @@ def proposed_state(state: CombatState, actor_id: str, operations: list[dict]) ->
     for op in operations:
         place_section(proposal, actor_id, op)
     return proposal
+
+
+def prepare_legendary(
+    state: CombatState, actor: CombatParticipant, action: dict, target_id: str, operations: tuple[dict, ...]
+) -> dict:
+    if not architect_encounter.is_owner(state, actor.id):
+        raise ValueError("Only the Architect can spend a legendary terrain action.")
+    if target_id or len(operations) != 1:
+        raise ValueError(f"{action['id']} requires one reshape operation and an empty target.")
+    [operation] = parse_operations(list(operations))
+    shift = action["kind"] == SHIFT_WALL
+    if shift and operation["kind"] != "move_wall":
+        raise ValueError("Shift Wall requires a move_wall operation.")
+    place_section(deepcopy(state), actor.id, operation, shift_wall=shift)
+    return {"type": "defend", "reshape": [operation]}
+
+
+def binds_legendary(state: CombatState, actor: CombatParticipant, identifier: str, kind: object) -> bool:
+    return architect_encounter.is_owner(state, actor.id) and any(
+        (kind, identifier) == binding for binding in LEGENDARY_ACTIONS.items()
+    )
+
+
+def valid_held_declaration(action: dict, declaration: Declaration) -> bool:
+    operations = declaration.reshape or []
+    return (
+        declaration.type is DeclarationType.DEFEND
+        and len(operations) == 1
+        and (action["kind"] != SHIFT_WALL or operations[0]["kind"] == "move_wall")
+    )
 
 
 def _range(origin: dict, *points: dict) -> None:
@@ -295,7 +331,7 @@ async def resolve(
     }
     for index, op in enumerate(operations):
         if index == len(receipts):
-            receipts.append(place_section(state, actor.id, op, shift_wall=legendary_kind == "shift_wall"))
+            receipts.append(place_section(state, actor.id, op, shift_wall=legendary_kind == SHIFT_WALL))
             if legendary_kind is None:
                 record["reshape_count"] = (
                     record["reshape_count"] + 1 if record["reshape_round"] == state.round_number else 1

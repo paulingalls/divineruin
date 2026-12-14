@@ -89,9 +89,9 @@ def preflight(state, declarations):
     for actor_id, declaration in declarations:
         if is_move(declaration):
             if declaration.reshape:
-                from architect_reshape import proposed_state
+                from encounter_action_registry import terrain
 
-                projection = proposed_state(state, actor_id, declaration.reshape)
+                projection = terrain().proposed_state(state, actor_id, declaration.reshape)
             else:
                 projection = state
             try:

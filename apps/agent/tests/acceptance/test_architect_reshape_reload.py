@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 import pytest
 from _zhael_fate_fixtures import attack, defend
 from acceptance.mawling_harness import MawlingHarness
@@ -59,10 +61,15 @@ async def test_floor_and_ceiling_resume_once_through_fate_and_reaction(fight, ro
     assert len(saved.spatial["movement_areas"]) == 1
     assert saved.get_participant(player).hp_current == 100
 
+    fate_head = deepcopy(saved.held_actions[0])
+    assert fate_head["declaration"]["reshape"] == [floor, ceiling]
+    assert [receipt["kind"] for receipt in fate_head["reshape_receipts"]] == ["open_floor"]
     if reload_offer:
         with rolls({}):
             await fresh_session(fight, saved)
-            assert terrain(await fight.reload()) == saved_terrain
+            hydrated = await fight.reload()
+            assert terrain(hydrated) == saved_terrain
+            assert hydrated.held_actions[0] == fate_head
         with rolls({6: [4, 4]}):
             window = await fight.command("resolve_phase", {})
     else:
@@ -80,15 +87,22 @@ async def test_floor_and_ceiling_resume_once_through_fate_and_reaction(fight, ro
     assert len(saved.spatial["movement_areas"]) == 2
     assert saved.family_records["architect"]["pits"] == {player: next(iter(record["floors"]))}
     assert saved.get_participant(player).hp_current == 92
+    reaction_head = deepcopy(saved.held_actions[0])
+    assert reaction_head["declaration"]["reshape"] == fate_head["declaration"]["reshape"]
+    receipts = reaction_head["reshape_receipts"]
+    assert [{**receipts[0], "results": []}] == fate_head["reshape_receipts"]
     with rolls({}):
         await fresh_session(fight, saved)
-        assert terrain(await fight.reload()) == saved_terrain
+        hydrated = await fight.reload()
+        assert terrain(hydrated) == saved_terrain
+        assert hydrated.held_actions[0] == reaction_head
     # The prone target gives the ranged attack disadvantage.
     with rolls({20: [1, 1]}):
         summaries = await fight.drain()
     [summary] = [item for item in summaries if item["actor_id"] == owner]
     assert not summary["hit"]
-    assert [receipt["kind"] for receipt in summary["reshape"]] == ["open_floor", "lower_ceiling"]
+    assert summary["reshape"] == receipts
+    assert [receipt["kind"] for receipt in receipts] == ["open_floor", "lower_ceiling"]
     [target_result] = summary["reshape"][0]["results"]
     assert (target_result["target_id"], target_result["damage"], target_result["prone"]) == (player, 8, True)
     assert terrain(await fight.reload()) == saved_terrain
