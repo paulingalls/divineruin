@@ -210,8 +210,6 @@ def validate(state):
 
 
 def record_attack(state, attacker, target, action):
-    if state is None:
-        return
     record = state.still_encounter
     if record and attacker.is_ally and target.id in record["revealed_ids"] and not target.is_fallen:
         if "spell_id" in action:
@@ -247,7 +245,7 @@ def protected_ids(state):
 
 
 def guard_target(state, target_id):
-    if state is None or state.still_encounter is None:
+    if state.still_encounter is None:
         return
     if target_id == state.still_encounter["owner_id"]:
         raise ValueError("The Still cannot be targeted directly. Strike its revealed anchors.")
@@ -371,7 +369,7 @@ async def search(session, state, actor, declaration, *, queries, conn, progress=
 
 
 async def after_damage(session, state, target, *, conn, queries, was_fallen) -> list[dict]:
-    if state is None or state.still_encounter is None:
+    if state.still_encounter is None:
         return []
     record = state.still_encounter
     if target.id not in record["anchor_ids"]:
