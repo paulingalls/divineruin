@@ -25,7 +25,7 @@ pytestmark = pytest.mark.pack_acceptance
 async def test_load_rejects_corrupt_still_snapshots(still):
     _, state = await enter(still)
     original = state.to_dict()
-    record = state.still_encounter
+    record = state.family_records["still"]
     anchor, hidden = record["anchor_ids"][:2]
 
     def participant_with_id(data, target):
@@ -41,18 +41,18 @@ async def test_load_rejects_corrupt_still_snapshots(still):
 
     def set_pending(data, target, execution_id, *, dormant=False):
         participant_with_id(data, record["owner_id"])["still_dormant"] = dormant
-        data["still_encounter"].update(
+        data["family_records"]["still"].update(
             revealed_ids=[anchor], pending_rejection={"anchor_id": target, "execution_id": execution_id}
         )
 
     mutations = [
-        lambda data: data.pop("still_encounter"),
-        lambda data: data["still_encounter"]["anchor_ids"].__setitem__(1, anchor),
+        lambda data: data["family_records"].pop("still"),
+        lambda data: data["family_records"]["still"]["anchor_ids"].__setitem__(1, anchor),
         lambda data: remove_participant(data, anchor),
         lambda data: remove_participant(data, record["owner_id"]),
         lambda data: participant_with_id(data, anchor).update(hp_current=41),
-        lambda data: data["still_encounter"]["revealed_ids"].append("unknown"),
-        lambda data: data["still_encounter"].update(phase="destroyed"),
+        lambda data: data["family_records"]["still"]["revealed_ids"].append("unknown"),
+        lambda data: data["family_records"]["still"].update(phase="destroyed"),
         lambda data: set_pending(data, hidden, "attack"),
         lambda data: set_pending(data, anchor, "attack", dormant=True),
         lambda data: set_pending(data, anchor, ""),
@@ -78,7 +78,7 @@ async def test_dormant_ledger_distinguishes_legacy_and_corrupt_shapes(still, his
     state = await reveal_and_wake(still)
     pid = still.players[0]
     location = state.location_id
-    owner = state.still_encounter["owner_id"]
+    owner = state.family_records["still"]["owner_id"]
     await still.command("end_combat", {"outcome": "fled"})
     dormant = still_scene.read(await db_queries.get_player(pid), location)
     assert dormant is not None
@@ -112,7 +112,7 @@ async def test_dormant_ledger_distinguishes_legacy_and_corrupt_shapes(still, his
 
 async def test_held_weapon_cannot_land_on_unrevealed_anchor(still):
     response, state = await enter(still)
-    revealed, hidden = state.still_encounter["anchor_ids"][:2]
+    revealed, hidden = state.family_records["still"]["anchor_ids"][:2]
     await search_round(still, response["still"]["search_actions"][0])
     await still.pool.execute(
         """UPDATE players SET data=jsonb_set(data,'{divine_favor}',
@@ -139,7 +139,7 @@ async def test_held_weapon_cannot_land_on_unrevealed_anchor(still):
 
 async def test_final_anchor_write_failure_rolls_back_before_retry(still, monkeypatch):
     response, state = await enter(still)
-    anchors = state.still_encounter["anchor_ids"]
+    anchors = state.family_records["still"]["anchor_ids"]
     search = response["still"]["search_actions"][0]
     for target in anchors[:-1]:
         await search_round(still, search)
@@ -151,7 +151,7 @@ async def test_final_anchor_write_failure_rolls_back_before_retry(still, monkeyp
 
     async def fail_final_snapshot(combat_id, data, *, conn=None):
         await save(combat_id, data, conn=conn)
-        if data["still_encounter"]["phase"] == "destroyed":
+        if data["family_records"]["still"]["phase"] == "destroyed":
             failed.append(combat_id)
             raise RuntimeError("Injected final-anchor snapshot failure")
 
@@ -211,7 +211,7 @@ async def test_discover_check_cannot_reveal_still_anchors(still):
     }
     refusal = await still.command("check", {"roll": roll}, error=True)
     assert "Still discovery requires a declared Interact search action" in refusal
-    assert (await still.reload()).still_encounter["revealed_ids"] == []
+    assert (await still.reload()).family_records["still"]["revealed_ids"] == []
     assert published_payloads(still.sd.room) == events
 
 
@@ -228,7 +228,7 @@ async def test_still_held_search_retains_its_saved_roll(still, rolls):
     pending = await still.reload()
     stored = pending.ally_continuation["steps"]["still_search"]["skill"]
     assert (stored["roll"], stored["dc"]) == (20, search["dc"])
-    assert pending.still_encounter["revealed_ids"] == []
+    assert pending.family_records["still"]["revealed_ids"] == []
     with rolls({}):
         await fresh_session(still, pending)
         packets = await still.drain()
@@ -241,7 +241,7 @@ async def test_still_held_search_retains_its_saved_roll(still, rolls):
     )
     state = await still.reload()
     assert state.ally_continuation is None
-    assert state.still_encounter["revealed_ids"] == state.still_encounter["anchor_ids"][:1]
+    assert state.family_records["still"]["revealed_ids"] == state.family_records["still"]["anchor_ids"][:1]
 
 
 @pytest.mark.parametrize("started", [False, True])
@@ -255,11 +255,11 @@ async def test_still_held_touch_rechecks_range_only_before_execution(still, roll
         )
     response, state = await enter(still)
     await search_round(still, response["still"]["search_actions"][0], rolls=rolls)
-    await declare(still, **strike(state.still_encounter["anchor_ids"][0]))
+    await declare(still, **strike(state.family_records["still"]["anchor_ids"][0]))
     with rolls({20: 1, 6: [6]}):
         await still.drain()
     state = await still.reload()
-    owner = state.still_encounter["owner_id"]
+    owner = state.family_records["still"]["owner_id"]
     if not started:
         assert "whisper_thought_shield" in state.get_participant(victim).reaction_ids
     center = state.spatial["positions"][owner]

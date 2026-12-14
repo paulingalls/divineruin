@@ -20,6 +20,7 @@ from livekit.agents.voice import RunContext
 
 import check_resolution
 import check_skill
+import choir_encounter
 import choir_scene
 import condition_voice_rules
 import db
@@ -92,15 +93,13 @@ async def _check_discover_impl(
     _cap_str(target, 128, "target")
     session: SessionData = context.userdata
     skill_lower = skill.lower()
-    if session.combat_state is not None and session.combat_state.choir_encounter is not None:
-        import choir_encounter
-
+    if session.combat_state is not None and choir_encounter.read_record(session.combat_state) is not None:
         source = choir_encounter.owner(session.combat_state)
         assert source is not None
         if target in {choir_encounter.SEARCH_TARGET, source.id, f"{source.id}_core"}:
             raise ToolError("Choir discovery requires a declared Interact search action.")
     state = session.combat_state
-    if state is not None and state.still_encounter is not None:
+    if (record := still_encounter.read_record(state)) is not None:
         if target.startswith(ID_PREFIX):
             return await investigate(
                 session,
@@ -113,7 +112,6 @@ async def _check_discover_impl(
                 db_mod=db_mod,
                 publish_roll=publish_roll,
             )
-        record = state.still_encounter
         if target in {still_encounter.SEARCH_TARGET, record["owner_id"], *record["anchor_ids"]}:
             raise ToolError("Still discovery requires a declared Interact search action.")
     if skill_lower not in VALID_SKILLS:

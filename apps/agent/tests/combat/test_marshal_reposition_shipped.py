@@ -82,7 +82,7 @@ async def test_reposition_climbs_out_and_reports_the_actual_stopping_point(marsh
         await declare(harness, dict(kind="defend", actor_id=boss, reshape=[floor]))
         await harness.drain()
     state = await harness.reload()
-    assert ally in state.architect_encounter["pits"]
+    assert ally in state.family_records["architect"]["pits"]
     combat_structures.add_wall(state, "pit_wall", "Slate wall", point(-3, -5), point(-3, 5))
     await harness.persist()
     before = await harness.snapshot()
@@ -95,7 +95,7 @@ async def test_reposition_climbs_out_and_reports_the_actual_stopping_point(marsh
     assert receipt["movement_spent_ft"] == 15 and receipt["deducted"] == {"stamina": 2, "focus": 0}
     assert "climbing out" in receipt["reason"]
     live = await harness.reload()
-    assert ally not in live.architect_encounter["pits"]
+    assert ally not in live.family_records["architect"]["pits"]
     assert receipt["destination"] == spatial_record(live)["positions"][ally] == point(0)
 
 
@@ -176,6 +176,6 @@ async def test_cancelled_move_keeps_the_choir_turn_start_save(marshal):
     with patch("check_resolution.dice_roll", return_value=_d20(20)):
         await harness.command("resolve_phase", {})
     live = await harness.reload()
-    assert live.choir_encounter is not None
-    assert live.choir_encounter["aura_receipts"][ally] == live.round_number
+    assert live.family_records.get("choir") is not None
+    assert live.family_records["choir"]["aura_receipts"][ally] == live.round_number
     assert ally not in live.pending_declarations

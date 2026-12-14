@@ -25,7 +25,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 async def reveal_and_wake(still, count=1, *, action="Longsword", rolls=None):
     response, initial = await enter(still)
-    record = initial.still_encounter
+    record = initial.family_records["still"]
     search = response["still"]["search_actions"][0]
     for _ in range(count):
         await search_round(still, search, rolls=rolls)
@@ -54,7 +54,7 @@ async def assert_charm_survives_flee(still, kind, hours):
 async def test_touch_charms_and_memory_keeps_charm_while_disabling_next_turn(still, existing_kind):
     await seed_known_spells(still.pool, still.players[0], ("arcane_bolt", "arcane_elemental_burst"))
     state = await reveal_and_wake(still, count=2)
-    owner_id = state.still_encounter["owner_id"]
+    owner_id = state.family_records["still"]["owner_id"]
     player_id = still.players[0]
     if existing_kind:
         await db_mutations.set_player_flag(
@@ -89,7 +89,7 @@ async def test_touch_charms_and_memory_keeps_charm_while_disabling_next_turn(sti
 
     state = await still.reload()
     await fresh_session(still, state)
-    anchors = state.still_encounter["revealed_ids"]
+    anchors = state.family_records["still"]["revealed_ids"]
     for anchor in anchors:
         assert "Charmed" in await declare(still, **strike(anchor), error=True)
         assert "Charmed" in await declare(still, **spell("arcane_bolt", anchor), error=True)
@@ -118,7 +118,7 @@ async def test_touch_charms_and_memory_keeps_charm_while_disabling_next_turn(sti
 @pytest.mark.parametrize("duration,face", [(1, 20), (3, 20), (3, 1)])
 async def test_final_stillness_threshold_and_single_use(still, duration, face):
     response, state = await enter(still)
-    record = state.still_encounter
+    record = state.family_records["still"]
     owner = record["owner_id"]
     search = response["still"]["search_actions"][0]
     final = spell("Final Stillness")
@@ -187,7 +187,7 @@ async def test_illusion_investigation_updates_only_after_commit(still, monkeypat
     events = published_payloads(still.sd.room)
 
     async def fail_after_write(combat_id, data, *, conn=None):
-        assert data["still_encounter"]["illusion"]["seen_through"] is True
+        assert data["family_records"]["still"]["illusion"]["seen_through"] is True
         await save(combat_id, data, conn=conn)
         raise RuntimeError("injected illusion commit failure")
 
@@ -200,7 +200,7 @@ async def test_illusion_investigation_updates_only_after_commit(still, monkeypat
         succeeded = await still.command("check", payload)
     assert (succeeded["total"], succeeded["dc"], succeeded["seen_through"]) == (22, 22, True)
     await fresh_session(still, await still.reload())
-    assert (await still.reload()).still_encounter["illusion"]["seen_through"] is True
+    assert (await still.reload()).family_records["still"]["illusion"]["seen_through"] is True
 
 
 @pytest.mark.parametrize("archetype", ["rogue", "spy"])
@@ -215,7 +215,7 @@ async def test_illusion_applies_hidden_knowledge_to_the_player(still: MawlingHar
         assert (baseline["roll"], baseline["total"], baseline["dc"], baseline["seen_through"]) == (17, 21, 22, False)
         assert "context_synergy" not in baseline
         result = await still.command("check", {"roll": illusion["check"]})
-    saved = (await still.reload()).still_encounter
+    saved = (await still.reload()).family_records["still"]
     assert saved is not None
     assert (
         result["roll"],
@@ -265,7 +265,7 @@ async def test_illusion_companion_does_not_inherit_hidden_knowledge(still: Mawli
         assert baseline["roll"] == 11 and not baseline["seen_through"]
         result = await still.command("check", {"roll": illusion["check"]})
     assert_unchanged(baseline, result, outcome="seen_through")
-    saved = (await still.reload()).still_encounter
+    saved = (await still.reload()).family_records["still"]
     assert saved is not None and not saved["illusion"]["seen_through"]
 
 
@@ -281,7 +281,7 @@ async def test_spell_paths_arm_the_resolved_anchor_and_use_typed_and_divine_vuln
         still.pool, player, ("arcane_bolt", "arcane_magic_missile", "arcane_elemental_burst", flame)
     )
     response, state = await enter(still)
-    anchors = state.still_encounter["anchor_ids"]
+    anchors = state.family_records["still"]["anchor_ids"]
     for _ in anchors:
         await search_round(still, response["still"]["search_actions"][0])
     for index, name in enumerate(("arcane_bolt", "arcane_magic_missile", "arcane_elemental_burst")):
@@ -289,7 +289,7 @@ async def test_spell_paths_arm_the_resolved_anchor_and_use_typed_and_divine_vuln
         action = spell(name, target)
         if name == "arcane_elemental_burst":
             action["argument_type"] = "fire"
-        prior = (await still.reload()).still_encounter["pending_rejection"]
+        prior = (await still.reload()).family_records["still"]["pending_rejection"]
         await declare(still, **action)
         with (
             patch("check_resolution.dice_roll", return_value=_d20(20)),
@@ -298,7 +298,7 @@ async def test_spell_paths_arm_the_resolved_anchor_and_use_typed_and_divine_vuln
         ):
             packets = await still.drain()
         state = await still.reload()
-        trigger = state.still_encounter["pending_rejection"]
+        trigger = state.family_records["still"]["pending_rejection"]
         assert trigger["execution_id"] != (prior or {}).get("execution_id")
         damages = next(packet["cast"]["damage_results"] for packet in packets if "cast" in packet)
         recipients = [damage for damage in damages if damage["target_id"] in anchors]

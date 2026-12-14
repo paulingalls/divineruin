@@ -123,7 +123,7 @@ async def enter_reference(ctx: RunContext[SessionData], player_ids: tuple[str, .
         assert row["divine_favor"]["patron"] != "none"
         assert len(await character_spells.get_prepared(player_id)) == {"mage": 16, "cleric": 13}.get(archetype, 0)
 
-    encounter = state.architect_encounter
+    encounter = state.family_records["architect"]
     assert encounter is not None
     owner = state.get_participant(encounter["owner_id"])
     assert owner is not None

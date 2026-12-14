@@ -131,11 +131,11 @@ async def _query_info_impl(
         current_oath_choice = oath_choice.offer(session, actor, player)
         try:
             facts = combat_spatial.facts(state, target_id or actor)
-            if state is not None and state.architect_encounter is not None:
+            if state is not None and architect_encounter.read_record(state) is not None:
                 facts["architect"] = architect_encounter.facts(state)
-            if state is not None and state.still_encounter is not None:
+            if state is not None and still_encounter.read_record(state) is not None:
                 facts["still"] = still_encounter.facts(state)
-            if state is not None and state.choir_encounter is not None:
+            if state is not None and choir_encounter.read_record(state) is not None:
                 facts["choir"] = await choir_encounter.facts(state)
         except ValueError as error:
             raise ToolError(str(error)) from error

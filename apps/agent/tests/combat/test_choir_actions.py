@@ -8,6 +8,7 @@ from creature_combat_helpers import catalog
 from sample_fixtures import make_context
 from voice_condition_fixtures import spatial_record
 
+from choir_encounter import initialize
 from combat_packet import _resolve_one_packet
 
 SAVE_ROLL = "check_resolution_save.roll_participant_save"
@@ -59,6 +60,7 @@ async def test_silence_fixed_geometry_exact_expiry():
     }
     state, actor, packet = setup(action)
     actor.creature_id = "hollow_choir"
+    initialize(state)
     result = await _resolve_one_packet(make_context().userdata, state, packet, **deps())
     assert result["resolved"]
     assert len(spatial_record(state)["zones"]) == 1
@@ -214,6 +216,7 @@ async def test_stale_choir_packet_refused_before_roll_or_spend() -> None:
     )
     state, actor, packet = setup(cacophony)
     actor.creature_id = "hollow_choir"
+    initialize(state)
     inflict_silence(state, actor, {"radius_ft": 30, "rounds": 3}, packet.declaration)
     state.round_number += 1
     advance_round(state)
@@ -243,14 +246,11 @@ async def test_runtime_effect_roundtrip_validation():
 
     state, actor, packet = setup(SCREAM)
     actor.creature_id = "hollow_choir"
+    initialize(state)
     inflict_silence(state, actor, {"radius_ft": 30, "rounds": 3}, packet.declaration)
     data = state.to_dict()
     assert CombatState.from_dict(data).to_dict() == data
-    changed = copy.deepcopy(data)
-    changed.pop("choir_silences")
-    with pytest.raises(ValueError, match="expiry owner"):
-        CombatState.from_dict(changed)
-    zone_id = next(iter(data["choir_silences"]))
+    zone_id = next(iter(data["family_records"]["choir"]["silences"]))
     for field, value in [
         ("expires_round", 4),
         ("expires_round", True),
@@ -258,12 +258,16 @@ async def test_runtime_effect_roundtrip_validation():
         ("center_id", "missing"),
     ]:
         changed = copy.deepcopy(data)
-        changed["choir_silences"][zone_id][field] = value
+        changed["family_records"]["choir"]["silences"][zone_id][field] = value
         with pytest.raises(ValueError):
             CombatState.from_dict(changed)
     changed = copy.deepcopy(data)
     changed["participants"][1]["choir_suppression"]["active"] = False
     with pytest.raises(ValueError):
+        CombatState.from_dict(changed)
+    changed = copy.deepcopy(data)
+    changed["family_records"]["choir"].pop("silences")
+    with pytest.raises(ValueError, match="invalid Choir silence effects"):
         CombatState.from_dict(changed)
 
 

@@ -54,11 +54,11 @@ async def test_creature_spell_defenses(fight: TurnFight, creature: str, defense:
     state = fight.sd.combat_state
     assert state is not None
     if defense == "Legendary Resistance":
-        assert state.architect_encounter is not None
-        state.architect_encounter["reaction_round"] = state.round_number
+        assert state.family_records.get("architect") is not None
+        state.family_records["architect"]["reaction_round"] = state.round_number
     if creature == "hollow_choir":
-        assert state.choir_encounter is not None
-        state.choir_encounter["phase"] = "exposed"
+        assert state.family_records.get("choir") is not None
+        state.family_records["choir"]["phase"] = "exposed"
     await fight.persist()
     old_hp = boss.hp_current
     with patch("check_resolution.dice_roll", return_value=_d20(2)):
@@ -80,7 +80,7 @@ async def test_hidden_choir_core(fight: TurnFight) -> None:
     choir = fight.actor("choir")
     choir.hp_current = 24
     state = await fight.persist()
-    assert state.choir_encounter is not None and state.choir_encounter["phase"] == "search"
+    assert state.family_records.get("choir") is not None and state.family_records["choir"]["phase"] == "search"
     before = (choir.hp_current, deepcopy(choir.conditions))
     # The caster beats Harmonic Shield, so only the hidden-core refusal keeps the Choir out.
     with scripted_saves({fight.caster: 18}, 2):
@@ -89,7 +89,7 @@ async def test_hidden_choir_core(fight: TurnFight) -> None:
     assert hidden["outcome"] == "unaffected" and "hidden" in hidden["reason"] and "save" not in hidden
     state = await fight.reload()
     assert (fight.actor("choir").hp_current, fight.actor("choir").conditions) == before
-    assert state.choir_encounter is not None and state.choir_encounter["phase"] == "search"
+    assert state.family_records.get("choir") is not None and state.family_records["choir"]["phase"] == "search"
 
 
 async def test_turn_undead_protects_still_and_hidden_anchors(fight: TurnFight, rolls) -> None:
@@ -98,7 +98,7 @@ async def test_turn_undead_protects_still_and_hidden_anchors(fight: TurnFight, r
     with rolls({20: [20]}):
         await fight.drain()
     state = await fight.reload()
-    record = state.still_encounter
+    record = state.family_records["still"]
     assert record is not None
     (revealed,) = record["revealed_ids"]
     protected = [record["owner_id"], *(actor_id for actor_id in record["anchor_ids"] if actor_id != revealed)]

@@ -63,8 +63,8 @@ async def test_enter_the_still_through_its_scene(reset_db_pool):
         await h.command("enter_mode", {"mode": "combat", "encounter_id": entry["encounter_id"]})
         state = await h.reload()
         assert (state.location_id, state.encounter_id) == (STILL, entry["encounter_id"])
-        assert state.still_encounter is not None
-        assert len(set(state.still_encounter["anchor_ids"])) == 6
+        assert state.family_records.get("still") is not None
+        assert len(set(state.family_records["still"]["anchor_ids"])) == 6
     finally:
         await h.close()
 

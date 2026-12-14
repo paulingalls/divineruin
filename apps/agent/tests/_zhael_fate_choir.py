@@ -26,8 +26,8 @@ async def choir_state(world, *, exposed=False):
     state = _build_state(pid, pid, [choir])
     choir_encounter.initialize(state)
     if exposed:
-        assert state.choir_encounter is not None
-        state.choir_encounter["phase"] = "exposed"
+        assert state.family_records.get("choir") is not None
+        state.family_records["choir"]["phase"] = "exposed"
     session.combat_state = state
     return session, state, choir
 
@@ -62,13 +62,13 @@ async def aura_and_search(world):
                 aura["total"],
                 False,
             )
-            assert session.combat_state.choir_encounter["phase"] == "search"
+            assert session.combat_state.family_records["choir"]["phase"] == "search"
             result = await keep_original(call, search)
 
         assert result["choir"]["phase"] == "exposed"
         stored = await db_mutations.load_combat_state(state.combat_id)
-        assert stored is not None and stored.choir_encounter is not None
-        assert stored.choir_encounter["aura_receipts"] == {pid: 1}
+        assert stored is not None and stored.family_records.get("choir") is not None
+        assert stored.family_records["choir"]["aura_receipts"] == {pid: 1}
     finally:
         await db_mutations.delete_combat_state(state.combat_id)
 
@@ -238,16 +238,16 @@ async def hostile_aura_reload(world):
             await keep_original(call, ally)
             hostile = (await call("resolve_phase"))["fate_offer"]
             assert hostile["roller_id"] == guard.id and hostile["die"] == 17
-            assert session.combat_state is not None and session.combat_state.choir_encounter is not None
-            assert session.combat_state.choir_encounter["aura_receipts"] == {pid: 1}
+            assert session.combat_state is not None and session.combat_state.family_records.get("choir") is not None
+            assert session.combat_state.family_records["choir"]["aura_receipts"] == {pid: 1}
             fresh = make_context(player_id=pid).userdata
             fresh.combat_state = await db_mutations.load_combat_state(state.combat_id)
             done = await game_tools(fresh, resolve_phase)("resolve_phase")
 
         assert done["round"] == 2 and "fate_offer" not in done
         stored = await db_mutations.load_combat_state(state.combat_id)
-        assert stored is not None and stored.choir_encounter is not None
-        assert stored.choir_encounter["aura_receipts"] == {pid: 1, guard.id: 1}
+        assert stored is not None and stored.family_records.get("choir") is not None
+        assert stored.family_records["choir"]["aura_receipts"] == {pid: 1, guard.id: 1}
     finally:
         await db_mutations.delete_combat_state(state.combat_id)
 

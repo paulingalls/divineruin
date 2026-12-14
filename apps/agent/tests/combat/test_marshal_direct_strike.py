@@ -205,8 +205,8 @@ async def assert_unused_direct_strike_dies_with_combat(marshal, architect) -> No
     state = await fight.reload()
     foe = fight.enemies[0]
     if architect:
-        assert state.architect_encounter is not None
-        foe = state.architect_encounter["owner_id"]
+        assert state.family_records.get("architect") is not None
+        foe = state.family_records["architect"]["owner_id"]
     await round_packets(fight, order(fight, foe))
     assert (await pending(fight))[ally][0]["target_id"] == foe
     await fight.command("end_combat", {"outcome": "fled"})

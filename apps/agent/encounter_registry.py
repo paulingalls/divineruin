@@ -44,7 +44,7 @@ class EncounterFamily:
     key: str
     owner_id: str
     lifecycle_priority: int
-    state_field: str
+    legacy_keys: tuple[str, ...]
     preflight: Preflight
     initialize: SnapshotValidator
     start: Start
@@ -60,7 +60,7 @@ class EncounterFamily:
     turns: EncounterTurns | None = None
     effects: EncounterEffects | None = None
     early_validate: SnapshotValidator | None = None
-    snapshot_fields: Callable[[dict], dict] | None = None
+    validate_record: Callable[[dict, dict | None], None] | None = None
     facts: Callable[[CombatState], Facts] | None = None
     scene_facts: SceneFacts | None = None
     settlement_facts: Callable[[CombatState, list[dict]], Facts] | None = None
@@ -139,7 +139,7 @@ class EncounterEntry:
             (
                 family
                 for family in self.retained
-                if family.start_stage == stage and getattr(state, family.state_field) is not None
+                if family.start_stage == stage and family_record(state, family.key) is not None
             ),
             key=lambda family: family.start_priority,
             default=None,
@@ -154,12 +154,28 @@ async def prepare(session, enemies: list[dict], *, queries) -> EncounterEntry:
     )
 
 
-def snapshot_fields(data: dict) -> dict:
-    fields = {}
-    for family in _installed().values():
-        if family.snapshot_fields is not None:
-            fields.update(family.snapshot_fields(data))
-    return fields
+def family_record(state: CombatState | None, key: str) -> dict | None:
+    return state.family_records.get(key) if state is not None else None
+
+
+def load_records(data: dict) -> dict[str, dict]:
+    families = _installed()
+    for family in families.values():
+        for key in family.legacy_keys:
+            if key in data:
+                raise ValueError(f"Legacy encounter record key {key!r}: apply migration 095")
+    records = data.get("family_records", {})
+    if not isinstance(records, dict):
+        raise ValueError("Invalid encounter family records")
+    for key, record in records.items():
+        if key not in families:
+            raise ValueError(f"Unregistered encounter record key {key!r}")
+        if record is None:
+            raise ValueError(f"Null encounter record for {key!r}")
+    for family in families.values():
+        if family.validate_record is not None:
+            family.validate_record(data, records.get(family.key))
+    return records
 
 
 def validate_before_legendary(state: CombatState) -> None:

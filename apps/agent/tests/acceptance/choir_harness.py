@@ -153,7 +153,7 @@ class ChoirFight(MawlingHarness):
 
     @property
     def encounter(self) -> Payload:
-        record = self.state.choir_encounter
+        record = self.state.family_records["choir"]
         assert record is not None
         return record
 

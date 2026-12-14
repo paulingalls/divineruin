@@ -16,15 +16,21 @@ from combat_events import emit_or_publish
 from combat_fate_rolls import packet_save
 from declarations import DeclarationType
 from dice_roll_payloads import build_saving_throw_dice_roll_payload
+from encounter_registry import family_record
 from patron_synergy_combat import spell_damage_type_override
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from combat_state import CombatState
 
+KEY = "choir"
 CREATURE_ID = "hollow_choir"
 SEARCH_TARGET = "choir_sound"
 SEARCH_ACTIONS = {"choir_search_perception": "perception", "choir_search_arcana": "arcana"}
+
+
+def read_record(state: CombatState | None) -> dict | None:
+    return family_record(state, KEY)
 
 
 def owner(state):
@@ -34,12 +40,12 @@ def owner(state):
 def initialize(state):
     source = owner(state)
     if source is not None:
-        state.choir_encounter = {"owner_id": source.id, "phase": "search", "aura_receipts": {}}
+        state.family_records[KEY] = {"owner_id": source.id, "phase": "search", "aura_receipts": {}, "silences": {}}
 
 
 def validate(state):
     source = owner(state)
-    record = state.choir_encounter
+    record = read_record(state)
     if source is not None and record is None and state.encounter_id == "":
         return
     if source is None:
@@ -48,7 +54,7 @@ def validate(state):
         return
     if not isinstance(record, dict) or record.get("owner_id") != source.id:
         raise ValueError("Choir source identity missing")
-    if set(record) != {"owner_id", "phase", "aura_receipts"}:
+    if set(record) != {"owner_id", "phase", "aura_receipts", "silences"}:
         raise ValueError("invalid Choir state fields")
     if record["phase"] not in {"search", "exposed", "destroyed"}:
         raise ValueError("invalid Choir phase")
@@ -62,12 +68,13 @@ def validate(state):
 
 
 async def facts(state, *, queries=db_queries, conn=None):
-    if state.choir_encounter is None:
+    record = read_record(state)
+    if record is None:
         return None
     validate(state)
     source = owner(state)
     assert source is not None
-    phase = state.choir_encounter["phase"]
+    phase = record["phase"]
     result = {
         "phase": phase,
         "cue": "Every voice may be false. The hum carries familiar voices, each a little wrong.",
@@ -120,17 +127,18 @@ def exposure_cue(state, source):
 
 def guard_declaration(state, actor_id, declaration):
     source = owner(state)
-    if source is None or state.choir_encounter is None or actor_id == source.id:
+    record = read_record(state)
+    if source is None or record is None or actor_id == source.id:
         return
     targets = declaration.target_ids or [declaration.target_id]
     if declaration.type is DeclarationType.INTERACT and declaration.action in SEARCH_ACTIONS:
-        if declaration.target_id != SEARCH_TARGET or state.choir_encounter["phase"] != "search":
+        if declaration.target_id != SEARCH_TARGET or record["phase"] != "search":
             raise ValueError("Choir search requires its visible sound in Search")
         return
     if any(target in {source.id, SEARCH_TARGET, f"{source.id}_core"} for target in targets):
         if declaration.type is DeclarationType.MANEUVER:
             raise ValueError("The Choir has no physical form to grapple, restrain or shove")
-        if state.choir_encounter["phase"] != "exposed" or SEARCH_TARGET in targets:
+        if record["phase"] != "exposed" or SEARCH_TARGET in targets:
             raise ValueError("The hidden Choir core must first be discovered with a declared search")
         if declaration.type is DeclarationType.ABILITY and declaration.action in {
             "arcane_frost_touch",
@@ -141,10 +149,10 @@ def guard_declaration(state, actor_id, declaration):
 
 
 def guard_damage(combat_state, attacker, target, attack_result):
-    if target.creature_id == "hollow_choir" and combat_state is not None and combat_state.choir_encounter is not None:
+    if target.creature_id == CREATURE_ID and (record := read_record(combat_state)) is not None:
         if not target.damage_affinities.get("immune"):
             raise ValueError("Choir damage traits missing: reset/reseed old snapshots")
-        if combat_state.choir_encounter["phase"] != "exposed":
+        if record["phase"] != "exposed":
             if attacker.id != target.id:
                 raise ValueError("Choir core must be exposed before damage")
             attack_result = replace(attack_result, damage=0)
@@ -152,7 +160,7 @@ def guard_damage(combat_state, attacker, target, attack_result):
 
 
 def turn_refusal(state: CombatState, target: CombatParticipant) -> str | None:
-    record = state.choir_encounter
+    record = read_record(state)
     if record and target.id == record["owner_id"] and record["phase"] != "exposed":
         return "The Choir's core is hidden."
     return None
@@ -160,17 +168,18 @@ def turn_refusal(state: CombatState, target: CombatParticipant) -> str | None:
 
 def stale_reason(state, actor_id, declaration):
     source = owner(state)
-    if source is None or state.choir_encounter is None or actor_id == source.id:
+    record = read_record(state)
+    if source is None or record is None or actor_id == source.id:
         return None
     if (
         declaration.type is DeclarationType.INTERACT
         and declaration.action in SEARCH_ACTIONS
         and declaration.target_id == SEARCH_TARGET
-        and state.choir_encounter["phase"] != "search"
+        and record["phase"] != "search"
     ):
         return "The Choir search was already completed"
     targets = declaration.target_ids or [declaration.target_id]
-    if state.choir_encounter["phase"] == "destroyed" and source.id in targets:
+    if record["phase"] == "destroyed" and source.id in targets:
         return "The Choir core was already destroyed"
     return None
 
@@ -214,7 +223,7 @@ async def search(session, state, actor, declaration, *, queries, conn, progress=
 
     actor.conditions = conditions.remove_conditions(actor.conditions, result.consumed_conditions)
     if result.success:
-        state.choir_encounter["phase"] = "exposed"
+        state.family_records[KEY]["phase"] = "exposed"
     packet = {
         "actor_id": actor.id,
         "resolved": True,
@@ -237,12 +246,14 @@ def destroyed(state):
     source = owner(state)
     if source is None or not source.hollow_death_resolved:
         return
-    state.choir_encounter["phase"] = "destroyed"
-    silences = {key: effect for key, effect in state.choir_silences.items() if effect["source_id"] == source.id}
+    record = state.family_records[KEY]
+    record["phase"] = "destroyed"
+    ledger = record["silences"]
+    silences = {key: effect for key, effect in ledger.items() if effect["source_id"] == source.id}
     for zone_id, effect in silences.items():
         state.spatial["zones"].pop(zone_id)
         state.spatial["locations"].pop(effect["center_id"])
-        del state.choir_silences[zone_id]
+        del ledger[zone_id]
     state.spatial["zones"] = {
         key: zone for key, zone in state.spatial["zones"].items() if zone.get("center_id") != source.id
     }
@@ -255,7 +266,8 @@ def destroyed(state):
 async def turn_start(
     session, state, actor, *, conn, concentration_break_mod, progress=None, sink=None, queries=db_queries
 ):
-    if state.choir_encounter is None or state.choir_encounter["phase"] == "destroyed":
+    record = read_record(state)
+    if record is None or record["phase"] == "destroyed":
         return None
     from condition_restrictions import cannot_act
 
@@ -263,7 +275,7 @@ async def turn_start(
     assert source is not None
     if actor is None or actor.id == source.id or actor.is_fallen or actor.is_dead or cannot_act(actor.conditions):
         return None
-    receipts = state.choir_encounter["aura_receipts"]
+    receipts = record["aura_receipts"]
     if receipts.get(actor.id) == state.round_number:
         return None
     import check_resolution_save

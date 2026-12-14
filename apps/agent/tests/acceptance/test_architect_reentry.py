@@ -32,7 +32,7 @@ async def fight(reset_db_pool):
 @pytest.mark.parametrize("history", ["known", "prior", "absent"])
 async def test_flee_retains_damaged_owner_and_wall(fight, history):
     state = await fight.reload()
-    record = state.architect_encounter
+    record = state.family_records["architect"]
     owner_id, wall_id = record["owner_id"], record["structure_ids"][0]
     player_id = fight.players[0]
     combat_spatial.place(state, player_id, pos(13, 9))
@@ -63,8 +63,8 @@ async def test_flee_retains_damaged_owner_and_wall(fight, history):
     owner = before.get_participant(owner_id)
     owner.legendary_actions = 0
     round_number = before.round_number
-    walls = before.architect_encounter["structure_ids"]
-    before.architect_encounter.update(reshape_round=round_number, reshape_count=1, reaction_round=round_number)
+    walls = before.family_records["architect"]["structure_ids"]
+    before.family_records["architect"].update(reshape_round=round_number, reshape_count=1, reaction_round=round_number)
     reaction = f"{owner_id}_reaction_wall_{round_number}"
     combat_structures.add_wall(before, reaction, "Architect's reaction wall", pos(5, -3), pos(5, 3))
     walls.append(reaction)
@@ -102,7 +102,7 @@ async def test_flee_retains_damaged_owner_and_wall(fight, history):
     assert retired is not None and retired.is_dead
     restored_owner = after.get_participant(owner_id)
     assert restored_owner is not None and restored_owner.legendary_actions == owner.legendary_capacity
-    record = after.architect_encounter
+    record = after.family_records["architect"]
     assert record is not None
     assert (record["reshape_round"], record["reshape_count"], record["reaction_round"]) == (0, 0, 0)
 

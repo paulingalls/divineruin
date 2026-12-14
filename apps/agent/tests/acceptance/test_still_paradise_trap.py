@@ -187,7 +187,7 @@ async def test_combat_projects_the_stored_charm(paradise):
     await exploration(walk)
     await seed_known_spells(walk.pool, walk.players[1], ("arcane_bolt",))
     response, state = await enter(walk)
-    owner = state.still_encounter["owner_id"]
+    owner = state.family_records["still"]["owner_id"]
     host, guest = walk.players
     assert not any(c["type"] == "charmed" for c in state.get_participant(host).conditions)
     assert any(c["type"] == "charmed" and c["source"] == owner for c in state.get_participant(guest).conditions)
@@ -199,13 +199,13 @@ async def test_combat_projects_the_stored_charm(paradise):
     search = response["still"]["search_actions"][0]
     await search_round(walk, search)
     revealed = await walk.reload()
-    (anchor,) = revealed.still_encounter["revealed_ids"]
+    (anchor,) = revealed.family_records["still"]["revealed_ids"]
     for action in (strike(anchor), spell("arcane_bolt", anchor)):
         assert "Charmed" in await declare(walk, actor_id=guest, error=True, **action)
     assert (await walk.reload()).to_dict() == revealed.to_dict()
 
     await destroy(walk, anchor)
-    for other in revealed.still_encounter["anchor_ids"][1:]:
+    for other in revealed.family_records["still"]["anchor_ids"][1:]:
         await search_round(walk, search)
         await destroy(walk, other)
     assert walk.last_result["still"]["charmed_player_ids"] == []

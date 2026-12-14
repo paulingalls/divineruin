@@ -355,7 +355,7 @@ async def test_live_fate_offer_refuses_verdict(world) -> None:
 async def test_encounter_protections_refuse_verdict(world, encounter, target_kind, reason) -> None:
     async with fight(world, encounter=encounter) as call:
         state = active(world)
-        record = state.still_encounter or state.choir_encounter
+        record = state.family_records.get("still") or state.family_records["choir"]
         target = record["owner_id"] if target_kind == "owner" else record["anchor_ids"][0]
         await refuse(world, call, reason, target_id=target)
 
@@ -380,7 +380,7 @@ async def test_legacy_checkpoint_refuses_verdict(world, history: str) -> None:
 @pytest.mark.parametrize("exposed", [False, True])
 async def test_choir_protection_applies_only_to_unexposed_core(world, exposed: bool) -> None:
     async with fight(world, fighter(FOE), encounter="hollow_choir") as call:
-        choir = active(world).choir_encounter
+        choir = active(world).family_records["choir"]
         if exposed:
             choir["phase"] = "exposed"
             await checkpoint(world)

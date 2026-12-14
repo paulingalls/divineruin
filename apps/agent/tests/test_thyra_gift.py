@@ -238,8 +238,8 @@ async def test_other_skill_producers_get_advantage(world, producer):
             actor = state.participants[0]
             state.location_id, state.terrain = "combat_forest", "forest"
             choir_encounter.initialize(state)
-            assert state.choir_encounter is not None
-            state.choir_encounter["aura_receipts"][actor.id] = state.round_number
+            assert state.family_records.get("choir") is not None
+            state.family_records["choir"]["aura_receipts"][actor.id] = state.round_number
             packet = SimpleNamespace(
                 actor_id=actor.id,
                 declaration=Declaration(

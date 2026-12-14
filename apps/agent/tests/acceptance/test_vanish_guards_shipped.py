@@ -31,8 +31,8 @@ async def test_shadow_veil_blocks_geometry_strike(walk: MawlingHarness) -> None:
     rogue, _ = walk.players
     walk.sd.location_id = WORKS
     state = await enter_architect(walk)
-    assert state.architect_encounter is not None
-    owner = state.architect_encounter["owner_id"]
+    assert state.family_records.get("architect") is not None
+    owner = state.family_records["architect"]["owner_id"]
     architect = state.get_participant(owner)
     assert architect is not None
     combat_spatial.place(state, rogue, pos(15, 5))
@@ -52,7 +52,7 @@ async def test_shadow_veil_blocks_serenitys_auto_hit(walk: MawlingHarness) -> No
     rogue, _ = walk.players
     walk.sd.location_id = "ashmark_still"
     state = await reveal_and_wake(walk, count=2, action=DAGGER["name"])
-    owner = state.still_encounter["owner_id"]
+    owner = state.family_records["still"]["owner_id"]
     combat_spatial.place(state, rogue, combat_spatial.position(state.spatial, owner))
     await walk.persist()
     await veil(walk)
@@ -67,8 +67,8 @@ async def test_shadow_veil_blocks_single_target_saves_but_not_choir_silence(walk
     with patch("check_resolution.dice_roll", return_value=_d20(20)):
         await walk.drain()
     state = await walk.reload()
-    assert state.choir_encounter is not None
-    owner = state.choir_encounter["owner_id"]
+    assert state.family_records.get("choir") is not None
+    owner = state.family_records["choir"]["owner_id"]
     choir = state.get_participant(owner)
     assert choir is not None and any(a["name"] == "Stolen Melody" for a in choir.action_pool)
     origin = combat_spatial.position(state.spatial, owner)

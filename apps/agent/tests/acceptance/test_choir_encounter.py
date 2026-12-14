@@ -66,7 +66,7 @@ async def test_choir_flee_reload_reentry_preserves_owner(started):
     enemy = fresh.userdata.combat_state.get_participant("choir_zone")
     original = next(p for p in before["participants"] if p["id"] == enemy.id)
     assert enemy.hp_current == original["hp_current"]
-    assert fresh.userdata.combat_state.choir_encounter["phase"] == "exposed"
+    assert fresh.userdata.combat_state.family_records["choir"]["phase"] == "exposed"
 
 
 async def test_choir_discovery_rollback_is_invisible(started, monkeypatch):
@@ -98,7 +98,7 @@ async def test_choir_discovery_rollback_is_invisible(started, monkeypatch):
     ctx.userdata.room.local_participant.publish_data.assert_not_called()
     with patch("check_resolution.dice_roll", return_value=_d20(20)):
         await _resolve_round(ctx)
-    assert ctx.userdata.combat_state.choir_encounter["phase"] == "exposed"
+    assert ctx.userdata.combat_state.family_records["choir"]["phase"] == "exposed"
 
 
 @pytest.mark.parametrize("face,redirect", [(20, False), (10, False), (20, True)])
@@ -349,7 +349,7 @@ async def test_choir_failed_search_consumes_declared_action(started):
         result = await _resolve_round(ctx)
     packet = next(p for p in result["packets"] if p["actor_id"] == pid)
     assert packet["resolved"] and not packet["success"]
-    assert ctx.userdata.combat_state.choir_encounter["phase"] == "search"
+    assert ctx.userdata.combat_state.family_records["choir"]["phase"] == "search"
     with pytest.raises(ToolError, match="declared"):
         await _check_discover_impl(ctx, "perception", "choir_sound")
     assert ctx.userdata.combat_state.get_participant("choir_zone").hp_current == 200
@@ -390,7 +390,7 @@ async def test_choir_end_rollback_preserves_scene_owner_and_rewards(started, mon
             raise AssertionError("Choir never reached teardown")
     state = ctx.userdata.combat_state
     assert state.to_dict() == expected["state"]
-    assert state.choir_encounter["phase"] == ("exposed" if outcome == "fled" else "destroyed")
+    assert state.family_records["choir"]["phase"] == ("exposed" if outcome == "fled" else "destroyed")
     persisted = await db_mutations.load_combat_state(state.combat_id)
     assert persisted is not None and persisted.to_dict() == state.to_dict()
     assert await db_queries.get_player(pid) == expected["player"]
@@ -420,7 +420,7 @@ async def test_choir_lethal_action_rollback_restores_core_and_death_receipt(star
 
     async def fail(combat_id, data, **kwargs):
         await original(combat_id, data, **kwargs)
-        if data["choir_encounter"]["phase"] == "destroyed":
+        if data["family_records"]["choir"]["phase"] == "destroyed":
             expected["state"] = ctx.userdata.combat_state.to_dict()
             expected["player"] = await db_queries.get_player(pid)
             ctx.userdata.room.local_participant.publish_data.reset_mock()
@@ -438,7 +438,7 @@ async def test_choir_lethal_action_rollback_restores_core_and_death_receipt(star
             raise AssertionError("core never reached lethal damage")
     state = ctx.userdata.combat_state
     assert state.to_dict() == expected["state"]
-    assert state.choir_encounter["phase"] == "exposed"
+    assert state.family_records["choir"]["phase"] == "exposed"
     source = state.get_participant("choir_zone")
     assert source.hp_current > 0 and not source.hollow_death_resolved
     persisted = await db_mutations.load_combat_state(state.combat_id)

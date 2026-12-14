@@ -19,8 +19,8 @@ async def test_old_choir_snapshot_requires_reset(mock_combat_agent_factory):
     for p in raw["participants"]:
         p.pop("damage_affinities", None)
     state = CombatState.from_dict(raw)
-    assert state.choir_encounter is not None
-    state.choir_encounter["phase"] = "exposed"
+    assert state.family_records.get("choir") is not None
+    state.family_records["choir"]["phase"] = "exposed"
     target = next(p for p in state.participants if p.creature_id == "hollow_choir")
     hp = target.hp_current
     with pytest.raises(ValueError, match="reset/reseed old snapshots"):
@@ -45,7 +45,7 @@ async def test_old_choir_snapshot_requires_reset(mock_combat_agent_factory):
 async def test_choir_search_and_exposed_reload(phase, mock_combat_agent_factory):
     ctx, _, _, _ = await start_choir()
     state = ctx.userdata.combat_state
-    state.choir_encounter["phase"] = phase
+    state.family_records["choir"]["phase"] = phase
     assert CombatState.from_dict(state.to_dict()).to_dict() == state.to_dict()
     for defect in [
         "missing",
@@ -59,13 +59,13 @@ async def test_choir_search_and_exposed_reload(phase, mock_combat_agent_factory)
     ]:
         data = state.to_dict()
         if defect == "missing":
-            data.pop("choir_encounter")
+            data["family_records"].pop("choir")
         elif defect == "bad_phase":
-            data["choir_encounter"]["phase"] = "invalid"
+            data["family_records"]["choir"]["phase"] = "invalid"
         elif defect == "dangling":
-            data["choir_encounter"]["owner_id"] = "absent"
+            data["family_records"]["choir"]["owner_id"] = "absent"
         elif defect == "owner_removed":
-            owner = data["choir_encounter"]["owner_id"]
+            owner = data["family_records"]["choir"]["owner_id"]
             data["participants"] = [row for row in data["participants"] if row["id"] != owner]
             data["initiative_order"].remove(owner)
             data["spatial"]["positions"].pop(owner)
@@ -73,10 +73,10 @@ async def test_choir_search_and_exposed_reload(phase, mock_combat_agent_factory)
             zones = data["spatial"]["zones"]
             data["spatial"]["zones"] = {key: zone for key, zone in zones.items() if zone["center_id"] != owner}
         elif defect == "false_destroyed":
-            data["choir_encounter"]["phase"] = "destroyed"
+            data["family_records"]["choir"]["phase"] = "destroyed"
         else:
             actor = "unknown" if defect == "unknown_receipt" else "player_1"
             turn = False if defect == "bad_receipt" else state.round_number + 1 if defect == "future_receipt" else 1
-            data["choir_encounter"]["aura_receipts"] = {actor: turn}
+            data["family_records"]["choir"]["aura_receipts"] = {actor: turn}
         with pytest.raises(ValueError, match="Choir"):
             CombatState.from_dict(data)

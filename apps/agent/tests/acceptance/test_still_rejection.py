@@ -17,20 +17,20 @@ pytestmark = pytest.mark.pack_acceptance
 
 async def test_anchor_miss_wakes_still_only_when_resolved(still):
     response, state = await enter(still)
-    owner = state.still_encounter["owner_id"]
-    anchor = state.still_encounter["anchor_ids"][0]
+    owner = state.family_records["still"]["owner_id"]
+    anchor = state.family_records["still"]["anchor_ids"][0]
     memory = strike(still.players[0], action="Perfect Memory")
     assert next(row for row in response["participants"] if row["id"] == owner)["actions"] == []
     assert "take no actions" in await declare(still, actor_id=owner, error=True, **memory)
     await search_round(still, response["still"]["search_actions"][0])
     await declare(still, **strike(anchor))
-    assert (await still.reload()).still_encounter.get("pending_rejection") is None
+    assert (await still.reload()).family_records["still"].get("pending_rejection") is None
     with patch("check_resolution.dice_roll", return_value=_d20(1)):
         packets = await still.drain()
     assert any(packet.get("hit") is False for packet in packets)
     state = await still.reload()
     assert state.get_participant(anchor).hp_current == 40
-    assert state.still_encounter["pending_rejection"]["anchor_id"] == anchor
+    assert state.family_records["still"]["pending_rejection"]["anchor_id"] == anchor
     roster = await declare(still, actor_id=owner, **memory)
     actions = next(row for row in roster["participants"] if row["id"] == owner)["actions"]
     assert {"Serenity's Touch", "Perfect Memory"} <= set(actions)
@@ -38,8 +38,8 @@ async def test_anchor_miss_wakes_still_only_when_resolved(still):
 
 async def test_rejection_only_recharges_with_a_pending_anchor_attack(still):
     response, state = await enter(still)
-    owner_id = state.still_encounter["owner_id"]
-    first, anchor = state.still_encounter["anchor_ids"][:2]
+    owner_id = state.family_records["still"]["owner_id"]
+    first, anchor = state.family_records["still"]["anchor_ids"][:2]
     search = response["still"]["search_actions"][0]
     with patch("combat_recharge.roll") as dice:
         await search_round(still, search)
@@ -83,11 +83,11 @@ async def test_rejection_only_recharges_with_a_pending_anchor_attack(still):
     await still.command("resolve_phase", {})
     state = await still.reload()
     assert state.held_actions[0]["declaration"]["action"] == "Rejection"
-    anchors_before = [state.get_participant(a).hp_current for a in state.still_encounter["anchor_ids"]]
-    revealed = state.still_encounter["revealed_ids"]
-    trigger = state.still_encounter["pending_rejection"]
+    anchors_before = [state.get_participant(a).hp_current for a in state.family_records["still"]["anchor_ids"]]
+    revealed = state.family_records["still"]["revealed_ids"]
+    trigger = state.family_records["still"]["pending_rejection"]
     await fresh_session(still, state)
-    assert (await still.reload()).still_encounter["pending_rejection"] == trigger
+    assert (await still.reload()).family_records["still"]["pending_rejection"] == trigger
     await still.pool.execute(
         """UPDATE players SET data=data || $2::jsonb WHERE player_id=$1""",
         player.id,
@@ -110,7 +110,7 @@ async def test_rejection_only_recharges_with_a_pending_anchor_attack(still):
         assert state.held_actions[0]["still_zone"]["results"][0]["stunned_rounds"] == 1
         assert state.held_actions[0]["still_zone"]["trigger"] == trigger
         still_encounter.record_attack(state, player, state.get_participant(anchor), strike(anchor))
-        newer = state.still_encounter["pending_rejection"]
+        newer = state.family_records["still"]["pending_rejection"]
         assert newer["execution_id"] != trigger["execution_id"]
         await still.persist()
         await fresh_session(still, state)
@@ -131,9 +131,9 @@ async def test_rejection_only_recharges_with_a_pending_anchor_attack(still):
     edge = state.spatial["positions"][player.id]
     assert edge == target["destination"]
     assert combat_spatial.distance(edge, owner_center) == owner.hollow["corruption_aura"]
-    assert state.still_encounter["pending_rejection"] == newer
-    assert state.still_encounter["revealed_ids"] == revealed
-    assert [state.get_participant(a).hp_current for a in state.still_encounter["anchor_ids"]] == anchors_before
+    assert state.family_records["still"]["pending_rejection"] == newer
+    assert state.family_records["still"]["revealed_ids"] == revealed
+    assert [state.get_participant(a).hp_current for a in state.family_records["still"]["anchor_ids"]] == anchors_before
     assert state.get_participant(first).is_fallen and anchors_before[0] == 0
     assert not state.get_participant("outside").conditions
     assert state.spatial["positions"]["inside"] == {**origin, "x": origin["x"] + 25}
@@ -168,13 +168,13 @@ async def test_two_party_attacks_replace_the_pending_origin_and_thunder_doubles(
     try:
         await party.prepare((18, 18), companion=None, location="ashmark_still")
         response, state = await enter(party)
-        first, second = state.still_encounter["anchor_ids"][:2]
+        first, second = state.family_records["still"]["anchor_ids"][:2]
         for _ in range(2):
             await search_round(party, response["still"]["search_actions"][0])
         state = await party.reload()
         player_a, player_b = [state.get_participant(pid) for pid in party.players]
         assert player_a is not None and player_b is not None
-        assert state.still_encounter is not None
+        assert state.family_records.get("still") is not None
         state.initiative_order = [
             player_a.id,
             player_b.id,
@@ -201,16 +201,16 @@ async def test_two_party_attacks_replace_the_pending_origin_and_thunder_doubles(
             packets = await party.drain()
         normal, thunder = [packet for packet in packets if "hit" in packet]
         assert thunder["damage"] == 2 * normal["damage"] > 0
-        persisted = (await party.reload()).still_encounter
+        persisted = (await party.reload()).family_records["still"]
         assert persisted is not None and persisted["pending_rejection"]["anchor_id"] == second
-        owner_id = state.still_encounter["owner_id"]
+        owner_id = state.family_records["still"]["owner_id"]
         await declare(party, actor_id=owner_id, **spell("Rejection"))
         with (
             patch.object(D20Roll, "roll", lambda self, _rng=None: self.evaluate(1)),
             patch("combat_recharge.roll", return_value=SimpleNamespace(total=6)) as dice,
         ):
             packets = await party.drain()
-            persisted = (await party.reload()).still_encounter
+            persisted = (await party.reload()).family_records["still"]
             assert persisted is not None and persisted["pending_rejection"] is None
             await declare(party, kind="defend", reshape=[])
             await party.drain()
@@ -229,13 +229,13 @@ async def test_illusion_is_target_only_and_clears_on_reentry_without_guest(reset
         await party.prepare((18, 18), companion=None, location="ashmark_still")
         response, state = await enter(party)
         await search_round(party, response["still"]["search_actions"][0])
-        await declare(party, **strike(state.still_encounter["anchor_ids"][0]))
+        await declare(party, **strike(state.family_records["still"]["anchor_ids"][0]))
         with patch("check_resolution.dice_roll", return_value=_d20(1)):
             await party.drain()
         state = await party.reload()
         primary, guest = party.players
-        assert state.still_encounter is not None
-        owner = state.get_participant(state.still_encounter["owner_id"])
+        assert state.family_records.get("still") is not None
+        owner = state.get_participant(state.family_records["still"]["owner_id"])
         assert owner is not None and owner.hollow is not None
         positions = combat_spatial.require_spatial(state)["positions"]
         center = positions[owner.id]
@@ -255,13 +255,13 @@ async def test_illusion_is_target_only_and_clears_on_reentry_without_guest(reset
         receipt = list(party.model.receipts.values())[-1]
         assert receipt.name == "check" and receipt.is_error, receipt.output
         assert "Only the creature experiencing the Still illusion" in receipt.output
-        record = (await party.reload()).still_encounter
+        record = (await party.reload()).family_records["still"]
         assert record is not None and record["illusion"]["seen_through"] is False
 
         await party.command("end_combat", {"outcome": "fled"})
         await fresh_session(party)
         _response, reentered = await enter(party)
         assert reentered.get_participant(guest) is None
-        assert reentered.still_encounter == {**record, "illusion": None}
+        assert reentered.family_records["still"] == {**record, "illusion": None}
     finally:
         await party.close()

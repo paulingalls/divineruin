@@ -49,7 +49,7 @@ async def summon(fight, count, *, reload_pending=False):
     await fight.command("declare_phase", {"declarations": [declaration]})
     if reload_pending:
         pending = await fight.reload()
-        assert not pending.architect_encounter["construct_ids"]
+        assert not pending.family_records["architect"]["construct_ids"]
         assert pending.get_participant(owner).action_ledger[action.casefold()]["remaining"] == 1
         with scripted_rolls({}):
             await fresh_session(fight, pending)
@@ -63,7 +63,7 @@ async def summon(fight, count, *, reload_pending=False):
 async def test_summon_joins_the_next_round_and_spends_once(fight, count):
     owner, declaration, packets = await summon(fight, count)
     state = await fight.reload()
-    ids = state.architect_encounter["construct_ids"]
+    ids = state.family_records["architect"]["construct_ids"]
     assert len(ids) == len(set(ids)) == count
     receipt = next(packet for packet in packets if packet["actor_id"] == owner)
     assert receipt["construct_ids"] == ids
@@ -100,15 +100,15 @@ async def test_summon_joins_the_next_round_and_spends_once(fight, count):
 
 async def test_no_walls_and_unresolved_declaration_survives_reconnect(fight):
     state = await fight.reload()
-    for wall_id in state.architect_encounter["structure_ids"]:
+    for wall_id in state.family_records["architect"]["structure_ids"]:
         combat_structures.collapse_wall(state, state.get_participant(wall_id))
-    owner = state.get_participant(state.architect_encounter["owner_id"])
+    owner = state.get_participant(state.family_records["architect"]["owner_id"])
     assert not state.spatial["structures"] and not owner.is_fallen
     combat_spatial.place(state, owner.id, pos(7, 8, 12))
     await fight.persist()
     await summon(fight, 5, reload_pending=True)
     state = await fight.reload()
-    ids = state.architect_encounter["construct_ids"]
+    ids = state.family_records["architect"]["construct_ids"]
     assert len(ids) == 5
     assert not state.spatial["structures"]
     assert all(combat_spatial.distance(state.spatial["positions"][actor_id], pos(7, 8, 12)) <= 10 for actor_id in ids)
@@ -124,20 +124,20 @@ async def test_ally_fate_hold_delays_summon_without_spending_or_aging_it(fight, 
     assert (offered["roller_id"], offered["roll_kind"]) == (player, "attack")
     pending = await fight.reload()
     assert pending.ally_continuation is not None and pending.round_number == 1
-    assert not pending.architect_encounter["construct_ids"]
+    assert not pending.family_records["architect"]["construct_ids"]
     with rolls({}):
         await fresh_session(fight, pending)
     with rolls({4: [1, 1]}):
         await fight.drain()
     state = await fight.reload()
-    assert len(state.architect_encounter["construct_ids"]) == 2
+    assert len(state.family_records["architect"]["construct_ids"]) == 2
     assert state.get_participant(owner).action_ledger["summon constructs"] == {"remaining": 0, "round": 1}
     assert state.round_number == 2
 
 
 async def test_grouped_slam_turns_use_catalog_modifier_and_damage(fight, rolls):
     state = await fight.reload()
-    owner = state.get_participant(state.architect_encounter["owner_id"])
+    owner = state.get_participant(state.family_records["architect"]["owner_id"])
     player = state.get_participant(fight.players[0])
     player.ac = 20
     other = CombatParticipant("other", "Other enemy", "enemy", owner.initiative, 10, 10, 10)
@@ -150,7 +150,7 @@ async def test_grouped_slam_turns_use_catalog_modifier_and_damage(fight, rolls):
     await summon(fight, 2)
     returned = {p["id"]: p["executable_actions"] for p in fight.last_result["participants"]}
     state = await fight.reload()
-    ids = state.architect_encounter["construct_ids"]
+    ids = state.family_records["architect"]["construct_ids"]
     start = state.initiative_order.index(owner.id)
     assert state.initiative_order[start : start + 4] == [owner.id, *ids, other.id]
     combat_spatial.place(state, player.id, pos(0))
@@ -194,7 +194,7 @@ async def fell_construct(fight, state, player, target):
 async def test_construct_stops_at_zero_and_surviving_slam_resumes_from_a_hold(fight, rolls):
     await summon(fight, 2)
     state = await fight.reload()
-    target, survivor = state.architect_encounter["construct_ids"]
+    target, survivor = state.family_records["architect"]["construct_ids"]
     player = fight.players[0]
     combat_spatial.place(state, player, pos(0))
 
@@ -240,7 +240,7 @@ async def test_flee_reentry_keeps_summons_and_the_last_acting_round(fight, rolls
     receipt = next(p for p in packets if p["actor_id"] == owner)
     assert (receipt["summon_round"], receipt["construct_first_round"], receipt["construct_expiry_round"]) == (2, 3, 13)
     state = await fight.reload()
-    ids = state.architect_encounter["construct_ids"]
+    ids = state.family_records["architect"]["construct_ids"]
     combat_spatial.place(state, player, pos(0))
     await fell_construct(fight, state, player, ids[0])
     await attack(fight, player, ids[1], "Longsword", face=19, damage=5)
@@ -249,9 +249,9 @@ async def test_flee_reentry_keeps_summons_and_the_last_acting_round(fight, rolls
     await fight.command("end_combat", {"outcome": "fled"})
     await reopen(fight)
     after = await enter(fight)
-    assert after.architect_encounter is not None and after.spatial is not None
+    assert after.family_records.get("architect") is not None and after.spatial is not None
     assert after.round_number == before.round_number
-    assert after.architect_encounter["construct_ids"] == ids
+    assert after.family_records["architect"]["construct_ids"] == ids
     restored_owner = after.get_participant(owner)
     assert restored_owner is not None
     assert restored_owner.action_ledger == before.get_participant(owner).action_ledger
@@ -290,7 +290,7 @@ async def test_lethal_hit_collapses_healthy_summons_in_first_saved_snapshot(figh
     owner, _, _ = await summon(fight, 2)
     player = fight.players[0]
     state = await fight.reload()
-    record = state.architect_encounter
+    record = state.family_records["architect"]
     state.get_participant(owner).hp_current = 1
     await fight.pool.execute("UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", player, '{"class":"mage"}')
     resonance = (await read_player_resonance(player))["current"]
@@ -300,7 +300,7 @@ async def test_lethal_hit_collapses_healthy_summons_in_first_saved_snapshot(figh
 
     async def capture(combat_id, data, **kwargs):
         await original(combat_id, data, **kwargs)
-        if data["architect_encounter"]["phase"] == "destroyed":
+        if data["family_records"]["architect"]["phase"] == "destroyed":
             saved.append(deepcopy(data))
 
     monkeypatch.setattr(db_mutations, "save_combat_state", capture)

@@ -219,8 +219,8 @@ async def test_wrath_ends_combat_before_any_declaration(world):
 async def test_encounter_protection(world, encounter):
     async with fight(world, encounter=encounter) as call:
         state = world.ctx.userdata.combat_state
-        still = state.still_encounter
-        protected = still or state.choir_encounter
+        still = state.family_records["still"]
+        protected = still or state.family_records["choir"]
         owner = participant(state, protected["owner_id"])
         reason = "protected by the Still's anchors" if still else "protected until its core is exposed"
         await refuse(world, call, reason)
@@ -253,12 +253,12 @@ async def test_encounter_protection(world, encounter):
 async def test_exposed_choir_core_can_be_hit(world):
     async with fight(world, encounter="hollow_choir") as call:
         state = world.ctx.userdata.combat_state
-        state.choir_encounter["phase"] = "exposed"
+        state.family_records["choir"]["phase"] = "exposed"
         await checkpoint(world)
         with rolls():
             result = await call("activate", id=GIFT)
         assert result["spared"] == []
-        assert [(t["id"], t["damage"]) for t in result["targets"]] == [(state.choir_encounter["owner_id"], 0)]
+        assert [(t["id"], t["damage"]) for t in result["targets"]] == [(state.family_records["choir"]["owner_id"], 0)]
 
 
 async def test_no_living_foe_refuses(world):

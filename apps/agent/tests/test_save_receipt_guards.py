@@ -32,7 +32,7 @@ async def test_shield_receipt_with_or_without_promised_hour(world, timed: bool) 
         choir = participant(state, GOBLIN)
         state.participants[state.participants.index(choir)] = from_creature(spec)
         choir_encounter.initialize(state)
-        state.choir_encounter["phase"] = "exposed"
+        state.family_records["choir"]["phase"] = "exposed"
         packets = await f.round(ability(f.hero, "arcane_bolt", GOBLIN), faces=(15,) * 8)
         cast = next(p["cast"] for p in packets if p["actor_id"] == f.hero)
         if timed:

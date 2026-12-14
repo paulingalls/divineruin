@@ -39,6 +39,6 @@ async def test_choir_reentry_carries_party_aggression(started, drop_key):
     await bolt(ctx)
     follower = ctx.userdata.player_id
     reentered = await _flee_and_reenter(ctx, history={"choir_zone": [follower]}, drop_key=drop_key)
-    assert reentered.choir_encounter["phase"] == "exposed"
+    assert reentered.family_records["choir"]["phase"] == "exposed"
     expected = None if drop_key else {"choir_zone": [follower]}
     assert reentered.encounter_facts["party_aggressors"] == expected

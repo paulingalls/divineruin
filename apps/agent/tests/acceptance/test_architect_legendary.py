@@ -16,7 +16,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 async def test_first_round_legendary_options(fight):
     state = await fight.reload()
-    owner_id = state.architect_encounter["owner_id"]
+    owner_id = state.family_records["architect"]["owner_id"]
     owner = state.get_participant(owner_id)
     assert (owner.role, state.round_number, owner.legendary_actions) == ("named", 1, 3)
     facts = (await fight.command("query_info", {"kind": "combat", "target_id": owner_id}))["architect"]
@@ -37,9 +37,9 @@ async def spend(fight, owner, action, *, target="", operations=(), error=False):
 
 async def test_legendary_spends_preserve_enemy_queue(fight, rolls):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
-    wall = state.architect_encounter["structure_ids"][0]
+    wall = state.family_records["architect"]["structure_ids"][0]
     state.get_participant(player).reaction_ids = []
     combat_spatial.place(state, player, pos(15, 4))
     state.get_participant(wall).hp_current = 17
@@ -87,24 +87,24 @@ async def test_legendary_spends_preserve_enemy_queue(fight, rolls):
 
 async def test_legendary_reshape_ignores_used_free_allowance(fight):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
-    state.architect_encounter.update(reshape_round=1, reshape_count=1)
+    owner = state.family_records["architect"]["owner_id"]
+    state.family_records["architect"].update(reshape_round=1, reshape_count=1)
     await fight.persist()
-    wall = state.architect_encounter["structure_ids"][0]
+    wall = state.family_records["architect"]["structure_ids"][0]
     result = await spend(fight, owner, "Reshape", operations=[{"kind": "destroy_wall", "wall_id": wall}])
     assert result["legendary_actions_remaining"] == 1
     assert result["packets"][0]["reshape"] == [{"kind": "destroy_wall", "section_id": wall}]
     state = await fight.reload()
     assert state.get_participant(wall).is_dead
-    assert state.architect_encounter["reshape_count"] == 1
+    assert state.family_records["architect"]["reshape_count"] == 1
 
 
 @pytest.mark.parametrize("kind", ["create_wall", "move_wall", "destroy_wall", "open_floor", "lower_ceiling"])
 async def test_legendary_reshape_has_the_same_section_effects_as_free_reshape(fight, rolls, kind):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
-    wall = state.architect_encounter["structure_ids"][0]
+    wall = state.family_records["architect"]["structure_ids"][0]
     combat_spatial.place(state, player, pos(5))
     state.get_participant(player).attributes["dexterity"] = 10
     start = deepcopy(await fight.persist())
@@ -130,7 +130,7 @@ async def test_legendary_reshape_has_the_same_section_effects_as_free_reshape(fi
     assert legendary["packets"][0]["reshape"] == free["reshape"]
     assert legendary_state.spatial == free_state.spatial
     for field in ("structure_ids", "floors", "pits"):
-        assert legendary_state.architect_encounter[field] == free_state.architect_encounter[field]
+        assert legendary_state.family_records["architect"][field] == free_state.family_records["architect"][field]
     for field in ("hp_current", "conditions"):
         assert getattr(legendary_state.get_participant(player), field) == getattr(
             free_state.get_participant(player), field
@@ -142,7 +142,7 @@ async def test_legendary_reshape_has_the_same_section_effects_as_free_reshape(fi
 
 async def test_lethal_legendary_strike_hands_off_once_on_ordinary_resolve(fight, rolls):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
     target = state.get_participant(player)
     target.hp_current = 1

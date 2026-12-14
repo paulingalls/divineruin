@@ -263,7 +263,7 @@ async def test_still_anchors_and_owner_each_renew(world: SimpleNamespace, start:
         state.initiative_order.append(owner.id)
         place_actors(state)
         still_encounter.initialize(state)
-        record = state.still_encounter
+        record = state.family_records["still"]
         record["revealed_ids"] = list(record["anchor_ids"])
         for anchor_id in record["anchor_ids"][:-2]:
             anchor = participant(state, anchor_id)
@@ -300,8 +300,8 @@ async def test_still_anchors_and_owner_each_renew(world: SimpleNamespace, start:
         saved = await f.reload()
         saved_owner = participant(saved, owner.id)
         assert saved_owner.is_fallen and saved_owner.hp_current == 0
-        assert saved.still_encounter is not None
-        assert saved.still_encounter["phase"] == "destroyed"
+        assert saved.family_records.get("still") is not None
+        assert saved.family_records["still"]["phase"] == "destroyed"
 
 
 async def rollback(

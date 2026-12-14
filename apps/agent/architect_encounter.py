@@ -8,15 +8,21 @@ import architect_constructs
 import combat_spatial
 import combat_structures
 from combat_movement_cost import rectangle
+from encounter_registry import family_record
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from combat_state import CombatState
 
+KEY = "architect"
 CREATURE_ID = "hollow_architect"
 CONSTRUCT_SLAM = "Construct Slam"
 CATHEDRAL = "Cathedral"
 CATHEDRAL_RADIUS_FT = 60
+
+
+def read_record(state: CombatState | None) -> dict | None:
+    return family_record(state, KEY)
 
 
 def cathedral_ids(owner_id: str) -> tuple[str, str]:
@@ -24,24 +30,22 @@ def cathedral_ids(owner_id: str) -> tuple[str, str]:
 
 
 def is_owner(state: CombatState, actor_id: str) -> bool:
-    record = state.architect_encounter
+    record = read_record(state)
     return record is not None and record["owner_id"] == actor_id
 
 
 def in_pit(state: CombatState, actor_id: str) -> bool:
-    return state.architect_encounter is not None and actor_id in state.architect_encounter["pits"]
+    record = read_record(state)
+    return record is not None and actor_id in record["pits"]
 
 
 def climb_out(state: CombatState, actor_id: str) -> bool:
-    if not in_pit(state, actor_id):
-        return False
-    assert state.architect_encounter is not None
-    del state.architect_encounter["pits"][actor_id]
-    return True
+    record = read_record(state)
+    return record is not None and record["pits"].pop(actor_id, None) is not None
 
 
 def movement_structures(state: CombatState, spatial: dict, actor_id: str) -> dict:
-    if (record := state.architect_encounter) is not None and record["owner_id"] == actor_id:
+    if (record := read_record(state)) is not None and record["owner_id"] == actor_id:
         owned = record["structure_ids"]
         return {
             **spatial,
@@ -51,18 +55,18 @@ def movement_structures(state: CombatState, spatial: dict, actor_id: str) -> dic
 
 
 def defer_held_move_preflight(state: CombatState) -> bool:
-    return state.architect_encounter is not None
+    return read_record(state) is not None
 
 
 def position_changed(state: CombatState, target_id: str, destination: dict) -> None:
-    if (record := state.architect_encounter) and (floor_id := record["pits"].get(target_id)):
+    if (record := read_record(state)) and (floor_id := record["pits"].get(target_id)):
         floor = record["floors"][floor_id]
         if any(not floor["min"][axis] <= destination[axis] <= floor["max"][axis] for axis in ("x", "y", "z")):
             del record["pits"][target_id]
 
 
 def participant_departing(state: CombatState, player_id: str) -> None:
-    record = state.architect_encounter
+    record = read_record(state)
     if record is None:
         return
     from architect_entomb import source
@@ -83,9 +87,10 @@ def _inside_cathedral(spatial: dict, owner_id: str, zone: dict) -> bool:
 
 
 def cathedral_bonus(state: CombatState | None, participant_id: str) -> int:
-    if state is None or state.architect_encounter is None:
+    record = read_record(state)
+    if state is None or record is None:
         return 0
-    owner_id = state.architect_encounter["owner_id"]
+    owner_id = record["owner_id"]
     spatial = state.spatial
     assert spatial is not None
     zone_id, _ = cathedral_ids(owner_id)
@@ -153,7 +158,7 @@ def initialize(state: CombatState) -> None:
         "radius_ft": owner.hollow["corruption_aura"],
         "excluded_actor_ids": [owner.id],
     }
-    state.architect_encounter = {
+    state.family_records[KEY] = {
         "owner_id": owner.id,
         "structure_ids": structure_ids,
         "construct_ids": [],
@@ -168,7 +173,7 @@ def initialize(state: CombatState) -> None:
 
 
 def validate(state: CombatState) -> None:
-    record = state.architect_encounter
+    record = read_record(state)
     owners = [p for p in state.participants if p.creature_id == CREATURE_ID]
     if record is None:
         if owners or state.encounter_id == CREATURE_ID:
@@ -361,7 +366,7 @@ def _validate_floor_checkpoint(checkpoints: object, pending_floor: tuple[str, st
 
 
 def facts(state: CombatState) -> dict | None:
-    record = state.architect_encounter
+    record = read_record(state)
     if record is None:
         return None
     owner = state.get_participant(record["owner_id"])
@@ -396,7 +401,7 @@ def facts(state: CombatState) -> dict | None:
 
 
 def destroyed(state: CombatState) -> None:
-    record = state.architect_encounter
+    record = read_record(state)
     assert record is not None
     record["phase"] = "destroyed"
     architect_constructs.collapse(state, record["construct_ids"])

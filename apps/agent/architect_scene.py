@@ -55,7 +55,7 @@ async def write(session, state: CombatState, status: str, *, mutations, conn, **
 
 def _dormant(record: dict, location_id: str) -> CombatState:
     retained = load_snapshot(record["snapshot"])
-    old = retained.architect_encounter
+    old = architect_encounter.read_record(retained)
     if old is None or old["phase"] != "active" or retained.location_id != location_id:
         raise ValueError("Invalid dormant Architect encounter")
     return retained
@@ -63,8 +63,8 @@ def _dormant(record: dict, location_id: str) -> CombatState:
 
 def restore(state: CombatState, record: dict) -> None:
     retained = _dormant(record, state.location_id)
-    old = retained.architect_encounter
-    new = state.architect_encounter
+    old = architect_encounter.read_record(retained)
+    new = architect_encounter.read_record(state)
     assert old is not None and new is not None
     if retained.encounter_id != state.encounter_id or new["owner_id"] != old["owner_id"]:
         raise ValueError("Invalid retained Architect encounter identity")
@@ -101,7 +101,7 @@ def restore(state: CombatState, record: dict) -> None:
     for actor in old["pits"]:
         spatial["positions"][actor] = previous_spatial["positions"][actor]
     old.update(reshape_round=0, reshape_count=0, reaction_round=0)
-    state.architect_encounter = old
+    state.family_records[architect_encounter.KEY] = old
     state.round_number = retained.round_number
     state.encounter_facts["party_aggressors"] = retained.encounter_facts["party_aggressors"]
     architect_reaction.expire_walls(state)
@@ -119,10 +119,11 @@ async def start(session, state: CombatState, retained: dict | None, *, mutations
 
 
 async def end(session, state: CombatState, outcome: str, *, mutations, queries, conn) -> None:
-    if state.architect_encounter is None:
+    record = architect_encounter.read_record(state)
+    if record is None:
         return
     architect_encounter.validate(state)
-    destroyed = state.architect_encounter["phase"] == "destroyed"
+    destroyed = record["phase"] == "destroyed"
     if outcome == "victory" and not destroyed:
         raise ToolError("The Architect is still standing.")
     player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
@@ -175,7 +176,7 @@ def register() -> EncounterFamily:
     from encounter_turn_registry import EncounterTurns
 
     return EncounterFamily(
-        key="architect",
+        key=architect_encounter.KEY,
         effects=EncounterEffects(
             destroyed=architect_zero_hp.after_destruction,
             participant_departing=architect_encounter.participant_departing,
@@ -208,7 +209,7 @@ def register() -> EncounterFamily:
         ),
         owner_id=architect_encounter.CREATURE_ID,
         lifecycle_priority=10,
-        state_field="architect_encounter",
+        legacy_keys=("architect_encounter",),
         preflight=preflight,
         initialize=architect_encounter.initialize,
         initialize_priority=30,

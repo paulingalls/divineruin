@@ -113,8 +113,8 @@ async def sidestep_blocked(obstacle, reason):
             spatial["positions"][lookouts[0]] = pos(10)
         elif obstacle == "pit":
             trap(state, reactor)
-            assert state.architect_encounter is not None
-            state.architect_encounter["floors"]["test_floor"] = {"min": pos(3, -2), "max": pos(7, 2)}
+            assert state.family_records.get("architect") is not None
+            state.family_records["architect"]["floors"]["test_floor"] = {"min": pos(3, -2), "max": pos(7, 2)}
             for area in spatial["movement_areas"].values():
                 area["center"] = pos(-100)
         else:

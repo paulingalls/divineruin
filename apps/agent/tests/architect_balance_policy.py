@@ -56,8 +56,8 @@ def participants(state: CombatState, ids: tuple[str, ...]) -> list[CombatPartici
 
 
 def owner_of(state: CombatState) -> CombatParticipant:
-    assert state.architect_encounter is not None
-    return participants(state, (state.architect_encounter["owner_id"],))[0]
+    assert state.family_records.get("architect") is not None
+    return participants(state, (state.family_records["architect"]["owner_id"],))[0]
 
 
 def targets(players: list[CombatParticipant], concealed: frozenset[str]) -> list[CombatParticipant]:
@@ -138,7 +138,7 @@ def move(
 
 
 def flank(state: CombatState, actor: CombatParticipant, owner: CombatParticipant) -> MoveDecl | None:
-    encounter = state.architect_encounter
+    encounter = state.family_records["architect"]
     assert encounter is not None
     if state.round_number <= 1 or encounter["reaction_round"] != state.round_number - 1:
         return None

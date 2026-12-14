@@ -136,7 +136,8 @@ class Fight:
             or [
                 defend(p.id)
                 for p in self.session.combat_state.participants
-                if not p.is_structure and (self.session.combat_state.still_encounter is None or p.type != "enemy")
+                if not p.is_structure
+                and (self.session.combat_state.family_records.get("still") is None or p.type != "enemy")
             ],
         )
 
