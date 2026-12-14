@@ -172,17 +172,27 @@ async def facts(session, *, queries, location_id: str, location: dict) -> dict |
 def register() -> EncounterFamily:
     import architect_actions
     from encounter_action_registry import EncounterActions
-    from encounter_effect_registry import EncounterEffects
+    from encounter_effect_registry import Containment, EncounterEffects
     from encounter_turn_registry import EncounterTurns
 
     return EncounterFamily(
         key=architect_encounter.KEY,
         spatial_zone_kinds=("cathedral",),
         effects=EncounterEffects(
+            containment=Containment(
+                links=architect_entomb.chambers,
+                validate_links=architect_entomb.validate_links,
+                blocker=architect_entomb.blocker,
+                unlink=architect_entomb.unlink,
+                facts=architect_entomb.facts,
+                source=architect_entomb.source,
+                escape_dc=architect_entomb.ESCAPE_DC,
+            ),
             destroyed=architect_zero_hp.after_destruction,
             participant_departing=architect_encounter.participant_departing,
         ),
         turns=EncounterTurns(
+            turn_damage=architect_entomb.turn_damage,
             in_pit=architect_encounter.in_pit,
             climb_out=architect_encounter.climb_out,
             movement_structures=architect_encounter.movement_structures,
@@ -203,6 +213,8 @@ def register() -> EncounterFamily:
             area=architect_actions.prepare_area,
             weapon=architect_actions.resolve,
             weapon_refusal=architect_actions.slam_refusal,
+            range_check=architect_entomb.range_check,
+            condition_landing=architect_entomb.land_condition,
             automatic_hit=architect_actions.geometry_auto_hit,
             weapon_target=architect_reaction.weapon_target,
             weapon_claimed=architect_reaction.weapon_claimed,

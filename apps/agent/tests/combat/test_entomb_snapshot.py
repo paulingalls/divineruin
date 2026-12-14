@@ -2,6 +2,8 @@ import pytest
 from combat.test_combat_spatial import pos, spatial_state
 
 import architect_encounter
+import architect_entomb
+import encounter_effect_registry
 from combat_state import CombatState
 from combat_structures import add_wall
 from conditions import apply_condition
@@ -121,4 +123,18 @@ def test_entomb_snapshot_rejects_corruption(snapshot, defect, diagnostic):
         case "extra_link_key":
             spatial["chambers"][chamber]["extra"] = "unexpected"
     with pytest.raises(ValueError, match=diagnostic):
+        CombatState.from_dict(data)
+
+
+def test_unhandled_chamber_cannot_reload_as_a_wall(snapshot, monkeypatch):
+    owner = snapshot.get_participant("b")
+    victim = snapshot.get_participant("a")
+    summary = {"save_success": False}
+    architect_entomb.land(snapshot, owner, victim, summary)
+    chamber = summary["chamber_id"]
+    data = snapshot.to_dict()
+    data["spatial"]["structures"][chamber] = {"start": pos(), "end": pos(10)}
+    monkeypatch.setattr(encounter_effect_registry, "effect_registrations", lambda: ())
+
+    with pytest.raises(ValueError, match="exactly the live structures"):
         CombatState.from_dict(data)

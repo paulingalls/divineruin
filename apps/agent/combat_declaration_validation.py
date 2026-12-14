@@ -4,7 +4,6 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import abilities
-import architect_entomb
 import combat_area
 import combat_grapple
 import combat_martial
@@ -15,6 +14,7 @@ import combat_shadow_step
 import combat_spatial_declarations
 import combat_voice_rules
 import encounter_action_registry
+import encounter_effect_registry
 import wild_shape
 from combat_ability import _find_action
 from combat_ability_gate import (
@@ -133,7 +133,8 @@ def validate_declaration(
                 f"{actor.name} ({actor.id}) cannot target {target.name} ({target.id}) with {declaration.type}"
             )
         if declaration.type is DeclarationType.MANEUVER:
-            own_chamber = architect_entomb.source(next_state, actor.id) == target.id
+            containment = encounter_effect_registry.containment_escape(next_state, actor.id)
+            own_chamber = containment is not None and containment[0] == target.id
             if target.is_structure and not own_chamber:
                 raise ValueError(f"{target.name} ({target.id}) is a structure and cannot be maneuvered")
             if own_chamber or combat_grapple.grappler_id(actor.conditions) == target.id:
@@ -179,11 +180,9 @@ def validate_declaration(
         require_available(actor, pool_action)
         if encounter_action_registry.validate_pool_action(next_state, actor, pool_action, declaration):
             return
-        if architect_entomb.matches(actor, pool_action) and (
-            reason := architect_entomb.range_refusal(next_state, actor, pool_action, declaration.target_id)
+        if reason := encounter_action_registry.range_refusal(
+            next_state, actor, pool_action, declaration, declaring=True
         ):
-            raise ValueError(reason)
-        if reason := encounter_action_registry.range_refusal(next_state, actor, pool_action, declaration):
             raise ValueError(reason)
         if pool_action.get("shape") == "cone":
             combat_area.require_targets(next_state, actor, pool_action, declaration)

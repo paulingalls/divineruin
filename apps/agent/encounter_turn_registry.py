@@ -32,8 +32,17 @@ class TurnStart(Protocol):
 
 
 @dataclass(frozen=True)
+class TurnDamage:
+    source_id: str
+    action: str
+    effect: dict
+    progress_scope: str
+
+
+@dataclass(frozen=True)
 class EncounterTurns:
     turn_start: TurnStart | None = None
+    turn_damage: Callable[[CombatState, CombatParticipant], TurnDamage | None] | None = None
     forced_movement: Callable[[CombatState, CombatParticipant | None], dict | None] | None = None
     expire_before_wrap: Callable[[CombatState], None] | None = None
     advance_round: Callable[[CombatState], None] | None = None
@@ -75,6 +84,13 @@ async def turn_start(
         ):
             return True
     return False
+
+
+def turn_damage(state: CombatState, actor: CombatParticipant) -> TurnDamage | None:
+    for turns in turn_registrations():
+        if turns.turn_damage is not None and (damage := turns.turn_damage(state, actor)) is not None:
+            return damage
+    return None
 
 
 def forced_movement(state: CombatState, actor: CombatParticipant | None) -> dict | None:
