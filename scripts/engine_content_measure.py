@@ -3,6 +3,7 @@
 import ast
 import subprocess
 import sys
+from collections.abc import Callable, Iterator
 
 from encounter_import_guard import AGENT, ROOT, content_modules, family_vocabulary
 
@@ -17,6 +18,52 @@ def names(node: ast.AST, bound: set[str]) -> list[str]:
         case ast.FunctionDef(name=name) | ast.AsyncFunctionDef(name=name) | ast.ClassDef(name=name):
             return [name]
     return []
+
+
+def constant_string(node: ast.AST) -> str | None:
+    match node:
+        case ast.Constant(value=str(value)):
+            return value
+        case ast.BinOp(left=left, op=ast.Add(), right=right):
+            prefix, suffix = constant_string(left), constant_string(right)
+            if prefix is not None and suffix is not None:
+                return prefix + suffix
+        case ast.FormattedValue(value=expression, conversion=conversion, format_spec=spec):
+            value = expression.value if isinstance(expression, ast.Constant) else constant_string(expression)
+            if value is None and not isinstance(expression, ast.Constant):
+                return None
+            pattern = "" if spec is None else constant_string(spec)
+            if pattern is not None:
+                convert = {ord("s"): str, ord("r"): repr, ord("a"): ascii}.get(conversion)
+                try:
+                    return format(convert(value) if convert else value, pattern)
+                except (TypeError, ValueError, OverflowError):
+                    return None
+        case (
+            ast.JoinedStr(values=parts)
+            | ast.Call(
+                func=ast.Attribute(value=ast.Constant(value=""), attr="join"),
+                args=[ast.List(elts=parts) | ast.Tuple(elts=parts)],
+                keywords=[],
+            )
+        ):
+            fragments = []
+            for part in parts:
+                fragment = constant_string(part)
+                if fragment is None:
+                    return None
+                fragments.append(fragment)
+            return "".join(fragments)
+    return None
+
+
+def measured_nodes(node: ast.AST, counted: Callable[[str], bool]) -> Iterator[tuple[ast.AST, str | None]]:
+    literal = constant_string(node)
+    yield node, literal
+    # A folded string that is not a term still walks its parts: "reshape" + "_x" spells "reshape".
+    if literal is None or not counted(literal):
+        for child in ast.iter_child_nodes(node):
+            yield from measured_nodes(child, counted)
 
 
 def main() -> None:
@@ -45,7 +92,7 @@ def main() -> None:
             if isinstance(node, (ast.Import, ast.ImportFrom))
             for alias in node.names
         }
-        for node in ast.walk(tree):
+        for node, literal in measured_nodes(tree, lambda text: text in terms or family_named(text)):
             if isinstance(node, (ast.Import, ast.ImportFrom)) and getattr(node, "level", 0) == 0:
                 for alias in node.names if isinstance(node, ast.Import) else [node]:
                     top = (alias.name if isinstance(node, ast.Import) else node.module or "").split(".")[0]
@@ -53,10 +100,10 @@ def main() -> None:
                         imports += 1
                         used.add(top)
                         listing and print(f"import\t{relative}:{node.lineno}\t{top}")
-            elif isinstance(node, ast.Constant) and isinstance(node.value, str):
-                if node.value in terms or family_named(node.value):
+            elif literal is not None:
+                if literal in terms or family_named(literal):
                     literals += 1
-                    listing and print(f"literal\t{relative}:{node.lineno}\t{node.value}")
+                    listing and print(f"literal\t{relative}:{node.lineno}\t{literal}")
             else:
                 for name in names(node, bound):
                     if family_named(name):

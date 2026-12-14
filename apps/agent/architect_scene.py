@@ -171,7 +171,8 @@ async def facts(session, *, queries, location_id: str, location: dict) -> dict |
 
 def register() -> EncounterFamily:
     import architect_actions
-    from encounter_action_registry import EncounterActions
+    import architect_reshape
+    from encounter_action_registry import EncounterActions, EncounterTerrain
     from encounter_effect_registry import Containment, EncounterEffects
     from encounter_turn_registry import EncounterTurns
 
@@ -204,6 +205,15 @@ def register() -> EncounterFamily:
         ),
         actions=EncounterActions(
             priority=20,
+            terrain=EncounterTerrain(
+                receipt_key="reshape",
+                legendary_kinds=tuple(architect_reshape.LEGENDARY_ACTIONS),
+                proposed_state=architect_reshape.proposed_state,
+                prepare_legendary=architect_reshape.prepare_legendary,
+                binds_legendary=architect_reshape.binds_legendary,
+                valid_held_declaration=architect_reshape.valid_held_declaration,
+                resolve=architect_reshape.resolve,
+            ),
             pool_admission=architect_constructs.validate_declaration,
             special_kinds=(architect_constructs.KIND,),
             ability_kinds=(architect_constructs.KIND,),

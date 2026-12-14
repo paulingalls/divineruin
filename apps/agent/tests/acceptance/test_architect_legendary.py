@@ -68,6 +68,7 @@ async def test_legendary_spends_preserve_enemy_queue(fight, rolls):
     with rolls({}):
         shifted = await spend(fight, owner, "Shift Wall", operations=[shift])
     assert shifted["legendary_actions_remaining"] == 0
+    assert shifted["packets"][0]["reshape"] == [{"kind": "move_wall", "section_id": wall}]
     state = await fight.reload()
     structure = state.get_participant(wall)
     assert (structure.hp_current, structure.ac) == (17, wall_ac)

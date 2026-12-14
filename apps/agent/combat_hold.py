@@ -237,7 +237,8 @@ async def pump(
             continue
         if not ready:
             return summaries
-        if head.get("legendary_kind") in ("shift_wall", "reshape"):
+        kind = head.get("legendary_kind")
+        if kind is not None and encounter_action_registry.legendary_terrain(kind) is not None:
             summaries.append(_with_reshape(head, {"actor_id": head["actor_id"], "resolved": True}))
             finish_held(state)
             continue
@@ -381,7 +382,8 @@ def _concealed_summary(head: dict, reason: str) -> dict:
 
 def _with_reshape(head, summary):
     if receipts := head.get("reshape_receipts"):
-        return {**summary, "reshape": receipts}
+        role = encounter_action_registry.terrain(head.get("legendary_kind"))
+        return {**summary, role.receipt_key: receipts}
     return summary
 
 
@@ -438,7 +440,6 @@ async def _resolve_held(
         or "progress" in deps
         else None,
         _melee_approach={} if head.get("opportunity_attack") else head.get("melee_approach"),
-        _reshape_prepared=True,
         **deps,
     )
     if (
