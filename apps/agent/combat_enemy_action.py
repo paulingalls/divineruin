@@ -4,13 +4,13 @@ from dataclasses import replace
 from functools import partial
 from typing import TYPE_CHECKING
 
-import architect_entomb
 import check_resolution_save
 import combat_damage_affinity
 import combat_wrongdoing
 import concentration_break
 import conditions
 import db_queries
+import encounter_action_registry
 import encounter_facts
 import event_types as E
 from combat_ability import _attach_riders
@@ -72,7 +72,6 @@ async def _resolve_enemy_condition_packet(
     if waste is not None:
         return waste
     assert target is not None
-    entomb = architect_entomb.matches(attacker, action)
     result = await packet_save(
         progress,
         session,
@@ -110,8 +109,7 @@ async def _resolve_enemy_condition_packet(
         summary["save_advantage"] = True
     if (item_save_source := target.save_advantages.get(result.save_type)) and result.advantage_applied:
         summary["save_advantage_source"] = item_save_source
-    if entomb:
-        architect_entomb.land(state, attacker, target, summary)
+    if encounter_action_registry.condition_landing(state, attacker, target, action, summary):
         return summary
     await land_outcome(
         session,

@@ -9,9 +9,11 @@ import combat_spatial
 import conditions
 from combat_participant import CombatParticipant
 from combat_structures import STRUCTURE_STATS, collapse_wall
+from encounter_turn_registry import TurnDamage
 
 if TYPE_CHECKING:
     from combat_state import CombatState
+    from declarations import Declaration
 
 ACTION = "Entomb"
 ESCAPE_DC = 12
@@ -32,6 +34,29 @@ def range_refusal(state: CombatState, actor: CombatParticipant, action: dict, ta
     )
     if distance > action["reach"]:
         return f"{target.name} is {distance:g} feet away. Entomb reaches {action['reach']} feet."
+    return None
+
+
+def range_check(
+    state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration, *, declaring: bool
+) -> str | None:
+    if declaring and matches(actor, action):
+        return range_refusal(state, actor, action, declaration.target_id)
+    return None
+
+
+def land_condition(
+    state: CombatState, actor: CombatParticipant, target: CombatParticipant, action: dict, summary: dict
+) -> bool:
+    if not matches(actor, action):
+        return False
+    land(state, actor, target, summary)
+    return True
+
+
+def turn_damage(state: CombatState, victim: CombatParticipant) -> TurnDamage | None:
+    if not victim.is_dead and (chamber_id := source(state, victim.id)):
+        return TurnDamage(chamber_id, "Entomb compression", COMPRESSION, "entomb")
     return None
 
 

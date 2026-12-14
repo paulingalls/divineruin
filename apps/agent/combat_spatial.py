@@ -207,7 +207,7 @@ def force_place(state, target_id: str, destination: dict) -> dict:
 
 
 def facts(state, origin_id):
-    import architect_entomb
+    import encounter_effect_registry
     from condition_restrictions import effective_speed
 
     spatial = require_spatial(state)
@@ -263,7 +263,7 @@ def facts(state, origin_id):
     if walls:
         result["walls"] = walls
         result["spoken"].extend(spoken)
-    chambers, spoken = architect_entomb.facts(state, spatial)
+    chambers, spoken = encounter_effect_registry.containment_facts(state, spatial)
     if chambers:
         result["chambers"] = chambers
         result["spoken"].extend(spoken)

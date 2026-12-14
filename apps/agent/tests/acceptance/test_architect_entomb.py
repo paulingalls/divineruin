@@ -151,6 +151,12 @@ async def test_entomb_range_refuses_65_and_accepts_60(fight, rolls):
     await fight.persist()
     with rolls({}):
         assert (await fight.command("declare_phase", declarations))["accepted_actors"] == [owner]
+    state = await fight.reload()
+    state.spatial["positions"][victim] = pos(65)
+    await fight.persist()
+    with rolls({20: [1], 6: [6]}):
+        cast = next(packet for packet in await fight.drain() if packet["actor_id"] == owner)
+        assert cast.get("chamber_id"), cast
 
 
 @pytest.mark.parametrize("fight", [((20, 20), None)], indirect=True)

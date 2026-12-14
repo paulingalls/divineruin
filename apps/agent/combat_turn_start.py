@@ -2,7 +2,6 @@
 
 from livekit.agents.llm import ToolError
 
-import architect_entomb
 import combat_damage
 import combat_damage_results
 import combat_grapple
@@ -133,29 +132,29 @@ async def turn_start(
     )
     if progress is not None and progress.paused:
         return None
-    if not victim.is_dead and (chamber_id := architect_entomb.source(state, victim.id)):
-        chamber = state.get_participant(chamber_id)
-        assert chamber is not None
-        compression = await _apply(
+    if damage := encounter_turn_registry.turn_damage(state, victim):
+        source = state.get_participant(damage.source_id)
+        assert source is not None
+        turn_damage = await _apply(
             session,
             state,
             victim,
-            chamber,
-            "Entomb compression",
-            architect_entomb.COMPRESSION,
+            source,
+            damage.action,
+            damage.effect,
             conn=conn,
             sink=sink,
             mutations=mutations,
             queries=queries,
             concentration_break_mod=concentration_break_mod,
-            progress=progress.scope("entomb") if progress is not None else None,
+            progress=progress.scope(damage.progress_scope) if progress is not None else None,
         )
         if progress is not None and progress.paused:
             return None
         if packet is None:
-            packet = compression
-        elif compression is not None:
-            packet["turn_start_effects"] = [compression]
+            packet = turn_damage
+        elif turn_damage is not None:
+            packet["turn_start_effects"] = [turn_damage]
     effect = await combat_regeneration.tick(victim, conn=conn, mutations=mutations)
     if effect is not None:
         if packet is None:

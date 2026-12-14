@@ -2,11 +2,11 @@
 
 import random
 
-import architect_entomb
 import combat_grapple
 import combat_voice_rules
 import combat_yield
 import conditions
+import encounter_effect_registry
 import encounter_facts
 from combat_condition_landing import _land_condition_on_one
 from combat_structures import collapse_wall
@@ -28,9 +28,11 @@ def resolve_maneuver(state, attacker, decl, *, rng=None) -> dict:
         }
     if decl.maneuver_intent is ManeuverIntent.ESCAPE:
         chamber = target.is_structure
-        source = (
-            architect_entomb.source(state, attacker.id) if chamber else combat_grapple.grappler_id(attacker.conditions)
-        )
+        containment = encounter_effect_registry.containment_escape(state, attacker.id) if chamber else None
+        if chamber:
+            source = containment[0] if containment is not None else None
+        else:
+            source = combat_grapple.grappler_id(attacker.conditions)
         if source != target.id:
             return {
                 "actor_id": attacker.id,
@@ -43,7 +45,7 @@ def resolve_maneuver(state, attacker, decl, *, rng=None) -> dict:
         if not chamber:
             modifier = max(modifier, attribute_modifier(attacker.attributes.get("dexterity", 10)))
         total = roller.randint(1, 20) + modifier
-        dc = architect_entomb.ESCAPE_DC if chamber else combat_grapple.escape_dc(target)
+        dc = containment[1] if containment is not None else combat_grapple.escape_dc(target)
         escaped = total >= dc
         if escaped:
             if chamber:

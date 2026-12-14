@@ -81,7 +81,12 @@ class SpellRedirect(Protocol):
 
 
 DeclarationCheck = Callable[["CombatState", str, "Declaration"], None]
-RangeCheck = Callable[["CombatState", "CombatParticipant", dict, "Declaration"], str | None]
+
+
+class RangeCheck(Protocol):
+    def __call__(
+        self, state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration, *, declaring: bool
+    ) -> str | None: ...
 
 
 @dataclass(frozen=True)
@@ -118,6 +123,7 @@ class EncounterActions:
         | None
     ) = None
     weapon_refusal: Callable[[CombatState, str, dict, str], str | None] | None = None
+    condition_landing: Callable[[CombatState, CombatParticipant, CombatParticipant, dict, dict], bool] | None = None
     automatic_hit: Callable[[CombatState, str, dict, str | None, dict | None], bool] | None = None
     weapon_target: (
         Callable[[CombatState, CombatParticipant, CombatParticipant, dict, dict], tuple[CombatParticipant, dict]] | None
@@ -241,11 +247,24 @@ def allows_structure_target(
     )
 
 
-def range_refusal(state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration) -> str | None:
+def range_refusal(
+    state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration, *, declaring: bool = False
+) -> str | None:
     for actions in action_registrations():
-        if actions.range_check is not None and (reason := actions.range_check(state, actor, action, declaration)):
+        if actions.range_check is not None and (
+            reason := actions.range_check(state, actor, action, declaration, declaring=declaring)
+        ):
             return reason
     return None
+
+
+def condition_landing(
+    state: CombatState, owner: CombatParticipant, target: CombatParticipant, action: dict, summary: dict
+) -> bool:
+    return any(
+        actions.condition_landing is not None and actions.condition_landing(state, owner, target, action, summary)
+        for actions in action_registrations()
+    )
 
 
 def search_for(action: str | None) -> EncounterSearch | None:

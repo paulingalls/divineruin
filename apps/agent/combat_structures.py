@@ -8,6 +8,7 @@ from fractions import Fraction
 from itertools import combinations
 from typing import TYPE_CHECKING, TypedDict
 
+import encounter_effect_registry
 from combat_participant import CombatParticipant
 from combat_spatial import distance, mapping, point, position, require_spatial
 from condition_sources import DeliveryRefused
@@ -110,13 +111,15 @@ def validate_participants(state: CombatState) -> None:
             if type(wall.hp_current) is not int or not 0 < wall.hp_current <= stats[1]:
                 raise ValueError(f"{label}: invalid live structure HP")
             live_ids.add(wall.id)
-    import architect_entomb
-
     segments = set(spatial.get("structures", {}))
-    chambers = architect_entomb.chambers(spatial)
-    if segments.intersection(chambers) or segments.union(chambers) != live_ids:
+    chambers = encounter_effect_registry.containment_links(spatial)
+    if (
+        chambers.keys() != spatial.get("chambers", {}).keys()
+        or segments.intersection(chambers)
+        or segments.union(chambers) != live_ids
+    ):
         raise ValueError("structure segments and chambers must identify exactly the live structures")
-    architect_entomb.validate_links(state, chambers)
+    encounter_effect_registry.validate_containment(state, spatial)
 
 
 def _xy_delta(origin: Point, end: Point) -> Vector:
@@ -216,9 +219,7 @@ def touches(point: Point, segment: Segment) -> bool:
 def chamber_line_blocker(
     state: CombatState, spatial: dict, origin_id: str | None, target_id: str | None
 ) -> CombatParticipant | None:
-    from architect_entomb import blocker
-
-    chamber_id = blocker(spatial, origin_id, target_id)
+    chamber_id = encounter_effect_registry.containment_blocker(spatial, origin_id, target_id)
     if chamber_id is None:
         return None
     chamber = state.get_participant(chamber_id)
@@ -335,9 +336,7 @@ def wall_facts(state: CombatState, spatial: dict, *, only: str | None = None) ->
 def collapse_wall(state: CombatState | None, wall: CombatParticipant) -> None:
     if state is None or state.spatial is None:
         raise ValueError(f"{wall.name} ({wall.id}) requires spatial placement")
-    import architect_entomb
-
-    if not architect_entomb.unlink(state, wall.id):
+    if not encounter_effect_registry.unlink_containment(state, wall.id):
         del state.spatial["structures"][wall.id]
     wall.hp_current = 0
     wall.is_dead = wall.is_fallen = True

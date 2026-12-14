@@ -1,8 +1,10 @@
 """Resolve the Still's positional and automatic actions through held packets."""
 
+from __future__ import annotations
+
 import math
 from functools import partial
-from typing import Unpack
+from typing import TYPE_CHECKING, Unpack
 
 import check_resolution_save
 import combat_spatial
@@ -20,6 +22,11 @@ from combat_fate_rolls import packet_save
 from combat_legendary_resistance import finalize_save
 from encounter_action_registry import SpecialActionDeps
 from still_encounter import in_zone, is_owner, zone_radius
+
+if TYPE_CHECKING:
+    from combat_participant import CombatParticipant
+    from combat_state import CombatState
+    from declarations import Declaration
 
 
 def range_refusal(state, actor, action, declaration):
@@ -42,7 +49,9 @@ def range_refusal(state, actor, action, declaration):
     return None
 
 
-def owner_range_refusal(state, actor, action: dict, declaration) -> str | None:
+def owner_range_refusal(
+    state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration, *, declaring: bool
+) -> str | None:
     if is_owner(state, actor.id):
         return range_refusal(state, actor, action, declaration)
     return None
