@@ -13,7 +13,7 @@ from combat_fate_rolls import PacketRolls, packet_save
 from combat_legendary_resistance import finalize_save
 from combat_spell_recipients import caster_radius_refusal
 from combat_spell_save import spell_save_dc
-from encounter_action_registry import Interception
+from encounter_action_registry import SpellInterception
 from session_data import CombatParticipant, CombatState, SessionData
 from spells import Spell
 
@@ -125,7 +125,7 @@ async def land(
     refused: dict[str, str],
     redirects: dict,
     delivered: list[dict],
-    interception: Interception | None,
+    interception: SpellInterception | None,
     *,
     progress: PacketRolls | None,
     conn,
@@ -147,7 +147,7 @@ async def land(
         if target_id in redirects and redirects[target_id] != target_id:
             reason = "Harmonic Shield redirected the spell."
         elif interception is not None and target_id == interception["target_id"]:
-            reason = "Reactive Architecture blocked the spell."
+            reason = interception["reason"]
         elif target_id in absorbed:
             reason = "Absorb Magic stopped the spell."
         if reason is not None:

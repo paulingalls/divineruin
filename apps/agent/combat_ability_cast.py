@@ -294,7 +294,7 @@ async def _resolve_ability_packet(
         )
         if progress is not None and progress.paused:
             return (
-                {"actor_id": attacker.id, "resolved": False, "reactive_architecture": interception}
+                {"actor_id": attacker.id, "resolved": False, **interception["receipt"]}
                 if interception is not None
                 else {}
             )
@@ -355,7 +355,7 @@ async def _resolve_ability_packet(
         **steps.get("transformation", {}),
     }
     if interception is not None:
-        summary["reactive_architecture"] = interception
+        summary.update(interception["receipt"])
     return _attach_riders(summary, attacker, decl)
 
 

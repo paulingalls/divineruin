@@ -19,12 +19,11 @@ if TYPE_CHECKING:
     from spells import Spell
 
 
-class Interception(TypedDict):
+class SpellInterception(TypedDict):
     target_id: str
-    wall_id: str
-    round: int
-    redirected: bool
     cue: str
+    reason: str
+    receipt: dict
 
 
 class SpecialActionDeps(TypedDict):
@@ -126,7 +125,7 @@ class EncounterActions:
     spell_projection: (
         Callable[
             [CombatState, CombatParticipant, Declaration, Spell, list[dict] | None, dict],
-            tuple[Declaration | None, list[dict] | None, Interception | None],
+            tuple[Declaration | None, list[dict] | None, SpellInterception | None],
         ]
         | None
     ) = None
@@ -311,7 +310,7 @@ def project_spell(
     spell: Spell,
     deliveries: list[dict] | None,
     steps: dict,
-) -> tuple[Declaration | None, list[dict] | None, Interception | None]:
+) -> tuple[Declaration | None, list[dict] | None, SpellInterception | None]:
     for actions in action_registrations():
         if actions.spell_projection is not None:
             return actions.spell_projection(state, attacker, declaration, spell, deliveries, steps)
