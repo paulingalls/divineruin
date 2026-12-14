@@ -90,6 +90,12 @@ async def move_player(
     return await _move_player_impl(context, destination_id)
 
 
+async def require_party_departure(member_ids: Sequence[str], destination_id: str, *, queries, conn) -> dict[str, dict]:
+    players = await still_charm.lock_players(member_ids, queries=queries, conn=conn)
+    still_charm.require_departure(players, destination_id)
+    return players
+
+
 async def apply_arrival(
     session: SessionData,
     destination_id: str,
@@ -113,8 +119,7 @@ async def apply_arrival(
     async with db_mod.transaction() as conn:
         session.validate_acting_player(speaker_id)
         if check_departure:
-            players = await still_charm.lock_players(member_ids, queries=queries, conn=conn)
-            still_charm.require_departure(players, destination_id)
+            await require_party_departure(member_ids, destination_id, queries=queries, conn=conn)
         apply = await write_arrival(
             session,
             destination_id,
