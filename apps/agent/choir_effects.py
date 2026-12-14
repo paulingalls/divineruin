@@ -1,40 +1,72 @@
 """Choir silence clocks and movement receipts live in the phase transaction."""
 
 from copy import deepcopy
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import combat_spatial
+from action_contracts import validate_action_extensions
 from choir_encounter import CREATURE_ID, KEY, read_record
 from combat_participant import CombatParticipant
 from condition_restrictions import cannot_act, speed_zero
 from conditions import has_condition
 from spell_voice_rules import is_silenced
 
+if TYPE_CHECKING:
+    from combat_state import CombatState
 
-def suppressed(actor):
-    return (
-        actor.creature_id == CREATURE_ID and actor.choir_suppression is not None and actor.choir_suppression["active"]
-    )
+
+def produce_mark(creature: dict) -> dict:
+    return {"reaction": deepcopy(creature["reactions"][0])}
+
+
+def reaction(actor: CombatParticipant) -> dict | None:
+    return actor.family_marks.get(KEY, {}).get("reaction")
+
+
+def exposed(actor: CombatParticipant) -> bool:
+    return actor.family_marks.get(KEY, {}).get("silence_exposed", False)
+
+
+def suppressed(actor: CombatParticipant) -> bool:
+    mark = actor.family_marks.get(KEY, {}).get("suppression")
+    return actor.creature_id == CREATURE_ID and mark is not None and mark["active"]
+
+
+def clear_suppression(actor: CombatParticipant) -> None:
+    mark = actor.family_marks.get(KEY, {})
+    mark.pop("suppression", None)
+    mark.pop("silence_exposed", None)
 
 
 def unavailable_reason(actor: CombatParticipant) -> str | None:
     if suppressed(actor):
         return "suppressed"
-    if actor.creature_id == CREATURE_ID and actor.choir_silence_exposed:
+    if actor.creature_id == CREATURE_ID and exposed(actor):
         return "silenced"
     return None
 
 
-def exposure(state):
+def _set_exposure(actor: CombatParticipant, occupied: bool) -> None:
+    if occupied:
+        actor.family_marks.setdefault(KEY, {})["silence_exposed"] = True
+    else:
+        actor.family_marks.get(KEY, {}).pop("silence_exposed", None)
+
+
+def exposure(state: "CombatState") -> None:
     if state.spatial is None:
         return
     for actor in state.participants:
         if actor.creature_id != CREATURE_ID:
             continue
         occupied = is_silenced(state, actor.id)
-        if occupied and not actor.choir_silence_exposed:
-            actor.choir_suppression = {"expires_round": state.round_number + 2, "active": True}
-        actor.choir_silence_exposed = occupied
+        if occupied and not exposed(actor):
+            actor.family_marks.setdefault(KEY, {})["suppression"] = {
+                "expires_round": state.round_number + 2,
+                "active": True,
+            }
+        _set_exposure(actor, occupied)
 
 
 def inflict_silence(state, actor, action, declaration):
@@ -68,21 +100,22 @@ def advance_round(state):
             del spatial["locations"][effect["center_id"]]
             del ledger[zone_id]
     for actor in state.participants:
-        if actor.choir_suppression is not None:
-            actor.choir_suppression["active"] = state.round_number < actor.choir_suppression["expires_round"]
+        suppression = actor.family_marks.get(KEY, {}).get("suppression")
+        if suppression is not None:
+            suppression["active"] = state.round_number < suppression["expires_round"]
         if actor.creature_id == CREATURE_ID and state.spatial is not None:
-            actor.choir_silence_exposed = is_silenced(state, actor.id)
+            _set_exposure(actor, is_silenced(state, actor.id))
 
 
-def movement_consumed(state, actor: CombatParticipant) -> bool:
-    return actor.choir_movement_round == state.round_number
+def movement_consumed(state: "CombatState", actor: CombatParticipant) -> bool:
+    return actor.family_marks.get(KEY, {}).get("movement_round") == state.round_number
 
 
 def melody_charm(actor: CombatParticipant) -> dict | None:
     return next((c for c in actor.conditions if c["type"] == "charmed" and c.get("choir_melody") is True), None)
 
 
-def speed_exempt(state, actor: CombatParticipant) -> bool:
+def speed_exempt(state: "CombatState", actor: CombatParticipant) -> bool:
     return movement_consumed(state, actor) or melody_charm(actor) is not None
 
 
@@ -111,14 +144,12 @@ def approach(state, actor):
     if distance:
         destination = {axis: origin[axis] + (voice[axis] - origin[axis]) * step / distance for axis in origin}
         movement = combat_spatial.force_place(state, actor.id, destination)
-    actor.choir_movement_round = state.round_number
+    actor.family_marks.setdefault(KEY, {})["movement_round"] = state.round_number
     moved = movement.pop("distance_ft")
     return {**movement, "actor_id": actor.id, "resolved": True, "moved_ft": moved, "forced_movement": True}
 
 
 def validate_data(data: dict, record: dict | None) -> None:
-    from action_contracts import validate_action_extensions
-
     participants = {p["id"]: p for p in data["participants"]}
     round_number = data.get("round_number", 1)
     if record is not None and not isinstance(record, dict):
@@ -155,30 +186,6 @@ def validate_data(data: dict, record: dict | None) -> None:
         ):
             raise ValueError("invalid Choir silence reference")
     for actor in participants.values():
-        reaction = actor.get("choir_reaction")
-        if reaction is not None:
-            if (
-                actor.get("creature_id") != "hollow_choir"
-                or not isinstance(reaction, dict)
-                or reaction.get("kind") != "spell_redirect"
-            ):
-                raise ValueError("invalid Choir reaction owner")
-            validate_action_extensions(reaction, "choir_reaction")
-        if type(actor.get("choir_silence_exposed", False)) is not bool:
-            raise ValueError("invalid Choir exposure")
-        suppression = actor.get("choir_suppression")
-        if suppression is not None and (
-            not isinstance(suppression, dict)
-            or set(suppression) != {"expires_round", "active"}
-            or type(suppression["expires_round"]) is not int
-            or suppression["expires_round"] < 1
-            or type(suppression["active"]) is not bool
-            or suppression["active"] != (round_number < suppression["expires_round"])
-        ):
-            raise ValueError("invalid Choir suppression")
-        receipt = actor.get("choir_movement_round")
-        if receipt is not None and (type(receipt) is not int or not 1 <= receipt <= round_number):
-            raise ValueError("invalid Melody movement receipt")
         for condition in actor.get("conditions", []):
             if "choir_melody" in condition and (
                 condition["choir_melody"] is not True
@@ -186,3 +193,30 @@ def validate_data(data: dict, record: dict | None) -> None:
                 or not has_condition([condition], "charmed")
             ):
                 raise ValueError("invalid Melody condition")
+
+
+def validate_mark(actor: dict, mark: dict, round_number: int) -> None:
+    reaction = mark.get("reaction")
+    if reaction is not None:
+        if (
+            actor.get("creature_id") != CREATURE_ID
+            or not isinstance(reaction, dict)
+            or reaction.get("kind") != "spell_redirect"
+        ):
+            raise ValueError("invalid Choir reaction owner")
+        validate_action_extensions(reaction, f"{actor['id']}.reaction")
+    if type(mark.get("silence_exposed", False)) is not bool:
+        raise ValueError("invalid Choir exposure")
+    suppression = mark.get("suppression")
+    if suppression is not None and (
+        not isinstance(suppression, dict)
+        or set(suppression) != {"expires_round", "active"}
+        or type(suppression["expires_round"]) is not int
+        or suppression["expires_round"] < 1
+        or type(suppression["active"]) is not bool
+        or suppression["active"] != (round_number < suppression["expires_round"])
+    ):
+        raise ValueError("invalid Choir suppression")
+    receipt = mark.get("movement_round")
+    if receipt is not None and (type(receipt) is not int or not 1 <= receipt <= round_number):
+        raise ValueError("invalid Melody movement receipt")

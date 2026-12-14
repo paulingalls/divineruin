@@ -180,9 +180,9 @@ class ChoirCapstoneFlow:
         assert (state.to_dict(), await db_queries.get_player(pid)) == before
         await self.legal_command("silenced-command")
         for _ in range(3):
-            if not self.sd.combat_state.get_participant(self.owner).choir_suppression["active"] and not is_silenced(
-                self.sd.combat_state, self.owner
-            ):
+            if not self.sd.combat_state.get_participant(self.owner).family_marks.get("choir", {}).get("suppression")[
+                "active"
+            ] and not is_silenced(self.sd.combat_state, self.owner):
                 break
             await self.declare()
             await self.resolve()

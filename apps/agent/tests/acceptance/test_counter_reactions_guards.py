@@ -118,7 +118,6 @@ async def sidestep_blocked(obstacle, reason):
             for area in spatial["movement_areas"].values():
                 area["center"] = pos(-100)
         else:
-            participant(state, reactor).choir_movement_round = state.round_number
             spatial.setdefault("movement_areas", {})["mud"] = {
                 "kind": "difficult_terrain",
                 "shape": "rectangle",

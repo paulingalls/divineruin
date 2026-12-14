@@ -183,7 +183,7 @@ async def test_choir_images_migrate_receipts_and_silence(choir: ChoirFight, roll
     assert restored.round_checkpoints[-1]["combat"]["family_records"]["choir"]["silences"] == record["silences"]
     assert is_silenced(restored, target)
     owner = restored.get_participant(choir.owner_id)
-    assert owner is not None and owner.choir_suppression
+    assert owner is not None and owner.family_marks.get("choir", {}).get("suppression")
     await fresh_session(choir, restored)
     facts = await choir.command("query_info", {"kind": "combat"})
     assert facts["choir"]["phase"] == "exposed"

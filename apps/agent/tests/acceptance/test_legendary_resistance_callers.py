@@ -80,13 +80,15 @@ async def test_phase_tool_surfaces_save_override(fight, creature, action, kind, 
     if kind == "zone":
         still_encounter.initialize(state)
         record = state.family_records["still"]
-        for key in record["anchor_ids"][:4]:
+        for key in record["anchor_ids"][:5]:
             anchor = state.get_participant(key)
-            anchor.hp_current = 0
-            anchor.is_fallen = True
+            if key != record["anchor_ids"][4]:
+                anchor.hp_current = 0
+                anchor.is_fallen = True
             record["revealed_ids"].append(key)
         caster.hp_current = sum(state.get_participant(key).hp_current for key in record["anchor_ids"])
-        caster.still_dormant = False
+        target = state.get_participant(record["revealed_ids"][-1])
+        still_encounter.record_attack(state, state.get_participant(fight.players[0]), target, {})
         caster.action_ledger[action.casefold()]["remaining"] = 1
         declaration = {**spell(caster.id, action, owner), "targets": []}
     elif kind == "reshape":
@@ -131,9 +133,6 @@ async def test_strike_packet_keeps_hit_damage_and_negates_failed_rider(fight, cr
     state = await fight.reload()
     owner = state.family_records["architect"]["owner_id"]
     actor = await catalog_actor(fight, state, creature)
-    if creature == "hollow_still":
-        still_encounter.initialize(state)
-        actor.still_dormant = False
     target = state.get_participant(owner)
     target.attributes["constitution"] = 10
     target.saving_throw_proficiencies = []

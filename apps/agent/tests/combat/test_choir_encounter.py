@@ -411,7 +411,7 @@ async def test_choir_destroyed_removes_only_source_owned_effects(mock_combat_age
         {"radius_ft": 30, "rounds": 3},
         resolve_declaration({"type": "attack", "action": "Silence Void", "target_id": source.id}),
     )
-    assert state.family_records["choir"]["silences"] and source.choir_suppression
+    assert state.family_records["choir"]["silences"] and source.family_marks.get("choir", {}).get("suppression")
     actor = state.get_participant("player_1")
     actor.conditions = [{"type": "charmed", "source": source.id}, {"type": "blessed", "source": "other"}]
     exposed = await choir_encounter.facts(state, queries=queries)
@@ -426,7 +426,9 @@ async def test_choir_destroyed_removes_only_source_owned_effects(mock_combat_age
     assert not state.family_records["choir"]["silences"]
     assert not state.spatial["zones"]
     assert not state.spatial["locations"]
-    assert source.choir_suppression is None and not source.choir_silence_exposed
+    assert source.family_marks.get("choir", {}).get("suppression") is None and not source.family_marks.get(
+        "choir", {}
+    ).get("silence_exposed", False)
     assert actor.conditions == [{"type": "blessed", "source": "other"}]
     facts = await choir_encounter.facts(state, queries=queries)
     assert facts is not None

@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import favor
 from acceptance.test_still_anchors import declare, destroy, enter, fresh_session, search_round, spell, strike
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_still_anchors import still as still
@@ -15,18 +16,35 @@ from combat_participant import CombatParticipant
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_anchor_miss_wakes_still_only_when_resolved(still):
+@pytest.mark.parametrize("held", [False, True], ids=["immediate", "fate-held"])
+async def test_anchor_miss_wakes_still_only_when_resolved(still, held, rolls):
     response, state = await enter(still)
     owner = state.family_records["still"]["owner_id"]
     anchor = state.family_records["still"]["anchor_ids"][0]
     memory = strike(still.players[0], action="Perfect Memory")
     assert next(row for row in response["participants"] if row["id"] == owner)["actions"] == []
     assert "take no actions" in await declare(still, actor_id=owner, error=True, **memory)
-    await search_round(still, response["still"]["search_actions"][0])
+    await search_round(still, response["still"]["search_actions"][0], rolls=rolls)
+    if held:
+        await favor(still)
     await declare(still, **strike(anchor))
     assert (await still.reload()).family_records["still"].get("pending_rejection") is None
-    with patch("check_resolution.dice_roll", return_value=_d20(1)):
-        packets = await still.drain()
+    with rolls({20: [1], 6: 5}):
+        if held:
+            offered = await still.command("resolve_phase", {})
+            offer = offered["fate_offer"]
+            assert offer["roller_id"] == still.players[0] and offer["roll_kind"] == "attack"
+            pending = await still.reload()
+            assert pending.get_participant(owner).family_marks == {"still": {"dormant": True}}
+            assert pending.family_records["still"].get("pending_rejection") is None
+            await fresh_session(still, pending)
+            resumed = await still.command("resolve_phase", {})
+            assert "fate_offer" not in resumed
+            packets = resumed["packets"]
+            if still.sd.combat_state.round_number == pending.round_number:
+                packets += await still.drain()
+        else:
+            packets = await still.drain()
     assert any(packet.get("hit") is False for packet in packets)
     state = await still.reload()
     assert state.get_participant(anchor).hp_current == 40

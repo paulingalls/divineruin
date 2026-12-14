@@ -106,7 +106,8 @@ async def test_shield_nonverbal_nonspell_no_trigger():
 
     state, choir, _ = setup()
     choir.creature_id = "hollow_choir"
-    choir.choir_reaction = next(r for r in catalog() if r["id"] == "hollow_choir")["reactions"][0]
+    row = next(r for r in catalog() if r["id"] == "hollow_choir")
+    choir.family_marks = translate_creature(row, encounter_id="fight", enemy_id=choir.id, role="named")["family_marks"]
     caster = state.participants[0]
     declaration = Declaration(type=DeclarationType.ABILITY, action="divine_bless", target_id=choir.id)
     nonverbal = replace(spells.get_spell("divine_bless"), verbal=False)
@@ -156,7 +157,8 @@ async def test_shield_unavailable_choir_cannot_redirect(condition):
 
     state, choir, _ = setup()
     choir.creature_id = "hollow_choir"
-    choir.choir_reaction = next(r for r in catalog() if r["id"] == "hollow_choir")["reactions"][0]
+    row = next(r for r in catalog() if r["id"] == "hollow_choir")
+    choir.family_marks = translate_creature(row, encounter_id="fight", enemy_id=choir.id, role="named")["family_marks"]
     choir.conditions = [{"type": condition}] if condition not in ("fallen", "dead") else []
     choir.is_fallen = condition == "fallen"
     choir.is_dead = condition == "dead"

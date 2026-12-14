@@ -184,6 +184,8 @@ def register() -> EncounterFamily:
         owner_id=still_encounter.CREATURE_ID,
         lifecycle_priority=30,
         legacy_keys=("still_encounter",),
+        legacy_participant_keys=("still_dormant",),
+        validate_participant_mark=still_encounter.validate_mark,
         preflight=preflight,
         initialize=still_encounter.initialize,
         initialize_priority=20,

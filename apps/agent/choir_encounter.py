@@ -257,8 +257,9 @@ def destroyed(state):
     state.spatial["zones"] = {
         key: zone for key, zone in state.spatial["zones"].items() if zone.get("center_id") != source.id
     }
-    source.choir_suppression = None
-    source.choir_silence_exposed = False
+    from choir_effects import clear_suppression
+
+    clear_suppression(source)
     for actor in state.participants:
         actor.conditions = [condition for condition in actor.conditions if condition.get("source") != source.id]
 

@@ -89,8 +89,7 @@ def enemy_declaration(actor: str, action: Payload, target: str) -> Payload:
 
 
 class ChoirFight(MawlingHarness):
-    async def setup(self) -> None:
-        classes = ("cleric", "mage", "mage", "skirmisher")
+    async def setup(self, classes: tuple[str, ...] = ("cleric", "mage", "mage", "skirmisher")) -> None:
         await self.prepare((1,) * len(classes), companion=None, location=HOME, tools=(activate,))
         for pid, archetype in zip(self.players, classes, strict=True):
             row = build_character_data(
@@ -113,6 +112,7 @@ class ChoirFight(MawlingHarness):
                 "mage": ("arcane_bolt", "arcane_magic_missile", "arcane_disintegrate"),
                 "cleric": ("divine_sacred_flame", "divine_bless", "divine_heal_wounds", "divine_flame_strike"),
                 "skirmisher": (),
+                "marshal": (),
             }[archetype]:
                 profile = spells.get_spell(spell)
                 assert profile.source == get_archetype_chassis(archetype).magic_source

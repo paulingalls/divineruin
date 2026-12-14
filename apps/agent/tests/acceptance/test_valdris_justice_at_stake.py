@@ -201,7 +201,7 @@ async def test_redirected_spell_checks_the_resolved_target(world) -> None:
         spec = await load_creature_enemy("hollow_choir", encounter_id=f.combat_id, enemy_id=GOBLIN, role="standard")
         target = participant(state, GOBLIN)
         target.creature_id = "hollow_choir"
-        target.choir_reaction = spec["choir_reaction"]
+        target.family_marks = spec["family_marks"]
         packets = await f.round(ability(f.hero, "arcane_bolt", GOBLIN), faces=(1, 19))
         cast = next(p["cast"] for p in packets if p["actor_id"] == f.hero)
         assert cast["harmonic_shield_saves"] == [
