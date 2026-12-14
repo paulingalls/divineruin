@@ -142,7 +142,7 @@ async def hostile_condition_ability(world):
         await db_mutations.delete_combat_state(state.combat_id)
 
 
-async def melody(world, save_succeeds, countercharm):
+async def melody(world, save_succeeds, countercharm, *, expects_advantage: bool | None = None) -> None:
     from contextlib import nullcontext
 
     import pytest
@@ -172,9 +172,13 @@ async def melody(world, save_succeeds, countercharm):
         state.initiative_order.append(bard)
         place_actors(state)
     call = game_tools(session, declare_phase, resolve_phase, activate)
-    # The bard makes their own aura save; Countercharm's advantage rolls a second Melody die.
+    if expects_advantage is None:
+        expects_advantage = countercharm
     aura_dice = [19] * (2 if countercharm else 1)
-    melody_dice = [20 if save_succeeds else 8] + ([8] if countercharm else [])
+    # A repeated low face lets both failed-save cases distinguish advantage in the receipt.
+    melody_dice: int | list[int] = 8
+    if save_succeeds:
+        melody_dice = [20, 8] if expects_advantage else [20]
     try:
         await call(
             "declare_phase",
@@ -184,10 +188,11 @@ async def melody(world, save_succeeds, countercharm):
                 *([defend(bard)] if countercharm else []),
             ],
         )
-        with world.rolls({20: aura_dice + melody_dice}):
+        with world.rolls({20: aura_dice}):
             aura = (await call("resolve_phase"))["fate_offer"]
             with acting(pid):
                 await keep_original(call, aura)
+        with world.rolls({20: melody_dice}):
             held = await call("resolve_phase")
             if countercharm:
                 assert held["next"]["waiting_on"]["stage"] == "pre_roll"
@@ -204,7 +209,9 @@ async def melody(world, save_succeeds, countercharm):
         with world.rolls({4: [] if save_succeeds else [3], 6: [3]}), acting(pid):
             result = await keep_original(call, offer)
         reactions = [packet for packet in result["packets"] if packet.get("declaration_type") == "reaction"]
-        assert [packet["mechanical_effect"] for packet in reactions] == (["save_advantage"] if countercharm else [])
+        assert [packet["mechanical_effect"] for packet in reactions] == (
+            ["save_advantage" if expects_advantage else None] if countercharm else []
+        )
         assert result["packets"][-1]["save_success"] is save_succeeds
 
         target = required_player(session.combat_state, pid)

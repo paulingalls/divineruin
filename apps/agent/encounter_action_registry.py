@@ -136,6 +136,9 @@ class EncounterActions:
     actions_hidden: Callable[[CombatParticipant], bool] | None = None
     automatic_reaction: Callable[[CombatParticipant], dict | None] | None = None
     unavailable: Callable[[CombatParticipant], str | None] | None = None
+    direct_line_kinds: tuple[str, ...] = ()
+    non_executable_kinds: tuple[str, ...] = ()
+    kind_conditions: tuple[tuple[str, str], ...] = ()
 
 
 def actions_hidden(actor: CombatParticipant) -> bool:
@@ -163,6 +166,26 @@ def ability_kinds() -> tuple[str, ...]:
 
 def targetless_kinds() -> tuple[str, ...]:
     return tuple(kind for actions in action_registrations() for kind in actions.targetless_kinds)
+
+
+def direct_line_kinds() -> tuple[str, ...]:
+    return tuple(kind for actions in action_registrations() for kind in actions.direct_line_kinds)
+
+
+def executable(action: dict) -> bool:
+    kind = action_kind(action)
+    return all(kind not in actions.non_executable_kinds for actions in action_registrations())
+
+
+def applied_condition(action: dict | None) -> str | None:
+    if action is None:
+        return None
+    kind = action_kind(action)
+    for actions in action_registrations():
+        for registered_kind, condition in actions.kind_conditions:
+            if kind == registered_kind:
+                return condition
+    return action.get("applies_condition")
 
 
 def unavailable_reason(actor: CombatParticipant) -> str | None:

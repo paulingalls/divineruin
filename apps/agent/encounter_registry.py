@@ -70,6 +70,7 @@ class EncounterFamily:
     settlement_cue_required: bool = False
     declare_facts: bool = False
     summarize_null: bool = False
+    spatial_zone_kinds: tuple[str, ...] = ()
 
 
 _families: dict[str, EncounterFamily] | None = None
@@ -123,6 +124,10 @@ def action_registrations() -> tuple[EncounterActions, ...]:
 
 def turn_registrations() -> tuple[EncounterTurns, ...]:
     return tuple(family.turns for family in _installed().values() if family.turns is not None)
+
+
+def spatial_zone_kinds() -> tuple[str, ...]:
+    return tuple(kind for family in _installed().values() for kind in family.spatial_zone_kinds)
 
 
 def effect_registrations() -> tuple[EncounterEffects, ...]:

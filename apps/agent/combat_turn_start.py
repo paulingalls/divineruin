@@ -47,8 +47,8 @@ async def start_packet(
     if paused:
         return None
     movement = _finish_packet_start(state, actor)
-    if movement is not None and "movement_blocked" in movement:
-        effects.append({"effect": "choir_approach", **movement})
+    if movement is not None and "effect" in movement:
+        effects.append(movement)
         return None
     return movement
 
@@ -81,8 +81,8 @@ async def start_held_packet(session, state, head: dict, fate_rolls, deps: dict) 
     if effects is None:
         return None
     movement = _finish_packet_start(state, actor)
-    if movement is not None and "movement_blocked" in movement:
-        effects.append({"effect": "choir_approach", **movement})
+    if movement is not None and "effect" in movement:
+        effects.append(movement)
     return effects
 
 

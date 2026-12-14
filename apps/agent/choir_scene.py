@@ -215,6 +215,7 @@ def register() -> EncounterFamily:
     kinds = ("charm", "silence")
     return EncounterFamily(
         key=choir_encounter.KEY,
+        spatial_zone_kinds=("silence",),
         effects=EncounterEffects(
             guard_damage=choir_encounter.guard_damage,
             destroyed=_after_destruction,
@@ -235,6 +236,8 @@ def register() -> EncounterFamily:
             voice=choir_actions.guard_voice,
             special_kinds=kinds,
             ability_kinds=kinds,
+            direct_line_kinds=kinds,
+            kind_conditions=(("charm", "charmed"),),
             special=choir_actions.resolve_special,
             search=EncounterSearch(
                 tuple(choir_encounter.SEARCH_ACTIONS), choir_encounter.SEARCH_TARGET, choir_encounter.resolve_search

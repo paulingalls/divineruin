@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
@@ -9,6 +11,7 @@ from sample_fixtures import published_payloads
 from voice_condition_fixtures import place_actors
 
 import db_mutations
+import encounter_registry
 from activate_tools import activate
 from check_tools import check
 from combat_end import end_combat
@@ -311,6 +314,15 @@ async def test_choir_melody_waits_before_duration(world, save_succeeds, counterc
     from _zhael_fate_choir import melody
 
     await melody(world, save_succeeds, countercharm)
+
+
+async def test_registered_condition_controls_held_save_advantage(world, monkeypatch) -> None:
+    from _zhael_fate_choir import melody
+
+    choir = encounter_registry._installed()["choir"]
+    changed = replace(choir, actions=replace(choir.actions, kind_conditions=(("charm", "blinded"),)))
+    monkeypatch.setitem(encounter_registry._installed(), "choir", changed)
+    await melody(world, False, True, expects_advantage=False)
 
 
 @pytest.mark.parametrize("reload", [False, True])

@@ -117,4 +117,5 @@ async def test_choir_approach_runs_before_stance_expires(walk: MawlingHarness, s
         ]
     else:
         assert end != start
+        assert all(effect["effect"] != "choir_approach" for effect in packet.get("turn_start_effects", []))
     assert "iron_stance" not in await condition_types(walk, actor)

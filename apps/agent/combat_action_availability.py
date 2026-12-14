@@ -2,7 +2,7 @@
 
 from combat_recharge import available, initialize
 from condition_restrictions import cannot_act
-from encounter_action_registry import ability_kinds, actions_hidden, automatic_reactions, unavailable_reason
+from encounter_action_registry import ability_kinds, actions_hidden, automatic_reactions, executable, unavailable_reason
 from encounter_actions import action_kind
 
 
@@ -47,7 +47,7 @@ def action_summary(actor):
             | ({"shape": a["shape"], "reach": a["reach"], "aim": "declared participant"} if "shape" in a else {})
             | item_rider_facts(a)
             for a in actor.action_pool
-            if not actions_hidden(actor) and action_kind(a) != "illusion"
+            if not actions_hidden(actor) and executable(a)
         ],
         "automatic_reactions": automatic_reactions(actor),
     }

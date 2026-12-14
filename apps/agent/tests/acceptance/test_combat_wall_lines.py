@@ -302,7 +302,7 @@ async def test_enemy_direct_attack_or_condition_uses_the_same_line(spatial_entry
     await enemy_direct_attack_or_condition_uses_the_same_line(spatial_entry, encounter, enemy, action)
 
 
-async def enemy_direct_attack_or_condition_uses_the_same_line(spatial_entry, encounter, enemy, action) -> None:
+async def enemy_across_wall(spatial_entry, encounter, enemy):
     ctx, _ = await spatial_entry(encounter=encounter)
     if enemy == "choir_zone":
         await search(ctx)
@@ -311,14 +311,26 @@ async def enemy_direct_attack_or_condition_uses_the_same_line(spatial_entry, enc
     combat_spatial.place(state, enemy, pos())
     combat_spatial.place(state, player, pos(12))
     wall(state)
-    state = await _save_and_reload(ctx)
+    await _save_and_reload(ctx)
+    return ctx, player
+
+
+async def enemy_direct_attack_or_condition_uses_the_same_line(spatial_entry, encounter, enemy, action) -> None:
+    ctx, player = await enemy_across_wall(spatial_entry, encounter, enemy)
     charm = action == "Stolen Melody"
-    declaration = ability(enemy, action, player) if charm else _strike(enemy, player, action)
+    silence = action == "Silence Void"
+    declaration = ability(enemy, action, player) if charm or silence else _strike(enemy, player, action)
     await _refuses(ctx, declaration, r"Slate Wall \(wall\)")
+    state = ctx.userdata.combat_state
     combat_spatial.place(state, player, pos(2))
     hp = participant(state, player).hp_current
     await _save_and_reload(ctx)
     await declare_phase(ctx, [declaration])
+    if silence:
+        result = await _resolve_round(ctx)
+        packet = next(p for p in result["packets"] if "silence_zone" in p)
+        assert packet["center"] == pos(2)
+        return
     with (
         patch("check_resolution.dice_roll", return_value=_d20(1 if charm else 20)),
         patch("check_resolution_attack.dice_roll", return_value=_damage_die(3)),

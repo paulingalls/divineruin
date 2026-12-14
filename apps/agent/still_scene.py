@@ -175,6 +175,7 @@ def register() -> EncounterFamily:
             special_kinds=(*STILL_ZONE_KINDS, "attack"),
             ability_kinds=STILL_ZONE_KINDS,
             targetless_kinds=STILL_ZONE_KINDS,
+            non_executable_kinds=("illusion",),
             special=still_actions.resolve_special,
             search=EncounterSearch(
                 tuple(still_encounter.SEARCH_ACTIONS), still_encounter.SEARCH_TARGET, still_encounter.resolve_search
