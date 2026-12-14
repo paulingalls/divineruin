@@ -2,10 +2,12 @@
 
 import asyncio
 import json
+import logging
 import socket
 import uuid
 from contextlib import AsyncExitStack
 from datetime import UTC, datetime
+from types import TracebackType
 from unittest.mock import patch
 
 from acceptance._livekit_client import aclose_room, connect_room, mint_access_token
@@ -126,6 +128,18 @@ class Job:
 
 
 _DEFAULT_LOCATION = object()
+_BACKGROUND_LOGGER = logging.getLogger("divineruin.background")
+
+
+class _BackgroundErrors(logging.Handler):
+    def __init__(self) -> None:
+        super().__init__(logging.ERROR)
+        self.records: list[logging.LogRecord] = []
+        self.setFormatter(logging.Formatter("%(levelname)s %(name)s: %(message)s"))
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.name == _BACKGROUND_LOGGER.name:
+            self.records.append(record)
 
 
 class RecapHarness:
@@ -175,6 +189,8 @@ class RecapHarness:
             ),
         ):
             self.stack.enter_context(context)
+        self.background_errors = _BackgroundErrors()
+        _BACKGROUND_LOGGER.addHandler(self.background_errors)
         return self
 
     async def player(self, *, location=_DEFAULT_LOCATION, create=True, beat: str | int = "complete"):
@@ -182,10 +198,12 @@ class RecapHarness:
         self.players.append(pid)
         if create:
             data = build_character_data("Vale", "human", "warrior", None, "", created_at=datetime.now(UTC))
-            data.update(
-                location_id=self.location if location is _DEFAULT_LOCATION else location,
-                flags={"onboarding_beat": beat, "first_episode": "complete"},
-            )
+            saved_location = self.location if location is _DEFAULT_LOCATION else location
+            if saved_location is None:
+                del data["location_id"]
+            else:
+                data["location_id"] = saved_location
+            data["flags"] = {"onboarding_beat": beat, "first_episode": "complete"}
             await db_mutations.create_player(pid, None, data)
         return pid
 
@@ -194,7 +212,25 @@ class RecapHarness:
         self.jobs.append(job)
         return await job.start()
 
-    async def __aexit__(self, *exc):
+    async def __aexit__(
+        self, exc_type: type[BaseException] | None, exc: BaseException | None, traceback: TracebackType | None
+    ) -> None:
+        try:
+            await self._close()
+        except BaseException as cleanup_error:
+            exc = cleanup_error
+            raise
+        finally:
+            _BACKGROUND_LOGGER.removeHandler(self.background_errors)
+            self.background_errors.close()
+            if self.background_errors.records:
+                errors = "\n".join(self.background_errors.format(record) for record in self.background_errors.records)
+                message = f"Recap background errors:\n{errors}"
+                if exc is None:
+                    raise AssertionError(message)
+                exc.add_note(message)
+
+    async def _close(self) -> None:
         try:
             results = await asyncio.gather(*(job.close() for job in reversed(self.jobs)), return_exceptions=True)
             redis = await db.get_redis()
