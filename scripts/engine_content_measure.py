@@ -3,7 +3,7 @@
 import ast
 import subprocess
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 
 from encounter_import_guard import AGENT, ROOT, content_modules, family_vocabulary
 
@@ -57,12 +57,13 @@ def constant_string(node: ast.AST) -> str | None:
     return None
 
 
-def measured_nodes(node: ast.AST) -> Iterator[tuple[ast.AST, str | None]]:
+def measured_nodes(node: ast.AST, counted: Callable[[str], bool]) -> Iterator[tuple[ast.AST, str | None]]:
     literal = constant_string(node)
     yield node, literal
-    if literal is None:
+    # A folded string that is not a term still walks its parts: "reshape" + "_x" spells "reshape".
+    if literal is None or not counted(literal):
         for child in ast.iter_child_nodes(node):
-            yield from measured_nodes(child)
+            yield from measured_nodes(child, counted)
 
 
 def main() -> None:
@@ -91,7 +92,7 @@ def main() -> None:
             if isinstance(node, (ast.Import, ast.ImportFrom))
             for alias in node.names
         }
-        for node, literal in measured_nodes(tree):
+        for node, literal in measured_nodes(tree, lambda text: text in terms or family_named(text)):
             if isinstance(node, (ast.Import, ast.ImportFrom)) and getattr(node, "level", 0) == 0:
                 for alias in node.names if isinstance(node, ast.Import) else [node]:
                     top = (alias.name if isinstance(node, ast.Import) else node.module or "").split(".")[0]
