@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.116.2
+
+The engine-separation measure now also reads the creature loader (`creature_*.py`), so per-family rules kept in generic loading code count against the goal. Its reading moves from 41 to 63.
+
+Release steps: none.
+
 ## 0.116.1
 
 Recap tests now use the saved character shape created in production and report background session errors.
