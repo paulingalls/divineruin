@@ -14,6 +14,7 @@ import combat_spatial
 import combat_structures
 import dice
 import encounter_facts
+from architect_legendary_bindings import LEGENDARY_ACTIONS, SHIFT_WALL
 from combat_condition_landing import _land_condition_on_one
 from combat_damage import apply_attack_result
 from combat_damage_results import AutomaticDamageResult
@@ -33,9 +34,6 @@ if TYPE_CHECKING:
 
 MAX_SECTION_FT = 20
 MAX_RANGE_FT = 120
-
-SHIFT_WALL = "shift_wall"
-LEGENDARY_ACTIONS = {SHIFT_WALL: "Shift Wall", "reshape": "Reshape"}
 
 
 def remaining(state: CombatState, owner: CombatParticipant) -> int:

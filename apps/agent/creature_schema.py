@@ -12,6 +12,7 @@ from action_contracts import (
     validate_recharge,
 )
 from action_contracts_still import STILL_FIELDS
+from architect_legendary_bindings import LEGENDARY_ACTIONS
 from combat_damage_affinity import validate_traits
 from combat_init_validation import validate_enemy_action_shapes, validate_enemy_resistance_tags
 from creature_turn_traits import validate_turn_traits
@@ -184,7 +185,7 @@ def _legendary_binding(creature: dict, identifier: str, kind: object) -> bool:
             == 1
         )
     return (
-        (kind, identifier) in (("shift_wall", "Shift Wall"), ("reshape", "Reshape"))
-        and creature.get("encounter_family") == "architect"
+        creature.get("encounter_family") == "architect"
+        and any((kind, identifier) == binding for binding in LEGENDARY_ACTIONS.items())
         and sum(active["name"] == identifier for active in creature["actives"]) == 1
     )

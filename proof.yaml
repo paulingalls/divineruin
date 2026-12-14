@@ -109,6 +109,7 @@
       "apps/agent/aethos_clock.py",
       "apps/agent/action_contracts.py",
       "apps/agent/action_contracts_still.py",
+      "apps/agent/architect_legendary_bindings.py",
       "apps/agent/archetypes.py",
       "apps/agent/veil_ward.py",
       "apps/agent/catalog_parse.py",
