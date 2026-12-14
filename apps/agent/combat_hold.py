@@ -438,7 +438,6 @@ async def _resolve_held(
         or "progress" in deps
         else None,
         _melee_approach={} if head.get("opportunity_attack") else head.get("melee_approach"),
-        _reshape_prepared=True,
         **deps,
     )
     if (
