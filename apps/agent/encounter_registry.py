@@ -91,6 +91,7 @@ def read_registrations(
 ) -> dict[str, EncounterFamily]:
     registrations: dict[str, EncounterFamily] = {}
     projection_owner: str | None = None
+    terrain_owner: str | None = None
     if not mapping:
         raise ValueError("encounter_families produced no registrations")
     for key, module in mapping.items():
@@ -103,6 +104,10 @@ def read_registrations(
             if projection_owner is not None:
                 raise ValueError(f"Encounter families {projection_owner!r} and {key!r} both register spell projection")
             projection_owner = key
+        if family.actions.terrain is not None:
+            if terrain_owner is not None:
+                raise ValueError(f"Encounter families {terrain_owner!r} and {key!r} both register terrain")
+            terrain_owner = key
         registrations[key] = family
     return dict(sorted(registrations.items(), key=lambda entry: entry[1].lifecycle_priority))
 
