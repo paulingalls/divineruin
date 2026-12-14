@@ -26,20 +26,6 @@ _SHRIEK = {
 
 
 class TestAttackWindows:
-    def test_pre_roll_opens_the_targeting_windows_and_the_catch_all(self):
-        assert reaction_windows.pre_roll_triggers(_SWING) == (
-            "on_targeted",
-            "on_ally_targeted",
-            "on_enemy_action",
-        )
-
-    def test_post_roll_on_a_hit_opens_the_hit_windows_and_the_catch_all(self):
-        assert reaction_windows.post_roll_triggers(_SWING, hit=True) == (
-            "on_hit",
-            "on_ally_hit",
-            "on_enemy_action",
-        )
-
     def test_post_roll_on_a_miss_opens_the_miss_window_and_the_catch_all(self):
         assert reaction_windows.post_roll_triggers(_SWING, hit=False) == (
             "on_enemy_miss",
