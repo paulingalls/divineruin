@@ -32,18 +32,18 @@ async def resolve_reshape(
         return True
 
     import encounter_action_registry
-    from architect_reshape import proposed_state, resolve
     from combat_ability import _find_action
     from combat_declaration_validation import validate_declaration
     from combat_down import target_unavailable
 
     actor = state.get_participant(actor_id)
     legendary_kind = cursor.get("legendary_kind")
+    terrain = encounter_action_registry.terrain(legendary_kind)
     if legendary_kind is not None:
         cursor.setdefault("reshape_receipts", [])
     if "reshape_receipts" not in cursor:
         try:
-            proposal = proposed_state(state, actor_id, declaration.reshape)
+            proposal = terrain.proposed_state(state, actor_id, declaration.reshape)
             validate_declaration(proposal, actor_id, replace(declaration, reshape=None), {}, queued=True)
             if declaration.type is DeclarationType.ATTACK:
                 action = _find_action(actor, declaration.action)
@@ -59,13 +59,13 @@ async def resolve_reshape(
         cursor["reshape_receipts"] = []
 
     assert actor is not None
-    return await resolve(
+    return await terrain.resolve(
         session,
         state,
         actor,
         declaration.reshape,
         cursor["reshape_receipts"],
-        progress=progress.scope("reshape") if progress is not None else None,
+        progress=progress.scope(terrain.receipt_key) if progress is not None else None,
         packet_deps=packet_deps,
         legendary_kind=legendary_kind,
     )

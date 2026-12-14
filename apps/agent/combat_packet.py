@@ -48,7 +48,7 @@ from session_data import CombatParticipant, SessionData
 from spell_invisibility import reveal_attack
 
 
-async def _resolve_one_packet(session, state, packet, *, _reshape_prepared=False, **deps) -> dict:
+async def _resolve_one_packet(session, state, packet, **deps) -> dict:
     from combat_veilrender import turn_start
 
     progress = deps.get("progress")
@@ -67,21 +67,9 @@ async def _resolve_one_packet(session, state, packet, *, _reshape_prepared=False
         )
         if effects is None:
             return {}
-    if packet.declaration.reshape and not _reshape_prepared:
-        from combat_reshape_packet import ReshapeRefused, resolve_reshape
-
-        try:
-            if not await resolve_reshape(
-                session, state, packet.actor_id, packet.declaration, steps, progress=progress, packet_deps=deps
-            ):
-                return {}
-        except ReshapeRefused as error:
-            return {"actor_id": packet.actor_id, "resolved": False, "reason": str(error)}
     if progress is not None:
         deps["progress"] = progress.with_origin(packet.actor_id)
     result = await _resolve_action_packet(session, state, packet, turn_effects=effects, **deps)
-    if "reshape_receipts" in steps:
-        result["reshape"] = steps["reshape_receipts"]
     if (progress is not None and progress.paused) or (
         player_movement is not None and player_movement.route is not None
     ):

@@ -404,10 +404,12 @@ def catalog_encounters():
     from creature_combat_helpers import translate_creature
 
     from encounter_references import validate_encounter_references
+    from encounter_registry import named_owner_ids
 
     templates = json.loads((pack_file("encounter_templates.json")).read_text())
+    owners = named_owner_ids()
     for template in templates:
-        validate_encounter_references(template, TEST_CREATURES)
+        validate_encounter_references(template, TEST_CREATURES, named_owner_ids=owners)
         template["enemies"] = [
             translate_creature(
                 TEST_CREATURES[ref["creature_id"]], encounter_id=template["id"], enemy_id=ref["id"], role=ref["role"]

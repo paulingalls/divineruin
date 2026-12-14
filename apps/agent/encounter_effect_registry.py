@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
@@ -32,7 +32,19 @@ class AfterDamage(Protocol):
 
 
 @dataclass(frozen=True)
+class Containment:
+    links: Callable[[dict], dict]
+    validate_links: Callable[[CombatState, dict], None]
+    blocker: Callable[[dict, str | None, str | None], str | None]
+    unlink: Callable[[CombatState, str], bool]
+    facts: Callable[[CombatState, dict], tuple[list[dict], list[str]]]
+    source: Callable[[CombatState, str], str | None]
+    escape_dc: int
+
+
+@dataclass(frozen=True)
 class EncounterEffects:
+    ac_bonus: Callable[[CombatState, str], int] | None = None
     guard_target: Callable[[CombatState, str], None] | None = None
     guard_damage: Callable[[CombatState, CombatParticipant, CombatParticipant, DamageResult], DamageResult] | None = (
         None
@@ -46,6 +58,54 @@ class EncounterEffects:
     protected_ids: Callable[[CombatState], set[str]] | None = None
     hidden_ids: Callable[[CombatState], set[str]] | None = None
     turn_refusal: Callable[[CombatState, CombatParticipant], str | None] | None = None
+    containment: Containment | None = None
+
+
+def _containments() -> Iterator[Containment]:
+    return (effects.containment for effects in effect_registrations() if effects.containment is not None)
+
+
+def containment_links(spatial: dict) -> dict:
+    return {key: link for containment in _containments() for key, link in containment.links(spatial).items()}
+
+
+def validate_containment(state: CombatState, spatial: dict) -> None:
+    for containment in _containments():
+        containment.validate_links(state, containment.links(spatial))
+
+
+def containment_blocker(spatial: dict, origin_id: str | None, target_id: str | None) -> str | None:
+    for containment in _containments():
+        if (blocker := containment.blocker(spatial, origin_id, target_id)) is not None:
+            return blocker
+    return None
+
+
+def unlink_containment(state: CombatState, structure_id: str) -> bool:
+    return any(containment.unlink(state, structure_id) for containment in _containments())
+
+
+def containment_facts(state: CombatState, spatial: dict) -> tuple[list[dict], list[str]]:
+    details, spoken = [], []
+    for containment in _containments():
+        role_details, role_spoken = containment.facts(state, spatial)
+        details.extend(role_details)
+        spoken.extend(role_spoken)
+    return details, spoken
+
+
+def containment_source(state: CombatState, target_id: str) -> str | None:
+    for containment in _containments():
+        if (source := containment.source(state, target_id)) is not None:
+            return source
+    return None
+
+
+def containment_escape(state: CombatState, target_id: str) -> tuple[str, int] | None:
+    for containment in _containments():
+        if (source := containment.source(state, target_id)) is not None:
+            return source, containment.escape_dc
+    return None
 
 
 def participant_departing(state: CombatState, player_id: str) -> None:
@@ -81,6 +141,14 @@ def record_attack(
     for effects in effect_registrations():
         if effects.record_attack is not None:
             effects.record_attack(state, attacker, target, action)
+
+
+def ac_bonus(state: CombatState | None, participant_id: str) -> int:
+    if state is None:
+        return 0
+    return sum(
+        effects.ac_bonus(state, participant_id) for effects in effect_registrations() if effects.ac_bonus is not None
+    )
 
 
 def preserves_charm(state: CombatState | None, attacker_id: str) -> bool:

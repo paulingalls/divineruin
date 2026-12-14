@@ -7,13 +7,15 @@ from combat._round_checkpoint_helpers import ORDINARY, Fight, checkpoint_fight, 
 
 import db_mutations
 import lost_scout_scene
+from encounter_registry import installed_families
 
 
 async def assert_registered_entry_captures_committed_party(fight: Fight, encounter, location) -> None:
+    is_still = any(family.key == "still" and encounter in family.template_ids for family in installed_families())
     await fight.prepare(location)
     if encounter == "hollowed_scout":
         await db_mutations.set_player_flag(fight.ids[0], f"{lost_scout_scene.TOKEN}.discovered", True)
-    if encounter == "hollow_still":
+    if is_still:
         await db_mutations.set_player_flag(
             fight.ids[1],
             f"still_charm:{location}",
@@ -23,7 +25,7 @@ async def assert_registered_entry_captures_committed_party(fight: Fight, encount
     row = await fight.reload()
     assert [snapshot["round_number"] for snapshot in row["round_checkpoints"]] == [1]
     await fight.assert_snapshot(row)
-    if encounter == "hollow_still":
+    if is_still:
         assert any(c["type"] == "charmed" for c in fight.session.combat_state.get_participant(fight.ids[1]).conditions)
 
 

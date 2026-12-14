@@ -249,7 +249,7 @@ async def test_short_routes_never_reach_hearthfire(world: SimpleNamespace, limit
             )
         elif limit == "pit":
             architect = participant(state, "mawling_2")
-            architect.creature_id = architect_encounter.CREATURE_ID
+            architect.creature_id = "hollow_architect"
             architect_encounter.initialize(state)
             assert state.family_records.get("architect") is not None
             state.family_records["architect"]["floors"]["f"] = {

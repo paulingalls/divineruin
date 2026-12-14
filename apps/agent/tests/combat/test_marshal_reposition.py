@@ -14,6 +14,7 @@ from voice_condition_fixtures import participant, spatial_record
 import combat_structures
 import combat_turn
 import reaction_spend
+from encounter_registry import family_template_ids
 
 
 def point(x: float, y: float = 0) -> dict[str, float]:
@@ -22,7 +23,7 @@ def point(x: float, y: float = 0) -> dict[str, float]:
 
 async def battlefield(marshal, *, patrons=(), encounter: str = ""):
     location = {
-        "hollow_architect": "ashmark_architect_works",
+        **dict.fromkeys(family_template_ids("architect"), "ashmark_architect_works"),
         "hollow_veilrender_boss": "ashmark_corrupted_front",
     }.get(encounter, WILDS_LOCATION)
     harness = await marshal(2, location=location)

@@ -17,13 +17,12 @@ from combat_participant import CombatParticipant
 from combat_recharge import action_key
 from combat_recharge import initialize as initialize_action_ledger
 from declarations import DeclarationType
-from encounter_registry import family_record
+from encounter_registry import family_record, family_template_ids, is_family_owner
 
 if TYPE_CHECKING:
     from combat_state import CombatState
 
 KEY = "still"
-CREATURE_ID = "hollow_still"
 ANCHOR_HP = (40, 40, 40, 40, 45, 45)
 SEARCH_TARGET = "still_anchors"
 SEARCH_ACTIONS = {"still_search_perception": "perception", "still_search_arcana": "arcana"}
@@ -69,7 +68,7 @@ def recharge_eligible(state: CombatState, action: dict) -> bool:
 
 
 def initialize(state):
-    owners = [p for p in state.participants if p.creature_id == CREATURE_ID]
+    owners = [p for p in state.participants if is_family_owner(KEY, p.creature_id)]
     if not owners:
         return
     (owner,) = owners
@@ -163,9 +162,9 @@ def _validate_held_zone(state, owner, revealed):
 
 
 def validate(state):
-    owners = [p for p in state.participants if p.creature_id == CREATURE_ID]
+    owners = [p for p in state.participants if is_family_owner(KEY, p.creature_id)]
     record = read_record(state)
-    if not owners and record is None and state.encounter_id != CREATURE_ID:
+    if not owners and record is None and state.encounter_id not in family_template_ids(KEY):
         return
     if (
         len(owners) != 1

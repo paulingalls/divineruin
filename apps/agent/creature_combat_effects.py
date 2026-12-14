@@ -21,7 +21,8 @@ _EXECUTED_PASSIVES = {
 
 
 def deferred_effects(row, *, composite=False):
-    if row["id"] == "hollow_still":
+    family = row.get("encounter_family")
+    if family == "still":
         return []
     effects = []
     for group in ("attacks", "actives", "passives", "reactions"):
@@ -29,7 +30,7 @@ def deferred_effects(row, *, composite=False):
             key = (row["id"], source["name"])
             if key in (("hollow_knight", "Corrupted Blade"), ("hollow_knight", "Unholy Fortitude")):
                 continue
-            if row["id"] == "hollow_architect" and source["name"] in {
+            if family == "architect" and source["name"] in {
                 "Construct Slam",
                 "Architect's Domain",
                 "Incorporeal Movement",
@@ -63,17 +64,15 @@ def deferred_effects(row, *, composite=False):
                     continue
                 source = {**source, "description": residual}
             text = source.get("special", source.get("description")) if group == "attacks" else source.get("description")
-            if row["id"] == "hollow_choir" and source["name"] in {
+            if family == "choir" and source["name"] in {
                 "No Physical Form",
                 "Aura of Lost Voices",
                 "Resonance Core",
             }:
                 continue
-            if row["id"] == "hollow_choir" and (
-                "resolution" in source or source.get("kind") in ("silence", "spell_redirect")
-            ):
+            if family == "choir" and ("resolution" in source or source.get("kind") in ("silence", "spell_redirect")):
                 continue
-            if row["id"] == "hollow_choir" and source.get("kind") == "charm":
+            if family == "choir" and source.get("kind") == "charm":
                 source = {"name": source["name"], "description": "The DM speaks in the stolen voice."}
             if "turn_start_damage" in source:
                 continue
@@ -96,7 +95,7 @@ def deferred_effects(row, *, composite=False):
         if (
             group == "hollow"
             and row["category"] == "hollow"
-            and (row["hollow"]["class"] != "named" or row["id"] in {"hollow_choir", "hollow_architect"})
+            and (row["hollow"]["class"] != "named" or family in {"choir", "architect"})
         ):
             source.pop("corruption_aura")
             source.pop("resonance_on_death")

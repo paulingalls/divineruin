@@ -9,7 +9,7 @@ import combat_spatial
 import still_charm
 import still_encounter
 from combat_state import load_snapshot
-from encounter_registry import EncounterFamily
+from encounter_registry import EncounterFamily, scene_template_id
 
 
 def key(location_id):
@@ -127,7 +127,7 @@ async def facts(session, *, queries, location_id, location):
     record = read(owner, location_id)
     details = {}
     if "still" in location.get("tags", []) and (record is None or record["status"] == "dormant"):
-        encounter_id = still_encounter.CREATURE_ID
+        encounter_id = scene_template_id(still_encounter.KEY)
         details.update(encounter_id=encounter_id, entry=f'enter_mode(mode="combat", encounter_id="{encounter_id}")')
     if record is not None and record["status"] != "destroyed":
         if record["status"] == "combat":
@@ -153,7 +153,7 @@ async def arrival(session, *, queries, location_id: str, location: dict) -> dict
     return {still_encounter.KEY: await facts(session, queries=queries, location_id=location_id, location=location)}
 
 
-def register() -> EncounterFamily:
+def register(*, owner_id: str, template_ids: tuple[str, ...]) -> EncounterFamily:
     import still_actions
     import still_illusions
     from action_contracts_still import STILL_ZONE_KINDS
@@ -188,7 +188,8 @@ def register() -> EncounterFamily:
             ),
             range_check=still_actions.owner_range_refusal,
         ),
-        owner_id=still_encounter.CREATURE_ID,
+        owner_id=owner_id,
+        template_ids=template_ids,
         lifecycle_priority=30,
         legacy_keys=("still_encounter",),
         legacy_participant_keys=("still_dormant",),

@@ -15,7 +15,6 @@ from acceptance.test_architect_fight import fight as fight
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
 
-import architect_scene
 import choir_scene
 import db_mutations
 import encounter_registry
@@ -66,55 +65,87 @@ async def test_combat_query_reads_registered_facts(reset_db_pool, monkeypatch, k
 
 
 @pytest.mark.parametrize(
-    "creature, selector, diagnostic",
+    "family, defect",
     [
-        (
-            "hollow_architect",
-            "unknown_encounter_family",
-            "unknown encounter_families reference 'unknown_encounter_family'",
-        ),
-        ("hollow_architect", None, "expected 'architect'"),
-        ("hollow_shadeling", "architect", "belongs to 'hollow_architect'"),
+        ("architect", "unknown"),
+        ("architect", "zero_renamed"),
+        ("choir", "zero"),
+        ("still", "zero"),
+        ("architect", "duplicate"),
+        ("architect", "duplicate_template"),
+        ("choir", "duplicate"),
+        ("still", "duplicate"),
     ],
 )
 async def test_startup_refuses_invalid_family(
-    reset_db_pool: str,
-    caplog: pytest.LogCaptureFixture,
-    creature: str,
-    selector: str | None,
-    diagnostic: str,
+    reset_db_pool: str, caplog: pytest.LogCaptureFixture, family: str, defect: str
 ) -> None:
     connection = await asyncpg.connect(reset_db_pool)
     try:
-        original = await connection.fetchval("SELECT data FROM creatures WHERE id = $1", creature)
-        assert original is not None
-        altered = json.loads(original)
-        if selector is None:
-            altered.pop("encounter_family", None)
+        owner = await connection.fetchrow("SELECT id, data FROM creatures WHERE data->>'encounter_family' = $1", family)
+        assert owner is not None
+        identity, original = owner["id"], owner["data"]
+        alternate = f"alternate_{family}"
+        if defect == "unknown":
+            altered = {**json.loads(original), "encounter_family": "unknown_encounter_family"}
+            diagnostic = (
+                f"{identity}: /encounter_family: unknown encounter_families reference 'unknown_encounter_family'"
+            )
+        elif defect == "duplicate":
+            altered = {**json.loads(original), "id": alternate}
+            diagnostic = f"{family!r} requires one owner, found {sorted((identity, alternate))!r}"
+        elif defect == "duplicate_template":
+            template = "hollow_architect"
+            original_template = await connection.fetchval(
+                "SELECT data FROM encounter_templates WHERE id = $1", template
+            )
+            altered = {**json.loads(original_template), "id": alternate}
+            diagnostic = f"{family!r} has multiple templates: {sorted((template, alternate))!r}"
         else:
-            altered["encounter_family"] = selector
-        await connection.execute("UPDATE creatures SET data = $2 WHERE id = $1", creature, json.dumps(altered))
+            ordinary = await connection.fetchval("SELECT data FROM creatures WHERE id = 'hollow_shadeling'")
+            altered = {**json.loads(ordinary), "id": alternate if defect == "zero_renamed" else identity}
+            diagnostic = f"{family!r} requires one owner, found []"
         try:
-            with (
-                caplog.at_level(logging.INFO, logger="divineruin.preflight"),
-                pytest.raises(SystemExit) as refusal,
-            ):
+            if defect == "duplicate":
+                await connection.execute(
+                    "INSERT INTO creatures (id, data) VALUES ($1, $2)", alternate, json.dumps(altered)
+                )
+            elif defect == "duplicate_template":
+                await connection.execute(
+                    "INSERT INTO encounter_templates (id, data) VALUES ($1, $2)", alternate, json.dumps(altered)
+                )
+            else:
+                await connection.execute(
+                    "UPDATE creatures SET id = $2, data = $3 WHERE id = $1",
+                    identity,
+                    altered["id"],
+                    json.dumps(altered),
+                )
+            with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
                 await production_preflight("agent")
             assert refusal.value.code == 1
-            assert f"creatures.json: {creature}: /encounter_family:" in caplog.text
             assert diagnostic in caplog.text
             assert "preflight complete" not in caplog.text
         finally:
-            await connection.execute("UPDATE creatures SET data = $2 WHERE id = $1", creature, original)
+            if defect == "duplicate":
+                await connection.execute("DELETE FROM creatures WHERE id = $1", alternate)
+            elif defect == "duplicate_template":
+                await connection.execute("DELETE FROM encounter_templates WHERE id = $1", alternate)
+            else:
+                await connection.execute(
+                    "UPDATE creatures SET id = $2, data = $3 WHERE id = $1", altered["id"], identity, original
+                )
     finally:
         await connection.close()
 
 
 async def test_startup_refuses_two_spell_projection_providers(reset_db_pool, caplog, monkeypatch):
-    architect = architect_scene.register()
-    choir = choir_scene.register()
+    architect, choir = (
+        next(family for family in encounter_registry.installed_families() if family.key == key)
+        for key in ("architect", "choir")
+    )
     duplicate = replace(choir, actions=replace(choir.actions, spell_projection=architect.actions.spell_projection))
-    monkeypatch.setattr(choir_scene, "register", lambda: duplicate)
+    monkeypatch.setattr(choir_scene, "register", lambda **kwargs: duplicate)
 
     with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit):
         await production_preflight("agent")
@@ -133,7 +164,10 @@ async def test_spell_redirect_hooks_compose_in_priority_order(monkeypatch, pause
         assert "targets" not in deps["progress"].steps
         return None if pause else replace(declaration, target_id=caster.id)
 
-    families = [architect_scene.register(), choir_scene.register()]
+    families = sorted(
+        (family for family in encounter_registry.installed_families() if family.key in {"architect", "choir"}),
+        key=lambda family: family.actions.priority,
+    )
     for family, hook in zip(families, (first, second), strict=True):
         replace_family(monkeypatch, family.key, actions=replace(family.actions, spell_redirect=hook))
 

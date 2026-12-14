@@ -49,7 +49,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [x] Creature stat blocks. `schema/creatures.schema.json` owns the row shape. The checker and Python catalog readers validate it, and Python owns executable legality. TypeScript retains the interface.
 - [ ] Creature turn traits: H/creature_turn_traits.ts ↔ A/creature_turn_traits.py. 1/1/1.
 - [ ] Damage types and affinity: H/creature_damage_affinity.ts ↔ A/combat_damage_affinity.py. Python reads the damage type vocabulary from `schema/spell_damage.schema.json`. 2/12/2.
-- [ ] Legendary block: H/legendary_contracts.ts ↔ A/creature_schema.py `legendary_problems`, A/combat_legendary.py. 1/20/1.
+- [x] Legendary block. Python validates authored legendary bindings and resolves combat spends. TypeScript retains the data type. Alternate-owner acceptance exercises the seeded Architect’s legendary terrain action.
 - [ ] Action extensions: H/action_contracts.ts ↔ A/action_contracts.py. 14/14/14.
 - [ ] Still actions: H/action_contracts_still.ts ↔ A/action_contracts_still.py. 2/1/1.
 - [x] Encounter references. `schema/encounter_template.schema.json` owns reference shape. Python combat entry and the seed checker enforce referenced identities and Named solitude.

@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pytest
 from combat._catalog_actions import BITE, DIRTY, RALLY
 from combat._catalog_fixtures import deps, hold, setup, wrap
+from creature_combat_helpers import family_row
 from pack_files import pack_file
 from sample_fixtures import make_context
 
@@ -312,13 +313,12 @@ async def test_captain_actives_offer_only_catch_all_before_execution(action, obj
 
 
 async def test_choir_area_spends_when_declared_target_falls():
-    from creature_combat_helpers import catalog
 
     from combat_state import CombatState
 
-    action = next(r for r in catalog() if r["id"] == "hollow_choir")["actives"][1]
+    action = family_row("choir")["actives"][1]
     state, actor, packet = setup(action)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     state.participants[0].is_fallen = True
     actor.hp_current = 100
     save = SimpleNamespace(
@@ -347,11 +347,10 @@ async def test_choir_area_spends_when_declared_target_falls():
 @pytest.mark.parametrize("condition,fallen", [("deafened", False), (None, True)])
 @pytest.mark.parametrize("held", [False, True])
 async def test_melody_unavailable_recipient_wastes_without_save_or_spend(condition, fallen, held):
-    from creature_combat_helpers import catalog
 
-    action = next(r for r in catalog() if r["id"] == "hollow_choir")["actives"][0]
+    action = family_row("choir")["actives"][0]
     state, actor, packet = setup(action)
-    actor.creature_id = "hollow_choir"
+    actor.creature_id = family_row("choir")["id"]
     target = state.participants[0]
     target.is_fallen = fallen
     target.conditions = [{"type": condition}] if condition else []

@@ -1,20 +1,17 @@
 """Bind an authored legendary spend to one durable held packet."""
 
-from copy import deepcopy
 from functools import partial
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-import architect_encounter
 import reaction_spend
-from architect_reshape import place_section
 from combat_ability import _find_action
 from combat_declaration_validation import validate_declaration
 from combat_down import target_unavailable
 from creature_schema import legendary_problems
 from declarations import resolve_declaration
+from encounter_action_registry import legendary_terrain, terrain
 from encounter_actions import action_kind
-from reshape_payloads import parse_operations
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
@@ -69,16 +66,10 @@ def prepare(
         if target is None or target_unavailable(target, _find_action(actor, action_id)):
             raise ValueError(f"The target {target_id!r} is unavailable.")
     else:
-        if not architect_encounter.is_owner(state, actor.id):
-            raise ValueError("Only the Architect can spend a legendary terrain action.")
-        if target_id or len(reshape) != 1:
-            raise ValueError(f"{action_id} requires one reshape operation and an empty target.")
-        [operation] = parse_operations(list(reshape))
-        shift = action["kind"] == "shift_wall"
-        if shift and operation["kind"] != "move_wall":
-            raise ValueError("Shift Wall requires a move_wall operation.")
-        place_section(deepcopy(state), actor.id, operation, shift_wall=shift)
-        raw = {"type": "defend", "reshape": [operation]}
+        role = legendary_terrain(action["kind"])
+        if role is None:
+            raise ValueError(f"No encounter terrain role claims legendary kind {action['kind']!r}.")
+        raw = role.prepare_legendary(state, actor, action, target_id, reshape)
 
     if state.beat == "declaration" and action["kind"] == "attack":
         for participant in state.participants:
@@ -121,9 +112,8 @@ def _runtime_binding(state: CombatState, actor: CombatParticipant, identifier: s
             and action.get("damage") not in (None, "", "0", "0d0", 0)
             for action in actor.action_pool
         )
-    return architect_encounter.is_owner(state, actor.id) and (
-        (kind, identifier) in (("shift_wall", "Shift Wall"), ("reshape", "Reshape"))
-    )
+    role = legendary_terrain(kind)
+    return role is not None and role.binds_legendary(state, actor, identifier, kind)
 
 
 def validate(state: CombatState) -> None:
@@ -195,11 +185,7 @@ def validate(state: CombatState) -> None:
             or (decl.target_id not in state.departed_player_ids and state.get_participant(decl.target_id) is None)
         ):
             raise ValueError(invalid)
-    elif (
-        not architect_encounter.is_owner(state, actor.id)
-        or decl.type != "defend"
-        or not decl.reshape
-        or len(decl.reshape) != 1
-        or (action["kind"] == "shift_wall" and decl.reshape[0]["kind"] != "move_wall")
-    ):
-        raise ValueError(invalid)
+    else:
+        role = terrain(action["kind"])
+        if not role.valid_held_declaration(action, decl):
+            raise ValueError(invalid)

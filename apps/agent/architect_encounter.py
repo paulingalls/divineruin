@@ -8,14 +8,15 @@ import architect_constructs
 import combat_spatial
 import combat_structures
 from combat_movement_cost import rectangle
-from encounter_registry import family_record
+from encounter_registry import family_record, family_template_ids, is_family_owner
+from reshape_payloads import RECEIPT_KEY
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from combat_state import CombatState
 
 KEY = "architect"
-CREATURE_ID = "hollow_architect"
+DOMAIN_KIND = "architect_domain"
 CONSTRUCT_SLAM = "Construct Slam"
 CATHEDRAL = "Cathedral"
 CATHEDRAL_RADIUS_FT = 60
@@ -138,7 +139,7 @@ def _validate_cathedral(spatial: dict, owner: CombatParticipant | None) -> None:
 
 
 def initialize(state: CombatState) -> None:
-    owner = next((p for p in state.participants if p.creature_id == CREATURE_ID), None)
+    owner = next((p for p in state.participants if is_family_owner(KEY, p.creature_id)), None)
     if owner is None:
         return
     spatial = combat_spatial.require_spatial(state)
@@ -152,7 +153,7 @@ def initialize(state: CombatState) -> None:
         structure_ids.append(wall_id)
     assert owner.hollow is not None
     spatial.setdefault("movement_areas", {})[f"{owner.id}_domain"] = {
-        "kind": "architect_domain",
+        "kind": DOMAIN_KIND,
         "shape": "sphere",
         "center": dict(origin),
         "radius_ft": owner.hollow["corruption_aura"],
@@ -174,9 +175,9 @@ def initialize(state: CombatState) -> None:
 
 def validate(state: CombatState) -> None:
     record = read_record(state)
-    owners = [p for p in state.participants if p.creature_id == CREATURE_ID]
+    owners = [p for p in state.participants if is_family_owner(KEY, p.creature_id)]
     if record is None:
-        if owners or state.encounter_id == CREATURE_ID:
+        if owners or state.encounter_id in family_template_ids(KEY):
             raise ValueError("Architect snapshot is missing its encounter record")
         if state.spatial is not None:
             _validate_cathedral(state.spatial, None)
@@ -226,7 +227,7 @@ def validate(state: CombatState) -> None:
     spatial = combat_spatial.require_spatial(state)
     _validate_cathedral(spatial, owners[0])
     areas = spatial.get("movement_areas", {})
-    domains = [area for area in areas.values() if area["kind"] == "architect_domain"]
+    domains = [area for area in areas.values() if area["kind"] == DOMAIN_KIND]
     hollow = owners[0].hollow
     if (
         len(domains) != 1
@@ -269,7 +270,7 @@ def _validate_receipts(state: CombatState, record: dict, areas: dict) -> None:
         steps = head.get("roll_steps", {})
         if not isinstance(steps, dict):
             raise ValueError("Invalid Architect held roll steps")
-        checkpoints = steps.get("reshape", {})
+        checkpoints = steps.get(RECEIPT_KEY, {})
         if "reshape_receipts" not in head and "reshape" not in head["declaration"] and not checkpoints:
             continue
         operations = resolve_declaration(head["declaration"]).reshape or []

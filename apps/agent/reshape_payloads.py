@@ -4,6 +4,9 @@ from typing import Annotated, Literal, Union
 
 from pydantic import BaseModel, Field, TypeAdapter
 
+# Also the persisted roll-step scope for held floor saves.
+RECEIPT_KEY = "reshape"
+
 
 class Destination(BaseModel):
     model_config = {"extra": "forbid"}

@@ -12,7 +12,6 @@ import conditions
 import patron_synergy_combat
 import thyra_seasons
 from archetypes import get_archetype_chassis
-from architect_encounter import cathedral_bonus
 from combat_participant import BARK_SKIN_AC_BONUS, SHIELD_SPELL_AC_BONUS
 from condition_catalog import (
     CONDITION_CATALOG,
@@ -24,6 +23,7 @@ from condition_catalog import (
     WAR_CRY_RALLY,
 )
 from dramatic import DramaticContext, evaluate_dramatic_context
+from encounter_effect_registry import ac_bonus
 from equipment_rules import needs_weapon_profile, resolve_weapon_profile, with_weapon_magic
 from oath_justice import attack_receipt
 from patron_synergy_combat import VeiledStrike, attack_player
@@ -253,7 +253,7 @@ def attack_roll_inputs(
         + orenthel_ac
         + nythera_ac
         + valdris_ac_bonus
-        + cathedral_bonus(combat_state, target.id)
+        + ac_bonus(combat_state, target.id)
     )
     if not weapon_attack:
         attack_mod += action.get("spell_attack_bonus", 0)

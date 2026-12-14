@@ -76,6 +76,31 @@ async def test_spend_refuses_invalid_selections_and_insufficient_points(fight, r
     publisher.assert_not_called()
 
 
+async def test_non_owner_bound_terrain_spend_is_atomic(fight, rolls):
+    durable = await fight.snapshot()
+    original = fight.sd.combat_state
+    working = deepcopy(original)
+    owner = working.get_participant(working.family_records["architect"]["owner_id"])
+    actor = working.get_participant(fight.players[0])
+    # The snapshot loader refuses borrowed bindings before the spend command can see them.
+    actor.legendary = deepcopy(owner.legendary)
+    actor.legendary_actions = owner.legendary_capacity
+    before = working.to_dict()
+    publisher = fight.sd.room.local_participant.publish_data
+    publisher.reset_mock()
+    fight.sd.combat_state = working
+    try:
+        with rolls({}):
+            for action_id in ("Shift Wall", "Reshape"):
+                refusal = await spend(fight, actor.id, action_id, operations=[translation(working)], error=True)
+                assert refusal == "Only the Architect can spend a legendary terrain action."
+                assert fight.sd.combat_state.to_dict() == before
+    finally:
+        fight.sd.combat_state = original
+    assert await fight.snapshot() == durable
+    publisher.assert_not_called()
+
+
 async def test_reaction_reload_preserves_the_ordinary_queue(fight, rolls):
     state = await fight.reload()
     owner = state.family_records["architect"]["owner_id"]
@@ -138,6 +163,13 @@ async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
     [floor_id] = state.family_records["architect"]["floors"]
     assert state.family_records["architect"]["pits"] == {}
     assert held["legendary_actions_remaining"] == 1
+    continuation = deepcopy(state.legendary_continuation)
+    assert (continuation["action_id"], continuation["cost"], continuation["remaining"]) == ("Reshape", 2, 1)
+    head = deepcopy(state.held_actions[0])
+    assert state.held_actions[1:] == ordinary
+    assert head["reshape_receipts"] == [
+        {"kind": "open_floor", "section_id": floor_id, "targets": [player], "results": []}
+    ]
     with rolls({}):
         assert "held Fate" in await spend(fight, owner, "Shift Wall", operations=[translation(state)], error=True)
         for verb, arguments in (
@@ -147,6 +179,9 @@ async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
             assert "held Fate" in await fight.command(verb, arguments, error=True)
         if resume == "fresh":
             await fresh_session(fight, state)
+            hydrated = await fight.reload()
+            assert hydrated.legendary_continuation == continuation
+            assert hydrated.held_actions == [head, *ordinary]
     with rolls({6: [4, 4]}):
         if resume == "activate":
             resumed = await fight.command(
@@ -155,7 +190,7 @@ async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
         else:
             resumed = await fight.command("resolve_phase", {})
     [receipt] = resumed["packets"][0]["reshape"]
-    assert receipt["section_id"] == floor_id
+    assert [{**receipt, "results": []}] == head["reshape_receipts"]
     [victim] = receipt["results"]
     assert victim["target_id"] == player and victim["damage"] == 8 and victim["prone"]
     state, [row] = await fight.snapshot()
@@ -165,6 +200,46 @@ async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
     assert state["legendary_continuation"] is None and state["round_number"] == 1
     assert state["held_actions"] == ordinary
     assert resumed["legendary_actions_remaining"] == 1 and row["hp"]["current"] == 92
+
+
+async def test_held_terrain_declaration_refuses_reload(fight, rolls):
+    state = await fight.reload()
+    owner = state.family_records["architect"]["owner_id"]
+    player = fight.players[0]
+    combat_spatial.place(state, player, pos(5))
+    state.get_participant(player).attributes["dexterity"] = 10
+    await fight.persist()
+    await set_favor(fight, "zhael", 40)
+    floor = {"kind": "open_floor", "min": pos(4, -5), "max": pos(6, 5)}
+    with rolls({20: [1]}):
+        held = await spend(fight, owner, "Reshape", operations=[floor])
+    assert held["fate_offer"]
+    saved = await fight.reload()
+    valid = saved.to_dict()
+    wrong_type, extra_section, wrong_kind, wrong_id, wrong_owner = (deepcopy(valid) for _ in range(5))
+    wrong_type["held_actions"][0]["declaration"].update(type="attack", action="Geometry Strike", target_id=player)
+    extra_section["held_actions"][0]["declaration"]["reshape"].append(floor)
+    wrong_kind["legendary_continuation"].update(action_id="Shift Wall", cost=1)
+    wrong_kind["held_actions"][0]["legendary_kind"] = "shift_wall"
+    actor = next(p for p in wrong_id["participants"] if p["id"] == owner)
+    action = next(a for a in actor["legendary"]["actions"] if a["id"] == "Reshape")
+    action["id"] = "Unbound terrain action"
+    wrong_id["legendary_continuation"]["action_id"] = action["id"]
+    borrower = next(p for p in wrong_owner["participants"] if p["id"] == player)
+    borrower["legendary"] = {"points": 2, "actions": [{**action, "id": "Reshape"}]}
+    try:
+        for invalid, message in (
+            (wrong_type, "Invalid legendary continuation"),
+            (extra_section, "Invalid legendary continuation"),
+            (wrong_kind, "Invalid legendary continuation"),
+            (wrong_id, "no matching legendary action binding"),
+            (wrong_owner, "no matching legendary action binding"),
+        ):
+            await db_mutations.save_combat_state(saved.combat_id, invalid)
+            with pytest.raises(ValueError, match=message):
+                await db_mutations.load_combat_state(saved.combat_id)
+    finally:
+        await db_mutations.save_combat_state(saved.combat_id, valid)
 
 
 async def test_automatic_geometry_damage_is_not_reapplied_after_fate(fight, rolls):

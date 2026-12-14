@@ -6,10 +6,11 @@ from uuid import uuid4
 
 import combat_spatial
 from action_contracts import validate_action_extensions
-from choir_encounter import CREATURE_ID, KEY, read_record
+from choir_encounter import KEY, read_record
 from combat_participant import CombatParticipant
 from condition_restrictions import cannot_act, speed_zero
 from conditions import has_condition
+from encounter_registry import is_family_owner
 from spell_voice_rules import is_silenced
 
 if TYPE_CHECKING:
@@ -30,7 +31,7 @@ def exposed(actor: CombatParticipant) -> bool:
 
 def suppressed(actor: CombatParticipant) -> bool:
     mark = actor.family_marks.get(KEY, {}).get("suppression")
-    return actor.creature_id == CREATURE_ID and mark is not None and mark["active"]
+    return is_family_owner(KEY, actor.creature_id) and mark is not None and mark["active"]
 
 
 def clear_suppression(actor: CombatParticipant) -> None:
@@ -42,7 +43,7 @@ def clear_suppression(actor: CombatParticipant) -> None:
 def unavailable_reason(actor: CombatParticipant) -> str | None:
     if suppressed(actor):
         return "suppressed"
-    if actor.creature_id == CREATURE_ID and exposed(actor):
+    if is_family_owner(KEY, actor.creature_id) and exposed(actor):
         return "silenced"
     return None
 
@@ -58,7 +59,7 @@ def exposure(state: "CombatState") -> None:
     if state.spatial is None:
         return
     for actor in state.participants:
-        if actor.creature_id != CREATURE_ID:
+        if not is_family_owner(KEY, actor.creature_id):
             continue
         occupied = is_silenced(state, actor.id)
         if occupied and not exposed(actor):
@@ -103,7 +104,7 @@ def advance_round(state):
         suppression = actor.family_marks.get(KEY, {}).get("suppression")
         if suppression is not None:
             suppression["active"] = state.round_number < suppression["expires_round"]
-        if actor.creature_id == CREATURE_ID and state.spatial is not None:
+        if is_family_owner(KEY, actor.creature_id) and state.spatial is not None:
             _set_exposure(actor, is_silenced(state, actor.id))
 
 
@@ -203,7 +204,7 @@ def validate_mark(actor: dict, mark: dict, round_number: int) -> None:
     reaction = mark.get("reaction")
     if reaction is not None:
         if (
-            actor.get("creature_id") != CREATURE_ID
+            not is_family_owner(KEY, actor.get("creature_id"))
             or not isinstance(reaction, dict)
             or reaction.get("kind") != "spell_redirect"
         ):

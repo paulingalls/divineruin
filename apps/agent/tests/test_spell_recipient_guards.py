@@ -4,7 +4,7 @@ import pytest
 from combat.test_area_spell_recipients import add_enemies, resolve_cast
 from combat.test_spell_damage_lands import declare_spell, load_combat, prepare_spell, saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
-from creature_combat_helpers import catalog, translate_creature
+from creature_combat_helpers import catalog, family_row, translate_creature
 from creature_combat_helpers import participant as enemy_participant
 from livekit.agents.llm import ToolError
 from voice_condition_fixtures import participant
@@ -67,7 +67,7 @@ async def test_fireball_refuses_fallen_anchor(spell_fight, fallen_before):
 
 
 def shielded_foe(ctx):
-    row = next(r for r in catalog() if r["id"] == "hollow_choir")
+    row = family_row("choir")
     ctx.userdata.combat_state.participants[1] = enemy_participant(
         translate_creature(row, encounter_id="shield", enemy_id="foe", role="standard")
     )

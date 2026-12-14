@@ -81,7 +81,12 @@ class SpellRedirect(Protocol):
 
 
 DeclarationCheck = Callable[["CombatState", str, "Declaration"], None]
-RangeCheck = Callable[["CombatState", "CombatParticipant", dict, "Declaration"], str | None]
+
+
+class RangeCheck(Protocol):
+    def __call__(
+        self, state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration, *, declaring: bool
+    ) -> str | None: ...
 
 
 @dataclass(frozen=True)
@@ -89,6 +94,33 @@ class EncounterSearch:
     ids: tuple[str, ...]
     target: str
     resolve: Search
+
+
+class ResolveTerrain(Protocol):
+    def __call__(
+        self,
+        session: SessionData,
+        state: CombatState,
+        actor: CombatParticipant,
+        operations: list[dict],
+        receipts: list[dict],
+        /,
+        *,
+        progress: PacketRolls | None,
+        packet_deps: dict,
+        legendary_kind: str | None,
+    ) -> Awaitable[bool]: ...
+
+
+@dataclass(frozen=True)
+class EncounterTerrain:
+    receipt_key: str
+    legendary_kinds: tuple[str, ...]
+    proposed_state: Callable[[CombatState, str, list[dict]], CombatState]
+    prepare_legendary: Callable[[CombatState, CombatParticipant, dict, str, tuple[dict, ...]], dict]
+    binds_legendary: Callable[[CombatState, CombatParticipant, str, object], bool]
+    valid_held_declaration: Callable[[dict, Declaration], bool]
+    resolve: ResolveTerrain
 
 
 @dataclass(frozen=True)
@@ -118,6 +150,7 @@ class EncounterActions:
         | None
     ) = None
     weapon_refusal: Callable[[CombatState, str, dict, str], str | None] | None = None
+    condition_landing: Callable[[CombatState, CombatParticipant, CombatParticipant, dict, dict], bool] | None = None
     automatic_hit: Callable[[CombatState, str, dict, str | None, dict | None], bool] | None = None
     weapon_target: (
         Callable[[CombatState, CombatParticipant, CombatParticipant, dict, dict], tuple[CombatParticipant, dict]] | None
@@ -137,6 +170,7 @@ class EncounterActions:
     automatic_reaction: Callable[[CombatParticipant], dict | None] | None = None
     unavailable: Callable[[CombatParticipant], str | None] | None = None
     direct_line_kinds: tuple[str, ...] = ()
+    terrain: EncounterTerrain | None = None
     non_executable_kinds: tuple[str, ...] = ()
     kind_conditions: tuple[tuple[str, str], ...] = ()
 
@@ -241,11 +275,24 @@ def allows_structure_target(
     )
 
 
-def range_refusal(state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration) -> str | None:
+def range_refusal(
+    state: CombatState, actor: CombatParticipant, action: dict, declaration: Declaration, *, declaring: bool = False
+) -> str | None:
     for actions in action_registrations():
-        if actions.range_check is not None and (reason := actions.range_check(state, actor, action, declaration)):
+        if actions.range_check is not None and (
+            reason := actions.range_check(state, actor, action, declaration, declaring=declaring)
+        ):
             return reason
     return None
+
+
+def condition_landing(
+    state: CombatState, owner: CombatParticipant, target: CombatParticipant, action: dict, summary: dict
+) -> bool:
+    return any(
+        actions.condition_landing is not None and actions.condition_landing(state, owner, target, action, summary)
+        for actions in action_registrations()
+    )
 
 
 def search_for(action: str | None) -> EncounterSearch | None:
@@ -373,3 +420,23 @@ def project_spell(
         if actions.spell_projection is not None:
             return actions.spell_projection(state, attacker, declaration, spell, deliveries, steps)
     return declaration, deliveries, None
+
+
+def terrain(legendary_kind: str | None = None) -> EncounterTerrain:
+    if legendary_kind is not None:
+        role = legendary_terrain(legendary_kind)
+        if role is None:
+            raise ValueError(f"No encounter terrain role claims legendary kind {legendary_kind!r}.")
+        return role
+    for actions in action_registrations():
+        if actions.terrain is not None:
+            return actions.terrain
+    raise ValueError("No encounter terrain role is registered.")
+
+
+def legendary_terrain(kind: object) -> EncounterTerrain | None:
+    for actions in action_registrations():
+        role = actions.terrain
+        if role is not None and kind in role.legendary_kinds:
+            return role
+    return None

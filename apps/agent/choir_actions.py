@@ -3,6 +3,7 @@
 from functools import partial
 from typing import Unpack
 
+import choir_encounter
 import combat_area
 import combat_spatial
 import condition_voice_rules
@@ -13,6 +14,7 @@ from condition_sources import DeliveryRefused, require_hostile_targets
 from declarations import DeclarationType
 from encounter_action_registry import SpecialActionDeps
 from encounter_actions import action_kind
+from encounter_registry import is_family_owner
 
 
 def require_action_targets(state, actor, action: dict, declaration) -> None:
@@ -32,7 +34,10 @@ def guard_voice(state, actor, decl) -> None:
     from choir_effects import suppressed
     from spell_voice_rules import require_speech
 
-    if actor.creature_id == "hollow_choir" and decl.type in (DeclarationType.ATTACK, DeclarationType.ABILITY):
+    if is_family_owner(choir_encounter.KEY, actor.creature_id) and decl.type in (
+        DeclarationType.ATTACK,
+        DeclarationType.ABILITY,
+    ):
         if suppressed(actor):
             raise DeliveryRefused("Choir abilities are suppressed")
         require_speech(state, actor.id)

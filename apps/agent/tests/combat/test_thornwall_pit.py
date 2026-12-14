@@ -1,3 +1,5 @@
+from creature_combat_helpers import family_row
+
 import architect_encounter
 import combat_melee_approach
 from combat_participant import CombatParticipant
@@ -37,7 +39,7 @@ async def test_enemy_short_of_thornwall_cannot_strike_across_it():
 async def test_pitted_enemy_climbs_out_instead_of_reaching_thornwall():
     state, enemy, player = field(25.0, 0.0, 30)
     owner = CombatParticipant("architect", "Architect", "enemy", 10, 30, 30, 12)
-    owner.creature_id = architect_encounter.CREATURE_ID
+    owner.creature_id = family_row("architect")["id"]
     owner.hollow = {"corruption_aura": 60}
     state.participants.append(owner)
     assert state.spatial is not None

@@ -16,6 +16,7 @@
           "city"
         ],
         "id": "hollow_architect",
+        "encounter_family": "architect",
         "name": "The Architect",
         "category": "hollow",
         "tier": 4,
@@ -5515,6 +5516,7 @@
           "city"
         ],
         "id": "hollow_architect",
+        "encounter_family": "architect",
         "name": "The Architect",
         "category": "hollow",
         "tier": 4,

@@ -9,6 +9,7 @@ from importlib import import_module
 from typing import TYPE_CHECKING, Literal, Protocol
 
 if TYPE_CHECKING:
+    from combat_participant import CombatParticipant
     from combat_state import CombatState
     from encounter_action_registry import EncounterActions
     from encounter_effect_registry import EncounterEffects
@@ -47,6 +48,7 @@ class Arrival(Protocol):
 class EncounterFamily:
     key: str
     owner_id: str
+    template_ids: tuple[str, ...]
     lifecycle_priority: int
     legacy_keys: tuple[str, ...]
     preflight: Preflight
@@ -76,31 +78,37 @@ class EncounterFamily:
     declare_facts: bool = False
     summarize_null: bool = False
     spatial_zone_kinds: tuple[str, ...] = ()
+    tidewalker_area_kinds: tuple[str, ...] = ()
+    legendary_resistance: bool = False
+    hollow_reaction_subject: bool = False
 
 
 _families: dict[str, EncounterFamily] | None = None
 
 
-def read_registrations(mapping: dict[str, str]) -> dict[str, EncounterFamily]:
+def read_registrations(
+    mapping: dict[str, str], owners: dict[str, str], templates: dict[str, tuple[str, ...]]
+) -> dict[str, EncounterFamily]:
     registrations: dict[str, EncounterFamily] = {}
-    owners: set[str] = set()
     projection_owner: str | None = None
+    terrain_owner: str | None = None
     if not mapping:
         raise ValueError("encounter_families produced no registrations")
     for key, module in mapping.items():
-        family = import_module(module).register()
+        family = import_module(module).register(owner_id=owners[key], template_ids=templates[key])
         if not isinstance(family, EncounterFamily) or family.key != key:
             raise ValueError(f"{module} did not register encounter family {key!r}")
         if (family.facts is None) == (family.scene_facts is None):
             raise ValueError(f"encounter family {key!r} requires one facts reader")
-        if family.owner_id in owners:
-            raise ValueError(f"encounter family {key!r} repeats owner {family.owner_id!r}")
         if family.actions.spell_projection is not None:
             if projection_owner is not None:
                 raise ValueError(f"Encounter families {projection_owner!r} and {key!r} both register spell projection")
             projection_owner = key
+        if family.actions.terrain is not None:
+            if terrain_owner is not None:
+                raise ValueError(f"Encounter families {terrain_owner!r} and {key!r} both register terrain")
+            terrain_owner = key
         registrations[key] = family
-        owners.add(family.owner_id)
     return dict(sorted(registrations.items(), key=lambda entry: entry[1].lifecycle_priority))
 
 
@@ -123,6 +131,32 @@ def installed_families() -> list[EncounterFamily]:
     return list(_installed().values())
 
 
+def named_owner_ids() -> frozenset[str]:
+    return frozenset(family.owner_id for family in _installed().values())
+
+
+def is_family_owner(key: str, creature_id: str | None) -> bool:
+    family = _installed().get(key)
+    return family is not None and family.owner_id == creature_id
+
+
+def family_template_ids(key: str) -> tuple[str, ...]:
+    return _installed()[key].template_ids
+
+
+def scene_template_id(key: str) -> str:
+    templates = family_template_ids(key)
+    if not templates:
+        raise ValueError(f"Missing encounter template for family {key!r}")
+    return templates[0]
+
+
+def is_hollow_reaction_subject(actor: CombatParticipant) -> bool:
+    return any(
+        family.hollow_reaction_subject and family.owner_id == actor.creature_id for family in _installed().values()
+    )
+
+
 def action_families() -> list[EncounterFamily]:
     return sorted(_installed().values(), key=lambda family: family.actions.priority)
 
@@ -137,6 +171,14 @@ def turn_registrations() -> tuple[EncounterTurns, ...]:
 
 def spatial_zone_kinds() -> tuple[str, ...]:
     return tuple(kind for family in _installed().values() for kind in family.spatial_zone_kinds)
+
+
+def tidewalker_area_kinds() -> tuple[str, ...]:
+    return tuple(kind for family in _installed().values() for kind in family.tidewalker_area_kinds)
+
+
+def grants_legendary_resistance(actor: CombatParticipant) -> bool:
+    return any(family.legendary_resistance and family.owner_id == actor.creature_id for family in _installed().values())
 
 
 def effect_registrations() -> tuple[EncounterEffects, ...]:

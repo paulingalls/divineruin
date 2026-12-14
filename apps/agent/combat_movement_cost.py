@@ -5,7 +5,7 @@ import math
 from combat_spatial import distance, mapping, number, point
 
 AXES = ("x", "y", "z")
-TIDEWALKER_KINDS = {"water", "mud", "architect_domain"}
+TIDEWALKER_KINDS = ("water", "mud")
 
 
 def rectangle(low: dict, high: dict) -> tuple[dict, dict]:
@@ -74,12 +74,15 @@ def _interval(area: dict, origin: dict, destination: dict) -> tuple[float, float
 def _covered(
     spatial: dict, actor_id: str, origin: dict, destination: dict, *, kind: str | None = None, tidewalker: bool = False
 ) -> list[tuple[float, float]]:
+    from encounter_registry import tidewalker_area_kinds
+
+    crossable_kinds = (*TIDEWALKER_KINDS, *tidewalker_area_kinds()) if tidewalker else ()
     return sorted(
         interval
         for area in spatial.get("movement_areas", {}).values()
         if actor_id not in area["excluded_actor_ids"]
         and (kind is None or area["kind"] == kind)
-        and not (tidewalker and area["kind"] in TIDEWALKER_KINDS)
+        and area["kind"] not in crossable_kinds
         and (interval := _interval(area, origin, destination)) is not None
         and interval[0] < interval[1]
     )

@@ -4,7 +4,7 @@ import math
 import random
 
 import pytest
-from creature_combat_helpers import ATTRIBUTES, catalog, participant, row, selected, translate_creature
+from creature_combat_helpers import ATTRIBUTES, catalog, family_row, participant, row, selected, translate_creature
 from pack_files import pack_file
 
 import dice
@@ -358,6 +358,6 @@ def test_maw_rejects_rider_on_nonattack():
 def test_rider_rejected_on_save_resolved_attack(name):
     from creature_combat_helpers import validate_creature_stat_block
 
-    source = next(r for r in catalog() if r["id"] == "hollow_choir")
+    source = family_row("choir")
     next(a for a in source["attacks"] if a["name"] == name)["durability_rider"] = RIDER
     assert any("durability_rider" in error for error in validate_creature_stat_block(source))

@@ -6,12 +6,12 @@ import logging
 from typing import cast
 
 import ability_voice_rules
-import architect_entomb
 import check_resolution
 import combat_grapple
 import combat_reaction_contest
 import combat_structures
 import conditions
+import encounter_effect_registry
 import reaction_catalog
 import reaction_spend
 import reaction_windows
@@ -238,7 +238,8 @@ def _apply(
         if "completed_condition" in head:
             chamber_id = head["completed_condition"]["chamber_id"]
             chamber = state.get_participant(chamber_id)
-            if chamber is None or architect_entomb.source(state, target.id) != chamber_id:
+            source = encounter_effect_registry.containment_source(state, target.id)
+            if chamber is None or source != chamber_id:
                 raise ValueError(f"Entomb chamber {chamber_id!r} is not linked to {target.id!r}")
             combat_structures.collapse_wall(state, chamber)
             return {"mechanical_effect": "restraint_escaped"}
