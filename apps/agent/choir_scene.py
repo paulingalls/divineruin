@@ -215,6 +215,7 @@ def register() -> EncounterFamily:
     kinds = ("charm", "silence")
     return EncounterFamily(
         key=choir_encounter.KEY,
+        facts_priority=30,
         spatial_zone_kinds=("silence",),
         effects=EncounterEffects(
             guard_damage=choir_encounter.guard_damage,

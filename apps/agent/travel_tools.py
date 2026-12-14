@@ -33,10 +33,10 @@ import db_mutations
 import db_mutations_conditions
 import db_mutations_travel
 import db_queries
+import encounter_registry
 import event_types as E
 import quest_progress
 import rules_engine
-import still_scene
 import travel as travel_engine
 from action_sound_content import publish_action_sound
 from caster_state import ConcentrationState
@@ -429,8 +429,10 @@ async def _publish_travel_result(
         payload.update({"roll": roll.roll, "total": roll.total, "dc": result.dc, "margin": result.margin})
         if roll.gift_name:
             payload["gift_name"] = roll.gift_name
-    if arrived and "still" in destination.get("tags", []):
-        payload["still"] = await still_scene.facts(
-            session, queries=queries, location_id=destination_id, location=destination
-        )
+    if arrived:
+        for family in encounter_registry.fact_families():
+            if family.arrival is not None:
+                payload.update(
+                    await family.arrival(session, queries=queries, location_id=destination_id, location=destination)
+                )
     return payload

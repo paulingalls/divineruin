@@ -1,4 +1,4 @@
-"""Combat lifecycle hooks supplied by the loaded encounter pack."""
+"""Encounter hooks supplied by the loaded encounter pack."""
 
 from __future__ import annotations
 
@@ -39,11 +39,16 @@ class SceneFacts(Protocol):
     def __call__(self, state: CombatState, *, queries, conn) -> Awaitable[Facts]: ...
 
 
+class Arrival(Protocol):
+    def __call__(self, session, *, queries, location_id: str, location: dict) -> Awaitable[Receipt]: ...
+
+
 @dataclass(frozen=True)
 class EncounterFamily:
     key: str
     owner_id: str
     lifecycle_priority: int
+    facts_priority: int
     legacy_keys: tuple[str, ...]
     preflight: Preflight
     initialize: SnapshotValidator
@@ -66,6 +71,7 @@ class EncounterFamily:
     validate_record: Callable[[dict, dict | None], None] | None = None
     facts: Callable[[CombatState], Facts] | None = None
     scene_facts: SceneFacts | None = None
+    arrival: Arrival | None = None
     settlement_facts: Callable[[CombatState, list[dict]], Facts] | None = None
     settlement_cue_required: bool = False
     declare_facts: bool = False
@@ -112,6 +118,10 @@ def _installed() -> dict[str, EncounterFamily]:
     if _families is None:
         raise RuntimeError("Encounter families have not been loaded")
     return _families
+
+
+def fact_families() -> list[EncounterFamily]:
+    return sorted(_installed().values(), key=lambda family: family.facts_priority)
 
 
 def action_families() -> list[EncounterFamily]:
