@@ -9,6 +9,7 @@ import combat_spatial
 import combat_structures
 from combat_movement_cost import rectangle
 from encounter_registry import family_record, family_template_ids, is_family_owner
+from reshape_payloads import RECEIPT_KEY
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
@@ -269,7 +270,7 @@ def _validate_receipts(state: CombatState, record: dict, areas: dict) -> None:
         steps = head.get("roll_steps", {})
         if not isinstance(steps, dict):
             raise ValueError("Invalid Architect held roll steps")
-        checkpoints = steps.get("reshape", {})
+        checkpoints = steps.get(RECEIPT_KEY, {})
         if "reshape_receipts" not in head and "reshape" not in head["declaration"] and not checkpoints:
             continue
         operations = resolve_declaration(head["declaration"]).reshape or []

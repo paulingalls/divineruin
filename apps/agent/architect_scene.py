@@ -13,6 +13,7 @@ import combat_round_checkpoint
 import combat_spatial
 from combat_state import CombatState, load_snapshot
 from encounter_registry import EncounterFamily, scene_template_id
+from reshape_payloads import RECEIPT_KEY
 
 
 def key(location_id: str) -> str:
@@ -210,7 +211,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...]) -> EncounterFamily
         actions=EncounterActions(
             priority=20,
             terrain=EncounterTerrain(
-                receipt_key="reshape",
+                receipt_key=RECEIPT_KEY,
                 legendary_kinds=tuple(architect_reshape.LEGENDARY_ACTIONS),
                 proposed_state=architect_reshape.proposed_state,
                 prepare_legendary=architect_reshape.prepare_legendary,
