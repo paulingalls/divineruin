@@ -55,12 +55,21 @@ async def test_legacy_participant_key_is_named_even_at_its_default(ordinary, key
         await db_mutations.load_combat_state(state.combat_id)
 
 
-async def test_null_mark_is_refused_for_a_family_without_a_mark_validator(ordinary):
+@pytest.mark.parametrize(
+    ("marks", "diagnostic"),
+    [
+        ({"architect": None}, "Invalid participant mark"),
+        ({"choir": {"moved_round": 1}}, "Unknown Choir participant mark.*moved_round"),
+        ({"still": {"dorment": True}}, "Unknown Still participant mark.*dorment"),
+    ],
+    ids=["null-mark", "unknown-choir-key", "unknown-still-key"],
+)
+async def test_invalid_participant_mark_is_refused_on_reload(ordinary, marks, diagnostic):
     state = await ordinary.reload()
     data = state.to_dict()
-    data["participants"][0]["family_marks"] = {"architect": None}
+    data["participants"][0]["family_marks"] = marks
     await db_mutations.save_combat_state(state.combat_id, data)
-    with pytest.raises(ValueError, match="Invalid participant mark"):
+    with pytest.raises(ValueError, match=diagnostic):
         await db_mutations.load_combat_state(state.combat_id)
 
 

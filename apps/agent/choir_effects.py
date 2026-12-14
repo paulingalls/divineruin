@@ -198,6 +198,8 @@ def validate_data(data: dict, record: dict | None) -> None:
 
 
 def validate_mark(actor: dict, mark: dict, round_number: int) -> None:
+    if unknown := mark.keys() - {"reaction", "silence_exposed", "suppression", "movement_round"}:
+        raise ValueError(f"Unknown Choir participant mark keys for {actor['id']!r}: {sorted(unknown)}")
     reaction = mark.get("reaction")
     if reaction is not None:
         if (

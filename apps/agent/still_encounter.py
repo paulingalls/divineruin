@@ -55,6 +55,8 @@ def dormant(actor: CombatParticipant) -> bool:
 
 
 def validate_mark(actor: dict, mark: dict, _round_number: int) -> None:
+    if unknown := mark.keys() - {"dormant"}:
+        raise ValueError(f"Unknown Still participant mark keys for {actor['id']!r}: {sorted(unknown)}")
     if type(mark.get("dormant", False)) is not bool:
         raise ValueError(f"Invalid Still dormancy for {actor['id']!r}")
 
