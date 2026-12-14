@@ -64,8 +64,8 @@ async def test_silence_fixed_geometry_exact_expiry():
     result = await _resolve_one_packet(make_context().userdata, state, packet, **deps())
     assert result["resolved"]
     assert len(spatial_record(state)["zones"]) == 1
-    assert actor.choir_suppression is not None
-    assert actor.choir_suppression["expires_round"] == 3
+    suppression = actor.family_marks.get("choir", {}).get("suppression")
+    assert suppression is not None and suppression["expires_round"] == 3
     spatial_record(state)["positions"][actor.id] = {"x": 100, "y": 0, "z": 0}
     zone = next(iter(spatial_record(state)["zones"].values()))
     assert spatial_record(state)["locations"][zone["center_id"]] == {"x": 0, "y": 0, "z": 0}
@@ -231,8 +231,9 @@ async def test_stale_choir_packet_refused_before_roll_or_spend() -> None:
     damage.assert_not_called()
     assert actor.action_ledger["cacophony"]["remaining"] == 1
 
-    assert actor.choir_suppression is not None
-    state.round_number = actor.choir_suppression["expires_round"]
+    suppression = actor.family_marks.get("choir", {}).get("suppression")
+    assert suppression is not None
+    state.round_number = suppression["expires_round"]
     advance_round(state)
     [action] = action_summary(actor)["executable_actions"]
     assert not action["available"] and action["reason"] == "silenced"
@@ -262,7 +263,7 @@ async def test_runtime_effect_roundtrip_validation():
         with pytest.raises(ValueError):
             CombatState.from_dict(changed)
     changed = copy.deepcopy(data)
-    changed["participants"][1]["choir_suppression"]["active"] = False
+    changed["participants"][1]["family_marks"]["choir"]["suppression"]["active"] = False
     with pytest.raises(ValueError):
         CombatState.from_dict(changed)
     changed = copy.deepcopy(data)

@@ -276,7 +276,7 @@ async def test_choir_concurrent_searches_preserve_first_discovery(started, rolls
         assert saved is not None and saved.family_records.get("choir") is not None
         assert saved.family_records["choir"]["phase"] == "exposed"
         moved = saved.get_participant(second.id)
-        assert moved is not None and moved.choir_movement_round == state.round_number
+        assert moved is not None and moved.family_marks.get("choir", {}).get("movement_round") == state.round_number
         assert saved.spatial is not None and saved.spatial["positions"][second.id] != starting_position
         player = await db_queries.get_player(second.id)
         assert player is not None and player["concentration"]["spell_id"] is None

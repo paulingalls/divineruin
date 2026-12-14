@@ -13,7 +13,7 @@ import db_queries
 import encounter_facts
 from combat_participant import CombatParticipant
 from combat_state import CombatState
-from encounter_registry import EncounterFamily
+from encounter_registry import EncounterFamily, validate_participant_marks
 
 
 def key(location_id):
@@ -47,11 +47,12 @@ def read(player, location_id):
             raise ValueError("invalid retained Choir owner")
         # A receipt from before party_aggressors existed has unknown history; Verdict refuses on it.
         record["party_aggressors"] = encounter_facts.validate_history(record.get("party_aggressors"))
+        if record["phase"] not in {"search", "exposed"} or type(record["round"]) is not int or record["round"] < 1:
+            raise ValueError("invalid retained Choir phase")
+        validate_participant_marks(record["owner"], record["round"])
         source = CombatParticipant(**record["owner"])
         if source.creature_id != "hollow_choir" or source.hp_current <= 0 or source.hollow_death_resolved:
             raise ValueError("invalid retained Choir HP owner")
-        if record["phase"] not in {"search", "exposed"} or type(record["round"]) is not int or record["round"] < 1:
-            raise ValueError("invalid retained Choir phase")
     elif set(record) != {"source_id", "location_id", "status"}:
         raise ValueError("invalid destroyed Choir receipt")
     return record
@@ -222,6 +223,8 @@ def register() -> EncounterFamily:
         turns=EncounterTurns(
             turn_start=_turn_start,
             forced_movement=choir_effects.approach,
+            movement_consumed=choir_effects.movement_consumed,
+            speed_exempt=choir_effects.speed_exempt,
             advance_round=choir_effects.advance_round,
             after_move=choir_effects.exposure,
         ),
@@ -236,12 +239,21 @@ def register() -> EncounterFamily:
             search=EncounterSearch(
                 tuple(choir_encounter.SEARCH_ACTIONS), choir_encounter.SEARCH_TARGET, choir_encounter.resolve_search
             ),
+            automatic_reaction=choir_reaction.automatic_reaction,
             spell_redirect=choir_reaction.effective_declaration,
             unavailable=choir_effects.unavailable_reason,
         ),
         owner_id=choir_encounter.CREATURE_ID,
         lifecycle_priority=20,
         legacy_keys=("choir_encounter", "choir_silences"),
+        legacy_participant_keys=(
+            "choir_reaction",
+            "choir_silence_exposed",
+            "choir_suppression",
+            "choir_movement_round",
+        ),
+        participant_mark=choir_effects.produce_mark,
+        validate_participant_mark=choir_effects.validate_mark,
         preflight=preflight,
         initialize=_initialize,
         initialize_priority=10,

@@ -57,6 +57,9 @@ class EncounterFamily:
     summary_priority: int
     validate: tuple[SnapshotValidator, ...]
     actions: EncounterActions
+    legacy_participant_keys: tuple[str, ...] = ()
+    participant_mark: Callable[[dict], dict] | None = None
+    validate_participant_mark: Callable[[dict, dict, int], None] | None = None
     turns: EncounterTurns | None = None
     effects: EncounterEffects | None = None
     early_validate: SnapshotValidator | None = None
@@ -156,6 +159,36 @@ async def prepare(session, enemies: list[dict], *, queries) -> EncounterEntry:
 
 def family_record(state: CombatState | None, key: str) -> dict | None:
     return state.family_records.get(key) if state is not None else None
+
+
+def produce_participant_marks(creature: dict, actor_id: str) -> dict[str, dict]:
+    key = creature.get("encounter_family")
+    if key is None:
+        return {}
+    family = _installed()[key]
+    if family.participant_mark is None:
+        return {}
+    marks = {key: family.participant_mark(creature)}
+    validate_participant_marks({"id": actor_id, "creature_id": creature["id"], "family_marks": marks}, 1)
+    return marks
+
+
+def validate_participant_marks(actor: dict, round_number: int) -> None:
+    families = _installed()
+    for family in families.values():
+        for key in family.legacy_participant_keys:
+            if key in actor:
+                raise ValueError(f"Legacy participant key {key!r} for {actor['id']!r}: apply migration 096")
+    marks = actor.get("family_marks", {})
+    if not isinstance(marks, dict):
+        raise ValueError(f"Invalid participant family marks for {actor['id']!r}")
+    for key, mark in marks.items():
+        if key not in families:
+            raise ValueError(f"Unregistered participant mark {key!r} for {actor['id']!r}")
+        if not isinstance(mark, dict):
+            raise ValueError(f"Invalid participant mark {key!r} for {actor['id']!r}")
+        if (validator := families[key].validate_participant_mark) is not None:
+            validator(actor, mark, round_number)
 
 
 def load_records(data: dict) -> dict[str, dict]:

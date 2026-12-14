@@ -38,6 +38,8 @@ class EncounterTurns:
     expire_before_wrap: Callable[[CombatState], None] | None = None
     advance_round: Callable[[CombatState], None] | None = None
     resolution_order: Callable[[CombatState, list[str]], list[str]] | None = None
+    movement_consumed: Callable[[CombatState, CombatParticipant], bool] | None = None
+    speed_exempt: Callable[[CombatState, CombatParticipant], bool] | None = None
     after_move: Callable[[CombatState], None] | None = None
     in_pit: Callable[[CombatState, str], bool] | None = None
     climb_out: Callable[[CombatState, str], bool] | None = None
@@ -101,6 +103,14 @@ def resolution_order(state: CombatState, ordered_ids: list[str]) -> list[str]:
         if turns.resolution_order is not None:
             ordered_ids = turns.resolution_order(state, ordered_ids)
     return ordered_ids
+
+
+def movement_consumed(state: CombatState, actor: CombatParticipant) -> bool:
+    return any(hook.movement_consumed and hook.movement_consumed(state, actor) for hook in turn_registrations())
+
+
+def speed_exempt(state: CombatState, actor: CombatParticipant) -> bool:
+    return any(hook.speed_exempt and hook.speed_exempt(state, actor) for hook in turn_registrations())
 
 
 def after_move(state: CombatState) -> None:

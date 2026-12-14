@@ -146,6 +146,7 @@ class CombatState:
             if head.get("roll") is not None:
                 held_reaction_ac(head)
         for participant in data["participants"]:
+            encounter_registry.validate_participant_marks(participant, data.get("round_number", 1))
             if "tier" not in participant:
                 raise ValueError(f"participant {participant.get('id', '?')} missing tier")
             if participant["type"] == "player" and "archetype_id" not in participant:

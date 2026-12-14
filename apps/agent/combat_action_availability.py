@@ -1,8 +1,8 @@
 """The executable action surface shared by declaration validation and the roster."""
 
 from combat_recharge import available, initialize
-from condition_restrictions import cannot_act, no_reactions
-from encounter_action_registry import ability_kinds, unavailable_reason
+from condition_restrictions import cannot_act
+from encounter_action_registry import ability_kinds, actions_hidden, automatic_reactions, unavailable_reason
 from encounter_actions import action_kind
 
 
@@ -47,22 +47,9 @@ def action_summary(actor):
             | ({"shape": a["shape"], "reach": a["reach"], "aim": "declared participant"} if "shape" in a else {})
             | item_rider_facts(a)
             for a in actor.action_pool
-            if not actor.still_dormant and action_kind(a) != "illusion"
+            if not actions_hidden(actor) and action_kind(a) != "illusion"
         ],
-        "automatic_reactions": []
-        if actor.choir_reaction is None
-        else [
-            {
-                "id": actor.choir_reaction["name"],
-                "kind": "spell_redirect",
-                "available": not actor.is_fallen
-                and not actor.is_dead
-                and not cannot_act(actor.conditions)
-                and not no_reactions(actor.conditions)
-                and unavailable is None
-                and not actor.choir_silence_exposed,
-            }
-        ],
+        "automatic_reactions": automatic_reactions(actor),
     }
 
     sequence = actor.multiattack_sequence
@@ -94,7 +81,7 @@ def action_summary(actor):
 
 
 def require_available(actor, action):
-    if actor.still_dormant or unavailable_reason(actor) is not None or not available(actor, action):
+    if unavailable_reason(actor) is not None or not available(actor, action):
         raise ValueError(
             f"{actor.id}: action {action['name']!r} unavailable; available actions: {action_summary(actor)['actions']}"
         )

@@ -145,7 +145,7 @@ def test_choir_named_translation_preserves_authored_stats(role):
     actions = {a["name"]: a for a in enemy["action_pool"]}
     assert set(actions) == {"Memory Scream", "Dissonant Chord", "Cacophony", "Stolen Melody", "Silence Void"}
     assert actions["Memory Scream"]["resolution"] == "save"
-    assert enemy["choir_reaction"]["kind"] == "spell_redirect"
+    assert enemy["family_marks"]["choir"]["reaction"]["kind"] == "spell_redirect"
 
 
 def test_unknown_named_refused():

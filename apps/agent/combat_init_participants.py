@@ -1,5 +1,6 @@
 """Translate catalog references and party rows into initialized combat participants."""
 
+from copy import deepcopy
 from typing import TypedDict
 
 from livekit.agents.llm import ToolError
@@ -240,52 +241,7 @@ async def assemble_participants(
                 advantage_vs=traits.advantage_vs,
             )
         )
-    for enemy in enemies:
-        derived = enemy
-        participants.append(
-            CombatParticipant(
-                id=derived["id"],
-                name=derived.get("name", derived["id"]),
-                type="enemy",
-                initiative=initiative_by_id[enemy["id"]],
-                hp_current=derived.get("hp", 1),
-                hp_max=derived.get("hp", 1),
-                ac=derived.get("ac", 10),
-                attributes=derived.get("attributes", {}),
-                level=derived.get("level", 1),
-                action_pool=derived.get("action_pool", []),
-                creature_id=derived["creature_id"],
-                fly_speed=derived.get("fly_speed"),
-                flyby=derived.get("flyby", False),
-                damage_affinities=derived["damage_affinities"],
-                resist_nonmagical_physical=derived["resist_nonmagical_physical"],
-                unholy_fortitude=derived["unholy_fortitude"],
-                tags=derived["tags"],
-                catalog_narration=derived["catalog_narration"],
-                catalog_audio=derived["catalog_audio"],
-                deferred_effects=derived["deferred_effects"],
-                multiattack_sequence=derived.get("multiattack_sequence"),
-                corruption_field=derived.get("corruption_field"),
-                regeneration=derived.get("regeneration"),
-                turn_start_damage=derived.get("turn_start_damage"),
-                condition_immunities=derived["condition_immunities"],
-                choir_reaction=derived.get("choir_reaction"),
-                hollow=derived["hollow"],
-                saving_throw_proficiencies=derived["saving_throw_proficiencies"],
-                xp_value=derived.get("xp_value", 0),
-                role=derived["role"],
-                attack_mod=derived["attack_mod"],
-                damage_mult=derived["damage_mult"],
-                dc_mod=derived["dc_mod"],
-                legendary_actions=derived["legendary_actions"],
-                legendary=derived.get("legendary"),
-                signature_ability=derived["signature_ability"],
-                category=derived.get("category", ""),
-                tier=derived["tier"],
-                loot_table_id=derived.get("loot_table_id", ""),
-                resistance_tags=derived.get("resistance_tags", []),
-            )
-        )
+    participants.extend(enemy_participant(enemy, initiative_by_id[enemy["id"]]) for enemy in enemies)
 
     if companion_scaled is not None and session.companion:
         participants.append(
@@ -305,3 +261,48 @@ async def assemble_participants(
         )
 
     return participants, spatial, initiative_entries, entry
+
+
+def enemy_participant(derived: dict, initiative: int) -> CombatParticipant:
+    return CombatParticipant(
+        id=derived["id"],
+        name=derived.get("name", derived["id"]),
+        type="enemy",
+        initiative=initiative,
+        hp_current=derived.get("hp", 1),
+        hp_max=derived.get("hp", 1),
+        ac=derived.get("ac", 10),
+        attributes=derived.get("attributes", {}),
+        level=derived.get("level", 1),
+        action_pool=derived.get("action_pool", []),
+        creature_id=derived["creature_id"],
+        fly_speed=derived.get("fly_speed"),
+        flyby=derived.get("flyby", False),
+        damage_affinities=derived["damage_affinities"],
+        resist_nonmagical_physical=derived["resist_nonmagical_physical"],
+        unholy_fortitude=derived["unholy_fortitude"],
+        tags=derived["tags"],
+        catalog_narration=derived["catalog_narration"],
+        catalog_audio=derived["catalog_audio"],
+        deferred_effects=derived["deferred_effects"],
+        multiattack_sequence=derived.get("multiattack_sequence"),
+        corruption_field=derived.get("corruption_field"),
+        regeneration=derived.get("regeneration"),
+        turn_start_damage=derived.get("turn_start_damage"),
+        condition_immunities=derived["condition_immunities"],
+        family_marks=deepcopy(derived.get("family_marks", {})),
+        hollow=derived["hollow"],
+        saving_throw_proficiencies=derived["saving_throw_proficiencies"],
+        xp_value=derived.get("xp_value", 0),
+        role=derived["role"],
+        attack_mod=derived["attack_mod"],
+        damage_mult=derived["damage_mult"],
+        dc_mod=derived["dc_mod"],
+        legendary_actions=derived["legendary_actions"],
+        legendary=derived.get("legendary"),
+        signature_ability=derived["signature_ability"],
+        category=derived.get("category", ""),
+        tier=derived["tier"],
+        loot_table_id=derived.get("loot_table_id", ""),
+        resistance_tags=derived.get("resistance_tags", []),
+    )

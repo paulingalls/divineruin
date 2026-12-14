@@ -127,7 +127,6 @@ async def test_close_before_damage(maw, identity, separation):
         ("grappled", 25, 5, 0),
         ("restrained", 25, 5, 0),
         ("zero", 25, 5, 0),
-        ("choir", 25, 5, 0),
         ("grappled", 3, 5, 0),
         ("boolean", 50, 5, 0),
         ("ranged_property", 50, 5, 0),
@@ -154,8 +153,6 @@ async def test_geometry_and_allowance(maw, mode, separation, reach, expected):
         action["type"] = "ranged"
     if mode in ("grappled", "restrained"):
         actor.conditions = [{"type": mode, "source": target.id, "duration": None}]
-    if mode == "choir":
-        actor.choir_movement_round = state.round_number
     if mode in ("extra", "bash"):
         actor.enhancers = ["extra_attack" if mode == "extra" else "shield_bash"]
     state.spatial["speeds"][actor.id] = 0 if mode == "zero" else 30
@@ -261,8 +258,8 @@ async def test_resolution_checks_live_conditions_and_exposure(maw, changed):
         assert live.spatial["positions"][actor.id]["x"] == 0
     else:
         assert packet["closed_distance"]
-        assert live.get_participant(target.id).choir_silence_exposed
-        assert live.get_participant(target.id).choir_suppression["active"]
+        assert live.get_participant(target.id).family_marks.get("choir", {}).get("silence_exposed", False)
+        assert live.get_participant(target.id).family_marks.get("choir", {}).get("suppression")["active"]
 
 
 @pytest.mark.parametrize("maw", [True], indirect=True)

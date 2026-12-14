@@ -21,7 +21,7 @@ def generate(state):
     if record is None:
         return
     owner = state.get_participant(record["owner_id"])
-    if owner.still_dormant or owner.is_dead:
+    if still_encounter.dormant(owner) or owner.is_dead:
         return
     action = next((action for action in owner.action_pool if action.get("kind") == "illusion"), None)
     if action is None:

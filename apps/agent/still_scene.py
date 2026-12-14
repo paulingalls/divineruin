@@ -168,6 +168,7 @@ def register() -> EncounterFamily:
         ),
         turns=EncounterTurns(round_wrap=still_illusions.generate),
         actions=EncounterActions(
+            actions_hidden=still_encounter.dormant,
             recharge_eligible=still_encounter.recharge_eligible,
             priority=10,
             early_declaration=still_encounter.guard_declaration,
@@ -183,6 +184,8 @@ def register() -> EncounterFamily:
         owner_id=still_encounter.CREATURE_ID,
         lifecycle_priority=30,
         legacy_keys=("still_encounter",),
+        legacy_participant_keys=("still_dormant",),
+        validate_participant_mark=still_encounter.validate_mark,
         preflight=preflight,
         initialize=still_encounter.initialize,
         initialize_priority=20,

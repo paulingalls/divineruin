@@ -48,10 +48,7 @@ def movement_geometry(state, actor_id, declaration, *, allowance: float | None =
     spent = movement_cost(spatial, actor_id, origin, destination, tidewalker=actor.tidewalker)
     if declaration.movement_mode == "flying" and crosses_low_ceiling(spatial, actor_id, origin, destination):
         raise MovementRefused(f"{actor_id} cannot fly through a lowered ceiling")
-    melody = actor.choir_movement_round == state.round_number or any(
-        c["type"] == "charmed" and c.get("choir_melody") is True for c in actor.conditions
-    )
-    if spent > speed and (hard_limit or not melody):
+    if spent > speed and (hard_limit or not encounter_turn_registry.speed_exempt(state, actor)):
         raise MovementSpeedRefused(f"{actor_id} move exceeds speed {speed:g} feet")
     wall = movement_blocker(state, spatial, actor, origin, destination)
     if wall is not None:

@@ -367,8 +367,11 @@ async def test_choir_hostile_aura_recovers_an_outstanding_original(world):
     await hostile_aura_reload(world)
 
 
-@pytest.mark.parametrize(("hostile", "blocked"), [(False, False), (True, False), (True, True)])
-async def test_melody_approach_waits_for_aura_fate(world, hostile: bool, blocked: bool) -> None:
+@pytest.mark.parametrize(
+    ("hostile", "blocked", "outside_reach"),
+    [(False, False, False), (True, False, False), (True, True, False), (True, False, True)],
+)
+async def test_melody_approach_waits_for_aura_fate(world, hostile: bool, blocked: bool, outside_reach: bool) -> None:
     from _zhael_fate_choir import choir_state
     from _zhael_fate_fixtures import keep_original
     from acceptance.choir_harness import ability
@@ -393,7 +396,7 @@ async def test_melody_approach_waits_for_aura_fate(world, hostile: bool, blocked
     spatial["speeds"][target] = 10
     declarations = [defend(pid)]
     if hostile and not blocked:
-        spatial["positions"][pid] = {**origin, "x": origin["x"] - 5}
+        spatial["positions"][pid] = {**origin, "x": origin["x"] - (3 if outside_reach else 5)}
         declarations.append(attack(target, pid, participant(state, target).action_pool[0]["name"]))
     elif hostile:
         declarations.append(defend(target))
@@ -418,7 +421,7 @@ async def test_melody_approach_waits_for_aura_fate(world, hostile: bool, blocked
             await db_mutations.save_combat_state(state.combat_id, current.to_dict())
 
         await call("declare_phase", declarations=declarations)
-        faces = [19, 17, 16 if blocked else 1] if hostile else [19]
+        faces = [19, 17] if outside_reach else [19, 17, 16 if blocked else 1] if hostile else [19]
         with world.rolls({20: faces, 6: 1}):
             _, offer = await open_offer(call, "resolve_phase", kind="save", roller=pid)
             if hostile:
@@ -426,17 +429,25 @@ async def test_melody_approach_waits_for_aura_fate(world, hostile: bool, blocked
                 _, offer = await open_offer(call, "resolve_phase", kind="save", roller=target)
             pending = await reload()
             assert spatial_record(pending)["positions"][target] == origin
-            assert participant(pending, target).choir_movement_round is None
-            resumed = await keep_original(call, offer)
+            assert participant(pending, target).family_marks.get("choir", {}).get("movement_round") is None
+            if outside_reach:
+                with world.rolls({20: 1, 6: 1}):
+                    resumed = await keep_original(call, offer)
+            else:
+                resumed = await keep_original(call, offer)
         expected = origin if blocked else {**origin, "x": origin["x"] - 10}
-        if hostile and not blocked:
+        if outside_reach:
+            assert "fate_offer" not in resumed
+            [attack_packet] = [packet for packet in resumed["packets"] if packet.get("actor_id") == target]
+            assert attack_packet["attack_resolved"] is False and attack_packet["moved_ft"] == 0
+        elif hostile and not blocked:
             # The attack's own hold exposes the position before packet execution can move the guard.
             assert (resumed["fate_offer"]["roll_kind"], resumed["fate_offer"]["roller_id"]) == ("attack", target)
             assert spatial_record(await reload())["positions"][target] == expected
             with world.rolls({6: 1}):
                 await keep_original(call, resumed["fate_offer"])
         saved = await reload()
-        assert participant(saved, target).choir_movement_round == pending.round_number
+        assert participant(saved, target).family_marks.get("choir", {}).get("movement_round") == pending.round_number
         assert spatial_record(saved)["positions"][target] == expected
         if blocked:
             [receipt] = [effect for packet in resumed["packets"] for effect in packet.get("turn_start_effects", [])]

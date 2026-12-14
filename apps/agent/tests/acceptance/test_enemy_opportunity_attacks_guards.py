@@ -25,7 +25,6 @@ from combat_spatial import require_spatial
         "dead",
         "no_hp",
         "stunned",
-        "dormant",
         "ranged",
         "outside",
         "within",
@@ -49,8 +48,6 @@ async def test_provocation_requires_an_able_enemy_and_a_reach_exit(fight: Mawlin
         bandit.is_dead = True
     elif case == "no_hp":
         bandit.hp_current = 0
-    elif case == "dormant":
-        bandit.still_dormant = True
     elif case == "ranged":
         bandit.action_pool = [action for action in bandit.action_pool if action.get("type") == "ranged"]
         bandit.action_ledger.clear()

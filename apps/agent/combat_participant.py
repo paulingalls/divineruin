@@ -54,13 +54,9 @@ class CombatParticipant:
     action_ledger: dict[str, dict] = field(default_factory=dict)
     last_action_execution: dict | None = None
     pending_preparation: dict | None = None
-    choir_reaction: dict | None = None
-    choir_suppression: dict | None = None
-    still_dormant: bool = False
-    choir_silence_exposed: bool = False
+    family_marks: dict[str, dict] = field(default_factory=dict)
     structure_kind: str | None = None
     thornwall_damage_round: int | None = None
-    choir_movement_round: int | None = None
     damage_affinities: dict[str, list[str]] = field(default_factory=dict)
     resist_nonmagical_physical: bool = False
     unholy_fortitude: dict | None = None

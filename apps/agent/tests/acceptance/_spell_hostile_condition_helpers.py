@@ -47,7 +47,7 @@ async def set_foe(ctx, creature="bandit", hp=100, foe_id="foe"):
         "saving_throw_proficiencies",
         "corruption_field",
         "regeneration",
-        "choir_reaction",
+        "family_marks",
     ):
         setattr(foe, key, derived[key])
     foe.hp_current = foe.hp_max = hp

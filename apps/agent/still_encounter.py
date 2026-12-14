@@ -50,6 +50,15 @@ def anchor_ids(owner_id):
     return [f"{owner_id}_anchor_{index}" for index in range(1, len(ANCHOR_HP) + 1)]
 
 
+def dormant(actor: CombatParticipant) -> bool:
+    return actor.family_marks.get(KEY, {}).get("dormant", False)
+
+
+def validate_mark(actor: dict, mark: dict, _round_number: int) -> None:
+    if type(mark.get("dormant", False)) is not bool:
+        raise ValueError(f"Invalid Still dormancy for {actor['id']!r}")
+
+
 def recharge_eligible(state: CombatState, action: dict) -> bool:
     if action.get("kind") != "rejection":
         return True
@@ -86,7 +95,7 @@ def initialize(state):
         state.initiative_order.append(anchor_id)
         state.spatial["positions"][anchor_id] = {**origin, "y": origin["y"] + index - 3}
         state.spatial["speeds"][anchor_id] = 0
-    owner.still_dormant = True
+    owner.family_marks[KEY] = {"dormant": True}
     initialize_action_ledger(owner, state.round_number)
     for action in owner.action_pool:
         if action.get("kind") in STILL_ZONE_KINDS:
@@ -171,9 +180,7 @@ def validate(state):
     if not isinstance(revealed, list) or any(key not in ids for key in revealed) or len(set(revealed)) != len(revealed):
         raise ValueError("Invalid Still revealed anchors")
     pending = record.get("pending_rejection")
-    if type(owner.still_dormant) is not bool or (
-        pending is not None and (owner.still_dormant or not _valid_trigger(pending, revealed))
-    ):
+    if pending is not None and (dormant(owner) or not _valid_trigger(pending, revealed)):
         raise ValueError("Invalid Still pending Rejection")
     _validate_held_zone(state, owner, revealed)
     anchors = [p for p in state.participants if p.id in ids]
@@ -230,7 +237,7 @@ def record_attack(state, attacker, target, action):
 
             if not get_spell(action["spell_id"]).hostile:
                 return
-        state.get_participant(record["owner_id"]).still_dormant = False
+        state.get_participant(record["owner_id"]).family_marks.pop(KEY, None)
         record["pending_rejection"] = {"anchor_id": target.id, "execution_id": uuid4().hex}
 
 
@@ -272,7 +279,7 @@ def guard_declaration(state, actor_id, declaration):
     record = read_record(state)
     if record and (
         actor_id in record["anchor_ids"]
-        or (actor_id == record["owner_id"] and state.get_participant(actor_id).still_dormant)
+        or (actor_id == record["owner_id"] and dormant(state.get_participant(actor_id)))
     ):
         raise ValueError("The Still and its anchors take no actions.")
     if declaration.type is DeclarationType.INTERACT and declaration.action in SEARCH_ACTIONS:

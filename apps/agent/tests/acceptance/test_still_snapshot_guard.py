@@ -40,7 +40,7 @@ async def test_load_rejects_corrupt_still_snapshots(still):
         data["spatial"]["zones"] = {key: zone for key, zone in zones.items() if zone["center_id"] != target}
 
     def set_pending(data, target, execution_id, *, dormant=False):
-        participant_with_id(data, record["owner_id"])["still_dormant"] = dormant
+        participant_with_id(data, record["owner_id"])["family_marks"].setdefault("still", {})["dormant"] = dormant
         data["family_records"]["still"].update(
             revealed_ids=[anchor], pending_rejection={"anchor_id": target, "execution_id": execution_id}
         )

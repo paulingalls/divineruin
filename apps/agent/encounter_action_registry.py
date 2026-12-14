@@ -133,7 +133,21 @@ class EncounterActions:
         | None
     ) = None
     spell_redirect: SpellRedirect | None = None
+    actions_hidden: Callable[[CombatParticipant], bool] | None = None
+    automatic_reaction: Callable[[CombatParticipant], dict | None] | None = None
     unavailable: Callable[[CombatParticipant], str | None] | None = None
+
+
+def actions_hidden(actor: CombatParticipant) -> bool:
+    return any(hook.actions_hidden and hook.actions_hidden(actor) for hook in action_registrations())
+
+
+def automatic_reactions(actor: CombatParticipant) -> list[dict]:
+    return [
+        row
+        for hook in action_registrations()
+        if hook.automatic_reaction is not None and (row := hook.automatic_reaction(actor)) is not None
+    ]
 
 
 def recharge_eligible(state: CombatState, action: dict) -> bool:

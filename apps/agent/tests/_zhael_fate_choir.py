@@ -9,6 +9,7 @@ import choir_encounter
 import db_mutations
 from ability_persistence import set_elective_equipped
 from activate_tools import activate
+from combat_init_participants import enemy_participant
 from combat_turn import declare_phase, resolve_phase
 from creature_combat_loader import load_creature_enemy
 from db_mutations_concentration import update_player_concentration
@@ -18,11 +19,8 @@ async def choir_state(world, *, exposed=False):
     pid = world.ids[0]
     session = world.ctx.userdata
     catalog = await load_creature_enemy("hollow_choir", encounter_id="choir", enemy_id="choir", role="named")
-    choir = _enemy("choir", 200)
-    choir.creature_id = "hollow_choir"
-    choir.action_pool = catalog["action_pool"]
-    choir.damage_affinities = catalog["damage_affinities"]
-    choir.choir_reaction = catalog["choir_reaction"]
+    choir = enemy_participant(catalog, 10)
+    choir.hp_current = choir.hp_max = 200
     state = _build_state(pid, pid, [choir])
     choir_encounter.initialize(state)
     if exposed:
@@ -263,10 +261,8 @@ async def area_across_reload(world):
     await seat_follower(world, hp={"current": 100, "max": 100})
     await configure(world, "aelora", "mage", index=1, hp={"current": 100, "max": 100})
     catalog = await load_creature_enemy("hollow_choir", encounter_id="choir", enemy_id="choir", role="named")
-    choir = _enemy("choir", 200)
-    choir.creature_id = "hollow_choir"
-    choir.action_pool = catalog["action_pool"]
-    choir.damage_affinities = catalog["damage_affinities"]
+    choir = enemy_participant(catalog, 10)
+    choir.hp_current = choir.hp_max = 200
     state = _build_state(host, host, [choir])
     companion = _player("ally_companion")
     companion.type = "companion"

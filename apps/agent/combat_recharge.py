@@ -3,7 +3,7 @@
 from action_contracts import validate_action_extensions, validate_recharge
 from combat_ability_gate import SECOND_WIND
 from dice import roll
-from encounter_action_registry import recharge_eligible
+from encounter_action_registry import actions_hidden, recharge_eligible
 
 SECOND_WIND_BUDGET = {"name": SECOND_WIND, "recharge": {"kind": "encounter", "uses": 1}}
 
@@ -52,7 +52,7 @@ def initialize(actor, round_number=1):
 def available(actor, action):
     initialize(actor)
     return (
-        not actor.still_dormant
+        not actions_hidden(actor)
         and action.get("kind") != "illusion"
         and ("recharge" not in action or actor.action_ledger[action_key(action)]["remaining"] > 0)
     )
