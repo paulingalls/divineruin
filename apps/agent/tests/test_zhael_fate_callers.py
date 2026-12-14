@@ -319,10 +319,9 @@ async def test_choir_melody_waits_before_duration(world, save_succeeds, counterc
 async def test_registered_condition_controls_held_save_advantage(world, monkeypatch) -> None:
     from _zhael_fate_choir import melody
 
-    families = {family.key: family for family in encounter_registry.action_families()}
-    choir = families["choir"]
-    families["choir"] = replace(choir, actions=replace(choir.actions, kind_conditions=(("charm", "blinded"),)))
-    monkeypatch.setattr(encounter_registry, "_families", families)
+    choir = encounter_registry._installed()["choir"]
+    changed = replace(choir, actions=replace(choir.actions, kind_conditions=(("charm", "blinded"),)))
+    monkeypatch.setitem(encounter_registry._installed(), "choir", changed)
     await melody(world, False, True, expects_advantage=False)
 
 

@@ -23,9 +23,8 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 def replace_family(monkeypatch: pytest.MonkeyPatch, key: str, **changes: Any) -> None:
-    families = {family.key: family for family in encounter_registry.action_families()}
-    families[key] = replace(families[key], **changes)
-    monkeypatch.setattr(encounter_registry, "_families", families)
+    # setitem keeps the installed lifecycle order; rebuilding from action_families() would reorder hooks.
+    monkeypatch.setitem(encounter_registry._installed(), key, replace(encounter_registry._installed()[key], **changes))
 
 
 async def test_registered_direct_line_roles(spatial_entry, monkeypatch, rolls) -> None:
