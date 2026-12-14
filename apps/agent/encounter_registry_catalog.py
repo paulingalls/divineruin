@@ -12,11 +12,10 @@ def is_loaded() -> bool:
     return encounter_registry.is_loaded()
 
 
-async def load_encounter_families() -> None:
-    rows = await db.fetch_catalog("SELECT id, data FROM encounter_families")
-    mapping = parse_encounter_families(rows[CATALOG_TABLE])
-    families = encounter_registry.read_registrations(mapping)
-    creatures = await db.fetch_catalog("SELECT id, data FROM creatures")
+def admit_encounter_families(
+    mapping_row: object, creatures: dict[str, dict]
+) -> dict[str, encounter_registry.EncounterFamily]:
+    families = encounter_registry.read_registrations(parse_encounter_families(mapping_row))
 
     for creature, diagnostic in unknown_families(creatures, families):
         raise ContentSchemaError(f"creatures.json: {creature}: /encounter_family: {diagnostic}")
@@ -32,4 +31,10 @@ async def load_encounter_families() -> None:
                 f"creatures.json: {family.owner_id}: /encounter_family: expected {key!r}, "
                 f"got {row.get('encounter_family')!r}"
             )
-    encounter_registry.install(families)
+    return families
+
+
+async def load_encounter_families() -> None:
+    rows = await db.fetch_catalog("SELECT id, data FROM encounter_families")
+    creatures = await db.fetch_catalog("SELECT id, data FROM creatures")
+    encounter_registry.install(admit_encounter_families(rows[CATALOG_TABLE], creatures))
