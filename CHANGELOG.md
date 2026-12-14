@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.116.1
+
+Recap tests now use the saved character shape created in production and report background session errors.
+
+Release steps: none.
+
 ## 0.116.0
 
 The combat engine no longer imports any Architect module. Entomb chambers, Reshape and the legendary terrain actions, the Cathedral's bonus and its end, Legendary Resistance's grant, the tidewalker's crossing of the Architect's domain and the construct summon all reach the core through the encounter registry. Fights play and report as before.
