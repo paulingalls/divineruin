@@ -240,7 +240,7 @@ def register() -> EncounterFamily:
                 tuple(choir_encounter.SEARCH_ACTIONS), choir_encounter.SEARCH_TARGET, choir_encounter.resolve_search
             ),
             spell_redirect=choir_reaction.effective_declaration,
-            suppressed=choir_effects.suppressed,
+            unavailable=choir_effects.unavailable_reason,
         ),
         owner_id=choir_encounter.CREATURE_ID,
         lifecycle_priority=20,

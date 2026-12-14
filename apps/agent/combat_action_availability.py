@@ -2,19 +2,15 @@
 
 from combat_recharge import available, initialize
 from condition_restrictions import cannot_act, no_reactions
-from encounter_action_registry import ability_kinds, suppressed
+from encounter_action_registry import ability_kinds, unavailable_reason
 from encounter_actions import action_kind
 
 
 def available_actions(actor):
     initialize(actor)
-    return [
-        action
-        for action in actor.action_pool
-        if available(actor, action)
-        and not suppressed(actor)
-        and not (actor.creature_id == "hollow_choir" and actor.choir_silence_exposed)
-    ]
+    if unavailable_reason(actor) is not None:
+        return []
+    return [action for action in actor.action_pool if available(actor, action)]
 
 
 def item_rider_facts(action):
@@ -31,6 +27,7 @@ def item_rider_facts(action):
 def action_summary(actor):
     actions = available_actions(actor)
     abilities = ("healing", "prepare_attack", *ability_kinds())
+    unavailable = unavailable_reason(actor)
     summary = {
         "actions": [a["name"] for a in actions],
         "mark_actions": [
@@ -45,13 +42,7 @@ def action_summary(actor):
             | {
                 "available": a in actions,
                 "id": a["name"],
-                "reason": "suppressed"
-                if suppressed(actor)
-                else "silenced"
-                if actor.creature_id == "hollow_choir" and actor.choir_silence_exposed
-                else "spent"
-                if a not in actions
-                else None,
+                "reason": unavailable or ("spent" if a not in actions else None),
             }
             | ({"shape": a["shape"], "reach": a["reach"], "aim": "declared participant"} if "shape" in a else {})
             | item_rider_facts(a)
@@ -68,7 +59,7 @@ def action_summary(actor):
                 and not actor.is_dead
                 and not cannot_act(actor.conditions)
                 and not no_reactions(actor.conditions)
-                and not suppressed(actor)
+                and unavailable is None
                 and not actor.choir_silence_exposed,
             }
         ],
@@ -103,12 +94,7 @@ def action_summary(actor):
 
 
 def require_available(actor, action):
-    if (
-        actor.still_dormant
-        or suppressed(actor)
-        or (actor.creature_id == "hollow_choir" and actor.choir_silence_exposed)
-        or not available(actor, action)
-    ):
+    if actor.still_dormant or unavailable_reason(actor) is not None or not available(actor, action):
         raise ValueError(
             f"{actor.id}: action {action['name']!r} unavailable; available actions: {action_summary(actor)['actions']}"
         )

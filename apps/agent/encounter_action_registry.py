@@ -132,7 +132,7 @@ class EncounterActions:
         | None
     ) = None
     spell_redirect: SpellRedirect | None = None
-    suppressed: Callable[[CombatParticipant], bool] | None = None
+    unavailable: Callable[[CombatParticipant], str | None] | None = None
 
 
 def ability_kinds() -> tuple[str, ...]:
@@ -143,8 +143,11 @@ def targetless_kinds() -> tuple[str, ...]:
     return tuple(kind for actions in action_registrations() for kind in actions.targetless_kinds)
 
 
-def suppressed(actor: CombatParticipant) -> bool:
-    return any(actions.suppressed is not None and actions.suppressed(actor) for actions in action_registrations())
+def unavailable_reason(actor: CombatParticipant) -> str | None:
+    for actions in action_registrations():
+        if actions.unavailable is not None and (reason := actions.unavailable(actor)) is not None:
+            return reason
+    return None
 
 
 def guard_early_declaration(state: CombatState, actor_id: str, declaration: Declaration) -> None:
