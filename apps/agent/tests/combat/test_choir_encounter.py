@@ -232,6 +232,7 @@ async def test_named_entry_rejects_unsupported_before_effects(role, mock_combat_
     species = "custom_named"
     row = deepcopy(TEST_CREATURES["hollow_choir"])
     row["id"] = species
+    row.pop("encounter_family")
     mutations, queries, content = _make_start_combat_mocks()
     template = next(
         row for row in json.loads((pack_file("encounter_templates.json")).read_text()) if row["id"] == "hollow_choir"
