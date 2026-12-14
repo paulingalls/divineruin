@@ -90,12 +90,13 @@ def amount(traits, damage, damage_type):
 
 
 def apply(target, action, result, *, state=None):
-    from still_encounter import owner_alias
+    # Seeding imports validate_traits without loading the encounter registry.
+    from encounter_effect_registry import extra_vulnerability
 
     traits = target.damage_affinities
     resists_all = damage_resistance_all(target.conditions)
     incorporeal = has_condition(target.conditions, INCORPOREAL)
-    divine_vulnerable = action.get("spell_source") == "divine" and owner_alias(state, target.id) != target.id
+    divine_vulnerable = extra_vulnerability(state, target, action)
 
     def adjusted(damage, dtype, ignores_resistance=False):
         if dtype == "untyped":

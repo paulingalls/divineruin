@@ -1,7 +1,10 @@
 """The Choir's searchable sound and single damage owner."""
 
+from __future__ import annotations
+
 from dataclasses import replace
 from functools import partial
+from typing import TYPE_CHECKING
 
 import check_resolution
 import check_skill
@@ -15,12 +18,17 @@ from declarations import DeclarationType
 from dice_roll_payloads import build_saving_throw_dice_roll_payload
 from patron_synergy_combat import spell_damage_type_override
 
+if TYPE_CHECKING:
+    from combat_participant import CombatParticipant
+    from combat_state import CombatState
+
+CREATURE_ID = "hollow_choir"
 SEARCH_TARGET = "choir_sound"
 SEARCH_ACTIONS = {"choir_search_perception": "perception", "choir_search_arcana": "arcana"}
 
 
 def owner(state):
-    return next((p for p in state.participants if p.creature_id == "hollow_choir"), None)
+    return next((p for p in state.participants if p.creature_id == CREATURE_ID), None)
 
 
 def initialize(state):
@@ -143,6 +151,13 @@ def guard_damage(combat_state, attacker, target, attack_result):
     return attack_result
 
 
+def turn_refusal(state: CombatState, target: CombatParticipant) -> str | None:
+    record = state.choir_encounter
+    if record and target.id == record["owner_id"] and record["phase"] != "exposed":
+        return "The Choir's core is hidden."
+    return None
+
+
 def stale_reason(state, actor_id, declaration):
     source = owner(state)
     if source is None or state.choir_encounter is None or actor_id == source.id:
@@ -158,6 +173,18 @@ def stale_reason(state, actor_id, declaration):
     if state.choir_encounter["phase"] == "destroyed" and source.id in targets:
         return "The Choir core was already destroyed"
     return None
+
+
+async def resolve_search(session, state, actor, declaration, *, queries, conn, progress=None) -> dict:
+    return await search(
+        session,
+        state,
+        actor,
+        declaration,
+        queries=queries,
+        conn=conn,
+        progress=progress.scope("choir_search") if progress is not None else None,
+    )
 
 
 async def search(session, state, actor, declaration, *, queries, conn, progress=None):

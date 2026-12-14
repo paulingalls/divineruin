@@ -1,14 +1,15 @@
 """The zero-HP door: Hollowed rise, instant death, fall or companion KO, and what follows a death."""
 
-import architect_zero_hp
 import combat_grapple
 import combat_hollow_death
 import combat_resolution
 import conditions
+import encounter_effect_registry
 import encounter_facts
 from combat_fortitude import try_fortitude
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_sound_events import publish_combat_sounds as _publish_sounds
+from combat_structures import collapse_wall
 from patron_combat_edges import reward_worthy_foe
 from session_data import CombatParticipant, CombatState, SessionData
 
@@ -59,7 +60,8 @@ def _handle_hp_zero(
         sounds.append(COMBAT_SOUND_EXPORTS["SOUND_HOLLOW_RISE"])
         return hp_status, True, []
 
-    if architect_zero_hp.collapse_structure(combat_state, target):
+    if target.is_structure:
+        collapse_wall(combat_state, target)
         return hp_status, False, []
     target.is_fallen = True
     combat_hollow_death.mark_destroyed(target)
@@ -91,20 +93,15 @@ async def _after_hp_change(
     queries,
     conn,
 ) -> list[dict]:
-    import choir_encounter
-    import still_encounter
-
     if combat_hollow_death.new_destruction(target, death_resolved_before, was_fallen, hp_before):
         await combat_hollow_death.accrue_death(session, combat_state, target, conn=conn, queries=queries)
-        if combat_state is not None and combat_state.choir_encounter is not None:
-            choir_encounter.destroyed(combat_state)
-        architect_zero_hp.collapse_owned_walls(combat_state, target.id)
+        encounter_effect_registry.destroyed(combat_state, target)
 
     renewals = await encounter_facts.renew_on_death(
         combat_state, target, counted_before, queries=queries, conn=conn, session=session
     )
     renewals.extend(
-        await still_encounter.after_damage(
+        await encounter_effect_registry.after_damage(
             session, combat_state, target, conn=conn, queries=queries, was_fallen=was_fallen
         )
     )

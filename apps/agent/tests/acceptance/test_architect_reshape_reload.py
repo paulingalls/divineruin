@@ -185,3 +185,21 @@ async def test_floor_captures_multiple_creatures_and_resolves_each_save(reset_db
         assert untouched is not None and untouched.hp_current == 100 and not untouched.conditions
     finally:
         await fight.close()
+
+
+async def test_reshape_refuses_slam_before_committing_terrain(fight, rolls):
+    state = await fight.reload()
+    player = fight.players[0]
+    owner = state.architect_encounter["owner_id"]
+    combat_spatial.place(state, player, pos(0))
+    combat_spatial.place(state, owner, pos(0))
+    await fight.persist()
+    wall = {"kind": "create_wall", "start": pos(-5, 10), "end": pos(5, 10)}
+    await declare(fight, defend(player), {**attack(owner, player), "action": "Construct Slam", "reshape": [wall]})
+    with rolls({}):
+        await fight.command("resolve_phase", {})
+        [receipt] = [p for p in await fight.drain() if p["actor_id"] == owner]
+    assert receipt["reason"] == "Construct Slam requires horizontal separation to push away from the Architect."
+    saved = await fight.reload()
+    assert saved.spatial["structures"] == state.spatial["structures"]
+    assert saved.get_participant(player).hp_current == state.get_participant(player).hp_current

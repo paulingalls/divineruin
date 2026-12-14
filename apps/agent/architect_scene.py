@@ -8,10 +8,11 @@ import architect_constructs
 import architect_encounter
 import architect_entomb
 import architect_reaction
+import architect_zero_hp
 import combat_round_checkpoint
 import combat_spatial
-import db_content_queries
 from combat_state import CombatState, load_snapshot
+from encounter_registry import EncounterFamily
 
 
 def key(location_id: str) -> str:
@@ -40,9 +41,7 @@ def read(player: dict | None, location_id: str) -> dict | None:
     return record
 
 
-async def preflight(session, encounter: dict, *, queries) -> dict | None:
-    if not any(e["creature_id"] == architect_encounter.CREATURE_ID for e in encounter["enemies"]):
-        return None
+async def preflight(session, *, queries) -> dict | None:
     record = read(await queries.get_player(session.primary_player_id), session.location_id)
     if record is not None and record["status"] != "dormant":
         raise ToolError("The Architect is already destroyed or owned by an active combat.")
@@ -110,19 +109,13 @@ def restore(state: CombatState, record: dict) -> None:
     architect_encounter.validate(state)
 
 
-async def start(
-    session, state: CombatState, retained: dict | None, *, mutations, queries, db_mod, content=db_content_queries
-) -> None:
-    async with db_mod.transaction() as conn:
-        player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
-        if read(player, state.location_id) != retained:
-            raise ToolError("The Architect changed during entry. Reload the scene.")
-        if retained is not None:
-            restore(state, retained)
-        await write(session, state, "combat", combat_id=state.combat_id, mutations=mutations, conn=conn)
-        await combat_round_checkpoint.capture(
-            session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content
-        )
+async def start(session, state: CombatState, retained: dict | None, *, mutations, queries, conn) -> None:
+    player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
+    if read(player, state.location_id) != retained:
+        raise ToolError("The Architect changed during entry. Reload the scene.")
+    if retained is not None:
+        restore(state, retained)
+    await write(session, state, "combat", combat_id=state.combat_id, mutations=mutations, conn=conn)
 
 
 async def end(session, state: CombatState, outcome: str, *, mutations, queries, conn) -> None:
@@ -173,3 +166,52 @@ async def facts(session, *, queries, location_id: str, location: dict) -> dict |
         "encounter_id": encounter_id,
         "entry": f'enter_mode(mode="combat", encounter_id="{encounter_id}")',
     }
+
+
+def register() -> EncounterFamily:
+    import architect_actions
+    from encounter_action_registry import EncounterActions
+    from encounter_effect_registry import EncounterEffects
+    from encounter_turn_registry import EncounterTurns
+
+    return EncounterFamily(
+        key="architect",
+        effects=EncounterEffects(destroyed=architect_zero_hp.after_destruction),
+        turns=EncounterTurns(
+            expire_before_wrap=architect_reaction.expire_walls,
+            advance_round=architect_constructs.expire,
+            resolution_order=architect_constructs.resolution_order,
+        ),
+        actions=EncounterActions(
+            priority=20,
+            pool_admission=architect_constructs.validate_declaration,
+            special_kinds=(architect_constructs.KIND,),
+            ability_kinds=(architect_constructs.KIND,),
+            targetless_kinds=(architect_constructs.KIND,),
+            special=architect_constructs.resolve_special,
+            structure_target=architect_actions.allows_structure_target,
+            area=architect_actions.prepare_area,
+            weapon=architect_actions.resolve,
+            weapon_refusal=architect_actions.slam_refusal,
+            automatic_hit=architect_actions.geometry_auto_hit,
+            weapon_target=architect_reaction.weapon_target,
+            weapon_claimed=architect_reaction.weapon_claimed,
+            spell_projection=architect_reaction.spell_targets,
+        ),
+        owner_id=architect_encounter.CREATURE_ID,
+        lifecycle_priority=10,
+        state_field="architect_encounter",
+        preflight=preflight,
+        initialize=architect_encounter.initialize,
+        initialize_priority=30,
+        start=start,
+        start_stage="before_lost_scout",
+        start_priority=20,
+        end=end,
+        end_stage="before_settlement",
+        facts=architect_encounter.facts,
+        summary_label="Architect encounter",
+        summary_priority=10,
+        early_validate=architect_encounter.validate,
+        validate=(architect_actions.validate_continuations,),
+    )

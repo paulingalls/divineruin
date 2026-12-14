@@ -1,11 +1,10 @@
 """Classify held actions against the current battlefield before opening windows."""
 
-import architect_actions
 import combat_melee_approach
 import combat_recharge
 import combat_voice_rules
 import concealment
-from action_contracts_still import STILL_ZONE_KINDS
+import encounter_action_registry
 from combat_ability import _find_action
 from combat_action_availability import replay_valid
 from combat_down import target_unavailable
@@ -67,13 +66,10 @@ def _is_wasted(state, head: dict) -> bool:
         return True
     if (
         action is not None
-        and actor.creature_id == "hollow_still"
         and not replay_valid(state, head, actor, action, declaration)
+        and encounter_action_registry.range_refusal(state, actor, action, declaration)
     ):
-        from still_actions import range_refusal
-
-        if range_refusal(state, actor, action, declaration):
-            return True
+        return True
     if declaration.target_id is None:
         return False
     target = state.get_participant(declaration.target_id)
@@ -98,8 +94,7 @@ def _opens_windows(state, head: dict) -> bool:
     if action is not None and action_kind(action) in (
         "healing",
         "prepare_attack",
-        "summon_constructs",
-        *STILL_ZONE_KINDS,
+        *encounter_action_registry.targetless_kinds(),
     ):
         return True
     return declaration.target_id is not None and action is not None
@@ -123,7 +118,7 @@ def _attack_action(state, head: dict) -> dict | None:
         return None
     if head.get("opportunity_attack"):
         return action
-    if architect_actions.geometry_auto_hit(state, head["actor_id"], action, declaration.target_id, head):
+    if encounter_action_registry.automatic_hit(state, head["actor_id"], action, declaration.target_id, head):
         return None
     if is_combined_attack_action(action):
         return action

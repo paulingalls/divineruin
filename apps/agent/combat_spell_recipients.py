@@ -4,6 +4,7 @@ import combat_spatial as spatial
 from combat_spell_profile import recipient_spec, scaled
 from combat_structures import blocked_reason, blocking_wall, chamber_line_blocker, require_line
 from condition_sources import DeliveryRefused
+from encounter_effect_registry import protected_ids
 
 
 def _line_refusal(state, placement, caster_id: str, origin_id: str, target_id: str) -> str | None:
@@ -40,9 +41,6 @@ def select(state, caster, declaration, spell, *, require_live=False):
     spec = recipient_spec(spell)
     if spec is None:
         return [{"target_id": target_id} for target_id in ids]
-    # The seed CLI imports validate_spec without gameplay dependencies.
-    from still_encounter import protected_ids
-
     shape = spec["shape"]
     protected = protected_ids(state)
     live = [p for p in state.participants if not p.is_fallen and not p.is_dead and p.id not in protected]

@@ -2950,6 +2950,7 @@
   {
     "terrains": ["ancient_forest", "forest", "grassland", "mountain", "coast", "wetland", "underground", "farmland", "village", "city"],
     "id": "hollow_choir",
+    "encounter_family": "choir",
     "name": "The Choir",
     "category": "hollow",
     "tier": 4,
@@ -3188,6 +3189,7 @@
   {
     "terrains": ["ancient_forest", "forest", "grassland", "mountain", "coast", "wetland", "underground", "farmland", "village", "city"],
     "id": "hollow_still",
+    "encounter_family": "still",
     "name": "The Still",
     "category": "hollow",
     "tier": 4,
@@ -3343,6 +3345,7 @@
   {
     "terrains": ["ancient_forest", "forest", "grassland", "mountain", "coast", "wetland", "underground", "farmland", "village", "city"],
     "id": "hollow_architect",
+    "encounter_family": "architect",
     "legendary": {
       "points": 3,
       "actions": [

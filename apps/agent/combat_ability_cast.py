@@ -3,7 +3,6 @@
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-import architect_reaction
 import combat_enhancers
 import combat_hollow_resonance
 import combat_spell_condition
@@ -15,6 +14,7 @@ import combat_voice_rules
 import combat_yield
 import concealment
 import db_queries
+import encounter_action_registry
 import wild_shape
 from combat_condition_landing import land_condition_on_participants
 from combat_spell_profile import recipient_spec
@@ -73,15 +73,11 @@ async def _resolve_ability_packet(
             "reason": "ability declaration missing an action",
         }
 
-    import choir_encounter
-    import still_encounter
-
-    still_encounter.guard_declaration(state, attacker.id, decl)
-    choir_encounter.guard_declaration(state, attacker.id, decl)
+    encounter_action_registry.guard_early_declaration(state, attacker.id, decl)
+    encounter_action_registry.guard_declaration(state, attacker.id, decl)
     caster = session.member_state(attacker.id)
     combat_voice_rules.guard_declaration(state, attacker, decl)
     import spells
-    from choir_reaction import effective_declaration
     from combat_spell_recipients import select
 
     spell = spells.get_spell(decl.action)
@@ -123,7 +119,7 @@ async def _resolve_ability_packet(
         for target_id in dict.fromkeys(d["target_id"] for d in selected):
             if target_id in redirects:
                 continue
-            redirected = await effective_declaration(
+            redirected = await encounter_action_registry.redirect_spell(
                 session,
                 state,
                 attacker,
@@ -142,7 +138,7 @@ async def _resolve_ability_packet(
             if not turns_undead or redirects[d["target_id"]] == d["target_id"]
         ]
     elif spell.heal is None and not cleanses:
-        decl = await effective_declaration(
+        decl = await encounter_action_registry.redirect_spell(
             session, state, attacker, decl, progress=shield, receipts=shield_receipts, queries=queries, conn=conn
         )
         if decl is None:
@@ -150,7 +146,7 @@ async def _resolve_ability_packet(
     landing_intent, deliveries, interception = (
         (decl, deliveries, None)
         if cleanses
-        else architect_reaction.spell_targets(state, attacker, decl, spell, deliveries, steps)
+        else encounter_action_registry.project_spell(state, attacker, decl, spell, deliveries, steps)
     )
     cast_packet = steps.get("cast_packet")
     if cast_packet is None:
@@ -298,7 +294,7 @@ async def _resolve_ability_packet(
         )
         if progress is not None and progress.paused:
             return (
-                {"actor_id": attacker.id, "resolved": False, "reactive_architecture": interception}
+                {"actor_id": attacker.id, "resolved": False, **interception["receipt"]}
                 if interception is not None
                 else {}
             )
@@ -314,6 +310,7 @@ async def _resolve_ability_packet(
     voiced: list[str] = []
     cond_type = cast_packet.get("condition_applied")
     if cond_type and landing is not None:
+        assert landing.action is not None
         voiced = land_condition_on_participants(
             state,
             attacker,
@@ -358,7 +355,7 @@ async def _resolve_ability_packet(
         **steps.get("transformation", {}),
     }
     if interception is not None:
-        summary["reactive_architecture"] = interception
+        summary.update(interception["receipt"])
     return _attach_riders(summary, attacker, decl)
 
 

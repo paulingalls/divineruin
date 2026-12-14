@@ -6,10 +6,10 @@ from livekit.agents.llm import ToolError
 
 import combat_round_checkpoint
 import combat_spatial
-import db_content_queries
 import still_charm
 import still_encounter
 from combat_state import load_snapshot
+from encounter_registry import EncounterFamily
 
 
 def key(location_id):
@@ -38,9 +38,7 @@ def read(player, location_id):
     return record
 
 
-async def preflight(session, encounter, *, queries):
-    if not any(e["creature_id"] == still_encounter.CREATURE_ID for e in encounter["enemies"]):
-        return None
+async def preflight(session, *, queries) -> dict | None:
     record = read(await queries.get_player(session.primary_player_id), session.location_id)
     if record is not None and record["status"] != "dormant":
         raise ToolError("The Still is already destroyed or owned by an active combat.")
@@ -82,19 +80,15 @@ def restore(state, record):
     still_encounter.validate(state)
 
 
-async def start(session, state, retained, *, mutations, queries, db_mod, content=db_content_queries):
-    async with db_mod.transaction() as conn:
-        player_ids = {session.primary_player_id, *(p.id for p in state.participants if p.type == "player")}
-        players = await still_charm.lock_players(sorted(player_ids), queries=queries, conn=conn)
-        if read(players[session.primary_player_id], state.location_id) != retained:
-            raise ToolError("The Still changed during entry. Reload the scene.")
-        if retained is not None:
-            restore(state, retained)
-        still_charm.project(state, state.still_encounter["owner_id"], players)
-        await write(session, state, "combat", combat_id=state.combat_id, mutations=mutations, conn=conn)
-        await combat_round_checkpoint.capture(
-            session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content
-        )
+async def start(session, state, retained, *, mutations, queries, conn) -> None:
+    player_ids = {session.primary_player_id, *(p.id for p in state.participants if p.type == "player")}
+    players = await still_charm.lock_players(sorted(player_ids), queries=queries, conn=conn)
+    if read(players[session.primary_player_id], state.location_id) != retained:
+        raise ToolError("The Still changed during entry. Reload the scene.")
+    if retained is not None:
+        restore(state, retained)
+    still_charm.project(state, state.still_encounter["owner_id"], players)
+    await write(session, state, "combat", combat_id=state.combat_id, mutations=mutations, conn=conn)
 
 
 async def end(session, state, outcome, *, mutations, queries, conn):
@@ -148,3 +142,56 @@ async def facts(session, *, queries, location_id, location):
     if charmed:
         details["charmed_players"] = charmed
     return details or None
+
+
+def register() -> EncounterFamily:
+    import still_actions
+    import still_illusions
+    from action_contracts_still import STILL_ZONE_KINDS
+    from encounter_action_registry import EncounterActions, EncounterSearch
+    from encounter_effect_registry import EncounterEffects
+    from encounter_turn_registry import EncounterTurns
+
+    return EncounterFamily(
+        key="still",
+        effects=EncounterEffects(
+            guard_target=still_encounter.guard_target,
+            record_attack=still_encounter.record_attack,
+            preserves_charm=still_encounter.is_owner,
+            extra_vulnerability=still_encounter.extra_vulnerability,
+            after_damage=still_encounter.after_damage,
+            protected_ids=still_encounter.protected_ids,
+            hidden_ids=still_encounter.hidden_ids,
+        ),
+        turns=EncounterTurns(round_wrap=still_illusions.generate),
+        actions=EncounterActions(
+            priority=10,
+            early_declaration=still_encounter.guard_declaration,
+            special_kinds=(*STILL_ZONE_KINDS, "attack"),
+            ability_kinds=STILL_ZONE_KINDS,
+            targetless_kinds=STILL_ZONE_KINDS,
+            special=still_actions.resolve_special,
+            search=EncounterSearch(
+                tuple(still_encounter.SEARCH_ACTIONS), still_encounter.SEARCH_TARGET, still_encounter.resolve_search
+            ),
+            range_check=still_actions.owner_range_refusal,
+        ),
+        owner_id=still_encounter.CREATURE_ID,
+        lifecycle_priority=30,
+        state_field="still_encounter",
+        preflight=preflight,
+        initialize=still_encounter.initialize,
+        initialize_priority=20,
+        start=start,
+        start_stage="before_lost_scout",
+        start_priority=10,
+        end=end,
+        end_stage="before_settlement",
+        facts=still_encounter.facts,
+        settlement_facts=still_encounter.settlement_facts,
+        settlement_cue_required=True,
+        declare_facts=True,
+        summary_label="Still encounter",
+        summary_priority=20,
+        validate=(still_encounter.validate,),
+    )

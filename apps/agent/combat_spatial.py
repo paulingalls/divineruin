@@ -185,10 +185,10 @@ def place(state, target_id, destination):
         if any(not floor["min"][axis] <= destination[axis] <= floor["max"][axis] for axis in ("x", "y", "z")):
             del record["pits"][target_id]
     from architect_encounter import end_cathedral_after_move
-    from choir_effects import exposure
+    from encounter_turn_registry import after_move
 
     end_cathedral_after_move(state, target_id)
-    exposure(state)
+    after_move(state)
     return dict(spatial["positions"][target_id])
 
 

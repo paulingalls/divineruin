@@ -18,6 +18,7 @@ import concealment
 import concentration_lifetime
 import conditions
 import encounter_facts
+import encounter_turn_registry
 import event_types as E
 import fatigue_narration
 import oath_timed
@@ -238,9 +239,7 @@ async def wrap_phase(
     if ended_outcome is None:
         shadow_veils = await concealment.tick_gift_round(state, conn=conn, queries=queries)
         combat_recharge.recharge_round(state)
-        from still_illusions import generate
-
-        generate(state)
+        encounter_turn_registry.round_wrap(state)
         # Combat continues: shed one step of Resonance per phase, per member against their OWN
         # pool (M14 story-004) — never a shared value, never double. WRAP is the canonical combat
         # decay clock (decision resonance-decay-phase-canonical) — cast-paced decay is suppressed

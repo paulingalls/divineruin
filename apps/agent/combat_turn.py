@@ -6,7 +6,6 @@ import logging
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
-import choir_encounter
 import combat_cunning_action
 import combat_item_rider
 import combat_orders
@@ -18,11 +17,11 @@ import concealment
 import db_mutations
 import db_queries
 import declaration_payloads
+import encounter_registry
 import item_heal
 import patron_synergy_combat
 import patron_synergy_heal
 import spell_condition_cleanse
-import still_encounter
 from combat_resolve_phase import _resolve_phase_locked
 from combat_support import _participant_roster, _require_combat
 from db_errors import db_tool
@@ -138,7 +137,7 @@ async def _declare_phase_locked(
         await combat_item_rider.preflight(session, next_state)
         await item_heal.preflight_declarations(session, next_state)
         await spell_condition_cleanse.preflight_declarations(session, next_state, queries=queries)
-        choir_facts = await choir_encounter.facts(next_state, queries=queries)
+        scene_facts = await encounter_registry.read_scene_facts(next_state, queries=queries)
     except ValueError as e:
         raise ToolError(str(e)) from e
 
@@ -149,8 +148,8 @@ async def _declare_phase_locked(
         "spatial": combat_spatial.response_facts(next_state, session.acting_player_id, session.primary_player_id),
         "beat": next_state.beat,
         "round": next_state.round_number,
-        "choir": choir_facts,
-        "still": still_encounter.facts(next_state),
+        **scene_facts,
+        **encounter_registry.combat_facts(next_state, declare=True),
         "participants": _participant_roster(next_state.participants),
         "accepted_actors": list(next_state.pending_declarations.keys()),
     }

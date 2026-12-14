@@ -4,7 +4,7 @@ import asyncio
 import json
 from pathlib import Path
 
-from content_agent_catalogs import PYTHON_CATALOGS, economy_references, validate_pricing_pool_ids
+from content_agent_catalogs import PYTHON_CATALOGS, catalog_references, validate_pricing_pool_ids
 
 SERVER_TABLES = (
     "locations",
@@ -36,6 +36,7 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
             "creation_offer",
             "world_clock",
             "unbound",
+            "encounter_families",
             "engine_implementations",
             "creatures",
             "action_sounds",
@@ -62,6 +63,7 @@ def _validate_python(snapshot: dict) -> None:
     from creation_subset import admit_creation_offer
     from creature_schema import validate_creature_stat_block
     from economy_pricing import parse_economy_pricing
+    from encounter_family_content import parse_encounter_families
     from inventory_pools import bound_inventory_pools, parse_inventory_pools
     from npcs import admit_npcs
     from role_archetypes import validate_role_pool_binding
@@ -83,6 +85,7 @@ def _validate_python(snapshot: dict) -> None:
 
     clock = parse_world_clock(singleton("world_clock"))
     parse_unbound(singleton("unbound"))
+    parse_encounter_families(singleton("encounter_families"))
     registry = parse_engine_implementations(singleton("engine_implementations"))
     god_rows = snapshot["god_agent_state"]
     admit_gods(
@@ -115,7 +118,7 @@ def _validate_python(snapshot: dict) -> None:
         singleton("creation_offer"), indexes["racial_resonance_bonuses"], indexes["archetypes"], indexes["gods"]
     )
     admit_voices(indexes)
-    economy_references(
+    catalog_references(
         indexes,
         lambda kind, identity, field, message: reference_errors.append(f"{kind}.json: {identity}: {field}: {message}"),
     )

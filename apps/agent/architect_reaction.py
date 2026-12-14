@@ -12,6 +12,7 @@ from combat_participant import CombatParticipant
 from combat_state import CombatState
 from condition_restrictions import cannot_act, no_reactions
 from declarations import Declaration
+from encounter_action_registry import SpellInterception
 from spells import Spell
 
 
@@ -88,14 +89,9 @@ def weapon_target(
     target: CombatParticipant,
     action: dict,
     cursor: dict,
-    index: int,
 ) -> tuple[CombatParticipant, dict]:
     receipt = cursor.get("reactive_architecture")
     if receipt is None:
-        if index and (
-            wall := combat_structures.line_blocker(state, attacker.id, target.id, melee=not _is_ranged(action))
-        ):
-            return target, {"resolved": False, "reason": combat_structures.blocked_reason(wall)}
         if not _is_ranged(action):
             return target, {}
         receipt = _raise_wall(state, attacker, target.id, redirect=True)
@@ -115,7 +111,7 @@ def spell_targets(
     spell: Spell,
     deliveries: list[dict] | None,
     steps: dict,
-) -> tuple[Declaration | None, list[dict] | None, Interception | None]:
+) -> tuple[Declaration | None, list[dict] | None, SpellInterception | None]:
     receipt = steps.get("reactive_architecture")
     if receipt is None:
         targets = (
@@ -131,23 +127,33 @@ def spell_targets(
     if receipt is None:
         return decl, deliveries, None
 
+    interception: SpellInterception = {
+        "target_id": receipt["target_id"],
+        "cue": receipt["cue"],
+        "reason": "Reactive Architecture blocked the spell.",
+        "receipt": {"reactive_architecture": receipt},
+    }
     if deliveries is not None:
         projected = [
             {**delivery, "target_id": effective}
             for delivery in deliveries
             if (effective := _effective_target(receipt, delivery["target_id"])) is not None
         ]
-        return decl, projected, receipt
+        return decl, projected, interception
     if decl.target_ids:
         ids = [effective for target in decl.target_ids if (effective := _effective_target(receipt, target)) is not None]
         landing = replace(decl, target_ids=ids) if ids else None
     else:
         target = _effective_target(receipt, decl.target_id)
         landing = replace(decl, target_id=target) if target is not None else None
-    return landing, None, receipt
+    return landing, None, interception
 
 
 def _effective_target(receipt: Interception, target_id: str | None) -> str | None:
     if target_id != receipt["target_id"]:
         return target_id
     return receipt["wall_id"] if receipt["redirected"] else None
+
+
+def weapon_claimed(cursor: dict) -> bool:
+    return cursor.get("reactive_architecture") is not None

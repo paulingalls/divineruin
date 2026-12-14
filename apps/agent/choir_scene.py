@@ -8,13 +8,12 @@ from livekit.agents.llm import ToolError
 
 import choir_effects
 import choir_encounter
-import combat_round_checkpoint
-import db
 import db_content_queries
-import db_mutations
 import db_queries
 import encounter_facts
 from combat_participant import CombatParticipant
+from combat_state import CombatState
+from encounter_registry import EncounterFamily
 
 
 def key(location_id):
@@ -66,52 +65,39 @@ async def load(session, *, queries=db_queries, conn=None, location_id=None):
     return read(player, location_id)
 
 
-async def preflight(session, encounter, *, queries):
-    if not any(e["creature_id"] == "hollow_choir" for e in encounter["enemies"]):
-        return None
+async def preflight(session, *, queries) -> dict | None:
     record = await load(session, queries=queries)
     if record is not None and record["status"] in {"destroyed", "combat"}:
         raise ToolError("This Choir source is already destroyed or owned by an active combat.")
     return record
 
 
-async def start(
-    session, state, retained, *, mutations=db_mutations, queries=db_queries, db_mod=db, content=db_content_queries
-):
+async def start(session, state: CombatState, retained: dict | None, *, mutations, queries, conn) -> dict | None:
     source = choir_encounter.owner(state)
-    if source is None:
-        async with db_mod.transaction() as conn:
-            await combat_round_checkpoint.capture(
-                session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content
-            )
-        return None
-    async with db_mod.transaction() as conn:
-        player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
-        if read(player, state.location_id) != retained:
-            raise ToolError("Choir source changed during entry; reload the scene.")
-        if retained is not None:
-            restored = CombatParticipant(**retained["owner"])
-            restored.initiative = source.initiative
-            if restored.id != source.id:
-                raise ValueError("Choir re-entry changed owner identity")
-            state.participants[state.participants.index(source)] = restored
-            state.choir_encounter["phase"] = retained["phase"]
-            state.round_number = retained["round"]
-            state.encounter_facts["party_aggressors"] = retained["party_aggressors"]
-            choir_effects.exposure(state)
-        combat_facts = await choir_encounter.facts(state, queries=queries, conn=conn)
-        record = {
-            "source_id": key(state.location_id),
-            "location_id": state.location_id,
-            "status": "combat",
-            "combat_id": state.combat_id,
-        }
-        await mutations.set_player_flag(
-            session.primary_player_id, key(state.location_id), json.dumps(record), conn=conn
-        )
-        await combat_round_checkpoint.capture(
-            session, state, conn=conn, mutations=mutations, entry=True, queries=queries, content=content
-        )
+    encounter = state.choir_encounter
+    if source is None or encounter is None:
+        raise ValueError("Choir start requires a source and an encounter record")
+    player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
+    if read(player, state.location_id) != retained:
+        raise ToolError("Choir source changed during entry; reload the scene.")
+    if retained is not None:
+        restored = CombatParticipant(**retained["owner"])
+        restored.initiative = source.initiative
+        if restored.id != source.id:
+            raise ValueError("Choir re-entry changed owner identity")
+        state.participants[state.participants.index(source)] = restored
+        encounter["phase"] = retained["phase"]
+        state.round_number = retained["round"]
+        state.encounter_facts["party_aggressors"] = retained["party_aggressors"]
+        choir_effects.exposure(state)
+    combat_facts = await choir_encounter.facts(state, queries=queries, conn=conn)
+    record = {
+        "source_id": key(state.location_id),
+        "location_id": state.location_id,
+        "status": "combat",
+        "combat_id": state.combat_id,
+    }
+    await mutations.set_player_flag(session.primary_player_id, key(state.location_id), json.dumps(record), conn=conn)
     return combat_facts
 
 
@@ -186,3 +172,92 @@ async def facts(
         "entry": 'enter_mode(mode="combat", encounter_id="hollow_choir")',
         "disadvantage_skills": ["perception", "insight", "investigation"],
     }
+
+
+def _initialize(state: CombatState) -> None:
+    choir_effects.exposure(state)
+    choir_encounter.initialize(state)
+
+
+def _snapshot_fields(data: dict) -> dict:
+    return {"choir_silences": choir_effects.validate_data(data)}
+
+
+async def _turn_start(session, state, actor, *, conn, queries, concentration_break_mod, sink, progress, held) -> bool:
+    aura = (
+        progress.scope("choir_aura")
+        if progress is not None and (not held or state.choir_encounter is not None)
+        else None
+    )
+    await choir_encounter.turn_start(
+        session,
+        state,
+        actor,
+        conn=conn,
+        queries=queries,
+        concentration_break_mod=concentration_break_mod,
+        sink=sink,
+        progress=aura,
+    )
+    return aura is not None and aura.paused
+
+
+def _after_destruction(state: CombatState, _target: CombatParticipant) -> None:
+    if state.choir_encounter is not None:
+        choir_encounter.destroyed(state)
+
+
+def register() -> EncounterFamily:
+    import choir_actions
+    import choir_reaction
+    from encounter_action_registry import EncounterActions, EncounterSearch
+    from encounter_effect_registry import EncounterEffects
+    from encounter_turn_registry import EncounterTurns
+
+    kinds = ("charm", "silence")
+    return EncounterFamily(
+        key="choir",
+        effects=EncounterEffects(
+            guard_damage=choir_encounter.guard_damage,
+            destroyed=_after_destruction,
+            turn_refusal=choir_encounter.turn_refusal,
+        ),
+        turns=EncounterTurns(
+            turn_start=_turn_start,
+            forced_movement=choir_effects.approach,
+            advance_round=choir_effects.advance_round,
+            after_move=choir_effects.exposure,
+        ),
+        actions=EncounterActions(
+            priority=30,
+            declaration=choir_encounter.guard_declaration,
+            stale=choir_encounter.stale_reason,
+            voice=choir_actions.guard_voice,
+            special_kinds=kinds,
+            ability_kinds=kinds,
+            special=choir_actions.resolve_special,
+            search=EncounterSearch(
+                tuple(choir_encounter.SEARCH_ACTIONS), choir_encounter.SEARCH_TARGET, choir_encounter.resolve_search
+            ),
+            spell_redirect=choir_reaction.effective_declaration,
+            unavailable=choir_effects.unavailable_reason,
+        ),
+        owner_id=choir_encounter.CREATURE_ID,
+        lifecycle_priority=20,
+        state_field="choir_encounter",
+        preflight=preflight,
+        initialize=_initialize,
+        initialize_priority=10,
+        start=start,
+        start_stage="after_lost_scout",
+        start_priority=10,
+        end=end,
+        end_stage="after_settlement",
+        snapshot_fields=_snapshot_fields,
+        scene_facts=choir_encounter.facts,
+        settlement_cue_required=True,
+        summary_label="Choir encounter",
+        summary_priority=30,
+        summarize_null=True,
+        validate=(choir_encounter.validate,),
+    )

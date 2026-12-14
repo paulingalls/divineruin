@@ -105,6 +105,7 @@ def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
         name=row["name"],
         loot_table_id=row["loot_table_id"],
         creature_id=row["id"],
+        encounter_family=row.get("encounter_family"),
         fly_speed=int(row["fly_speed"]) if "fly_speed" in row else None,
         flyby=any(p.get("flyby") is True for p in row["passives"]),
         damage_affinities=deepcopy(row.get("damage_affinities", {})),

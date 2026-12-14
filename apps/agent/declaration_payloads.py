@@ -314,14 +314,11 @@ def _raw(decl: DeclVariant) -> dict:
             "target_id": decl.target_id or decl.actor_id,
         }
     if isinstance(decl, InteractDecl):
-        import choir_encounter
-        import still_encounter
+        from encounter_action_registry import search_for
 
         raw = {"type": "interact", "action": decl.action}
-        if decl.action in choir_encounter.SEARCH_ACTIONS:
-            raw["target_id"] = choir_encounter.SEARCH_TARGET
-        elif decl.action in still_encounter.SEARCH_ACTIONS:
-            raw["target_id"] = still_encounter.SEARCH_TARGET
+        if search := search_for(decl.action):
+            raw["target_id"] = search.target
         return raw
     if isinstance(decl, RepositionDecl):
         return {

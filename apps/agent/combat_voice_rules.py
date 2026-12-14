@@ -11,6 +11,7 @@ if TYPE_CHECKING:
 import ability_voice_rules
 import combat_grapple
 import condition_voice_rules
+import encounter_action_registry
 import spells
 import wild_shape
 from combat_ability_gate import MARSHAL_ORDERS, MARSHAL_RALLY, WAR_CRIES, declared_ability, war_cry_targets
@@ -34,13 +35,11 @@ def guard_spell(
         require_speech(state, actor_id)
     if state is None:
         return
-    import choir_encounter
-    import still_encounter
     from declarations import Declaration
 
     declaration = Declaration(type=DeclarationType.ABILITY, action=spell.id, target_id=target_id, target_ids=target_ids)
-    still_encounter.guard_declaration(state, actor_id, declaration)
-    choir_encounter.guard_declaration(state, actor_id, declaration)
+    encounter_action_registry.guard_early_declaration(state, actor_id, declaration)
+    encounter_action_registry.guard_declaration(state, actor_id, declaration)
     actor = state.get_participant(actor_id)
     if actor is None:
         raise ValueError(f"Unknown spell caster {actor_id!r}")
@@ -58,25 +57,7 @@ def guard_declaration(
         raise DeliveryRefused(
             "Slow allows a main action or a quick action, but not both. Declare the main action alone."
         )
-    if actor.creature_id == "hollow_choir" and decl.type in (DeclarationType.ATTACK, DeclarationType.ABILITY):
-        from choir_effects import suppressed
-
-        if suppressed(actor):
-            raise DeliveryRefused("Choir abilities are suppressed")
-        require_speech(state, actor.id)
-        from choir_actions import require_targets
-
-        action = next((a for a in actor.action_pool if a["name"].lower() == (decl.action or "").lower()), None)
-        if action is not None and action_kind(action) == "charm":
-            target = state.get_participant(decl.target_id or actor.id)
-            if target is not None and condition_voice_rules.no_spoken_buffs(
-                target.conditions, state=state, actor_id=target.id
-            ):
-                raise DeliveryRefused("Melody target cannot hear the voice")
-        if action is not None and "resolution" in action:
-            require_targets(state, actor, action, decl)
-            if action.get("type") == "area":
-                require_hostile_targets(state, actor, decl.target_ids or [decl.target_id or actor.id], area=True)
+    encounter_action_registry.guard_voice(state, actor, decl)
     charm_sources(actor.conditions, {p.id for p in state.participants})
     targets = decl.target_ids or [decl.target_id or actor.id]
     if decl.type is DeclarationType.ATTACK:

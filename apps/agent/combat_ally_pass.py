@@ -6,6 +6,7 @@ from livekit.agents.llm import ToolError
 
 import combat_field_medic
 import combat_spatial_declarations
+import encounter_turn_registry
 from combat_departure import departed_target, target_left_receipt
 from combat_fate import continue_attack
 from combat_fate_rolls import PacketRolls, PhaseRolls
@@ -222,7 +223,6 @@ async def _packetless_turn_start(
     steps: dict,
     packet_deps: dict,
 ) -> list[dict]:
-    import choir_encounter
     import combat_veilrender
 
     if "turn_start_effects" not in steps:
@@ -236,7 +236,7 @@ async def _packetless_turn_start(
         if effects is None:
             return []
         steps["turn_start_effects"] = effects
-    await choir_encounter.turn_start(
+    await encounter_turn_registry.turn_start(
         session,
         state,
         actor,
@@ -244,6 +244,6 @@ async def _packetless_turn_start(
         queries=packet_deps["queries"],
         concentration_break_mod=packet_deps["concentration_break_mod"],
         sink=packet_deps["sink"],
-        progress=progress.scope("choir_aura") if progress is not None else None,
+        progress=progress,
     )
     return steps["turn_start_effects"]

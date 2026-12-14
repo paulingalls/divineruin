@@ -4,6 +4,8 @@ from copy import deepcopy
 from uuid import uuid4
 
 import combat_spatial
+from choir_encounter import CREATURE_ID
+from combat_participant import CombatParticipant
 from condition_restrictions import cannot_act, speed_zero
 from conditions import has_condition
 from spell_voice_rules import is_silenced
@@ -11,17 +13,23 @@ from spell_voice_rules import is_silenced
 
 def suppressed(actor):
     return (
-        actor.creature_id == "hollow_choir"
-        and actor.choir_suppression is not None
-        and actor.choir_suppression["active"]
+        actor.creature_id == CREATURE_ID and actor.choir_suppression is not None and actor.choir_suppression["active"]
     )
+
+
+def unavailable_reason(actor: CombatParticipant) -> str | None:
+    if suppressed(actor):
+        return "suppressed"
+    if actor.creature_id == CREATURE_ID and actor.choir_silence_exposed:
+        return "silenced"
+    return None
 
 
 def exposure(state):
     if state.spatial is None:
         return
     for actor in state.participants:
-        if actor.creature_id != "hollow_choir":
+        if actor.creature_id != CREATURE_ID:
             continue
         occupied = is_silenced(state, actor.id)
         if occupied and not actor.choir_silence_exposed:
@@ -59,7 +67,7 @@ def advance_round(state):
     for actor in state.participants:
         if actor.choir_suppression is not None:
             actor.choir_suppression["active"] = state.round_number < actor.choir_suppression["expires_round"]
-        if actor.creature_id == "hollow_choir" and state.spatial is not None:
+        if actor.creature_id == CREATURE_ID and state.spatial is not None:
             actor.choir_silence_exposed = is_silenced(state, actor.id)
 
 

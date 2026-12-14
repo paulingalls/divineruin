@@ -10,11 +10,9 @@ from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
 
 import aelora_hearthfire
-import architect_encounter
 import character_spells
 import check_resolution_attack
 import check_resolution_save
-import choir_encounter
 import combat_ally_pass
 import combat_hold
 import combat_hollow_resonance
@@ -30,6 +28,7 @@ import db_mutations
 import db_mutations_resonance
 import db_queries
 import draethar_inner_fire
+import encounter_registry
 import enemy_pockets
 import event_types as E
 import item_heal
@@ -37,7 +36,6 @@ import lost_scout_combat
 import oath_timed
 import resonance_events
 import spell_casting
-import still_encounter
 import veil_ward_events
 import ward_resolution
 import zhael_fate
@@ -263,7 +261,11 @@ async def _resolve_phase_locked(
         if end_data is not None and oath_changes:
             end_data["oath_changes"] = oath_changes
         assert fate_rolls.kept is None, "Selected Fate roll was not consumed"
-        choir_facts = await choir_encounter.facts(state, queries=queries, conn=conn) if ended_outcome is None else None
+        scene_facts = (
+            await encounter_registry.read_scene_facts(state, queries=queries, conn=conn)
+            if ended_outcome is None
+            else {}
+        )
 
     # Sync and tear down before fallible publishes, preventing a second reward payout.
     # Capture the combat location before teardown can move the party to its death anchor.
@@ -363,9 +365,8 @@ async def _resolve_phase_locked(
         return handoff
 
     response = {
-        "choir": choir_facts,
-        "architect": architect_encounter.facts(state),
-        "still": still_encounter.facts(state),
+        **scene_facts,
+        **encounter_registry.combat_facts(state),
         "spatial": combat_spatial.response_facts(state, session.acting_player_id, session.primary_player_id),
         "beat": state.beat,
         "round": state.round_number,

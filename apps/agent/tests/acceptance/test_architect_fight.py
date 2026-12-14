@@ -1,4 +1,5 @@
 from copy import deepcopy
+from dataclasses import replace
 from unittest.mock import patch
 
 import pytest
@@ -16,6 +17,7 @@ import combat_spatial
 import combat_structures
 import db_mutations
 import db_queries
+import encounter_registry
 import event_types as E
 from combat_agent import CombatAgent
 from db_mutations_concentration import update_player_concentration
@@ -94,6 +96,28 @@ async def fight(reset_db_pool):
         yield harness
     finally:
         await harness.close()
+
+
+async def test_end_combat_surfaces_registered_family_settlement(fight, monkeypatch):
+    cue = "The sentinel's last bell falls quiet."
+
+    async def end_sentinel(session, state, outcome, **deps):
+        pass
+
+    family = replace(
+        architect_scene.register(),
+        key="sentinel",
+        owner_id="sentinel",
+        end=end_sentinel,
+        settlement_facts=lambda state, loot: {"cue": cue},
+    )
+    monkeypatch.setitem(encounter_registry._installed(), family.key, family)
+
+    result = await fight.command("end_combat", {"outcome": "fled"})
+
+    assert result["sentinel"] == {"cue": cue}
+    summary = " ".join(message.text_content or "" for message in fight.session.current_agent.chat_ctx.messages())
+    assert cue in summary
 
 
 async def declare_attack(harness, actor, target, action):

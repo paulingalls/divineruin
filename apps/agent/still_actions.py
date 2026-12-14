@@ -2,6 +2,7 @@
 
 import math
 from functools import partial
+from typing import Unpack
 
 import check_resolution_save
 import combat_spatial
@@ -16,7 +17,8 @@ from combat_damage import apply_attack_result
 from combat_damage_results import AutomaticDamageResult
 from combat_fate_rolls import packet_save
 from combat_legendary_resistance import finalize_save
-from still_encounter import in_zone, zone_radius
+from encounter_action_registry import SpecialActionDeps
+from still_encounter import in_zone, is_owner, zone_radius
 
 
 def range_refusal(state, actor, action, declaration):
@@ -36,6 +38,51 @@ def range_refusal(state, actor, action, declaration):
         combat_spatial.position(spatial, actor.id), combat_spatial.position(spatial, target.id), action["reach"]
     ):
         return "Target is outside the Still's attack range."
+    return None
+
+
+def owner_range_refusal(state, actor, action: dict, declaration) -> str | None:
+    if is_owner(state, actor.id):
+        return range_refusal(state, actor, action, declaration)
+    return None
+
+
+async def resolve_special(
+    session, state, attacker, action: dict, decl, **deps: Unpack[SpecialActionDeps]
+) -> dict | None:
+    if not is_owner(state, attacker.id):
+        return None
+    if action.get("kind") in STILL_ZONE_KINDS:
+        return await resolve_zone(
+            session,
+            state,
+            attacker,
+            action,
+            decl,
+            head=deps["head"],
+            progress=deps["progress"],
+            conn=deps["conn"],
+            concentration=deps["concentration_break_mod"],
+            queries=deps["queries"],
+            mutations=deps["mutations"],
+        )
+    if action.get("auto_hit"):
+        return await resolve_touch(
+            session,
+            state,
+            attacker,
+            action,
+            decl,
+            head=deps["head"],
+            progress=deps["progress"],
+            conn=deps["conn"],
+            mutations=deps["mutations"],
+            queries=deps["queries"],
+            concentration=deps["concentration_break_mod"],
+            sink=deps["sink"],
+            psychic_shield_id=deps["psychic_shield_id"],
+            advantage=deps["reaction_save_advantage"],
+        )
     return None
 
 

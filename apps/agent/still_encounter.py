@@ -1,5 +1,8 @@
 """Runtime participants and discovery for the Still."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import check_resolution
@@ -14,6 +17,9 @@ from combat_participant import CombatParticipant
 from combat_recharge import action_key
 from combat_recharge import initialize as initialize_action_ledger
 from declarations import DeclarationType
+
+if TYPE_CHECKING:
+    from combat_state import CombatState
 
 CREATURE_ID = "hollow_still"
 ANCHOR_HP = (40, 40, 40, 40, 45, 45)
@@ -204,8 +210,6 @@ def validate(state):
 
 
 def record_attack(state, attacker, target, action):
-    if state is None:
-        return
     record = state.still_encounter
     if record and attacker.is_ally and target.id in record["revealed_ids"] and not target.is_fallen:
         if "spell_id" in action:
@@ -220,6 +224,10 @@ def record_attack(state, attacker, target, action):
 def owner_alias(state, participant_id):
     record = state.still_encounter if state is not None else None
     return record["owner_id"] if record and participant_id in record["anchor_ids"] else participant_id
+
+
+def extra_vulnerability(state: CombatState, target: CombatParticipant, action: dict) -> bool:
+    return action.get("spell_source") == "divine" and owner_alias(state, target.id) != target.id
 
 
 def is_owner(state, participant_id):
@@ -237,7 +245,7 @@ def protected_ids(state):
 
 
 def guard_target(state, target_id):
-    if state is None or state.still_encounter is None:
+    if state.still_encounter is None:
         return
     if target_id == state.still_encounter["owner_id"]:
         raise ValueError("The Still cannot be targeted directly. Strike its revealed anchors.")
@@ -300,6 +308,18 @@ def settlement_facts(state, loot_pool):
     return details
 
 
+async def resolve_search(session, state, actor, declaration, *, queries, conn, progress=None) -> dict:
+    return await search(
+        session,
+        state,
+        actor,
+        declaration,
+        queries=queries,
+        conn=conn,
+        progress=progress.scope("still_search") if progress is not None else None,
+    )
+
+
 async def search(session, state, actor, declaration, *, queries, conn, progress=None):
     hidden = hidden_ids(state)
     if not hidden:
@@ -349,7 +369,7 @@ async def search(session, state, actor, declaration, *, queries, conn, progress=
 
 
 async def after_damage(session, state, target, *, conn, queries, was_fallen) -> list[dict]:
-    if state is None or state.still_encounter is None:
+    if state.still_encounter is None:
         return []
     record = state.still_encounter
     if target.id not in record["anchor_ids"]:

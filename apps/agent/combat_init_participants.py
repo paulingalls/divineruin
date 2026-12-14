@@ -5,17 +5,15 @@ from typing import TypedDict
 from livekit.agents.llm import ToolError
 
 import abilities
-import architect_scene
 import character_spells
-import choir_scene
 import combat_enhancers
 import combat_resolution
 import conditions
+import encounter_registry
 import item_effects
 import reaction_catalog
 import rules_engine
 import spell_knowledge
-import still_scene
 import temp_hp
 from combat_init_validation import _validate_enemy_tiers, validate_enemy_action_shapes, validate_enemy_resistance_tags
 from combat_spatial_entry import build_spatial
@@ -180,10 +178,7 @@ async def assemble_participants(
     except ValueError as error:
         raise ToolError(str(error)) from error
 
-    retained_architect = await architect_scene.preflight(session, encounter, queries=queries)
-    retained_choir = await choir_scene.preflight(session, encounter, queries=queries)
-
-    retained_still = await still_scene.preflight(session, encounter, queries=queries)
+    entry = await encounter_registry.prepare(session, enemies, queries=queries)
 
     initiative_entries = combat_resolution.roll_initiative(initiative_inputs)
     initiative_by_id = {e.participant_id: e.total for e in initiative_entries}
@@ -309,4 +304,4 @@ async def assemble_participants(
             )
         )
 
-    return participants, spatial, initiative_entries, retained_choir, retained_still, retained_architect
+    return participants, spatial, initiative_entries, entry

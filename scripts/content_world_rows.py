@@ -45,6 +45,7 @@ WORLD_SCHEMAS = {
     "players.json": ("players.schema.json", "player_id"),
     "spells.json": ("spells.schema.json", "id"),
     "gods.json": ("gods.schema.json", "god_id"),
+    "encounter_families.json": ("encounter_families.schema.json", None),
     "engine_implementations.json": ("engine_implementations.schema.json", None),
     "unbound.json": ("unbound.schema.json", None),
     "racial_resonance_bonuses.json": ("racial_resonance_bonuses.schema.json", "id"),

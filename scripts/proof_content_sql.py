@@ -49,6 +49,7 @@ CONTENT_LOADERS = {
     "loot_tables": ("db_content_queries", "creature_loot_catalog"),
     "gods": ("_gods_content", "voices", "creation_subset"),
     "unbound": ("unbound_autonomy",),
+    "encounter_families": ("encounter_registry_catalog", "encounter_registry"),
     "engine_implementations": ("_gods_content",),
     "mentor_variants": ("mentor_variants",),
     "pricing": ("pricing_queries",),

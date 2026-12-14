@@ -17,11 +17,9 @@ import random
 from dataclasses import dataclass, field
 from enum import StrEnum
 
-import architect_constructs
-import architect_reaction
-import choir_effects
 import combat_order_riders
 import combat_spatial
+import encounter_turn_registry
 import reaction_spend
 from combat_ability_gate import RECKLESS_ASSAULT_RIDER, WAR_CRIES
 from combat_declaration_validation import validate_declaration
@@ -168,15 +166,14 @@ def advance_combat_phase(
         return next_state, PhaseAdvance(beat_completed=PhaseBeat.NARRATION)
 
     if state.beat == PhaseBeat.WRAP:
-        architect_reaction.expire_walls(next_state)
+        encounter_turn_registry.expire_before_wrap(next_state)
         next_state.quick_fingers_wary.clear()
         wrap = _wrap(next_state)
         legendary_available: list[dict] = []
         if not wrap.combat_ended:
             next_state.round_number += 1
             combat_spatial.expire_smoke(next_state)
-            architect_constructs.expire(next_state)
-            choir_effects.advance_round(next_state)
+            encounter_turn_registry.advance_round(next_state)
             next_state.current_turn_index = 0
             next_state.pending_declarations = {}
             next_state.reactions_available = {}
@@ -261,7 +258,7 @@ def _resolve_packets(state: CombatState) -> list[ResolutionPacket]:
     enemy, then higher DEX) and wrap each into a ResolutionPacket. No narration.
 
     Display initiative sorts by total only. Resolution applies the tie-break
-    before grouping summoned constructs at the Architect's slot.
+    before applying the encounter's ordering rules.
     """
     by_id = {p.id: p for p in state.participants}
 
@@ -274,7 +271,7 @@ def _resolve_packets(state: CombatState) -> list[ResolutionPacket]:
             declaration=resolve_declaration(state.pending_declarations[actor_id]),
             initiative=by_id[actor_id].initiative if actor_id in by_id else 0,
         )
-        for actor_id in architect_constructs.resolution_order(state, ordered_ids)
+        for actor_id in encounter_turn_registry.resolution_order(state, ordered_ids)
     ]
 
 
