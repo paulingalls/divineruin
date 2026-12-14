@@ -168,6 +168,8 @@ def register() -> EncounterFamily:
             priority=10,
             early_declaration=still_encounter.guard_declaration,
             special_kinds=(*STILL_ZONE_KINDS, "attack"),
+            ability_kinds=STILL_ZONE_KINDS,
+            targetless_kinds=STILL_ZONE_KINDS,
             special=still_actions.resolve_special,
             search=EncounterSearch(
                 tuple(still_encounter.SEARCH_ACTIONS), still_encounter.SEARCH_TARGET, still_encounter.resolve_search

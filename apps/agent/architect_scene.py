@@ -186,6 +186,8 @@ def register() -> EncounterFamily:
             priority=20,
             pool_admission=architect_constructs.validate_declaration,
             special_kinds=(architect_constructs.KIND,),
+            ability_kinds=(architect_constructs.KIND,),
+            targetless_kinds=(architect_constructs.KIND,),
             special=architect_constructs.resolve_special,
             structure_target=architect_actions.allows_structure_target,
             area=architect_actions.prepare_area,

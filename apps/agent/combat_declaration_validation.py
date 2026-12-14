@@ -16,7 +16,6 @@ import combat_spatial_declarations
 import combat_voice_rules
 import encounter_action_registry
 import wild_shape
-from action_contracts_still import STILL_ZONE_KINDS
 from combat_ability import _find_action
 from combat_ability_gate import (
     CUNNING_ACTION,
@@ -241,7 +240,8 @@ def validate_declaration(
             or pool_action is None
             or (
                 not pool_action.get("applies_condition")
-                and action_kind(pool_action) not in ("healing", "prepare_attack", "charm", "silence", *STILL_ZONE_KINDS)
+                and action_kind(pool_action)
+                not in ("healing", "prepare_attack", *encounter_action_registry.ability_kinds())
             )
         ):
             available = [action["name"] for action in actor.action_pool]

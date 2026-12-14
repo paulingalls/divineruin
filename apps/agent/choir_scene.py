@@ -214,6 +214,7 @@ def register() -> EncounterFamily:
     from encounter_effect_registry import EncounterEffects
     from encounter_turn_registry import EncounterTurns
 
+    kinds = ("charm", "silence")
     return EncounterFamily(
         key="choir",
         effects=EncounterEffects(
@@ -232,7 +233,8 @@ def register() -> EncounterFamily:
             declaration=choir_encounter.guard_declaration,
             stale=choir_encounter.stale_reason,
             voice=choir_actions.guard_voice,
-            special_kinds=("charm", "silence"),
+            special_kinds=kinds,
+            ability_kinds=kinds,
             special=choir_actions.resolve_special,
             search=EncounterSearch(
                 tuple(choir_encounter.SEARCH_ACTIONS), choir_encounter.SEARCH_TARGET, choir_encounter.resolve_search

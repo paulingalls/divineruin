@@ -5,7 +5,6 @@ import combat_recharge
 import combat_voice_rules
 import concealment
 import encounter_action_registry
-from action_contracts_still import STILL_ZONE_KINDS
 from combat_ability import _find_action
 from combat_action_availability import replay_valid
 from combat_down import target_unavailable
@@ -95,8 +94,7 @@ def _opens_windows(state, head: dict) -> bool:
     if action is not None and action_kind(action) in (
         "healing",
         "prepare_attack",
-        "summon_constructs",
-        *STILL_ZONE_KINDS,
+        *encounter_action_registry.targetless_kinds(),
     ):
         return True
     return declaration.target_id is not None and action is not None

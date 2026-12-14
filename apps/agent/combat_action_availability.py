@@ -1,9 +1,8 @@
 """The executable action surface shared by declaration validation and the roster."""
 
-from action_contracts_still import STILL_ZONE_KINDS
 from combat_recharge import available, initialize
 from condition_restrictions import cannot_act, no_reactions
-from encounter_action_registry import suppressed
+from encounter_action_registry import ability_kinds, suppressed
 from encounter_actions import action_kind
 
 
@@ -31,6 +30,7 @@ def item_rider_facts(action):
 
 def action_summary(actor):
     actions = available_actions(actor)
+    abilities = ("healing", "prepare_attack", *ability_kinds())
     summary = {
         "actions": [a["name"] for a in actions],
         "mark_actions": [
@@ -40,10 +40,7 @@ def action_summary(actor):
             {
                 "name": a["name"],
                 "kind": action_kind(a),
-                "declaration_type": "ability"
-                if action_kind(a)
-                in ("healing", "prepare_attack", "summon_constructs", "charm", "silence", *STILL_ZONE_KINDS)
-                else "attack",
+                "declaration_type": "ability" if action_kind(a) in abilities else "attack",
             }
             | {
                 "available": a in actions,

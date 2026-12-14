@@ -100,6 +100,8 @@ class EncounterActions:
     voice: Callable[[CombatState, CombatParticipant, Declaration], None] | None = None
     pool_admission: Callable[[CombatState, CombatParticipant, Declaration], None] | None = None
     special_kinds: tuple[str, ...] = ()
+    ability_kinds: tuple[str, ...] = ()
+    targetless_kinds: tuple[str, ...] = ()
     special: SpecialAction | None = None
     search: EncounterSearch | None = None
     range_check: RangeCheck | None = None
@@ -131,6 +133,14 @@ class EncounterActions:
     ) = None
     spell_redirect: SpellRedirect | None = None
     suppressed: Callable[[CombatParticipant], bool] | None = None
+
+
+def ability_kinds() -> tuple[str, ...]:
+    return tuple(kind for actions in action_registrations() for kind in actions.ability_kinds)
+
+
+def targetless_kinds() -> tuple[str, ...]:
+    return tuple(kind for actions in action_registrations() for kind in actions.targetless_kinds)
 
 
 def suppressed(actor: CombatParticipant) -> bool:
