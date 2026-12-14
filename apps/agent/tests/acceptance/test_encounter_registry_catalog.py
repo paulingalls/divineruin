@@ -72,6 +72,7 @@ async def test_combat_query_reads_registered_facts(reset_db_pool, monkeypatch, k
         ("choir", "zero"),
         ("still", "zero"),
         ("architect", "duplicate"),
+        ("architect", "duplicate_template"),
         ("choir", "duplicate"),
         ("still", "duplicate"),
     ],
@@ -93,6 +94,13 @@ async def test_startup_refuses_invalid_family(
         elif defect == "duplicate":
             altered = {**json.loads(original), "id": alternate}
             diagnostic = f"{family!r} requires one owner, found {sorted((identity, alternate))!r}"
+        elif defect == "duplicate_template":
+            template = "hollow_architect"
+            original_template = await connection.fetchval(
+                "SELECT data FROM encounter_templates WHERE id = $1", template
+            )
+            altered = {**json.loads(original_template), "id": alternate}
+            diagnostic = f"{family!r} has multiple templates: {sorted((template, alternate))!r}"
         else:
             ordinary = await connection.fetchval("SELECT data FROM creatures WHERE id = 'hollow_shadeling'")
             altered = {**json.loads(ordinary), "id": alternate if defect == "zero_renamed" else identity}
@@ -101,6 +109,10 @@ async def test_startup_refuses_invalid_family(
             if defect == "duplicate":
                 await connection.execute(
                     "INSERT INTO creatures (id, data) VALUES ($1, $2)", alternate, json.dumps(altered)
+                )
+            elif defect == "duplicate_template":
+                await connection.execute(
+                    "INSERT INTO encounter_templates (id, data) VALUES ($1, $2)", alternate, json.dumps(altered)
                 )
             else:
                 await connection.execute(
@@ -117,6 +129,8 @@ async def test_startup_refuses_invalid_family(
         finally:
             if defect == "duplicate":
                 await connection.execute("DELETE FROM creatures WHERE id = $1", alternate)
+            elif defect == "duplicate_template":
+                await connection.execute("DELETE FROM encounter_templates WHERE id = $1", alternate)
             else:
                 await connection.execute(
                     "UPDATE creatures SET id = $2, data = $3 WHERE id = $1", altered["id"], identity, original
