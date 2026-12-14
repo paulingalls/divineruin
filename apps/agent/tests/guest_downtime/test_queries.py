@@ -48,7 +48,7 @@ async def test_guest_midpoint_reaches_dispatch_instructions(dev_db_pool: asyncpg
     host, guest = "player_training_warm_host", "player_training_warm_guest"
     location = training_location()
     userdata = make_context(host, location_id=location, party_member_ids=[guest]).userdata
-    lifecycle = _live_party(userdata, host, guest)
+    lifecycle = None
     session = AgentSession(userdata=userdata)
     dispatch = DispatchAgent()
     session.update_agent(dispatch)
@@ -56,6 +56,7 @@ async def test_guest_midpoint_reaches_dispatch_instructions(dev_db_pool: asyncpg
     try:
         for player in (host, guest):
             await seed_player(dev_db_pool, player_id=player, location_id=location)
+        lifecycle = _live_party(userdata, host, guest)
         await load_training_activity_types()
         host_start = await start_program(host)
         host_cycle = host_start["activity_id"]
@@ -93,7 +94,8 @@ async def test_guest_midpoint_reaches_dispatch_instructions(dev_db_pool: asyncpg
         assert host_section in instructions
     finally:
         await session.aclose()
-        await lifecycle.aclose()
+        if lifecycle is not None:
+            await lifecycle.aclose()
         await dev_db_pool.execute("DELETE FROM players WHERE player_id = ANY($1)", [host, guest])
 
 

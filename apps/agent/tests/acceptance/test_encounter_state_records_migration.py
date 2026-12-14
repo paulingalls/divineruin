@@ -209,7 +209,10 @@ async def test_still_live_and_dormant_images_migrate(still, rolls):
     await fresh_session(still, restored)
     facts = await still.command("query_info", {"kind": "combat"})
     assert facts["still"]["pending_rejection_anchor_id"] == anchor
-    owner = restored.family_records["still"]["owner_id"]
+    record = restored.family_records["still"]
+    assert facts["still"]["illusion"] == record["illusion"]
+    assert record["illusion"]["round"] == restored.round_number
+    owner = record["owner_id"]
     await declare(still, actor_id=owner, **spell("Rejection"))
     with rolls({20: 20, 6: 5}):
         packets = await still.drain()

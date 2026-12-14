@@ -219,7 +219,7 @@ async def test_wrath_ends_combat_before_any_declaration(world):
 async def test_encounter_protection(world, encounter):
     async with fight(world, encounter=encounter) as call:
         state = world.ctx.userdata.combat_state
-        still = state.family_records["still"]
+        still = state.family_records.get("still")
         protected = still or state.family_records["choir"]
         owner = participant(state, protected["owner_id"])
         reason = "protected by the Still's anchors" if still else "protected until its core is exposed"

@@ -41,9 +41,14 @@ async def test_rejection_only_recharges_with_a_pending_anchor_attack(still):
     owner_id = state.family_records["still"]["owner_id"]
     first, anchor = state.family_records["still"]["anchor_ids"][:2]
     search = response["still"]["search_actions"][0]
-    with patch("combat_recharge.roll") as dice:
+    owner = state.get_participant(owner_id)
+    assert owner is not None
+    before = owner.action_ledger["rejection"].copy()
+    with patch("combat_recharge.roll", return_value=SimpleNamespace(total=4)) as dice:
         await search_round(still, search)
         await search_round(still, search)
+    owner = (await still.reload()).get_participant(owner_id)
+    assert owner is not None and owner.action_ledger["rejection"] == before
     dice.assert_not_called()
     with patch("combat_recharge.roll", return_value=SimpleNamespace(total=4)):
         await destroy(still, first)
