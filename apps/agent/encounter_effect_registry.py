@@ -94,6 +94,13 @@ def containment_facts(state: CombatState, spatial: dict) -> tuple[list[dict], li
     return details, spoken
 
 
+def containment_source(state: CombatState, target_id: str) -> str | None:
+    for containment in _containments():
+        if (source := containment.source(state, target_id)) is not None:
+            return source
+    return None
+
+
 def containment_escape(state: CombatState, target_id: str) -> tuple[str, int] | None:
     for containment in _containments():
         if (source := containment.source(state, target_id)) is not None:

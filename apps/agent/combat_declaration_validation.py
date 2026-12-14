@@ -131,8 +131,7 @@ def validate_declaration(
                 f"{actor.name} ({actor.id}) cannot target {target.name} ({target.id}) with {declaration.type}"
             )
         if declaration.type is DeclarationType.MANEUVER:
-            containment = encounter_effect_registry.containment_escape(next_state, actor.id)
-            own_chamber = containment is not None and containment[0] == target.id
+            own_chamber = encounter_effect_registry.containment_source(next_state, actor.id) == target.id
             if target.is_structure and not own_chamber:
                 raise ValueError(f"{target.name} ({target.id}) is a structure and cannot be maneuvered")
             if own_chamber or combat_grapple.grappler_id(actor.conditions) == target.id:
