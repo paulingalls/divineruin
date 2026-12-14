@@ -3,7 +3,6 @@
 from dataclasses import replace
 from fractions import Fraction
 from math import hypot, inf, nextafter
-from typing import TypedDict
 
 import combat_spatial
 import combat_structures
@@ -12,15 +11,8 @@ from combat_participant import CombatParticipant
 from combat_state import CombatState
 from condition_restrictions import cannot_act, no_reactions
 from declarations import Declaration
+from encounter_action_registry import Interception
 from spells import Spell
-
-
-class Interception(TypedDict):
-    target_id: str
-    wall_id: str
-    round: int
-    redirected: bool
-    cue: str
 
 
 def _wall_prefix(owner_id: str) -> str:

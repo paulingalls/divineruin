@@ -8,8 +8,8 @@ the client.
 from collections.abc import Mapping, Sequence
 
 import temp_hp
+from encounter_effect_registry import hidden_ids
 from session_data import CombatParticipant, CombatState
-from still_encounter import hidden_ids
 
 
 def _project_condition(cond: dict) -> dict:

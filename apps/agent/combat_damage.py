@@ -14,6 +14,7 @@ import condition_sources
 import conditions
 import db_mutations
 import db_queries
+import encounter_effect_registry
 import encounter_facts
 import event_types as E
 import temp_hp
@@ -68,12 +69,9 @@ async def _apply_damage(
     With ``fortitude_progress``, a killing blow's Unholy Fortitude save may be Zhael-held: it is
     rolled before any HP changes, and None is returned while the choice is pending.
     """
-    import choir_encounter
-    import still_encounter
-
     rider_target = target if rider_target is None else rider_target
-    still_encounter.guard_target(combat_state, target.id)
-    attack_result = choir_encounter.guard_damage(combat_state, attacker, target, attack_result)
+    encounter_effect_registry.guard_target(combat_state, target.id)
+    attack_result = encounter_effect_registry.guard_damage(combat_state, attacker, target, attack_result)
     psychic_prevented = 0
     if target.id == psychic_shield_id:
         action, attack_result, psychic_prevented = halve_psychic(action, attack_result, target)
@@ -110,7 +108,7 @@ async def _apply_damage(
     # distinct "damage while Fallen" mechanic (L369: auto death-save failures), not instant
     # death — without this guard overkill = damage - 0 = damage would wrongly flag is_dead.
     was_fallen = target.is_fallen
-    still_encounter.record_attack(combat_state, attacker, target, action)
+    encounter_effect_registry.record_attack(combat_state, attacker, target, action)
 
     # A held roll can outlive the HP and pool it originally saw.
     counted_before = encounter_facts.counted_death(target)
@@ -164,7 +162,7 @@ async def _apply_damage(
             raise ValueError("Automatic patron gifts require a post-commit event sink")
         sink.patron_refreshes[gift_owner["id"]] = (session.room, session.event_bus)
 
-    if not still_encounter.is_owner(combat_state, attacker.id):
+    if not encounter_effect_registry.preserves_charm(combat_state, attacker.id):
         target.conditions = condition_sources.clear_charm_from_damage(
             target.conditions, attacker.id, attack_result.damage
         )

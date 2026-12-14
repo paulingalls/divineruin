@@ -5,10 +5,11 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance.combat_harness_helpers import declare
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_turn_undead_hollow import frightened
 from acceptance.test_turn_undead_hollow_guards import scripted_saves, turn_condition
-from acceptance.turn_undead_harness import TurnFight
+from acceptance.turn_undead_harness import TURN, TurnFight
 from acceptance.turn_undead_harness import fight as fight
 
 from combat_spatial import require_spatial
@@ -89,6 +90,32 @@ async def test_hidden_choir_core(fight: TurnFight) -> None:
     state = await fight.reload()
     assert (fight.actor("choir").hp_current, fight.actor("choir").conditions) == before
     assert state.choir_encounter is not None and state.choir_encounter["phase"] == "search"
+
+
+async def test_turn_undead_protects_still_and_hidden_anchors(fight: TurnFight, rolls) -> None:
+    await fight.enter({"still": ("hollow_still", 20)}, level=5)
+    await declare(fight, kind="interact", action="still_search_perception")
+    with rolls({20: [20]}):
+        await fight.drain()
+    state = await fight.reload()
+    record = state.still_encounter
+    assert record is not None
+    (revealed,) = record["revealed_ids"]
+    protected = [record["owner_id"], *(actor_id for actor_id in record["anchor_ids"] if actor_id != revealed)]
+    before = {actor_id: fight.actor(actor_id).hp_current for actor_id in [*protected, revealed]}
+
+    await declare(fight, kind="ability", action=TURN, targets=[], argument_type="")
+    with rolls({20: 2}):
+        packets = await fight.drain()
+    outcomes = {row["target_id"]: row for row in fight.cast(packets)["turn_undead"]}
+    for actor_id in protected:
+        row = outcomes[actor_id]
+        assert (row["outcome"], row["reason"]) == ("unaffected", "The Still protects this target.")
+        assert "save" not in row
+    assert outcomes[revealed]["reason"] == "Target category is neither undead nor Hollow."
+    assert "save" not in outcomes[revealed]
+    await fight.reload()
+    assert {actor_id: fight.actor(actor_id).hp_current for actor_id in before} == before
 
 
 async def test_melody_thrall_flees_without_approaching(fight: TurnFight) -> None:

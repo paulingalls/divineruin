@@ -61,6 +61,7 @@ async def test_still_entry_search_and_weapon_damage(still):
     assert record["revealed_ids"] == []
     initial_events = published_payloads(still.sd.room)
     hud = [p for p in initial_events if p["type"] == E.COMBAT_UI_UPDATE][-1]
+    assert owner_id in {p["id"] for p in hud["combatants"]}
     assert not set(anchors).intersection(p["id"] for p in hud["combatants"])
     refusals = {owner_id: "cannot be targeted directly", anchors[0]: "unrevealed Still anchor"}
     for target, reason in refusals.items():
@@ -308,7 +309,7 @@ async def test_still_flee_reload_and_settle_once(still):
         reward.assert_awaited_once()
 
 
-async def test_still_area_spell_skips_owner_and_hidden_anchors(still):
+async def test_still_area_spell_skips_owner_and_hidden_anchors(still, rolls):
     pid = still.players[0]
     await still.pool.execute(
         "UPDATE players SET data=jsonb_set(data || $2::jsonb,'{focus,current}','100') WHERE player_id=$1",
@@ -321,7 +322,13 @@ async def test_still_area_spell_skips_owner_and_hidden_anchors(still):
     search = next(a for a in response["still"]["search_actions"] if a["skill"] == "perception")
     await search_round(still, search)
     assert (await still.reload()).still_encounter["revealed_ids"] == anchors[:1]
-    burst = spell("arcane_elemental_burst", anchors[0]) | {"argument_type": "cold"}
-    await hit(still, anchors[0], action=burst)
+    burst = "arcane_elemental_burst"
+    await declare(still, kind="ability", action=burst, targets=anchors[:1], argument_type="cold")
+    with rolls({20: 20, 6: 4}):
+        packets = await still.drain()
+    cast = next(packet["cast"] for packet in packets if packet.get("action") == burst)
+    damage_by_target = {damage["target_id"]: damage["damage"] for damage in cast["damage_results"]}
+    assert damage_by_target.keys() == {pid, anchors[0]}
     after = await still.reload()
+    assert 0 < damage_by_target[anchors[0]] == 40 - after.get_participant(anchors[0]).hp_current
     assert [after.get_participant(a).hp_current for a in anchors[1:]] == [40, 40, 40, 45, 45]
