@@ -5,6 +5,7 @@ from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, defend, fate_combat_tools, fate_party, game_tools, open_offer, seat_follower
 from acceptance._capstone_helpers import _build_state, _enemy, _player
+from acceptance._encounter_registry_helpers import replace_family
 from acceptance.test_kaelen_iron_resolve_capstone import required_player
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
@@ -319,9 +320,8 @@ async def test_choir_melody_waits_before_duration(world, save_succeeds, counterc
 async def test_registered_condition_controls_held_save_advantage(world, monkeypatch) -> None:
     from _zhael_fate_choir import melody
 
-    choir = encounter_registry._installed()["choir"]
-    changed = replace(choir, actions=replace(choir.actions, kind_conditions=(("charm", "blinded"),)))
-    monkeypatch.setitem(encounter_registry._installed(), "choir", changed)
+    choir = next(family for family in encounter_registry.action_families() if family.key == "choir")
+    replace_family(monkeypatch, choir.key, actions=replace(choir.actions, kind_conditions=(("charm", "blinded"),)))
     await melody(world, False, True, expects_advantage=False)
 
 

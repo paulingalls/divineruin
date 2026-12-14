@@ -140,8 +140,7 @@ async def test_spell_redirect_hooks_compose_in_priority_order(monkeypatch, pause
 
     families = [architect_scene.register(), choir_scene.register()]
     for family, hook in zip(families, (first, second), strict=True):
-        replacement = replace(family, actions=replace(family.actions, spell_redirect=hook))
-        monkeypatch.setitem(encounter_registry._installed(), family.key, replacement)
+        replace_family(monkeypatch, family.key, actions=replace(family.actions, spell_redirect=hook))
 
     session = SessionData(player_id="caster", location_id="test")
     caster = CombatParticipant("caster", "Caster", "player", 10, 10, 10, 12)
