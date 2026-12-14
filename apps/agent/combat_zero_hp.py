@@ -9,6 +9,7 @@ import encounter_facts
 from combat_fortitude import try_fortitude
 from combat_sound_content import COMBAT_SOUND_EXPORTS
 from combat_sound_events import publish_combat_sounds as _publish_sounds
+from combat_structures import collapse_wall
 from patron_combat_edges import reward_worthy_foe
 from session_data import CombatParticipant, CombatState, SessionData
 
@@ -59,7 +60,8 @@ def _handle_hp_zero(
         sounds.append(COMBAT_SOUND_EXPORTS["SOUND_HOLLOW_RISE"])
         return hp_status, True, []
 
-    if architect_zero_hp.collapse_structure(combat_state, target):
+    if target.is_structure:
+        collapse_wall(combat_state, target)
         return hp_status, False, []
     target.is_fallen = True
     combat_hollow_death.mark_destroyed(target)
