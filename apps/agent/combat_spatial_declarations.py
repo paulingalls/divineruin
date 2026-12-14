@@ -9,7 +9,7 @@ from combat_spatial import distance, place, point, position, require_spatial
 from combat_structures import THORNWALL, blocking_wall, stop_before_wall
 from condition_restrictions import cannot_act, effective_speed, ignores_structures, speed_zero
 from declarations import Declaration, DeclarationType, resolve_declaration
-from encounter_turn_registry import in_pit as in_pit
+from encounter_turn_registry import in_pit
 
 if TYPE_CHECKING:
     from combat_fate_rolls import PacketRolls

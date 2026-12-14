@@ -15,6 +15,7 @@ from combat_spatial import distance, position, require_spatial
 from combat_structures import blocking_wall
 from condition_restrictions import cannot_act, effective_speed, no_reactions
 from declarations import Declaration
+from encounter_turn_registry import in_pit
 from patron_synergy_combat import attack_player, spend_tidal_step
 from session_data import CombatParticipant, CombatState, SessionData
 
@@ -119,7 +120,7 @@ class PlayerMovement:
         return melee.finish(facts, route["target"], route["reach"]) if facts["resolved"] else facts
 
     def _start(self, actor: CombatParticipant, route: dict, facts: dict, budget: dict) -> bool:
-        if budget.get("disengage") or moves.in_pit(self.state, actor.id):
+        if budget.get("disengage") or in_pit(self.state, actor.id):
             return False
         exits = _exits(self.state, actor, route["endpoint"])
         if not exits:

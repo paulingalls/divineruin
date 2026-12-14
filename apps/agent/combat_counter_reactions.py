@@ -12,6 +12,7 @@ from combat_fate_rolls import PacketRolls, PhaseRolls
 from combat_spatial import inside, point, position, require_spatial
 from combat_structures import blocked_reason, line_blocker
 from declarations import Declaration, DeclarationType
+from encounter_turn_registry import in_pit
 from reaction_spend import RETALIATE, RIPOSTE
 from rules_engine import attribute_modifier
 
@@ -50,7 +51,7 @@ def sidestep_declaration(state: "CombatState", actor: "CombatParticipant", desti
     destination = point(destination)
     if reason := movement.ineligible(actor):
         raise ValueError(reason)
-    if movement.in_pit(state, actor.id):
+    if in_pit(state, actor.id):
         raise ValueError("Sidestep cannot climb out of a pit.")
     spatial = require_spatial(state)
     if any(

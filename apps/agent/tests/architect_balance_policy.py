@@ -24,7 +24,7 @@ from combat_movement_cost import reachable_point
 from combat_participant import CombatParticipant
 from combat_shadow_step import COVER_FEET, _covered
 from combat_spatial import distance, position, require_spatial
-from combat_spatial_declarations import in_pit, movement_blocker
+from combat_spatial_declarations import movement_blocker
 from combat_state import CombatState
 from combat_structures import line_blocker, nearest_wall_point
 from condition_restrictions import effective_speed
@@ -38,6 +38,7 @@ from declaration_payloads import (
     ManeuverDecl,
     MoveDecl,
 )
+from encounter_turn_registry import in_pit
 from reshape_payloads import Destination, OpenFloor, ReshapeSelection
 
 GEOMETRY = "Geometry Strike"
