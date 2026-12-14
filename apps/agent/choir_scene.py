@@ -183,13 +183,39 @@ def _snapshot_fields(data: dict) -> dict:
     return {"choir_silences": choir_effects.validate_data(data)}
 
 
+async def _turn_start(session, state, actor, *, conn, queries, concentration_break_mod, sink, progress, held) -> bool:
+    aura = (
+        progress.scope("choir_aura")
+        if progress is not None and (not held or state.choir_encounter is not None)
+        else None
+    )
+    await choir_encounter.turn_start(
+        session,
+        state,
+        actor,
+        conn=conn,
+        queries=queries,
+        concentration_break_mod=concentration_break_mod,
+        sink=sink,
+        progress=aura,
+    )
+    return aura is not None and aura.paused
+
+
 def register() -> EncounterFamily:
     import choir_actions
     import choir_reaction
     from encounter_action_registry import EncounterActions, EncounterSearch
+    from encounter_turn_registry import EncounterTurns
 
     return EncounterFamily(
         key="choir",
+        turns=EncounterTurns(
+            turn_start=_turn_start,
+            forced_movement=choir_effects.approach,
+            advance_round=choir_effects.advance_round,
+            after_move=choir_effects.exposure,
+        ),
         actions=EncounterActions(
             priority=30,
             declaration=choir_encounter.guard_declaration,
@@ -201,6 +227,7 @@ def register() -> EncounterFamily:
                 tuple(choir_encounter.SEARCH_ACTIONS), choir_encounter.SEARCH_TARGET, choir_encounter.resolve_search
             ),
             spell_redirect=choir_reaction.effective_declaration,
+            suppressed=choir_effects.suppressed,
         ),
         owner_id=choir_encounter.CREATURE_ID,
         lifecycle_priority=20,

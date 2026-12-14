@@ -14,7 +14,7 @@ from creature_combat_loader import load_creature_enemy
 from db_mutations_concentration import update_player_concentration
 
 
-async def _choir_state(world, *, exposed=False):
+async def choir_state(world, *, exposed=False):
     pid = world.ids[0]
     session = world.ctx.userdata
     catalog = await load_creature_enemy("hollow_choir", encounter_id="choir", enemy_id="choir", role="named")
@@ -35,7 +35,7 @@ async def _choir_state(world, *, exposed=False):
 async def aura_and_search(world):
     await seat_follower(world)
     pid = world.ids[0]
-    session, state, choir = await _choir_state(world)
+    session, state, choir = await choir_state(world)
     session.concentration.spell_id = "divine_bless"
     await update_player_concentration(pid, "divine_bless")
     call = game_tools(session, declare_phase, resolve_phase, activate)
@@ -76,7 +76,7 @@ async def aura_and_search(world):
 async def shield_and_bolt(world):
     await seat_follower(world)
     pid = world.ids[0]
-    session, state, choir = await _choir_state(world, exposed=True)
+    session, state, choir = await choir_state(world, exposed=True)
     call = game_tools(session, declare_phase, resolve_phase, activate)
     try:
         await call(
@@ -157,7 +157,7 @@ async def melody(world, save_succeeds, countercharm):
     await seat_follower(world)
     await configure(world, "none", "bard", index=1)
     pid, bard = world.ids
-    session, state, choir = await _choir_state(world)
+    session, state, choir = await choir_state(world)
     lifecycle = _live_party(session, *world.ids) if countercharm else None
 
     def acting(player_id):
@@ -225,7 +225,7 @@ async def hostile_aura_reload(world):
 
     await seat_follower(world)
     pid = world.ids[0]
-    session, state, choir = await _choir_state(world)
+    session, state, choir = await choir_state(world)
     guard = _enemy("guard", 30)
     state.participants.append(guard)
     state.initiative_order.append(guard.id)

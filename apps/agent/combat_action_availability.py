@@ -1,9 +1,9 @@
 """The executable action surface shared by declaration validation and the roster."""
 
 from action_contracts_still import STILL_ZONE_KINDS
-from choir_effects import suppressed
 from combat_recharge import available, initialize
 from condition_restrictions import cannot_act, no_reactions
+from encounter_action_registry import suppressed
 from encounter_actions import action_kind
 
 
