@@ -61,8 +61,9 @@ async def test_legacy_participant_key_is_named_even_at_its_default(ordinary, key
         ({"architect": None}, "Invalid participant mark"),
         ({"choir": {"moved_round": 1}}, "Unknown Choir participant mark.*moved_round"),
         ({"still": {"dorment": True}}, "Unknown Still participant mark.*dorment"),
+        ({"unknown_family": {}}, "Unregistered participant mark.*unknown_family"),
     ],
-    ids=["null-mark", "unknown-choir-key", "unknown-still-key"],
+    ids=["null-mark", "unknown-choir-key", "unknown-still-key", "unregistered-family"],
 )
 async def test_invalid_participant_mark_is_refused_on_reload(ordinary, marks, diagnostic):
     state = await ordinary.reload()
