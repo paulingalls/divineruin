@@ -179,7 +179,10 @@ def register() -> EncounterFamily:
     return EncounterFamily(
         key=architect_encounter.KEY,
         spatial_zone_kinds=("cathedral",),
+        tidewalker_area_kinds=(architect_encounter.DOMAIN_KIND,),
+        legendary_resistance=True,
         effects=EncounterEffects(
+            ac_bonus=architect_encounter.cathedral_bonus,
             containment=Containment(
                 links=architect_entomb.chambers,
                 validate_links=architect_entomb.validate_links,
@@ -199,6 +202,7 @@ def register() -> EncounterFamily:
             movement_structures=architect_encounter.movement_structures,
             defer_held_move_preflight=architect_encounter.defer_held_move_preflight,
             position_changed=architect_encounter.position_changed,
+            move_end=architect_encounter.end_cathedral_after_move,
             expire_before_wrap=architect_reaction.expire_walls,
             advance_round=architect_constructs.expire,
             resolution_order=architect_constructs.resolution_order,

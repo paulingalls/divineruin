@@ -6,6 +6,7 @@ from _zhael_fate_fixtures import attack, defend
 from acceptance.seeds import seed_known_spells
 from acceptance.test_architect_entomb import favor, spell, strike
 from acceptance.test_architect_entomb import fight as fight
+from acceptance.test_architect_fight import attack as enemy_attack
 from acceptance.test_architect_fight import declare_attack, enter, pos, reload_held, reopen
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
@@ -99,8 +100,16 @@ async def test_cathedral_defense_ends_on_first_exit(fight, rolls):
     state.spatial["speeds"][owner] = 30
     await fight.persist()
 
+    defending_ac = state.get_participant(player).ac + 2
+    slam = await enemy_attack(fight, owner, player, "Construct Slam", faces={20: [15], 10: [1, 1], 6: [4]})
+    assert slam["target_ac"] == defending_ac
+    state = await fight.reload()
+    assert state.spatial["positions"][player] == pos(20)
+    combat_spatial.place(state, player, pos(5))
+    await fight.persist()
+
     async def check_ac(expected):
-        with rolls({20: [17]} if expected == 21 else {20: [17], 8: [4]}):
+        with rolls({20: [17], 8: 4}):
             summary = await play(fight, player, attack(player, owner, "Longsword"))
         assert (summary["attack_total"], summary["target_ac"], summary["hit"]) == (20, expected, expected == 19)
         assert (await fight.reload()).get_participant(owner).ac == 19
@@ -116,7 +125,12 @@ async def test_cathedral_defense_ends_on_first_exit(fight, rolls):
     edge.spatial["positions"][player] = pos(60)
     await fight.persist()
     await check_ac(21)
+    crossing = await play(fight, player, move(player, pos(65)))
+    assert crossing["destination"] == pos(65), crossing
+    assert zone_id in (await fight.reload()).spatial["zones"]
     assert (await play(fight, owner, move(owner, pos(60, 0, 4), movement_mode="flying")))["moved_ft"] == 4
+    assert zone_id not in fight.last_result["spatial"]["zones"]
+    assert center_id not in fight.last_result["spatial"]["locations"]
     outside = await fight.reload()
     assert zone_id not in outside.spatial["zones"]
     assert center_id not in outside.spatial["locations"]

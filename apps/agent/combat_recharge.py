@@ -4,6 +4,7 @@ from action_contracts import validate_action_extensions, validate_recharge
 from combat_ability_gate import SECOND_WIND
 from dice import roll
 from encounter_action_registry import actions_hidden, executable, recharge_eligible
+from encounter_registry import grants_legendary_resistance
 
 SECOND_WIND_BUDGET = {"name": SECOND_WIND, "recharge": {"kind": "encounter", "uses": 1}}
 
@@ -26,9 +27,7 @@ def initialize(actor, round_number=1):
     if len(names) != len(set(names)):
         raise ValueError(f"{actor.id}: duplicate action names")
     limited = {action_key(a): a for a in actor.action_pool if "recharge" in a}
-    from architect_encounter import CREATURE_ID
-
-    if actor.creature_id == CREATURE_ID:
+    if grants_legendary_resistance(actor):
         limited[action_key(LEGENDARY_RESISTANCE)] = LEGENDARY_RESISTANCE
     if actor.archetype_id == "warrior" and actor.type in ("player", "temporary_hollowed"):
         limited[SECOND_WIND] = SECOND_WIND_BUDGET

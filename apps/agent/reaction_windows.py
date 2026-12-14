@@ -45,7 +45,7 @@ def pre_roll_triggers(action: dict) -> tuple[str, ...]:
     Targeting and catch-all windows precede the outcome needed by `on_condition_imposed`.
     """
     triggers = (CATCH_ALL,)
-    if classify_action(action) not in ("healing", "prepare_attack", "summon_constructs"):
+    if classify_action(action) not in ("healing", "prepare_attack"):
         triggers = ("on_targeted", "on_ally_targeted", *triggers)
     if "spell_focus_cost" in action:
         triggers = (*triggers, SPELL_CAST)
@@ -59,7 +59,7 @@ def post_roll_triggers(action: dict, *, hit: bool) -> tuple[str, ...]:
     write has not happened. A landed grapple additionally opens `on_condition_imposed`; a missed
     one imposes nothing.
     """
-    if classify_action(action) in ("healing", "prepare_attack", "summon_constructs"):
+    if classify_action(action) in ("healing", "prepare_attack"):
         return ()
     if not hit:
         return ("on_enemy_miss", CATCH_ALL)

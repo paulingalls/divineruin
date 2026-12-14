@@ -1,14 +1,14 @@
-"""Resolve the Architect's automatic encounter save override."""
+"""Resolve the automatic Legendary Resistance save override."""
 
 from collections.abc import Iterable
 from dataclasses import replace
 
-import architect_encounter
 import combat_recharge
 from check_resolution_save import SavingThrowResult
 from combat_condition_landing import can_land_condition
 from combat_participant import CombatParticipant
 from combat_state import CombatState
+from encounter_registry import grants_legendary_resistance
 
 
 def finalize_save(
@@ -19,7 +19,7 @@ def finalize_save(
     failed_conditions: Iterable[str] = (),
     failed_damage: int = 0,
 ) -> SavingThrowResult:
-    if target.creature_id != architect_encounter.CREATURE_ID or not target.is_standing or result.success:
+    if not grants_legendary_resistance(target) or not target.is_standing or result.success:
         return result
     action = combat_recharge.LEGENDARY_RESISTANCE
     if not combat_recharge.available(target, action):

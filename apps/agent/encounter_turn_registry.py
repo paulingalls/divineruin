@@ -55,6 +55,7 @@ class EncounterTurns:
     movement_structures: Callable[[CombatState, dict, str], dict] | None = None
     defer_held_move_preflight: Callable[[CombatState], bool] | None = None
     position_changed: Callable[[CombatState, str, dict], None] | None = None
+    move_end: Callable[[CombatState, str], None] | None = None
     round_wrap: Callable[[CombatState], None] | None = None
 
 
@@ -127,6 +128,12 @@ def movement_consumed(state: CombatState, actor: CombatParticipant) -> bool:
 
 def speed_exempt(state: CombatState, actor: CombatParticipant) -> bool:
     return any(hook.speed_exempt and hook.speed_exempt(state, actor) for hook in turn_registrations())
+
+
+def move_end(state: CombatState, actor_id: str) -> None:
+    for turns in turn_registrations():
+        if turns.move_end is not None:
+            turns.move_end(state, actor_id)
 
 
 def after_move(state: CombatState) -> None:
