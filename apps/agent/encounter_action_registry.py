@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol, TypedDict, Unpack
 
 from encounter_actions import action_kind
-from encounter_registry import action_registrations
+from encounter_registry import action_families, action_registrations
 
 if TYPE_CHECKING:
     from combat_fate_rolls import PacketRolls
@@ -284,11 +284,23 @@ async def redirect_spell(
     progress: PacketRolls | None,
     receipts: list[dict],
 ) -> Declaration | None:
-    for actions in action_registrations():
-        if actions.spell_redirect is not None:
-            return await actions.spell_redirect(
-                session, state, caster, declaration, queries=queries, conn=conn, progress=progress, receipts=receipts
-            )
+    hooks = [(family.key, hook) for family in action_families() if (hook := family.actions.spell_redirect) is not None]
+    # Single-provider packets already store their progress at this level.
+    cursors = progress.scope("redirect_providers") if progress is not None and len(hooks) > 1 else None
+    for key, hook in hooks:
+        redirected = await hook(
+            session,
+            state,
+            caster,
+            declaration,
+            queries=queries,
+            conn=conn,
+            progress=cursors.scope(key) if cursors is not None else progress,
+            receipts=receipts,
+        )
+        if redirected is None:
+            return None
+        declaration = redirected
     return declaration
 
 

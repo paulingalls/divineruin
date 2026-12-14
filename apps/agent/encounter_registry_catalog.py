@@ -15,7 +15,11 @@ def is_loaded() -> bool:
 def admit_encounter_families(
     mapping_row: object, creatures: dict[str, dict]
 ) -> dict[str, encounter_registry.EncounterFamily]:
-    families = encounter_registry.read_registrations(parse_encounter_families(mapping_row))
+    mapping = parse_encounter_families(mapping_row)
+    try:
+        families = encounter_registry.read_registrations(mapping)
+    except ValueError as exc:
+        raise ContentSchemaError(f"encounter_families.json: {exc}") from exc
 
     for creature, diagnostic in unknown_families(creatures, families):
         raise ContentSchemaError(f"creatures.json: {creature}: /encounter_family: {diagnostic}")

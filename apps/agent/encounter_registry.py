@@ -74,6 +74,7 @@ _families: dict[str, EncounterFamily] | None = None
 def read_registrations(mapping: dict[str, str]) -> dict[str, EncounterFamily]:
     registrations: dict[str, EncounterFamily] = {}
     owners: set[str] = set()
+    projection_owner: str | None = None
     if not mapping:
         raise ValueError("encounter_families produced no registrations")
     for key, module in mapping.items():
@@ -84,6 +85,10 @@ def read_registrations(mapping: dict[str, str]) -> dict[str, EncounterFamily]:
             raise ValueError(f"encounter family {key!r} requires one facts reader")
         if family.owner_id in owners:
             raise ValueError(f"encounter family {key!r} repeats owner {family.owner_id!r}")
+        if family.actions.spell_projection is not None:
+            if projection_owner is not None:
+                raise ValueError(f"Encounter families {projection_owner!r} and {key!r} both register spell projection")
+            projection_owner = key
         registrations[key] = family
         owners.add(family.owner_id)
     return dict(sorted(registrations.items(), key=lambda entry: entry[1].lifecycle_priority))
@@ -104,8 +109,12 @@ def _installed() -> dict[str, EncounterFamily]:
     return _families
 
 
+def action_families() -> list[EncounterFamily]:
+    return sorted(_installed().values(), key=lambda family: family.actions.priority)
+
+
 def action_registrations() -> tuple[EncounterActions, ...]:
-    return tuple(sorted((family.actions for family in _installed().values()), key=lambda actions: actions.priority))
+    return tuple(family.actions for family in action_families())
 
 
 def turn_registrations() -> tuple[EncounterTurns, ...]:
