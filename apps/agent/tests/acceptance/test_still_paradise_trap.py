@@ -5,6 +5,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
+from acceptance._encounter_registry_helpers import replace_family
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
 from acceptance.test_still_anchors import declare, destroy, enter, search_round, spell, strike
@@ -14,9 +15,12 @@ from sample_fixtures import published_payloads
 
 import db
 import db_activity_queries
+import db_content_queries
 import db_mutations
 import db_queries
+import encounter_registry
 import event_types as E
+import still_scene
 from caster_state import ConcentrationState, ResonanceTrack
 from check_resolution import D20Roll
 from fate_tool_boundary import wrap_tool
@@ -131,7 +135,7 @@ async def arrive(walk, verb, zone, *, held=False):
         ("travel", "known_trail"),
     ],
 )
-async def test_arrival_saves_and_party_departure(paradise, verb, navigation):
+async def test_arrival_saves_and_party_departure(paradise, verb, navigation, monkeypatch) -> None:
     walk, origin, zone = paradise
     if navigation != "established_road":
         await walk.pool.execute(
@@ -144,7 +148,29 @@ async def test_arrival_saves_and_party_departure(paradise, verb, navigation):
             walk.players[0],
             json.dumps({"patron": "zhael", "level": 0, "max": 100, "last_whisper_level": 0}),
         )
+    if verb == "travel" and navigation == "established_road":
+        family = next(family for family in encounter_registry.fact_families() if family.key == "still")
+        arrival = family.arrival
+        assert arrival is not None
+
+        async def registered_arrival(session, *, queries, location_id: str, location: dict) -> dict:
+            additions = await arrival(session, queries=queries, location_id=location_id, location=location)
+            if "still" in additions:
+                additions["still"] = {**(additions["still"] or {}), "registered_probe": location_id}
+            return additions
+
+        replace_family(monkeypatch, "still", arrival=registered_arrival)
+
     result = await arrive(walk, verb, zone, held=navigation == "known_trail")
+    if verb == "travel":
+        location = await db_content_queries.get_location(zone)
+        assert location is not None
+        expected = await still_scene.facts(walk.sd, queries=db_queries, location_id=zone, location=location)
+        if navigation == "established_road":
+            expected = {**(expected or {}), "registered_probe": zone}
+        assert result["still"] == expected
+        assert list(result)[-1] == "still"
+        assert {"architect", "choir"}.isdisjoint(result)
     host, guest = [row for row, _ in await row_snapshot(walk)]
     assert host["location_id"] == guest["location_id"] == zone
     key = f"still_charm:{zone}"
@@ -178,10 +204,26 @@ async def test_arrival_saves_and_party_departure(paradise, verb, navigation):
     await exploration(walk)
     result = await arrive(walk, verb, origin, held=navigation == "known_trail")
     assert isinstance(result, dict) and result.get("moved", result.get("arrived"))
+    if verb == "travel":
+        assert {"architect", "choir", "still"}.isdisjoint(result)
     assert all(row["location_id"] == origin for row, _ in await row_snapshot(walk))
 
 
-async def test_combat_projects_the_stored_charm(paradise):
+async def test_failed_navigation_has_no_arrival_facts(paradise, rolls) -> None:
+    walk, origin, zone = paradise
+    await walk.pool.execute(
+        "UPDATE locations SET data=jsonb_set(data,'{navigation}','\"hollow_corrupted\"') WHERE id=$1",
+        zone,
+    )
+    with rolls({20: [1]}):
+        result = await command(walk, "travel", zone)
+    assert result["wrong_area"] and result["arrived"] is False
+    assert {"architect", "choir", "still"}.isdisjoint(result)
+    assert walk.sd.location_id == origin
+
+
+@pytest.mark.parametrize("return_verb", ["move_player", "travel"])
+async def test_combat_projects_the_stored_charm(paradise, return_verb, rolls) -> None:
     walk, origin, zone = paradise
     await arrive(walk, "move_player", zone)
     await exploration(walk)
@@ -213,5 +255,7 @@ async def test_combat_projects_the_stored_charm(paradise):
     assert f"still_charm:{zone}" not in guest_row["flags"]
     await exploration(walk)
     assert (await command(walk, "move_player", origin))["moved"]
-    with patch.object(D20Roll, "roll", side_effect=AssertionError("Rolled against a destroyed Still")):
-        assert (await command(walk, "move_player", zone))["still"] is None
+    with rolls({}):
+        result = await command(walk, return_verb, zone)
+    assert result["arrived" if return_verb == "travel" else "moved"]
+    assert result["still"] is None

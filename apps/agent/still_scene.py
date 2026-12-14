@@ -147,6 +147,12 @@ async def facts(session, *, queries, location_id, location):
     return details or None
 
 
+async def arrival(session, *, queries, location_id: str, location: dict) -> dict[str, dict | None]:
+    if still_encounter.KEY not in location.get("tags", []):
+        return {}
+    return {still_encounter.KEY: await facts(session, queries=queries, location_id=location_id, location=location)}
+
+
 def register() -> EncounterFamily:
     import still_actions
     import still_illusions
@@ -157,6 +163,7 @@ def register() -> EncounterFamily:
 
     return EncounterFamily(
         key=still_encounter.KEY,
+        facts_priority=20,
         effects=EncounterEffects(
             guard_target=still_encounter.guard_target,
             record_attack=still_encounter.record_attack,
@@ -196,6 +203,7 @@ def register() -> EncounterFamily:
         end=end,
         end_stage="before_settlement",
         facts=still_encounter.facts,
+        arrival=arrival,
         settlement_facts=still_encounter.settlement_facts,
         settlement_cue_required=True,
         declare_facts=True,

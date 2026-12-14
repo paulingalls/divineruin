@@ -33,11 +33,10 @@ import db_mutations
 import db_mutations_conditions
 import db_mutations_travel
 import db_queries
+import encounter_registry
 import event_types as E
 import quest_progress
 import rules_engine
-import still_charm
-import still_scene
 import travel as travel_engine
 from action_sound_content import publish_action_sound
 from caster_state import ConcentrationState
@@ -46,7 +45,7 @@ from db_errors import db_tool, validated_player_conditions
 from dice_roll_payloads import build_skill_dice_roll_payload
 from game_events import publish_game_event
 from inventory_refresh import publish_inventory
-from movement_tools import party_level_warning, write_arrival
+from movement_tools import party_level_warning, require_party_departure, write_arrival
 from quest_completion import finish_quest
 from session_data import SessionData
 from skill_fate import SkillScope, StaleSkillOperation, prepare_skill_offer
@@ -136,8 +135,7 @@ async def _travel_impl(
 
     async with db_mod.transaction() as conn:
         session.validate_acting_player(speaker_id)
-        players = await still_charm.lock_players(member_ids, queries=queries, conn=conn)
-        still_charm.require_departure(players, destination_id)
+        players = await require_party_departure(member_ids, destination_id, queries=queries, conn=conn)
 
     warning = await party_level_warning(destination, member_ids, queries=queries, known_players=players)
     roll = None
@@ -431,8 +429,10 @@ async def _publish_travel_result(
         payload.update({"roll": roll.roll, "total": roll.total, "dc": result.dc, "margin": result.margin})
         if roll.gift_name:
             payload["gift_name"] = roll.gift_name
-    if arrived and "still" in destination.get("tags", []):
-        payload["still"] = await still_scene.facts(
-            session, queries=queries, location_id=destination_id, location=destination
-        )
+    if arrived:
+        for family in encounter_registry.fact_families():
+            if family.arrival is not None:
+                payload.update(
+                    await family.arrival(session, queries=queries, location_id=destination_id, location=destination)
+                )
     return payload

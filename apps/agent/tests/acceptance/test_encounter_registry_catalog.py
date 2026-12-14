@@ -9,6 +9,8 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from acceptance._encounter_registry_helpers import replace_family
+from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
@@ -26,6 +28,46 @@ from production_preflight import production_preflight
 from session_data import SessionData
 
 pytestmark = pytest.mark.pack_acceptance
+
+
+def test_facts_order_is_independent_of_lifecycle() -> None:
+    assert list(encounter_registry._installed()) == ["architect", "choir", "still"]
+    assert [family.key for family in encounter_registry.fact_families()] == ["architect", "still", "choir"]
+
+
+@pytest.mark.parametrize(
+    "key, location",
+    [
+        ("architect", "ashmark_architect_works"),
+        ("still", "ashmark_still"),
+        ("choir", "ashmark_lost_voices"),
+    ],
+)
+async def test_combat_query_reads_registered_facts(reset_db_pool, monkeypatch, key: str, location: str) -> None:
+    harness = MawlingHarness()
+    try:
+        await harness.prepare((20,), companion=None, location=location)
+        scene = await harness.command("enter_location", {"location_id": location})
+        entry = await harness.command("enter_mode", {"mode": "combat", "encounter_id": scene[key]["encounter_id"]})
+        query = {"kind": "combat"}
+        expected = {**entry["spatial"], key: entry[key], "oath_choice": None}
+        receipt = await harness.command("query_info", query)
+        assert receipt == expected
+        assert list(receipt) == list(expected)
+
+        registered = next(family for family in encounter_registry.fact_families() if family.key == key)
+        replacement = {**entry[key], "registered_probe": key}
+
+        async def scene_facts(state, *, queries, conn) -> dict:
+            return replacement
+
+        if registered.scene_facts is not None:
+            replace_family(monkeypatch, key, scene_facts=scene_facts)
+        else:
+            replace_family(monkeypatch, key, facts=lambda state: replacement)
+        assert await harness.command("query_info", query) == {**expected, key: replacement}
+    finally:
+        await harness.close()
 
 
 @pytest.mark.parametrize(

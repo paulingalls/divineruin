@@ -1,10 +1,10 @@
 """Read encounter roles through the combat tools and persisted snapshots."""
 
 from dataclasses import replace
-from typing import Any
 
 import pytest
 from acceptance._capstone_helpers import _resolve_round
+from acceptance._encounter_registry_helpers import replace_family
 from acceptance._spatial_helpers import pos
 from acceptance._spatial_helpers import spatial_entry as spatial_entry
 from acceptance._structure_helpers import _save_and_reload
@@ -20,11 +20,6 @@ import encounter_registry
 from combat_turn import declare_phase
 
 pytestmark = pytest.mark.pack_acceptance
-
-
-def replace_family(monkeypatch: pytest.MonkeyPatch, key: str, **changes: Any) -> None:
-    # setitem keeps the installed lifecycle order; rebuilding from action_families() would reorder hooks.
-    monkeypatch.setitem(encounter_registry._installed(), key, replace(encounter_registry._installed()[key], **changes))
 
 
 async def test_registered_direct_line_roles(spatial_entry, monkeypatch, rolls) -> None:
