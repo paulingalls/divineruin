@@ -430,7 +430,7 @@ async def _publish_travel_result(
         if roll.gift_name:
             payload["gift_name"] = roll.gift_name
     if arrived:
-        for family in encounter_registry.fact_families():
+        for family in encounter_registry.installed_families():
             if family.arrival is not None:
                 payload.update(
                     await family.arrival(session, queries=queries, location_id=destination_id, location=destination)

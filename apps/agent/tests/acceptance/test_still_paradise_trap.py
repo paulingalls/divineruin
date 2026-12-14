@@ -149,7 +149,7 @@ async def test_arrival_saves_and_party_departure(paradise, verb, navigation, mon
             json.dumps({"patron": "zhael", "level": 0, "max": 100, "last_whisper_level": 0}),
         )
     if verb == "travel" and navigation == "established_road":
-        family = next(family for family in encounter_registry.fact_families() if family.key == "still")
+        family = next(family for family in encounter_registry.installed_families() if family.key == "still")
         arrival = family.arrival
         assert arrival is not None
 

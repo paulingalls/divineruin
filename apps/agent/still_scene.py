@@ -163,7 +163,6 @@ def register() -> EncounterFamily:
 
     return EncounterFamily(
         key=still_encounter.KEY,
-        facts_priority=20,
         effects=EncounterEffects(
             guard_target=still_encounter.guard_target,
             record_attack=still_encounter.record_attack,

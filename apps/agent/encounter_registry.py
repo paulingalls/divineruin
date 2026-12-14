@@ -48,7 +48,6 @@ class EncounterFamily:
     key: str
     owner_id: str
     lifecycle_priority: int
-    facts_priority: int
     legacy_keys: tuple[str, ...]
     preflight: Preflight
     initialize: SnapshotValidator
@@ -120,8 +119,8 @@ def _installed() -> dict[str, EncounterFamily]:
     return _families
 
 
-def fact_families() -> list[EncounterFamily]:
-    return sorted(_installed().values(), key=lambda family: family.facts_priority)
+def installed_families() -> list[EncounterFamily]:
+    return list(_installed().values())
 
 
 def action_families() -> list[EncounterFamily]:
@@ -265,7 +264,7 @@ async def query_facts(state: CombatState | None, *, queries) -> Receipt:
         return {}
     return {
         family.key: await _read_facts(family, state, queries=queries, conn=None)
-        for family in fact_families()
+        for family in installed_families()
         if family_record(state, family.key) is not None
     }
 

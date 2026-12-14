@@ -177,7 +177,6 @@ def register() -> EncounterFamily:
 
     return EncounterFamily(
         key=architect_encounter.KEY,
-        facts_priority=10,
         spatial_zone_kinds=("cathedral",),
         effects=EncounterEffects(
             destroyed=architect_zero_hp.after_destruction,

@@ -30,11 +30,6 @@ from session_data import SessionData
 pytestmark = pytest.mark.pack_acceptance
 
 
-def test_facts_order_is_independent_of_lifecycle() -> None:
-    assert list(encounter_registry._installed()) == ["architect", "choir", "still"]
-    assert [family.key for family in encounter_registry.fact_families()] == ["architect", "still", "choir"]
-
-
 @pytest.mark.parametrize(
     "key, location",
     [
@@ -55,7 +50,7 @@ async def test_combat_query_reads_registered_facts(reset_db_pool, monkeypatch, k
         assert receipt == expected
         assert list(receipt) == list(expected)
 
-        registered = next(family for family in encounter_registry.fact_families() if family.key == key)
+        registered = next(family for family in encounter_registry.installed_families() if family.key == key)
         replacement = {**entry[key], "registered_probe": key}
 
         async def scene_facts(state, *, queries, conn) -> dict:
