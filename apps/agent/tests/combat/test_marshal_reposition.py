@@ -171,27 +171,6 @@ async def test_later_move_is_cancelled_and_turn_start_still_runs(marshal):
     assert ally not in live.pending_declarations and live.spatial["positions"][ally] == point(15)
 
 
-@pytest.mark.parametrize("melody", ["condition", "round"])
-async def test_choir_speed_exceptions_keep_the_fifteen_foot_cap(marshal, melody):
-    harness = await battlefield(marshal)
-    _, ally, _ = harness.players
-    state = await harness.reload()
-    recipient = participant(state, ally)
-    if melody == "round":
-        recipient.choir_movement_round = state.round_number
-    else:
-        recipient.conditions.append(dict(type="charmed", duration=1, source=harness.enemies[0], choir_melody=True))
-    await harness.persist()
-    before = await harness.snapshot()
-    assert "15 feet" in await declare(harness, order(harness, point(16)), error=True)
-    assert await harness.snapshot() == before
-    await declare(harness, order(harness, point(15)), omit=(ally,))
-    assert any(
-        p.get("action") == REPOSITION and p["resolved"] for p in (await harness.command("resolve_phase", {}))["packets"]
-    )
-    assert spatial_record(await harness.reload())["positions"][ally] == point(15)
-
-
 async def test_blocked_declaration_refuses_without_charge(marshal):
     harness = await battlefield(marshal)
     state = await harness.reload()

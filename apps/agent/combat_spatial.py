@@ -88,6 +88,8 @@ def validate_spatial_relationships(positions: dict, locations: dict, zones: dict
 
 
 def validate_spatial(spatial, actor_ids):
+    from encounter_registry import spatial_zone_kinds
+
     keys = {"positions", "locations", "zones", "speeds"}
     if not isinstance(spatial, dict) or not keys <= set(spatial) <= keys | {"structures", "movement_areas", "chambers"}:
         raise ValueError("invalid persisted spatial record")
@@ -95,7 +97,7 @@ def validate_spatial(spatial, actor_ids):
         spatial["positions"],
         spatial["locations"],
         spatial["zones"],
-        zone_kinds=("silence", "cathedral", "smoke"),
+        zone_kinds=("smoke", *spatial_zone_kinds()),
         allow_smoke_expiry=True,
     )
     speeds = mapping(spatial["speeds"], "speeds")
@@ -180,13 +182,10 @@ def place(state, target_id, destination):
         raise ValueError(f"Unknown participant position {target_id!r}")
     destination = point(destination)
     spatial["positions"][target_id] = destination
-    if (record := state.architect_encounter) and (floor_id := record["pits"].get(target_id)):
-        floor = record["floors"][floor_id]
-        if any(not floor["min"][axis] <= destination[axis] <= floor["max"][axis] for axis in ("x", "y", "z")):
-            del record["pits"][target_id]
     from architect_encounter import end_cathedral_after_move
-    from encounter_turn_registry import after_move
+    from encounter_turn_registry import after_move, position_changed
 
+    position_changed(state, target_id, destination)
     end_cathedral_after_move(state, target_id)
     after_move(state)
     return dict(spatial["positions"][target_id])

@@ -43,7 +43,7 @@ class AtomicPhaseProbe:
 
     async def save(self, combat_id, data, **kwargs):
         await self.original_save(combat_id, data, **kwargs)
-        phase = data["choir_encounter"]["phase"]
+        phase = data["family_records"]["choir"]["phase"]
         actors = {actor["id"]: actor for actor in data["participants"]}
         assert self.before is not None
         previous = {actor["id"]: actor for actor in self.before["combat"]["participants"]}

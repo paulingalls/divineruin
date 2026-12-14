@@ -214,7 +214,7 @@ async def test_shipped_boss_discovery(reset_db_pool, monkeypatch):
         state = await h.reload()
         assert (state.location_id, state.encounter_id) == (destination, offer["encounter_id"])
         assert any(p.creature_id == "hollow_choir" and p.role == "named" for p in state.participants)
-        assert state.choir_encounter is not None and state.choir_encounter["phase"] == "search"
+        assert state.family_records.get("choir") is not None and state.family_records["choir"]["phase"] == "search"
         starts = [p["encounter_id"] for p in published_payloads(h.sd.room) if p["type"] == E.COMBAT_STARTED]
         assert offer["encounter_id"] in starts
     finally:

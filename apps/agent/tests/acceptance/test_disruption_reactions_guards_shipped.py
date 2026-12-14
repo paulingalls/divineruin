@@ -57,7 +57,7 @@ async def test_implant_doubt_refuses_rejection(reset_db_pool):
             packets = await fight.drain()
         assert any(packet.get("action") == "Rejection" and packet["resolved"] for packet in packets)
         assert all(packet.get("ability_id") != DOUBT for packet in packets)
-        encounter = (await fight.reload()).still_encounter
+        encounter = (await fight.reload()).family_records["still"]
         assert encounter is not None and encounter["pending_rejection"] is None
 
 

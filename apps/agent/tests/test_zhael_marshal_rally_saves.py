@@ -336,13 +336,13 @@ async def test_still_save_owners_spend_rally(still, action, rolls) -> None:
     from acceptance.test_still_anchors import declare, destroy, search_round, spell, strike
 
     state = await reveal_and_wake(still, rolls=rolls)
-    assert state.still_encounter is not None
-    owner = state.still_encounter["owner_id"]
+    assert state.family_records.get("still") is not None
+    owner = state.family_records["still"]["owner_id"]
     target = still.players[0]
     source = "zhael-marshal"
     if action == "Final Stillness":
-        for anchor in state.still_encounter["anchor_ids"][:4]:
-            if anchor not in state.still_encounter["revealed_ids"]:
+        for anchor in state.family_records["still"]["anchor_ids"][:4]:
+            if anchor not in state.family_records["still"]["revealed_ids"]:
                 await search_round(still, {"action": "still_search_arcana"}, rolls=rolls)
             await destroy(still, anchor, rolls=rolls)
         state = await still.reload()

@@ -164,7 +164,7 @@ async def test_cathedral_bolsters_the_architects_saves(fight, rolls, route):
             '{"class":"cleric","attributes":{"wisdom":10}}',
         )
         await seed_known_spells(fight.pool, player, ("divine_sacred_flame",))
-        state.architect_encounter["reaction_round"] = state.round_number
+        state.family_records["architect"]["reaction_round"] = state.round_number
         await favor(fight)
         actions = [spell(player, "divine_sacred_flame", owner)]
         face = 10
@@ -328,7 +328,7 @@ async def test_cathedral_collapses_in_the_lethal_transaction(fight, rolls, monke
 
     async def capture(combat_id, data, **kwargs):
         await original(combat_id, data, **kwargs)
-        if data["architect_encounter"]["phase"] == "destroyed":
+        if data["family_records"]["architect"]["phase"] == "destroyed":
             saved.append(deepcopy(data))
 
     monkeypatch.setattr(db_mutations, "save_combat_state", capture)

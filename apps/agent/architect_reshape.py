@@ -33,7 +33,7 @@ MAX_RANGE_FT = 120
 
 
 def remaining(state: CombatState, owner: CombatParticipant) -> int:
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     assert record is not None
     used = record["reshape_count"] if record["reshape_round"] == state.round_number else 0
     capacity = 2 if owner.hp_current * 2 < owner.hp_max else 1
@@ -61,7 +61,7 @@ def _range(origin: dict, *points: dict) -> None:
 
 
 def _wall(state: CombatState, spatial: dict, origin: dict, operation: dict) -> CombatParticipant:
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     assert record is not None
     wall_id = operation["wall_id"]
     if wall_id not in record["structure_ids"] or wall_id not in spatial["structures"]:
@@ -75,7 +75,7 @@ def _wall(state: CombatState, spatial: dict, origin: dict, operation: dict) -> C
 def place_section(state: CombatState, actor_id: str, operation: dict, *, shift_wall: bool = False) -> dict:
     """Apply one checked section. Floor victims resolve separately and can pause."""
     spatial = combat_spatial.require_spatial(state)
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     assert record is not None
     origin = combat_spatial.position(spatial, actor_id)
     kind = operation["kind"]
@@ -134,7 +134,7 @@ def place_section(state: CombatState, actor_id: str, operation: dict, *, shift_w
 
 def _shift_wall(state: CombatState, operation: dict) -> dict:
     spatial = combat_spatial.require_spatial(state)
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     assert record is not None
     wall_id = operation["wall_id"]
     if wall_id not in record["structure_ids"] or wall_id not in spatial["structures"]:
@@ -229,7 +229,7 @@ async def _floor_target(
     )
     if progress is not None and progress.paused:
         return None
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     assert record is not None
     record["pits"][target_id] = section_id
     effect.update(landed)
@@ -286,7 +286,7 @@ async def resolve(
     legendary_kind: str | None = None,
 ) -> bool:
     """Resolve the section effects and resume any held floor saves."""
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     assert record is not None
     damage_deps = {
         key: packet_deps[key]

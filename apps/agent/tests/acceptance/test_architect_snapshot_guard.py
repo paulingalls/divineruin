@@ -65,17 +65,17 @@ pytestmark = pytest.mark.pack_acceptance
 async def test_bad_architect_snapshot_cannot_load(fight, defect, reason):
     state = await fight.reload()
     data = state.to_dict()
-    record = data["architect_encounter"]
+    record = data["family_records"]["architect"]
     owner = next(p for p in data["participants"] if p["id"] == record["owner_id"])
     match defect:
         case "record_owner":
-            data.pop("architect_encounter")
+            data["family_records"].pop("architect")
             data["encounter_id"] = "other"
         case "record_template":
-            data.pop("architect_encounter")
+            data["family_records"].pop("architect")
             owner["creature_id"] = "other"
         case "record_type":
-            data["architect_encounter"] = []
+            data["family_records"]["architect"] = []
         case "owner":
             owner["creature_id"] = "other"
         case "owner_type":
@@ -234,7 +234,7 @@ async def test_geometry_continuation_refuses_corruption(fight, rolls, defect):
 async def test_old_unrelated_snapshot_does_not_require_architect_data(fight):
     state = await fight.reload()
     data = state.to_dict()
-    owner_id = data.pop("architect_encounter")["owner_id"]
+    owner_id = data["family_records"].pop("architect")["owner_id"]
     data["encounter_id"] = "ordinary"
     owner = next(p for p in data["participants"] if p["id"] == owner_id)
     owner["creature_id"] = "hollow_knight"
@@ -244,7 +244,7 @@ async def test_old_unrelated_snapshot_does_not_require_architect_data(fight):
     data.pop("legendary_sequence")
     await db_mutations.save_combat_state(state.combat_id, data)
     restored = await db_mutations.load_combat_state(state.combat_id)
-    assert restored is not None and restored.architect_encounter is None
+    assert restored is not None and restored.family_records.get("architect") is None
 
 
 @pytest.mark.parametrize(
@@ -261,7 +261,7 @@ async def test_old_unrelated_snapshot_does_not_require_architect_data(fight):
 )
 async def test_malformed_reshape_receipts_refuse_reload(fight, rolls, defect, reason):
     state = await fight.reload()
-    owner, player = state.architect_encounter["owner_id"], fight.players[0]
+    owner, player = state.family_records["architect"]["owner_id"], fight.players[0]
     combat_spatial.place(state, player, pos(5))
     await fight.persist()
     await declare(fight, defend(player), defend(owner))
@@ -289,9 +289,9 @@ async def test_malformed_reshape_receipts_refuse_reload(fight, rolls, defect, re
         case "wrong_receipt_kind":
             receipt["kind"] = "destroy_wall"
         case "wrong_budget_round":
-            data["architect_encounter"]["reshape_round"] = state.round_number - 1
+            data["family_records"]["architect"]["reshape_round"] = state.round_number - 1
         case "insufficient_budget_count":
-            data["architect_encounter"]["reshape_count"] = 1
+            data["family_records"]["architect"]["reshape_count"] = 1
         case "missing_receipt":
             del data["held_actions"][0]["reshape_receipts"]
         case "missing_roll":

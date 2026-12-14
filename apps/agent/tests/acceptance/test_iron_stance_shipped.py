@@ -26,8 +26,8 @@ pytestmark = pytest.mark.pack_acceptance
 async def test_slam_cannot_move_reloaded_warrior(walk: MawlingHarness) -> None:
     state = await enter_architect(walk)
     actor = walk.players[0]
-    assert state.architect_encounter is not None
-    foe = state.architect_encounter["owner_id"]
+    assert state.family_records.get("architect") is not None
+    foe = state.family_records["architect"]["owner_id"]
     combat_spatial.place(state, foe, pos(0))
     combat_spatial.place(state, actor, pos(5))
     add_wall(state, "wall", "Wall", pos(10, -2), pos(10, 2))
@@ -57,9 +57,9 @@ async def test_slam_cannot_move_reloaded_warrior(walk: MawlingHarness) -> None:
 async def test_still_ejection_cannot_move_stanced_warrior(walk: MawlingHarness) -> None:
     response, state = await enter_still(walk)
     actor = walk.players[0]
-    assert state.still_encounter is not None
-    owner = state.still_encounter["owner_id"]
-    anchor = state.still_encounter["anchor_ids"][0]
+    assert state.family_records.get("still") is not None
+    owner = state.family_records["still"]["owner_id"]
+    anchor = state.family_records["still"]["anchor_ids"][0]
     await search_round(walk, response["still"]["search_actions"][0])
     state = await walk.reload()
     start = combat_spatial.require_spatial(state)["positions"][anchor]
@@ -71,7 +71,7 @@ async def test_still_ejection_cannot_move_stanced_warrior(walk: MawlingHarness) 
         patch("combat_recharge.roll", return_value=_damage_die(6)),
     ):
         await walk.drain()
-    still = (await walk.reload()).still_encounter
+    still = (await walk.reload()).family_records["still"]
     assert still is not None and still["pending_rejection"]["anchor_id"] == anchor
     await declare(walk, stance(actor), ability(owner, "Rejection"))
     with patch("check_resolution.dice_roll", return_value=_d20(2)) as rolls:
@@ -117,4 +117,5 @@ async def test_choir_approach_runs_before_stance_expires(walk: MawlingHarness, s
         ]
     else:
         assert end != start
+        assert all(effect["effect"] != "choir_approach" for effect in packet.get("turn_start_effects", []))
     assert "iron_stance" not in await condition_types(walk, actor)

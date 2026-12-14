@@ -5,6 +5,7 @@ from copy import deepcopy
 from asyncpg import Connection
 from livekit.agents.llm import ToolError
 
+import choir_encounter
 import combat_damage
 import db_queries
 import dice
@@ -27,7 +28,7 @@ def _judged_foe(state: CombatState, target_id: str) -> CombatParticipant:
         raise ToolError("An unrevealed Still anchor cannot be judged.")
     if target_id in still_encounter.protected_ids(state):
         raise ToolError("This foe is protected by the Still's anchors.")
-    choir = state.choir_encounter
+    choir = choir_encounter.read_record(state)
     if choir is not None and target_id == choir["owner_id"] and choir["phase"] != "exposed":
         raise ToolError("The Choir is protected until its core is exposed.")
     foe = state.get_participant(target_id)

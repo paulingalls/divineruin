@@ -73,8 +73,8 @@ def test_cathedral_refuses_corrupt_snapshots(snapshot, defect, diagnostic):
         case "dead":
             owner.hp_current = 0
             owner.is_dead = owner.is_fallen = True
-            snapshot.architect_encounter["phase"] = "destroyed"
-            for wall_id in snapshot.architect_encounter["structure_ids"]:
+            snapshot.family_records["architect"]["phase"] = "destroyed"
+            for wall_id in snapshot.family_records["architect"]["structure_ids"]:
                 collapse_wall(snapshot, snapshot.get_participant(wall_id))
         case "outside":
             spatial["positions"]["b"] = pos(40, 60, 1)

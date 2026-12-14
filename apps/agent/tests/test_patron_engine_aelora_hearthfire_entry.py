@@ -251,12 +251,12 @@ async def test_short_routes_never_reach_hearthfire(world: SimpleNamespace, limit
             architect = participant(state, "mawling_2")
             architect.creature_id = architect_encounter.CREATURE_ID
             architect_encounter.initialize(state)
-            assert state.architect_encounter is not None
-            state.architect_encounter["floors"]["f"] = {
+            assert state.family_records.get("architect") is not None
+            state.family_records["architect"]["floors"]["f"] = {
                 "min": {"x": 25, "y": -5, "z": 0},
                 "max": {"x": 35, "y": 5, "z": 0},
             }
-            state.architect_encounter["pits"][FOE] = "f"
+            state.family_records["architect"]["pits"][FOE] = "f"
         else:
             enemy = participant(state, FOE)
             enemy.conditions = apply_condition(enemy.conditions, "restrained")
@@ -280,8 +280,8 @@ async def test_short_routes_never_reach_hearthfire(world: SimpleNamespace, limit
         state = await reload_state(world)
         assert require_spatial(state)["positions"][FOE]["x"] > 20
         if limit == "pit":
-            assert state.architect_encounter is not None
-            assert movement["left_pit"] and FOE not in state.architect_encounter["pits"]
+            assert state.family_records.get("architect") is not None
+            assert movement["left_pit"] and FOE not in state.family_records["architect"]["pits"]
         elif limit == "wall":
             assert movement["thornwall_id"] == "thorns"
         assert state.hearthfire_zones[0]["failed_rounds"] == {}

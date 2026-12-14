@@ -28,14 +28,14 @@ async def test_construct_slam_leaves_cloud_at_throw_point_until_wrap(smoke_walk:
     walk = smoke_walk
     entered = await enter_architect(walk)
     rogue, ally = walk.players
-    assert entered.architect_encounter is not None
-    foe = entered.architect_encounter["owner_id"]
+    assert entered.family_records.get("architect") is not None
+    foe = entered.family_records["architect"]["owner_id"]
     await declare(walk, ability(foe, "Summon Constructs"))
     with patch("architect_constructs.roll", return_value=_damage_die(2)):
         await walk.drain()
     state = await walk.reload()
-    assert state.architect_encounter is not None
-    construct = state.architect_encounter["construct_ids"][0]
+    assert state.family_records.get("architect") is not None
+    construct = state.family_records["architect"]["construct_ids"][0]
     defender = participant(state, rogue)
     defender.reaction_ids = ["cleric_shield_of_faith"]
     defender.has_reaction_ability = True

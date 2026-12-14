@@ -97,7 +97,7 @@ async def thunderbird_melee_approach(enter_fight, separation, ceiling, mode, mov
         state.initiative_order.append(bird)
         state.spatial["speeds"][bird] = ground_speed
         state.spatial["positions"][bird] = pos(0)
-        owner = state.architect_encounter["owner_id"]
+        owner = state.family_records["architect"]["owner_id"]
         domain = state.spatial["movement_areas"][f"{owner}_domain"]
         base = domain["center"]["x"] + domain["radius_ft"] + 20
         combat_spatial.place(state, owner, pos(base, 30))

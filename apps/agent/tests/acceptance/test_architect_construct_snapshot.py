@@ -37,19 +37,19 @@ pytestmark = pytest.mark.pack_acceptance
 async def test_corrupt_construct_snapshots_fail_on_database_reload(fight, defect, why):
     if defect == "spent_without_summons":
         state = await fight.reload()
-        owner = state.get_participant(state.architect_encounter["owner_id"])
+        owner = state.get_participant(state.family_records["architect"]["owner_id"])
         owner.action_ledger["summon constructs"]["remaining"] = 0
     else:
         await summon(fight, 2)
         state = await fight.reload()
     if defect == "live_after_owner_death":
-        owner = state.get_participant(state.architect_encounter["owner_id"])
+        owner = state.get_participant(state.family_records["architect"]["owner_id"])
         owner.hp_current = 0
         owner.is_fallen = owner.is_dead = True
         architect_encounter.destroyed(state)
 
     data = state.to_dict()
-    record = data["architect_encounter"]
+    record = data["family_records"]["architect"]
     ids = record["construct_ids"]
     owner_row = next(p for p in data["participants"] if p["id"] == record["owner_id"])
     ledger = owner_row["action_ledger"]["summon constructs"]

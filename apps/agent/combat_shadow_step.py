@@ -13,6 +13,7 @@ from combat_ability_gate import SHADOW_STEP, DeclaredAbility
 from combat_spatial import inside, point, position, require_spatial
 from combat_structures import nearest_wall_point
 from declarations import Declaration, DeclarationType
+from encounter_turn_registry import in_pit
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
@@ -54,7 +55,7 @@ def _move(actor_id: str, declaration: Declaration) -> Declaration:
 
 
 def validate(state: "CombatState", actor_id: str, declaration: Declaration) -> None:
-    if moves.in_pit(state, actor_id):
+    if in_pit(state, actor_id):
         raise ValueError(PIT_REASON)
     _require_cover(state, declaration)
     moves.validate_move(state, actor_id, _move(actor_id, declaration))
@@ -73,7 +74,7 @@ async def resolve(
     from combat_ability import _with_variant
 
     summary = {"actor_id": actor.id, "action": SHADOW_STEP, "declaration_type": "ability", "resolved": False}
-    if moves.in_pit(state, actor.id):
+    if in_pit(state, actor.id):
         return {**summary, "reason": PIT_REASON}
     try:
         _require_cover(state, declaration)

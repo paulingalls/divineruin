@@ -10,17 +10,18 @@ import check_skill
 import combat_recharge
 import condition_voice_rules
 import conditions
+import still_encounter
 from still_encounter import in_zone
 
 ID_PREFIX = "still_illusion_"
 
 
 def generate(state):
-    record = state.still_encounter
+    record = still_encounter.read_record(state)
     if record is None:
         return
     owner = state.get_participant(record["owner_id"])
-    if owner.still_dormant or owner.is_dead:
+    if still_encounter.dormant(owner) or owner.is_dead:
         return
     action = next((action for action in owner.action_pool if action.get("kind") == "illusion"), None)
     if action is None:
@@ -94,7 +95,9 @@ async def investigate(
     session, skill, target, *, synergy_context="none", queries, mutations, conditions_mutations, db_mod, publish_roll
 ):
     state = session.combat_state
-    illusion = state.still_encounter.get("illusion")
+    record = still_encounter.read_record(state)
+    assert record is not None
+    illusion = record.get("illusion")
     if illusion is None or target != illusion["id"]:
         raise ToolError("That Still illusion is no longer present.")
     if skill != illusion["check"]["skill"]:
@@ -130,7 +133,9 @@ async def investigate(
                 session, player, skill, player_id=target_id, conn=conn, combat_state=working
             ),
         )
-        working.still_encounter["illusion"]["seen_through"] = result.success
+        working_record = still_encounter.read_record(working)
+        assert working_record is not None
+        working_record["illusion"]["seen_through"] = result.success
         if result.consumed_conditions and not companion:
             await conditions_mutations.remove_player_conditions(player_id, result.consumed_conditions, conn=conn)
         actor = working.get_participant(target_id)

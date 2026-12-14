@@ -24,7 +24,7 @@ from combat_movement_cost import reachable_point
 from combat_participant import CombatParticipant
 from combat_shadow_step import COVER_FEET, _covered
 from combat_spatial import distance, position, require_spatial
-from combat_spatial_declarations import in_pit, movement_blocker
+from combat_spatial_declarations import movement_blocker
 from combat_state import CombatState
 from combat_structures import line_blocker, nearest_wall_point
 from condition_restrictions import effective_speed
@@ -38,6 +38,7 @@ from declaration_payloads import (
     ManeuverDecl,
     MoveDecl,
 )
+from encounter_turn_registry import in_pit
 from reshape_payloads import Destination, OpenFloor, ReshapeSelection
 
 GEOMETRY = "Geometry Strike"
@@ -56,8 +57,8 @@ def participants(state: CombatState, ids: tuple[str, ...]) -> list[CombatPartici
 
 
 def owner_of(state: CombatState) -> CombatParticipant:
-    assert state.architect_encounter is not None
-    return participants(state, (state.architect_encounter["owner_id"],))[0]
+    assert state.family_records.get("architect") is not None
+    return participants(state, (state.family_records["architect"]["owner_id"],))[0]
 
 
 def targets(players: list[CombatParticipant], concealed: frozenset[str]) -> list[CombatParticipant]:
@@ -138,7 +139,7 @@ def move(
 
 
 def flank(state: CombatState, actor: CombatParticipant, owner: CombatParticipant) -> MoveDecl | None:
-    encounter = state.architect_encounter
+    encounter = state.family_records["architect"]
     assert encounter is not None
     if state.round_number <= 1 or encounter["reaction_round"] != state.round_number - 1:
         return None

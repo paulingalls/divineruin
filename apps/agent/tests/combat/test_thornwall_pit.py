@@ -1,3 +1,4 @@
+import architect_encounter
 import combat_melee_approach
 from combat_participant import CombatParticipant
 from combat_spatial import require_spatial
@@ -35,17 +36,17 @@ async def test_enemy_short_of_thornwall_cannot_strike_across_it():
 
 async def test_pitted_enemy_climbs_out_instead_of_reaching_thornwall():
     state, enemy, player = field(25.0, 0.0, 30)
-    state.architect_encounter = {
-        "owner_id": "architect",
-        "structure_ids": [],
-        "construct_ids": [],
-        "phase": "active",
-        "reshape_round": 0,
-        "reaction_round": 0,
-        "reshape_count": 0,
-        "floors": {"f": {"min": {"x": 15, "y": -10, "z": 0}, "max": {"x": 30, "y": 10, "z": 0}}},
-        "pits": {"brute": "f"},
-    }
+    owner = CombatParticipant("architect", "Architect", "enemy", 10, 30, 30, 12)
+    owner.creature_id = architect_encounter.CREATURE_ID
+    owner.hollow = {"corruption_aura": 60}
+    state.participants.append(owner)
+    assert state.spatial is not None
+    state.spatial["positions"][owner.id] = {"x": 50, "y": 0, "z": 0}
+    state.spatial["speeds"][owner.id] = 30
+    architect_encounter.initialize(state)
+    record = state.family_records["architect"]
+    record["floors"]["f"] = {"min": {"x": 15, "y": -10, "z": 0}, "max": {"x": 30, "y": 10, "z": 0}}
+    record["pits"]["brute"] = "f"
     add_wall(state, "thorns", "Thornwall", {"x": 10, "y": -10, "z": 0}, {"x": 10, "y": 10, "z": 0}, kind=THORNWALL)
 
     facts = await combat_melee_approach.prepare(None, state, enemy, player, CLAW, {})
@@ -54,4 +55,4 @@ async def test_pitted_enemy_climbs_out_instead_of_reaching_thornwall():
     assert facts["left_pit"] is True
     assert "thornwall_id" not in facts
     assert require_spatial(state)["positions"]["brute"]["x"] == 25.0
-    assert "brute" not in state.architect_encounter["pits"]
+    assert "brute" not in state.family_records["architect"]["pits"]

@@ -68,10 +68,10 @@ async def test_works_entry(reset_db_pool, rolls, levels, warns):
             row = await db_queries.get_player(pid)
             assert row is not None and row["location_id"] == WORKS
         state = await enter(harness)
-        assert state.architect_encounter is not None
-        owner = state.get_participant(state.architect_encounter["owner_id"])
+        assert state.family_records.get("architect") is not None
+        owner = state.get_participant(state.family_records["architect"]["owner_id"])
         assert owner is not None and owner.creature_id == "hollow_architect"
-        assert len(state.architect_encounter["structure_ids"]) == 2
+        assert len(state.family_records["architect"]["structure_ids"]) == 2
     finally:
         await harness.close()
 
@@ -157,7 +157,7 @@ async def attack(harness, actor, target, action, *, face: int | None = 15, damag
 @pytest.mark.parametrize("case", ["clear", "miss", "wall", "end", "beyond", "high", "off_path", "structure", "overlap"])
 async def test_construct_slam(fight, case):
     state = await fight.reload()
-    owner_id = state.architect_encounter["owner_id"]
+    owner_id = state.family_records["architect"]["owner_id"]
     player_id = fight.players[0]
     combat_spatial.place(state, owner_id, pos(0))
     origin = (
@@ -217,7 +217,7 @@ async def test_construct_slam(fight, case):
 @pytest.mark.parametrize("case", ["edge", "outside", "destroyed", "unrelated", "normal_hit"])
 async def test_geometry_strike(fight, case):
     state = await fight.reload()
-    record = state.architect_encounter
+    record = state.family_records["architect"]
     owner, wall = record["owner_id"], record["structure_ids"][0]
     player = fight.players[0]
     combat_spatial.place(state, player, pos(15, 4.999 if case in {"outside", "normal_hit"} else 5))
@@ -242,7 +242,7 @@ async def test_geometry_strike(fight, case):
 
 async def test_lethal_hit_collapses_owned_walls_and_settles_once(fight, rolls, monkeypatch):
     state = await fight.reload()
-    record = state.architect_encounter
+    record = state.family_records["architect"]
     owner = record["owner_id"]
     player = fight.players[0]
     state.get_participant(owner).hp_current = 1
@@ -299,7 +299,7 @@ async def test_lethal_hit_collapses_owned_walls_and_settles_once(fight, rolls, m
     assert snapshots
     collapse = snapshots[-1]
     assert set(collapse["spatial"]["structures"]) == {"unrelated"}
-    assert collapse["architect_encounter"]["phase"] == "destroyed"
+    assert collapse["family_records"]["architect"]["phase"] == "destroyed"
     for wall in (p for p in collapse["participants"] if p["id"] in record["structure_ids"]):
         assert wall["hp_current"] == 0 and wall["is_dead"] and wall["is_fallen"]
     assert fight.last_result["outcome"] == "victory"
@@ -322,7 +322,7 @@ async def test_lethal_hit_collapses_owned_walls_and_settles_once(fight, rolls, m
 
 async def setup_held_attack(fight, action):
     state = await fight.reload()
-    owner, player = state.architect_encounter["owner_id"], fight.players[0]
+    owner, player = state.family_records["architect"]["owner_id"], fight.players[0]
     await fight.pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
         player,
@@ -417,7 +417,7 @@ async def test_geometry_strike_resumes_automatic_damage_after_target_moves(fight
 async def test_geometry_strike_uses_position_after_pre_roll_window(fight, rolls, starts_near):
     state = await fight.reload()
     player_id = fight.players[0]
-    owner_id = state.architect_encounter["owner_id"]
+    owner_id = state.family_records["architect"]["owner_id"]
     player = state.get_participant(player_id)
     assert player is not None
     player.reaction_ids = ["cleric_shield_of_faith"]
@@ -452,8 +452,8 @@ async def test_slam_landing_leaves_same_side_ally_a_clear_heal(reset_db_pool):
         )
         await seed_known_spells(harness.pool, healer, ("divine_heal_wounds",))
         state = await enter(harness)
-        assert state.architect_encounter is not None
-        owner = state.architect_encounter["owner_id"]
+        assert state.family_records.get("architect") is not None
+        owner = state.family_records["architect"]["owner_id"]
         combat_spatial.place(state, owner, pos(0))
         combat_spatial.place(state, patient, pos(5))
         combat_spatial.place(state, healer, pos(7, 1))

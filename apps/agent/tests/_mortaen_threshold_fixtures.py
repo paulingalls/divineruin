@@ -276,7 +276,7 @@ async def reflected_bolt(world):
 async def serenity_touch(world):
     async with fight(world, hp=3, encounter_id="hollow_still") as call:
         host = world.ids[0]
-        record = active(world).still_encounter
+        record = active(world).family_records["still"]
         assert record is not None
         facts = still_encounter.facts(active(world))
         assert facts is not None

@@ -9,6 +9,8 @@ from pathlib import Path
 
 import asyncpg
 import pytest
+from acceptance._encounter_registry_helpers import replace_family
+from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
@@ -26,6 +28,41 @@ from production_preflight import production_preflight
 from session_data import SessionData
 
 pytestmark = pytest.mark.pack_acceptance
+
+
+@pytest.mark.parametrize(
+    "key, location",
+    [
+        ("architect", "ashmark_architect_works"),
+        ("still", "ashmark_still"),
+        ("choir", "ashmark_lost_voices"),
+    ],
+)
+async def test_combat_query_reads_registered_facts(reset_db_pool, monkeypatch, key: str, location: str) -> None:
+    harness = MawlingHarness()
+    try:
+        await harness.prepare((20,), companion=None, location=location)
+        scene = await harness.command("enter_location", {"location_id": location})
+        entry = await harness.command("enter_mode", {"mode": "combat", "encounter_id": scene[key]["encounter_id"]})
+        query = {"kind": "combat"}
+        expected = {**entry["spatial"], key: entry[key], "oath_choice": None}
+        receipt = await harness.command("query_info", query)
+        assert receipt == expected
+        assert list(receipt) == list(expected)
+
+        registered = next(family for family in encounter_registry.installed_families() if family.key == key)
+        replacement = {**entry[key], "registered_probe": key}
+
+        async def scene_facts(state, *, queries, conn) -> dict:
+            return replacement
+
+        if registered.scene_facts is not None:
+            replace_family(monkeypatch, key, scene_facts=scene_facts)
+        else:
+            replace_family(monkeypatch, key, facts=lambda state: replacement)
+        assert await harness.command("query_info", query) == {**expected, key: replacement}
+    finally:
+        await harness.close()
 
 
 @pytest.mark.parametrize(
@@ -98,8 +135,7 @@ async def test_spell_redirect_hooks_compose_in_priority_order(monkeypatch, pause
 
     families = [architect_scene.register(), choir_scene.register()]
     for family, hook in zip(families, (first, second), strict=True):
-        replacement = replace(family, actions=replace(family.actions, spell_redirect=hook))
-        monkeypatch.setitem(encounter_registry._installed(), family.key, replacement)
+        replace_family(monkeypatch, family.key, actions=replace(family.actions, spell_redirect=hook))
 
     session = SessionData(player_id="caster", location_id="test")
     caster = CombatParticipant("caster", "Caster", "player", 10, 10, 10, 12)
@@ -115,7 +151,7 @@ async def test_spell_redirect_hooks_compose_in_priority_order(monkeypatch, pause
 async def test_fresh_process_loads_pack_hooks_before_restoring_snapshots(fight) -> None:
     state = await fight.reload()
     retained = state.to_dict()
-    owner_id = retained["architect_encounter"]["owner_id"]
+    owner_id = retained["family_records"]["architect"]["owner_id"]
 
     corrupt = state.to_dict()
     corrupt["participants"] = [row for row in corrupt["participants"] if row["id"] != owner_id]
@@ -130,7 +166,7 @@ async def test_fresh_process_loads_pack_hooks_before_restoring_snapshots(fight) 
     corrupt["combat_id"] += "_owner_missing"
 
     legacy = state.to_dict()
-    legacy.pop("architect_encounter")
+    legacy["family_records"].pop("architect")
     legacy["encounter_id"] = "ordinary"
     owner = next(row for row in legacy["participants"] if row["id"] == owner_id)
     owner["creature_id"] = "hollow_knight"
@@ -158,7 +194,7 @@ async def restore():
         assert not any(name.startswith(("architect_", "choir_", "still_")) for name in sys.modules)
         await load_encounter_families()
         current = await db_mutations.load_combat_state(sys.argv[2])
-        assert current is not None and current.architect_encounter["owner_id"] == sys.argv[5]
+        assert current is not None and current.family_records["architect"]["owner_id"] == sys.argv[5]
         try:
             await db_mutations.load_combat_state(sys.argv[3])
         except ValueError as error:
@@ -166,7 +202,7 @@ async def restore():
         else:
             raise AssertionError("Restored an Architect record without its owner")
         legacy = await db_mutations.load_combat_state(sys.argv[4])
-        assert legacy is not None and legacy.architect_encounter is None
+        assert legacy is not None and legacy.family_records.get("architect") is None
     finally:
         await db.close_all()
 

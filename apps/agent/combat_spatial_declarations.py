@@ -3,12 +3,13 @@
 from typing import TYPE_CHECKING
 
 import aelora_hearthfire
-from architect_encounter import is_owner
+import encounter_turn_registry
 from combat_movement_cost import crosses_low_ceiling, movement_cost
 from combat_spatial import distance, place, point, position, require_spatial
 from combat_structures import THORNWALL, blocking_wall, stop_before_wall
 from condition_restrictions import cannot_act, effective_speed, ignores_structures, speed_zero
 from declarations import Declaration, DeclarationType, resolve_declaration
+from encounter_turn_registry import in_pit
 
 if TYPE_CHECKING:
     from combat_fate_rolls import PacketRolls
@@ -47,10 +48,7 @@ def movement_geometry(state, actor_id, declaration, *, allowance: float | None =
     spent = movement_cost(spatial, actor_id, origin, destination, tidewalker=actor.tidewalker)
     if declaration.movement_mode == "flying" and crosses_low_ceiling(spatial, actor_id, origin, destination):
         raise MovementRefused(f"{actor_id} cannot fly through a lowered ceiling")
-    melody = actor.choir_movement_round == state.round_number or any(
-        c["type"] == "charmed" and c.get("choir_melody") is True for c in actor.conditions
-    )
-    if spent > speed and (hard_limit or not melody):
+    if spent > speed and (hard_limit or not encounter_turn_registry.speed_exempt(state, actor)):
         raise MovementSpeedRefused(f"{actor_id} move exceeds speed {speed:g} feet")
     wall = movement_blocker(state, spatial, actor, origin, destination)
     if wall is not None:
@@ -64,19 +62,10 @@ def movement_geometry(state, actor_id, declaration, *, allowance: float | None =
     return destination, distance(origin, destination), spent, wall
 
 
-def in_pit(state, actor_id):
-    return state.architect_encounter is not None and actor_id in state.architect_encounter["pits"]
-
-
 def movement_blocker(state, spatial, actor, origin, destination):
     if ignores_structures(actor.conditions):
         return None
-    if is_owner(state, actor.id):
-        owned = state.architect_encounter["structure_ids"]
-        spatial = {
-            **spatial,
-            "structures": {key: value for key, value in spatial.get("structures", {}).items() if key not in owned},
-        }
+    spatial = encounter_turn_registry.movement_structures(state, spatial, actor.id)
     return blocking_wall(state, spatial, origin, destination, physical=True)
 
 
@@ -128,10 +117,7 @@ def apply_move(
         )
     except MovementRefused as error:
         return {"actor_id": actor.id, "resolved": False, "reason": str(error)}
-    climbed = in_pit(state, actor.id)
-    if climbed:
-        assert state.architect_encounter is not None
-        del state.architect_encounter["pits"][actor.id]
+    climbed = encounter_turn_registry.climb_out(state, actor.id)
     facts = {
         "actor_id": actor.id,
         "resolved": True,
@@ -216,7 +202,7 @@ def preflight_state(state):
             declaration = resolve_declaration(raw)
             if not is_move(declaration) or declaration.target_id != head["actor_id"]:
                 raise ValueError("held move must target its own actor")
-            if state.architect_encounter is None:
+            if not encounter_turn_registry.defer_held_move_preflight(state):
                 try:
                     preflight(state, [(head["actor_id"], declaration)])
                 except MovementSpeedRefused:

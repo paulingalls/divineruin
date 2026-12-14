@@ -152,7 +152,7 @@ async def test_choir_phase_lands_extra_damage_dice(patron, bonus, mock_combat_ag
 
     ctx, _, mutations, queries = await start_choir()
     state = ctx.userdata.combat_state
-    state.choir_encounter["phase"] = "exposed"
+    state.family_records["choir"]["phase"] = "exposed"
     caster = state.get_participant("player_1")
     caster.level = 5
     caster.attributes = {"intelligence": 18}

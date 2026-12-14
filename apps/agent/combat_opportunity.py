@@ -12,10 +12,10 @@ from combat_fate_rolls import PacketRolls
 from combat_movement_cost import AXES, movement_cost
 from combat_phase import ResolutionPacket
 from combat_spatial import distance, position, require_spatial
-from combat_spatial_declarations import in_pit
 from condition_restrictions import cannot_act
 from declarations import Declaration, DeclarationType
 from encounter_actions import action_kind
+from encounter_turn_registry import in_pit
 from reaction_catalog import NATURES_GRASP
 from reaction_catalog import OPPORTUNITY_STRIKE as STRIKE
 from reaction_windows import ENEMY_MOVE, MOVEMENT, open_window_for

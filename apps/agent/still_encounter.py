@@ -17,16 +17,22 @@ from combat_participant import CombatParticipant
 from combat_recharge import action_key
 from combat_recharge import initialize as initialize_action_ledger
 from declarations import DeclarationType
+from encounter_registry import family_record
 
 if TYPE_CHECKING:
     from combat_state import CombatState
 
+KEY = "still"
 CREATURE_ID = "hollow_still"
 ANCHOR_HP = (40, 40, 40, 40, 45, 45)
 SEARCH_TARGET = "still_anchors"
 SEARCH_ACTIONS = {"still_search_perception": "perception", "still_search_arcana": "arcana"}
 SEARCH_DC = 18
 MEMORIES_ID = "absorbed_memories"
+
+
+def read_record(state: CombatState | None) -> dict | None:
+    return family_record(state, KEY)
 
 
 def zone_radius(owner):
@@ -42,6 +48,24 @@ def in_zone(state, owner, target_id):
 
 def anchor_ids(owner_id):
     return [f"{owner_id}_anchor_{index}" for index in range(1, len(ANCHOR_HP) + 1)]
+
+
+def dormant(actor: CombatParticipant) -> bool:
+    return actor.family_marks.get(KEY, {}).get("dormant", False)
+
+
+def validate_mark(actor: dict, mark: dict, _round_number: int) -> None:
+    if unknown := mark.keys() - {"dormant"}:
+        raise ValueError(f"Unknown Still participant mark keys for {actor['id']!r}: {sorted(unknown)}")
+    if type(mark.get("dormant", False)) is not bool:
+        raise ValueError(f"Invalid Still dormancy for {actor['id']!r}")
+
+
+def recharge_eligible(state: CombatState, action: dict) -> bool:
+    if action.get("kind") != "rejection":
+        return True
+    record = read_record(state)
+    return record is not None and record.get("pending_rejection") is not None
 
 
 def initialize(state):
@@ -73,12 +97,12 @@ def initialize(state):
         state.initiative_order.append(anchor_id)
         state.spatial["positions"][anchor_id] = {**origin, "y": origin["y"] + index - 3}
         state.spatial["speeds"][anchor_id] = 0
-    owner.still_dormant = True
+    owner.family_marks[KEY] = {"dormant": True}
     initialize_action_ledger(owner, state.round_number)
     for action in owner.action_pool:
         if action.get("kind") in STILL_ZONE_KINDS:
             owner.action_ledger[action_key(action)] = {"remaining": 0, "round": state.round_number}
-    state.still_encounter = {
+    state.family_records[KEY] = {
         "owner_id": owner.id,
         "anchor_ids": ids,
         "revealed_ids": [],
@@ -140,7 +164,7 @@ def _validate_held_zone(state, owner, revealed):
 
 def validate(state):
     owners = [p for p in state.participants if p.creature_id == CREATURE_ID]
-    record = state.still_encounter
+    record = read_record(state)
     if not owners and record is None and state.encounter_id != CREATURE_ID:
         return
     if (
@@ -158,9 +182,7 @@ def validate(state):
     if not isinstance(revealed, list) or any(key not in ids for key in revealed) or len(set(revealed)) != len(revealed):
         raise ValueError("Invalid Still revealed anchors")
     pending = record.get("pending_rejection")
-    if type(owner.still_dormant) is not bool or (
-        pending is not None and (owner.still_dormant or not _valid_trigger(pending, revealed))
-    ):
+    if pending is not None and (dormant(owner) or not _valid_trigger(pending, revealed)):
         raise ValueError("Invalid Still pending Rejection")
     _validate_held_zone(state, owner, revealed)
     anchors = [p for p in state.participants if p.id in ids]
@@ -210,19 +232,19 @@ def validate(state):
 
 
 def record_attack(state, attacker, target, action):
-    record = state.still_encounter
+    record = read_record(state)
     if record and attacker.is_ally and target.id in record["revealed_ids"] and not target.is_fallen:
         if "spell_id" in action:
             from spells import get_spell
 
             if not get_spell(action["spell_id"]).hostile:
                 return
-        state.get_participant(record["owner_id"]).still_dormant = False
+        state.get_participant(record["owner_id"]).family_marks.pop(KEY, None)
         record["pending_rejection"] = {"anchor_id": target.id, "execution_id": uuid4().hex}
 
 
 def owner_alias(state, participant_id):
-    record = state.still_encounter if state is not None else None
+    record = read_record(state)
     return record["owner_id"] if record and participant_id in record["anchor_ids"] else participant_id
 
 
@@ -231,33 +253,35 @@ def extra_vulnerability(state: CombatState, target: CombatParticipant, action: d
 
 
 def is_owner(state, participant_id):
-    record = state.still_encounter if state is not None else None
+    record = read_record(state)
     return record is not None and record["owner_id"] == participant_id
 
 
 def hidden_ids(state):
-    record = state.still_encounter
+    record = read_record(state)
     return set(record["anchor_ids"]) - set(record["revealed_ids"]) if record else set()
 
 
 def protected_ids(state):
-    return hidden_ids(state) | {state.still_encounter["owner_id"]} if state.still_encounter else set()
+    record = read_record(state)
+    return hidden_ids(state) | {record["owner_id"]} if record is not None else set()
 
 
 def guard_target(state, target_id):
-    if state.still_encounter is None:
+    record = read_record(state)
+    if record is None:
         return
-    if target_id == state.still_encounter["owner_id"]:
+    if target_id == record["owner_id"]:
         raise ValueError("The Still cannot be targeted directly. Strike its revealed anchors.")
     if target_id in hidden_ids(state):
         raise ValueError("An unrevealed Still anchor requires a declared search before it can be targeted.")
 
 
 def guard_declaration(state, actor_id, declaration):
-    record = state.still_encounter
+    record = read_record(state)
     if record and (
         actor_id in record["anchor_ids"]
-        or (actor_id == record["owner_id"] and state.get_participant(actor_id).still_dormant)
+        or (actor_id == record["owner_id"] and dormant(state.get_participant(actor_id)))
     ):
         raise ValueError("The Still and its anchors take no actions.")
     if declaration.type is DeclarationType.INTERACT and declaration.action in SEARCH_ACTIONS:
@@ -269,7 +293,7 @@ def guard_declaration(state, actor_id, declaration):
 
 
 def facts(state):
-    record = state.still_encounter
+    record = read_record(state)
     if record is None:
         return None
     owner = state.get_participant(record["owner_id"])
@@ -349,7 +373,8 @@ async def search(session, state, actor, declaration, *, queries, conn, progress=
         return {}
     actor.conditions = conditions.remove_conditions(actor.conditions, result.consumed_conditions)
     if result.success:
-        record = state.still_encounter
+        record = read_record(state)
+        assert record is not None
         record["revealed_ids"].append(next(key for key in record["anchor_ids"] if key in hidden))
     return {
         "actor_id": actor.id,
@@ -369,9 +394,9 @@ async def search(session, state, actor, declaration, *, queries, conn, progress=
 
 
 async def after_damage(session, state, target, *, conn, queries, was_fallen) -> list[dict]:
-    if state.still_encounter is None:
+    record = read_record(state)
+    if record is None:
         return []
-    record = state.still_encounter
     if target.id not in record["anchor_ids"]:
         return []
     owner = state.get_participant(record["owner_id"])

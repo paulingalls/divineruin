@@ -46,18 +46,18 @@ async def test_retained_entry_owns_a_new_checkpoint(fight: Fight, encounter, loc
     await fight.finish_round(2)
     if scene is still_scene:
         state = fight.session.combat_state
-        anchor = state.still_encounter["revealed_ids"][0]
+        anchor = state.family_records["still"]["revealed_ids"][0]
         state.spatial["positions"][host] = state.spatial["positions"][anchor].copy()
         await fight.declare(attack(host, anchor, state.get_participant(host).action_pool[0]["name"]), defend(guest))
         await fight.finish_round(3)
     before = await fight.row()
     assert len(before["round_checkpoints"]) == 2
     if scene is choir_scene:
-        assert before["choir_encounter"]["phase"] == "exposed"
+        assert before["family_records"]["choir"]["phase"] == "exposed"
     elif scene is still_scene:
-        assert before["still_encounter"]["illusion"] is not None
+        assert before["family_records"]["still"]["illusion"] is not None
     else:
-        architect = fight.session.combat_state.get_participant(before["architect_encounter"]["owner_id"])
+        architect = fight.session.combat_state.get_participant(before["family_records"]["architect"]["owner_id"])
         assert architect.legendary_capacity > 0
         architect.legendary_actions = 0
         state = fight.session.combat_state
@@ -65,7 +65,7 @@ async def test_retained_entry_owns_a_new_checkpoint(fight: Fight, encounter, loc
         combat_structures.add_wall(
             state, reaction_wall, "Architect's reaction wall", {"x": 5, "y": -3, "z": 0}, {"x": 5, "y": 3, "z": 0}
         )
-        state.architect_encounter["structure_ids"].append(reaction_wall)
+        state.family_records["architect"]["structure_ids"].append(reaction_wall)
     await fight.call("end_combat", outcome="fled")
     assert await db_mutations.load_combat_state(before["combat_id"], conn=fight.pool) is None
     flags = json.loads(await fight.pool.fetchval("SELECT data FROM players WHERE player_id=$1", fight.ids[0]))["flags"]
@@ -78,11 +78,11 @@ async def test_retained_entry_owns_a_new_checkpoint(fight: Fight, encounter, loc
     assert [snapshot["round_number"] for snapshot in after["round_checkpoints"]] == [before["round_number"]]
     await fight.assert_snapshot(after)
     if scene is choir_scene:
-        assert after["choir_encounter"]["phase"] == "exposed"
+        assert after["family_records"]["choir"]["phase"] == "exposed"
     elif scene is still_scene:
-        assert after["still_encounter"]["illusion"] is None
+        assert after["family_records"]["still"]["illusion"] is None
     else:
-        owner = fight.session.combat_state.get_participant(after["architect_encounter"]["owner_id"])
+        owner = fight.session.combat_state.get_participant(after["family_records"]["architect"]["owner_id"])
         assert owner.legendary_actions == owner.legendary_capacity == architect.legendary_capacity
         assert fight.session.combat_state.get_participant(reaction_wall).is_dead
         assert reaction_wall not in after["spatial"]["structures"]
@@ -100,7 +100,7 @@ async def test_wrap_fate_offer_keeps_the_previous_boundary(fight: Fight, rolls) 
     before = await fight.row()
     state = fight.session.combat_state
     actor = state.get_participant(host)
-    record = state.still_encounter
+    record = state.family_records["still"]
     (anchor,) = record["revealed_ids"]
     actor.conditions = apply_condition(actor.conditions, "frightened", source=record["owner_id"], duration=3)
     state.spatial["positions"][host] = state.spatial["positions"][anchor].copy()
@@ -119,14 +119,14 @@ async def test_wrap_fate_offer_keeps_the_previous_boundary(fight: Fight, rolls) 
     paused = await fight.reload()
     assert paused["round_number"] == 3 and paused["wrap_continuation"] is not None
     assert paused["round_checkpoints"] == before["round_checkpoints"]
-    assert paused["still_encounter"].get("illusion") is None
+    assert paused["family_records"]["still"].get("illusion") is None
     with rolls({6: 1}):
         await fight.call("activate", id="zhael_fates_thread", offer_id=held["offer_id"], keep="original")
         await fight.finish_round(3)
     restored = await fight.reload()
     assert restored["round_checkpoints"][0] == before["round_checkpoints"][-1]
     assert len(restored["round_checkpoints"]) == 2
-    assert restored["still_encounter"]["illusion"]["round"] == 3
+    assert restored["family_records"]["still"]["illusion"]["round"] == 3
     assert not has_condition(fight.session.combat_state.get_participant(host).conditions, "frightened")
     await fight.assert_snapshot(restored)
 

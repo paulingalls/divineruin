@@ -295,9 +295,10 @@ def require_line(state: CombatState, origin_id: str, target_id: str | None, *, m
 
 
 def action_has_direct_line(action: dict) -> bool:
+    from encounter_action_registry import direct_line_kinds
     from encounter_actions import action_kind
 
-    return action.get("type") != "area" and action_kind(action) in ("attack", "charm", "silence", "illusion")
+    return action.get("type") != "area" and action_kind(action) in ("attack", *direct_line_kinds())
 
 
 def wall_facts(state: CombatState, spatial: dict, *, only: str | None = None) -> tuple[list[dict], list[str]]:

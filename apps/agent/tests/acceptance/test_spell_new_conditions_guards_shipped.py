@@ -103,7 +103,7 @@ async def test_architect_intercepts_only_one_cube_delivery_in_round(archers, rol
         )
         await character_spells.record_learned(actor, FIRE, "discovery")
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     for _ in range(3):
         combat_recharge.spend(participant(state, owner), combat_recharge.LEGENDARY_RESISTANCE, state.round_number)
     state.participants.append(_enemy("in_cube", 100))

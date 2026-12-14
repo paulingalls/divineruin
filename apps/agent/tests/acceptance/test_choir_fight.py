@@ -20,6 +20,7 @@ from acceptance.choir_harness import (
     party_turn,
     seeded_dice,
 )
+from acceptance.combat_harness_helpers import pos
 from asyncpg import Connection
 
 import choir_scene
@@ -44,10 +45,13 @@ def mock_combat_agent_factory() -> None:
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str) -> AsyncIterator[ChoirFight]:
+async def fight(reset_db_pool: str, request: pytest.FixtureRequest) -> AsyncIterator[ChoirFight]:
     h = ChoirFight()
     try:
-        await h.setup()
+        if hasattr(request, "param"):
+            await h.setup(request.param)
+        else:
+            await h.setup()
         yield h
     finally:
         await h.close()
@@ -174,7 +178,7 @@ async def test_terminal_tool_fight(fight: ChoirFight, seed_value: int, monkeypat
                         elif name == "Stolen Melody" and not packet["save_success"]:
                             assert packet["condition_inflicted"] == "charmed"
                         elif name == "Silence Void":
-                            zone = h.state.choir_silences[packet["silence_zone"]]
+                            zone = h.state.family_records["choir"]["silences"][packet["silence_zone"]]
                             assert zone["inflicted_round"] == round_number
                             spatial = combat_spatial.require_spatial(h.state)
                             assert spatial["zones"][packet["silence_zone"]]["radius_ft"] == 30
@@ -331,7 +335,7 @@ async def test_silence_suppresses_one_choir_turn_per_own_turn_exposure(
         response, packets = await finish_round(h, ability(h.owner_id, "Silence Void", target))
         [created] = [p for p in packets if "silence_zone" in p]
         zone_id = created["silence_zone"]
-        zone = h.state.choir_silences[zone_id]
+        zone = h.state.family_records["choir"]["silences"][zone_id]
         assert (zone["inflicted_round"], zone["expires_round"]) == (1, 5)
         assert combat_spatial.require_spatial(h.state)["zones"][zone_id]["radius_ft"] == 30
         assert created["center"] == combat_spatial.position(h.state.spatial, target)
@@ -372,7 +376,35 @@ async def test_silence_suppresses_one_choir_turn_per_own_turn_exposure(
             response, packets = await finish_round(h, attack)
             assert any(p.get("action") == "Dissonant Chord" and p["resolved"] for p in packets)
             if occupied:
-                assert h.state.choir_silences[zone_id] == zone
+                assert h.state.family_records["choir"]["silences"][zone_id] == zone
                 response, _ = await finish_round(h, move(h.owner_id, inside))
-                assert h.state.choir_silences == {}
+                assert h.state.family_records["choir"]["silences"] == {}
         assert placements == [(2, False, False), (4, True, False)]
+
+
+@pytest.mark.parametrize("fight", [("marshal", "mage", "mage", "skirmisher")], indirect=True)
+async def test_melody_cannot_expand_repositions_fifteen_foot_limit(fight: ChoirFight, rolls) -> None:
+    await fight.enter()
+    marshal, recipient, *_ = fight.players
+    owner = fight.owner_id
+    origin = pos(40)
+    commander = fight.state.get_participant(marshal)
+    assert commander is not None
+    commander.initiative = 30
+    combat_spatial.place(fight.state, marshal, pos(40, 5))
+    combat_spatial.place(fight.state, recipient, origin)
+    await fight.persist()
+    await fight.declare([defend(marshal), ability(owner, "Stolen Melody", recipient)])
+    with rolls({20: 1, 4: 4, 6: 1}):
+        packets = await fight.drain()
+    assert any(p.get("condition_inflicted") == "charmed" for p in packets)
+
+    order = {"kind": "reposition", "actor_id": marshal, "target_id": recipient}
+    refused = await fight.declare([{**order, "destination": pos(56)}], error=True)
+    assert "15 feet" in refused
+    await fight.declare([{**order, "destination": pos(55)}])
+    with rolls({20: 20, 6: 1}):
+        result = await fight.command("resolve_phase", {})
+    [receipt] = [p for p in result["packets"] if p.get("action") == "marshal_reposition"]
+    assert receipt["resolved"]
+    assert combat_spatial.position((await fight.reload()).spatial, recipient) == pos(55)

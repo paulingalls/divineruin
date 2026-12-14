@@ -10,6 +10,7 @@ import conditions
 import dice
 import encounter_facts
 import still_charm
+import still_encounter
 from action_contracts_still import STILL_ZONE_KINDS
 from combat_action_availability import begin_execution
 from combat_condition_landing import _land_condition_on_one
@@ -102,7 +103,8 @@ def zone_edge(state, owner, target_id):
 
 
 def _freeze_zone(state, actor, action):
-    record = state.still_encounter
+    record = still_encounter.read_record(state)
+    assert record is not None
     trigger = record["pending_rejection"] if action["kind"] == "rejection" else None
     spatial = combat_spatial.require_spatial(state)
     origin_id = trigger["anchor_id"] if trigger is not None else actor.id
@@ -173,7 +175,7 @@ async def resolve_zone(
 ):
     steps = head if head is not None else {}
     if "still_zone" not in steps:
-        if action["kind"] == "rejection" and state.still_encounter.get("pending_rejection") is None:
+        if action["kind"] == "rejection" and not still_encounter.recharge_eligible(state, action):
             return {"actor_id": actor.id, "resolved": False, "reason": "No pending anchor attack"}
         steps["still_zone"] = _freeze_zone(state, actor, action)
         begin_execution(state, actor, action, declaration, head)
@@ -223,7 +225,8 @@ async def resolve_zone(
             progress.steps.pop("still_save", None)
     summary = {"actor_id": actor.id, "resolved": True, "action": action["name"], "targets": results}
     if trigger is not None:
-        record = state.still_encounter
+        record = still_encounter.read_record(state)
+        assert record is not None
         if record["pending_rejection"] == trigger:
             record["pending_rejection"] = None
         summary["origin_anchor_id"] = trigger["anchor_id"]

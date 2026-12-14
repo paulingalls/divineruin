@@ -106,7 +106,7 @@ async def still_party(dev_db_pool: Pool) -> AsyncIterator[MawlingHarness]:
 
 async def test_automatic_hit_records_player_before_echo_turns_hostile(still_party) -> None:
     state = await reveal_and_wake(still_party)
-    owner = state.still_encounter["owner_id"]
+    owner = state.family_records["still"]["owner_id"]
     victim = still_party.players[1]
     target = participant(state, victim)
     target.hp_current, target.conditions = 1, _hollowed(2)

@@ -39,7 +39,7 @@ async def equip_charge(fight):
 
 
 async def test_charge_spends_three_uses_then_lands_prone(fight):
-    owner = (await fight.reload()).architect_encounter["owner_id"]
+    owner = (await fight.reload()).family_records["architect"]["owner_id"]
     await equip_charge(fight)
     for remaining in (2, 1, 0):
         packet = await charge(fight, owner)
@@ -71,8 +71,8 @@ async def prepare_cast(fight, spell_id, *, hp, class_="mage", caster_distance=30
     )
     await seed_known_spells(fight.pool, caster, (spell_id,))
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
-    state.architect_encounter["reaction_round"] = state.round_number
+    owner = state.family_records["architect"]["owner_id"]
+    state.family_records["architect"]["reaction_round"] = state.round_number
     target = state.get_participant(owner)
     assert 0 < hp <= target.hp_max
     target.hp_current = hp
@@ -116,7 +116,7 @@ async def test_spell_conversion_uses_ordinary_success_damage(fight, spell_id, cl
 
 @pytest.mark.parametrize("keep_original", [True, False])
 async def test_fate_selects_damage_save_before_spending(fight, keep_original):
-    owner = (await fight.reload()).architect_encounter["owner_id"]
+    owner = (await fight.reload()).family_records["architect"]["owner_id"]
     await equip_charge(fight)
     assert (await charge(fight, owner))["success_override"] == "Legendary Resistance"
     await favor(fight)

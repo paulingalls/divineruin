@@ -102,6 +102,7 @@ class EncounterActions:
     special_kinds: tuple[str, ...] = ()
     ability_kinds: tuple[str, ...] = ()
     targetless_kinds: tuple[str, ...] = ()
+    recharge_eligible: Callable[[CombatState, dict], bool] | None = None
     special: SpecialAction | None = None
     search: EncounterSearch | None = None
     range_check: RangeCheck | None = None
@@ -132,7 +133,31 @@ class EncounterActions:
         | None
     ) = None
     spell_redirect: SpellRedirect | None = None
+    actions_hidden: Callable[[CombatParticipant], bool] | None = None
+    automatic_reaction: Callable[[CombatParticipant], dict | None] | None = None
     unavailable: Callable[[CombatParticipant], str | None] | None = None
+    direct_line_kinds: tuple[str, ...] = ()
+    non_executable_kinds: tuple[str, ...] = ()
+    kind_conditions: tuple[tuple[str, str], ...] = ()
+
+
+def actions_hidden(actor: CombatParticipant) -> bool:
+    return any(hook.actions_hidden and hook.actions_hidden(actor) for hook in action_registrations())
+
+
+def automatic_reactions(actor: CombatParticipant) -> list[dict]:
+    return [
+        row
+        for hook in action_registrations()
+        if hook.automatic_reaction is not None and (row := hook.automatic_reaction(actor)) is not None
+    ]
+
+
+def recharge_eligible(state: CombatState, action: dict) -> bool:
+    return all(
+        actions.recharge_eligible is None or actions.recharge_eligible(state, action)
+        for actions in action_registrations()
+    )
 
 
 def ability_kinds() -> tuple[str, ...]:
@@ -141,6 +166,26 @@ def ability_kinds() -> tuple[str, ...]:
 
 def targetless_kinds() -> tuple[str, ...]:
     return tuple(kind for actions in action_registrations() for kind in actions.targetless_kinds)
+
+
+def direct_line_kinds() -> tuple[str, ...]:
+    return tuple(kind for actions in action_registrations() for kind in actions.direct_line_kinds)
+
+
+def executable(action: dict) -> bool:
+    kind = action_kind(action)
+    return all(kind not in actions.non_executable_kinds for actions in action_registrations())
+
+
+def applied_condition(action: dict | None) -> str | None:
+    if action is None:
+        return None
+    kind = action_kind(action)
+    for actions in action_registrations():
+        for registered_kind, condition in actions.kind_conditions:
+            if kind == registered_kind:
+                return condition
+    return action.get("applies_condition")
 
 
 def unavailable_reason(actor: CombatParticipant) -> str | None:

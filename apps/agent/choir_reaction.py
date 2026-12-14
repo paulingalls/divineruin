@@ -6,10 +6,31 @@ from functools import partial
 import check_resolution_save
 import db_queries
 import spells
-from choir_effects import suppressed
+from choir_effects import exposed, reaction, suppressed, unavailable_reason
 from combat_fate_rolls import packet_save
+from combat_participant import CombatParticipant
 from condition_restrictions import cannot_act, no_reactions
 from spell_voice_rules import is_silenced
+
+
+def ready(actor: CombatParticipant) -> bool:
+    return (
+        not actor.is_fallen
+        and not actor.is_dead
+        and not cannot_act(actor.conditions)
+        and not no_reactions(actor.conditions)
+    )
+
+
+def automatic_reaction(actor: CombatParticipant) -> dict | None:
+    action = reaction(actor)
+    if action is None:
+        return None
+    return {
+        "id": action["name"],
+        "kind": "spell_redirect",
+        "available": ready(actor) and unavailable_reason(actor) is None and not exposed(actor),
+    }
 
 
 async def effective_declaration(
@@ -30,15 +51,11 @@ async def effective_declaration(
         target = state.get_participant(target_id)
         if (
             target is not None
-            and target.choir_reaction is not None
-            and not target.is_fallen
-            and not target.is_dead
-            and not cannot_act(target.conditions)
-            and not no_reactions(target.conditions)
+            and (action := reaction(target)) is not None
+            and ready(target)
             and not suppressed(target)
             and not is_silenced(state, target.id)
         ):
-            action = target.choir_reaction
             save = await packet_save(
                 progress,
                 session,

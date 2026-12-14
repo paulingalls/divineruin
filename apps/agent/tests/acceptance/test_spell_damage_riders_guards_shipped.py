@@ -95,7 +95,7 @@ async def test_reactive_wall_takes_spark_damage_but_no_rider(archers, rolls):
     await teach(archers, SPARK)
     caster = archers.players[0]
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     await declare_archers(archers, cast(caster, SPARK, owner))
     with rolls({20: [18], 4: [4] * 4}):
         result = await archers.command("resolve_phase", {})
@@ -112,11 +112,11 @@ async def test_judgment_rider_triggers_legendary_resistance_below_damage_thresho
     await teach(archers, JUDGMENT)
     caster = archers.players[0]
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     architect = participant(state, owner)
     key = combat_recharge.action_key(combat_recharge.LEGENDARY_RESISTANCE)
     prior = architect.action_ledger[key]["remaining"]
-    state.architect_encounter["reaction_round"] = state.round_number
+    state.family_records["architect"]["reaction_round"] = state.round_number
     await archers.persist()
     await declare_archers(archers, cast(caster, JUDGMENT, owner))
     with rolls({20: [1], 8: [1] * 8}):
@@ -134,8 +134,8 @@ async def test_fate_holds_the_rider_until_damage_is_committed(archers, spell_id,
     await set_favor(archers, "zhael", 40)
     caster = archers.players[0]
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
-    state.architect_encounter["reaction_round"] = state.round_number
+    owner = state.family_records["architect"]["owner_id"]
+    state.family_records["architect"]["reaction_round"] = state.round_number
     architect = participant(state, owner)
     key = combat_recharge.action_key(combat_recharge.LEGENDARY_RESISTANCE)
     architect.action_ledger[key]["remaining"] = 0
@@ -215,9 +215,9 @@ async def test_stunned_architect_cannot_raise_a_wall(archers, rolls):
     caster, archer, _ = archers.players
     await teach(archers, STUN)
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     participant(state, owner).hp_current = 75
-    state.architect_encounter["reaction_round"] = state.round_number
+    state.family_records["architect"]["reaction_round"] = state.round_number
     await archers.persist()
     await declare_archers(archers, cast(caster, STUN, owner))
     with rolls({20: [1]}):
@@ -230,7 +230,9 @@ async def test_stunned_architect_cannot_raise_a_wall(archers, rolls):
     strike = next(p for p in result["packets"] if p["actor_id"] == archer)
     assert strike["target"] == participant(before, owner).name and strike["damage"] > 0
     assert "reactive_architecture" not in strike
-    assert (await archers.reload()).architect_encounter["structure_ids"] == before.architect_encounter["structure_ids"]
+    assert (await archers.reload()).family_records["architect"]["structure_ids"] == before.family_records["architect"][
+        "structure_ids"
+    ]
 
 
 async def test_redirected_spark_suppresses_the_mages_reaction_until_next_turn(reset_db_pool, rolls):
@@ -257,7 +259,7 @@ async def test_redirected_spark_suppresses_the_mages_reaction_until_next_turn(re
         )
         with rolls({20: 20}):
             await harness.drain()
-        choir = (await harness.reload()).choir_encounter
+        choir = (await harness.reload()).family_records["choir"]
         assert choir is not None and choir["phase"] == "exposed"
         blade = enemy_attack(enemy, mage, "Short Sword")
         await harness.command("declare_phase", {"declarations": [blade]})

@@ -53,8 +53,8 @@ async def write(session, state, status, *, mutations, conn, **data):
 def restore(state, record):
     retained = load_snapshot(record["snapshot"])
     spatial = combat_spatial.require_spatial(retained)
-    old = retained.still_encounter
-    new = state.still_encounter
+    old = still_encounter.read_record(retained)
+    new = still_encounter.read_record(state)
     if (
         old is None
         or new is None
@@ -73,7 +73,7 @@ def restore(state, record):
             previous.initiative = participant.initiative
             state.participants[index] = previous
             state.spatial["positions"][participant.id] = spatial["positions"][participant.id]
-    state.still_encounter = {**old, "illusion": None}
+    state.family_records[still_encounter.KEY] = {**old, "illusion": None}
     state.round_number = retained.round_number
     state.encounter_facts["party_aggressors"] = retained.encounter_facts["party_aggressors"]
     combat_spatial.require_spatial(state)
@@ -87,15 +87,18 @@ async def start(session, state, retained, *, mutations, queries, conn) -> None:
         raise ToolError("The Still changed during entry. Reload the scene.")
     if retained is not None:
         restore(state, retained)
-    still_charm.project(state, state.still_encounter["owner_id"], players)
+    record = still_encounter.read_record(state)
+    assert record is not None
+    still_charm.project(state, record["owner_id"], players)
     await write(session, state, "combat", combat_id=state.combat_id, mutations=mutations, conn=conn)
 
 
 async def end(session, state, outcome, *, mutations, queries, conn):
-    if state.still_encounter is None:
+    record = still_encounter.read_record(state)
+    if record is None:
         return
     still_encounter.validate(state)
-    destroyed = state.still_encounter["phase"] == "destroyed"
+    destroyed = record["phase"] == "destroyed"
     if outcome == "victory" and not destroyed:
         raise ToolError("All six Still anchors must be destroyed before victory.")
     player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
@@ -144,6 +147,12 @@ async def facts(session, *, queries, location_id, location):
     return details or None
 
 
+async def arrival(session, *, queries, location_id: str, location: dict) -> dict[str, dict | None]:
+    if still_encounter.KEY not in location.get("tags", []):
+        return {}
+    return {still_encounter.KEY: await facts(session, queries=queries, location_id=location_id, location=location)}
+
+
 def register() -> EncounterFamily:
     import still_actions
     import still_illusions
@@ -153,7 +162,7 @@ def register() -> EncounterFamily:
     from encounter_turn_registry import EncounterTurns
 
     return EncounterFamily(
-        key="still",
+        key=still_encounter.KEY,
         effects=EncounterEffects(
             guard_target=still_encounter.guard_target,
             record_attack=still_encounter.record_attack,
@@ -165,11 +174,14 @@ def register() -> EncounterFamily:
         ),
         turns=EncounterTurns(round_wrap=still_illusions.generate),
         actions=EncounterActions(
+            actions_hidden=still_encounter.dormant,
+            recharge_eligible=still_encounter.recharge_eligible,
             priority=10,
             early_declaration=still_encounter.guard_declaration,
             special_kinds=(*STILL_ZONE_KINDS, "attack"),
             ability_kinds=STILL_ZONE_KINDS,
             targetless_kinds=STILL_ZONE_KINDS,
+            non_executable_kinds=("illusion",),
             special=still_actions.resolve_special,
             search=EncounterSearch(
                 tuple(still_encounter.SEARCH_ACTIONS), still_encounter.SEARCH_TARGET, still_encounter.resolve_search
@@ -178,7 +190,9 @@ def register() -> EncounterFamily:
         ),
         owner_id=still_encounter.CREATURE_ID,
         lifecycle_priority=30,
-        state_field="still_encounter",
+        legacy_keys=("still_encounter",),
+        legacy_participant_keys=("still_dormant",),
+        validate_participant_mark=still_encounter.validate_mark,
         preflight=preflight,
         initialize=still_encounter.initialize,
         initialize_priority=20,
@@ -188,6 +202,7 @@ def register() -> EncounterFamily:
         end=end,
         end_stage="before_settlement",
         facts=still_encounter.facts,
+        arrival=arrival,
         settlement_facts=still_encounter.settlement_facts,
         settlement_cue_required=True,
         declare_facts=True,

@@ -9,6 +9,7 @@ import choir_encounter
 import db_mutations
 from ability_persistence import set_elective_equipped
 from activate_tools import activate
+from combat_init_participants import enemy_participant
 from combat_turn import declare_phase, resolve_phase
 from creature_combat_loader import load_creature_enemy
 from db_mutations_concentration import update_player_concentration
@@ -18,16 +19,13 @@ async def choir_state(world, *, exposed=False):
     pid = world.ids[0]
     session = world.ctx.userdata
     catalog = await load_creature_enemy("hollow_choir", encounter_id="choir", enemy_id="choir", role="named")
-    choir = _enemy("choir", 200)
-    choir.creature_id = "hollow_choir"
-    choir.action_pool = catalog["action_pool"]
-    choir.damage_affinities = catalog["damage_affinities"]
-    choir.choir_reaction = catalog["choir_reaction"]
+    choir = enemy_participant(catalog, 10)
+    choir.hp_current = choir.hp_max = 200
     state = _build_state(pid, pid, [choir])
     choir_encounter.initialize(state)
     if exposed:
-        assert state.choir_encounter is not None
-        state.choir_encounter["phase"] = "exposed"
+        assert state.family_records.get("choir") is not None
+        state.family_records["choir"]["phase"] = "exposed"
     session.combat_state = state
     return session, state, choir
 
@@ -62,13 +60,13 @@ async def aura_and_search(world):
                 aura["total"],
                 False,
             )
-            assert session.combat_state.choir_encounter["phase"] == "search"
+            assert session.combat_state.family_records["choir"]["phase"] == "search"
             result = await keep_original(call, search)
 
         assert result["choir"]["phase"] == "exposed"
         stored = await db_mutations.load_combat_state(state.combat_id)
-        assert stored is not None and stored.choir_encounter is not None
-        assert stored.choir_encounter["aura_receipts"] == {pid: 1}
+        assert stored is not None and stored.family_records.get("choir") is not None
+        assert stored.family_records["choir"]["aura_receipts"] == {pid: 1}
     finally:
         await db_mutations.delete_combat_state(state.combat_id)
 
@@ -144,7 +142,7 @@ async def hostile_condition_ability(world):
         await db_mutations.delete_combat_state(state.combat_id)
 
 
-async def melody(world, save_succeeds, countercharm):
+async def melody(world, save_succeeds, countercharm, *, expects_advantage: bool | None = None) -> None:
     from contextlib import nullcontext
 
     import pytest
@@ -174,9 +172,13 @@ async def melody(world, save_succeeds, countercharm):
         state.initiative_order.append(bard)
         place_actors(state)
     call = game_tools(session, declare_phase, resolve_phase, activate)
-    # The bard makes their own aura save; Countercharm's advantage rolls a second Melody die.
+    if expects_advantage is None:
+        expects_advantage = countercharm
     aura_dice = [19] * (2 if countercharm else 1)
-    melody_dice = [20 if save_succeeds else 8] + ([8] if countercharm else [])
+    # A repeated low face lets both failed-save cases distinguish advantage in the receipt.
+    melody_dice: int | list[int] = 8
+    if save_succeeds:
+        melody_dice = [20, 8] if expects_advantage else [20]
     try:
         await call(
             "declare_phase",
@@ -186,10 +188,11 @@ async def melody(world, save_succeeds, countercharm):
                 *([defend(bard)] if countercharm else []),
             ],
         )
-        with world.rolls({20: aura_dice + melody_dice}):
+        with world.rolls({20: aura_dice}):
             aura = (await call("resolve_phase"))["fate_offer"]
             with acting(pid):
                 await keep_original(call, aura)
+        with world.rolls({20: melody_dice}):
             held = await call("resolve_phase")
             if countercharm:
                 assert held["next"]["waiting_on"]["stage"] == "pre_roll"
@@ -206,7 +209,9 @@ async def melody(world, save_succeeds, countercharm):
         with world.rolls({4: [] if save_succeeds else [3], 6: [3]}), acting(pid):
             result = await keep_original(call, offer)
         reactions = [packet for packet in result["packets"] if packet.get("declaration_type") == "reaction"]
-        assert [packet["mechanical_effect"] for packet in reactions] == (["save_advantage"] if countercharm else [])
+        assert [packet["mechanical_effect"] for packet in reactions] == (
+            ["save_advantage" if expects_advantage else None] if countercharm else []
+        )
         assert result["packets"][-1]["save_success"] is save_succeeds
 
         target = required_player(session.combat_state, pid)
@@ -238,16 +243,16 @@ async def hostile_aura_reload(world):
             await keep_original(call, ally)
             hostile = (await call("resolve_phase"))["fate_offer"]
             assert hostile["roller_id"] == guard.id and hostile["die"] == 17
-            assert session.combat_state is not None and session.combat_state.choir_encounter is not None
-            assert session.combat_state.choir_encounter["aura_receipts"] == {pid: 1}
+            assert session.combat_state is not None and session.combat_state.family_records.get("choir") is not None
+            assert session.combat_state.family_records["choir"]["aura_receipts"] == {pid: 1}
             fresh = make_context(player_id=pid).userdata
             fresh.combat_state = await db_mutations.load_combat_state(state.combat_id)
             done = await game_tools(fresh, resolve_phase)("resolve_phase")
 
         assert done["round"] == 2 and "fate_offer" not in done
         stored = await db_mutations.load_combat_state(state.combat_id)
-        assert stored is not None and stored.choir_encounter is not None
-        assert stored.choir_encounter["aura_receipts"] == {pid: 1, guard.id: 1}
+        assert stored is not None and stored.family_records.get("choir") is not None
+        assert stored.family_records["choir"]["aura_receipts"] == {pid: 1, guard.id: 1}
     finally:
         await db_mutations.delete_combat_state(state.combat_id)
 
@@ -263,10 +268,8 @@ async def area_across_reload(world):
     await seat_follower(world, hp={"current": 100, "max": 100})
     await configure(world, "aelora", "mage", index=1, hp={"current": 100, "max": 100})
     catalog = await load_creature_enemy("hollow_choir", encounter_id="choir", enemy_id="choir", role="named")
-    choir = _enemy("choir", 200)
-    choir.creature_id = "hollow_choir"
-    choir.action_pool = catalog["action_pool"]
-    choir.damage_affinities = catalog["damage_affinities"]
+    choir = enemy_participant(catalog, 10)
+    choir.hp_current = choir.hp_max = 200
     state = _build_state(host, host, [choir])
     companion = _player("ally_companion")
     companion.type = "companion"

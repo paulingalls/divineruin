@@ -111,9 +111,9 @@ class ChoirCapstoneFlow:
         state = await self.diagnostic.reload()
         player = await db_queries.get_player(self.diagnostic.player_id)
         assert player is not None
-        assert state.choir_encounter["owner_id"] == self.owner
+        assert state.family_records["choir"]["owner_id"] == self.owner
         self.checkpoints[step] = {
-            "phase": state.choir_encounter["phase"],
+            "phase": state.family_records["choir"]["phase"],
             "core_hp": state.get_participant(self.owner).hp_current,
             "player_hp": state.get_participant(self.diagnostic.player_id).hp_current,
             "resonance": player.get("resonance"),
@@ -166,23 +166,23 @@ class ChoirCapstoneFlow:
         await self.resolve(probe=probe)
         assert probe.checked, "search rollback was not exercised"
         state = await self.remember("search")
-        assert state.choir_encounter["phase"] == "exposed"
+        assert state.family_records["choir"]["phase"] == "exposed"
         facts = (await self.call("query_info", {"kind": "combat"}))["choir"]
         assert facts["core_id"] == self.owner and facts["cue"]
         await self.redirect()
         await self.declare(enemy_action=self.ability(self.owner, "Silence Void", pid))
         await self.resolve()
         state = await self.remember("silence")
-        assert is_silenced(state, pid) and state.choir_silences
+        assert is_silenced(state, pid) and state.family_records["choir"]["silences"]
         before = (state.to_dict(), await db_queries.get_player(pid))
         await self.call("declare_phase", {"declarations": [self.ability(pid, "arcane_detect_magic")]}, refusal=True)
         state = await self.remember("refusal")
         assert (state.to_dict(), await db_queries.get_player(pid)) == before
         await self.legal_command("silenced-command")
         for _ in range(3):
-            if not self.sd.combat_state.get_participant(self.owner).choir_suppression["active"] and not is_silenced(
-                self.sd.combat_state, self.owner
-            ):
+            if not self.sd.combat_state.get_participant(self.owner).family_marks.get("choir", {}).get("suppression")[
+                "active"
+            ] and not is_silenced(self.sd.combat_state, self.owner):
                 break
             await self.declare()
             await self.resolve()
@@ -212,7 +212,7 @@ class ChoirCapstoneFlow:
             await self.declare()
             await self.resolve()
         state = await self.remember("expiry")
-        assert not is_silenced(state, pid) and not state.choir_silences
+        assert not is_silenced(state, pid) and not state.family_records["choir"]["silences"]
         await self.destroy()
         assert_complete(self.checkpoints)
         return self.checkpoints

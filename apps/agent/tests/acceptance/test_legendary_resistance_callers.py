@@ -74,19 +74,21 @@ def architect_result(packets, actor_id, owner, action):
 )
 async def test_phase_tool_surfaces_save_override(fight, creature, action, kind, expected):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     caster = await catalog_actor(fight, state, creature) if creature else state.get_participant(owner)
     state.spatial["positions"][fight.players[0]] = pos(30)
     if kind == "zone":
         still_encounter.initialize(state)
-        record = state.still_encounter
-        for key in record["anchor_ids"][:4]:
+        record = state.family_records["still"]
+        for key in record["anchor_ids"][:5]:
             anchor = state.get_participant(key)
-            anchor.hp_current = 0
-            anchor.is_fallen = True
+            if key != record["anchor_ids"][4]:
+                anchor.hp_current = 0
+                anchor.is_fallen = True
             record["revealed_ids"].append(key)
         caster.hp_current = sum(state.get_participant(key).hp_current for key in record["anchor_ids"])
-        caster.still_dormant = False
+        target = state.get_participant(record["revealed_ids"][-1])
+        still_encounter.record_attack(state, state.get_participant(fight.players[0]), target, {})
         caster.action_ledger[action.casefold()]["remaining"] = 1
         declaration = {**spell(caster.id, action, owner), "targets": []}
     elif kind == "reshape":
@@ -115,7 +117,7 @@ async def test_phase_tool_surfaces_save_override(fight, creature, action, kind, 
         assert result[field] == value
     state = await fight.reload()
     assert state.get_participant(owner).action_ledger["legendary resistance"]["remaining"] == 2
-    assert owner not in state.architect_encounter["pits"]
+    assert owner not in state.family_records["architect"]["pits"]
 
 
 @pytest.mark.parametrize(
@@ -129,11 +131,8 @@ async def test_phase_tool_surfaces_save_override(fight, creature, action, kind, 
 )
 async def test_strike_packet_keeps_hit_damage_and_negates_failed_rider(fight, creature, action, damage, held):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     actor = await catalog_actor(fight, state, creature)
-    if creature == "hollow_still":
-        still_encounter.initialize(state)
-        actor.still_dormant = False
     target = state.get_participant(owner)
     target.attributes["constitution"] = 10
     target.saving_throw_proficiencies = []
@@ -214,7 +213,7 @@ async def test_strike_packet_keeps_hit_damage_and_negates_failed_rider(fight, cr
 )
 async def test_condition_and_damage_eligibility_are_independent(fight, action, rolled, immune, spent, damage):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     target = state.get_participant(owner)
     target.hp_current = 40
     state.spatial["positions"][fight.players[0]] = pos(10)

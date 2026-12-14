@@ -33,8 +33,8 @@ async def test_resisted_condition_attempt(runtime, species: str, action: str) ->
 
 async def test_still_successful_zone_save(still) -> None:
     response, state = await enter(still)
-    owner = state.still_encounter["owner_id"]
-    for anchor in state.still_encounter["anchor_ids"][:4]:
+    owner = state.family_records["still"]["owner_id"]
+    for anchor in state.family_records["still"]["anchor_ids"][:4]:
         await search_round(still, response["still"]["search_actions"][0])
         await destroy(still, anchor)
     await declare(still, actor_id=owner, **spell("Final Stillness"))

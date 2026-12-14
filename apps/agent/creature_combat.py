@@ -9,6 +9,7 @@ from creature_combat_effects import deferred_effects
 from creature_schema import normalize_attack_integers, validate_creature_stat_block
 from encounter_actions import action_kind, validate_encounter_actions
 from encounter_references import NAMED_INTEGRATIONS
+from encounter_registry import produce_participant_marks
 from encounter_roles import derive_role_stats
 
 _ATTRIBUTES = dict(
@@ -131,7 +132,7 @@ def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
         ),
         multiattack_sequence=None if still else selected_sequence,
         condition_immunities={"grappled": "No Physical Form", "restrained": "No Physical Form"} if choir else {},
-        choir_reaction=deepcopy(row["reactions"][0]) if choir else None,
+        family_marks=produce_participant_marks(row, enemy_id),
         hollow={key: hollow[key] for key in ("corruption_aura", "resonance_on_death")} if hollow is not None else None,
     )
     validate_enemy_action_shapes([enemy])

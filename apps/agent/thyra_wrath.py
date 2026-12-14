@@ -5,6 +5,7 @@ from copy import deepcopy
 from asyncpg import Connection
 from livekit.agents.llm import ToolError
 
+import choir_encounter
 import combat_damage
 import dice
 import still_encounter
@@ -26,7 +27,7 @@ def _standing_non_thornwall(participant: CombatParticipant) -> bool:
 def _recipients(state: CombatState) -> tuple[list[CombatParticipant], list[str]]:
     hidden = still_encounter.hidden_ids(state)
     still = still_encounter.protected_ids(state)
-    choir = state.choir_encounter
+    choir = choir_encounter.read_record(state)
     targets = []
     spared = []
     hidden_count = 0

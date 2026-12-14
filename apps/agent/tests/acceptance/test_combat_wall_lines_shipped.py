@@ -12,6 +12,7 @@ pytestmark = pytest.mark.pack_acceptance
     [
         ("hollow_choir", "choir_zone", "Dissonant Chord"),
         ("hollow_choir", "choir_zone", "Stolen Melody"),
+        ("hollow_choir", "choir_zone", "Silence Void"),
     ],
 )
 async def test_enemy_direct_attack_or_condition_uses_the_same_line(spatial_entry, encounter, enemy, action) -> None:

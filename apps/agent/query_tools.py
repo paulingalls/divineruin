@@ -10,10 +10,8 @@ from livekit.agents.voice import RunContext
 
 import abilities
 import ability_persistence
-import architect_encounter
 import attribute_increases
 import character_spells
-import choir_encounter
 import combat_spatial
 import crafting_tools
 import creature_catalog
@@ -21,6 +19,7 @@ import db_activity_queries
 import db_content_queries
 import db_queries
 import elective_choices
+import encounter_registry
 import infusion
 import lost_scout_scene
 import oath_choice
@@ -29,7 +28,6 @@ import query_patron
 import recipe_tools
 import spell_knowledge
 import spells
-import still_encounter
 import training_tools
 from combat_ability_gate import MARSHAL_RALLY, SHADOW_STEP, attack_recipe, combat_ability
 from db_errors import db_tool
@@ -131,12 +129,7 @@ async def _query_info_impl(
         current_oath_choice = oath_choice.offer(session, actor, player)
         try:
             facts = combat_spatial.facts(state, target_id or actor)
-            if state is not None and state.architect_encounter is not None:
-                facts["architect"] = architect_encounter.facts(state)
-            if state is not None and state.still_encounter is not None:
-                facts["still"] = still_encounter.facts(state)
-            if state is not None and state.choir_encounter is not None:
-                facts["choir"] = await choir_encounter.facts(state)
+            facts.update(await encounter_registry.query_facts(state, queries=queries))
         except ValueError as error:
             raise ToolError(str(error)) from error
         facts["oath_choice"] = current_oath_choice

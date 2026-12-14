@@ -63,7 +63,7 @@ async def defense_fight(
             await fight.command("transact", {"action": "equip", "item_id": gear, "delta": 0})
         if enemy == "still":
             state = await reveal_and_wake(fight, count=2)
-            owner = state.still_encounter["owner_id"]
+            owner = state.family_records["still"]["owner_id"]
             fight.enemies = [owner]
             positions = combat_spatial.require_spatial(state)["positions"]
             origin = positions[owner]

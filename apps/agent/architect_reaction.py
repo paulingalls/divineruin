@@ -5,6 +5,7 @@ from fractions import Fraction
 from math import hypot, inf, nextafter
 from typing import TypedDict
 
+import architect_encounter
 import combat_spatial
 import combat_structures
 from check_resolution_attack import _is_ranged
@@ -29,7 +30,7 @@ def _wall_prefix(owner_id: str) -> str:
 
 
 def expire_walls(state: CombatState) -> None:
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     if record is None:
         return
     prefix = _wall_prefix(record["owner_id"])
@@ -42,7 +43,7 @@ def expire_walls(state: CombatState) -> None:
 def _raise_wall(
     state: CombatState, attacker: CombatParticipant, target_id: str | None, *, redirect: bool
 ) -> Interception | None:
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     if record is None or target_id != record["owner_id"]:
         return None
     if record["phase"] != "active" or record["reaction_round"] == state.round_number:

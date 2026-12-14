@@ -22,14 +22,14 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 def terrain(state):
-    return state.architect_encounter, state.spatial["structures"], state.spatial["movement_areas"]
+    return state.family_records["architect"], state.spatial["structures"], state.spatial["movement_areas"]
 
 
 @pytest.mark.parametrize("reload_offer", [True, False])
 async def test_floor_and_ceiling_resume_once_through_fate_and_reaction(fight, rolls, reload_offer):
     state = await fight.reload()
     player = fight.players[0]
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     target = state.get_participant(player)
     target.reaction_ids = ["cleric_shield_of_faith"]
     target.has_reaction_ability = True
@@ -53,7 +53,7 @@ async def test_floor_and_ceiling_resume_once_through_fate_and_reaction(fight, ro
     assert (offer["roller_id"], offer["roll_kind"], offer["die"]) == (player, "save", 1)
     saved = await fight.reload()
     saved_terrain = terrain(saved)
-    record = saved.architect_encounter
+    record = saved.family_records["architect"]
     assert record["reshape_count"] == 1 and record["reshape_round"] == saved.round_number
     assert len(record["floors"]) == 1 and record["pits"] == {}
     assert len(saved.spatial["movement_areas"]) == 1
@@ -76,9 +76,9 @@ async def test_floor_and_ceiling_resume_once_through_fate_and_reaction(fight, ro
 
     saved = await fight.reload()
     saved_terrain = terrain(saved)
-    assert saved.architect_encounter["reshape_count"] == 2
+    assert saved.family_records["architect"]["reshape_count"] == 2
     assert len(saved.spatial["movement_areas"]) == 2
-    assert saved.architect_encounter["pits"] == {player: next(iter(record["floors"]))}
+    assert saved.family_records["architect"]["pits"] == {player: next(iter(record["floors"]))}
     assert saved.get_participant(player).hp_current == 92
     with rolls({}):
         await fresh_session(fight, saved)
@@ -98,7 +98,7 @@ async def test_floor_and_ceiling_resume_once_through_fate_and_reaction(fight, ro
 
 async def test_changed_walls_and_terrain_survive_flee_reentry(fight):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     architect = state.get_participant(owner)
     assert architect is not None
     architect.hp_current = (architect.hp_max - 1) // 2
@@ -109,10 +109,10 @@ async def test_changed_walls_and_terrain_survive_flee_reentry(fight):
     await play(fight, owner, {**defend(owner), "reshape": [floor]})
     await play(fight, owner, {**defend(owner), "reshape": [wall, ceiling]})
     before = await fight.reload()
-    assert len(before.architect_encounter["structure_ids"]) == 3
-    assert len(before.architect_encounter["floors"]) == 1
+    assert len(before.family_records["architect"]["structure_ids"]) == 3
+    assert len(before.family_records["architect"]["floors"]) == 1
     assert len(before.spatial["movement_areas"]) == 2
-    assert before.architect_encounter["reshape_count"] == 2
+    assert before.family_records["architect"]["reshape_count"] == 2
     await fight.command("end_combat", {"outcome": "fled"})
     await reopen(fight)
     after = await enter(fight)
@@ -128,8 +128,8 @@ async def test_floor_captures_multiple_creatures_and_resolves_each_save(reset_db
     try:
         await fight.prepare((20, 20), companion=None, location=WORKS)
         state = await enter(fight)
-        assert state.architect_encounter is not None
-        owner = state.architect_encounter["owner_id"]
+        assert state.family_records.get("architect") is not None
+        owner = state.family_records["architect"]["owner_id"]
         failed, saved = fight.players
         combat_spatial.place(state, failed, pos(6))
         combat_spatial.place(state, saved, pos(7))
@@ -178,8 +178,8 @@ async def test_floor_captures_multiple_creatures_and_resolves_each_save(reset_db
         assert receipt["targets"] == [failed, saved]
         assert [result["save_success"] for result in receipt["results"]] == [False, True]
         reloaded = await fight.reload()
-        assert reloaded.architect_encounter is not None
-        assert reloaded.architect_encounter["pits"] == {failed: receipt["section_id"]}
+        assert reloaded.family_records.get("architect") is not None
+        assert reloaded.family_records["architect"]["pits"] == {failed: receipt["section_id"]}
         assert encounter_facts.party_victims(reloaded, owner) == [failed, saved]
         untouched = reloaded.get_participant(saved)
         assert untouched is not None and untouched.hp_current == 100 and not untouched.conditions
@@ -190,7 +190,7 @@ async def test_floor_captures_multiple_creatures_and_resolves_each_save(reset_db
 async def test_reshape_refuses_slam_before_committing_terrain(fight, rolls):
     state = await fight.reload()
     player = fight.players[0]
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     combat_spatial.place(state, player, pos(0))
     combat_spatial.place(state, owner, pos(0))
     await fight.persist()

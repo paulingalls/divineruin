@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+import encounter_effect_registry
 import reaction_catalog
 import reaction_spend
 from combat_order_riders import select_field_medic
@@ -36,15 +37,7 @@ def forget_participant(state: "CombatState", player_id: str) -> bool:
         from aelora_hearthfire import freeze_source
 
         freeze_source(state, source)
-    if state.architect_encounter is not None:
-        from architect_entomb import source
-        from combat_structures import collapse_wall
-
-        if chamber_id := source(state, player_id):
-            chamber = state.get_participant(chamber_id)
-            assert chamber is not None
-            collapse_wall(state, chamber)
-        state.architect_encounter["pits"].pop(player_id, None)
+    encounter_effect_registry.participant_departing(state, player_id)
     state.participants = [actor for actor in state.participants if actor.id != player_id]
     state.initiative_order = _without(state.initiative_order, player_id)
     state.pending_declarations.pop(player_id, None)

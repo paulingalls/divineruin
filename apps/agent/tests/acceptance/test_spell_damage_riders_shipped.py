@@ -23,7 +23,7 @@ async def test_spark_suppresses_reactive_architecture_until_caster_starts(archer
     caster, early, late = archers.players
     await teach(archers, SPARK)
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     for actor, initiative, position in (
         (early, 20, pos(-45, 25)),
         (caster, 15, pos(-25, 45)),
@@ -49,6 +49,6 @@ async def test_spark_suppresses_reactive_architecture_until_caster_starts(archer
     wall = packets[late]["reactive_architecture"]["wall_id"]
     assert packets[late]["target_id"] == wall
     after = await archers.reload()
-    assert after.architect_encounter["reaction_round"] == before.round_number
+    assert after.family_records["architect"]["reaction_round"] == before.round_number
     assert 30 - participant(after, wall).hp_current == packets[late]["damage"] > 0
     assert participant(before, owner).hp_current - participant(after, owner).hp_current == packets[early]["damage"]

@@ -47,7 +47,7 @@ async def enter(harness):
 
 async def test_still_entry_search_and_weapon_damage(still):
     response, state = await enter(still)
-    record = state.still_encounter
+    record = state.family_records["still"]
     owner_id = record["owner_id"]
     anchors = record["anchor_ids"]
     assert len(set(anchors)) == 6
@@ -92,7 +92,7 @@ async def test_still_entry_search_and_weapon_damage(still):
         result = await search_round(still, search, total - roll["modifier"])
         assert (result["total"], result["success"]) == (total, total == 18)
         state = await still.reload()
-        assert state.still_encounter["revealed_ids"] == (anchors[:1] if total == 18 else [])
+        assert state.family_records["still"]["revealed_ids"] == (anchors[:1] if total == 18 else [])
     hud = [p for p in published_payloads(still.sd.room) if p["type"] == E.COMBAT_UI_UPDATE][-1]
     assert set(anchors).intersection(p["id"] for p in hud["combatants"]) == {anchors[0]}
     for target, reason in {owner_id: refusals[owner_id], anchors[1]: refusals[anchors[0]]}.items():
@@ -131,7 +131,7 @@ async def hit(harness, target, *, action=None, already_declared=False, rolls=Non
         damage = packet["cast"]["damage_results"][0]["damage"] if action else packet["damage"]
         after = await harness.reload()
         assert damage > 0 and after.get_participant(target).hp_current == max(0, before - damage)
-        record = after.still_encounter
+        record = after.family_records["still"]
         assert after.get_participant(record["owner_id"]).hp_current == sum(
             after.get_participant(a).hp_current for a in record["anchor_ids"]
         )
@@ -187,8 +187,8 @@ async def test_still_flee_reload_and_settle_once(still):
     await seed_known_spells(still.pool, pid, ("arcane_bolt", "arcane_magic_missile"))
     with patch.object(encounter_loot, "generate_loot", wraps=encounter_loot.generate_loot) as generate:
         response, state = await enter(still)
-    owner_id = state.still_encounter["owner_id"]
-    anchors = state.still_encounter["anchor_ids"]
+    owner_id = state.family_records["still"]["owner_id"]
+    anchors = state.family_records["still"]["anchor_ids"]
     carried = {
         row["id"]: row["carried_items"]
         for row in state.round_checkpoints[0]["combat"]["participants"]
@@ -222,7 +222,7 @@ async def test_still_flee_reload_and_settle_once(still):
     assert enemy_snapshot(await still.reload()) == enemy_snapshot(saved)
     await hit(still, anchors[2], already_declared=True)
     saved = await still.reload()
-    assert saved.still_encounter["revealed_ids"] == anchors[:3]
+    assert saved.family_records["still"]["revealed_ids"] == anchors[:3]
     assert all(saved.get_participant(target).hp_current == 0 for target in anchors[:2])
     await touch(still, saved, owner_id, follower)
     saved = await still.reload()
@@ -237,7 +237,7 @@ async def test_still_flee_reload_and_settle_once(still):
     generate.assert_not_called()
     assert {id_: reentered.get_participant(id_).carried_items for id_ in carried} == carried
     assert enemy_snapshot(reentered) == enemy_snapshot(saved)
-    assert reentered.still_encounter == {**saved.still_encounter, "illusion": None}
+    assert reentered.family_records["still"] == {**saved.family_records["still"], "illusion": None}
     assert reentered.combat_id != saved.combat_id
     assert reentered.encounter_facts["party_aggressors"] == {owner_id: [follower]}
     await touch(still, reentered, owner_id, pid)
@@ -318,10 +318,10 @@ async def test_still_area_spell_skips_owner_and_hidden_anchors(still, rolls):
     )
     await seed_known_spells(still.pool, pid, ("arcane_elemental_burst",))
     response, state = await enter(still)
-    anchors = state.still_encounter["anchor_ids"]
+    anchors = state.family_records["still"]["anchor_ids"]
     search = next(a for a in response["still"]["search_actions"] if a["skill"] == "perception")
     await search_round(still, search)
-    assert (await still.reload()).still_encounter["revealed_ids"] == anchors[:1]
+    assert (await still.reload()).family_records["still"]["revealed_ids"] == anchors[:1]
     burst = "arcane_elemental_burst"
     await declare(still, kind="ability", action=burst, targets=anchors[:1], argument_type="cold")
     with rolls({20: 20, 6: 4}):
