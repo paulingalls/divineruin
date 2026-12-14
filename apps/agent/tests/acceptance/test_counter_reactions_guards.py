@@ -20,6 +20,7 @@ from acceptance.test_opportunity_strike import participant
 from acceptance.test_shadow_step_guards import trap
 
 import choir_effects
+import encounter_turn_registry
 from check_resolution import D20Roll
 from combat_spatial import position, require_spatial
 from combat_structures import add_wall
@@ -120,7 +121,9 @@ async def sidestep_blocked(obstacle, reason):
                 area["center"] = pos(-100)
         else:
             # A Melody-moved reactor is speed-exempt, so only Sidestep's hard 5-ft limit refuses the mud.
-            participant(state, reactor).family_marks[choir_effects.KEY] = {"movement_round": state.round_number}
+            actor = participant(state, reactor)
+            actor.family_marks[choir_effects.KEY] = {"movement_round": state.round_number}
+            assert encounter_turn_registry.speed_exempt(state, actor)
             spatial.setdefault("movement_areas", {})["mud"] = {
                 "kind": "difficult_terrain",
                 "shape": "rectangle",
