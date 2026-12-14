@@ -129,15 +129,7 @@ async def _query_info_impl(
         current_oath_choice = oath_choice.offer(session, actor, player)
         try:
             facts = combat_spatial.facts(state, target_id or actor)
-            for family in encounter_registry.fact_families():
-                if encounter_registry.family_record(state, family.key) is None:
-                    continue
-                assert state is not None
-                if family.facts is not None:
-                    facts[family.key] = family.facts(state)
-                else:
-                    assert family.scene_facts is not None
-                    facts[family.key] = await family.scene_facts(state, queries=queries, conn=None)
+            facts.update(await encounter_registry.query_facts(state, queries=queries))
         except ValueError as error:
             raise ToolError(str(error)) from error
         facts["oath_choice"] = current_oath_choice

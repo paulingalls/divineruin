@@ -253,6 +253,23 @@ def entry_summary(response: dict) -> list[str]:
     ]
 
 
+async def _read_facts(family: EncounterFamily, state: CombatState, *, queries, conn) -> Facts:
+    if family.facts is not None:
+        return family.facts(state)
+    assert family.scene_facts is not None
+    return await family.scene_facts(state, queries=queries, conn=conn)
+
+
+async def query_facts(state: CombatState | None, *, queries) -> Receipt:
+    if state is None:
+        return {}
+    return {
+        family.key: await _read_facts(family, state, queries=queries, conn=None)
+        for family in fact_families()
+        if family_record(state, family.key) is not None
+    }
+
+
 async def read_scene_facts(state: CombatState, *, queries, conn=None) -> Receipt:
     return {
         family.key: await family.scene_facts(state, queries=queries, conn=conn)
@@ -280,10 +297,8 @@ async def settlement_facts(state: CombatState, loot_pool: list[dict], *, queries
     for family in _installed().values():
         if family.settlement_facts is not None:
             result[family.key] = family.settlement_facts(state, loot_pool)
-        elif family.scene_facts is not None:
-            result[family.key] = await family.scene_facts(state, queries=queries, conn=conn)
-        elif family.facts is not None:
-            result[family.key] = family.facts(state)
+        else:
+            result[family.key] = await _read_facts(family, state, queries=queries, conn=conn)
     return result
 
 
