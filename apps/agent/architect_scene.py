@@ -8,6 +8,7 @@ import architect_constructs
 import architect_encounter
 import architect_entomb
 import architect_reaction
+import architect_zero_hp
 import combat_round_checkpoint
 import combat_spatial
 from combat_state import CombatState, load_snapshot
@@ -170,10 +171,12 @@ async def facts(session, *, queries, location_id: str, location: dict) -> dict |
 def register() -> EncounterFamily:
     import architect_actions
     from encounter_action_registry import EncounterActions
+    from encounter_effect_registry import EncounterEffects
     from encounter_turn_registry import EncounterTurns
 
     return EncounterFamily(
         key="architect",
+        effects=EncounterEffects(destroyed=architect_zero_hp.after_destruction),
         turns=EncounterTurns(
             expire_before_wrap=architect_reaction.expire_walls,
             advance_round=architect_constructs.expire,

@@ -39,6 +39,7 @@ class EncounterTurns:
     advance_round: Callable[[CombatState], None] | None = None
     resolution_order: Callable[[CombatState, list[str]], list[str]] | None = None
     after_move: Callable[[CombatState], None] | None = None
+    round_wrap: Callable[[CombatState], None] | None = None
 
 
 async def turn_start(
@@ -101,3 +102,9 @@ def after_move(state: CombatState) -> None:
     for turns in turn_registrations():
         if turns.after_move is not None:
             turns.after_move(state)
+
+
+def round_wrap(state: CombatState) -> None:
+    for turns in turn_registrations():
+        if turns.round_wrap is not None:
+            turns.round_wrap(state)

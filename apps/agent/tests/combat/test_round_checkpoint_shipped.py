@@ -88,35 +88,45 @@ async def test_retained_entry_owns_a_new_checkpoint(fight: Fight, encounter, loc
         assert reaction_wall not in after["spatial"]["structures"]
 
 
-async def test_wrap_fate_offer_keeps_the_previous_boundary(fight: Fight, monkeypatch) -> None:
+async def test_wrap_fate_offer_keeps_the_previous_boundary(fight: Fight, rolls) -> None:
     from conditions import apply_condition, has_condition
 
-    await fight.prepare("greyvale_ruins_inner")
-    host = fight.ids[0]
+    await fight.prepare("ashmark_still")
+    host, guest = fight.ids
+    await fight.start("hollow_still")
+    await fight.declare({"kind": "interact", "actor_id": host, "action": "still_search_perception"}, defend(guest))
+    with rolls({20: [20]}):
+        await fight.finish_round(2)
+    before = await fight.row()
+    state = fight.session.combat_state
+    actor = state.get_participant(host)
+    record = state.still_encounter
+    (anchor,) = record["revealed_ids"]
+    actor.conditions = apply_condition(actor.conditions, "frightened", source=record["owner_id"], duration=3)
+    state.spatial["positions"][host] = state.spatial["positions"][anchor].copy()
+    await fight.declare(attack(host, anchor, actor.action_pool[0]["name"]), defend(guest))
+    with rolls({20: 1}):
+        await fight.call("resolve_phase")
     await fight.pool.execute(
         "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1",
         host,
         json.dumps({"divine_favor": {"patron": "zhael", "level": 40, "max": 100}}),
     )
     fight.session.member_state(host).patron_id = "zhael"
-    await fight.start()
-    first = (await fight.row())["round_checkpoints"][0]
-    state = fight.session.combat_state
-    actor = state.get_participant(host)
-    actor.conditions = apply_condition(actor.conditions, "frightened", source="mawling_1", duration=3)
-    await fight.declare()
-    await fight.call("resolve_phase")
-    monkeypatch.setattr("check_resolution.dice_roll", lambda *args, **kwargs: dice.DiceResult("d20", [19], [], 19))
-    held = (await fight.call("resolve_phase"))["fate_offer"]
+    with rolls({20: [19]}):
+        held = (await fight.call("resolve_phase"))["fate_offer"]
     assert held["roll_kind"] == "save" and held["roller_id"] == host
     paused = await fight.reload()
-    assert paused["round_number"] == 2 and paused["wrap_continuation"] is not None
-    assert paused["round_checkpoints"] == [first]
-    await fight.call("activate", id="zhael_fates_thread", offer_id=held["offer_id"], keep="original")
-    await fight.finish_round(2)
+    assert paused["round_number"] == 3 and paused["wrap_continuation"] is not None
+    assert paused["round_checkpoints"] == before["round_checkpoints"]
+    assert paused["still_encounter"].get("illusion") is None
+    with rolls({6: 1}):
+        await fight.call("activate", id="zhael_fates_thread", offer_id=held["offer_id"], keep="original")
+        await fight.finish_round(3)
     restored = await fight.reload()
-    assert restored["round_checkpoints"][0] == first
+    assert restored["round_checkpoints"][0] == before["round_checkpoints"][-1]
     assert len(restored["round_checkpoints"]) == 2
+    assert restored["still_encounter"]["illusion"]["round"] == 3
     assert not has_condition(fight.session.combat_state.get_participant(host).conditions, "frightened")
     await fight.assert_snapshot(restored)
 

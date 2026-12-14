@@ -146,11 +146,24 @@ async def facts(session, *, queries, location_id, location):
 
 def register() -> EncounterFamily:
     import still_actions
+    import still_illusions
     from action_contracts_still import STILL_ZONE_KINDS
     from encounter_action_registry import EncounterActions, EncounterSearch
+    from encounter_effect_registry import EncounterEffects
+    from encounter_turn_registry import EncounterTurns
 
     return EncounterFamily(
         key="still",
+        effects=EncounterEffects(
+            guard_target=still_encounter.guard_target,
+            record_attack=still_encounter.record_attack,
+            preserves_charm=still_encounter.is_owner,
+            extra_vulnerability=still_encounter.extra_vulnerability,
+            after_damage=still_encounter.after_damage,
+            protected_ids=still_encounter.protected_ids,
+            hidden_ids=still_encounter.hidden_ids,
+        ),
+        turns=EncounterTurns(round_wrap=still_illusions.generate),
         actions=EncounterActions(
             priority=10,
             early_declaration=still_encounter.guard_declaration,

@@ -7,13 +7,13 @@ import combat_spatial as spatial
 import combat_zero_hp
 import conditions
 import db_queries
-import still_encounter
-from architect_reaction import Interception
+import encounter_effect_registry
 from combat_condition_landing import _land_condition_on_one
 from combat_fate_rolls import PacketRolls, packet_save
 from combat_legendary_resistance import finalize_save
 from combat_spell_recipients import caster_radius_refusal
 from combat_spell_save import spell_save_dc
+from encounter_action_registry import Interception
 from session_data import CombatParticipant, CombatState, SessionData
 from spells import Spell
 
@@ -24,7 +24,7 @@ _DURATION_ROUNDS = 10
 
 def select(state: CombatState, caster: CombatParticipant) -> tuple[list[dict], dict[str, str]]:
     placement = spatial.require_spatial(state)
-    protected = still_encounter.protected_ids(state)
+    protected = encounter_effect_registry.protected_ids(state)
     selected = []
     refused = {}
     for target in state.participants:
@@ -32,13 +32,7 @@ def select(state: CombatState, caster: CombatParticipant) -> tuple[list[dict], d
             continue
         if target.type in ("player", "temporary_hollowed", "structure"):
             reason = "Target category cannot be turned."
-        elif (
-            state.choir_encounter
-            and target.id == state.choir_encounter["owner_id"]
-            and (state.choir_encounter["phase"] != "exposed")
-        ):
-            reason = "The Choir's core is hidden."
-        else:
+        elif (reason := encounter_effect_registry.turn_refusal(state, target)) is None:
             reason = caster_radius_refusal(
                 state, placement, caster.id, target, _RADIUS_FT, protected, undead_hollow=True
             )

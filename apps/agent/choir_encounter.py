@@ -1,7 +1,10 @@
 """The Choir's searchable sound and single damage owner."""
 
+from __future__ import annotations
+
 from dataclasses import replace
 from functools import partial
+from typing import TYPE_CHECKING
 
 import check_resolution
 import check_skill
@@ -14,6 +17,10 @@ from combat_fate_rolls import packet_save
 from declarations import DeclarationType
 from dice_roll_payloads import build_saving_throw_dice_roll_payload
 from patron_synergy_combat import spell_damage_type_override
+
+if TYPE_CHECKING:
+    from combat_participant import CombatParticipant
+    from combat_state import CombatState
 
 CREATURE_ID = "hollow_choir"
 SEARCH_TARGET = "choir_sound"
@@ -142,6 +149,13 @@ def guard_damage(combat_state, attacker, target, attack_result):
                 raise ValueError("Choir core must be exposed before damage")
             attack_result = replace(attack_result, damage=0)
     return attack_result
+
+
+def turn_refusal(state: CombatState, target: CombatParticipant) -> str | None:
+    record = state.choir_encounter
+    if record and target.id == record["owner_id"] and record["phase"] != "exposed":
+        return "The Choir's core is hidden."
+    return None
 
 
 def stale_reason(state, actor_id, declaration):

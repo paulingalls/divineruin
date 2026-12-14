@@ -1,5 +1,8 @@
 """Runtime participants and discovery for the Still."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 from uuid import uuid4
 
 import check_resolution
@@ -14,6 +17,9 @@ from combat_participant import CombatParticipant
 from combat_recharge import action_key
 from combat_recharge import initialize as initialize_action_ledger
 from declarations import DeclarationType
+
+if TYPE_CHECKING:
+    from combat_state import CombatState
 
 CREATURE_ID = "hollow_still"
 ANCHOR_HP = (40, 40, 40, 40, 45, 45)
@@ -220,6 +226,10 @@ def record_attack(state, attacker, target, action):
 def owner_alias(state, participant_id):
     record = state.still_encounter if state is not None else None
     return record["owner_id"] if record and participant_id in record["anchor_ids"] else participant_id
+
+
+def extra_vulnerability(state: CombatState, target: CombatParticipant, action: dict) -> bool:
+    return action.get("spell_source") == "divine" and owner_alias(state, target.id) != target.id
 
 
 def is_owner(state, participant_id):

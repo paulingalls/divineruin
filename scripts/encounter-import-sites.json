@@ -7,9 +7,6 @@
   ["apps/agent/combat_attack_roll.py", "<module>", "import", "thyra_seasons", null, "thyra_seasons"],
   ["apps/agent/combat_attack_roll.py", "<module>", "from", "architect_encounter", "cathedral_bonus", "cathedral_bonus"],
   ["apps/agent/combat_damage.py", "<module>", "import", "wild_shape", null, "wild_shape"],
-  ["apps/agent/combat_damage.py", "_apply_damage", "import", "choir_encounter", null, "choir_encounter"],
-  ["apps/agent/combat_damage.py", "_apply_damage", "import", "still_encounter", null, "still_encounter"],
-  ["apps/agent/combat_damage_affinity.py", "apply", "from", "still_encounter", "owner_alias", "owner_alias"],
   ["apps/agent/combat_death_save.py", "<module>", "import", "zhael_fate", null, "zhael_fate"],
   ["apps/agent/combat_declaration_validation.py", "<module>", "import", "architect_entomb", null, "architect_entomb"],
   ["apps/agent/combat_declaration_validation.py", "<module>", "import", "wild_shape", null, "wild_shape"],
@@ -55,7 +52,6 @@
   ["apps/agent/combat_spell_damage.py", "<module>", "import", "thyra_seasons", null, "thyra_seasons"],
   ["apps/agent/combat_spell_damage.py", "<module>", "from", "zhael_fate", "candidates", "candidates"],
   ["apps/agent/combat_spell_heal.py", "<module>", "import", "thyra_seasons", null, "thyra_seasons"],
-  ["apps/agent/combat_spell_recipients.py", "select", "from", "still_encounter", "protected_ids", "protected_ids"],
   ["apps/agent/combat_spell_save.py", "<module>", "import", "thyra_seasons", null, "thyra_seasons"],
   ["apps/agent/combat_structures.py", "validate_participants", "import", "architect_entomb", null, "architect_entomb"],
   ["apps/agent/combat_structures.py", "chamber_line_blocker", "from", "architect_entomb", "blocker", "blocker"],
@@ -63,13 +59,6 @@
   ["apps/agent/combat_support.py", "<module>", "import", "thyra_seasons", null, "thyra_seasons"],
   ["apps/agent/combat_turn_flight.py", "<module>", "import", "thyra_thornwall", null, "thyra_thornwall"],
   ["apps/agent/combat_turn_start.py", "<module>", "import", "architect_entomb", null, "architect_entomb"],
-  ["apps/agent/combat_turn_undead.py", "<module>", "import", "still_encounter", null, "still_encounter"],
-  ["apps/agent/combat_turn_undead.py", "<module>", "from", "architect_reaction", "Interception", "Interception"],
-  ["apps/agent/combat_ui_update.py", "<module>", "from", "still_encounter", "hidden_ids", "hidden_ids"],
   ["apps/agent/combat_voice_rules.py", "<module>", "import", "wild_shape", null, "wild_shape"],
-  ["apps/agent/combat_wrap.py", "<module>", "import", "aelora_hearthfire", null, "aelora_hearthfire"],
-  ["apps/agent/combat_wrap.py", "wrap_phase", "from", "still_illusions", "generate", "generate"],
-  ["apps/agent/combat_zero_hp.py", "<module>", "import", "architect_zero_hp", null, "architect_zero_hp"],
-  ["apps/agent/combat_zero_hp.py", "_after_hp_change", "import", "choir_encounter", null, "choir_encounter"],
-  ["apps/agent/combat_zero_hp.py", "_after_hp_change", "import", "still_encounter", null, "still_encounter"]
+  ["apps/agent/combat_wrap.py", "<module>", "import", "aelora_hearthfire", null, "aelora_hearthfire"]
 ]

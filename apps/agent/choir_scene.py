@@ -202,14 +202,25 @@ async def _turn_start(session, state, actor, *, conn, queries, concentration_bre
     return aura is not None and aura.paused
 
 
+def _after_destruction(state: CombatState, _target: CombatParticipant) -> None:
+    if state.choir_encounter is not None:
+        choir_encounter.destroyed(state)
+
+
 def register() -> EncounterFamily:
     import choir_actions
     import choir_reaction
     from encounter_action_registry import EncounterActions, EncounterSearch
+    from encounter_effect_registry import EncounterEffects
     from encounter_turn_registry import EncounterTurns
 
     return EncounterFamily(
         key="choir",
+        effects=EncounterEffects(
+            guard_damage=choir_encounter.guard_damage,
+            destroyed=_after_destruction,
+            turn_refusal=choir_encounter.turn_refusal,
+        ),
         turns=EncounterTurns(
             turn_start=_turn_start,
             forced_movement=choir_effects.approach,

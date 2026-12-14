@@ -1,9 +1,9 @@
 """Collapse structures owned by a destroyed Architect."""
 
 import architect_encounter
-from session_data import CombatState
+from session_data import CombatParticipant, CombatState
 
 
-def collapse_owned_walls(state: CombatState | None, target_id: str) -> None:
-    if state is not None and architect_encounter.is_owner(state, target_id):
+def after_destruction(state: CombatState, target: CombatParticipant) -> None:
+    if architect_encounter.is_owner(state, target.id):
         architect_encounter.destroyed(state)

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Literal, Protocol
 if TYPE_CHECKING:
     from combat_state import CombatState
     from encounter_action_registry import EncounterActions
+    from encounter_effect_registry import EncounterEffects
     from encounter_turn_registry import EncounterTurns
 
 Facts = dict | None
@@ -57,6 +58,7 @@ class EncounterFamily:
     validate: tuple[SnapshotValidator, ...]
     actions: EncounterActions
     turns: EncounterTurns | None = None
+    effects: EncounterEffects | None = None
     early_validate: SnapshotValidator | None = None
     snapshot_fields: Callable[[dict], dict] | None = None
     facts: Callable[[CombatState], Facts] | None = None
@@ -108,6 +110,10 @@ def action_registrations() -> tuple[EncounterActions, ...]:
 
 def turn_registrations() -> tuple[EncounterTurns, ...]:
     return tuple(family.turns for family in _installed().values() if family.turns is not None)
+
+
+def effect_registrations() -> tuple[EncounterEffects, ...]:
+    return tuple(family.effects for family in _installed().values() if family.effects is not None)
 
 
 @dataclass

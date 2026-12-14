@@ -116,7 +116,11 @@ class TurnFight(MawlingHarness):
         caster = self.actor(self.caster)
         assert caster.level == level and caster.attributes["wisdom"] == 18
         caster.initiative = 40
-        state.initiative_order = [*self.players, *creatures]
+        ordered = [*self.players, *creatures]
+        state.initiative_order = [
+            *ordered,
+            *(actor_id for actor_id in state.initiative_order if actor_id not in ordered),
+        ]
         for player_id in self.players[1:]:
             self.actor(player_id).initiative = 30
         for index, (actor, (creature, _)) in enumerate(creatures.items()):
