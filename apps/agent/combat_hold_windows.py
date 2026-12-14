@@ -5,11 +5,11 @@ import logging
 import event_types as E
 import reaction_gate
 import reaction_windows
-from action_contracts_still import STILL_ZONE_KINDS
 from combat_ability import _find_action
 from combat_attack_roll import deserialize_roll
 from combat_hold_actions import _held_declaration
 from dice_roll_payloads import build_attack_dice_roll_payload
+from encounter_action_registry import targetless_kinds
 from encounter_actions import action_kind
 from patron_zero_hp import provisional_ward_verdict
 from reaction_windows import POST_REACTION_MISS, POST_ROLL, PRE_ROLL
@@ -50,7 +50,7 @@ def offer_pre_roll(state, head: dict, window_action: dict, summaries: list[dict]
         head["opened"].append(PRE_ROLL)
         triggers = (
             (reaction_windows.CATCH_ALL,)
-            if action_kind(window_action) in STILL_ZONE_KINDS
+            if action_kind(window_action) in targetless_kinds()
             else reaction_windows.pre_roll_triggers(window_action)
         )
         candidate = _window(state, head, PRE_ROLL, triggers)

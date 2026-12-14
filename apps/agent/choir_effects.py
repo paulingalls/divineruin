@@ -146,6 +146,8 @@ def approach(state, actor):
         movement = combat_spatial.force_place(state, actor.id, destination)
     actor.family_marks.setdefault(KEY, {})["movement_round"] = state.round_number
     moved = movement.pop("distance_ft")
+    if "movement_blocked" in movement:
+        movement["effect"] = "choir_approach"
     return {**movement, "actor_id": actor.id, "resolved": True, "moved_ft": moved, "forced_movement": True}
 
 

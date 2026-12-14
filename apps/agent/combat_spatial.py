@@ -88,6 +88,8 @@ def validate_spatial_relationships(positions: dict, locations: dict, zones: dict
 
 
 def validate_spatial(spatial, actor_ids):
+    from encounter_registry import spatial_zone_kinds
+
     keys = {"positions", "locations", "zones", "speeds"}
     if not isinstance(spatial, dict) or not keys <= set(spatial) <= keys | {"structures", "movement_areas", "chambers"}:
         raise ValueError("invalid persisted spatial record")
@@ -95,7 +97,7 @@ def validate_spatial(spatial, actor_ids):
         spatial["positions"],
         spatial["locations"],
         spatial["zones"],
-        zone_kinds=("silence", "cathedral", "smoke"),
+        zone_kinds=("smoke", *spatial_zone_kinds()),
         allow_smoke_expiry=True,
     )
     speeds = mapping(spatial["speeds"], "speeds")

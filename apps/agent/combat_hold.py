@@ -49,7 +49,6 @@ from combat_packet import _resolve_one_packet
 from combat_reaction_closure import close_window
 from combat_reshape_packet import ReshapeRefused, resolve_reshape
 from combat_turn_flight import is_flight_turn
-from encounter_actions import action_kind
 from reaction_windows import MOVEMENT, POST_ROLL, PRE_ROLL
 
 logger = logging.getLogger("divineruin.tools")
@@ -424,11 +423,7 @@ async def _resolve_held(
         packet,
         reaction_ac_bonus=reaction_ac_bonus,
         reaction_save_advantage=combat_reaction_effect.save_advantage(
-            state,
-            head,
-            ("charmed" if action_kind(action) == "charm" else action.get("applies_condition"))
-            if action is not None
-            else None,
+            state, head, encounter_action_registry.applied_condition(action)
         ),
         shield_reaction=combat_reaction_effect.shield_reaction(state, head),
         psychic_shield_id=combat_reaction_effect.psychic_shield_id(state, head),
