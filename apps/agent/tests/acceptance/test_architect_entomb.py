@@ -29,11 +29,11 @@ async def fight(reset_db_pool, request):
         )
         harness.roster = entry["participants"]
         state = await harness.reload()
-        assert state.spatial is not None and state.architect_encounter is not None
+        assert state.spatial is not None and state.family_records.get("architect") is not None
         for participant in state.participants:
             if participant.is_ally:
                 state.spatial["positions"][participant.id] = pos(5)
-        state.spatial["positions"][state.architect_encounter["owner_id"]] = pos(0)
+        state.spatial["positions"][state.family_records["architect"]["owner_id"]] = pos(0)
         await harness.persist()
         yield harness
     finally:

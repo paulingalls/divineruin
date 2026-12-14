@@ -27,8 +27,8 @@ async def declare(fight, owner_action, *, error=False):
 
 async def test_wall_reshapes_in_resolution(fight):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
-    wall = state.architect_encounter["structure_ids"][0]
+    owner = state.family_records["architect"]["owner_id"]
+    wall = state.family_records["architect"]["structure_ids"][0]
     await declare(
         fight,
         {"kind": "defend", "actor_id": owner, "reshape": [{"kind": "destroy_wall", "wall_id": wall}]},
@@ -42,7 +42,7 @@ async def test_wall_reshapes_in_resolution(fight):
 
 async def test_wall_moves_keep_damage_and_change_attack_preparation(fight, rolls):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
     combat_spatial.place(state, owner, pos(0))
     combat_spatial.place(state, player, pos(20, 11))
@@ -88,7 +88,7 @@ async def test_wall_moves_keep_damage_and_change_attack_preparation(fight, rolls
 
 async def test_round_budget_is_strictly_below_half(fight):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     actor = state.get_participant(owner)
     origin = state.spatial["positions"][owner]
     first = {
@@ -111,8 +111,8 @@ async def test_round_budget_is_strictly_below_half(fight):
     await declare(fight, {**action, "reshape": [first]})
     await fight.drain()
     state = await fight.reload()
-    assert state.architect_encounter["reshape_count"] == 1
-    assert state.architect_encounter["reshape_round"] == state.round_number - 1
+    assert state.family_records["architect"]["reshape_count"] == 1
+    assert state.family_records["architect"]["reshape_round"] == state.round_number - 1
 
     actor = state.get_participant(owner)
     actor.hp_current -= 1
@@ -124,7 +124,7 @@ async def test_round_budget_is_strictly_below_half(fight):
     await declare(fight, {**action, "reshape": [first, second]})
     [packet] = [p for p in await fight.drain() if p["actor_id"] == owner]
     assert [receipt["kind"] for receipt in packet["reshape"]] == ["create_wall", "lower_ceiling"]
-    assert (await fight.reload()).architect_encounter["reshape_count"] == 2
+    assert (await fight.reload()).family_records["architect"]["reshape_count"] == 2
 
 
 @pytest.mark.parametrize(
@@ -140,7 +140,7 @@ async def test_round_budget_is_strictly_below_half(fight):
 )
 async def test_refusal_changes_no_geometry(fight, operation, reason):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     combat_spatial.place(state, owner, pos(0))
     combat_structures.add_wall(state, "foreign", "Foreign wall", pos(30, -1), pos(30, 1))
     state = await fight.persist()
@@ -173,8 +173,8 @@ async def test_architect_incapacitated_after_declaration_spends_nothing(fight):
     from conditions import apply_condition
 
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
-    [wall, *_] = state.architect_encounter["structure_ids"]
+    owner = state.family_records["architect"]["owner_id"]
+    [wall, *_] = state.family_records["architect"]["structure_ids"]
     await declare(
         fight,
         {"kind": "defend", "actor_id": owner, "reshape": [{"kind": "destroy_wall", "wall_id": wall}]},
@@ -186,13 +186,13 @@ async def test_architect_incapacitated_after_declaration_spends_nothing(fight):
     [result] = [packet for packet in await fight.drain() if packet["actor_id"] == owner]
     assert result["resolved"] is False and "unavailable" in result["reason"]
     state = await fight.reload()
-    assert state.architect_encounter["reshape_count"] == 0
+    assert state.family_records["architect"]["reshape_count"] == 0
     assert wall in state.spatial["structures"]
 
 
 async def test_defend_with_reshape_guards_against_earlier_attackers(fight):
     state = await fight.reload()
-    record = state.architect_encounter
+    record = state.family_records["architect"]
     owner, player, south = record["owner_id"], fight.players[0], record["structure_ids"][1]
     combat_spatial.place(state, player, pos(13, 9))
     state.initiative_order = [player, *(p for p in state.initiative_order if p != player)]

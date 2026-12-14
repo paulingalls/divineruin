@@ -67,7 +67,7 @@ async def test_redirected_stun_checks_the_effective_recipient(spell_fight, rolls
     state = ctx.userdata.combat_state
     participant(state, player).hp_current = 28
     choir_encounter.initialize(state)
-    state.choir_encounter["phase"] = "exposed"
+    state.family_records["choir"]["phase"] = "exposed"
     await combat_turn.declare_phase(ctx, [cast_spell(player, STUN), defend("foe")])
     with rolls({20: [1, 1]}):
         first = json.loads(await combat_turn.resolve_phase(ctx))

@@ -59,7 +59,7 @@ async def test_every_encounter_starts_from_catalog(started, template, cold_catal
     events = [json.loads(c.args[0]) for c in ctx.userdata.room.local_participant.publish_data.call_args_list]
     hud = next(event for event in events if event["type"] == E.COMBAT_UI_UPDATE)
     authored = {ref["id"] for ref in template["enemies"]}
-    supports = set(state.still_encounter["anchor_ids"]) if template["id"] == "hollow_still" else set()
+    supports = set(state.family_records["still"]["anchor_ids"]) if template["id"] == "hollow_still" else set()
     assert len(supports) == (6 if template["id"] == "hollow_still" else 0)
     assert {p.id for p in state.participants if p.type == "enemy"} == authored | supports
     for ref in template["enemies"]:

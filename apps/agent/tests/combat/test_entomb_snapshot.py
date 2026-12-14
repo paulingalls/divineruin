@@ -20,7 +20,7 @@ def snapshot():
 
 def encase(state, chamber):
     add_wall(state, chamber, "Entomb chamber", pos(), pos(10))
-    state.architect_encounter["structure_ids"].append(chamber)
+    state.family_records["architect"]["structure_ids"].append(chamber)
     state.spatial["positions"][chamber] = pos()
     del state.spatial["structures"][chamber]
     state.spatial.setdefault("chambers", {})[chamber] = {"target_id": "a"}
@@ -71,7 +71,7 @@ def test_entomb_snapshot_rejects_corruption(snapshot, defect, diagnostic):
     data = snapshot.to_dict()
     spatial = data["spatial"]
     participants = {p["id"]: p for p in data["participants"]}
-    owned = data["architect_encounter"]["structure_ids"]
+    owned = data["family_records"]["architect"]["structure_ids"]
     match defect:
         case "missing_source":
             participants["a"]["conditions"].clear()

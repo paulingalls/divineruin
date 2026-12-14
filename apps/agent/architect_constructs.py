@@ -3,6 +3,7 @@
 from math import cos, sin, tau
 from typing import TYPE_CHECKING, Unpack
 
+import architect_encounter
 import combat_spatial
 from combat_participant import CombatParticipant
 from dice import roll
@@ -101,7 +102,7 @@ async def resolve_special(session, state, actor, action: dict, declaration, **_d
 def resolve(state: CombatState, owner: CombatParticipant, action: dict, declaration: Declaration) -> dict:
     from combat_action_availability import begin_execution
 
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     if record is None or owner.id != record["owner_id"]:
         raise ValueError("Summon Constructs requires the Architect")
     spatial = combat_spatial.require_spatial(state)
@@ -164,7 +165,7 @@ def restore(state: CombatState, retained: CombatState, owner: CombatParticipant,
 
 
 def resolution_order(state: CombatState, ordered_ids: list[str]) -> list[str]:
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     if record is None or not record["construct_ids"]:
         return ordered_ids
     owner_id = record["owner_id"]
@@ -201,7 +202,7 @@ def collapse(state: CombatState, ids: list[str]) -> None:
 
 
 def expire(state: CombatState) -> None:
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     if record is None or not record["construct_ids"]:
         return
     owner = state.get_participant(record["owner_id"])

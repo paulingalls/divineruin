@@ -6,6 +6,8 @@ import json
 import sys
 from pathlib import Path
 
+import choir_encounter
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / "tests"))
 
 from acceptance._livekit_client import wait_for_audio_track
@@ -203,11 +205,8 @@ async def receive_commands(
                     assert not speech.source_receipts and not diagnostic.model.receipts
                 else:
                     assert len(speech.source_receipts) == len(diagnostic.model.receipts) == 1
-                    assert (
-                        diagnostic.sd.combat_state is not None
-                        and diagnostic.sd.combat_state.choir_encounter is not None
-                    )
-                    assert diagnostic.sd.combat_state.choir_encounter["phase"] == "search"
+                    choir = choir_encounter.read_record(diagnostic.sd.combat_state)
+                    assert choir is not None and choir["phase"] == "search"
                 assert frames >= 5
                 fault_failure = str(exc)
                 state.extra_status["choir_guard"] = fault

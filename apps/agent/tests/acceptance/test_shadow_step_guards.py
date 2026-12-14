@@ -21,14 +21,14 @@ from declarations import resolve_declaration
 def cover_wall(state: CombatState, start: dict, end: dict) -> str:
     if pack_file("").parent == FIXTURE_PACK:
         return combat_structures.add_wall(state, "cover_wall", "Stone Wall", start, end).id
-    assert state.architect_encounter is not None
-    wall = state.architect_encounter["structure_ids"][0]
+    assert state.family_records.get("architect") is not None
+    wall = state.family_records["architect"]["structure_ids"][0]
     combat_structures.move_wall(state, wall, start, end)
     return wall
 
 
 def trap(state: CombatState, rogue: str) -> None:
-    record = state.architect_encounter
+    record = state.family_records["architect"]
     assert record is not None
     record["floors"]["test_floor"] = {"min": pos(-2, -2), "max": pos(2, 2)}
     record["pits"][rogue] = "test_floor"
@@ -85,8 +85,10 @@ async def refused_declarations_leave_the_snapshot_unchanged(
                 "excluded_actor_ids": [],
             }
         if case == "blocked":
-            assert state.architect_encounter is not None
-            combat_structures.move_wall(state, state.architect_encounter["structure_ids"][1], pos(12, -5), pos(12, 5))
+            assert state.family_records.get("architect") is not None
+            combat_structures.move_wall(
+                state, state.family_records["architect"]["structure_ids"][1], pos(12, -5), pos(12, 5)
+            )
         if case == "pit":
             trap(state, rogue)
     await walk.persist()
@@ -171,4 +173,4 @@ async def queued_step_rechecks_the_battlefield(shadow_fight: MawlingHarness, cha
     if change == "raised":
         assert set(after_combat["spatial"]["structures"]) - set(before_combat["spatial"]["structures"])
     if change == "pit":
-        assert after_combat["architect_encounter"]["pits"][rogue] == "test_floor"
+        assert after_combat["family_records"]["architect"]["pits"][rogue] == "test_floor"

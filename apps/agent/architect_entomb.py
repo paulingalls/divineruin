@@ -86,7 +86,7 @@ def land(state: CombatState, owner: CombatParticipant, target: CombatParticipant
         summary.update(condition_immune="restrained", condition_immunity_source=immunity)
         return
     spatial = combat_spatial.require_spatial(state)
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     if record is None or record["owner_id"] != owner.id:
         raise ValueError("Entomb requires the Architect encounter owner")
     index = len(record["structure_ids"])
@@ -127,7 +127,7 @@ def release_all(state: CombatState) -> None:
 
 
 def validate_links(state: CombatState, links: dict) -> None:
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     owned = record.get("structure_ids") if isinstance(record, dict) else None
     victims = set()
     for chamber_id, link in links.items():

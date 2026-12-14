@@ -83,7 +83,7 @@ def geometry_auto_hit(
     if target_id is None or state.get_participant(target_id) is None:
         return False
     spatial = combat_spatial.require_spatial(state)
-    record = state.architect_encounter
+    record = architect_encounter.read_record(state)
     assert record is not None
     origin = combat_spatial.position(spatial, target_id)
     walls = spatial.get("structures", {})

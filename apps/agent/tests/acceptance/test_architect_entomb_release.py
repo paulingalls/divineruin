@@ -113,7 +113,7 @@ async def test_architect_death_collapses_chamber_and_preserves_unrelated_effects
 
     async def capture(combat_id, data, **kwargs):
         await save(combat_id, data, **kwargs)
-        if data["architect_encounter"]["phase"] == "destroyed":
+        if data["family_records"]["architect"]["phase"] == "destroyed":
             snapshots.append(CombatState.from_dict(data))
 
     monkeypatch.setattr(db_mutations, "save_combat_state", capture)

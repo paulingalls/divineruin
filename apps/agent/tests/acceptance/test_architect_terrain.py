@@ -44,7 +44,7 @@ async def play(fight, actor_id, *actions):
 async def test_floor_save_and_full_movement_exit(fight, rolls, succeeds, approach):
     state = await fight.reload()
     player = fight.players[0]
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     start = pos(25)
     combat_spatial.place(state, player, start)
     if approach:
@@ -75,10 +75,10 @@ async def test_floor_save_and_full_movement_exit(fight, rolls, succeeds, approac
     assert row is not None and state.get_participant(player).hp_current == row["hp"]["current"] == hp
     if succeeds:
         assert state.get_participant(player).conditions == old_conditions
-        assert not state.architect_encounter["pits"]
+        assert not state.family_records["architect"]["pits"]
         return
     assert result["damage_type"] == "bludgeoning"
-    assert state.architect_encounter["pits"] == {player: receipt["section_id"]}
+    assert state.family_records["architect"]["pits"] == {player: receipt["section_id"]}
     assert any(condition["type"] == "prone" for condition in state.get_participant(player).conditions)
 
     action = attack(player, "far_wall", "Longsword") if approach else move(player, pos(40))
@@ -93,7 +93,7 @@ async def test_floor_save_and_full_movement_exit(fight, rolls, succeeds, approac
     state = await fight.reload()
     assert state.spatial["positions"][player] == start
     assert not state.reactions_available[owner]["spent"]
-    assert not state.architect_encounter["pits"]
+    assert not state.family_records["architect"]["pits"]
     assert any(condition["type"] == "prone" for condition in state.get_participant(player).conditions)
     await fight.drain()
     stand = {"kind": "maneuver", "actor_id": player, "target_id": player}
@@ -108,8 +108,8 @@ async def test_held_enemy_climbs_before_it_can_provoke(reset_db_pool: str, rolls
         await fight.prepare((20, 20), companion=None, location=WORKS)
         state = await enter(fight)
         warrior, target = fight.players
-        assert state.architect_encounter is not None
-        owner = state.architect_encounter["owner_id"]
+        assert state.family_records.get("architect") is not None
+        owner = state.family_records["architect"]["owner_id"]
         architect = state.get_participant(owner)
         assert architect is not None
         origin = pos(25)
@@ -121,7 +121,7 @@ async def test_held_enemy_climbs_before_it_can_provoke(reset_db_pool: str, rolls
         with rolls({20: [1], 6: [4, 4]}):
             await play(fight, owner, defend(warrior), defend(target), {**defend(owner), "reshape": [floor]})
         state = await fight.reload()
-        assert state.architect_encounter is not None and owner in state.architect_encounter["pits"]
+        assert state.family_records.get("architect") is not None and owner in state.family_records["architect"]["pits"]
 
         slam = {**attack(owner, target), "action": "Construct Slam"}
         await declare(fight, defend(warrior), defend(target), slam)
@@ -134,32 +134,34 @@ async def test_held_enemy_climbs_before_it_can_provoke(reset_db_pool: str, rolls
         assert result["left_pit"] and result["moved_ft"] == 0 and not result["attack_resolved"]
         state = await fight.reload()
         assert combat_spatial.require_spatial(state)["positions"][owner] == origin
-        assert state.architect_encounter is not None and owner not in state.architect_encounter["pits"]
+        assert (
+            state.family_records.get("architect") is not None and owner not in state.family_records["architect"]["pits"]
+        )
     finally:
         await fight.close()
 
 
 async def test_construct_slam_pushes_a_traveller_out_of_a_pit(fight, rolls):
     state = await fight.reload()
-    player, owner = fight.players[0], state.architect_encounter["owner_id"]
+    player, owner = fight.players[0], state.family_records["architect"]["owner_id"]
     combat_spatial.place(state, owner, pos(0))
     combat_spatial.place(state, player, pos(5))
     await fight.persist()
     floor = {"kind": "open_floor", "min": pos(4, -1), "max": pos(6, 1)}
     with rolls({20: [1], 6: [4, 4]}):
         summary = await play(fight, owner, defend(player), {**defend(owner), "reshape": [floor]})
-    assert (await fight.reload()).architect_encounter["pits"][player] == summary["reshape"][0]["section_id"]
+    assert (await fight.reload()).family_records["architect"]["pits"][player] == summary["reshape"][0]["section_id"]
 
     summary = await enemy_attack(fight, owner, player, "Construct Slam", faces={20: [15, 15], 10: [1, 1], 6: [4]})
     state = await fight.reload()
     assert summary["hit"] and state.spatial["positions"][player] == pos(20)
-    assert player not in state.architect_encounter["pits"]
+    assert player not in state.family_records["architect"]["pits"]
 
 
 async def test_low_ceilings_use_the_union_and_block_flight(fight):
     state = await fight.reload()
     player = fight.players[0]
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     domain = next(iter(state.spatial["movement_areas"].values()))
     edge = domain["center"]["x"] + domain["radius_ft"]
     base = edge + 20
@@ -199,7 +201,7 @@ async def test_low_ceilings_use_the_union_and_block_flight(fight):
 async def test_domain_expenditure_and_boundary(fight, case):
     state = await fight.reload()
     player = fight.players[0]
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     facts = await fight.command("query_info", {"kind": "combat"})
     [domain] = [area for area in facts["movement_areas"].values() if area["kind"] == "architect_domain"]
     center, radius = domain["center"], domain["radius_ft"]
@@ -235,7 +237,7 @@ async def test_domain_expenditure_and_boundary(fight, case):
 async def test_partial_melee_approach_uses_domain_allowance(fight):
     state = await fight.reload()
     player = fight.players[0]
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     combat_spatial.place(state, owner, pos(30))
     combat_spatial.place(state, player, pos(0))
     state.spatial["speeds"][player] = 30
@@ -248,7 +250,7 @@ async def test_partial_melee_approach_uses_domain_allowance(fight):
 async def test_owned_and_condition_bypasses_apply_only_to_movement(fight):
     state = await fight.reload()
     player = fight.players[0]
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     combat_spatial.place(state, owner, pos(5, 1))
     combat_spatial.place(state, player, pos(5, 3))
     await fight.persist()

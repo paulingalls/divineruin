@@ -68,7 +68,7 @@ async def test_silence_production_expiry_transaction_rollback(runtime):
     actor = state.get_participant(eid)
     assert actor is not None
     assert actor.action_ledger["silence void"]["remaining"] == 0
-    effect = next(iter(state.choir_silences.values()))
+    effect = next(iter(state.family_records["choir"]["silences"].values()))
     assert effect["expires_round"] == 5
     for round_number in (3, 4):
         await combat_turn.declare_phase(ctx, [DefendDecl(reshape=[], kind="defend", actor_id=pid)])
@@ -86,7 +86,7 @@ async def test_silence_production_expiry_transaction_rollback(runtime):
     state = await reload(ctx)
     assert state.round_number == 5 and not is_silenced(state, pid)
     assert state.spatial is not None
-    assert state.choir_silences == {} and state.spatial["locations"] == {}
+    assert state.family_records["choir"]["silences"] == {} and state.spatial["locations"] == {}
 
 
 @pytest.mark.parametrize("success", [False, True])
@@ -231,7 +231,7 @@ async def test_choir_concurrent_searches_preserve_first_discovery(started, rolls
         first, second = sorted(
             (actor for actor in state.participants if actor.is_ally), key=resolution_sort_key, reverse=True
         )
-        source = state.choir_encounter["owner_id"]
+        source = state.family_records["choir"]["owner_id"]
         origin = state.spatial["positions"][source]
         starting_position = {**origin, "x": origin["x"] + 50}
         state.spatial["positions"][second.id] = starting_position
@@ -271,10 +271,10 @@ async def test_choir_concurrent_searches_preserve_first_discovery(started, rolls
         searches = [packet for packet in result["packets"] if packet["actor_id"] in (first.id, second.id)]
         assert [packet["resolved"] for packet in searches] == [True, False]
         assert searches[1]["reason"] == "The Choir search was already completed"
-        assert ctx.userdata.combat_state.choir_encounter["phase"] == "exposed"
+        assert ctx.userdata.combat_state.family_records["choir"]["phase"] == "exposed"
         saved = await db_mutations.load_combat_state(state.combat_id)
-        assert saved is not None and saved.choir_encounter is not None
-        assert saved.choir_encounter["phase"] == "exposed"
+        assert saved is not None and saved.family_records.get("choir") is not None
+        assert saved.family_records["choir"]["phase"] == "exposed"
         moved = saved.get_participant(second.id)
         assert moved is not None and moved.choir_movement_round == state.round_number
         assert saved.spatial is not None and saved.spatial["positions"][second.id] != starting_position
@@ -294,8 +294,8 @@ async def test_omitted_ally_still_makes_the_choir_aura_save(started):
     with patch("check_resolution.dice_roll", return_value=_d20(20)):
         await combat_turn.resolve_phase(ctx)
     state = await reload(ctx)
-    assert state.choir_encounter is not None
-    receipts = state.choir_encounter["aura_receipts"]
+    assert state.family_records.get("choir") is not None
+    receipts = state.family_records["choir"]["aura_receipts"]
     assert receipts[pid] == receipts[companion] == state.round_number
     events = [json.loads(call.args[0]) for call in ctx.userdata.room.local_participant.publish_data.call_args_list]
     assert sum(e.get("roll_type") == "choir_aura" for e in events) == 2
@@ -341,7 +341,7 @@ async def test_choir_held_search_retains_its_saved_roll(choir_session, rolls):
     pending = await fight.reload()
     stored = pending.ally_continuation["steps"]["choir_search"]["skill"]
     assert (stored["roll"], stored["dc"]) == (20, search["dc"])
-    assert pending.choir_encounter["phase"] == "search"
+    assert pending.family_records["choir"]["phase"] == "search"
     with rolls({}):
         await fresh_session(fight, pending)
         packets = await fight.drain()
@@ -354,7 +354,7 @@ async def test_choir_held_search_retains_its_saved_roll(choir_session, rolls):
     )
     state = await fight.reload()
     assert state.ally_continuation is None
-    assert state.choir_encounter["phase"] == "exposed"
+    assert state.family_records["choir"]["phase"] == "exposed"
 
 
 @pytest.mark.parametrize("face", [1, 20])
@@ -373,7 +373,7 @@ async def test_harmonic_shield_lands_the_saved_cast_once_after_reconnect(choir_s
         await fight.drain()
     state = await fight.reload()
     owner = next(actor.id for actor in state.participants if actor.creature_id == "hollow_choir")
-    assert state.choir_encounter["phase"] == "exposed"
+    assert state.family_records["choir"]["phase"] == "exposed"
     await set_favor(fight, "zhael", 40)
     await declare(fight, **spell("arcane_magic_missile", owner))
     before = await db_queries.get_player(pid)
@@ -409,7 +409,7 @@ async def test_melody_refuses_a_deafened_target(choir_session, rolls):
     fight, _ = choir_session
     pid = fight.players[0]
     state = await fight.reload()
-    owner = state.choir_encounter["owner_id"]
+    owner = state.family_records["choir"]["owner_id"]
     await declare(fight, actor_id=owner, **strike(pid, action="Dissonant Chord"))
     with rolls({20: 12, 10: [1, 1]}):
         await fight.drain()
@@ -431,8 +431,8 @@ async def test_exposed_choir_still_rejects_unsupported_targeting(choir_session, 
     with rolls({20: [20, 20]}):
         await fight.drain()
     state = await fight.reload()
-    assert state.choir_encounter["phase"] == "exposed"
-    owner = state.choir_encounter["owner_id"]
+    assert state.family_records["choir"]["phase"] == "exposed"
+    owner = state.family_records["choir"]["owner_id"]
     if kind == "maneuver":
         refusal = await declare(fight, kind="maneuver", target_id=owner, error=True)
         assert "The Choir has no physical form to grapple, restrain or shove" in refusal

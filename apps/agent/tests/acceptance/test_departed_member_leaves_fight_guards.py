@@ -123,7 +123,7 @@ async def architect_with_rogue() -> AsyncIterator[MawlingHarness]:
     try:
         await fight.prepare((5, 5), companion=None, location=WORKS)
         await patch_player_record(fight.players[GUEST], **{"class": "rogue"})
-        fight.enemies = [cast(dict, (await enter(fight)).architect_encounter)["owner_id"]]
+        fight.enemies = [cast(dict, (await enter(fight)).family_records["architect"])["owner_id"]]
         with patch("combat_recharge.roll", return_value=SimpleNamespace(total=5)):
             yield fight
     finally:

@@ -32,7 +32,7 @@ async def test_damage_guard_uses_adjusted_failure_and_current_hp(
     fight, hp, rolled, affinities, face, auto_fail, damage, spent
 ):
     state = await fight.reload()
-    target = state.get_participant(state.architect_encounter["owner_id"])
+    target = state.get_participant(state.family_records["architect"]["owner_id"])
     assert 0 < hp < target.hp_max
     target.damage_affinities.update(affinities)
     if auto_fail:
@@ -59,7 +59,7 @@ async def test_damage_guard_uses_adjusted_failure_and_current_hp(
 async def test_condition_immunity_keeps_the_failed_save(fight, immunity):
     await equip_charge(fight)
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     target = state.get_participant(owner)
     if immunity == "item":
         target.condition_immunities["prone"] = "Item"
@@ -117,7 +117,7 @@ async def test_post_hit_rider_cannot_spend_on_an_ineligible_target(fight, block)
     if block == "creature_id":
         target = attacker
     else:
-        target = state.get_participant(state.architect_encounter["owner_id"])
+        target = state.get_participant(state.family_records["architect"]["owner_id"])
         if block == "already_hollowed":
             target.conditions = apply_condition(target.conditions, "hollowed")
         else:
@@ -136,7 +136,7 @@ async def test_post_hit_rider_cannot_spend_on_an_ineligible_target(fight, block)
 async def test_failed_save_for_a_condition_already_held_keeps_the_use(fight):
     await equip_charge(fight)
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     target = state.get_participant(owner)
     target.conditions = apply_condition(target.conditions, "prone")
     await fight.persist()

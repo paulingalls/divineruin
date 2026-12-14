@@ -20,7 +20,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 def translation(state, *, wall=None, delta: float = 10):
-    wall = wall or state.architect_encounter["structure_ids"][0]
+    wall = wall or state.family_records["architect"]["structure_ids"][0]
     return {
         "kind": "move_wall",
         "wall_id": wall,
@@ -30,9 +30,9 @@ def translation(state, *, wall=None, delta: float = 10):
 
 async def test_spend_refuses_invalid_selections_and_insufficient_points(fight, rolls):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
-    wall, ruined = state.architect_encounter["structure_ids"]
+    wall, ruined = state.family_records["architect"]["structure_ids"]
     combat_spatial.place(state, player, pos(15, 4))
     combat_structures.collapse_wall(state, state.get_participant(ruined))
     combat_structures.add_wall(state, "foreign", "Other wall", pos(50), pos(55))
@@ -78,7 +78,7 @@ async def test_spend_refuses_invalid_selections_and_insufficient_points(fight, r
 
 async def test_reaction_reload_preserves_the_ordinary_queue(fight, rolls):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
     target = state.get_participant(player)
     target.reaction_ids = ["cleric_shield_of_faith"]
@@ -120,7 +120,7 @@ async def test_reaction_reload_preserves_the_ordinary_queue(fight, rolls):
 @pytest.mark.parametrize("resume", ["activate", "resolve_phase", "fresh"])
 async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
     combat_spatial.place(state, player, pos(5))
     state.get_participant(player).attributes["dexterity"] = 10
@@ -135,8 +135,8 @@ async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
         held = await spend(fight, owner, "Reshape", operations=[floor])
     offer = held["fate_offer"]
     state = await fight.reload()
-    [floor_id] = state.architect_encounter["floors"]
-    assert state.architect_encounter["pits"] == {}
+    [floor_id] = state.family_records["architect"]["floors"]
+    assert state.family_records["architect"]["pits"] == {}
     assert held["legendary_actions_remaining"] == 1
     with rolls({}):
         assert "held Fate" in await spend(fight, owner, "Shift Wall", operations=[translation(state)], error=True)
@@ -159,9 +159,9 @@ async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
     [victim] = receipt["results"]
     assert victim["target_id"] == player and victim["damage"] == 8 and victim["prone"]
     state, [row] = await fight.snapshot()
-    assert state["architect_encounter"]["pits"] == {player: floor_id}
-    assert state["architect_encounter"]["reshape_count"] == 0
-    assert list(state["architect_encounter"]["floors"]) == [floor_id]
+    assert state["family_records"]["architect"]["pits"] == {player: floor_id}
+    assert state["family_records"]["architect"]["reshape_count"] == 0
+    assert list(state["family_records"]["architect"]["floors"]) == [floor_id]
     assert state["legendary_continuation"] is None and state["round_number"] == 1
     assert state["held_actions"] == ordinary
     assert resumed["legendary_actions_remaining"] == 1 and row["hp"]["current"] == 92
@@ -169,7 +169,7 @@ async def test_fate_floor_save_resumes_the_same_section(fight, rolls, resume):
 
 async def test_automatic_geometry_damage_is_not_reapplied_after_fate(fight, rolls):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
     state.get_participant(player).reaction_ids = []
     combat_spatial.place(state, player, pos(15, 5))
@@ -195,7 +195,7 @@ async def test_automatic_geometry_damage_is_not_reapplied_after_fate(fight, roll
 
 async def test_legendary_execution_commit_failure_keeps_combat_and_hp(fight, rolls):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
     state.get_participant(player).reaction_ids = []
     combat_spatial.place(state, player, pos(15, 5))
@@ -214,7 +214,7 @@ async def test_legendary_execution_commit_failure_keeps_combat_and_hp(fight, rol
 
 async def test_held_legendary_snapshot_must_bind_to_spend_and_packet(fight):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
     combat_spatial.place(state, player, pos(15, 4))
     target = state.get_participant(player)
@@ -273,7 +273,7 @@ async def test_held_legendary_snapshot_must_bind_to_spend_and_packet(fight):
 
 async def test_declaration_keeps_the_earlier_legendary_reaction_spend(fight, rolls):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
     target = state.get_participant(player)
     target.reaction_ids = ["cleric_shield_of_faith"]
@@ -305,7 +305,7 @@ async def test_declaration_keeps_the_earlier_legendary_reaction_spend(fight, rol
 
 async def test_existing_reaction_window_refuses_a_legendary_spend(fight):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
     target = state.get_participant(player)
     target.reaction_ids = ["cleric_shield_of_faith"]
@@ -337,7 +337,7 @@ async def test_existing_reaction_window_refuses_a_legendary_spend(fight):
 @pytest.mark.parametrize("held_action", ["attack", "floor"])
 async def test_fresh_ordinary_fate_checkpoint_refuses_insertion(fight, rolls, held_action):
     state = await fight.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
     target = state.get_participant(player)
     target.reaction_ids = []
@@ -376,7 +376,7 @@ async def test_fresh_ordinary_fate_checkpoint_refuses_insertion(fight, rolls, he
 @pytest.mark.parametrize("selection", ["action", "target", "reshape"])
 async def test_legacy_boss_refuses_an_unexecutable_action_selection(fight, selection):
     state = await fight.reload()
-    owner = state.get_participant(state.architect_encounter["owner_id"])
+    owner = state.get_participant(state.family_records["architect"]["owner_id"])
     owner.legendary, owner.role, owner.legendary_actions = None, "boss", 1
     await fight.persist()
     before = await fight.snapshot()

@@ -19,13 +19,13 @@ pytestmark = pytest.mark.pack_acceptance
 async def test_shield_bash_respects_legendary_resistance_and_stun_immunity(fight: MawlingHarness, immune: bool) -> None:
     actor = fight.players[0]
     state = await fight.reload()
-    assert state.architect_encounter is not None
-    foe = state.architect_encounter["owner_id"]
+    assert state.family_records.get("architect") is not None
+    foe = state.family_records["architect"]["owner_id"]
     target = state.get_participant(foe)
     assert target is not None
     if immune:
         target.condition_immunities["stunned"] = "test worn protection"
-    state.architect_encounter["reaction_round"] = state.round_number
+    state.family_records["architect"]["reaction_round"] = state.round_number
     combat_spatial.place(state, foe, pos(5))
     combat_spatial.place(state, actor, pos(0))
     await fight.persist()

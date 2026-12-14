@@ -112,10 +112,7 @@ class CombatState:
     open_window: dict | None = None
 
     encounter_id: str = ""
-    architect_encounter: dict | None = None
-    still_encounter: dict | None = None
-    choir_encounter: dict | None = None
-    choir_silences: dict = field(default_factory=dict)
+    family_records: dict[str, dict] = field(default_factory=dict)
     spatial: dict | None = None
     encounter_facts: encounter_facts.EncounterFacts = field(default_factory=encounter_facts.empty)
 
@@ -174,10 +171,7 @@ class CombatState:
             departed_player_ids=departed,
             encounter_id=data.get("encounter_id", ""),
             vessel=data.get("vessel"),
-            architect_encounter=data.get("architect_encounter"),
-            still_encounter=data.get("still_encounter"),
-            choir_encounter=data.get("choir_encounter"),
-            **encounter_registry.snapshot_fields(data),
+            family_records=encounter_registry.load_records(data),
             spatial=(
                 combat_spatial.validate_spatial(data["spatial"], [p["id"] for p in data["participants"]])
                 if data.get("spatial") is not None

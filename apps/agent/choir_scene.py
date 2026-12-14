@@ -74,7 +74,7 @@ async def preflight(session, *, queries) -> dict | None:
 
 async def start(session, state: CombatState, retained: dict | None, *, mutations, queries, conn) -> dict | None:
     source = choir_encounter.owner(state)
-    encounter = state.choir_encounter
+    encounter = choir_encounter.read_record(state)
     if source is None or encounter is None:
         raise ValueError("Choir start requires a source and an encounter record")
     player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
@@ -103,10 +103,11 @@ async def start(session, state: CombatState, retained: dict | None, *, mutations
 
 async def end(session, state, outcome, *, mutations, queries, conn):
     source = choir_encounter.owner(state)
-    if source is None or state.choir_encounter is None:
+    encounter = choir_encounter.read_record(state)
+    if source is None or encounter is None:
         return
     choir_encounter.validate(state)
-    if outcome == "victory" and state.choir_encounter["phase"] != "destroyed":
+    if outcome == "victory" and encounter["phase"] != "destroyed":
         raise ToolError("The Choir core must be destroyed before victory.")
     player = await queries.get_player(session.primary_player_id, conn=conn, for_update=True)
     record = read(player, state.location_id)
@@ -120,7 +121,7 @@ async def end(session, state, outcome, *, mutations, queries, conn):
     if result["status"] == "dormant":
         result.update(
             owner=asdict(source),
-            phase=state.choir_encounter["phase"],
+            phase=encounter["phase"],
             round=state.round_number,
             party_aggressors=state.encounter_facts["party_aggressors"],
         )
@@ -179,14 +180,10 @@ def _initialize(state: CombatState) -> None:
     choir_encounter.initialize(state)
 
 
-def _snapshot_fields(data: dict) -> dict:
-    return {"choir_silences": choir_effects.validate_data(data)}
-
-
 async def _turn_start(session, state, actor, *, conn, queries, concentration_break_mod, sink, progress, held) -> bool:
     aura = (
         progress.scope("choir_aura")
-        if progress is not None and (not held or state.choir_encounter is not None)
+        if progress is not None and (not held or choir_encounter.read_record(state) is not None)
         else None
     )
     await choir_encounter.turn_start(
@@ -203,7 +200,7 @@ async def _turn_start(session, state, actor, *, conn, queries, concentration_bre
 
 
 def _after_destruction(state: CombatState, _target: CombatParticipant) -> None:
-    if state.choir_encounter is not None:
+    if choir_encounter.read_record(state) is not None:
         choir_encounter.destroyed(state)
 
 
@@ -216,7 +213,7 @@ def register() -> EncounterFamily:
 
     kinds = ("charm", "silence")
     return EncounterFamily(
-        key="choir",
+        key=choir_encounter.KEY,
         effects=EncounterEffects(
             guard_damage=choir_encounter.guard_damage,
             destroyed=_after_destruction,
@@ -244,7 +241,7 @@ def register() -> EncounterFamily:
         ),
         owner_id=choir_encounter.CREATURE_ID,
         lifecycle_priority=20,
-        state_field="choir_encounter",
+        legacy_keys=("choir_encounter", "choir_silences"),
         preflight=preflight,
         initialize=_initialize,
         initialize_priority=10,
@@ -253,7 +250,7 @@ def register() -> EncounterFamily:
         start_priority=10,
         end=end,
         end_stage="after_settlement",
-        snapshot_fields=_snapshot_fields,
+        validate_record=choir_effects.validate_data,
         scene_facts=choir_encounter.facts,
         settlement_cue_required=True,
         summary_label="Choir encounter",

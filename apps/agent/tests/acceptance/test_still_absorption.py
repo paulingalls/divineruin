@@ -177,7 +177,7 @@ async def test_touch_expires_after_combat(still, clock, save_faces):
     with patch.object(D20Roll, "roll", ROLL_D20):
         state = await reveal_and_wake(still)
     pid, zone = still.players[0], state.location_id
-    owner = state.still_encounter["owner_id"]
+    owner = state.family_records["still"]["owner_id"]
     state.spatial["positions"][pid] = {**state.spatial["positions"][owner], "x": 120}
     await still.persist()
     await declare(still, actor_id=owner, **strike(pid, action="Serenity's Touch"))
@@ -189,7 +189,7 @@ async def test_touch_expires_after_combat(still, clock, save_faces):
     async with background(still) as tick:
         await advance(clock, tick, HOUR + 30)
         assert await charm(pid, zone)
-        assert (await still.reload()).still_encounter["owner_id"] == owner
+        assert (await still.reload()).family_records["still"]["owner_id"] == owner
         clock.now += 20
         await still.command("end_combat", {"outcome": "fled"})
         await tick()
@@ -401,7 +401,7 @@ async def test_destroyed_still_stops_dwell_for_guest(paradise, clock, save_faces
     with patch.object(D20Roll, "roll", ROLL_D20):
         response, initial = await enter(walk)
         search = response["still"]["search_actions"][0]
-        *earlier, last = initial.still_encounter["anchor_ids"]
+        *earlier, last = initial.family_records["still"]["anchor_ids"]
         for anchor in earlier:
             await search_round(walk, search)
             await destroy(walk, anchor)

@@ -115,7 +115,7 @@ async def test_spell_redirect_hooks_compose_in_priority_order(monkeypatch, pause
 async def test_fresh_process_loads_pack_hooks_before_restoring_snapshots(fight) -> None:
     state = await fight.reload()
     retained = state.to_dict()
-    owner_id = retained["architect_encounter"]["owner_id"]
+    owner_id = retained["family_records"]["architect"]["owner_id"]
 
     corrupt = state.to_dict()
     corrupt["participants"] = [row for row in corrupt["participants"] if row["id"] != owner_id]
@@ -130,7 +130,7 @@ async def test_fresh_process_loads_pack_hooks_before_restoring_snapshots(fight) 
     corrupt["combat_id"] += "_owner_missing"
 
     legacy = state.to_dict()
-    legacy.pop("architect_encounter")
+    legacy["family_records"].pop("architect")
     legacy["encounter_id"] = "ordinary"
     owner = next(row for row in legacy["participants"] if row["id"] == owner_id)
     owner["creature_id"] = "hollow_knight"
@@ -158,7 +158,7 @@ async def restore():
         assert not any(name.startswith(("architect_", "choir_", "still_")) for name in sys.modules)
         await load_encounter_families()
         current = await db_mutations.load_combat_state(sys.argv[2])
-        assert current is not None and current.architect_encounter["owner_id"] == sys.argv[5]
+        assert current is not None and current.family_records["architect"]["owner_id"] == sys.argv[5]
         try:
             await db_mutations.load_combat_state(sys.argv[3])
         except ValueError as error:
@@ -166,7 +166,7 @@ async def restore():
         else:
             raise AssertionError("Restored an Architect record without its owner")
         legacy = await db_mutations.load_combat_state(sys.argv[4])
-        assert legacy is not None and legacy.architect_encounter is None
+        assert legacy is not None and legacy.family_records.get("architect") is None
     finally:
         await db.close_all()
 

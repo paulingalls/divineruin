@@ -56,8 +56,8 @@ async def archers(reset_db_pool, request):
                 json.dumps({"equipped": True, "current_hits": 25}),
             )
         state = await enter(harness)
-        assert state.architect_encounter is not None
-        owner_id = state.architect_encounter["owner_id"]
+        assert state.family_records.get("architect") is not None
+        owner_id = state.family_records["architect"]["owner_id"]
         participant(state, owner_id).ac = 23
         combat_spatial.place(state, owner_id, pos(-25, 25))
         for i, (actor, point) in enumerate(
@@ -74,8 +74,8 @@ async def archers(reset_db_pool, request):
 
 
 def wall_raised(before, after, attacker):
-    record = after.architect_encounter
-    [wall_id] = set(record["structure_ids"]) - set(before.architect_encounter["structure_ids"])
+    record = after.family_records["architect"]
+    [wall_id] = set(record["structure_ids"]) - set(before.family_records["architect"]["structure_ids"])
     assert record["reaction_round"] == before.round_number
     wall = participant(after, wall_id)
     assert (wall.ac, wall.hp_max) == (19, 30)
@@ -98,7 +98,7 @@ async def declare(archers, *actions):
 async def test_first_arrow_strikes_wall(archers, rolls, case):
     actor = archers.players[0]
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     if case == "extra_attack":
         state.get_participant(actor).enhancers.append("extra_attack")
     if case == "inclined":
@@ -126,7 +126,7 @@ async def test_first_arrow_strikes_wall(archers, rolls, case):
 async def test_later_shots_and_next_round(archers, rolls):
     first, crossing, clear = archers.players
     state = await archers.reload()
-    encounter = state.architect_encounter
+    encounter = state.family_records["architect"]
     owner = encounter["owner_id"]
     prior_wall = f"{owner}_reaction_wall_1"
     combat_structures.add_wall(state, prior_wall, "Architect's reaction wall", pos(0, 50), pos(10, 50))
@@ -175,9 +175,9 @@ def bow(actor, target):
 async def test_other_attacks_do_not_spend_reaction(archers, rolls, case):
     actor, _, _ = archers.players
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     if case == "other":
-        target = state.architect_encounter["structure_ids"][0]
+        target = state.family_records["architect"]["structure_ids"][0]
         combat_spatial.place(state, actor, pos(25, 30))
         action = "Shortbow"
     else:
@@ -193,7 +193,7 @@ async def test_other_attacks_do_not_spend_reaction(archers, rolls, case):
     after = await archers.reload()
     assert result["damage"] > 0 and "reactive_architecture" not in result
     assert after.get_participant(target).hp_current < before.get_participant(target).hp_current
-    assert after.architect_encounter == before.architect_encounter
+    assert after.family_records["architect"] == before.family_records["architect"]
 
 
 def give_melee(state, actor):
@@ -235,7 +235,7 @@ async def test_direct_spell_attack_strikes_wall(archers, rolls, spell_id):
     spell = await teach(archers, spell_id)
     pools = await caster_pools(actor)
     before = await archers.reload()
-    owner = before.architect_encounter["owner_id"]
+    owner = before.family_records["architect"]["owner_id"]
     await declare(archers, cast(actor, spell_id, owner))
     with rolls({20: [17], 6: [4] * 4}):
         [result] = [p for p in (await archers.command("resolve_phase", {}))["packets"] if p["actor_id"] == actor]
@@ -267,7 +267,7 @@ async def test_area_spell_keeps_other_recipients(archers, rolls, attack_profile,
     spell = await teach(archers, spell_id)
     pools = await caster_pools(actor)
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     foe = "other_foe"
     state.participants.append(_enemy(foe, 100))
     state.initiative_order.append(foe)
@@ -312,11 +312,11 @@ async def test_spell_without_attack_roll_is_blocked(archers, rolls, case):
     actor = archers.players[0]
     pools = await caster_pools(actor)
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     if case.startswith("condition"):
         participant(state, owner).hp_current = 75
     if case == "condition_clear":
-        state.architect_encounter["reaction_round"] = state.round_number
+        state.family_records["architect"]["reaction_round"] = state.round_number
     before = await archers.persist()
 
     await declare(archers, cast(actor, spell_id, owner))
@@ -331,7 +331,7 @@ async def test_spell_without_attack_roll_is_blocked(archers, rolls, case):
     if case == "condition_clear":
         assert packet["condition_targets"] == [owner] and packet["condition_inflicted"] == "stunned"
         assert [c["type"] for c in participant(after, owner).conditions] == ["stunned"]
-        assert after.architect_encounter == before.architect_encounter
+        assert after.family_records["architect"] == before.family_records["architect"]
         return
     wall = wall_raised(before, after, actor)
     assert wall.hp_current == 30
@@ -346,7 +346,7 @@ async def test_spell_without_attack_roll_is_blocked(archers, rolls, case):
 async def test_held_wall_strike_resumes_once(archers, rolls, case, monkeypatch):
     actor = archers.players[0]
     before = await archers.reload()
-    owner = before.architect_encounter["owner_id"]
+    owner = before.family_records["architect"]["owner_id"]
     spell_id = {"spell_reload": "arcane_disintegrate", "area_reload": "arcane_elemental_burst"}.get(case)
     if case == "area_reload":
         await use_area_attack(archers, monkeypatch, spell_id)
@@ -396,7 +396,7 @@ async def test_held_wall_strike_resumes_once(archers, rolls, case, monkeypatch):
     assert blow["target_id"] == wall.id and blow["target_ac"] == 19 and blow["roll"] == face
     assert blow["hit"] is not miss
     after = await archers.reload()
-    assert after.architect_encounter == saved.architect_encounter
+    assert after.family_records["architect"] == saved.family_records["architect"]
     assert after.get_participant(owner).hp_current == before.get_participant(owner).hp_current
     assert after.get_participant(wall.id).hp_current == max(0, 30 - blow["damage"])
     if spell is not None:
@@ -411,7 +411,7 @@ async def test_destroyed_architect_cannot_intercept_a_later_cast(archers, rolls)
     caster, striker, _ = archers.players
     await teach(archers, "arcane_bolt")
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     participant(state, owner).hp_current = 1
     participant(state, striker).initiative = 40
     give_melee(state, striker)
@@ -422,7 +422,7 @@ async def test_destroyed_architect_cannot_intercept_a_later_cast(archers, rolls)
         resolved = await archers.command("resolve_phase", {})
     after = await archers.reload()
     assert after.get_participant(owner).is_dead
-    assert after.architect_encounter == {**before.architect_encounter, "phase": "destroyed"}
+    assert after.family_records["architect"] == {**before.family_records["architect"], "phase": "destroyed"}
     [result] = [packet for packet in resolved["packets"] if packet["actor_id"] == caster]
     assert "reactive_architecture" not in result and not result["cast"]["damage_result"]["resolved"]
 
@@ -431,7 +431,7 @@ async def test_destroyed_architect_cannot_intercept_a_later_cast(archers, rolls)
 async def test_extra_attack_can_reach_architect_after_wall_collapses(archers, rolls, sworn):
     actor = archers.players[0]
     state = await archers.reload()
-    owner = state.architect_encounter["owner_id"]
+    owner = state.family_records["architect"]["owner_id"]
     participant(state, actor).enhancers.append("extra_attack")
     if sworn:
         await set_favor(archers, "valdris", 90)

@@ -174,7 +174,7 @@ async def test_terminal_tool_fight(fight: ChoirFight, seed_value: int, monkeypat
                         elif name == "Stolen Melody" and not packet["save_success"]:
                             assert packet["condition_inflicted"] == "charmed"
                         elif name == "Silence Void":
-                            zone = h.state.choir_silences[packet["silence_zone"]]
+                            zone = h.state.family_records["choir"]["silences"][packet["silence_zone"]]
                             assert zone["inflicted_round"] == round_number
                             spatial = combat_spatial.require_spatial(h.state)
                             assert spatial["zones"][packet["silence_zone"]]["radius_ft"] == 30
@@ -331,7 +331,7 @@ async def test_silence_suppresses_one_choir_turn_per_own_turn_exposure(
         response, packets = await finish_round(h, ability(h.owner_id, "Silence Void", target))
         [created] = [p for p in packets if "silence_zone" in p]
         zone_id = created["silence_zone"]
-        zone = h.state.choir_silences[zone_id]
+        zone = h.state.family_records["choir"]["silences"][zone_id]
         assert (zone["inflicted_round"], zone["expires_round"]) == (1, 5)
         assert combat_spatial.require_spatial(h.state)["zones"][zone_id]["radius_ft"] == 30
         assert created["center"] == combat_spatial.position(h.state.spatial, target)
@@ -372,7 +372,7 @@ async def test_silence_suppresses_one_choir_turn_per_own_turn_exposure(
             response, packets = await finish_round(h, attack)
             assert any(p.get("action") == "Dissonant Chord" and p["resolved"] for p in packets)
             if occupied:
-                assert h.state.choir_silences[zone_id] == zone
+                assert h.state.family_records["choir"]["silences"][zone_id] == zone
                 response, _ = await finish_round(h, move(h.owner_id, inside))
-                assert h.state.choir_silences == {}
+                assert h.state.family_records["choir"]["silences"] == {}
         assert placements == [(2, False, False), (4, True, False)]

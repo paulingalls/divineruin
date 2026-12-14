@@ -4,7 +4,7 @@ from copy import deepcopy
 from uuid import uuid4
 
 import combat_spatial
-from choir_encounter import CREATURE_ID
+from choir_encounter import CREATURE_ID, KEY, read_record
 from combat_participant import CombatParticipant
 from condition_restrictions import cannot_act, speed_zero
 from conditions import has_condition
@@ -38,6 +38,7 @@ def exposure(state):
 
 
 def inflict_silence(state, actor, action, declaration):
+    ledger = state.family_records[KEY]["silences"]
     spatial = combat_spatial.require_spatial(state)
     target = declaration.target_id or actor.id
     if state.get_participant(target) is None:
@@ -47,7 +48,7 @@ def inflict_silence(state, actor, action, declaration):
     location_id, zone_id = f"choir_center_{token}", f"choir_silence_{token}"
     spatial["locations"][location_id] = deepcopy(center)
     spatial["zones"][zone_id] = {"kind": "silence", "center_id": location_id, "radius_ft": action["radius_ft"]}
-    state.choir_silences[zone_id] = {
+    ledger[zone_id] = {
         "source_id": actor.id,
         "center_id": location_id,
         "inflicted_round": state.round_number,
@@ -58,12 +59,14 @@ def inflict_silence(state, actor, action, declaration):
 
 
 def advance_round(state):
-    for zone_id, effect in list(state.choir_silences.items()):
+    record = read_record(state)
+    ledger = record["silences"] if record is not None else {}
+    for zone_id, effect in list(ledger.items()):
         if state.round_number >= effect["expires_round"]:
             spatial = combat_spatial.require_spatial(state)
             del spatial["zones"][zone_id]
             del spatial["locations"][effect["center_id"]]
-            del state.choir_silences[zone_id]
+            del ledger[zone_id]
     for actor in state.participants:
         if actor.choir_suppression is not None:
             actor.choir_suppression["active"] = state.round_number < actor.choir_suppression["expires_round"]
@@ -101,12 +104,14 @@ def approach(state, actor):
     return {**movement, "actor_id": actor.id, "resolved": True, "moved_ft": moved, "forced_movement": True}
 
 
-def validate_data(data):
+def validate_data(data: dict, record: dict | None) -> None:
     from action_contracts import validate_action_extensions
 
     participants = {p["id"]: p for p in data["participants"]}
     round_number = data.get("round_number", 1)
-    effects = data.get("choir_silences", {})
+    if record is not None and not isinstance(record, dict):
+        raise ValueError("invalid Choir record")
+    effects = record.get("silences") if record is not None else {}
     if not isinstance(effects, dict):
         raise ValueError("invalid Choir silence effects")
     spatial = data.get("spatial")
@@ -169,4 +174,3 @@ def validate_data(data):
                 or not has_condition([condition], "charmed")
             ):
                 raise ValueError("invalid Melody condition")
-    return deepcopy(effects)

@@ -24,7 +24,7 @@ async def test_taunt_keeps_queued_reshape_and_its_original_target(reset_db_pool:
         await walk.prepare((20, 20), companion=None, location=WORKS)
         state = await enter_architect(walk)
         target, taunter = walk.players
-        encounter = state.architect_encounter
+        encounter = state.family_records["architect"]
         assert encounter is not None
         owner_id = encounter["owner_id"]
         wall = encounter["structure_ids"][0]

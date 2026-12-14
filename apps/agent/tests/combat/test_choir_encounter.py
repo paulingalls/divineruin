@@ -44,7 +44,7 @@ async def test_choir_seeded_enter_mode_starts_search(mock_combat_agent_factory):
     assert "core_id" not in facts
     enemy = next(p for p in ctx.userdata.combat_state.participants if p.type == "enemy")
     assert (enemy.hp_current, enemy.hp_max, enemy.ac, enemy.xp_value, enemy.role) == (200, 200, 18, 3000, "named")
-    assert mutations.save_combat_state.call_args.args[1]["choir_encounter"]["phase"] == "search"
+    assert mutations.save_combat_state.call_args.args[1]["family_records"]["choir"]["phase"] == "search"
 
 
 @pytest.mark.asyncio
@@ -116,7 +116,7 @@ async def test_choir_search_success_and_failure_spend_action(skill, face, succes
     trained_bonus = {"untrained": 0, "trained": 5, "expert": 7, "master": 8}
     assert packet["modifier"] == attribute_bonus + trained_bonus[tier]
     assert packet["auto_fail"] is False
-    assert state.choir_encounter["phase"] == ("exposed" if success else "search")
+    assert state.family_records["choir"]["phase"] == ("exposed" if success else "search")
     assert ("core_id" in packet["choir"]) is success
     if success:
         stale = await combat_packet._resolve_one_packet(
@@ -128,7 +128,7 @@ async def test_choir_search_success_and_failure_spend_action(skill, face, succes
             resolver=None,
             concentration_break_mod=None,
         )
-        assert stale["resolved"] is False and state.choir_encounter["phase"] == "exposed"
+        assert stale["resolved"] is False and state.family_records["choir"]["phase"] == "exposed"
 
 
 @pytest.mark.asyncio
@@ -153,7 +153,7 @@ async def test_choir_core_attack_damage_policy(damage_type, expected, mock_comba
 
     ctx, _, mutations, queries = await start_choir()
     state = ctx.userdata.combat_state
-    state.choir_encounter["phase"] = "exposed"
+    state.family_records["choir"]["phase"] = "exposed"
     actor, target = state.get_participant("player_1"), state.get_participant("choir_zone")
     roll = AttackResult(True, 15, 5, 20, 18, 10, damage_type, 190, False, "hit")
     packet = await apply_attack_result(
@@ -184,7 +184,7 @@ async def test_choir_aura_turn_start_once_across_hold_resume(phase, distance, el
 
     ctx, _, mutations, queries = await start_choir()
     state = ctx.userdata.combat_state
-    state.choir_encounter["phase"] = phase
+    state.family_records["choir"]["phase"] = phase
     actor = state.get_participant("player_1")
     state.spatial["positions"][actor.id] = {"x": 30 + distance, "y": 0, "z": 0}
     ctx.userdata.party.primary.concentration.spell_id = "divine_bless"
@@ -309,7 +309,7 @@ async def test_choir_core_touch_and_condition_immunities(mock_combat_agent_facto
 
     ctx, _, mutations, _ = await start_choir()
     state = ctx.userdata.combat_state
-    state.choir_encounter["phase"] = "exposed"
+    state.family_records["choir"]["phase"] = "exposed"
     for spell in ["arcane_frost_touch", "divine_revivify", "primal_healing_touch"]:
         with pytest.raises(ToolError, match="touch"):
             await combat_turn._declare_phase_impl(
@@ -404,14 +404,14 @@ async def test_choir_destroyed_removes_only_source_owned_effects(mock_combat_age
     ctx, response, _, queries = await start_choir()
     state = ctx.userdata.combat_state
     source = state.get_participant("choir_zone")
-    state.choir_encounter["phase"] = "exposed"
+    state.family_records["choir"]["phase"] = "exposed"
     inflict_silence(
         state,
         source,
         {"radius_ft": 30, "rounds": 3},
         resolve_declaration({"type": "attack", "action": "Silence Void", "target_id": source.id}),
     )
-    assert state.choir_silences and source.choir_suppression
+    assert state.family_records["choir"]["silences"] and source.choir_suppression
     actor = state.get_participant("player_1")
     actor.conditions = [{"type": "charmed", "source": source.id}, {"type": "blessed", "source": "other"}]
     exposed = await choir_encounter.facts(state, queries=queries)
@@ -423,7 +423,7 @@ async def test_choir_destroyed_removes_only_source_owned_effects(mock_combat_age
     source.is_fallen = True
     mark_destroyed(source)
     choir_encounter.destroyed(state)
-    assert not state.choir_silences
+    assert not state.family_records["choir"]["silences"]
     assert not state.spatial["zones"]
     assert not state.spatial["locations"]
     assert source.choir_suppression is None and not source.choir_silence_exposed
@@ -452,7 +452,7 @@ async def test_choir_aura_eligibility_and_success(ineligible, mock_combat_agent_
     elif ineligible == "incapacitated":
         actor.conditions = [{"type": "stunned"}]
     elif ineligible == "destroyed":
-        state.choir_encounter["phase"] = "destroyed"
+        state.family_records["choir"]["phase"] = "destroyed"
     end = MagicMock(end_concentration=AsyncMock())
     with patch(SAVE_ROLL, return_value=save_result(True)) as save:
         await choir_encounter.turn_start(ctx.userdata, state, actor, conn=None, concentration_break_mod=end)
