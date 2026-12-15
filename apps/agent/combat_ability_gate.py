@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import abilities
-import ability_registry
+import ability_participant_registry
 import combat_spatial
 import mentor_variants
 from combat_order_riders import COORDINATED_ASSAULT as COORDINATED_ASSAULT
@@ -90,7 +90,7 @@ def combat_ability(ability: abilities.Ability) -> bool:
     return (
         ability.spell_id is not None
         or ability.applies_condition is not None
-        or ability_registry.for_action(ability.id) is not None
+        or ability_participant_registry.runtime_for_action(ability.id) is not None
         or ability.id
         in (
             SECOND_WIND,

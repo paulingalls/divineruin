@@ -2,7 +2,7 @@
 
 from livekit.agents.llm import ToolError
 
-import ability_registry
+import ability_participant_registry
 import cast_modifiers
 import combat_spell_heal
 import combat_voice_rules
@@ -13,6 +13,7 @@ import spell_invisibility
 import spell_item_resolution
 import spell_knowledge
 import spells
+import veythar_wellspring
 from condition_catalog import CONDITION_CATALOG, INVISIBLE
 from condition_produce import resolve_effective_targets
 from declarations import Declaration, DeclarationType
@@ -38,7 +39,15 @@ def _gate_spell(
         spell = spells_mod.get_spell(spell_id)
     except ValueError:
         spell = None
-    result = gate_cast(player, known_spell_ids, spell_id, spell, prepared_reaction=prepared_reaction, targets=targets)
+    result = gate_cast(
+        player,
+        known_spell_ids,
+        spell_id,
+        spell,
+        prepared_reaction=prepared_reaction,
+        wellspring_registered=veythar_wellspring.settlement_registered(),
+        targets=targets,
+    )
     if isinstance(result, str):
         raise ToolError(result)
     return result
@@ -77,8 +86,8 @@ async def _prepare_cast(
     except ValueError as e:
         raise ToolError(unknown_spell_reason(spell_id)) from e
     try:
-        if combat_state is None and (registration := ability_registry.for_action(voice_spell.id)):
-            raise ToolError(registration.runtime().activation_refusal(session.in_combat))
+        if combat_state is None and (runtime := ability_participant_registry.runtime_for_action(voice_spell.id)):
+            raise ToolError(runtime.activation_refusal(session.in_combat))
         combat_voice_rules.guard_spell(
             combat_state if combat_state is not None else session.combat_state,
             player_id,

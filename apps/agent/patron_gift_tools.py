@@ -79,9 +79,9 @@ async def offer(session, player, result, pending, *, conn, authorized_roller=Non
 
 async def recharge(player_id, player, rest_type, *, conn):
     from _gods_content import load_gods
+    from ability_activation_registry import registered_recharge_state
     from patron_ability_tools import spent_state
     from unbound_tools import DIVINE_IMMUNITY, is_unbound
-    from zhael_fate import FATE, uses_spent
 
     patron_id = (player.get("divine_favor") or {}).get("patron")
     if is_unbound(patron_id):
@@ -99,8 +99,8 @@ async def recharge(player_id, player, rest_type, *, conn):
         if use["recharge"] not in recharges:
             continue
         ability_id = use["id"]
-        if ability_id == FATE:
-            state, default = {"uses_spent": uses_spent(player)}, {"uses_spent": 0}
+        if (registered := registered_recharge_state(ability_id, player)) is not None:
+            state, default = registered
         elif ability_id == VEYTHAR_INSIGHT:
             state, default = gift_state(player), {"spent": False, "pending": None}
         elif ability_id == veythar_wellspring.ECHO:

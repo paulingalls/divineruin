@@ -8,6 +8,7 @@ from fractions import Fraction
 from itertools import combinations
 from typing import TYPE_CHECKING, TypedDict
 
+import ability_registry
 import encounter_effect_registry
 from combat_participant import CombatParticipant
 from combat_spatial import distance, mapping, point, position, require_spatial
@@ -18,8 +19,7 @@ if TYPE_CHECKING:
 
 Point = dict[str, int | float]
 Vector = tuple[Fraction, Fraction]
-THORNWALL = "thyra_thornwall"
-STRUCTURE_STATS = {None: (19, 30), THORNWALL: (19, 20)}
+ORDINARY_WALL_STATS = (19, 30)
 
 
 class Segment(TypedDict):
@@ -41,6 +41,16 @@ def validate_segments(value: object) -> None:
         _segment(segment)
 
 
+def _wall_stats(kind: str | None) -> tuple[int, int]:
+    role = ability_registry.structure_kind(kind)
+    return ORDINARY_WALL_STATS if role is None else (role.ac, role.hp)
+
+
+def stops_hostiles(wall: CombatParticipant) -> bool:
+    role = ability_registry.structure_kind(wall.structure_kind)
+    return role is not None and role.stops_hostiles
+
+
 def add_wall(
     state: CombatState, wall_id: str, name: str, start: Point, end: Point, *, kind: str | None = None
 ) -> CombatParticipant:
@@ -52,7 +62,7 @@ def add_wall(
         raise ValueError("structure requires a nonempty name")
     if any(wall_id in spatial[key] for key in ("positions", "locations", "zones")) or wall_id in state.initiative_order:
         raise ValueError(f"Duplicate spatial ID {wall_id!r}")
-    ac, hp = STRUCTURE_STATS[kind]
+    ac, hp = _wall_stats(kind)
     wall = CombatParticipant(
         id=wall_id,
         name=name,
@@ -101,8 +111,8 @@ def validate_participants(state: CombatState) -> None:
         label = f"{wall.name} ({wall.id})"
         if spatial["speeds"][wall.id] != 0:
             raise ValueError(f"{label}: invalid structure speed")
-        stats = STRUCTURE_STATS.get(wall.structure_kind)
-        if stats is None or (wall.ac, wall.hp_max) != stats:
+        stats = _wall_stats(wall.structure_kind)
+        if (wall.ac, wall.hp_max) != stats:
             raise ValueError(f"{label}: invalid structure stats")
         if wall.is_fallen or wall.is_dead:
             if (wall.is_fallen, wall.is_dead, wall.hp_current) != (True, True, 0):
@@ -252,7 +262,8 @@ def blocking_wall(
             wall = state.get_participant(wall_id)
             if wall is None:
                 raise ValueError(f"Unknown structure participant {wall_id!r}")
-            if physical or wall.structure_kind != THORNWALL:
+            role = ability_registry.structure_kind(wall.structure_kind) if not physical else None
+            if role is None or not role.effects_pass_through:
                 contacts.append((contact, wall_id, wall))
     return min(contacts)[2] if contacts else None
 

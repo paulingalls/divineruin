@@ -4,11 +4,11 @@ import math
 from typing import TYPE_CHECKING
 
 import combat_spatial_declarations as moves
-import thyra_thornwall
+import combat_structure_contact
 from combat_melee_approach import leg_declaration
 from combat_movement_cost import reachable_point
 from combat_spatial import position, require_spatial
-from combat_structures import THORNWALL, stop_before_wall
+from combat_structures import stop_before_wall, stops_hostiles
 from condition_restrictions import effective_speed
 
 if TYPE_CHECKING:
@@ -40,8 +40,8 @@ def _route(state: "CombatState", actor: "CombatParticipant", source_id: str) -> 
     destination = {**origin, "x": origin["x"] + speed * dx / length, "y": origin["y"] + speed * dy / length}
     endpoint = reachable_point(spatial, actor.id, origin, destination, speed, tidewalker=actor.tidewalker)
     wall = moves.movement_blocker(state, spatial, actor, origin, endpoint)
-    # Thornwall's own movement path stops the creature and resolves contact.
-    if wall is not None and wall.structure_kind != THORNWALL:
+    # Leave contact walls on the route so traversal can settle their effects.
+    if wall is not None and not stops_hostiles(wall):
         endpoint = stop_before_wall(origin, endpoint, spatial["structures"][wall.id])
     return {"origin": origin, "endpoint": endpoint, "blocked_by": wall.name if wall else None}
 
@@ -65,7 +65,7 @@ async def flee(
     route = steps.get("route")
     if route is None:
         steps["route"] = route = _route(state, actor, source_id)
-    movement = await thyra_thornwall.resolve_move(
+    movement = await combat_structure_contact.resolve_move(
         session,
         state,
         actor,

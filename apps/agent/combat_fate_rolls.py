@@ -7,7 +7,7 @@ import db_queries
 import encounter_facts
 import oath_justice
 import oath_timed
-import zhael_fate
+import roll_interventions
 from check_resolution import D20CheckCore, D20Roll, SkillCheckResult, skill_with_roll
 from check_resolution_save import SavingThrowResult, _save_result
 
@@ -18,10 +18,12 @@ class PendingRoll:
     roller_id: str
     original: D20CheckCore
     d20: D20Roll
-    candidates: zhael_fate.Candidates
+    candidates: roll_interventions.RollChoices
 
-    def offer(self, resume: Callable[[D20CheckCore], Awaitable[zhael_fate.Resumed]]) -> zhael_fate.FateOffer:
-        offer = zhael_fate.make_offer(
+    def offer(
+        self, resume: Callable[[D20CheckCore], Awaitable[roll_interventions.Resumed]]
+    ) -> roll_interventions.FateOffer:
+        offer = roll_interventions.make_offer(
             self.kind,
             self.roller_id,
             self.original,
@@ -47,7 +49,7 @@ class PhaseRolls:
 
     async def hold(self, session, kind, roller_id, original, d20, *, queries, conn, candidates=None) -> bool:
         if candidates is None:
-            candidates = await zhael_fate.candidates(session, queries=queries, conn=conn)
+            candidates = await roll_interventions.candidates(session, queries=queries, conn=conn)
         if not candidates.choices(roller_id, original.roll):
             return False
         assert self.kept is None and self.pending is None

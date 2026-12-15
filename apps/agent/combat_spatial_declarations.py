@@ -2,11 +2,11 @@
 
 from typing import TYPE_CHECKING
 
-import aelora_hearthfire
+import ability_combat_registry
 import encounter_turn_registry
 from combat_movement_cost import crosses_low_ceiling, movement_cost
 from combat_spatial import distance, place, point, position, require_spatial
-from combat_structures import THORNWALL, blocking_wall, stop_before_wall
+from combat_structures import blocking_wall, stop_before_wall, stops_hostiles
 from condition_restrictions import cannot_act, effective_speed, ignores_structures, speed_zero
 from declarations import Declaration, DeclarationType, resolve_declaration
 from encounter_turn_registry import in_pit
@@ -26,8 +26,8 @@ class MovementSpeedRefused(MovementRefused):
     """A move exceeds the actor's current speed."""
 
 
-class ThornwallMoveRefused(MovementRefused):
-    """A Thornwall raised after declaration can stop a previously valid move."""
+class StructureMoveRefused(MovementRefused):
+    """A structure raised after declaration can stop a previously valid move."""
 
 
 def is_move(declaration):
@@ -53,10 +53,10 @@ def movement_geometry(state, actor_id, declaration, *, allowance: float | None =
     wall = movement_blocker(state, spatial, actor, origin, destination)
     if wall is not None:
         reason = f"{actor_id} move is blocked by {wall.name} ({wall.id})"
-        if wall.structure_kind != THORNWALL:
+        if not stops_hostiles(wall):
             raise MovementRefused(reason)
         if actor.is_ally:
-            raise ThornwallMoveRefused(reason)
+            raise StructureMoveRefused(reason)
         destination = stop_before_wall(origin, destination, spatial["structures"][wall.id])
         spent = movement_cost(spatial, actor_id, origin, destination, tidewalker=actor.tidewalker)
     return destination, distance(origin, destination), spent, wall
@@ -96,7 +96,7 @@ def preflight(state, declarations):
                 projection = state
             try:
                 validate_move(projection, actor_id, declaration, eligibility=False)
-            except ThornwallMoveRefused:
+            except StructureMoveRefused:
                 # A wall raised after declaration refuses the ally move at resolution, not the whole phase.
                 continue
 
@@ -126,7 +126,7 @@ def apply_move(
         "movement_spent_ft": spent,
         "movement_mode": declaration.movement_mode,
         **({"left_pit": True} if climbed else {}),
-        **({"thornwall_id": wall.id, "reason": f"Stopped by {wall.name}"} if wall else {}),
+        **({"structure_contact_id": wall.id, "reason": f"Stopped by {wall.name}"} if wall else {}),
         "destination": destination,
     }
 
@@ -134,13 +134,13 @@ def apply_move(
         return facts
     spatial = require_spatial(state)
     origin = position(spatial, actor.id)
-    contacts = aelora_hearthfire.contacts(state, actor, origin, destination)
+    contacts = ability_combat_registry.movement_contacts(state, actor, origin, destination)
     if contacts:
         edge = contacts[0]["edge"]
         place(state, actor.id, edge)
         return {
             **_at_edge(spatial, actor, origin, edge, facts),
-            "hearthfire_route": {"origin": origin, "contacts": contacts, "entries": [], "finish": facts},
+            "zone_route": {"origin": origin, "contacts": contacts, "entries": [], "finish": facts},
         }
     place(state, actor.id, destination)
     return facts
@@ -148,9 +148,9 @@ def apply_move(
 
 def _at_edge(spatial: dict, actor: "CombatParticipant", origin: dict, edge: dict, finish: dict) -> dict:
     return {
-        **{key: value for key, value in finish.items() if key not in ("thornwall_id", "reason")},
+        **{key: value for key, value in finish.items() if key not in ("structure_contact_id", "reason")},
         "resolved": False,
-        "reason": "Hearthfire stops movement",
+        "reason": "Movement stopped at a zone boundary",
         "destination": edge,
         "moved_ft": distance(origin, edge),
         "movement_spent_ft": movement_cost(spatial, actor.id, origin, edge, tidewalker=actor.tidewalker),
@@ -167,29 +167,29 @@ async def resolve_traversal(
     progress: "PacketRolls | None" = None,
     hard_limit: bool = False,
 ) -> dict | None:
-    pending = progress.steps.pop("hearthfire_move", None) if progress is not None else None
+    pending = progress.steps.pop("zone_move", None) if progress is not None else None
     if pending is None:
         facts = apply_move(state, actor, declaration, allowance=allowance, hard_limit=hard_limit)
-        pending = facts.pop("hearthfire_route", None)
+        pending = facts.pop("zone_route", None)
         if pending is None:
             return facts
     contacts, entries = pending["contacts"], pending["entries"]
     for index in range(len(entries), len(contacts)):
         contact = contacts[index]
-        receipt = await aelora_hearthfire.settle_entry(session, state, actor, contact["zone_index"], progress)
+        receipt = await ability_combat_registry.settle_contact(session, state, actor, contact, progress)
         if receipt is None:
             assert progress is not None
-            progress.steps["hearthfire_move"] = pending
+            progress.steps["zone_move"] = pending
             return None
         entries.append(receipt)
         if not receipt["success"]:
             facts = _at_edge(require_spatial(state), actor, pending["origin"], contact["edge"], pending["finish"])
-            return {**facts, "reason": receipt["dm_cue"], "hearthfire_entries": entries}
+            return {**facts, "reason": receipt["dm_cue"], "zone_entries": entries}
         if index + 1 < len(contacts):
             place(state, actor.id, contacts[index + 1]["edge"])
     finish = pending["finish"]
     place(state, actor.id, finish["destination"])
-    return {**finish, "hearthfire_entries": entries}
+    return {**finish, "zone_entries": entries}
 
 
 def preflight_state(state):

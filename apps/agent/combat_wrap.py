@@ -8,7 +8,7 @@ the DM does after whichever commit just landed.
 from dataclasses import asdict, replace
 from functools import partial
 
-import aelora_hearthfire
+import ability_combat_registry
 import combat_grapple
 import combat_hollow_resonance
 import combat_phase
@@ -156,12 +156,12 @@ async def wrap_phase(
             for p in state.participants
             if (narrative := fatigue_narration.exhaustion_narrative_for_conditions(p.conditions))
         }
-        hearthfire_heals = await aelora_hearthfire.heal_round(
+        ability_effects = await ability_combat_registry.wrap_effects(
             session, state, conn=conn, mutations=mutations, queries=queries, sink=sink
         )
         state, wrap_adv = combat_phase.advance_combat_phase(state, defer_legendary=True)
         assert wrap_adv.wrap is not None
-        wrap = replace(wrap_adv.wrap, hearthfire_heals=hearthfire_heals)
+        wrap = replace(wrap_adv.wrap, ability_effects=ability_effects)
         cursor = {
             "wrap": asdict(wrap),
             "exhaustion": exhaustion_narration,
@@ -206,8 +206,8 @@ async def wrap_phase(
             if result.success:
                 actor.conditions = conditions.remove_condition(actor.conditions, event["type"])
             cursor["index"] += 1
-        # Hearthfire covers clearing saves on its last round, including a save held by Fate.
-        state.hearthfire_zones = aelora_hearthfire.tick(state.hearthfire_zones)
+        # Round effects remain available to every clearing save, including saves held by Fate.
+        ability_combat_registry.expire(state)
         state.beat = combat_phase.PhaseBeat.DECLARATION
         combat_phase._reset_legendary_actions(state)
         # The DM rolls these after wrap, when the outgoing round's oath can already be closed.

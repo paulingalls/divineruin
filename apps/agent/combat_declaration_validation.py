@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import abilities
+import ability_participant_registry
 import ability_registry
 import combat_area
 import combat_grapple
@@ -36,7 +37,7 @@ from combat_action_availability import require_available
 from combat_enhancers import PLAIN_ATTACK
 from combat_order_riders import FIELD_MEDIC_NAME, select_field_medic
 from combat_spell_profile import recipient_spec
-from combat_structures import THORNWALL, action_has_direct_line, blocked_reason, line_blocker, require_line
+from combat_structures import action_has_direct_line, blocked_reason, line_blocker, require_line, stops_hostiles
 from condition_restrictions import cannot_act, declaration_costs, required_attack_sources, speed_zero
 from declarations import Declaration, DeclarationType, ManeuverIntent
 from encounter_actions import action_kind
@@ -125,8 +126,9 @@ def validate_declaration(
         # as a real swing against the actor's own AC and damage (combat_packet attack path).
         self_stand = declaration.type is DeclarationType.MANEUVER and target.id == actor.id
         encounter_target = encounter_action_registry.allows_structure_target(next_state, actor, declaration, target)
-        strikes_thornwall = declaration.type is DeclarationType.ATTACK and target.structure_kind == THORNWALL
-        if not (self_stand or encounter_target or strikes_thornwall) and target.is_ally == actor.is_ally:
+        role = ability_registry.structure_kind(target.structure_kind)
+        strikes_structure = declaration.type is DeclarationType.ATTACK and role is not None and role.enemies_may_target
+        if not (self_stand or encounter_target or strikes_structure) and target.is_ally == actor.is_ally:
             raise ValueError(
                 f"{actor.name} ({actor.id}) cannot target {target.name} ({target.id}) with {declaration.type}"
             )
@@ -194,8 +196,8 @@ def validate_declaration(
             spell = spells.get_spell(declaration.action)
         except ValueError:
             spell = None
-        if registration := ability_registry.for_action(declaration.action):
-            registration.runtime().require_selection(actor, declaration, spell)
+        if runtime := ability_participant_registry.runtime_for_action(declaration.action):
+            runtime.require_selection(actor, declaration, spell)
         if spell is not None:
             combat_spell_profile.validate_target(next_state, actor, declaration, spell)
             if spell.id == GREATER_RESTORATION:
@@ -242,9 +244,9 @@ def validate_declaration(
             )
 
     if declaration.type is DeclarationType.INTERACT and (
-        registration := ability_registry.for_dismissal(declaration.action)
+        runtime := ability_participant_registry.runtime_for_dismissal(declaration.action)
     ):
-        registration.runtime().require_dismissal(actor)
+        runtime.require_dismissal(actor)
     if declaration.type not in (DeclarationType.ATTACK, DeclarationType.ABILITY, DeclarationType.MANEUVER):
         return
     if pool_action is not None and not action_has_direct_line(pool_action):
@@ -255,5 +257,5 @@ def validate_declaration(
     melee = pool_action is not None and combat_melee_approach.is_melee(pool_action)
     physical = melee or declaration.type is DeclarationType.MANEUVER
     wall = line_blocker(next_state, actor.id, declaration.target_id, melee=physical)
-    if wall is not None and (not melee or actor.is_ally or wall.structure_kind != THORNWALL):
+    if wall is not None and (not melee or actor.is_ally or not stops_hostiles(wall)):
         raise ValueError(blocked_reason(wall))

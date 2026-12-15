@@ -15,3 +15,7 @@ def state(player: dict) -> dict[str, bool]:
             case {"spent": False, "armed": True} if len(entry) == 2:
                 return entry
     raise ValueError(f"Malformed patron ability state: {ECHO}")
+
+
+def armed_for_cast(player: dict, *, settlement_registered: bool) -> bool:
+    return state(player).get("armed", False) and settlement_registered

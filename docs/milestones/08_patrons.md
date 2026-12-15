@@ -83,6 +83,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_patrons.md` (366L) 
   <!-- Evidence (sprint patron-favor-mini): games/divineruin/content/gods.json carries Layer 2 modifiers and three Layer 3 tiers for all 10 patrons; test_gods_layers.py and packages/shared/src/entities/god.test.ts validate them against one shared fixture corpus. -->
 - [x] Each patron's Layer 1 passive is mechanically distinct and always active
   <!-- Evidence: test_dawns_resilience.py and test_dawns_resilience_atomicity.py drive Orenthel's gift through registered exploration and combat tools. Existing gift coverage includes test_veythar_gift.py, test_syrath_gift.py, test_kaelen_gift_tools.py, test_aelora_gift.py, test_thyra_gift.py, test_patron_abilities.py (Valdris), test_patron_senses.py (Mortaen and Nythera), and test_zhael_fate.py. test_patron_gift_content.py, test_gods_layers.py and god.test.ts validate the authored gifts. -->
+- [x] The Divine Ruin pack registers Fate’s Thread and Lucky for held d20 rolls. Registered fixture tools resolve attack rolls, saves and death saves without a roll offer.
 - [x] Layer 2 Resonance modifiers integrate with Phase 3 Magic Resonance calculations (sprint patron-favor-mini)
   <!-- Evidence (sprint patron-favor-mini): all 10 patrons through the production cast path. Generation modifiers are in test_patron_resonance_generation.py; the Syrath concealment and Valdris wrongdoing producers are in test_syrath_valdris_producers.py; Veythar Flickering dice, Aelora ward harmony and Zhael's chosen Echo are in test_patron_resonance_effects.py. -->
 - [x] `evaluate_patron_alignment` produces positive delta for aligned actions and negative for misaligned
@@ -148,6 +149,8 @@ Sprint-002 reconciled this milestone against `game_mechanics_patrons.md` (366L) 
 - [x] Client receives patron ability data for character sheet and favor bar for HUD
 - [x] Unbound Path players have no patron abilities (Unbound benefits come from M8.1 passives)
 - [x] Tests cover ability activation, recharge, tier-up unlock, tier-down lockout, and Unbound exclusion
+
+The shipped ability manifest registers Thyra’s Seasonal Attunement for roll facts, damage, healing and skill checks. Fate continuations retain the season captured when an attack or spell roll was prepared.
 
 **Key references:**
 - *Game Mechanics Patrons — Patron Abilities by Tier*

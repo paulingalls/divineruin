@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import asyncpg
 
-import ability_registry
+import ability_participant_registry
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
@@ -25,7 +25,7 @@ def combat_pool(participant: "CombatParticipant") -> int:
 
 
 def beast_pool(participant: "CombatParticipant") -> int:
-    return ability_registry.damage_pool(participant)
+    return ability_participant_registry.damage_pool(participant)
 
 
 class Damage(NamedTuple):

@@ -3,7 +3,7 @@
 import logging
 from functools import partial
 
-import ability_registry
+import ability_participant_registry
 import check_resolution_attack
 import combat_damage_affinity
 import combat_melee_approach
@@ -126,7 +126,7 @@ async def _apply_damage(
         encounter_facts.record_party_attack(combat_state, attacker, target)
     target.hp_current = impact.hp
     target.temp_hp = impact.temporary
-    ability_facts = ability_registry.land_damage(target, impact)
+    ability_facts = ability_participant_registry.land_damage(target, impact)
     if (
         was_fallen
         and attack_result.damage > 0

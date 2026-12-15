@@ -11,8 +11,8 @@ from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import defend
 from acceptance.test_still_anchors import mock_combat_agent_factory as mock_combat_agent_factory
 
-from patron_ability_tools import LUCKY
 from zhael_fate import FATE
+from zhael_fate_core import LUCKY
 
 pytestmark = pytest.mark.pack_acceptance
 

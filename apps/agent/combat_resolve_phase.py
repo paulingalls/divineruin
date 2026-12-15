@@ -9,8 +9,8 @@ from typing import Any
 from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
 
-import ability_registry
-import aelora_hearthfire
+import ability_combat_registry
+import ability_participant_registry
 import character_spells
 import check_resolution_attack
 import check_resolution_save
@@ -36,10 +36,10 @@ import item_heal
 import lost_scout_combat
 import oath_timed
 import resonance_events
+import roll_interventions
 import spell_casting
 import veil_ward_events
 import ward_resolution
-import zhael_fate
 from combat_ability import AbilityCastOutcome
 from combat_departure import departed_target
 from combat_down import sync_companion_consciousness
@@ -195,7 +195,7 @@ async def _resolve_phase_locked(
             if legendary is not None and state.open_window is None and fate_rolls.pending is None:
                 state.legendary_continuation = None
 
-        ability_facts = ability_registry.settlement_facts(packet_summaries)
+        ability_facts = ability_participant_registry.settlement_facts(packet_summaries)
         residue = await lost_scout_combat.residue(session, state, queries=queries, mutations=mutations, conn=conn)
         # A held argument that ends combat must hand off before the incoming tool can run.
         ended_on_argument = state.deescalated and combat_ally_pass.held_argument(cs.ally_continuation) is not None
@@ -269,7 +269,7 @@ async def _resolve_phase_locked(
     handoff: tuple | None = None
     judgment_rewards = state.judgment_rewards[previous_judgments:]
     if resuming:
-        zhael_fate.effects_committed(session)
+        roll_interventions.effects_committed(session)
     if ended_outcome is None:
         sync_companion_consciousness(session, state)
         session.combat_state = state
@@ -287,7 +287,7 @@ async def _resolve_phase_locked(
             async with session.combat_state_lock:
                 current = session.combat_state
                 if current is None or current.combat_id != combat_id:
-                    return zhael_fate.cancel(session, "The original encounter is no longer active.")
+                    return roll_interventions.cancel(session, "The original encounter is no longer active.")
                 packet = await _resolve_phase_locked(
                     session,
                     mutations=mutations,
@@ -304,8 +304,8 @@ async def _resolve_phase_locked(
                     resuming=True,
                 )
                 if isinstance(packet, tuple):
-                    return zhael_fate.Resumed(json.loads(packet[1]), handoff=packet)
-                return zhael_fate.Resumed(
+                    return roll_interventions.Resumed(json.loads(packet[1]), handoff=packet)
+                return roll_interventions.Resumed(
                     json.loads(packet),
                     paused=session.fate_offer is not None
                     or (session.combat_state is not None and session.combat_state.open_window is not None),
@@ -349,14 +349,14 @@ async def _resolve_phase_locked(
                     session, resonance_track=m.resonance, caster_id=m.player_id
                 )
 
-    hearthfire_heals = wrap.hearthfire_heals if wrap is not None else []
+    effects = wrap.ability_effects if wrap is not None else {}
     if state.wrap_continuation is not None:
-        hearthfire_heals = state.wrap_continuation["wrap"].get("hearthfire_heals", [])
+        effects = state.wrap_continuation["wrap"].get("ability_effects", {})
 
     if handoff is not None:
-        if hearthfire_heals:
+        if terminal_effects := ability_combat_registry.facts(state, effects, terminal=True):
             agent, payload = handoff
-            handoff = agent, json.dumps({**json.loads(payload), "hearthfire": {"zones": [], "heals": hearthfire_heals}})
+            handoff = agent, json.dumps({**json.loads(payload), "ability_effects": terminal_effects})
         logger.info("resolve_phase: engine end-condition %s -> end_combat", ended_outcome)
         return handoff
 
@@ -382,8 +382,8 @@ async def _resolve_phase_locked(
         "exhaustion_narration": exhaustion_narration,
         "legendary_available": wrap_adv.legendary_available,
     }
-    if state.hearthfire_zones or hearthfire_heals:
-        response["hearthfire"] = aelora_hearthfire.facts(state, hearthfire_heals)
+    if ability_effects := ability_combat_registry.facts(state, effects):
+        response["ability_effects"] = ability_effects
     if legendary is not None:
         response.update(
             actor_id=legendary["actor_id"],

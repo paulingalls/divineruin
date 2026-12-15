@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
-import ability_registry
+import ability_participant_registry
 import combat_enhancers
 import combat_hollow_resonance
 import combat_spell_condition
@@ -158,13 +158,12 @@ async def _resolve_ability_packet(
             except ValueError as e:
                 return {"actor_id": attacker.id, "resolved": False, "reason": str(e)}
         preparation = None
-        if registration := ability_registry.for_action(spell.id):
+        if runtime := ability_participant_registry.runtime_for_action(spell.id):
             if player is None:
                 raise RuntimeError(f"Missing locked player row for {spell.id}: {attacker.id}")
             locked = await queries.get_player(attacker.id, conn=conn, for_update=True)
             if locked is None:
                 raise RuntimeError(f"Missing locked player row for {spell.id}: {attacker.id}")
-            runtime = registration.runtime()
             selection, _, stamina = runtime.gate(attacker, declared, locked, spell)
             preparation = (runtime, selection, await runtime.prepare(selection, conn), locked, stamina)
         try:

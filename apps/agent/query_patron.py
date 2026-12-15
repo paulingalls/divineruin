@@ -12,10 +12,8 @@ import patron_senses
 import thyra_seasons
 import unbound_tools
 import veythar_wellspring
-import zhael_fate
-import zhael_foretold_words
-import zhael_unravel_fate
 from _gods_content import load_gods
+from ability_activation_registry import project_patron_abilities
 from aelora_hearthfire import GIFT as HEARTHFIRE
 from combat_terrain import resolve_terrain
 from patron_ability_tools import project_abilities
@@ -82,8 +80,6 @@ async def query_patron(
             break
 
     gift = patron["layer_1_gift"]
-    if gift["id"] == zhael_fate.FATE:
-        gift = {**gift, **zhael_fate.availability(player, gift)}
     abilities = project_abilities(player, patron)
     for ability in abilities:
         if ability["id"] == veythar_wellspring.ECHO:
@@ -147,20 +143,11 @@ async def query_patron(
             ability["activation_hint"] = (
                 f'Use activate(id="{SCALES_VERDICT}", target_id=<living hostile creature id in this fight>).'
             )
-        elif ability["id"] == zhael_unravel_fate.GIFT:
-            ability["activation_hint"] = (
-                f'Use activate(id="{zhael_unravel_fate.GIFT}") at a round boundary before declarations. '
-                "The previous round unhappens and everyone declares again."
-            )
         elif ability["id"] == patron_gateway.GATEWAY and ability["available"]:
             ability["destinations"] = await patron_gateway.destinations(player_id, session.location_id)
             ability["activation_hint"] = (
                 f'Use activate(id="{patron_gateway.GATEWAY}", target_id=<visited location id>).'
             )
-
-    foretold = {}
-    if has_engine_clause(synergy, zhael_foretold_words.CLAUSE):
-        foretold["foretold_words"] = await zhael_foretold_words.project(player_id, session.session_id)
 
     sanctuary_defense = {}
     if has_engine_clause(synergy, VALDRIS_LAWFUL_COMMAND):
@@ -187,28 +174,26 @@ async def query_patron(
             "season": season,
             "active_bonus": thyra_seasons.ACTIVE_BONUS[season],
         }
-    return json.dumps(
-        {
-            "patron_id": patron_id,
-            "synergy": synergy,
-            "resonance": {"state": track["state"]},
-            "short_name": patron["short_name"],
-            "title": patron["title"],
-            "tier": tier,
-            "level": favor["level"],
-            "max": favor["max"],
-            "next_tier": next_tier,
-            "favor_needed_to_next_tier": favor_needed,
-            "favor_actions": patron["favor_actions"],
-            "layer_1_gift": gift,
-            "layer_2_resonance": patron["layer_2_resonance"],
-            "abilities": abilities,
-            **await ecosystem_cue(session, favor),
-            **senses,
-            **foretold,
-            **sanctuary_defense,
-        }
-    )
+    result = {
+        "patron_id": patron_id,
+        "synergy": synergy,
+        "resonance": {"state": track["state"]},
+        "short_name": patron["short_name"],
+        "title": patron["title"],
+        "tier": tier,
+        "level": favor["level"],
+        "max": favor["max"],
+        "next_tier": next_tier,
+        "favor_needed_to_next_tier": favor_needed,
+        "favor_actions": patron["favor_actions"],
+        "layer_1_gift": dict(gift),
+        "layer_2_resonance": patron["layer_2_resonance"],
+        "abilities": abilities,
+        **await ecosystem_cue(session, favor),
+        **senses,
+    }
+    await project_patron_abilities(session, player, result)
+    return json.dumps({**result, **sanctuary_defense})
 
 
 async def ecosystem_cue(session: SessionData, favor: dict) -> dict:

@@ -3,6 +3,7 @@
 from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
+import ability_roll_registry
 import check_resolution_attack
 import combat_marks
 import combat_order_riders
@@ -10,7 +11,6 @@ import combat_spatial
 import condition_voice_rules
 import conditions
 import patron_synergy_combat
-import thyra_seasons
 from archetypes import get_archetype_chassis
 from combat_participant import BARK_SKIN_AC_BONUS, SHIELD_SPELL_AC_BONUS
 from condition_catalog import (
@@ -28,7 +28,6 @@ from equipment_rules import needs_weapon_profile, resolve_weapon_profile, with_w
 from oath_justice import attack_receipt
 from patron_synergy_combat import VeiledStrike, attack_player
 from weapon_proficiency import has_weapon_proficiency
-from world_season import Season
 
 if TYPE_CHECKING:
     from combat_state import CombatState
@@ -54,7 +53,7 @@ def roll_attack(
     orenthel_ac_override: int | None = None,
     nythera_ac_override: int | None = None,
     veiled_strike: VeiledStrike | None = None,
-    season: Season | None = None,
+    roll_facts: dict | None = None,
     oath_justice: dict | None = None,
     attack_disadvantage_source: str | None = None,
 ) -> tuple:
@@ -74,7 +73,7 @@ def roll_attack(
         nythera_ac_override=nythera_ac_override,
         valdris_ac_bonus=valdris_ac_bonus,
         veiled_strike=veiled_strike,
-        season=season,
+        roll_facts=roll_facts,
         attack_disadvantage_source=attack_disadvantage_source,
     )
     if oath_justice is not None:
@@ -109,7 +108,7 @@ def attack_roll_inputs(
     orenthel_ac_override: int | None = None,
     nythera_ac_override: int | None = None,
     veiled_strike: VeiledStrike | None = None,
-    season: Season | None = None,
+    roll_facts: dict | None = None,
     attack_disadvantage_source: str | None = None,
 ):
     """The attacker data, effective AC and to-hit bonus a d20 attack is prepared from.
@@ -155,7 +154,9 @@ def attack_roll_inputs(
             attacker_data.update(
                 nythera_attack_bonus=deck_bonus, nythera_attack_clause_id=patron_synergy_combat.NYTHERA_DECK_FOOTING
             )
-        attacker_data.update(divine_favor=player.get("divine_favor"), season=season)
+        attacker_data["divine_favor"] = player.get("divine_favor")
+        if roll_facts is not None:
+            attacker_data["roll_facts"] = roll_facts
         attacker_data.update(patron_synergy_combat.attack_flags(player))
         attacker_data["outnumbered_oath"] = weapon_attack and patron_synergy_combat.outnumbered_oath(
             player, combat_state, attacker
@@ -363,7 +364,7 @@ async def prepare_player_swing(
         weapon_profile=profile,
         player=player,
         defender=defender,
-        season=await thyra_seasons.season_for(player, conn=conn),
+        roll_facts=await ability_roll_registry.player_roll_facts(player, conn=conn),
         veiled_strike=strike_mode,
     )
     if (

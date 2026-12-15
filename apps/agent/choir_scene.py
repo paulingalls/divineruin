@@ -6,7 +6,7 @@ from hashlib import sha256
 
 from livekit.agents.llm import ToolError
 
-import ability_registry
+import ability_participant_registry
 import choir_effects
 import choir_encounter
 import db_content_queries
@@ -14,7 +14,8 @@ import db_queries
 import encounter_facts
 from combat_participant import CombatParticipant
 from combat_state import CombatState
-from encounter_registry import EncounterFamily, is_family_owner, scene_template_id, validate_participant_marks
+from encounter_registry import EncounterFamily, is_family_owner, participant_map, scene_template_id
+from participant_state_validation import validate_participant_maps
 
 
 def key(location_id):
@@ -50,8 +51,9 @@ def read(player, location_id):
         record["party_aggressors"] = encounter_facts.validate_history(record.get("party_aggressors"))
         if record["phase"] not in {"search", "exposed"} or type(record["round"]) is not int or record["round"] < 1:
             raise ValueError("invalid retained Choir phase")
-        ability_registry.validate_participant_state(record["owner"])
-        validate_participant_marks(record["owner"], record["round"])
+        validate_participant_maps(
+            record["owner"], record["round"], ability_participant_registry.participant_map, participant_map
+        )
         source = CombatParticipant(**record["owner"])
         if (
             not is_family_owner(choir_encounter.KEY, source.creature_id)
@@ -258,12 +260,12 @@ def register(*, owner_id: str, template_ids: tuple[str, ...]) -> EncounterFamily
         template_ids=template_ids,
         lifecycle_priority=20,
         legacy_keys=("choir_encounter", "choir_silences"),
-        legacy_participant_keys=(
-            "choir_reaction",
-            "choir_silence_exposed",
-            "choir_suppression",
-            "choir_movement_round",
-        ),
+        legacy_participant_keys={
+            "choir_reaction": "096",
+            "choir_silence_exposed": "096",
+            "choir_suppression": "096",
+            "choir_movement_round": "096",
+        },
         participant_mark=choir_effects.produce_mark,
         validate_participant_mark=choir_effects.validate_mark,
         preflight=preflight,

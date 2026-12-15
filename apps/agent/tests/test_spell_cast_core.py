@@ -182,7 +182,9 @@ def test_cast_focus(cost: int, focus: dict, gift: dict | None, reason: str | Non
     player: dict = {"class": "skirmisher", "level": 1, "focus": focus}
     if gift is not None:
         player["patron_gifts"] = {"veythar_wellspring_echo": gift}
-    assert gate_cast(player, {spell.id}, spell.id, spell) == (spell if reason is None else reason)
+    assert gate_cast(player, {spell.id}, spell.id, spell, wellspring_registered=True) == (
+        spell if reason is None else reason
+    )
 
 
 @pytest.mark.parametrize("target_id", ["ally_2", "altar_object", "blast_area_a3", "goblin-1", "a" * 128])

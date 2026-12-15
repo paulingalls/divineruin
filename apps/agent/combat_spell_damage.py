@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, replace
 
+import ability_roll_registry
 import check_resolution_attack
 import concealment
 import concentration_break
@@ -10,7 +11,6 @@ import db_mutations
 import db_queries
 import dice
 import spells
-import thyra_seasons
 from combat_attack_roll import attack_roll_inputs, promote_attack
 from combat_spell_condition import land_damage_rider
 from combat_spell_profile import DICE, scaled
@@ -18,8 +18,8 @@ from combat_spell_save import roll_save_damage
 from combat_support import _resolve_attack_packet, apply_attack_result, apply_rolled_attack
 from oath_justice import attack_receipt
 from patron_synergy_combat import attack_player
+from roll_interventions import candidates
 from spell_invisibility import reveal_invisible
-from zhael_fate import candidates
 
 
 def _components(profile, caster, target, cast_packet, choice):
@@ -233,7 +233,7 @@ async def _land_attack(
                 weapon_attack=False,
                 player=player,
                 defender=defender,
-                season=await thyra_seasons.season_for(player, conn=conn),
+                roll_facts=await ability_roll_registry.player_roll_facts(player, conn=conn),
             )
             if (
                 justice := await attack_receipt(session, state, caster, target, player, queries=queries, conn=conn)

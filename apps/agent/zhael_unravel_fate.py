@@ -36,7 +36,26 @@ from resonance_events import publish_resonance_changed
 from zhael_unravel_core import GIFT as GIFT
 
 if TYPE_CHECKING:
+    from livekit.agents.voice import RunContext
+
     from session_data import SessionData
+
+
+async def activate_direct(
+    context: RunContext[SessionData], target_id: str | None, target_ids: list[str] | None, condition: str | None
+) -> str:
+    if target_id is not None or target_ids is not None or condition is not None:
+        raise ToolError("Unravel Fate affects the whole fight. Omit entity and condition selectors.")
+    return await activate(context.userdata)
+
+
+def project_patron(result: dict) -> None:
+    for ability in result["abilities"]:
+        if ability["id"] == GIFT:
+            ability["activation_hint"] = (
+                f'Use activate(id="{GIFT}") at a round boundary before declarations. '
+                "The previous round unhappens and everyone declares again."
+            )
 
 
 def _require_opening(state: CombatState) -> None:

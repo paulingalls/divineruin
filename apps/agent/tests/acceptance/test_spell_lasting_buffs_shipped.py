@@ -90,7 +90,7 @@ async def test_beacon_maximizes_hearthfire_for_its_recipient(world, rolls):
         with rolls({6: 1}):
             _, result = await drain(world, call)
         assert isinstance(result, dict)
-        heals = {entry["target_id"]: entry for entry in result["hearthfire"]["heals"]}
+        heals = {entry["target_id"]: entry for entry in result["ability_effects"][GIFT]["heals"]}
         assert (heals[ally]["rolled"], heals[ally]["healed"]) == (6, 6)
         assert (heals[COMPANION]["rolled"], heals[COMPANION]["healed"]) == (1, 1)
         assert (await saved_player(ally))["hp"]["current"] == heals[ally]["hp_current"]

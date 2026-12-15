@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, cast
 
-from ability_registry import AbilityRegistration, AbilityRuntime
+from ability_participant_registry import AbilityRuntime
+from ability_registry import AbilityRegistration, SpellProfileHooks
 from wild_shape_profile import PRIMAL_SPELL, WildShapeProfile, validate_form_catalog, wild_shape_profile
 
 if TYPE_CHECKING:
@@ -40,9 +41,7 @@ def register() -> AbilityRegistration:
         ability_ids=(DRUID_ABILITY,),
         spell_ids=(PRIMAL_SPELL,),
         dismissal_ids=(DISMISS_ACTION,),
-        parse_profile=wild_shape_profile,
-        validate_profile=_validate_profile,
-        project_profile=_project_profile,
+        spell_profile=SpellProfileHooks(wild_shape_profile, _validate_profile, _project_profile),
         runtime=_runtime,
         legacy_participant_keys={KEY: "097"},
     )

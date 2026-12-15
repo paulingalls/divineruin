@@ -6,7 +6,7 @@ import logging
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
-import ability_registry
+import ability_participant_registry
 import combat_cunning_action
 import combat_item_rider
 import combat_orders
@@ -121,7 +121,7 @@ async def _declare_phase_locked(
         declarations = declarations.copy()
         for actor in cs.participants:
             if (decl := declarations.get(actor.id)) is not None:
-                declarations[actor.id] = ability_registry.normalize_declaration(actor, decl)
+                declarations[actor.id] = ability_participant_registry.normalize_declaration(actor, decl)
         concealed = (
             await concealment.concealed_ids(cs, queries=queries)
             if any(not p.is_ally and p.id in declarations for p in cs.participants)

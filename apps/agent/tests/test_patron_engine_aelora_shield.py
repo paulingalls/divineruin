@@ -25,8 +25,9 @@ from sample_fixtures import directed_hp_packets
 
 import combat_hold
 import event_types as E
+from roll_interventions import FateOffer, Resumed
 from session_data import CompanionState
-from zhael_fate import FATE, FateOffer, Resumed
+from zhael_fate import FATE
 
 # Requires the shipped aelora_community_shield row.
 pytestmark = pytest.mark.pack_acceptance

@@ -24,10 +24,10 @@ import combat_opportunity
 import combat_reaction_contest
 import combat_reaction_disruption
 import combat_reaction_effect
+import combat_structure_contact
 import encounter_action_registry
 import patron_synergy_combat
 import reaction_spend
-import thyra_thornwall
 from combat_ability import _find_action
 from combat_attack_roll import deserialize_roll
 from combat_departure import cancel_held_strike, departed_target
@@ -264,7 +264,7 @@ async def pump(
             if movement is None:
                 return summaries
             if movement.get("attack_resolved") is False:
-                movement = await thyra_thornwall.resolve_held_contact(
+                movement = await combat_structure_contact.resolve_held_contact(
                     session, state, actor, movement, head, fate_rolls=fate_rolls, packet_deps=packet_deps
                 )
                 if movement is None:

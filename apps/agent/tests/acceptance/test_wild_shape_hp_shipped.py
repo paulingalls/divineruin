@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import pytest
+from acceptance._wild_shape_harness import updates
 from acceptance._wild_shape_hp_helpers import fight as fight
 from acceptance._wild_shape_hp_helpers import (
     land,
@@ -11,7 +12,6 @@ from acceptance._wild_shape_hp_helpers import (
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_wild_shape import updates
 
 pytestmark = pytest.mark.pack_acceptance
 

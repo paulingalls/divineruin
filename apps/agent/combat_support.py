@@ -5,7 +5,8 @@ from inspect import getattr_static
 
 from livekit.agents.llm import ToolError
 
-import ability_registry
+import ability_participant_registry
+import ability_roll_registry
 import check_resolution_attack
 import combat_down
 import combat_grapple
@@ -19,7 +20,6 @@ import db_queries
 import oath_breach
 import oath_justice
 import reaction_windows
-import thyra_seasons
 from combat_action_availability import action_summary
 from combat_attack_roll import deserialize_roll as deserialize_roll
 from combat_attack_roll import roll_attack
@@ -104,9 +104,9 @@ PARTICIPANT_SUMMARY_INTERNAL_FIELDS: dict[str, str] = {
     "shield_spell_active": "The roster gives base AC. The attack roll applies Shield and the receipt reports the hit.",
     "signature_ability": "Boss signature configuration. Dedicated phase output reports it.",
     "sneak_attack_round": "Once-per-round rider spend marker.",
+    "structure_contact_round": "Once-per-round wall damage marker.",
     "structure_kind": "Structure rules dispatch.",
     "tags": "Creature mechanics classification.",
-    "thornwall_damage_round": "Once-per-round wall damage marker.",
     "tidewalker": "Patron movement-cost rule flag.",
     "tier": "Authored creature and reward scaling.",
     "turn_start_damage": "Automatic turn-start damage configuration.",
@@ -139,7 +139,7 @@ def _participant_summary(p: CombatParticipant) -> dict:
         summary["is_dead"] = True
     if p.temp_hp:
         summary["temp_hp"] = p.temp_hp
-    summary.update(ability_registry.roster_facts(p))
+    summary.update(ability_participant_registry.roster_facts(p))
     return summary
 
 
@@ -204,7 +204,7 @@ async def _resolve_attack_packet(
             veiled_strike=veiled_strike,
             player=player,
             defender=defender,
-            season=await thyra_seasons.season_for(player, conn=conn),
+            roll_facts=await ability_roll_registry.player_roll_facts(player, conn=conn),
             mortaen_ac_override=getattr_static(resolver, "mortaen_ac_bonus", None),
             orenthel_ac_override=getattr_static(resolver, "orenthel_ac_bonus", None),
             nythera_ac_override=getattr_static(resolver, "nythera_ac_bonus", None),

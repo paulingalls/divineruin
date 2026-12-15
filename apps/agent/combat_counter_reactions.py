@@ -86,14 +86,11 @@ async def sidestep(
     destination = pending["destination"]
     progress = _progress(session, pending, deps, fate)
     try:
-        if progress is not None and "hearthfire_move" in progress.steps:
-            declaration = Declaration(DeclarationType.MANEUVER, "move", target_id=actor.id, destination=destination)
-        else:
-            declaration = sidestep_declaration(state, actor, destination)
+        declaration = sidestep_declaration(state, actor, destination)
     except ValueError as error:
         return {**packet, "reason": str(error)}
 
-    # Traversal handles the terrain and Hearthfire leg. Opportunity attacks live in the ordinary
+    # Opportunity attacks live in the ordinary
     # player-movement wrapper, which this unprovoking step deliberately bypasses.
     facts = await movement.resolve_traversal(
         session, state, actor, declaration, allowance=5, hard_limit=True, progress=progress

@@ -141,14 +141,18 @@ async def test_authored_ground_doubles_enemy_movement_spend(spatial_entry, encou
     assert areas[area]["kind"] == kind and areas[area]["excluded_actor_ids"] == []
     ctx, _ = await spatial_entry(encounter=encounter)
     combat_id = ctx.userdata.combat_state.combat_id
+    enemy_hp = ctx.userdata.combat_state.get_participant(actor).hp_current
     await combat_turn._declare_phase_impl(ctx, {actor: {**move(actor), "destination": destination}})
     result = await _resolve_round(ctx)
     packet = next(p for p in result["packets"] if p.get("actor_id") == actor and "moved_ft" in p)
     assert packet["resolved"]
     assert (packet["moved_ft"], packet["movement_spent_ft"], packet["destination"]) == (10, 20, destination)
-    saved = (await persisted(combat_id))["spatial"]
-    assert saved["positions"][actor] == destination
-    assert saved["movement_areas"] == areas
+    saved = await persisted(combat_id)
+    assert saved["spatial"]["positions"][actor] == destination
+    assert saved["spatial"]["movement_areas"] == areas
+    assert saved["ability_records"] == {}
+    assert "zone_entries" not in packet and "ability_effects" not in result
+    assert next(p["hp_current"] for p in saved["participants"] if p["id"] == actor) == enemy_hp
 
 
 async def test_authored_zone_entry_and_actor_centered_membership(spatial_entry):

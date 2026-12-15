@@ -8,7 +8,7 @@ import architect_encounter
 import combat_spatial
 import conditions
 from combat_participant import CombatParticipant
-from combat_structures import STRUCTURE_STATS, collapse_wall
+from combat_structures import ORDINARY_WALL_STATS, collapse_wall
 from encounter_registry import is_family_owner
 from encounter_turn_registry import TurnDamage
 
@@ -124,7 +124,7 @@ def land(state: CombatState, owner: CombatParticipant, target: CombatParticipant
     if not any(_sourced(condition, chamber_id) for condition in applied):
         summary["condition_immune"] = "restrained"
         return
-    ac, hp = STRUCTURE_STATS[None]
+    ac, hp = ORDINARY_WALL_STATS
     chamber = CombatParticipant(chamber_id, "Entomb chamber", "structure", 0, hp, hp, ac)
     target.conditions = applied
     state.participants.append(chamber)

@@ -1,5 +1,6 @@
 """Player ability packet dispatch inside the phase transaction."""
 
+import ability_participant_registry
 import ability_registry
 import combat_marshal_rally
 import combat_martial
@@ -7,7 +8,6 @@ import combat_orders
 import combat_reposition
 import combat_sacrifice_play
 import combat_shadow_step
-import veythar_wellspring
 from combat_ability import (
     AbilityCastOutcome,
     _resolve_ability_condition_packet,
@@ -63,12 +63,11 @@ async def resolve(
     # ability-condition path — deduct its cost and land the condition on the target participant —
     # NOT through _resolve_ability_packet (which casts a spell). Pre-gated in _prevalidate_ability_focus.
     resolved = declared_ability(decl.action)
-    if resolved is not None and (registration := ability_registry.for_action(resolved[0].id)):
+    if resolved is not None and (runtime := ability_participant_registry.runtime_for_action(resolved[0].id)):
         locked = await queries.get_player(attacker.id, conn=conn, for_update=True)
         if locked is None:
             raise RuntimeError(f"Missing locked player row for {decl.action}: {attacker.id}")
         ability = resolved[0]
-        runtime = registration.runtime()
         selection, focus, stamina = runtime.gate(attacker, decl, locked, ability)
         prepared = await runtime.prepare(selection, conn)
         transformation = await runtime.transform(attacker, selection, prepared, locked, focus, stamina, conn)
@@ -148,7 +147,8 @@ async def resolve(
             "sink": sink,
         },
     )
-    if summary.get("resolved") is True and "wellspring_echo" in summary["cast"]:
-        await veythar_wellspring.settle(attacker.id, conn=conn)
+    if summary.get("resolved") is True and await ability_registry.settle_post_cast(
+        attacker.id, summary["cast"], conn=conn
+    ):
         sink.patron_refreshes[attacker.id] = (session.room, session.event_bus)
     return summary

@@ -14,7 +14,7 @@ import db_queries
 import encounter_facts
 import event_types as E
 import oath_timed
-import zhael_fate
+import roll_interventions
 from combat_down import revive, sync_companion_consciousness
 from combat_participant import CombatParticipant
 from combat_sound_content import COMBAT_SOUND_EXPORTS
@@ -148,14 +148,14 @@ async def _roll_death_save(
         return result
 
     result = roll()
-    candidates = await zhael_fate.candidates(session)
+    candidates = await roll_interventions.candidates(session)
     if candidates.choices(faller_id):
 
         async def resume(kept):
             async with session.combat_state_lock:
                 current = session.combat_state
                 if current is None:
-                    return zhael_fate.cancel(session, "Combat ended while the death save was held.")
+                    return roll_interventions.cancel(session, "Combat ended while the death save was held.")
                 participant = current.get_participant(faller_id)
                 if (
                     current.combat_id != cs.combat_id
@@ -164,7 +164,9 @@ async def _roll_death_save(
                     or participant.is_dead
                     or (participant.death_save_successes, participant.death_save_failures) != (successes, failures)
                 ):
-                    return zhael_fate.cancel(session, "The fallen ally's state changed while the death save was held.")
+                    return roll_interventions.cancel(
+                        session, "The fallen ally's state changed while the death save was held."
+                    )
                 response = await _request_death_save_locked(
                     session,
                     current,
@@ -177,9 +179,9 @@ async def _roll_death_save(
                     rally_sources=rally_sources,
                     resumed=True,
                 )
-                return zhael_fate.Resumed(json.loads(response))
+                return roll_interventions.Resumed(json.loads(response))
 
-        offer = zhael_fate.make_offer(
+        offer = roll_interventions.make_offer(
             "death_save",
             faller_id,
             result,
@@ -262,7 +264,7 @@ async def _request_death_save_locked(
     sync_companion_consciousness(session, state)
     session.combat_state = state
     if resumed:
-        zhael_fate.effects_committed(session)
+        roll_interventions.effects_committed(session)
 
     # Publish events
     await publish_game_event(

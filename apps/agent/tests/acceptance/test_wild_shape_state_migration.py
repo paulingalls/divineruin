@@ -5,6 +5,7 @@ from copy import deepcopy
 
 import asyncpg
 import pytest
+from acceptance._wild_shape_harness import ABILITY, enter, prepare
 from acceptance.choir_harness import HOME
 from acceptance.combat_harness_helpers import declare as declare_actor
 from acceptance.combat_harness_helpers import fresh_session
@@ -18,7 +19,6 @@ from acceptance.test_encounter_participant_marks_migration import (
 )
 from acceptance.test_encounter_participant_marks_migration import choir as choir
 from acceptance.test_still_anchors import enter as enter_still
-from acceptance.test_wild_shape import ABILITY, enter, prepare
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_wild_shape import walk as walk
 

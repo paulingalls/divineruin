@@ -2,55 +2,57 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from importlib import import_module
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Protocol, cast
 
 from world_schema import ContentSchemaError, validate_world_row
 
 if TYPE_CHECKING:
     from asyncpg import Connection
 
-    from abilities import Ability
-    from combat_participant import CombatParticipant
-    from declarations import Declaration
-    from spells import Spell
-    from temp_hp import Damage
+    from ability_activation_registry import DirectActivation, RollIntervention, SocialForecast
+    from ability_combat_registry import CombatAbility
+    from ability_participant_registry import AbilityRuntime
+    from ability_roll_registry import DamageBonus, PlayerRollFactLoader
+    from session_data import SessionData
+    from structure_kind import StructureKind
 
 
 @dataclass(frozen=True)
-class AbilityRuntime:
-    require_selection: Callable[[CombatParticipant, Declaration, Spell | None], None]
-    gate: Callable[[CombatParticipant, Declaration, dict, Ability | Spell], tuple[str, int | None, int | None]]
-    prepare: Callable[[str, Connection], Awaitable[object]]
-    transform: Callable[[CombatParticipant, str, object, dict, int | None, int | None, Connection], Awaitable[dict]]
-    require_casting: Callable[[CombatParticipant, Spell], None]
-    activation_refusal: Callable[[bool], str]
-    require_dismissal: Callable[[CombatParticipant], object]
-    validate: Callable[[dict], None]
-    damage_pool: Callable[[CombatParticipant], int]
-    land_damage: Callable[[CombatParticipant, Damage], dict]
-    roster: Callable[[CombatParticipant], dict]
-    ui: Callable[[CombatParticipant], dict]
-    hot_line: Callable[[CombatParticipant], str]
-    normalize_declaration: Callable[[CombatParticipant, dict], dict]
-    dismiss: Callable[[CombatParticipant], dict]
-    settlement_facts: Callable[[Sequence[dict]], dict]
-    end_facts: Callable[[Sequence[CombatParticipant], Mapping], dict]
+class SpellProfileHooks:
+    parse_profile: Callable[[str, dict], object]
+    validate_profile: Callable[[str, object, Sequence[Mapping]], None]
+    project_profile: Callable[[object | None], object]
+
+
+class PostCast(Protocol):
+    async def __call__(self, actor_id: str, packet: dict, *, conn: Connection) -> bool: ...
 
 
 @dataclass(frozen=True)
 class AbilityRegistration:
     key: str
-    ability_ids: tuple[str, ...]
-    spell_ids: tuple[str, ...]
-    dismissal_ids: tuple[str, ...]
-    parse_profile: Callable[[str, dict], object]
-    validate_profile: Callable[[str, object, Sequence[Mapping]], None]
-    project_profile: Callable[[object | None], object]
-    runtime: Callable[[], AbilityRuntime]
-    legacy_participant_keys: Mapping[str, str]
+    ability_ids: tuple[str, ...] = ()
+    spell_ids: tuple[str, ...] = ()
+    dismissal_ids: tuple[str, ...] = ()
+    runtime: Callable[[], AbilityRuntime] | None = None
+    spell_profile: SpellProfileHooks | None = None
+    roll_intervention: RollIntervention | None = None
+    social_forecast: Callable[[], SocialForecast] | None = None
+    direct_activation: DirectActivation | None = None
+    patron_query: Callable[[SessionData, dict, dict], Awaitable[None]] | None = None
+    recharge_states: Mapping[str, Callable[[dict], tuple[dict, dict]]] = field(default_factory=dict)
+    legacy_participant_keys: Mapping[str, str] = field(default_factory=dict)
+    player_roll_facts: PlayerRollFactLoader | None = None
+    damage_bonus: DamageBonus | None = None
+    healing_bonus: Callable[[object, int], int] | None = None
+    skill_bonus: Callable[[dict, object, str], int] | None = None
+    post_cast: PostCast | None = None
+    structure_kind: Callable[[], StructureKind] | None = None
+    combat: CombatAbility | None = None
+    legacy_combat_keys: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -59,6 +61,10 @@ class AbilityRegistrations:
     actions: Mapping[str, AbilityRegistration]
     dismissals: Mapping[str, AbilityRegistration]
     by_key: Mapping[str, AbilityRegistration]
+    interventions: Mapping[str, AbilityRegistration]
+    direct_activations: Mapping[str, AbilityRegistration]
+    forecast_owner: AbilityRegistration | None
+    recharge_owners: Mapping[str, AbilityRegistration]
 
 
 _installed: AbilityRegistrations | None = None
@@ -78,6 +84,10 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
     registrations = []
     actions: dict[str, AbilityRegistration] = {}
     dismissals: dict[str, AbilityRegistration] = {}
+    interventions: dict[str, AbilityRegistration] = {}
+    direct_activations: dict[str, AbilityRegistration] = {}
+    forecast_owner = None
+    recharge_owners: dict[str, AbilityRegistration] = {}
     for key, module in cast(dict[str, str], row).items():
         try:
             registration = import_module(module).register()
@@ -85,12 +95,49 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
             raise ContentSchemaError(f"ability_modules.json: could not register module {module!r}") from exc
         if not isinstance(registration, AbilityRegistration) or registration.key != key:
             raise ContentSchemaError(f"ability_modules.json: module {module!r} must register {key!r}")
+        for spell_id in registration.spell_ids:
+            if registration.spell_profile is None:
+                raise ContentSchemaError(
+                    f"ability_modules.json: module {module!r} claims spell {spell_id!r} without a spell-profile role"
+                )
+        claimed = (*registration.ability_ids, *registration.spell_ids, *registration.dismissal_ids)
+        if claimed and registration.runtime is None:
+            raise ContentSchemaError(
+                f"ability_modules.json: module {module!r} claims {claimed[0]!r} without a participant-state runtime role"
+            )
         for action_id in (*registration.ability_ids, *registration.spell_ids):
             _claim(actions, action_id, registration)
         for action_id in registration.dismissal_ids:
             _claim(dismissals, action_id, registration)
+        if registration.roll_intervention is not None:
+            for action_id in registration.roll_intervention.ability_ids:
+                _claim(interventions, action_id, registration)
+        if registration.direct_activation is not None:
+            for action_id in registration.direct_activation.ability_ids:
+                _claim(direct_activations, action_id, registration)
+        if registration.social_forecast is not None:
+            if forecast_owner is not None:
+                raise ContentSchemaError(
+                    f"ability_modules.json: social forecast claimed by {forecast_owner.key!r} and {registration.key!r}"
+                )
+            forecast_owner = registration
+        for ability_id in registration.recharge_states:
+            _claim(recharge_owners, ability_id, registration)
         registrations.append(registration)
-    return AbilityRegistrations(tuple(registrations), actions, dismissals, {r.key: r for r in registrations})
+    all_actions = actions.copy()
+    for alternate in (interventions, direct_activations):
+        for action_id, registration in alternate.items():
+            _claim(all_actions, action_id, registration)
+    return AbilityRegistrations(
+        registrations=tuple(registrations),
+        actions=actions,
+        dismissals=dismissals,
+        by_key={r.key: r for r in registrations},
+        interventions=interventions,
+        direct_activations=direct_activations,
+        forecast_owner=forecast_owner,
+        recharge_owners=recharge_owners,
+    )
 
 
 def install(registrations: AbilityRegistrations) -> None:
@@ -102,94 +149,60 @@ def is_loaded() -> bool:
     return _installed is not None
 
 
+def installed() -> AbilityRegistrations | None:
+    return _installed
+
+
 def installed_registrations() -> tuple[AbilityRegistration, ...]:
     return _installed.registrations if _installed is not None else ()
 
 
-def for_action(action_id: str | None) -> AbilityRegistration | None:
-    return _installed.actions.get(action_id) if _installed is not None and action_id is not None else None
+def registration_for_key(key: str) -> AbilityRegistration | None:
+    return _installed.by_key.get(key) if _installed is not None else None
 
 
-def for_dismissal(action_id: str | None) -> AbilityRegistration | None:
-    return _installed.dismissals.get(action_id) if _installed is not None and action_id is not None else None
-
-
-def combat_end_facts(participants: Sequence[CombatParticipant], prior: Mapping) -> dict:
-    facts = {}
+async def settle_post_cast(actor_id: str, packet: dict, *, conn: Connection) -> bool:
+    """Settle registered cast effects in the caller's transaction and request a refresh after commit."""
+    refresh = False
     for registration in installed_registrations():
-        facts.update(registration.runtime().end_facts(participants, prior))
-    return facts
+        if registration.post_cast is not None:
+            requested = await registration.post_cast(actor_id, packet, conn=conn)
+            refresh = refresh or requested
+    return refresh
 
 
-def validate_participant_state(participant: dict) -> None:
-    actor_id = participant["id"]
+def spell_profile_owner(spell_id: str) -> tuple[str, SpellProfileHooks] | None:
     for registration in installed_registrations():
-        for key, migration in registration.legacy_participant_keys.items():
-            if key in participant:
-                raise ValueError(f"{actor_id}: legacy participant key {key!r} requires migration {migration}")
-    entries = participant.get("ability_states", {})
-    if not isinstance(entries, dict):
-        raise ValueError(f"{actor_id}: ability_states must be an object")
-    if not entries:
-        return
-    if _installed is None:
-        raise ValueError(f"{actor_id}: ability registry is not loaded")
-    for key, entry in entries.items():
-        registration = _installed.by_key.get(key)
-        if registration is None:
-            raise ValueError(f"{actor_id}: unregistered participant ability state {key!r}")
-        if not isinstance(entry, dict):
-            raise ValueError(f"{actor_id}: participant ability state {key!r} must be an object")
-        try:
-            registration.runtime().validate(entry)
-        except ValueError as exc:
-            raise ValueError(f"{actor_id}: invalid participant ability state {key!r}: {exc}") from exc
+        if spell_id in registration.spell_ids:
+            assert registration.spell_profile is not None
+            return registration.key, registration.spell_profile
+    return None
 
 
-def _active_hooks(actor: CombatParticipant) -> Iterable[AbilityRuntime]:
-    if not actor.ability_states:
-        return
-    assert _installed is not None, "Ability registry is not loaded"
-    for registration in _installed.registrations:
-        if registration.key in actor.ability_states:
-            yield registration.runtime()
+def structure_kind(kind: str | None) -> StructureKind | None:
+    if kind is None:
+        return None
+    registration = registration_for_key(kind)
+    if registration is None or registration.structure_kind is None:
+        raise ValueError(f"Unregistered structure kind {kind!r}")
+    return registration.structure_kind()
 
 
-def damage_pool(actor: CombatParticipant) -> int:
-    pools = [pool for hooks in _active_hooks(actor) if (pool := hooks.damage_pool(actor))]
-    if len(pools) > 1:
-        raise ValueError(f"{actor.id}: multiple active ability damage pools")
-    return pools[0] if pools else 0
-
-
-def land_damage(actor: CombatParticipant, impact: Damage) -> dict:
-    facts = {}
-    for hooks in _active_hooks(actor):
-        facts.update(hooks.land_damage(actor, impact))
-    return facts
-
-
-def roster_facts(actor: CombatParticipant) -> dict:
-    return {key: value for hooks in _active_hooks(actor) for key, value in hooks.roster(actor).items()}
-
-
-def ui_facts(actor: CombatParticipant) -> dict:
-    return {key: value for hooks in _active_hooks(actor) for key, value in hooks.ui(actor).items()}
-
-
-def hot_line(actor: CombatParticipant) -> str:
-    return "".join(hooks.hot_line(actor) for hooks in _active_hooks(actor))
-
-
-def normalize_declaration(actor: CombatParticipant, declaration: dict) -> dict:
-    for hooks in _active_hooks(actor):
-        declaration = hooks.normalize_declaration(actor, declaration)
-    return declaration
-
-
-def settlement_facts(packets: Sequence[dict]) -> dict:
-    return {
-        key: value
+def validate_combat_keys(data: dict) -> None:
+    legacy = {
+        key: migration
         for registration in installed_registrations()
-        for key, value in registration.runtime().settlement_facts(packets).items()
+        for key, migration in registration.legacy_combat_keys.items()
     }
+    if not legacy:
+        return
+    pending: list[object] = [data]
+    while pending:
+        value = pending.pop()
+        if isinstance(value, dict):
+            for key in value:
+                if key in legacy:
+                    raise ValueError(f"Legacy combat key {key!r} requires migration {legacy[key]}")
+            pending.extend(value.values())
+        elif isinstance(value, list):
+            pending.extend(value)

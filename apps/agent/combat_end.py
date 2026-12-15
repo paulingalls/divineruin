@@ -7,7 +7,7 @@ from copy import deepcopy
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
-import ability_registry
+import ability_participant_registry
 import combat_end_finish
 import combat_regeneration
 import combat_resolution
@@ -260,7 +260,7 @@ async def _end_combat_db(
         await reconcile_member_conditions(player_part, conn=conn)
 
     await concealment.expire_combat(cs, conn=conn, queries=queries)
-    ability_facts = ability_registry.combat_end_facts(cs.participants, ability_facts or {})
+    ability_facts = ability_participant_registry.combat_end_facts(cs.participants, ability_facts or {})
     await oath_timed.settle(cs, conn=conn, reason="encounter_ended", round_number=cs.round_number, session=session)
     await mutations.delete_combat_state(cs.combat_id, conn=conn)
 

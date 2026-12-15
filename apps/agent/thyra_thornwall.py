@@ -12,16 +12,16 @@ import dice
 from combat_damage_results import AutomaticDamageResult
 from combat_spatial import distance, position, require_spatial
 from combat_state import CombatState
-from combat_structures import THORNWALL as GIFT
 from combat_structures import Segment, add_wall, nearest_wall_point, touches, wall_facts
+from structure_kind import StructureKind
+from thyra_thornwall_registration import GIFT as GIFT
 
 if TYPE_CHECKING:
     from asyncpg import Connection
 
     from combat_events import EventSink
-    from combat_fate_rolls import PacketRolls, PhaseRolls
+    from combat_fate_rolls import PacketRolls
     from combat_participant import CombatParticipant
-    from declarations import Declaration
     from session_data import SessionData
 
 
@@ -65,6 +65,7 @@ async def apply_contact(
     session: SessionData,
     state: CombatState,
     actor: CombatParticipant,
+    wall: CombatParticipant,
     facts: dict,
     *,
     conn: Connection | None,
@@ -73,15 +74,9 @@ async def apply_contact(
 ) -> dict:
     from combat_damage import apply_attack_result
 
-    wall_id = facts.get("thornwall_id")
-    if wall_id is None:
+    if actor.structure_contact_round == state.round_number:
         return facts
-    if actor.thornwall_damage_round == state.round_number:
-        return facts
-    wall = state.get_participant(wall_id)
-    if wall is None or wall.structure_kind != GIFT:
-        raise ValueError(f"Unknown Thornwall {wall_id!r}")
-    contact = progress.scope("thornwall_damage").with_origin(wall.id) if progress is not None else None
+    contact = progress.scope("structure_contact_damage").with_origin(wall.id) if progress is not None else None
     damage = (
         None
         if contact is not None and "damage_receipt" in contact.steps
@@ -102,55 +97,10 @@ async def apply_contact(
     )
     if contact is not None and contact.paused:
         return facts
-    actor.thornwall_damage_round = state.round_number
-    return {**facts, "thornwall_damage": receipt}
+    actor.structure_contact_round = state.round_number
+    return {**facts, "structure_contact_damage": receipt}
 
 
-async def resolve_move(
-    session: SessionData,
-    state: CombatState,
-    actor: CombatParticipant,
-    declaration: Declaration,
-    *,
-    conn: Connection | None,
-    sink: EventSink | None,
-    progress: PacketRolls | None,
-) -> dict:
-    from combat_spatial_declarations import resolve_traversal
-
-    previous = progress.steps.pop("thornwall_move", None) if progress is not None else None
-    facts = previous
-    if facts is None:
-        traversal = progress.scope("traversal") if progress is not None else None
-        facts = await resolve_traversal(session, state, actor, declaration, progress=traversal)
-        if facts is None:
-            return {}
-    result = await apply_contact(session, state, actor, facts, conn=conn, sink=sink, progress=progress)
-    if progress is not None and progress.paused:
-        progress.steps["thornwall_move"] = facts
-    return result
-
-
-async def resolve_held_contact(
-    session: SessionData,
-    state: CombatState,
-    actor: CombatParticipant,
-    movement: dict,
-    head: dict,
-    *,
-    fate_rolls: PhaseRolls | None,
-    packet_deps: dict,
-) -> dict | None:
-    if "thornwall_id" not in movement:
-        return movement
-    from combat_fate_rolls import PacketRolls
-
-    progress = None
-    if fate_rolls is not None and (session.fate_lock.locked() or head.get("roll_steps")):
-        progress = PacketRolls(
-            fate_rolls, head.setdefault("roll_steps", {}), packet_deps["queries"], packet_deps["conn"]
-        )
-    result = await apply_contact(
-        session, state, actor, movement, conn=packet_deps["conn"], sink=packet_deps["sink"], progress=progress
-    )
-    return None if progress is not None and progress.paused else result
+STRUCTURE_KIND = StructureKind(
+    ac=19, hp=20, effects_pass_through=True, stops_hostiles=True, enemies_may_target=True, contact=apply_contact
+)

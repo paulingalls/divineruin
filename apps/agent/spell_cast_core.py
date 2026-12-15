@@ -7,6 +7,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
 import event_types as E
+import veythar_wellspring_core
 from cast_modifiers import resolve_overreach_echo, ward_combat_modifiers
 from caster_state import ConcentrationState
 from resonance import (
@@ -19,7 +20,6 @@ from resonance import (
 from resource_cost_core import pool_refusal
 from terrain import is_earth_or_stone, is_natural, resonance_base
 from veil_ward import halve_generation
-from veythar_wellspring_core import state as wellspring_state
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence, Set
@@ -49,6 +49,7 @@ def gate_cast(
     spell: Spell | None,
     *,
     prepared_reaction: bool = False,
+    wellspring_registered: bool = False,
     targets: CastTargets | None = None,
 ) -> Spell | str:
     """Return the admitted spell or its first refusal for the facts supplied."""
@@ -60,7 +61,7 @@ def gate_cast(
         return f"{spell.name} has no reaction window."
     if spell.id not in known_spell_ids:
         return f"{spell.id} isn't a spell you know"
-    armed = wellspring_state(player).get("armed", False)
+    armed = veythar_wellspring_core.armed_for_cast(player, settlement_registered=wellspring_registered)
     cost = effective_focus_cost(spell.focus_cost, wellspring_armed=armed)
     reason = pool_refusal(player, "focus", cost, label=spell.name)
     if reason is not None:

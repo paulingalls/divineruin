@@ -3,10 +3,10 @@
 from copy import deepcopy
 from dataclasses import asdict, replace
 
+import ability_roll_registry
 import check_resolution_attack
 import combat_wrongdoing
-import thyra_seasons
-import zhael_fate
+import roll_interventions
 from ability_voice_rules import IMPLANT_DOUBT
 from combat_action_availability import begin_execution
 from combat_attack_roll import (
@@ -46,10 +46,10 @@ async def roll_hostile(session, state, head, declaration, action, contribution, 
         player = await attack_player(attacker, queries=queries, conn=conn)
         defender = await attack_player(target, queries=queries, conn=conn)
         valdris_ac_bonus = await witness_defense(defender, state, attacker, queries=queries, conn=conn)
-        season = await thyra_seasons.season_for(player, conn=conn)
+        roll_facts = await ability_roll_registry.player_roll_facts(player, conn=conn)
         candidates = None
         if fate_rolls is not None and not head.get("sidestep_escaped"):
-            candidates = await zhael_fate.candidates(session, queries=queries, conn=conn)
+            candidates = await roll_interventions.candidates(session, queries=queries, conn=conn)
         if can_implant_doubt or (candidates is not None and candidates.choices(attacker.id)):
             attacker_data, ac, attack_mod = attack_roll_inputs(
                 attacker,
@@ -60,7 +60,7 @@ async def roll_hostile(session, state, head, declaration, action, contribution, 
                 valdris_ac_bonus=valdris_ac_bonus,
                 player=player,
                 defender=defender,
-                season=season,
+                roll_facts=roll_facts,
                 attack_disadvantage_source=disadvantage_source,
             )
             prepared = check_resolution_attack.prepare_attack(
@@ -117,7 +117,7 @@ async def roll_hostile(session, state, head, declaration, action, contribution, 
             combat_state=state,
             player=player,
             defender=defender,
-            season=season,
+            roll_facts=roll_facts,
             attack_disadvantage_source=disadvantage_source,
         )
     if head.get("sidestep_escaped"):

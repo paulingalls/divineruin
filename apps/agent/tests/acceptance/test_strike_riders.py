@@ -1,58 +1,27 @@
 """Rogue strike riders through the registered combat tools and persisted phases."""
 
-import json
-from collections.abc import AsyncIterator
 from contextlib import contextmanager
 from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._enemy_opportunity_helpers import declare, move, resolve_allies, strikes
+from acceptance._strike_riders_fixtures import CRIPPLING as CRIPPLING
+from acceptance._strike_riders_fixtures import STUDY as STUDY
+from acceptance._strike_riders_fixtures import enter_ambush as enter_ambush
+from acceptance._strike_riders_fixtures import rogue as rogue
+from acceptance._strike_riders_fixtures import study as study
 from acceptance.combat_harness_helpers import favor, fresh_session, pos
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_opportunity_strike import participant
-from acceptance.test_self_buff_electives import bandit_attack, discovered, enter_bandit_fight, equip, receipt, stamina
+from acceptance.test_self_buff_electives import bandit_attack, discovered, receipt, stamina
 from weapon_fixtures import DAGGER
 
 import combat_spatial
 import conditions
 from session_data import CombatState
-
-CRIPPLING = "rogue_crippling_strike"
-STUDY = "rogue_exploit_weakness"
-
-
-@pytest.fixture
-async def rogue(reset_db_pool: str) -> AsyncIterator[MawlingHarness]:
-    walk = MawlingHarness()
-    try:
-        await walk.prepare((8, 8), companion=None)
-        walk.encounter_id = "bandit_ambush"
-        await walk.pool.execute(
-            "UPDATE players SET data = data || $2::jsonb WHERE player_id = $1",
-            walk.players[0],
-            json.dumps({"class": "rogue", "equipment": {"main_hand": DAGGER}}),
-        )
-        await equip(walk, CRIPPLING)
-        await equip(walk, STUDY)
-        yield walk
-    finally:
-        await walk.close()
-
-
-async def enter_ambush(walk: MawlingHarness, *, ally_x: int = 0) -> tuple[str, str]:
-    foe = await enter_bandit_fight(walk)
-    state = await walk.reload()
-    walk.enemies = [p.id for p in state.participants if not p.is_ally]
-    other = next(p for p in state.participants if p.id != foe and p.creature_id == "bandit")
-    other.hp_current = other.hp_max = 100
-    placements = {enemy: pos(80) for enemy in walk.enemies}
-    placements.update({foe: pos(0), other.id: pos(3), walk.players[0]: pos(0), walk.players[1]: pos(ally_x)})
-    combat_spatial.require_spatial(state)["positions"].update(placements)
-    await walk.persist()
-    return foe, other.id
 
 
 async def restart(walk: MawlingHarness) -> CombatState:
@@ -61,17 +30,6 @@ async def restart(walk: MawlingHarness) -> CombatState:
     await fresh_session(walk, state)
     walk.sd.party.members.extend(member for member in members if member.player_id != walk.players[0])
     return state
-
-
-def study(actor: str, *targets: str, action: str = STUDY) -> dict:
-    return {
-        "kind": "ability",
-        "actor_id": actor,
-        "action": action,
-        "targets": list(targets),
-        "argument_type": "",
-        "reshape": [],
-    }
 
 
 def marker(walk: MawlingHarness, actor: str, kind: str) -> dict | None:

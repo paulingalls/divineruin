@@ -3,6 +3,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Literal
 
+import ability_combat_registry
+import ability_participant_registry
 import ability_registry
 import combat_order_riders
 import combat_reaction_contest
@@ -18,6 +20,7 @@ import reaction_windows
 from combat_attack_roll import held_reaction_ac
 from combat_participant import CombatParticipant
 from encounter_testimony import Testimony
+from participant_state_validation import validate_participant_maps
 
 if TYPE_CHECKING:
     from combat_quick_fingers import Wary
@@ -90,7 +93,7 @@ class CombatState:
     # encounter duration, so nothing has to tear this down. story-006 seeds it in combat_init and ticks
     # rounds_remaining at the WRAP beat, beside tick_conditions.
     veil_ward: dict | None = None
-    hearthfire_zones: list[dict] = field(default_factory=list)
+    ability_records: dict[str, dict] = field(default_factory=dict)
     ally_continuation: dict | None = None
     wrap_continuation: dict | None = None
     legendary_continuation: dict | None = None
@@ -140,6 +143,7 @@ class CombatState:
         rows written before they existed fall back to the dataclass defaults via data.get(...).
         ``beat`` stays a plain str — combat_phase is NOT imported here, to avoid the
         session_data <-> combat_phase cycle the class docstring notes."""
+        ability_registry.validate_combat_keys(data)
         condition_sources.validate_combat_sources(data["participants"])
         reactions_available = reaction_spend.normalize(data.get("reactions_available", {}))
         held_actions = combat_reaction_contest.normalize_held_actions(data.get("held_actions", []), reactions_available)
@@ -147,8 +151,12 @@ class CombatState:
             if head.get("roll") is not None:
                 held_reaction_ac(head)
         for participant in data["participants"]:
-            ability_registry.validate_participant_state(participant)
-            encounter_registry.validate_participant_marks(participant, data.get("round_number", 1))
+            validate_participant_maps(
+                participant,
+                data.get("round_number", 1),
+                ability_participant_registry.participant_map,
+                encounter_registry.participant_map,
+            )
             if "tier" not in participant:
                 raise ValueError(f"participant {participant.get('id', '?')} missing tier")
             if participant["type"] == "player" and "archetype_id" not in participant:
@@ -217,7 +225,7 @@ class CombatState:
             deescalation_scene=DeEscalationState(**data.get("deescalation_scene", {})),
             # Plain dict (or None) — no rebuild. Absent on rows written before story-004.
             veil_ward=data.get("veil_ward"),
-            hearthfire_zones=data.get("hearthfire_zones", []),
+            ability_records=ability_combat_registry.load_records(data),
             # Plain dicts — no rebuild. Absent on rows written before story-016, which rehydrate
             # with no held actions and no open window: a legacy combat is simply not mid-pause.
             ally_continuation=data.get("ally_continuation"),

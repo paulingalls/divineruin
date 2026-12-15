@@ -7,18 +7,10 @@ from unittest.mock import AsyncMock
 
 import asyncpg
 import pytest
+from acceptance._wild_shape_harness import ABILITY, SPELL, declare, enter, prepare, updates
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_wild_shape import (
-    ABILITY,
-    SPELL,
-    declare,
-    enter,
-    prepare,
-    test_activate_is_combat_only,
-    test_transform,
-    updates,
-)
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.test_wild_shape import test_activate_is_combat_only, test_transform
 from acceptance.test_wild_shape import (
     walk as walk,
 )
@@ -26,7 +18,7 @@ from acceptance.test_wild_shape_guards import follow_thyra, test_invalid_selecti
 
 import db_mutations
 import db_queries
-from ability_registry import AbilityRuntime
+from ability_participant_registry import AbilityRuntime
 from ability_registry_catalog import load_ability_modules
 from session_data import CombatParticipant
 
@@ -42,6 +34,7 @@ async def test_seeded_transform_hook_supplies_receipt(
     manifest = json.loads(await walk.pool.fetchval("SELECT data FROM ability_modules WHERE id = 'ability_modules'"))
     provider = sys.modules[manifest["wild_shape"]]
     registration = provider.register()
+    assert registration.runtime is not None
     hooks = registration.runtime()
     receipt_name = "Registered Grey Wolf"
 

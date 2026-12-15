@@ -28,6 +28,7 @@ from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
 import abilities
+import ability_activation_registry
 import ability_tools
 import draethar_inner_fire
 import item_heal
@@ -43,8 +44,6 @@ import unbound_tools
 import veil_anchor_tools
 import veil_ward
 import veil_ward_tools
-import zhael_fate
-import zhael_unravel_fate
 from action_sound_content import publish_action_sound
 from db_errors import db_tool
 from declaration_payloads import Destination
@@ -54,6 +53,7 @@ from patron_gifts import SYRATH_SHADOW_VEIL, VEYTHAR_INSIGHT
 from patron_synergy_heal import INSPIRE_HEAL
 from reaction_spend import SIDESTEP
 from reshape_payloads import WallEndpoints
+from roll_interventions import Keep
 from session_data import SessionData
 from spell_condition_cleanse import GREATER_RESTORATION, CleanseCondition
 from thyra_thornwall import GIFT as THORNWALL
@@ -73,7 +73,6 @@ _RESERVED = frozenset(
         VEYTHAR_INSIGHT,
         SYRATH_SHADOW_VEIL,
         patron_ability_tools.WEIGHT_OF_TRUTH,
-        zhael_fate.FATE,
     }
 )
 
@@ -86,7 +85,7 @@ async def activate(
     target_id: str | None = None,
     target_ids: list[str] | None = None,
     offer_id: str | None = None,
-    keep: zhael_fate.Keep | None = None,
+    keep: Keep | None = None,
     condition: SurgeCondition | CleanseCondition | None = None,
     destination: Destination | WallEndpoints | None = None,
 ) -> str | tuple:
@@ -192,16 +191,14 @@ async def activate(
         raise ToolError("Thornwall takes start and end points. Omit entity and condition selectors.")
     if id == VEILSTEP and (target_id is not None or target_ids is not None):
         raise ToolError("Veilstep takes a destination point. Omit entity target selectors.")
-    if id in zhael_fate.ROLL_ABILITIES:
+    if (intervention := ability_activation_registry.roll_intervention_for(id)) is not None:
         if condition is not None:
             raise ToolError("The condition selector is only for Restoration Surge and Greater Restoration.")
-        return await zhael_fate.activate(context.userdata, id, offer_id, keep)
+        return await intervention.activate(context.userdata, id, offer_id, keep)
     if offer_id is not None or keep is not None:
         raise ToolError("offer_id is for a held roll; keep belongs to Fate's Thread.")
-    if id == zhael_unravel_fate.GIFT:
-        if target_id is not None or target_ids is not None or condition is not None:
-            raise ToolError("Unravel Fate affects the whole fight. Omit entity and condition selectors.")
-        return await zhael_unravel_fate.activate(context.userdata)
+    if (direct := ability_activation_registry.direct_activation_for(id)) is not None:
+        return await direct.activate(context, target_id, target_ids, condition)
     if id == patron_gateway.GATEWAY:
         if target_ids is not None or condition is not None:
             raise ToolError("Beyond the Horizon takes one location. Use target_id.")

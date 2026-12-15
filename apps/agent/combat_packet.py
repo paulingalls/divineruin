@@ -12,7 +12,7 @@ state and write through injected mutation/query modules, but own no transaction.
 from typing import Any
 
 import abilities
-import ability_registry
+import ability_participant_registry
 import combat_area
 import combat_cunning_action
 import combat_maneuver
@@ -25,6 +25,7 @@ import combat_player_ability
 import combat_recharge
 import combat_retreat
 import combat_spatial_declarations
+import combat_structure_contact
 import combat_turn_flight
 import combat_turn_start
 import combat_voice_rules
@@ -32,7 +33,6 @@ import combat_yield
 import encounter_action_registry
 import item_heal
 import spell_casting
-import thyra_thornwall
 from combat_ability import _attach_riders, _find_action
 from combat_ability_gate import MULTI_TARGET_WEAPON_ABILITIES, SINGLE_TARGET_WEAPON_ABILITIES, WAR_CRIES
 from combat_action_availability import begin_execution, replay_valid
@@ -177,7 +177,7 @@ async def _resolve_action_packet(
     if combat_spatial_declarations.is_move(decl):
         if player_movement is not None:
             return await player_movement.move(attacker, decl) or {}
-        return await thyra_thornwall.resolve_move(
+        return await combat_structure_contact.resolve_move(
             session, state, attacker, decl, conn=conn, sink=sink, progress=progress
         )
 
@@ -193,12 +193,14 @@ async def _resolve_action_packet(
         combat_voice_rules.guard_declaration(
             state, attacker, decl, war_cry_started=bool(progress and WAR_CRIES & progress.steps.keys())
         )
-        if decl.type is DeclarationType.INTERACT and (dismissal := ability_registry.for_dismissal(decl.action)):
+        if decl.type is DeclarationType.INTERACT and (
+            dismissal := ability_participant_registry.runtime_for_dismissal(decl.action)
+        ):
             return {
                 "actor_id": attacker.id,
                 "resolved": True,
                 "declaration_type": str(decl.type),
-                **dismissal.runtime().dismiss(attacker),
+                **dismissal.dismiss(attacker),
             }
     except DeliveryRefused as e:
         return {"actor_id": attacker.id, "resolved": False, "reason": str(e)}
@@ -295,7 +297,7 @@ async def _resolve_action_packet(
             if movement.get("attack_resolved") is False:
                 if decl.rider in ("dash", "disengage") and movement.get("movement_spent_ft", 0) > 0:
                     await combat_cunning_action.pay(attacker, queries=queries, conn=conn)
-                return await thyra_thornwall.apply_contact(
+                return await combat_structure_contact.apply_contact(
                     session, state, attacker, movement, conn=conn, sink=sink, progress=progress
                 )
         if replay:

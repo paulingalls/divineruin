@@ -16,8 +16,9 @@ from conditions import apply_condition
 from exploration_agent import ExplorationAgent
 from patron_combat_edges import JUDGMENT, WORTHY_FOE
 from patron_favor import _EXALTED_PERCENT
+from roll_interventions import FateOffer, Resumed
 from terrain import TerrainType, is_natural
-from zhael_fate import FATE, FateOffer, Resumed
+from zhael_fate import FATE
 
 # Requires the shipped thyra_wildmothers_wrath row.
 pytestmark = pytest.mark.pack_acceptance

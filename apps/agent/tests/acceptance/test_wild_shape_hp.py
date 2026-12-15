@@ -4,6 +4,7 @@ from copy import deepcopy
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance._wild_shape_harness import updates
 from acceptance._wild_shape_hp_helpers import (
     damage_roll,
     declare_hit,
@@ -21,7 +22,6 @@ from acceptance.test_guardian_intercept import INTERCEPT, opening, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import strike
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_wild_shape import updates
 from livekit.agents.llm import ToolError
 
 import db_mutations

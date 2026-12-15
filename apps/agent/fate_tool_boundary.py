@@ -8,8 +8,9 @@ from livekit.agents import Agent
 from livekit.agents.llm import FunctionTool, RawFunctionTool, ToolError
 from livekit.agents.voice import RunContext
 
+import ability_activation_registry
 import patron_combat_edges
-import zhael_fate
+import roll_interventions
 from session_data import SessionData
 
 
@@ -42,7 +43,8 @@ def wrap_tool(tool):
         session = context.userdata
         async with session.fate_lock:
             if session.fate_offer is None or (
-                tool.id == "activate" and bound.arguments.get("id") in zhael_fate.ROLL_ABILITIES
+                tool.id == "activate"
+                and ability_activation_registry.roll_intervention_for(bound.arguments.get("id")) is not None
             ):
                 return await tool(*args, **kwargs)
             ability_id = bound.arguments.get("id")
@@ -56,7 +58,7 @@ def wrap_tool(tool):
                 legendary is not None and tool.id in ("declare_phase", "end_combat")
             ):
                 raise ToolError("Finish the held Fate choice before using this combat action.")
-            settled = await zhael_fate.settle(session)
+            settled = await roll_interventions.settle(session)
             if legendary is not None and tool.id == "resolve_phase":
                 return settled.tool_result()
             if settled.paused or settled.handoff is not None:

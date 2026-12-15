@@ -41,13 +41,13 @@ SPENT = {"spent": True}
 OTHER_GIFT = {"veythar_lorekeepers_insight": {"spent": False, "pending": None}}
 
 
-async def caster(world, *spells, total=0, patron="veythar", favor=75, gifts=OTHER_GIFT):
+async def caster(world, *spells, total=0, patron="veythar", favor=75, gifts=OTHER_GIFT, focus=2):
     await configure(
         world,
         patron,
         "mage",
         divine_favor={"patron": patron, "level": favor, "max": 100},
-        focus={"current": 2, "max": 10},
+        focus={"current": focus, "max": 10},
         resonance={"current": total},
         patron_gifts=gifts,
     )

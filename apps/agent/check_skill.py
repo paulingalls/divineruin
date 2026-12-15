@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Literal, TypedDict
 
 from livekit.agents.llm import ToolError
 
+import ability_roll_registry
 import check_resolution
 import choir_scene
 import concealment
@@ -19,7 +20,6 @@ import event_types as E
 import patron_deeds
 import rules_engine
 import skill_persistence
-import thyra_seasons
 from combat_state import CombatState
 from combat_terrain import skill_natural_terrain
 from condition_consume import consume_beneficial_conditions
@@ -38,7 +38,6 @@ if TYPE_CHECKING:
 
     import asyncpg
 
-    from world_season import Season
 
 logger = logging.getLogger("divineruin.tools")
 VALID_SKILLS = set(rules_engine.SKILLS)
@@ -48,7 +47,7 @@ VALID_DIFFICULTIES = set(rules_engine.DC_TIERS)
 class SkillContext(TypedDict):
     natural_terrain: bool
     first_stay: bool
-    season: Season | None
+    roll_facts: dict[str, ability_roll_registry.JsonValue]
 
 
 async def skill_context(
@@ -67,7 +66,7 @@ async def skill_context(
         "first_stay": await check_first_stay(player, session, skill, player_id=player_id, conn=conn),
         "natural_terrain": terrain_exclusion is None
         and await skill_natural_terrain(session, player, skill, combat_state=combat_state, content_mod=content_mod),
-        "season": await thyra_seasons.skill_season(player, skill, conn=conn),
+        "roll_facts": await ability_roll_registry.player_roll_facts(player, conn=conn, skill=skill),
     }
 
 

@@ -254,8 +254,9 @@ def roll_participant_save(
     # uppercase abbrev like "WIS" (the codebase's house style, e.g. items.json "DC 13 CON") that
     # passes the load gate must also expand here — else it slips through to resolve_saving_throw
     # unexpanded and raises "Unknown save type" mid-fight, the load-gate/runtime divergence this SSOT exists to prevent.
+    from ability_combat_registry import save_advantage
     from architect_encounter import cathedral_bonus
-    from encounter_facts import hearth_save_advantage, pending_rally
+    from encounter_facts import pending_rally
 
     save_type = _ATTR_FULL.get(save.lower(), save.lower())
     item_advantage = save_type in participant.save_advantages
@@ -278,7 +279,7 @@ def roll_participant_save(
         rng=rng,
         dc_mod=dc_mod,
         bonus_dice_eligible=bonus_dice_eligible,
-        advantage=advantage or item_advantage or hearth_save_advantage(combat_state, participant.id),
+        advantage=advantage or item_advantage or save_advantage(combat_state, participant.id),
         scholars_ward=participant.scholars_ward,
         hollow_source=source is not None and source.hollow is not None,
         modifier_bonus=cathedral_bonus(combat_state, participant.id),

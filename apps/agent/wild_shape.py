@@ -10,7 +10,7 @@ from livekit.agents.llm import ToolError
 import ability_persistence
 import patron_synergy
 import temp_hp
-from ability_registry import AbilityRuntime
+from ability_participant_registry import AbilityRuntime
 from condition_sources import DeliveryRefused
 from creature_catalog import query_creature_by_id
 from creature_combat import translate_creature

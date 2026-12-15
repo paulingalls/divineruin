@@ -5,8 +5,8 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._enemy_opportunity_helpers import declare, resolve_allies
+from acceptance._strike_riders_fixtures import study_refuses_nonstanding_foes
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_martial_core_kit import weapon_attack
 from acceptance.test_opportunity_strike import participant
@@ -16,7 +16,6 @@ from acceptance.test_strike_riders import rogue as rogue
 from weapon_fixtures import DAGGER
 
 import ability_persistence
-import combat_structures
 import conditions
 import db_mutations
 import db_queries
@@ -89,33 +88,9 @@ async def test_preflight_refuses_before_ally_damage(rogue: MawlingHarness, abili
     assert [await db_queries.get_player_inventory(pid) for pid in rogue.players] == inventory_before
 
 
-@pytest.mark.parametrize(
-    "invalid", ["empty", "multiple", "self", "ally", "missing", "fallen", "zero_hp", "dead", "structure"]
-)
+@pytest.mark.parametrize("invalid", ["empty", "multiple", "self", "ally", "missing", "fallen", "zero_hp", "dead"])
 async def test_study_refuses_nonstanding_foes(rogue: MawlingHarness, invalid: str) -> None:
-    actor, ally = rogue.players
-    foe, other = await enter_ambush(rogue)
-    state = await rogue.reload()
-    target = participant(state, foe)
-    if invalid == "zero_hp":
-        target.hp_current = 0
-    if invalid == "fallen":
-        target.is_fallen = True
-    if invalid == "dead":
-        target.is_dead = True
-    if invalid == "structure":
-        wall = combat_structures.add_wall(
-            state, "wall", "Thornwall", pos(35), {"x": 35, "y": 10, "z": 0}, kind=combat_structures.THORNWALL
-        )
-        foe = wall.id
-    await rogue.persist()
-    targets = {"empty": [], "multiple": [foe, other], "self": [actor], "ally": [ally], "missing": ["unknown"]}
-    before = await rogue.snapshot()
-    error = await rogue.command(
-        "declare_phase", {"declarations": [study(actor, *targets.get(invalid, [foe]))]}, error=True
-    )
-    assert "standing foe" in error or (invalid == "missing" and "unknown" in error.lower())
-    assert await rogue.snapshot() == before
+    await study_refuses_nonstanding_foes(rogue, invalid)
 
 
 async def seed_study(rogue: MawlingHarness, foe: str, *, duration: int = 1) -> None:

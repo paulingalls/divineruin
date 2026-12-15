@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-import thyra_seasons
+import ability_roll_registry
 from conditions import ConditionEffects, get_condition_effects
 from patron_gifts import skill_gift
 from patron_synergy import (
@@ -14,7 +14,6 @@ from patron_synergy import (
     validate_synergy_context,
 )
 from rules_engine import SKILL_TIER_BONUS, SKILLS, SkillTier, _get_skill_tier, attribute_modifier, proficiency_bonus
-from world_season import Season
 
 CRAFTING_ACTIVITY_SKILL = "arcana"
 
@@ -96,7 +95,7 @@ def skill_modifier(
     ally_present: int,
     natural_terrain: bool = False,
     first_stay: bool = False,
-    season: Season | None = None,
+    roll_facts: dict | None = None,
     synergy_context: str = "none",
     player_id: str | None = None,
     in_combat: bool = False,
@@ -133,7 +132,7 @@ def skill_modifier(
         gift_bonus, gift_advantage, gift_name = skill_gift(
             player_data, skill_lower, ally_present=ally_present, natural_terrain=natural_terrain, first_stay=first_stay
         )
-        modifier += gift_bonus + thyra_seasons.skill_bonus(player_data, season, skill_lower)
+        modifier += gift_bonus + ability_roll_registry.skill_bonus(player_data, roll_facts, skill_lower)
         advantage = advantage or gift_advantage
         automatic = discovery_skill_bonus(player_data, skill_lower) if discovery else None
         if automatic is not None:
