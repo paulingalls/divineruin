@@ -2,6 +2,7 @@
 
 from dataclasses import asdict, replace
 
+import ability_registry
 import check_resolution_attack
 import concealment
 import concentration_break
@@ -10,7 +11,6 @@ import db_mutations
 import db_queries
 import dice
 import spells
-import thyra_seasons
 from combat_attack_roll import attack_roll_inputs, promote_attack
 from combat_spell_condition import land_damage_rider
 from combat_spell_profile import DICE, scaled
@@ -233,7 +233,7 @@ async def _land_attack(
                 weapon_attack=False,
                 player=player,
                 defender=defender,
-                season=await thyra_seasons.season_for(player, conn=conn),
+                roll_facts=await ability_registry.player_roll_facts(player, conn=conn),
             )
             if (
                 justice := await attack_receipt(session, state, caster, target, player, queries=queries, conn=conn)

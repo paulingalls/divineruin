@@ -14,7 +14,6 @@ from check_resolution import skill_modifier
 from check_skill_modifier import CRAFTING_ACTIVITY_SKILL
 from patron_synergy import CraftingSynergyReceipt
 from recipe_validation import check_material_requirements
-from world_season import Season
 
 # Experimentation adds +4 to the recipe's normal crafting DC (spec §Experimentation Flow).
 EXPERIMENTATION_DC_PENALTY = 4
@@ -37,7 +36,7 @@ def resolve_experimentation(
     ally_present: int = 0,
     natural_terrain: bool = False,
     first_stay: bool = False,
-    season: Season | None = None,
+    roll_facts: dict | None = None,
     rng: random.Random | None = None,
 ) -> ExperimentationOutcome:
     """Roll d20 + crafting skill modifier vs base_dc+4. Binary success/failure.
@@ -52,7 +51,7 @@ def resolve_experimentation(
         ally_present=ally_present,
         natural_terrain=natural_terrain,
         first_stay=first_stay,
-        season=season,
+        roll_facts=roll_facts,
         crafting_activity=True,
     )
     total = d20 + projected.value

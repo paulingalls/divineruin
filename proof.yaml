@@ -183,6 +183,7 @@
       "apps/agent/terrain.py",
       "apps/agent/traveling_merchant.py",
       "apps/agent/thyra_seasons.py",
+      "apps/agent/thyra_seasons_registration.py",
       "apps/agent/weapon_proficiency.py",
       "apps/agent/world_effect_targets.py",
       "apps/agent/world_regions.py",

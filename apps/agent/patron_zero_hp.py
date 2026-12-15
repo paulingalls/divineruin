@@ -2,10 +2,10 @@
 
 from typing import TYPE_CHECKING
 
+import ability_registry
 import db_queries
 import oath_timed
 import temp_hp
-import thyra_seasons
 from _gods_content import engine_implementations
 from combat_down import is_terminally_down, revive
 from combat_participant import CombatParticipant
@@ -81,8 +81,8 @@ async def lock_lethal_damage_players(
 
 
 async def _embrace_hp(target: CombatParticipant, player: dict | None, *, conn: "Connection | None") -> int:
-    season = await thyra_seasons.season_for(player, conn=conn)
-    return min(target.hp_max, max(1, target.hp_max // 2) + thyra_seasons.healing_bonus(season))
+    roll_facts = await ability_registry.player_roll_facts(player, conn=conn)
+    return min(target.hp_max, max(1, target.hp_max // 2) + ability_registry.healing_bonus(roll_facts))
 
 
 async def _embrace_donor(

@@ -26,7 +26,6 @@ import resonance
 import resonance_events
 import roll_interventions
 import temp_hp
-import thyra_seasons
 from combat_events import isolated_publish, scratch_guard
 from combat_fate_rolls import PacketRolls, PhaseRolls
 from combat_sound_events import publish_combat_sounds as _publish_sounds
@@ -89,8 +88,8 @@ async def _inner_fire_locked(
 
         reduction = racial_mod.get_racial_resonance_modifier(_DRAETHAR, "inner_fire_resonance_reduction")
         damage_dice = racial_mod.get_racial_resonance_modifier(_DRAETHAR, "inner_fire_self_damage")
-        season = await thyra_seasons.season_for(player, conn=conn)
-        fire_damage = dice_mod.roll(damage_dice).total + thyra_seasons.damage_bonus(player, season, "fire")
+        roll_facts = await ability_registry.player_roll_facts(player, conn=conn)
+        fire_damage = dice_mod.roll(damage_dice).total + ability_registry.damage_bonus(player, roll_facts, "fire")
 
         new_resonance = max(0, member.resonance.current - reduction)
         counted_before = encounter_facts.counted_death(participant)

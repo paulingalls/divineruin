@@ -13,7 +13,6 @@ from check_skill_modifier import CRAFTING_ACTIVITY_SKILL
 from crafting_gates import tainted_blocks_crafter, workspace_accessible
 from quality_outcomes import apply_quality_outcome
 from rules_engine import attribute_modifier, dc_for_tier
-from world_season import Season
 
 # --- Outcome dataclasses ---
 
@@ -52,7 +51,7 @@ def resolve_crafting(
     workspace_access: list[str] | None = None,
     crafting_tier: str | None = None,
     quality_tables: dict | None = None,
-    season: Season | None = None,
+    roll_facts: dict | None = None,
     rng: random.Random | None = None,
 ) -> CraftingOutcome:
     """Resolve a crafting activity: re-check the workspace-access and tainted-Expert
@@ -131,7 +130,7 @@ def resolve_crafting(
     dc = parameters.get("dc", dc_for_tier("moderate"))
     # The worker has no live party roster, so queued bench work is solitary.
     projected = skill_modifier(
-        player_data, CRAFTING_ACTIVITY_SKILL, ally_present=0, season=season, crafting_activity=True
+        player_data, CRAFTING_ACTIVITY_SKILL, ally_present=0, roll_facts=roll_facts, crafting_activity=True
     )
     d20 = r.randint(1, 20)
     total = d20 + projected.value

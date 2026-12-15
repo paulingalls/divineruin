@@ -32,7 +32,7 @@ async def season_for(player: dict | None, *, conn: asyncpg.Connection | asyncpg.
 
 
 async def skill_season(
-    player: dict, skill: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
+    player: dict | None, skill: str, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
 ) -> Season | None:
     return await season_for(player, conn=conn) if skill.lower() in SKILL_SEASONS else None
 
@@ -41,8 +41,12 @@ def healing_bonus(season: Season | None, heals: int = 1) -> int:
     return heals if season == "spring" else 0
 
 
-def damage_bonus(player: dict | None, season: Season | None, damage_type: str | None) -> int:
-    if damage_type not in DAMAGE_TYPES or not eligible(player):
+def accepts_damage(damage_type: str | None) -> bool:
+    return damage_type in DAMAGE_TYPES
+
+
+def damage_bonus(player: dict | None, season: Season | None) -> int:
+    if not eligible(player):
         return 0
     if season is None:
         raise ValueError("Seasonal Attunement damage roll requires the world season")
