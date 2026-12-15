@@ -284,7 +284,9 @@ async def test_transform(
     state = await walk.reload()
     raw = json.loads(await walk.pool.fetchval("SELECT data FROM combat_instances WHERE combat_id=$1", state.combat_id))
     saved = next(p for p in raw["participants"] if p["id"] == pid)
-    assert saved["wild_shape"] == {
+    assert "wild_shape" not in saved
+    form_state = saved["ability_states"]["wild_shape"]
+    assert form_state == {
         "form_id": form,
         "name": name,
         "hp_current": hp,
@@ -295,7 +297,7 @@ async def test_transform(
     }
     participant = state.get_participant(pid)
     assert participant is not None
-    assert participant.wild_shape == saved["wild_shape"]
+    assert participant.ability_states.get("wild_shape") == form_state
     assert participant.ac == ac and participant.hp_current == before.hp_current
     row = await db_queries.get_player(pid)
     assert row is not None
@@ -310,7 +312,7 @@ async def test_transform(
         assert reloaded is not None
         assert reloaded.hp_current == before.hp_current
         beast_hp = hp - enemy["damage"]
-        assert reloaded.wild_shape == {**saved["wild_shape"], "hp_current": beast_hp}
+        assert reloaded.ability_states.get("wild_shape") == {**form_state, "hp_current": beast_hp}
         roster_entry = next(p for p in walk.last_result["participants"] if p["id"] == pid)
         assert roster_entry.get("wild_shape") == {"form_id": form, "name": name, "hp_current": beast_hp, "hp_max": hp}
         assert f"{reloaded.name}(healthy; {name} {beast_hp}/{hp})" in (format_combat_hot_line(state) or "")

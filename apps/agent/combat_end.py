@@ -151,7 +151,7 @@ async def _end_combat_db(
     queries,
     conn,
     sink: EventSink,
-    dismissed_forms: list[dict[str, str]] | None = None,
+    ability_facts: dict | None = None,
     content=db_content_queries,
     pricing=pricing_queries,
     reputation_mutations=db_mutations_reputation,
@@ -260,7 +260,7 @@ async def _end_combat_db(
         await reconcile_member_conditions(player_part, conn=conn)
 
     await concealment.expire_combat(cs, conn=conn, queries=queries)
-    ability_facts = ability_registry.combat_end_facts(cs.participants, {"wild_shape_ended": dismissed_forms or ()})
+    ability_facts = ability_registry.combat_end_facts(cs.participants, ability_facts or {})
     await oath_timed.settle(cs, conn=conn, reason="encounter_ended", round_number=cs.round_number, session=session)
     await mutations.delete_combat_state(cs.combat_id, conn=conn)
 

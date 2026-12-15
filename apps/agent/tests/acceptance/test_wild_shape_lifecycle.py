@@ -36,7 +36,7 @@ async def shifted(walk: MawlingHarness, level: int = 5) -> tuple[str, int]:
     await declare(walk, ABILITY, FORM)
     await walk.drain()
     transformed = (await walk.reload()).get_participant(pid)
-    assert transformed is not None and transformed.wild_shape is not None and transformed.ac != actor.ac
+    assert transformed is not None and "wild_shape" in transformed.ability_states and transformed.ac != actor.ac
     return pid, actor.ac
 
 
@@ -118,7 +118,7 @@ async def test_dismiss_restores_own_shape(walk: MawlingHarness) -> None:
     await player_declaration(walk, {"kind": "interact", "actor_id": pid, "action": DISMISS})
     result = await walk.command("resolve_phase", {})
     actor = (await walk.reload()).get_participant(pid)
-    assert actor is not None and actor.wild_shape is None and actor.ac == ac
+    assert actor is not None and "wild_shape" not in actor.ability_states and actor.ac == ac
     after = await db_queries.get_player(pid)
     assert after is not None and all(after[key] == before[key] for key in ("hp", "focus", "stamina"))
     packet = next(p for p in result["packets"] if p["actor_id"] == pid)
@@ -174,7 +174,7 @@ async def test_end_discards_form_before_next_encounter(walk: MawlingHarness) -> 
     assert row is not None and "wild_shape" not in row
     await enter(walk)
     actor = (await walk.reload()).get_participant(pid)
-    assert actor is not None and actor.wild_shape is None and actor.ac == ac
+    assert actor is not None and "wild_shape" not in actor.ability_states and actor.ac == ac
     (event,) = [event for event in published_payloads(walk.sd.room) if event["type"] == event_types.COMBAT_ENDED]
     fact = {"actor_id": pid, "form_id": FORM, "reason": "combat_ended"}
     assert receipt["wild_shape_ended"] == event["wild_shape_ended"] == [fact]

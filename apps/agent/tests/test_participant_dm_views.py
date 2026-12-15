@@ -9,7 +9,6 @@ from pack_files import pack_file
 import combat_support
 from combat_participant import CombatParticipant
 from conditions import apply_condition
-from wild_shape import WildShapeState
 
 
 def _projected_field_cases() -> dict[str, tuple[CombatParticipant, object]]:
@@ -28,15 +27,6 @@ def _projected_field_cases() -> dict[str, tuple[CombatParticipant, object]]:
         hero,
         action_pool=[bite | {"recharge": {"kind": "encounter", "uses": 1}}],
         action_ledger={"bite": {"remaining": 1, "round": 1}},
-    )
-    wolf_form = WildShapeState(
-        form_id="grey_wolf",
-        name=wolf["name"],
-        hp_current=1,
-        hp_max=wolf["hp"],
-        original_ac=hero.ac,
-        original_action_pool=hero.action_pool,
-        original_deferred_effects=hero.deferred_effects,
     )
     return {
         "id": (hero, "p2"),
@@ -59,7 +49,6 @@ def _projected_field_cases() -> dict[str, tuple[CombatParticipant, object]]:
         "is_dead": (fallen, True),
         "death_save_failures": (fallen, 3),
         "temp_hp": (hero, 5),
-        "wild_shape": (hero, wolf_form),
         "action_ledger": (charged, {"bite": {"remaining": 0, "round": 1}}),
     }
 

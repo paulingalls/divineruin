@@ -6,6 +6,7 @@ from hashlib import sha256
 
 from livekit.agents.llm import ToolError
 
+import ability_registry
 import choir_effects
 import choir_encounter
 import db_content_queries
@@ -49,6 +50,7 @@ def read(player, location_id):
         record["party_aggressors"] = encounter_facts.validate_history(record.get("party_aggressors"))
         if record["phase"] not in {"search", "exposed"} or type(record["round"]) is not int or record["round"] < 1:
             raise ValueError("invalid retained Choir phase")
+        ability_registry.validate_participant_state(record["owner"])
         validate_participant_marks(record["owner"], record["round"])
         source = CombatParticipant(**record["owner"])
         if (

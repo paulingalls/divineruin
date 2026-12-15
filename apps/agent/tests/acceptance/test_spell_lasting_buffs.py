@@ -266,11 +266,11 @@ async def test_ward_reduces_fire_before_wild_shape_pool(spell_fight, buffed):
     assert (landed["damage"], landed["beast_hp_absorbed"]) == ((6, 6) if buffed else (12, 11))
     after = participant(state, shifter)
     if buffed:
-        assert after.wild_shape is not None
-        assert after.wild_shape["hp_current"] == 5
+        assert "wild_shape" in after.ability_states
+        assert after.ability_states["wild_shape"]["hp_current"] == 5
         assert "wild_shape_ended" not in landed
     else:
-        assert after.wild_shape is None
+        assert "wild_shape" not in after.ability_states
         assert landed["wild_shape_ended"][0]["carryover_damage"] == 1
     assert after.hp_current == (await saved_player(shifter))["hp"]["current"] == hp_before - int(not buffed)
 

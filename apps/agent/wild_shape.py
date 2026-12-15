@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, NamedTuple, TypedDict
+from typing import TYPE_CHECKING, NamedTuple, TypedDict, cast
 
 from livekit.agents.llm import ToolError
 
 import ability_persistence
 import patron_synergy
 import temp_hp
+from ability_registry import ParticipantHooks
 from condition_sources import DeliveryRefused
 from creature_catalog import query_creature_by_id
 from creature_combat import translate_creature
@@ -18,7 +19,7 @@ from resource_costs import gate_pool
 from wild_shape_profile import PRIMAL_SPELL, WildShapeProfile
 from wild_shape_registration import DISMISS_ACTION as DISMISS_ACTION
 from wild_shape_registration import DRUID_ABILITY as DRUID_ABILITY
-from wild_shape_registration import spell_profile
+from wild_shape_registration import KEY, spell_profile
 from world_regions import region_ids
 
 if TYPE_CHECKING:
@@ -27,6 +28,9 @@ if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from declarations import Declaration
     from spells import Spell
+
+
+END_KEY = "wild_shape_ended"
 
 
 class WildShapeState(TypedDict):
@@ -47,8 +51,26 @@ class PreparedForm(NamedTuple):
     deferred_effects: list[dict]
 
 
+def active_form(actor: CombatParticipant) -> WildShapeState | None:
+    return cast(WildShapeState | None, actor.ability_states.get(KEY))
+
+
+def validate_state(form: dict) -> None:
+    for field in ("form_id", "name"):
+        if not isinstance(form[field], str) or not form[field]:
+            raise ValueError(f"{field} must be a nonempty string")
+    for field in ("hp_current", "hp_max", "original_ac"):
+        if type(form[field]) is not int:
+            raise ValueError(f"{field} must be an integer")
+    if not 0 < form["hp_current"] <= form["hp_max"]:
+        raise ValueError("expected 0 < hp_current <= hp_max")
+    for field in ("original_action_pool", "original_deferred_effects"):
+        if not isinstance(form[field], list) or any(not isinstance(row, dict) for row in form[field]):
+            raise ValueError(f"{field} must be an array of objects")
+
+
 def require_casting(actor: CombatParticipant, spell: Spell) -> None:
-    if actor.wild_shape is None:
+    if active_form(actor) is None:
         return
     if actor.level < 10:
         raise DeliveryRefused("Wild Shape prevents casting spells until level 10.")
@@ -57,40 +79,42 @@ def require_casting(actor: CombatParticipant, spell: Spell) -> None:
 
 
 def require_dismissal(actor: CombatParticipant) -> WildShapeState:
-    if actor.type != "player" or actor.wild_shape is None:
+    if actor.type != "player" or (form := active_form(actor)) is None:
         raise DeliveryRefused("Only a player in Wild Shape can dismiss it.")
-    return actor.wild_shape
+    return form
 
 
-def dismiss(actor: CombatParticipant) -> dict[str, str]:
+def dismiss(actor: CombatParticipant) -> dict:
     form = require_dismissal(actor)
     _restore(actor, form)
-    return {"actor_id": actor.id, "form_id": form["form_id"], "reason": "dismissed"}
+    return {END_KEY: [{"actor_id": actor.id, "form_id": form["form_id"], "reason": "dismissed"}]}
 
 
 def _restore(actor: CombatParticipant, form: WildShapeState) -> None:
     actor.ac = form["original_ac"]
     actor.action_pool = form["original_action_pool"]
     actor.deferred_effects = form["original_deferred_effects"]
-    actor.wild_shape = None
+    del actor.ability_states[KEY]
 
 
-def land_damage(actor: CombatParticipant, impact: temp_hp.Damage) -> list[dict[str, str | int]]:
+def land_damage(actor: CombatParticipant, impact: temp_hp.Damage) -> dict:
     if not impact.beast_absorbed:
-        return []
+        return {}
     form = require_dismissal(actor)
     form["hp_current"] = impact.beast
     if impact.beast:
-        return []
+        return {}
     _restore(actor, form)
-    return [
-        {
-            "actor_id": actor.id,
-            "form_id": form["form_id"],
-            "reason": "beast_hp_depleted",
-            "carryover_damage": impact.carryover,
-        }
-    ]
+    return {
+        END_KEY: [
+            {
+                "actor_id": actor.id,
+                "form_id": form["form_id"],
+                "reason": "beast_hp_depleted",
+                "carryover_damage": impact.carryover,
+            }
+        ]
+    }
 
 
 def activation_refusal(*, in_combat: bool) -> str:
@@ -106,7 +130,7 @@ def druid_profile() -> WildShapeProfile:
 
 
 def require_selection(actor: CombatParticipant, decl: Declaration, profile: WildShapeProfile, *, level: int) -> str:
-    if actor.wild_shape is not None:
+    if active_form(actor) is not None:
         raise ValueError(f"{actor.name} is already in a Wild Shape form.")
     if decl.target_id is not None or decl.target_ids:
         raise ValueError("Wild Shape affects only the caster. Leave targets empty.")
@@ -171,7 +195,7 @@ async def transform(
 ) -> dict:
     name, hp, ac, attacks, deferred_effects = beast
     await ability_persistence.update_player_resources(actor.id, focus=focus, stamina=stamina, conn=conn)
-    actor.wild_shape = {
+    actor.ability_states[KEY] = {
         "form_id": form_id,
         "name": name,
         "hp_current": hp,
@@ -192,11 +216,66 @@ async def transform(
 
 def combat_end_facts(participants: Sequence[CombatParticipant], prior: Mapping) -> dict:
     ended = [
-        *prior.get("wild_shape_ended", ()),
+        *prior.get(END_KEY, ()),
         *(
             {"actor_id": participant.id, "form_id": form["form_id"], "reason": "combat_ended"}
             for participant in participants
-            if (form := participant.wild_shape) is not None
+            if (form := active_form(participant)) is not None
         ),
     ]
-    return {"wild_shape_ended": ended} if ended else {}
+    return {END_KEY: ended} if ended else {}
+
+
+def damage_pool(actor: CombatParticipant) -> int:
+    form = active_form(actor) if actor.type == "player" else None
+    return form["hp_current"] if form is not None else 0
+
+
+def roster_facts(actor: CombatParticipant) -> dict:
+    if (form := active_form(actor)) is None:
+        return {}
+    return {KEY: {field: form[field] for field in ("form_id", "name", "hp_current", "hp_max")}}
+
+
+def ui_facts(actor: CombatParticipant) -> dict:
+    if (form := active_form(actor)) is None:
+        return {}
+    return {
+        "wildShape": {
+            "formId": form["form_id"],
+            "name": form["name"],
+            "hpCurrent": form["hp_current"],
+            "hpMax": form["hp_max"],
+        }
+    }
+
+
+def hot_line(actor: CombatParticipant) -> str:
+    if (form := active_form(actor)) is None:
+        return ""
+    return f"; {form['name']} {form['hp_current']}/{form['hp_max']}"
+
+
+def normalize_declaration(actor: CombatParticipant, decl: dict) -> dict:
+    if decl.get("type") == "attack" and decl.get("action") == "" and "healing_item" not in decl:
+        return {**decl, "action": actor.action_pool[0]["name"]}
+    return decl
+
+
+def settlement_facts(packets: Sequence[dict]) -> dict:
+    dismissed = [fact for packet in packets for fact in packet.get(END_KEY, ()) if fact["reason"] == "dismissed"]
+    return {END_KEY: dismissed} if dismissed else {}
+
+
+PARTICIPANT_HOOKS = ParticipantHooks(
+    validate=validate_state,
+    damage_pool=damage_pool,
+    land_damage=land_damage,
+    roster=roster_facts,
+    ui=ui_facts,
+    hot_line=hot_line,
+    normalize_declaration=normalize_declaration,
+    dismiss=dismiss,
+    settlement_facts=settlement_facts,
+    end_facts=combat_end_facts,
+)

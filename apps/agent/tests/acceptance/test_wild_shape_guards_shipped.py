@@ -91,9 +91,9 @@ async def test_failed_save_rolls_back_form_costs_and_thyras_grant(
     assert row is not None
     assert (row["focus"]["current"], row["stamina"]["current"]) == (0, 0)
     saved = (await walk.reload()).get_participant(pid)
-    assert saved is not None and saved.wild_shape is not None
-    assert saved.wild_shape["form_id"] == "grey_wolf"
+    assert saved is not None and "wild_shape" in saved.ability_states
+    assert saved.ability_states["wild_shape"]["form_id"] == "grey_wolf"
     assert row["temp_hp"] == saved.temp_hp == 5
     original = next(p for p in before[0]["participants"] if p["id"] == pid)
-    assert saved.wild_shape["original_action_pool"] == original["action_pool"]
+    assert saved.ability_states["wild_shape"]["original_action_pool"] == original["action_pool"]
     assert [action["name"] for action in saved.action_pool] == ["Bite"]

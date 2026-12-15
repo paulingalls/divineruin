@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, cast
 
-from ability_registry import AbilityRegistration
+from ability_registry import AbilityRegistration, ParticipantHooks
 from wild_shape_profile import PRIMAL_SPELL, WildShapeProfile, validate_form_catalog, wild_shape_profile
 
 if TYPE_CHECKING:
@@ -94,10 +94,10 @@ def _require_dismissal(actor: CombatParticipant) -> None:
     require_dismissal(actor)
 
 
-def _end_facts(participants: Sequence[CombatParticipant], prior: Mapping) -> dict:
-    from wild_shape import combat_end_facts
+def _participant_hooks() -> ParticipantHooks:
+    from wild_shape import PARTICIPANT_HOOKS
 
-    return combat_end_facts(participants, prior)
+    return PARTICIPANT_HOOKS
 
 
 def register() -> AbilityRegistration:
@@ -116,5 +116,6 @@ def register() -> AbilityRegistration:
         require_casting=_require_casting,
         activation_refusal=_activation_refusal,
         require_dismissal=_require_dismissal,
-        end_facts=_end_facts,
+        participant_hooks=_participant_hooks,
+        legacy_participant_keys={KEY: "097"},
     )

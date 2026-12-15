@@ -162,7 +162,7 @@ async def test_terminal_parley_preserves_a_dismissal_from_the_same_commit(world,
     await call(0, "resolve_phase")
     await call(0, "resolve_phase")
     state = session.combat_state
-    form = participant(state, host).wild_shape
+    form = participant(state, host).ability_states.get("wild_shape")
     assert form is not None and form["form_id"] == "grey_wolf"
     state.deescalation_scene.cumulative_shift["pragmatist"] = 3
     dismiss = {"kind": "interact", "actor_id": host, "action": "dismiss_wild_shape"}

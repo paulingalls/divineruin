@@ -20,12 +20,12 @@ async def test_rewind_restores_wild_shape_and_its_resources(fight: Fight) -> Non
     initial = await fight.row()
     checkpoint = initial["round_checkpoints"][0]
     original = next(p for p in initial["participants"] if p["id"] == pid)
-    assert original["wild_shape"] is None and original["temp_hp"] == 2
+    assert "wild_shape" not in original["ability_states"] and original["temp_hp"] == 2
     await declare_solo(fight, {**ability_action(pid, "druid_wild_shape"), "argument_type": "grey_wolf"})
     await fight.finish_round(2)
     second = await durable(fight)
     shifted = next(p for p in second["combat"]["participants"] if p["id"] == pid)
-    assert shifted["wild_shape"]["form_id"] == "grey_wolf" and shifted["ac"] != original["ac"]
+    assert shifted["ability_states"]["wild_shape"]["form_id"] == "grey_wolf" and shifted["ac"] != original["ac"]
     assert [action["name"] for action in shifted["action_pool"]] == ["Bite"]
     assert shifted["deferred_effects"][0]["name"] == "Bite"
     before = checkpoint["players"][pid]["data"]
@@ -65,7 +65,7 @@ async def test_rewind_restores_beast_and_player_pools(fight: Fight, rolls) -> No
     landed = await durable(fight)
     player = landed["players"][pid]["data"]
     actor = next(p for p in landed["combat"]["participants"] if p["id"] == pid)
-    assert actor["wild_shape"] is None
+    assert "wild_shape" not in actor["ability_states"]
     assert (actor["hp_current"], actor["temp_hp"]) == (player["hp"]["current"], player["temp_hp"]) == (25, 0)
 
     receipt = await activate(fight)

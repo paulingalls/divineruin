@@ -135,7 +135,7 @@ async def wrap_phase(
     queries,
     save_resolver,
     resonance_mutations,
-    dismissed_forms: list[dict[str, str]] | None = None,
+    ability_facts: dict | None = None,
     fate_rolls=None,
 ) -> tuple:
     """Advance to wrap once, then drain clearing saves before round finalization.
@@ -272,7 +272,7 @@ async def wrap_phase(
             sink,
             session.room,
             E.COMBAT_UI_UPDATE,
-            build_combat_ui_update(state, wild_shape_ended=dismissed_forms),
+            build_combat_ui_update(state, ability_facts=ability_facts),
             event_bus=session.event_bus,
         )
     else:
@@ -290,6 +290,6 @@ async def wrap_phase(
             queries=queries,
             conn=conn,
             sink=sink,
-            dismissed_forms=dismissed_forms,
+            ability_facts=ability_facts,
         )
     return state, wrap, wrap_adv, exhaustion_narration, ended_outcome, end_data, pending_by_member, shadow_veils

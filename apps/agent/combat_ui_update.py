@@ -5,8 +5,9 @@ each non-terminal Beat-4 wrap buffer it in the phase EventSink, so rolled-back s
 the client.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 
+import ability_registry
 import temp_hp
 from encounter_effect_registry import hidden_ids
 from session_data import CombatParticipant, CombatState
@@ -58,24 +59,16 @@ def _project_combatant(p: CombatParticipant, active_id: str | None) -> dict:
         "conditions": [_project_condition(c) for c in p.conditions],
         "isActive": p.id == active_id,
     }
-    if form := p.wild_shape:
-        packet["wildShape"] = {
-            "formId": form["form_id"],
-            "name": form["name"],
-            "hpCurrent": form["hp_current"],
-            "hpMax": form["hp_max"],
-        }
+    packet.update(ability_registry.ui_facts(p))
     return packet
 
 
-def build_combat_ui_update(
-    state: CombatState, *, wild_shape_ended: Sequence[Mapping[str, str | int]] | None = None
-) -> dict:
+def build_combat_ui_update(state: CombatState, *, ability_facts: Mapping | None = None) -> dict:
     """Build the current tracker packet without publishing it."""
     active_id = _active_id(state)
     hidden = hidden_ids(state) | {p.id for p in state.participants if p.is_structure and p.is_dead}
     return {
         "round": state.round_number,
         "combatants": [_project_combatant(p, active_id) for p in state.participants if p.id not in hidden],
-        **({"wild_shape_ended": wild_shape_ended} if wild_shape_ended else {}),
+        **(ability_facts or {}),
     }
