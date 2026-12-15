@@ -36,10 +36,10 @@ import item_heal
 import lost_scout_combat
 import oath_timed
 import resonance_events
+import roll_interventions
 import spell_casting
 import veil_ward_events
 import ward_resolution
-import zhael_fate
 from combat_ability import AbilityCastOutcome
 from combat_departure import departed_target
 from combat_down import sync_companion_consciousness
@@ -269,7 +269,7 @@ async def _resolve_phase_locked(
     handoff: tuple | None = None
     judgment_rewards = state.judgment_rewards[previous_judgments:]
     if resuming:
-        zhael_fate.effects_committed(session)
+        roll_interventions.effects_committed(session)
     if ended_outcome is None:
         sync_companion_consciousness(session, state)
         session.combat_state = state
@@ -287,7 +287,7 @@ async def _resolve_phase_locked(
             async with session.combat_state_lock:
                 current = session.combat_state
                 if current is None or current.combat_id != combat_id:
-                    return zhael_fate.cancel(session, "The original encounter is no longer active.")
+                    return roll_interventions.cancel(session, "The original encounter is no longer active.")
                 packet = await _resolve_phase_locked(
                     session,
                     mutations=mutations,
@@ -304,8 +304,8 @@ async def _resolve_phase_locked(
                     resuming=True,
                 )
                 if isinstance(packet, tuple):
-                    return zhael_fate.Resumed(json.loads(packet[1]), handoff=packet)
-                return zhael_fate.Resumed(
+                    return roll_interventions.Resumed(json.loads(packet[1]), handoff=packet)
+                return roll_interventions.Resumed(
                     json.loads(packet),
                     paused=session.fate_offer is not None
                     or (session.combat_state is not None and session.combat_state.open_window is not None),

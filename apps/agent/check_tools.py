@@ -31,8 +31,8 @@ import db_queries
 import dice
 import encounter_facts
 import event_types as E
+import roll_interventions
 import rules_engine
-import zhael_fate
 from check_discovery import _check_discover_impl
 from check_payloads import CheckPayload
 from check_skill import _check_skill_run
@@ -228,19 +228,19 @@ async def _check_save_impl(
     )
     d20 = result.d20
     if d20 is not None:
-        candidates = await zhael_fate.candidates(session, queries=queries, roller=(player_id, player))
+        candidates = await roll_interventions.candidates(session, queries=queries, roller=(player_id, player))
 
         async def resume(kept):
             async with session.combat_state_lock:
                 if player_id not in session.present_member_ids:
-                    return zhael_fate.cancel(session, "The saving throw's roller is no longer present.")
+                    return roll_interventions.cancel(session, "The saving throw's roller is no longer present.")
                 current = session.combat_state
                 if kept.rally_sources and (current is None or current.combat_id != combat_id):
-                    return zhael_fate.cancel(session, "Combat changed while the saving throw was held.")
+                    return roll_interventions.cancel(session, "Combat changed while the saving throw was held.")
                 response = await _finish_save(session, player_id, kept, conditions_mutations, db_mod, resumed=True)
-                return zhael_fate.Resumed(json.loads(response))
+                return roll_interventions.Resumed(json.loads(response))
 
-        offer = zhael_fate.make_offer(
+        offer = roll_interventions.make_offer(
             "save",
             player_id,
             result,
@@ -289,7 +289,7 @@ async def _finish_save(session, player_id, result, conditions_mutations, db_mod,
         session.combat_state = consumed_state
 
     if resumed:
-        zhael_fate.effects_committed(session)
+        roll_interventions.effects_committed(session)
 
     await publish_game_event(
         session.room,

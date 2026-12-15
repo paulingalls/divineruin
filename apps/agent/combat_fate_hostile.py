@@ -5,8 +5,8 @@ from dataclasses import asdict, replace
 
 import check_resolution_attack
 import combat_wrongdoing
+import roll_interventions
 import thyra_seasons
-import zhael_fate
 from ability_voice_rules import IMPLANT_DOUBT
 from combat_action_availability import begin_execution
 from combat_attack_roll import (
@@ -49,7 +49,7 @@ async def roll_hostile(session, state, head, declaration, action, contribution, 
         season = await thyra_seasons.season_for(player, conn=conn)
         candidates = None
         if fate_rolls is not None and not head.get("sidestep_escaped"):
-            candidates = await zhael_fate.candidates(session, queries=queries, conn=conn)
+            candidates = await roll_interventions.candidates(session, queries=queries, conn=conn)
         if can_implant_doubt or (candidates is not None and candidates.choices(attacker.id)):
             attacker_data, ac, attack_mod = attack_roll_inputs(
                 attacker,

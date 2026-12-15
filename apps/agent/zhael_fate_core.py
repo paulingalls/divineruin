@@ -4,12 +4,12 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Literal, TypeGuard
 
+from roll_interventions import Keep
+
 FATE = "zhael_fates_thread"
 LUCKY = "zhael_lucky"
 TWICE_WOVEN = "zhael_twice_woven"
 ROLL_ABILITIES = (FATE, LUCKY)
-# LiveKit folds a nullable multi-value Literal into an enum containing null, which strict schemas reject.
-Keep = Literal["original"] | Literal["reroll"]
 
 
 @dataclass(frozen=True)

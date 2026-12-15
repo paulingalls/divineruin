@@ -35,7 +35,8 @@ from combat_structures import add_wall
 from conditions import apply_condition, has_condition
 from patron_favor import _EXALTED_PERCENT
 from patron_zero_hp import DAWNS_EMBRACE, DEATH_WARD
-from zhael_fate import FATE, FateOffer
+from roll_interventions import FateOffer
+from zhael_fate import FATE
 
 # Requires the shipped valdris_the_scales_verdict row.
 pytestmark = pytest.mark.pack_acceptance

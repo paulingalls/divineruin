@@ -6,7 +6,8 @@ from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from importlib import import_module
-from typing import TYPE_CHECKING, cast
+from types import ModuleType
+from typing import TYPE_CHECKING, Protocol, cast
 
 from participant_state_validation import EntryValidator, ParticipantMap
 from world_schema import ContentSchemaError, validate_world_row
@@ -17,6 +18,8 @@ if TYPE_CHECKING:
     from abilities import Ability
     from combat_participant import CombatParticipant
     from declarations import Declaration
+    from roll_interventions import Keep, RollChoices
+    from session_data import SessionData
     from spells import Spell
     from temp_hp import Damage
 
@@ -49,6 +52,19 @@ class SpellProfileHooks:
     project_profile: Callable[[object | None], object]
 
 
+class RollCandidateLoader(Protocol):
+    async def __call__(
+        self, session: SessionData, *, queries: ModuleType, conn: Connection | None, roller: tuple[str, dict] | None
+    ) -> RollChoices: ...
+
+
+@dataclass(frozen=True)
+class RollIntervention:
+    ability_ids: tuple[str, ...]
+    candidates: RollCandidateLoader
+    activate: Callable[[SessionData, str, str | None, Keep | None], Awaitable[str | tuple]]
+
+
 @dataclass(frozen=True)
 class AbilityRegistration:
     key: str
@@ -57,6 +73,7 @@ class AbilityRegistration:
     dismissal_ids: tuple[str, ...] = ()
     runtime: Callable[[], AbilityRuntime] | None = None
     spell_profile: SpellProfileHooks | None = None
+    roll_intervention: RollIntervention | None = None
     legacy_participant_keys: Mapping[str, str] = field(default_factory=dict)
 
 
@@ -66,6 +83,7 @@ class AbilityRegistrations:
     actions: Mapping[str, AbilityRegistration]
     dismissals: Mapping[str, AbilityRegistration]
     by_key: Mapping[str, AbilityRegistration]
+    interventions: Mapping[str, AbilityRegistration]
 
 
 _installed: AbilityRegistrations | None = None
@@ -85,6 +103,7 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
     registrations = []
     actions: dict[str, AbilityRegistration] = {}
     dismissals: dict[str, AbilityRegistration] = {}
+    interventions: dict[str, AbilityRegistration] = {}
     for key, module in cast(dict[str, str], row).items():
         try:
             registration = import_module(module).register()
@@ -106,8 +125,16 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
             _claim(actions, action_id, registration)
         for action_id in registration.dismissal_ids:
             _claim(dismissals, action_id, registration)
+        if registration.roll_intervention is not None:
+            for action_id in registration.roll_intervention.ability_ids:
+                _claim(interventions, action_id, registration)
         registrations.append(registration)
-    return AbilityRegistrations(tuple(registrations), actions, dismissals, {r.key: r for r in registrations})
+    all_actions = actions.copy()
+    for action_id, registration in interventions.items():
+        _claim(all_actions, action_id, registration)
+    return AbilityRegistrations(
+        tuple(registrations), actions, dismissals, {r.key: r for r in registrations}, interventions
+    )
 
 
 def install(registrations: AbilityRegistrations) -> None:
@@ -121,6 +148,19 @@ def is_loaded() -> bool:
 
 def installed_registrations() -> tuple[AbilityRegistration, ...]:
     return _installed.registrations if _installed is not None else ()
+
+
+def roll_intervention_for(ability_id: str | None) -> RollIntervention | None:
+    registration = (
+        _installed.interventions.get(ability_id) if _installed is not None and ability_id is not None else None
+    )
+    return registration.roll_intervention if registration is not None else None
+
+
+def roll_interventions() -> Iterable[RollIntervention]:
+    for registration in installed_registrations():
+        if registration.roll_intervention is not None:
+            yield registration.roll_intervention
 
 
 def spell_profile_owner(spell_id: str) -> tuple[str, SpellProfileHooks] | None:

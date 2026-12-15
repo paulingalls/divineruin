@@ -23,10 +23,10 @@ from token_tracker import TokenTracker
 if TYPE_CHECKING:
     from background_process import BackgroundProcess
     from participant_lifecycle import ReconnectionLifecycle
+    from roll_interventions import FateOffer
     from session_limits import SessionLimits
     from session_startup import GameplayInputOwner
     from speaker_context import SpeakerSummary
-    from zhael_fate import FateOffer
 
 MAX_RECENT_EVENTS = 20
 MAX_COMPANION_MEMORIES = 20

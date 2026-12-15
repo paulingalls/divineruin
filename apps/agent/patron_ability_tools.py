@@ -20,7 +20,6 @@ from combat_state import CombatState
 from combat_ui_update import build_combat_ui_update
 from game_events import publish_game_event
 from patron_favor import get_patron_tier
-from zhael_fate_core import LUCKY as LUCKY
 
 if TYPE_CHECKING:
     from session_data import SessionData
@@ -69,16 +68,6 @@ def availability(ability, tier, required, spent):
 
 def blocking_reason(ability, tier, required, spent):
     return availability(ability, tier, required, spent)[0]
-
-
-def lucky_ready(player, ability):
-    favor = player.get("divine_favor") or {}
-    return (
-        ability["id"] == LUCKY
-        and favor.get("patron") == "zhael"
-        and blocking_reason(ability, get_patron_tier(favor), "Acknowledged", spent_state(player, LUCKY)["spent"])
-        is None
-    )
 
 
 def project_abilities(player, patron):

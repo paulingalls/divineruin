@@ -18,8 +18,8 @@ from combat_spell_save import roll_save_damage
 from combat_support import _resolve_attack_packet, apply_attack_result, apply_rolled_attack
 from oath_justice import attack_receipt
 from patron_synergy_combat import attack_player
+from roll_interventions import candidates
 from spell_invisibility import reveal_invisible
-from zhael_fate import candidates
 
 
 def _components(profile, caster, target, cast_packet, choice):
