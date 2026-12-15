@@ -72,7 +72,7 @@ async def test_token_and_optional_offer(scout, rolls):
     assert token["element_id"] == TOKEN and "Ressa Corrow" in token["description"]
     assert (await scout.flags())[f"{TOKEN}.discovered"] is True
     with rolls({}):
-        assert await scout.search(skill="perception") == token
+        assert await scout.search("scattered rubble by the research station", skill="investigation") == token
     events = published_payloads(scout.sd.room)
     assert [event["element_id"] for event in events if event["type"] == E.HIDDEN_REVEALED] == [TOKEN]
     with patch("check_resolution.dice_roll", return_value=SimpleNamespace(total=20)):
@@ -150,6 +150,9 @@ async def test_torin_reports_only_the_recorded_outcome(scout, outcome):
     offer = await scout.torin()
     assert offer["knowledge"] == baseline["knowledge"] and offer["report_action"] == REPORT
     if outcome == "withdrew":
+        unrelated = {"choice_id": "unknown_choice", "option": "report"}
+        error = await scout.command("select", unrelated, error=True)
+        assert "Unknown choice: unknown_choice" in error
         await scout.command("select", {**REPORT, "option": "fled"}, error=True)
     response = await scout.command("select", offer["report_action"])
     assert response["outcome"] == outcome
