@@ -26,6 +26,7 @@ from livekit.agents.voice import RunContext
 import abilities
 import ability_participant_registry
 import ability_persistence
+import ability_variants
 import ability_voice_rules
 import combat_counter_reactions
 import combat_hold
@@ -41,7 +42,6 @@ import dice
 import event_types as E
 import hp_changed_payload
 import infusion
-import mentor_variants
 import patron_synergy_heal
 import reaction_gate
 import reaction_spend
@@ -78,7 +78,7 @@ async def _request_ability_activation_impl(
     queries_mod=db_queries,
     persistence_mod=ability_persistence,
     abilities_mod=abilities,
-    variants_mod=mentor_variants,
+    variants_mod=ability_variants,
     conditions_mod=conditions,
     conditions_mutations_mod=db_mutations_conditions,
     condition_produce_mod=condition_produce,
@@ -186,7 +186,7 @@ async def _request_ability_activation_unlocked(
     queries_mod=db_queries,
     persistence_mod=ability_persistence,
     abilities_mod=abilities,
-    variants_mod=mentor_variants,
+    variants_mod=ability_variants,
     conditions_mod=conditions,
     conditions_mutations_mod=db_mutations_conditions,
     condition_produce_mod=condition_produce,

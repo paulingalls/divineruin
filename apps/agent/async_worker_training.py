@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from training_rules import CompletionResult
 
 import ability_persistence
+import ability_variants
 import archetypes
 import character_spells
 import db
@@ -26,7 +27,6 @@ import db_queries
 import db_training
 import leveling
 import mentor_variant_progress
-import mentor_variants
 import rules_engine
 import skill_persistence
 import spell_knowledge
@@ -296,7 +296,7 @@ async def advance_training_cycles() -> int:
                             prior_active_id = await ability_persistence.get_active_variant(player_id, ability_id)
                             if prior_active_id is not None and prior_active_id != variant_id:
                                 try:
-                                    data["replaced_cultural_attribution"] = mentor_variants.get_mentor_variant(
+                                    data["replaced_cultural_attribution"] = ability_variants.get_ability_variant(
                                         prior_active_id
                                     ).cultural_attribution
                                 except ValueError:

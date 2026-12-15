@@ -21,13 +21,13 @@ from livekit.agents.voice import RunContext
 
 import abilities
 import ability_persistence
+import ability_variants
 import db
 import db_activity_queries
 import db_content_queries
 import db_training
 import mentor_requirements
 import mentor_variant_progress
-import mentor_variants
 import tool_preconditions
 from session_data import SessionData
 from tool_support import _validate_id
@@ -47,7 +47,7 @@ async def _learn_variant_impl(
     db_mod=db,
     activity_mod=db_activity_queries,
     db_training_mod=db_training,
-    variants_mod=mentor_variants,
+    variants_mod=ability_variants,
     progress_mod=mentor_variant_progress,
     abilities_mod=abilities,
     persistence_mod=ability_persistence,
@@ -65,7 +65,7 @@ async def _learn_variant_impl(
 
     # Catalog lookup is an in-memory read (no IO) — do it before touching the DB.
     try:
-        variant = variants_mod.get_mentor_variant(variant_id)
+        variant = variants_mod.get_ability_variant(variant_id)
     except ValueError as exc:
         raise ToolError(f"Unknown mentor variant: {variant_id}") from exc
 

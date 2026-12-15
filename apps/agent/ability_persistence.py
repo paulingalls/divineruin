@@ -85,7 +85,7 @@ async def set_active_variant(
     The PK (player_id, ability_id) + ON CONFLICT DO UPDATE enforces one active variant per
     technique: training a second variant for the same base ability REPLACES the active one
     (swap requires re-training). Callers pass a variant already validated against the ability
-    (mentor_variants.get_variant fails loud on a mismatch).
+    (ability_variants.get_variant fails loud on a mismatch).
     """
     _conn = conn or await db.get_pool()
     await _conn.execute(

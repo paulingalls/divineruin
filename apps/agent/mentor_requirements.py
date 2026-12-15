@@ -13,10 +13,10 @@ mentor-level requirements apply.
 
 from dataclasses import dataclass
 
+import ability_variants
 import db_content_queries
 import db_queries
 import disposition
-import mentor_variants
 import rules_engine
 from role_archetypes import DISPOSITIONS
 from rules_engine import SKILL_TIER_ORDER, SKILLS
@@ -78,7 +78,7 @@ async def check_mentor_requirements(
     conn=None,
     queries_mod=db_queries,
     content_mod=db_content_queries,
-    variants_mod=mentor_variants,
+    variants_mod=ability_variants,
     disposition_mod=disposition,
 ) -> MentorRequirementsResult:
     """Whether the player meets mentor_id's training requirements for variant_id.
@@ -88,7 +88,7 @@ async def check_mentor_requirements(
     and checks disposition/quest/gold/skill. Returns met + a specific unmet list.
     Read-only; the caller (story-003) maps ValueError and unmet to ToolError.
     """
-    variant = variants_mod.get_mentor_variant(variant_id)  # raises ValueError if unknown
+    variant = variants_mod.get_ability_variant(variant_id)  # raises ValueError if unknown
     if variant.mentor_id != mentor_id:
         raise ValueError(f"variant {variant_id!r} is taught by {variant.mentor_id!r}, not {mentor_id!r}")
 

@@ -23,9 +23,9 @@ def _variant(ability_id="warrior_cleaving_blow", mentor_id="guildmaster_torin"):
 def _variants_mod(variant=None):
     mod = MagicMock()
     if variant is None:
-        mod.get_mentor_variant = MagicMock(side_effect=ValueError("unknown"))
+        mod.get_ability_variant = MagicMock(side_effect=ValueError("unknown"))
     else:
-        mod.get_mentor_variant = MagicMock(return_value=variant)
+        mod.get_ability_variant = MagicMock(return_value=variant)
     return mod
 
 
@@ -221,7 +221,7 @@ class TestLearnVariant:
                 variants_mod=variants,
                 progress_mod=_progress_mod(),
             )
-        variants.get_mentor_variant.assert_not_called()
+        variants.get_ability_variant.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_rejects_when_mentor_not_co_located(self):

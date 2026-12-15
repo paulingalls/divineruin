@@ -10,11 +10,11 @@ from livekit.agents.llm import ToolError
 from sample_fixtures import make_context
 
 import abilities
+import ability_variants
 import db
 import db_training
 import mentor_variant_progress
 import mentor_variant_tools
-import mentor_variants
 
 _BASE = "warrior_cleaving_blow"
 _WIDE = "fixture_wide_swing"
@@ -25,8 +25,8 @@ _AWAY = "fixture_quay"
 
 async def _load_catalogs() -> None:
     await abilities.load_abilities()
-    await mentor_variants.load_mentor_variants()
-    assert abilities.is_loaded() and mentor_variants.is_loaded()
+    await ability_variants.load_ability_variants()
+    assert abilities.is_loaded() and ability_variants.is_loaded()
 
 
 async def _training_activities(pool, player_id: str) -> list[dict]:

@@ -52,7 +52,7 @@ CONTENT_LOADERS = {
     "ability_modules": ("ability_registry_catalog", "ability_registry"),
     "encounter_families": ("encounter_registry_catalog", "encounter_registry"),
     "engine_implementations": ("_gods_content",),
-    "mentor_variants": ("mentor_variants",),
+    "mentor_variants": ("ability_variants",),
     "pricing": ("pricing_queries",),
     "quality_outcomes": ("quality_outcomes",),
     "hollowed_hallucinations": ("hollowed_hallucinations",),

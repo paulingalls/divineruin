@@ -23,12 +23,12 @@ from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room
 
 import abilities
+import ability_variants
 import async_worker_training as worker
 import db
 import db_queries
 import db_training
 import mentor_variant_progress
-import mentor_variants
 from activity_templates import build_narration_prompt
 from dialogue_parser import Segment
 from dispatch_agent import DispatchAgent
@@ -239,7 +239,7 @@ async def prepare_voice(pool: asyncpg.Pool, player_id: str, route: str) -> None:
         await seed_warrior_owning_base(pool, player_id, BASE, location_id=training_location())
         await seed_mentor_training_gates(pool, player_id, MENTOR)
         await abilities.load_abilities()
-        await mentor_variants.load_mentor_variants()
+        await ability_variants.load_ability_variants()
     else:
         await seed_player(pool, player_id=player_id, location_id=training_location())
     await load_training_activity_types()

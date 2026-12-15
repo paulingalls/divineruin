@@ -103,7 +103,7 @@
       "apps/agent/hollowed_hallucinations.py",
       "apps/agent/item_effects.py",
       "apps/agent/materials.py",
-      "apps/agent/mentor_variants.py",
+      "apps/agent/ability_variants.py",
       "apps/agent/milestones.py",
       "apps/agent/quality_outcomes.py",
       "apps/agent/racial_resonance.py",

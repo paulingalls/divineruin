@@ -326,7 +326,7 @@ class TestMentorVariantCompletion:
                 return_value="warrior_cleaving_blow_keldaran",  # a prior, different active variant
             ),
             patch(
-                "async_worker_training.mentor_variants.get_mentor_variant",
+                "async_worker_training.ability_variants.get_ability_variant",
                 return_value=SimpleNamespace(cultural_attribution="Keldaran Holds technique"),
             ),
         ):

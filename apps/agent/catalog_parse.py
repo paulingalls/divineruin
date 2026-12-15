@@ -1,7 +1,7 @@
 """Shared fail-loud parse primitives for content loaders (loader-dedup chore).
 
 Five DB/JSON content loaders (companion_profiles, role_archetypes, settlement_templates,
-npcs, mentor_variants) turn a raw JSONB row into typed dataclasses, validating each field
+npcs, ability_variants) turn a raw JSONB row into typed dataclasses, validating each field
 at the boundary. The generic primitives — string, int, number, list, dict, attribute-block,
 and optional variants — were copy-pasted across those five (and had begun to drift:
 parse_number returned float in some, the raw value in others). They live here once now;

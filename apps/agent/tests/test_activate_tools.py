@@ -11,7 +11,7 @@ from sample_fixtures import make_context
 from voice_condition_fixtures import place_actors
 
 import abilities
-import mentor_variants
+import ability_variants
 import reaction_gate
 import reaction_spend
 import reaction_windows
@@ -62,7 +62,7 @@ async def _call(
     target_ids=None,
     spells_mod=spells,
     abilities_mod=abilities,
-    variants_mod=mentor_variants,
+    variants_mod=ability_variants,
     **mods,
 ):
     ctx = context or make_context()
@@ -140,7 +140,7 @@ class TestVariantRouting:
         abilities_mod.get_ability = MagicMock(side_effect=ValueError("unknown ability"))
         variants_mod = MagicMock()
         variant = MagicMock(ability_id="warrior_cleaving_blow")
-        variants_mod.get_mentor_variant = MagicMock(return_value=variant)
+        variants_mod.get_ability_variant = MagicMock(return_value=variant)
 
         ctx, result = await _call(
             "warrior_cleaving_blow_keldaran",
@@ -164,13 +164,13 @@ class TestVariantRouting:
         # The mocked test above proves the dispatch shape but would stay green if the real
         # catalog never held the id, so pin the content->routing link with nothing injected:
         # the conftest fixture loads mentor_variants.json the way startup loads the DB.
-        variant = mentor_variants.get_mentor_variant("warrior_cleaving_blow_keldaran")
+        variant = ability_variants.get_ability_variant("warrior_cleaving_blow_keldaran")
         kinds = {
             id_: _resolve_kind(
                 id_,
                 spells_mod=spells,
                 abilities_mod=abilities,
-                variants_mod=mentor_variants,
+                variants_mod=ability_variants,
                 anchors_mod=veil_ward,
             )
             for id_ in (variant.id, variant.ability_id)

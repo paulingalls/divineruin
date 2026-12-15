@@ -325,13 +325,13 @@ async def test_loaded_voice_classes_change_combat_delivery(reset_db_pool: str) -
 
     import abilities
     import ability_tools
-    import mentor_variants
+    import ability_variants
     import spells
     from combat_turn import _declare_phase_impl
 
     spell_id = "arcane_bolt"
     ability_id = "guardian_fortify"
-    variant = mentor_variants.get_variants_for_ability(ability_id)[0]
+    variant = ability_variants.get_variants_for_ability(ability_id)[0]
     declarations = {"player_1": {"type": "ability", "action": spell_id, "target_id": "other"}}
     context = make_context()
     context.userdata.combat_state = charm_state()
