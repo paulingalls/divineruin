@@ -9,16 +9,42 @@ from livekit.agents.voice import RunContext
 import db
 import db_content_queries
 import db_queries
+from ability_registry import SocialForecastEffect
 from condition_consume import serialize_combat_check
 from disposition import resolve_disposition
-from patron_synergy import has_engine_synergy
+from patron_synergy import has_engine_clause, has_engine_synergy
 from session_data import SessionData
 from skill_fate import StaleSkillOperation
 from tool_support import _validate_id
-from zhael_foretold_core import Binding, ForetoldWordsRefusal, bind_forecast, validate_forecast
+from zhael_foretold_core import Binding, ForetoldWordsRefusal, bind_forecast, binding_effect, validate_forecast
 
 CLAUSE = "zhael_foretold_words"
 CLAUSE_RECEIPT = {"clause_id": CLAUSE, "clause_name": "Foretold Words"}
+
+
+async def prepare(
+    player: dict, player_id: str, npc_id: str, session_id: str, skill: str, base_dc: int
+) -> SocialForecastEffect | None:
+    if not has_engine_synergy(player, CLAUSE):
+        return None
+    binding = await pending(player_id, npc_id, session_id)
+    if binding is None:
+        return None
+    try:
+        effect = binding_effect(npc_id, skill, base_dc, binding)
+    except ForetoldWordsRefusal as error:
+        raise ToolError(str(error)) from error
+
+    async def clear_binding(conn: asyncpg.Connection) -> None:
+        await clear(conn, player_id, npc_id, session_id, binding)
+
+    return SocialForecastEffect(effect.roll_dc, effect.exact_dc, clear_binding, CLAUSE_RECEIPT)
+
+
+async def project_patron(session: SessionData, result: dict) -> dict:
+    if not has_engine_clause(result["synergy"], CLAUSE):
+        return {}
+    return {"foretold_words": await project(session.acting_player_id, session.session_id)}
 
 
 @serialize_combat_check

@@ -33,6 +33,7 @@ import encounter_facts
 import event_types as E
 import roll_interventions
 import rules_engine
+from ability_registry import social_forecast
 from check_discovery import _check_discover_impl
 from check_payloads import CheckPayload
 from check_skill import _check_skill_run
@@ -46,7 +47,6 @@ from session_data import CombatState, SessionData
 from skill_check_effects import SkillCheckEffects
 from social_tools import _check_social_impl
 from tool_support import _cap_str
-from zhael_foretold_words import foretell
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -124,7 +124,10 @@ async def _check_impl(
             content=content,
         )
     if mode == "foretell_social":
-        return await foretell(context, npc_id, skill, difficulty, queries=queries, content=content)
+        forecast = social_forecast()
+        if forecast is None:
+            raise ToolError("Social forecasting is unavailable in this game. Use a social check for the attempt.")
+        return await forecast.foretell(context, npc_id, skill, difficulty, queries=queries, content=content)
     if mode == "discover":
         return await _check_discover_impl(
             context,

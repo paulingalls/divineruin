@@ -14,6 +14,7 @@ from world_schema import ContentSchemaError, validate_world_row
 
 if TYPE_CHECKING:
     from asyncpg import Connection
+    from livekit.agents.voice import RunContext
 
     from abilities import Ability
     from combat_participant import CombatParticipant
@@ -66,6 +67,39 @@ class RollIntervention:
 
 
 @dataclass(frozen=True)
+class SocialForecastEffect:
+    roll_dc: int
+    exact_dc: int | None
+    clear: Callable[[Connection], Awaitable[None]]
+    receipt: Mapping[str, str]
+
+
+class SocialForecast(Protocol):
+    async def foretell(
+        self,
+        context: RunContext[SessionData],
+        npc_id: str,
+        skill: str,
+        difficulty: str,
+        *,
+        queries: ModuleType,
+        content: ModuleType,
+    ) -> str: ...
+
+    async def prepare(
+        self, player: dict, player_id: str, npc_id: str, session_id: str, skill: str, base_dc: int
+    ) -> SocialForecastEffect | None: ...
+
+    async def project_patron(self, session: SessionData, result: dict) -> dict: ...
+
+
+@dataclass(frozen=True)
+class DirectActivation:
+    ability_ids: tuple[str, ...]
+    activate: Callable[[RunContext[SessionData], str | None, list[str] | None, str | None], Awaitable[str]]
+
+
+@dataclass(frozen=True)
 class AbilityRegistration:
     key: str
     ability_ids: tuple[str, ...] = ()
@@ -74,6 +108,10 @@ class AbilityRegistration:
     runtime: Callable[[], AbilityRuntime] | None = None
     spell_profile: SpellProfileHooks | None = None
     roll_intervention: RollIntervention | None = None
+    social_forecast: Callable[[], SocialForecast] | None = None
+    direct_activation: DirectActivation | None = None
+    patron_query: Callable[[SessionData, dict, dict], Awaitable[None]] | None = None
+    recharge_states: Mapping[str, Callable[[dict], tuple[dict, dict]]] = field(default_factory=dict)
     legacy_participant_keys: Mapping[str, str] = field(default_factory=dict)
 
 
@@ -84,6 +122,9 @@ class AbilityRegistrations:
     dismissals: Mapping[str, AbilityRegistration]
     by_key: Mapping[str, AbilityRegistration]
     interventions: Mapping[str, AbilityRegistration]
+    direct_activations: Mapping[str, AbilityRegistration]
+    forecast_owner: AbilityRegistration | None
+    recharge_owners: Mapping[str, AbilityRegistration]
 
 
 _installed: AbilityRegistrations | None = None
@@ -104,6 +145,9 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
     actions: dict[str, AbilityRegistration] = {}
     dismissals: dict[str, AbilityRegistration] = {}
     interventions: dict[str, AbilityRegistration] = {}
+    direct_activations: dict[str, AbilityRegistration] = {}
+    forecast_owner = None
+    recharge_owners: dict[str, AbilityRegistration] = {}
     for key, module in cast(dict[str, str], row).items():
         try:
             registration = import_module(module).register()
@@ -128,12 +172,31 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
         if registration.roll_intervention is not None:
             for action_id in registration.roll_intervention.ability_ids:
                 _claim(interventions, action_id, registration)
+        if registration.direct_activation is not None:
+            for action_id in registration.direct_activation.ability_ids:
+                _claim(direct_activations, action_id, registration)
+        if registration.social_forecast is not None:
+            if forecast_owner is not None:
+                raise ContentSchemaError(
+                    f"ability_modules.json: social forecast claimed by {forecast_owner.key!r} and {registration.key!r}"
+                )
+            forecast_owner = registration
+        for ability_id in registration.recharge_states:
+            _claim(recharge_owners, ability_id, registration)
         registrations.append(registration)
     all_actions = actions.copy()
-    for action_id, registration in interventions.items():
-        _claim(all_actions, action_id, registration)
+    for alternate in (interventions, direct_activations):
+        for action_id, registration in alternate.items():
+            _claim(all_actions, action_id, registration)
     return AbilityRegistrations(
-        tuple(registrations), actions, dismissals, {r.key: r for r in registrations}, interventions
+        tuple(registrations),
+        actions,
+        dismissals,
+        {r.key: r for r in registrations},
+        interventions,
+        direct_activations,
+        forecast_owner,
+        recharge_owners,
     )
 
 
@@ -161,6 +224,32 @@ def roll_interventions() -> Iterable[RollIntervention]:
     for registration in installed_registrations():
         if registration.roll_intervention is not None:
             yield registration.roll_intervention
+
+
+def direct_activation_for(ability_id: str) -> DirectActivation | None:
+    owner = _installed.direct_activations.get(ability_id) if _installed is not None else None
+    return owner.direct_activation if owner is not None else None
+
+
+def social_forecast() -> SocialForecast | None:
+    owner = _installed.forecast_owner if _installed is not None else None
+    if owner is None:
+        return None
+    assert owner.social_forecast is not None
+    return owner.social_forecast()
+
+
+async def project_patron_abilities(session: SessionData, player: dict, result: dict) -> dict:
+    for registration in installed_registrations():
+        if registration.patron_query is not None:
+            await registration.patron_query(session, player, result)
+    forecast = social_forecast()
+    return await forecast.project_patron(session, result) if forecast is not None else {}
+
+
+def registered_recharge_state(ability_id: str, player: dict) -> tuple[dict, dict] | None:
+    owner = _installed.recharge_owners.get(ability_id) if _installed is not None else None
+    return owner.recharge_states[ability_id](player) if owner is not None else None
 
 
 def spell_profile_owner(spell_id: str) -> tuple[str, SpellProfileHooks] | None:
