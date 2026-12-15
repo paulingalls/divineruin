@@ -29,6 +29,21 @@
         "games/divineruin/content/encounter_templates.json"
       ]
     },
+    "pack-test-import-guard": {
+      "run": "python3 scripts/pack_test_import_guard.py",
+      "sets": ["land", "super"],
+      "inputs": [
+        "scripts/pack_test_import_guard.py",
+        "scripts/pack_selection.py",
+        "scripts/pack-test-import-edges.json",
+        "apps/agent/tests/**/*.py"
+      ],
+      "keyed": [
+        "scripts/pack_test_import_guard.py",
+        "scripts/pack_selection.py",
+        "apps/agent/tests/**/*.py"
+      ]
+    },
     "dice-patch-ratchet": {
       "run": "python3 scripts/dice_patch_ratchet.py",
       "sets": ["commit", "land", "super"],
