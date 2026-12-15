@@ -260,6 +260,11 @@ async def test_transform(
     if isinstance(catalog, str):
         catalog = json.loads(catalog)
     assert any(option["creature_id"] == form for option in catalog["wild_shape"]["forms"])
+    ordinary_spell = await walk.command("get_spell_info", {"spell_id": "arcane_bolt"})
+    if isinstance(ordinary_spell, str):
+        ordinary_spell = json.loads(ordinary_spell)
+    assert ordinary_spell["id"] == "arcane_bolt"
+    assert "wild_shape" not in ordinary_spell
     await declare(walk, action, form)
     first = await walk.command("resolve_phase", {})
     row = await db_queries.get_player(pid)

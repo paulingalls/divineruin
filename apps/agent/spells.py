@@ -85,7 +85,7 @@ def parse_spell_row(spell_id: str, data: dict) -> Spell:
     item = data.get("creates_item")
     max_targets = data.get("max_targets")
     concentration = data["concentration"]
-    registration = ability_registry.for_action(spell_id)
+    registration = ability_registry.spell_profile_owner(spell_id)
     profiles = {}
     for key in data.keys() - _SPELL_FIELDS:
         if registration is None or registration.key != key:
@@ -185,7 +185,7 @@ def parse_spell_catalog(rows: Iterable[Mapping], creatures: Iterable[Mapping]) -
     for row in rows:
         data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
         spell = parse_spell_row(row["id"], data)
-        registration = ability_registry.for_action(spell.id)
+        registration = ability_registry.spell_profile_owner(spell.id)
         if registration is not None:
             for profile in spell.ability_profiles.values():
                 registration.validate_profile(spell.id, profile, creature_rows)

@@ -110,6 +110,11 @@ def for_action(action_id: str | None) -> AbilityRegistration | None:
     return _installed.actions.get(action_id) if _installed is not None and action_id is not None else None
 
 
+def spell_profile_owner(spell_id: str) -> AbilityRegistration | None:
+    registration = for_action(spell_id)
+    return registration if registration is not None and spell_id in registration.spell_ids else None
+
+
 def for_dismissal(action_id: str | None) -> AbilityRegistration | None:
     return _installed.dismissals.get(action_id) if _installed is not None and action_id is not None else None
 

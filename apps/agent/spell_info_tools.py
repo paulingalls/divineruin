@@ -43,6 +43,6 @@ async def _get_spell_info_impl(
         raise ToolError(str(e)) from e
     result = asdict(spell)
     del result["ability_profiles"]
-    for registration in ability_registry.installed_registrations():
+    if (registration := ability_registry.spell_profile_owner(spell.id)) is not None:
         result[registration.key] = registration.project_profile(spell.ability_profiles.get(registration.key))
     return json.dumps(result)
