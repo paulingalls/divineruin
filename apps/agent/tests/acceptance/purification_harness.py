@@ -8,6 +8,7 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
+from acceptance.completed_tool_outputs import completed_tool_outputs
 from livekit.agents import Agent, AgentSession, llm
 from sample_fixtures import FixedRng, make_mock_room
 
@@ -22,9 +23,8 @@ from session_data import SessionData
 class CommandStream(llm.LLMStream):
     async def _run(self):
         model = cast(CommandModel, self._llm)
-        for item in self._chat_ctx.items:
-            if isinstance(item, llm.FunctionCallOutput):
-                model.receipt = item
+        for item in completed_tool_outputs(self._chat_ctx):
+            model.receipt = item
         if model.pending:
             model.pending = False
             delta = llm.ChoiceDelta(

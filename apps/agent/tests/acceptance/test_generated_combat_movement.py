@@ -7,6 +7,7 @@ from typing import cast
 from uuid import uuid4
 
 import pytest
+from acceptance.completed_tool_outputs import completed_tool_outputs
 from acceptance.loot_harness import LootHarness
 from livekit.agents import Agent, AgentSession, llm
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
@@ -29,9 +30,8 @@ def mock_combat_agent_factory():
 class ParallelStream(llm.LLMStream):
     async def _run(self):
         model = cast(ParallelModel, self._llm)
-        for item in self._chat_ctx.items:
-            if isinstance(item, llm.FunctionCallOutput):
-                model.receipts[item.name] = item
+        for item in completed_tool_outputs(self._chat_ctx):
+            model.receipts[item.name] = item
         if model.pending:
             model.pending = False
             calls = [

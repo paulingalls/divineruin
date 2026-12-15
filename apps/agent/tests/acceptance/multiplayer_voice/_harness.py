@@ -22,10 +22,14 @@ from acceptance._livekit_client import (
     wait_for_peer,
 )
 from livekit import rtc
-from livekit.agents import utils
+from livekit.agents import Agent, AgentSession, room_io, utils
 from livekit.plugins import deepgram
 
-from multiplayer_transcription import AuthenticatedTranscript, MultiParticipantTranscriber
+from multiplayer_transcription import (
+    COMPLETE_UTTERANCE_ENDPOINTING_SECONDS,
+    AuthenticatedTranscript,
+    MultiParticipantTranscriber,
+)
 
 
 async def _authorize_transcription_fixture(_identity: str) -> int:
@@ -148,7 +152,12 @@ class MultiplayerVoiceHarness:
             transcription_stt = (
                 stt if stt is not None else deepgram.STT(model="nova-3", language="en-US", endpointing_ms=300)
             )
-            self.manager = MultiParticipantTranscriber(self.listener, stt=transcription_stt, authorizer=authorizer)
+            self.manager = MultiParticipantTranscriber(
+                self.listener,
+                stt=transcription_stt,
+                authorizer=authorizer,
+                session_factory=self._start_stt_session if stt is not None else None,
+            )
             self.manager.start()
         self.player_two = await connect_room(self.server["ws_url"], self._token(self.player_two_identity))
         if transcribe:
@@ -172,6 +181,20 @@ class MultiplayerVoiceHarness:
             await self.wait_for_microphone(self.player_two_identity, muted=False)
             if third_player:
                 await self.wait_for_microphone(self.player_three_identity, muted=False)
+
+    async def _start_stt_session(self, _identity: str, agent: Agent, options: room_io.RoomOptions) -> AgentSession:
+        assert self.listener is not None
+        # Owned STT emits end-of-speech events, so test turns need no local inference.
+        session = AgentSession(
+            vad=None,
+            max_tool_steps=5,
+            turn_handling={
+                "turn_detection": "stt",
+                "endpointing": {"min_delay": COMPLETE_UTTERANCE_ENDPOINTING_SECONDS},
+            },
+        )
+        await session.start(agent, room=self.listener, room_options=options, session_host=False)
+        return session
 
     async def wait_for_microphone(self, identity: str, *, muted: bool | None = None, published: bool = True) -> None:
         assert self.listener is not None

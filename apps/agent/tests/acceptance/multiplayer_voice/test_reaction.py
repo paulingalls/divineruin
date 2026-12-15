@@ -8,6 +8,7 @@ from typing import Any
 
 import pytest
 from acceptance._live_voice import has_live_voice_key
+from acceptance.completed_tool_outputs import completed_tool_outputs
 from acceptance.multiplayer_voice._harness import (
     PLAYER_ONE_SPEECH,
     PLAYER_TWO_SPEECH,
@@ -68,11 +69,14 @@ class ActivateStream(llm.LLMStream):
                 call_id=f"activate-{request_id}",
             )
             delta = llm.ChoiceDelta(role="assistant", tool_calls=[call])
-        else:
-            if isinstance(last, llm.FunctionCallOutput):
-                self.model.tool_outputs.append(last.output)
+        elif isinstance(last, llm.FunctionCallOutput) and any(
+            output is last for output in completed_tool_outputs(self.chat_ctx)
+        ):
+            self.model.tool_outputs.append(last.output)
             self.model.completed_turns += 1
             delta = llm.ChoiceDelta(role="assistant", content="Reaction resolved.")
+        else:
+            return
         self._event_ch.send_nowait(llm.ChatChunk(id=request_id, delta=delta))
 
 
