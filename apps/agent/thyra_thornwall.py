@@ -14,6 +14,7 @@ from combat_spatial import distance, position, require_spatial
 from combat_state import CombatState
 from combat_structures import Segment, add_wall, nearest_wall_point, touches, wall_facts
 from structure_kind import StructureKind
+from thyra_thornwall_registration import GIFT as GIFT
 
 if TYPE_CHECKING:
     from asyncpg import Connection
@@ -22,9 +23,6 @@ if TYPE_CHECKING:
     from combat_fate_rolls import PacketRolls
     from combat_participant import CombatParticipant
     from session_data import SessionData
-
-
-GIFT = "thyra_thornwall"
 
 
 def thornwall(state: CombatState | None, actor: str, *, destination: dict | None) -> tuple[CombatState, dict]:
