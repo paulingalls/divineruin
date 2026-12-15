@@ -8,8 +8,8 @@ from livekit.agents.llm import ToolError
 import still_charm
 from catalog_parse import parse_str
 from game_events import publish_hidden_revealed
-from npcs import lost_scout_report_lines
 from tool_preconditions import require_npc_present
+from world_schema import validate_world_row
 
 ENTRANCE = "greyvale_ruins_entrance"
 INNER = "greyvale_ruins_inner"
@@ -124,6 +124,12 @@ async def depart(session, member_ids, *, queries, mutations, conn):
     ):
         record["outcome"] = "withdrew"
         await write(primary_id, record, mutations=mutations, conn=conn)
+
+
+def lost_scout_report_lines(npc_id: str, npc: dict) -> dict[str, str]:
+    lines = npc.get("lost_scout_reports")
+    validate_world_row("npc", "npcs.json", npc_id, lines, definition="lostScoutReports", prefix=("lost_scout_reports",))
+    return cast(dict[str, str], lines)
 
 
 async def torin_facts(session, npc: dict, narration: dict, *, player: dict | None, queries) -> None:

@@ -1,8 +1,8 @@
-"""Admit pack-owned scene encounters and dispatch their combat roles."""
+"""Admit pack-owned scene encounters and dispatch their registered roles."""
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import import_module
 from typing import TYPE_CHECKING, Protocol, cast
@@ -45,12 +45,81 @@ class SceneEnd(Protocol):
 
 
 @dataclass(frozen=True)
+class DiscoveryResult:
+    elements: list[dict]
+    receipt: dict | None = None
+    terminal: bool = False
+
+
+class SceneDiscovery(Protocol):
+    async def __call__(
+        self,
+        session: SessionData,
+        location: dict,
+        player: dict,
+        skill: str,
+        target: str,
+        result: DiscoveryResult,
+        *,
+        target_matches: Callable[[str, str], bool],
+        db_mod: ModuleType,
+        queries: ModuleType,
+        mutations: ModuleType,
+    ) -> DiscoveryResult: ...
+
+
+class SceneChoice(Protocol):
+    async def __call__(
+        self,
+        session: SessionData,
+        choice_id: str,
+        option: str,
+        *,
+        db_mod: ModuleType,
+        queries: ModuleType,
+        content: ModuleType,
+        mutations: ModuleType,
+    ) -> str | None: ...
+
+
+class SceneDeparture(Protocol):
+    async def __call__(
+        self,
+        session: SessionData,
+        previous_location_id: str,
+        destination_id: str,
+        member_ids: Sequence[str],
+        *,
+        queries: ModuleType,
+        mutations: ModuleType,
+        conn: Connection,
+    ) -> None: ...
+
+
+class SceneNpcFacts(Protocol):
+    async def __call__(
+        self, session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType
+    ) -> None: ...
+
+
+class SceneFacts(Protocol):
+    async def __call__(
+        self, session: SessionData, location_id: str, *, queries: ModuleType, content: ModuleType
+    ) -> dict | None: ...
+
+
+@dataclass(frozen=True)
 class SceneEncounter:
     key: str
     owns: Callable[[CombatState], bool]
     start: SceneStart | None = None
     residue: SceneResidue | None = None
     end: SceneEnd | None = None
+    discovery: SceneDiscovery | None = None
+    choice: SceneChoice | None = None
+    departure: SceneDeparture | None = None
+    npc_facts: SceneNpcFacts | None = None
+    scene_facts: SceneFacts | None = None
 
 
 _installed: Mapping[str, SceneEncounter] | None = None
