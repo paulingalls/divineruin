@@ -11,6 +11,7 @@ from _zhael_fate_fixtures import game_tools
 from acceptance._livekit_client import wait_for_audio_track
 from acceptance.choir_capstone_harness import ChoirEncounterDiagnostic
 from acceptance.choir_capstone_voice import CHOIR_COMMAND_SPEECH, BurstStream, BurstSTT, TurnModel
+from acceptance.completed_tool_outputs import completed_tool_outputs
 from acceptance.multiplayer_voice._harness import MultiplayerVoiceHarness
 from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
 from acceptance.seeds import seed_player_with_pools
@@ -417,10 +418,9 @@ class JusticeTurn(llm.LLMStream):
         model = self._llm
         assert isinstance(model, JusticeModel)
         latest = None
-        for item in self._chat_ctx.items:
-            if isinstance(item, llm.FunctionCallOutput) and item.call_id in model.calls:
-                model.receipts[item.call_id] = item
-                latest = item
+        for item in completed_tool_outputs(self._chat_ctx, model.calls):
+            model.receipts[item.call_id] = item
+            latest = item
         if len(model.calls) < len(model.commands):
             name, payload = model.commands[len(model.calls)]
             utterance = next(
@@ -435,8 +435,7 @@ class JusticeTurn(llm.LLMStream):
                 role="assistant",
                 tool_calls=[llm.FunctionToolCall(name=name, arguments=json.dumps(payload), call_id=call_id)],
             )
-        else:
-            assert latest is not None
+        elif latest is not None:
             receipt = json.loads(latest.output) if not latest.is_error else {}
             if offer := receipt.get("oath_choice"):
                 spoken = offer["name"] + ". " + " ".join(offer["term_descriptions"]["justice"]) + " Do you swear?"
@@ -445,6 +444,8 @@ class JusticeTurn(llm.LLMStream):
             else:
                 spoken = "There is no oath to read back."
             delta = llm.ChoiceDelta(role="assistant", content=spoken)
+        else:
+            return
         self._event_ch.send_nowait(llm.ChatChunk(id=uuid4().hex, delta=delta))
 
 

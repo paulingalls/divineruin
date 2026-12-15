@@ -15,6 +15,7 @@ import pytest
 from _training_cycle_fixtures import training_location
 from _zhael_fate_fixtures import game_tools
 from acceptance._server import mint_server_jwt, start_server
+from acceptance.completed_tool_outputs import completed_tool_outputs
 from acceptance.first_episode_harness import EpisodeModel
 from acceptance.seeds import seed_mentor_training_gates, seed_player, seed_warrior_owning_base
 from livekit.agents import AgentSession, llm
@@ -271,8 +272,8 @@ async def test_second_cycle_narrates_engine_refusal(reset_db_pool: str, route: s
     def render(chat_ctx: llm.ChatContext) -> str:
         return next(
             item.output
-            for item in chat_ctx.items
-            if isinstance(item, llm.FunctionCallOutput) and model.calls.get(item.call_id) == "begin_activity"
+            for item in completed_tool_outputs(chat_ctx, model.calls)
+            if model.calls[item.call_id] == "begin_activity"
         )
 
     model.render = render
@@ -311,11 +312,7 @@ async def test_second_cycle_narrates_engine_refusal(reset_db_pool: str, route: s
         assert reply.text_content == receipt.output
 
         (begin_context,) = before_begin
-        (delivered_query,) = [
-            item
-            for item in begin_context.items
-            if isinstance(item, llm.FunctionCallOutput) and item.call_id == query.call_id
-        ]
+        (delivered_query,) = [item for item in completed_tool_outputs(begin_context, {query.call_id})]
         assert delivered_query.output == query_result.output
         programs = json.loads(delivered_query.output)
         assert programs == catalog_without_cycle

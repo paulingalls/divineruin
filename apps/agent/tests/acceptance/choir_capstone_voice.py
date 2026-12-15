@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any, cast
 from unittest.mock import AsyncMock, patch
 
+from acceptance.completed_tool_outputs import completed_tool_outputs
 from acceptance.multiplayer_voice._harness import PLAYER_TWO_SPEECH, SpeechFixture
 from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
 from acceptance.seeds import seed_player_with_pools
@@ -113,11 +114,10 @@ class TurnStream(llm.LLMStream):
     async def _run(self):
         model = self.model
         capture = model.capture
-        for item in self._chat_ctx.items:
-            if isinstance(item, llm.FunctionCallOutput) and item.call_id in model.calls:
-                if capture is not None and item.call_id not in model.receipts:
-                    capture.output("receipt_observed", item)
-                model.receipts[item.call_id] = item
+        for item in completed_tool_outputs(self._chat_ctx, model.calls):
+            if capture is not None and item.call_id not in model.receipts:
+                capture.output("receipt_observed", item)
+            model.receipts[item.call_id] = item
         texts = [
             item.text_content or ""
             for item in self._chat_ctx.items

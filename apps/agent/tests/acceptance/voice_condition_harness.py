@@ -13,6 +13,7 @@ from acceptance._livekit_client import (
     register_data_packet_collector,
     wait_for_audio_track,
 )
+from acceptance.completed_tool_outputs import completed_tool_outputs
 from acceptance.multiplayer_voice._harness import PLAYER_TWO_SPEECH
 from acceptance.multiplayer_voice.test_guest_leaves import ToneTTS
 from acceptance.multiplayer_voice.test_host_handoff import LocalSTT
@@ -71,9 +72,8 @@ class ScenarioStream(llm.LLMStream):
 
     async def _run(self):
         model = self.model
-        for item in self._chat_ctx.items:
-            if isinstance(item, llm.FunctionCallOutput) and item.call_id in model.calls:
-                model.receipts[item.call_id] = item
+        for item in completed_tool_outputs(self._chat_ctx, model.calls):
+            model.receipts[item.call_id] = item
         if model.checkpoint and len(model.receipts) > model.checked:
             model.checked = len(model.receipts)
             try:
