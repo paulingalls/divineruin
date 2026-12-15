@@ -1,14 +1,19 @@
 """A selected engine fixture reaches catalogs and seeded runtime readers."""
 
 import json
+import sys
 from uuid import uuid4
 
 import pytest
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from sample_fixtures import make_context
 
 import db
+import db_mutations
+import db_queries
 import prompt_world
 from archetypes import get_archetype_chassis
 from creation_tools import push_creation_cards
@@ -54,3 +59,35 @@ async def test_selected_pack_seeds_location_reader(
         assert await get_location("accord_market_square") is None
     finally:
         await db.close_all()
+
+
+async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) -> None:
+    assert "lost_scout_combat" not in sys.modules
+    import scene_encounter_registry
+    from scene_encounter_registry_catalog import load_scene_encounters
+
+    await load_scene_encounters()
+    assert scene_encounter_registry.installed() == {}
+    fight = MawlingHarness()
+    try:
+        await fight.prepare((3,), companion=None, location="fixture_cave")
+        entry = await fight.command("enter_mode", {"mode": "combat", "encounter_id": "fixture_bell_encounter"})
+        state = await fight.reload()
+        await fight.command(
+            "declare_phase",
+            {"declarations": [{"kind": "defend", "actor_id": actor.id, "reshape": []} for actor in state.participants]},
+        )
+        receipts = [entry]
+        for _ in range(4):
+            receipts.append(await fight.command("resolve_phase", {}))
+            if (await fight.reload()).round_number > state.round_number:
+                break
+        assert (await fight.reload()).round_number == state.round_number + 1
+        receipts.append(await fight.command("end_combat", {"outcome": "fled"}))
+        assert all("scene_residue" not in receipt for receipt in receipts)
+        assert await db_mutations.load_combat_state(state.combat_id) is None
+        player = await db_queries.get_player(fight.players[0])
+        assert player is not None and "lost_scout" not in player.get("flags", {})
+        assert "lost_scout_combat" not in sys.modules
+    finally:
+        await fight.close()

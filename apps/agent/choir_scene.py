@@ -272,7 +272,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...]) -> EncounterFamily
         initialize=_initialize,
         initialize_priority=10,
         start=start,
-        start_stage="after_lost_scout",
+        start_stage="after_scene",
         start_priority=10,
         end=end,
         end_stage="after_settlement",

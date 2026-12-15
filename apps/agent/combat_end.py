@@ -27,6 +27,7 @@ import oath_timed
 import patron_deeds
 import pricing_queries
 import quest_progress
+import scene_encounter_registry
 from combat_conditions_persist import reconcile_member_conditions
 from combat_durability import _accrue_durability, _find_equipped
 from combat_end_lives import settle_lives
@@ -167,7 +168,6 @@ async def _end_combat_db(
 
     ``rng`` seeds the currency rolls (a fresh system Random by default)."""
     import concealment
-    import lost_scout_combat
 
     await enemy_pockets.initialize(cs, conn=conn, queries=queries, content=content)
     cs.order_riders.clear()
@@ -293,7 +293,9 @@ async def _end_combat_db(
 
     enemies = [p for p in cs.participants if p.type == "enemy"]
     combat_cleared = bool(enemies) and all(p.is_fallen for p in enemies)
-    await lost_scout_combat.end(session, cs, outcome, combat_cleared, mutations=mutations, queries=queries, conn=conn)
+    scene = scene_encounter_registry.owner(cs)
+    if scene is not None and scene.end is not None:
+        await scene.end(session, cs, outcome, combat_cleared, mutations=mutations, queries=queries, conn=conn)
     deed = {"fled": "fled_combat", "deescalated": "offered_mercy"}.get(outcome)
     if outcome == "victory" and combat_cleared:
         deed = "won_combat"

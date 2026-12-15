@@ -27,7 +27,10 @@ def content_modules() -> set[str]:
         | {row["id"].split("_")[1] for row in read("encounter_templates.json") if row["id"].startswith("hollow_")}
         | {"wild", "lost", "first", "mentor"}
     )
-    return {path.stem for path in AGENT.glob("*.py") if path.stem.split("_")[0] in prefixes}
+    scene_providers = json.loads(pack_file("scene_encounters.json").read_text(encoding="utf-8"))
+    return set(scene_providers.values()) | {
+        path.stem for path in AGENT.glob("*.py") if path.stem.split("_")[0] in prefixes
+    }
 
 
 def family_vocabulary() -> tuple[set[str], set[str], set[str]]:

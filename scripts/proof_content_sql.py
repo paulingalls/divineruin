@@ -50,6 +50,10 @@ CONTENT_LOADERS = {
     "gods": ("_gods_content", "voices", "creation_subset"),
     "unbound": ("unbound_autonomy",),
     "ability_modules": ("ability_registry_catalog", "ability_registry"),
+    "scene_encounters": (
+        "scene_encounter_registry_catalog",
+        "scene_encounter_registry",
+    ),
     "encounter_families": ("encounter_registry_catalog", "encounter_registry"),
     "engine_implementations": ("_gods_content",),
     "mentor_variants": ("ability_variants",),
@@ -120,13 +124,13 @@ def sql_reads(path, content, pack):
     }
 
 
-def content_check_task(checker, pack, ability_inputs):
+def content_check_task(checker, pack, registration_inputs):
     # The lexical closure follows gameplay-only imports. The seed provider
     # audits the imports actually loaded by the validator against seeded-data.
     audit = set(json.loads(source_text("proof.yaml"))["inputs"]["seeded-data"])
     if missing := set(checker["direct"]) - audit:
         raise ValueError(f"content checker imports missing from seeded-data: {sorted(missing)}")
-    sources = sorted(audit.intersection(checker["closure"]) | set(ability_inputs))
+    sources = sorted(audit.intersection(checker["closure"]) | set(registration_inputs))
     run = f"GAME_PACK_DIR={pack} uv run --frozen --project scripts python scripts/content_check.py"
     identity_inputs = []
     if pack == FIXTURE:
@@ -152,7 +156,7 @@ def content_check_task(checker, pack, ability_inputs):
     }
 
 
-def content_validation_tasks(checker, ability_inputs):
+def content_validation_tasks(checker, registration_inputs):
     prompt_inputs = [
         "scripts/pack_prompt_census.py",
         "scripts/game_pack.py",
@@ -160,8 +164,8 @@ def content_validation_tasks(checker, ability_inputs):
         content_path(SHIPPED, "*.json"),
     ]
     return {
-        "content-check": content_check_task(checker, SHIPPED, ability_inputs[SHIPPED]),
-        "content-check-fixture": content_check_task(checker, FIXTURE, ability_inputs[FIXTURE]),
+        "content-check": content_check_task(checker, SHIPPED, registration_inputs[SHIPPED]),
+        "content-check-fixture": content_check_task(checker, FIXTURE, registration_inputs[FIXTURE]),
         "pack-prompt-census": {
             "run": f"GAME_PACK_DIR={SHIPPED} python3 scripts/pack_prompt_census.py --expect 0",
             "sets": ["commit", "land", "super"],

@@ -5,12 +5,14 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from acceptance.combat_harness_helpers import set_favor
 from acceptance.lost_scout_harness import ENTRANCE, HALL, INNER, REPORT, SCOUT, TOKEN, ScoutHarness
 from pack_files import pack_file
 from sample_fixtures import published_payloads
 
 import db
 import db_mutations
+import encounter_facts
 import event_types as E
 from aethos_clock import world_clock
 from check_tools import check
@@ -161,7 +163,7 @@ async def test_residue_once_across_a_real_reaction_hold_and_reentry(scout):
     await scout.declare_scout(scout.defend_action(), scout.attack_action(scout_attacks=True))
     await scout.reload()
     first = await scout.command("resolve_phase", {})
-    cue = first["lost_scout_residue"]
+    cue = first["scene_residue"]["lost_scout"]
     assert cue.count("Tam") == 1
     assert "younger brother in Millhaven" in cue and "no speaker tag or conversation" in cue
     with (
@@ -196,6 +198,42 @@ async def test_first_round_kill_delivers_residue_and_clears_offer(scout):
                 break
             receipts.append(await scout.command("resolve_phase", {}))
     assert receipts[-1]["outcome"] == "victory"
-    assert sum("lost_scout_residue" in receipt for receipt in receipts) == 1
+    assert sum("lost_scout" in receipt.get("scene_residue", {}) for receipt in receipts) == 1
     assert not (await scout.scene()).get("lost_scout")
     await scout.command("enter_mode", {"mode": "combat", "encounter_id": SCOUT}, error=True)
+
+
+async def test_killing_verdict_delivers_scout_residue(scout, rolls, monkeypatch):
+    ability_id = "valdris_the_scales_verdict"
+    await set_favor(scout, "valdris", 100)
+    await scout.start_scout()
+    state = await scout.reload()
+    foe = state.get_participant("hollowed_scout_1")
+    player = state.get_participant(scout.players[0])
+    assert foe is not None and player is not None
+    foe.hp_current = 23
+    # Record the prior attack without resolving a phase, which would deliver the cue first.
+    encounter_facts.record_party_attack(state, foe, player)
+    await scout.persist()
+    actions = await scout.command("query_info", {"kind": "patron"})
+    assert any(ability["id"] == ability_id and ability["state"] == "ready" for ability in actions["abilities"])
+
+    def return_to_exploration(session, agent_type, summary):
+        agent = scout.explorer()
+        return type(agent)(instructions=agent.instructions, tools=agent.tools, chat_ctx=summary)
+
+    monkeypatch.setattr("combat_end._build_handoff_agent", return_to_exploration)
+    with rolls({8: 3}):
+        result = await scout.command("activate", {"id": ability_id, "target_id": foe.id})
+    assert (result["verdict"], result["damage"], result["outcome"]) == ("unjust", 24, "victory")
+    cue = result["scene_residue"]["lost_scout"]
+    assert "Tam" in cue
+    assert json.loads((await scout.flags())["lost_scout"]) == {
+        "outcome": "fought",
+        "reported": None,
+        "residue_delivered": True,
+        "cleared": True,
+    }
+    assert await db_mutations.load_combat_state(state.combat_id) is None
+    summary = " ".join(message.text_content or "" for message in scout.session.current_agent.chat_ctx.messages())
+    assert summary.count(cue) == 1

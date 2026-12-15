@@ -17,6 +17,8 @@
         "apps/agent/*.py",
         "games/fixture/content/ability_modules.json",
         "games/divineruin/content/ability_modules.json",
+        "games/fixture/content/scene_encounters.json",
+        "games/divineruin/content/scene_encounters.json",
         "games/divineruin/content/gods.json",
         "games/divineruin/content/racial_resonance_bonuses.json",
         "games/divineruin/content/encounter_templates.json"
@@ -26,6 +28,8 @@
         "apps/agent/*.py",
         "games/fixture/content/ability_modules.json",
         "games/divineruin/content/ability_modules.json",
+        "games/fixture/content/scene_encounters.json",
+        "games/divineruin/content/scene_encounters.json",
         "games/divineruin/content/gods.json",
         "games/divineruin/content/racial_resonance_bonuses.json",
         "games/divineruin/content/encounter_templates.json"
@@ -91,6 +95,8 @@
       "scripts/content_world_rows.py",
       "scripts/world_content_references.py",
       "apps/agent/ability_registry.py",
+      "apps/agent/scene_encounter_registry.py",
+      "apps/agent/lost_scout_combat.py",
       "apps/agent/ability_activation_registry.py",
       "apps/agent/ability_combat_registry.py",
       "apps/agent/ability_participant_registry.py",

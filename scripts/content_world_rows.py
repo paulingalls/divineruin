@@ -46,6 +46,7 @@ WORLD_SCHEMAS = {
     "spells.json": ("spells.schema.json", "id"),
     "gods.json": ("gods.schema.json", "god_id"),
     "ability_modules.json": ("ability_modules.schema.json", None),
+    "scene_encounters.json": ("scene_encounters.schema.json", None),
     "encounter_families.json": ("encounter_families.schema.json", None),
     "engine_implementations.json": ("engine_implementations.schema.json", None),
     "unbound.json": ("unbound.schema.json", None),

@@ -48,8 +48,11 @@ from proof_registration_inputs import (
     ABILITY_SCHEMA,
     ENCOUNTER_MANIFEST,
     ENCOUNTER_REGISTRY,
-    ability_content_inputs,
+    SCENE_LOADER,
+    SCENE_MANIFEST,
+    SCENE_REGISTRY,
     add_registration_task_inputs,
+    registration_content_inputs,
 )
 from proof_runtime_inputs import (
     CONFIG,
@@ -450,6 +453,14 @@ def main():
         ABILITY_LOADER,
         (ABILITY_SCHEMA,),
     )
+    add_registration_task_inputs(
+        tasks,
+        inventory,
+        SCENE_REGISTRY,
+        SCENE_MANIFEST,
+        SCENE_LOADER,
+        ("schema/scene_encounters.schema.json", ABILITY_SCHEMA),
+    )
     fixture_task = tasks["agent-acceptance:test_fixture_pack"]
     fixture_content = {path for path in content if path.startswith(f"{FIXTURE}/")}
     fixture_task["inputs"] += sorted(fixture_content)
@@ -473,7 +484,7 @@ def main():
     tasks.update(
         content_validation_tasks(
             graph["scripts/content_check.py"],
-            ability_content_inputs(graph, seeded_data),
+            registration_content_inputs(graph, seeded_data),
         )
     )
     tasks["doc-index"] = {

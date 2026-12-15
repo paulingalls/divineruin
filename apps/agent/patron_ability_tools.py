@@ -14,6 +14,7 @@ import hp_changed_payload
 import oath_breach
 import oath_timed
 import patron_combat_edges
+import scene_encounter_registry
 import veythar_wellspring
 from _gods_content import load_gods
 from combat_state import CombatState
@@ -218,7 +219,6 @@ async def _spend_activation(conn, session, actor, ability_id, target_id, conditi
 async def _activate_combat_damage(
     session: "SessionData", actor: str, ability_id: str, *, target_id: str | None
 ) -> tuple[dict, dict, tuple | None]:
-    import lost_scout_combat
     from attribute_increase_events import publish_snapshots
     from combat_end import _end_combat_db, _end_combat_finish
     from combat_events import EventSink, isolated_publish, scratch_guard
@@ -247,14 +247,14 @@ async def _activate_combat_damage(
         if outcome is None:
             await db_mutations.save_combat_state(updated.combat_id, updated.to_dict(), conn=conn)
         else:
-            residue = await lost_scout_combat.residue(
+            residue = await scene_encounter_registry.residue(
                 session, updated, mutations=db_mutations, queries=db_queries, conn=conn
             )
             end_data = await _end_combat_db(
                 session, updated, outcome, mutations=db_mutations, queries=db_queries, conn=conn, sink=sink
             )
-            if residue is not None:
-                end_data["lost_scout_residue"] = residue
+            if residue:
+                end_data["scene_residue"] = residue
 
         oath_changes = await oath_timed.changes(conn, updated, session, oath_before)
         if oath_changes:

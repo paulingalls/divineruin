@@ -34,6 +34,6 @@ async def test_phase_save_rolls_back_residue_and_retries(scout):
         await scout.command("resolve_phase", {}, error=True)
     assert writes == [True]
     assert await scout.snapshot() == before
-    assert "Tam" in (await scout.command("resolve_phase", {}))["lost_scout_residue"]
+    assert "Tam" in (await scout.command("resolve_phase", {}))["scene_residue"]["lost_scout"]
     await scout.reload()
-    assert "lost_scout_residue" not in await scout.command("resolve_phase", {})
+    assert "scene_residue" not in await scout.command("resolve_phase", {})
