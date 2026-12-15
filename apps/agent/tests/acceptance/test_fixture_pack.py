@@ -11,13 +11,19 @@ from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from sample_fixtures import make_context
 
+import combat_agent
 import db
 import db_mutations
 import db_queries
 import prompt_world
+import scene_encounter_registry
 from archetypes import get_archetype_chassis
+from check_tools import check
+from choice_tools import select
 from creation_tools import push_creation_cards
 from db_content_queries import get_all_locations, get_location
+from movement_tools import move_player
+from scene_encounter_registry_catalog import load_scene_encounters
 from session_data import CreationState
 from world_cultures import get_starting_location
 from world_regions import region_ids
@@ -63,9 +69,6 @@ async def test_selected_pack_seeds_location_reader(
 
 async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) -> None:
     assert "lost_scout_combat" not in sys.modules
-    import scene_encounter_registry
-    from scene_encounter_registry_catalog import load_scene_encounters
-
     await load_scene_encounters()
     assert scene_encounter_registry.installed() == {}
     fight = MawlingHarness()
@@ -91,3 +94,58 @@ async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) 
         assert "lost_scout_combat" not in sys.modules
     finally:
         await fight.close()
+
+
+async def test_fixture_exploration_loads_no_scout_roles(reset_db_pool: str, rolls) -> None:
+    def assert_no_scout_modules() -> None:
+        assert not [name for name in sys.modules if name.startswith("lost_scout_")]
+
+    assert combat_agent.__name__ in sys.modules
+    assert_no_scout_modules()
+    await load_scene_encounters()
+    assert scene_encounter_registry.installed() == {}
+
+    walk = MawlingHarness()
+    try:
+        await walk.prepare((5,), companion=None, location="fixture_quay", tools=(check, select, move_player))
+        with rolls({20: [19]}):
+            discovery = await walk.command(
+                "check",
+                {
+                    "roll": {
+                        "kind": "discover",
+                        "skill": "perception",
+                        "target": "piling",
+                        "synergy_context": "none",
+                        "hearing_only": False,
+                    }
+                },
+            )
+        assert_no_scout_modules()
+        assert discovery["element_id"] == "fixture_tide_notches"
+        assert "guaranteed_discovery" not in discovery
+
+        choice = await walk.command("select", {"choice_id": "warrior_identity", "option": "warrior_battle_master"})
+        assert_no_scout_modules()
+        assert choice["chosen"] == "warrior_battle_master"
+
+        npc = await walk.command("query_info", {"kind": "npc", "target_id": "fixture_guide"})
+        assert_no_scout_modules()
+        assert npc["name"] == "Neri" and npc["knowledge"] == ["The cave bell hums at low tide."]
+        assert "report_action" not in npc
+
+        scene = await walk.command("enter_location", {"location_id": "fixture_quay"})
+        assert_no_scout_modules()
+        assert scene["location"]["id"] == "fixture_quay" and scene["scene_encounters"] == {}
+
+        arrival = await walk.command("move_player", {"destination_id": "fixture_path"})
+        assert_no_scout_modules()
+        assert arrival["location"]["id"] == "fixture_path"
+        player = await db_queries.get_player(walk.players[0])
+        assert player is not None
+        assert player["location_id"] == "fixture_path"
+        assert player["specialization"] == "warrior_battle_master"
+        assert player["flags"]["fixture_tide_notches.discovered"] is True
+        assert "lost_scout" not in player["flags"]
+    finally:
+        await walk.close()

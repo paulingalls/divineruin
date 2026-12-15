@@ -11,7 +11,7 @@ import architect_scene
 import choir_scene
 import db_content_queries
 import db_queries
-import lost_scout_scene
+import scene_encounter_registry
 import still_scene
 from db_errors import db_tool
 from npc_presence import project_refused_companion, reinvitation_facts
@@ -109,7 +109,9 @@ async def _build_scene_context(
         "choir": await choir_scene.facts(
             session, queries=queries, content=content, location_id=location_id, location=location
         ),
-        "lost_scout": await lost_scout_scene.facts(session, location_id, queries=queries, content=content),
+        "scene_encounters": await scene_encounter_registry.scene_facts(
+            session, location_id, queries=queries, content=content
+        ),
         "still": await still_scene.facts(session, queries=queries, location_id=location_id, location=location),
         "location": _location_for_narration(location),
         "npcs": npcs,
