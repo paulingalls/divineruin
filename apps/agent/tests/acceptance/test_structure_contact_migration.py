@@ -25,7 +25,7 @@ import still_scene
 from combat_init_participants import enemy_participant
 from combat_state import load_snapshot
 
-pytestmark = pytest.mark.pack_acceptance
+pytestmark = [pytest.mark.pack_acceptance, pytest.mark.usefixtures("reset_db_pool")]
 
 OLD_KEYS = {
     "structure_contact_round": "thornwall_damage_round",
@@ -123,7 +123,8 @@ async def test_migrated_marker_preserves_contact_budget(world, rolls):
     enemy = fighter(
         "marauder", action_pool=[CLAW], multiattack_sequence={"name": "Double Claw", "attacks": ["Claw", "Claw"]}
     )
-    async with battlefield(world, enemy) as call:
+    other = fighter("walker")
+    async with battlefield(world, enemy, other) as call:
         await call("activate", id=GIFT, destination=SEGMENT)
         action = {
             "kind": "multiattack",
@@ -131,17 +132,21 @@ async def test_migrated_marker_preserves_contact_budget(world, rolls):
             "action": "Double Claw",
             "strikes": [{"action": "Claw", "target_id": target, "held_item_id": ""}] * 2,
         }
-        with rolls({6: [5, 5]}):
+        with rolls({6: [5, 5, 5, 5]}):
             for round_number in (1, 2):
-                await declare(world, call, action)
+                await declare(world, call, action, move(other.id, 0))
                 first = await call("resolve_phase")
                 world.ctx.userdata.combat_state = await saved(world)
                 rest, _ = await drain(world, call)
-                contacts = [p for p in first["packets"] + rest if p.get("structure_contact_id")]
+                packets = first["packets"] + rest
+                contacts = [p for p in packets if p["actor_id"] == enemy.id and p.get("structure_contact_id")]
                 assert len(contacts) == 2 and all(not p["attack_resolved"] for p in contacts)
                 assert sum("structure_contact_damage" in p for p in contacts) == 1
                 current = await saved(world)
                 assert participant(current, enemy.id).hp_current == 50 - 5 * round_number
+                (walk,) = [p for p in packets if p["actor_id"] == other.id and p.get("structure_contact_id")]
+                assert walk["structure_contact_damage"]["damage"] == 5
+                assert participant(current, other.id).hp_current == 50 - 5 * round_number
                 if round_number == 1:
                     assert any(
                         p["id"] == enemy.id and p["structure_contact_round"] == 1
