@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from roll_interventions import Keep, RollChoices
     from session_data import SessionData
     from spells import Spell
+    from structure_kind import StructureKind
     from temp_hp import Damage
 
 
@@ -137,6 +138,8 @@ class AbilityRegistration:
     healing_bonus: Callable[[object, int], int] | None = None
     skill_bonus: Callable[[dict, object, str], int] | None = None
     post_cast: PostCast | None = None
+    structure_kind: Callable[[], StructureKind] | None = None
+    legacy_combat_keys: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -381,6 +384,35 @@ def _state_owner(registrations: AbilityRegistrations, key: str) -> EntryValidato
     if runtime is None:
         raise KeyError(key)
     return partial(_validate_owned_state, key, runtime)
+
+
+def structure_kind(kind: str | None) -> StructureKind | None:
+    if kind is None:
+        return None
+    registration = _installed.by_key.get(kind) if _installed is not None else None
+    if registration is None or registration.structure_kind is None:
+        raise ValueError(f"Unregistered structure kind {kind!r}")
+    return registration.structure_kind()
+
+
+def validate_combat_keys(data: dict) -> None:
+    legacy = {
+        key: migration
+        for registration in installed_registrations()
+        for key, migration in registration.legacy_combat_keys.items()
+    }
+    if not legacy:
+        return
+    pending: list[object] = [data]
+    while pending:
+        value = pending.pop()
+        if isinstance(value, dict):
+            for key in value:
+                if key in legacy:
+                    raise ValueError(f"Legacy combat key {key!r} requires migration {legacy[key]}")
+            pending.extend(value.values())
+        elif isinstance(value, list):
+            pending.extend(value)
 
 
 def participant_map() -> ParticipantMap:

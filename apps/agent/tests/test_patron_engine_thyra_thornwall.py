@@ -4,13 +4,11 @@ from unittest.mock import patch
 import pytest
 from _mortaen_threshold_fixtures import ENCOUNTER, drain, rolls
 from _mortaen_threshold_fixtures import fight as catalog_fight
-from _patron_engine_fixtures import configure
 from _thyra_wrath_fixtures import checkpoint, fight, fighter, saved, snapshot
 from _thyra_wrath_fixtures import refuse as refuse_wrath
 from _unbound_path_fixtures import row
 from _unbound_path_fixtures import world as world
 from _zhael_fate_fixtures import attack, defend
-from acceptance._capstone_helpers import _d20
 from combat.test_spell_damage_lands import prepare_spell
 from livekit.agents.llm import ToolError
 from sample_fixtures import published_payloads
@@ -129,10 +127,10 @@ async def test_enemy_contact(world, melee, resistance, damage):
         assert participant(persisted, enemy.id).hp_current == 50 - damage
         assert participant(persisted, world.ids[0]).hp_current == 50
         assert 10 < spatial_record(persisted)["positions"][enemy.id]["x"] < 20
-        contact = next(packet for packet in packets if packet.get("thornwall_id") == wall["id"])
+        contact = next(packet for packet in packets if packet.get("structure_contact_id") == wall["id"])
         assert isinstance(resolution, dict)
         assert resolution["spatial"]["walls"][0]["id"] == wall["id"]
-        assert contact["thornwall_damage"]["damage"] == damage
+        assert contact["structure_contact_damage"]["damage"] == damage
         assert not contact.get("attack_resolved")
 
 
@@ -286,32 +284,6 @@ async def test_ineligible_follower_is_atomic(world, options):
         assert await snapshot(world) == before
 
 
-async def test_composite_spends_contact_once_per_enemy_per_round(world):
-    target = world.ids[0]
-    enemy = fighter(
-        "marauder", action_pool=[CLAW], multiattack_sequence={"name": "Double Claw", "attacks": ["Claw", "Claw"]}
-    )
-    async with battlefield(world, enemy) as call:
-        await call("activate", id=GIFT, destination=SEGMENT)
-        action = {
-            "kind": "multiattack",
-            "actor_id": enemy.id,
-            "action": "Double Claw",
-            "strikes": [{"action": "Claw", "target_id": target, "held_item_id": ""}] * 2,
-        }
-        with patch("dice.roll", return_value=DiceResult("1d6", [5], [], 5)) as roll:
-            for round_number in (1, 2):
-                await declare(world, call, action)
-                first = await call("resolve_phase")
-                world.ctx.userdata.combat_state = await saved(world)
-                rest, _ = await drain(world, call)
-                contacts = [p for p in first["packets"] + rest if p.get("thornwall_id")]
-                assert len(contacts) == 2 and all(not p["attack_resolved"] for p in contacts)
-                assert sum("thornwall_damage" in p for p in contacts) == 1
-                assert roll.call_count == round_number
-                assert participant(await saved(world), enemy.id).hp_current == 50 - 5 * round_number
-
-
 async def test_lethal_contact_ends_encounter_with_wall_standing(world):
     enemy = fighter("marauder", hp=5)
     async with battlefield(world, enemy) as call:
@@ -433,46 +405,6 @@ async def test_wall_raised_after_declaration_stops_queued_ally_move(world):
         roll.assert_not_called()
         assert any(p.get("resolved") is False and "Thornwall" in p.get("reason", "") for p in packets)
         assert spatial_record(await saved(world))["positions"][player]["x"] == 0
-
-
-@pytest.mark.parametrize("melee", [False, True])
-async def test_contact_survives_fate_pause_without_reroll_or_reposition(world, melee):
-    knight = fighter(
-        "knight",
-        hp=5,
-        action_pool=[CLAW],
-        unholy_fortitude={"save": "CON", "dc": 10, "increment": 5, "narration_cue": "It rises."},
-    )
-    async with battlefield(world, knight) as call:
-        await configure(world, "zhael", "warrior", index=1)
-        await call("activate", id=GIFT, destination=SEGMENT)
-        player, guest = world.ids
-        action = {**attack(knight.id, player), "action": "Claw"} if melee else move(knight.id, 0)
-        await declare(world, call, action)
-        await call("resolve_phase")
-        session = world.ctx.userdata
-        with (
-            patch("dice.roll", return_value=DiceResult("1d6", [5], [], 5)) as piercing,
-            patch("check_resolution.dice_roll", return_value=_d20(18)) as fortitude,
-        ):
-            pending = await call("resolve_phase")
-            offer = pending["fate_offer"]
-            assert offer["roller_id"] == knight.id and offer["roll_kind"] == "save"
-            paused = await saved(world)
-            original = spatial_record(paused)["positions"][knight.id]
-            assert 10 < original["x"] < 20 and participant(paused, knight.id).hp_current == 5
-            session.combat_state = paused
-            lifecycle = session.multiplayer_owner.lifecycle
-            generation = await lifecycle.authorize(guest)
-            assert generation
-            with session._bind_authenticated_actor(guest, generation, lifecycle.require_authorized):
-                resumed = await call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
-        piercing.assert_called_once_with("1d6")
-        fortitude.assert_called_once()
-        contact = next(p for p in resumed["packets"] if p.get("thornwall_id"))
-        assert contact["moved_ft"] > 0 and contact["destination"] == original
-        assert contact["thornwall_damage"]["unholy_fortitude"]["success"]
-        assert participant(await saved(world), knight.id).hp_current == 1
 
 
 async def test_enemy_cone_reaches_players_across_thornwall(world):

@@ -18,8 +18,9 @@ import db_mutations
 from _gods_content import load_gods
 from combat_spatial import require_spatial
 from combat_state import CombatState
-from combat_structures import THORNWALL, add_wall
+from combat_structures import add_wall
 from reaction_spend import unspent
+from thyra_thornwall import GIFT
 
 # Nythera's authored Unmoored Step governs admission, spend and lifetime.
 pytestmark = pytest.mark.pack_acceptance
@@ -162,7 +163,7 @@ async def test_refused_move_can_try_again(world: SimpleNamespace, late_wall: boo
         if late_wall:
             await f.declare(move(f.hero, 20))
             state = await f.reload()
-            add_wall(state, "late_thornwall", "Thornwall", point(10, -5), point(10, 5), kind=THORNWALL)
+            add_wall(state, "late_thornwall", "Thornwall", point(10, -5), point(10, 5), kind=GIFT)
             await db_mutations.save_combat_state(f.combat_id, state.to_dict())
             result = await f.call("resolve_phase")
             packet = next(p for p in result["packets"] if p["actor_id"] == f.hero)

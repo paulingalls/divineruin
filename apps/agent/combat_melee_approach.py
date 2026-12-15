@@ -9,12 +9,12 @@ from combat_movement_cost import crosses_low_ceiling, reachable_point
 from combat_spatial import distance, number, position, require_spatial
 from combat_spatial_declarations import apply_move, ineligible, resolve_traversal
 from combat_structures import (
-    THORNWALL,
     blocked_reason,
     blocking_wall,
     blocks_path,
     nearest_wall_point,
     stop_before_wall,
+    stops_hostiles,
 )
 from condition_restrictions import effective_speed
 from declarations import Declaration, DeclarationType
@@ -74,12 +74,12 @@ def plan(state, actor, target, action, budget) -> tuple[dict, dict | None]:
         state, spatial, origin, destination, target_id=target.id, origin_id=actor.id, physical=True
     ):
         blocked = {**facts, "resolved": False, "attack_resolved": False, "reason": blocked_reason(wall)}
-        if actor.is_ally or wall.structure_kind != THORNWALL or ineligible(actor) is not None:
+        if actor.is_ally or not stops_hostiles(wall) or ineligible(actor) is not None:
             return blocked, None
         if separation <= reach:
-            return {**blocked, "thornwall_id": wall.id}, None
+            return {**blocked, "structure_contact_id": wall.id}, None
         # The strike stays blocked however far the approach gets; contact needs the wall reached.
-        facts.update(thornwall_blocked=wall.id, reason=blocked_reason(wall))
+        facts.update(structure_blocked=wall.id, reason=blocked_reason(wall))
         # Shorten the route to the wall before any reach exits are computed from its endpoint.
         endpoint = reachable_point(
             spatial, actor.id, origin, destination, budget["remaining"], tidewalker=actor.tidewalker
@@ -87,7 +87,7 @@ def plan(state, actor, target, action, budget) -> tuple[dict, dict | None]:
         segment = spatial["structures"][wall.id]
         if blocks_path(origin, endpoint, segment):
             endpoint = stop_before_wall(origin, endpoint, segment)
-            facts["thornwall_id"] = wall.id
+            facts["structure_contact_id"] = wall.id
         if endpoint == origin:
             return finish(facts, destination, reach), None
         return facts, {"endpoint": endpoint, "mode": mode, "target": destination, "reach": reach}
@@ -164,12 +164,12 @@ def _record_leg(facts: dict, moved: dict, budget: dict) -> dict:
     if not moved["resolved"]:
         result.update(resolved=False, attack_resolved=False, reason=moved["reason"])
     if moved.get("left_pit") or not moved["resolved"]:
-        result.pop("thornwall_id", None)
+        result.pop("structure_contact_id", None)
     return result
 
 
 def finish(facts: dict, target: dict, reach: float, reason: str | None = None) -> dict:
-    if "thornwall_blocked" in facts:
+    if "structure_blocked" in facts:
         facts.update(resolved=False, attack_resolved=False)
         return facts
     remaining = distance(facts["destination"], target)

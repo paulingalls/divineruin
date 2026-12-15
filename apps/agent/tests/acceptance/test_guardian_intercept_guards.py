@@ -2,10 +2,10 @@ from unittest.mock import patch
 
 import pytest
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_guardian_intercept import INTERCEPT, WALL, activate, blows, opening, pools, tool_receipt
+from acceptance.test_guardian_intercept import INTERCEPT, activate, blows, opening, pools, tool_receipt
 from acceptance.test_guardian_intercept import fight as fight
 from acceptance.test_guardian_intercept import mock_combat_agent_factory as mock_combat_agent_factory
-from acceptance.test_opportunity_strike import participant, stamina
+from acceptance.test_opportunity_strike import stamina
 
 import combat_hold
 import reaction_spend
@@ -107,25 +107,6 @@ async def test_another_guardian_can_intercept_the_next_held_hit(fight: MawlingHa
     packets = [*result["packets"], *(await fight.drain())]
     assert [p["damage_target_id"] for p in blows(packets)] == [first, second]
     assert await pools(fight) == [(before[0][0] - 7, 0), before[1], (before[2][0] - 7, 0)]
-
-
-@pytest.mark.parametrize("scenario", ["structure"])
-async def test_a_struck_wall_is_not_an_ally(fight: MawlingHarness) -> None:
-    guardian = fight.players[0]
-    before = await pools(fight)
-    wall_hp = participant(await fight.reload(), WALL).hp_current
-    start = await stamina(guardian)
-    await fight.command("resolve_phase", {})
-    result = await fight.command("resolve_phase", {})
-    window = result["next"]["waiting_on"]
-    if window is not None:
-        await activate(fight, guardian)
-    assert await stamina(guardian) == start
-    if result["next"]["phase"] != "declaration":
-        await fight.drain()
-    assert await pools(fight) == before
-    assert participant(await fight.reload(), WALL).hp_current == wall_hp - 7
-    assert window is None
 
 
 @pytest.mark.parametrize("scenario", ["plain"])

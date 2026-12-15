@@ -141,6 +141,7 @@ class CombatState:
         rows written before they existed fall back to the dataclass defaults via data.get(...).
         ``beat`` stays a plain str — combat_phase is NOT imported here, to avoid the
         session_data <-> combat_phase cycle the class docstring notes."""
+        ability_registry.validate_combat_keys(data)
         condition_sources.validate_combat_sources(data["participants"])
         reactions_available = reaction_spend.normalize(data.get("reactions_available", {}))
         held_actions = combat_reaction_contest.normalize_held_actions(data.get("held_actions", []), reactions_available)

@@ -53,7 +53,7 @@ class CombatParticipant:
     pending_preparation: dict | None = None
     family_marks: dict[str, dict] = field(default_factory=dict)
     structure_kind: str | None = None
-    thornwall_damage_round: int | None = None
+    structure_contact_round: int | None = None
     damage_affinities: dict[str, list[str]] = field(default_factory=dict)
     resist_nonmagical_physical: bool = False
     unholy_fortitude: dict | None = None

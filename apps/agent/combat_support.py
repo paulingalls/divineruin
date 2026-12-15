@@ -105,7 +105,7 @@ PARTICIPANT_SUMMARY_INTERNAL_FIELDS: dict[str, str] = {
     "sneak_attack_round": "Once-per-round rider spend marker.",
     "structure_kind": "Structure rules dispatch.",
     "tags": "Creature mechanics classification.",
-    "thornwall_damage_round": "Once-per-round wall damage marker.",
+    "structure_contact_round": "Once-per-round wall damage marker.",
     "tidewalker": "Patron movement-cost rule flag.",
     "tier": "Authored creature and reward scaling.",
     "turn_start_damage": "Automatic turn-start damage configuration.",
