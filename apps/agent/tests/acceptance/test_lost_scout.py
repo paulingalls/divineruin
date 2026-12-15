@@ -71,9 +71,10 @@ async def test_token_and_optional_offer(scout, rolls):
         token = await scout.search(skill="perception")
     assert token["element_id"] == TOKEN and "Ressa Corrow" in token["description"]
     assert (await scout.flags())[f"{TOKEN}.discovered"] is True
-    with rolls({}):
+    with rolls({20: 20}):
         assert await scout.search("scattered rubble by the research station", skill="investigation") == token
     events = published_payloads(scout.sd.room)
+    assert all(event["type"] != E.DICE_ROLL for event in events)
     assert [event["element_id"] for event in events if event["type"] == E.HIDDEN_REVEALED] == [TOKEN]
     with patch("check_resolution.dice_roll", return_value=SimpleNamespace(total=20)):
         journal = await scout.search("research station")
