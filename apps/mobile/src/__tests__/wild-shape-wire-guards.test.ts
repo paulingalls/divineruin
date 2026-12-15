@@ -10,6 +10,7 @@ beforeEach(resetStores);
 
 test.each([
   ["missing name", { name: undefined }],
+  ["empty name", { name: "" }],
   ["non-number current HP", { hpCurrent: "11" }],
   ["non-number max HP", { hpMax: "11" }],
 ] as const)("the HUD shows ordinary HP for Wild Shape with %s", (_case, invalidField) => {

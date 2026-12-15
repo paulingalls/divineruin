@@ -84,7 +84,12 @@ export function parseCondition(raw: unknown): Condition | null {
 function parseWildShape(raw: unknown): Combatant["wildShape"] {
   if (typeof raw !== "object" || raw === null) return;
   const { name, hpCurrent, hpMax } = raw as Record<string, unknown>;
-  if (typeof name !== "string" || typeof hpCurrent !== "number" || typeof hpMax !== "number")
+  if (
+    typeof name !== "string" ||
+    name === "" ||
+    typeof hpCurrent !== "number" ||
+    typeof hpMax !== "number"
+  )
     return;
   return { name, hpCurrent, hpMax };
 }
