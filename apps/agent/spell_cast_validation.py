@@ -13,6 +13,7 @@ import spell_invisibility
 import spell_item_resolution
 import spell_knowledge
 import spells
+import veythar_wellspring
 from condition_catalog import CONDITION_CATALOG, INVISIBLE
 from condition_produce import resolve_effective_targets
 from declarations import Declaration, DeclarationType
@@ -38,7 +39,15 @@ def _gate_spell(
         spell = spells_mod.get_spell(spell_id)
     except ValueError:
         spell = None
-    result = gate_cast(player, known_spell_ids, spell_id, spell, prepared_reaction=prepared_reaction, targets=targets)
+    result = gate_cast(
+        player,
+        known_spell_ids,
+        spell_id,
+        spell,
+        prepared_reaction=prepared_reaction,
+        wellspring_registered=veythar_wellspring.settlement_registered(),
+        targets=targets,
+    )
     if isinstance(result, str):
         raise ToolError(result)
     return result

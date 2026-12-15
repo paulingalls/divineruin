@@ -101,7 +101,7 @@ async def _resolve_cast(
     race = player.get("race")
     patron = (player.get("divine_favor") or {}).get("patron")
     current_focus = (player.get("focus") or {}).get("current", 0)
-    wellspring_armed = veythar_wellspring.state(player).get("armed", False)
+    wellspring_armed = veythar_wellspring.armed_for_cast(player)
     patron_modifiers = cast_modifiers.patron_modifiers(patron)
 
     terrain = (

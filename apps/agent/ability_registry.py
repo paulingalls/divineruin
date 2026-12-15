@@ -242,6 +242,10 @@ def installed_registrations() -> tuple[AbilityRegistration, ...]:
     return _installed.registrations if _installed is not None else ()
 
 
+def registration_for_key(key: str) -> AbilityRegistration | None:
+    return _installed.by_key.get(key) if _installed is not None else None
+
+
 async def settle_post_cast(actor_id: str, packet: dict, *, conn: Connection) -> bool:
     """Settle registered cast effects in the caller's transaction and request a refresh after commit."""
     refresh = False
@@ -391,7 +395,7 @@ def _state_owner(registrations: AbilityRegistrations, key: str) -> EntryValidato
 def structure_kind(kind: str | None) -> StructureKind | None:
     if kind is None:
         return None
-    registration = _installed.by_key.get(kind) if _installed is not None else None
+    registration = registration_for_key(kind)
     if registration is None or registration.structure_kind is None:
         raise ValueError(f"Unregistered structure kind {kind!r}")
     return registration.structure_kind()

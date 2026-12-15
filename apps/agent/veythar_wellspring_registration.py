@@ -10,6 +10,9 @@ if TYPE_CHECKING:
     from asyncpg import Connection
 
 
+KEY = "veythar_wellspring"
+
+
 async def _settle(actor_id: str, packet: dict, *, conn: Connection) -> bool:
     from veythar_wellspring import settle
 
@@ -17,4 +20,4 @@ async def _settle(actor_id: str, packet: dict, *, conn: Connection) -> bool:
 
 
 def register() -> AbilityRegistration:
-    return AbilityRegistration("veythar_wellspring", post_cast=_settle)
+    return AbilityRegistration(KEY, post_cast=_settle)

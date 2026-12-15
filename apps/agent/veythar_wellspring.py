@@ -2,12 +2,24 @@
 
 import asyncpg
 
+import veythar_wellspring_core
+from ability_registry import registration_for_key
 from veythar_wellspring_core import ECHO as ECHO
 from veythar_wellspring_core import state as state
+from veythar_wellspring_registration import KEY
 
 NAME = "Wellspring Echo"
 _RECEIPT_KEY = "wellspring_echo"
 ARMED_HINT = "Your next Focus-costing spell this session costs no Focus and generates double its normal Resonance."
+
+
+def settlement_registered() -> bool:
+    registration = registration_for_key(KEY)
+    return registration is not None and registration.post_cast is not None
+
+
+def armed_for_cast(player: dict) -> bool:
+    return veythar_wellspring_core.armed_for_cast(player, settlement_registered=settlement_registered())
 
 
 async def arm(player_id: str, *, conn: asyncpg.Connection) -> dict:

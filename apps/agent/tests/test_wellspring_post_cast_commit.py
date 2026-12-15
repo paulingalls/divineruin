@@ -11,9 +11,12 @@ from _zhael_unravel_fixtures import patch_player
 from _zhael_unravel_fixtures import unravel as unravel
 from acceptance.test_still_anchors import strike
 from combat.test_synergy_crit_edges import fight
+from livekit.agents.llm import ToolError
+from pack_files import pack_file
 from sample_fixtures import published_payloads
 from test_patron_engine_veythar_wellspring import ARMED, ECHO, HASTE, SPENT, caster, receipt, tools
 
+import ability_registry
 import character_spells
 import db_queries
 import event_types as E
@@ -58,6 +61,32 @@ async def test_direct_cast_rolls_back_echo_and_publishes_after_commit(world):
             result = await call("activate", id=HASTE, target_id=player_id)
         receipt(result, focus=5, ordinary=3)
         assert observed == [([player_id], "spent", SPENT)]
+
+
+@pytest.mark.parametrize("focus", [2, 7])
+async def test_saved_echo_requires_its_settlement_registration(world, focus):
+    await caster(world, HASTE, focus=focus)
+    call = tools(world)
+    await call("activate", id=ECHO)
+
+    manifest = json.loads(pack_file("ability_modules.json").read_text())
+    original = ability_registry.admit_ability_modules(manifest)
+    del manifest["veythar_wellspring"]
+    ability_registry.install(ability_registry.admit_ability_modules(manifest))
+    try:
+        if focus == 2:
+            with pytest.raises(ToolError, match="Not enough Focus"):
+                await call("activate", id=HASTE)
+        else:
+            result = await call("activate", id=HASTE)
+            assert "wellspring_echo" not in result
+            assert result["resonance_generated"] == 3
+    finally:
+        ability_registry.install(original)
+
+    saved = await row(world, 0)
+    assert saved["focus"]["current"] == 2
+    assert saved["patron_gifts"][ECHO] == ARMED
 
 
 async def test_prepared_reaction_consumes_echo(unravel, rolls):
