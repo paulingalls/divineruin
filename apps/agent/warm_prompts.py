@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+import ability_registry
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
 from guidance_ladder import QuestObjective, rank_objectives
@@ -453,8 +454,7 @@ def format_combat_hot_line(combat_state: CombatState | None) -> str | None:
         p = combat_state.get_participant(pid)
         if p is not None:
             status = hp_threshold_status(p.hp_current, p.hp_max)
-            if form := p.wild_shape:
-                status += f"; {form['name']} {form['hp_current']}/{form['hp_max']}"
+            status += ability_registry.hot_line(p)
             combatants.append(f"{p.name}({status})")
     return f"[COMBAT Round {combat_state.round_number}: {', '.join(combatants)}]"
 

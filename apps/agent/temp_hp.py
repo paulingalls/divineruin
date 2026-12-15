@@ -4,6 +4,8 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import asyncpg
 
+import ability_registry
+
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
 
@@ -23,8 +25,7 @@ def combat_pool(participant: "CombatParticipant") -> int:
 
 
 def beast_pool(participant: "CombatParticipant") -> int:
-    form = participant.wild_shape if participant.type == "player" else None
-    return form["hp_current"] if form is not None else 0
+    return ability_registry.damage_pool(participant)
 
 
 class Damage(NamedTuple):

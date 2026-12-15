@@ -5,6 +5,7 @@ from inspect import getattr_static
 
 from livekit.agents.llm import ToolError
 
+import ability_registry
 import check_resolution_attack
 import combat_down
 import combat_grapple
@@ -55,12 +56,12 @@ PARTICIPANT_SUMMARY_PROJECTED_FIELDS: frozenset[str] = frozenset(
         "name",
         "temp_hp",
         "type",
-        "wild_shape",
         "yielded",
     }
 )
 
 PARTICIPANT_SUMMARY_INTERNAL_FIELDS: dict[str, str] = {
+    "ability_states": "Registered ability views are exercised by the transformation acceptance.",
     "advantage_vs": "Conditional attack advantage sources.",
     "archetype_id": "Class eligibility and budget initialization.",
     "attack_mod": "Role-derived attack arithmetic.",
@@ -138,13 +139,7 @@ def _participant_summary(p: CombatParticipant) -> dict:
         summary["is_dead"] = True
     if p.temp_hp:
         summary["temp_hp"] = p.temp_hp
-    if form := p.wild_shape:
-        summary["wild_shape"] = {
-            "form_id": form["form_id"],
-            "name": form["name"],
-            "hp_current": form["hp_current"],
-            "hp_max": form["hp_max"],
-        }
+    summary.update(ability_registry.roster_facts(p))
     return summary
 
 

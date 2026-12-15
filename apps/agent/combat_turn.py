@@ -6,6 +6,7 @@ import logging
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
+import ability_registry
 import combat_cunning_action
 import combat_item_rider
 import combat_orders
@@ -119,10 +120,8 @@ async def _declare_phase_locked(
         combat_spatial_declarations.preflight_state(cs)
         declarations = declarations.copy()
         for actor in cs.participants:
-            if actor.wild_shape is None or (decl := declarations.get(actor.id)) is None:
-                continue
-            if decl.get("type") == "attack" and decl.get("action") == "" and "healing_item" not in decl:
-                declarations[actor.id] = {**decl, "action": actor.action_pool[0]["name"]}
+            if (decl := declarations.get(actor.id)) is not None:
+                declarations[actor.id] = ability_registry.normalize_declaration(actor, decl)
         concealed = (
             await concealment.concealed_ids(cs, queries=queries)
             if any(not p.is_ally and p.id in declarations for p in cs.participants)

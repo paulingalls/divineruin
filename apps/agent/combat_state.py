@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Literal
 
+import ability_registry
 import combat_order_riders
 import combat_reaction_contest
 import combat_round_checkpoint
@@ -146,6 +147,7 @@ class CombatState:
             if head.get("roll") is not None:
                 held_reaction_ac(head)
         for participant in data["participants"]:
+            ability_registry.validate_participant_state(participant)
             encounter_registry.validate_participant_marks(participant, data.get("round_number", 1))
             if "tier" not in participant:
                 raise ValueError(f"participant {participant.get('id', '?')} missing tier")

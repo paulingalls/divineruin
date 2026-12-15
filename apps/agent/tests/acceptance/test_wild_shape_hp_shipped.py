@@ -28,8 +28,8 @@ async def test_thyra_temp_hp_precedes_beast_hp(fight: MawlingHarness, monkeypatc
 async def test_just_verdict_keeps_form_drop_cue(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)
-    assert actor.wild_shape is not None
-    actor.wild_shape["hp_current"] = 4
+    assert "wild_shape" in actor.ability_states
+    actor.ability_states["wild_shape"]["hp_current"] = 4
     await fight.persist()
     monkeypatch.setattr("valdris_verdict.dice.roll", lambda notation: SimpleNamespace(total=7, notation=notation))
     receipt = await fight.command("activate", {"id": "valdris_the_scales_verdict", "target_id": "bandit_1"})

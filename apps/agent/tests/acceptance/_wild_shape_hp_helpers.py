@@ -136,7 +136,11 @@ async def saved_pools(fight: MawlingHarness) -> tuple[int, int, int | None]:
     assert row is not None
     assert actor.hp_current == row["hp"]["current"]
     assert actor.temp_hp == row.get("temp_hp", 0)
-    return actor.hp_current, actor.temp_hp, actor.wild_shape["hp_current"] if actor.wild_shape else None
+    return (
+        actor.hp_current,
+        actor.temp_hp,
+        actor.ability_states["wild_shape"]["hp_current"] if actor.ability_states.get("wild_shape") else None,
+    )
 
 
 async def set_temp(fight: MawlingHarness, pid: str, amount: int) -> None:

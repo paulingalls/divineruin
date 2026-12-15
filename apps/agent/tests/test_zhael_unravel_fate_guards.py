@@ -396,3 +396,33 @@ async def test_rally_rewind_keeps_player_row_and_participant_pool_together(fight
     if not departed:
         await cast()
         await assert_pools(5, 5)
+
+
+async def test_rewind_does_not_restore_departed_shifter(fight: Fight, rolls) -> None:
+    _, guest = fight.ids
+    await favor(fight, guest, "thyra")
+    await patch_player(fight, guest, **{"class": "druid", "level": 5})
+    await fight.start("bandit_ambush")
+    await declare_solo(fight, {**ability_action(guest, "druid_wild_shape"), "argument_type": "grey_wolf"})
+    await fight.finish_round(2)
+    checkpoint = (await fight.row())["round_checkpoints"][-1]
+    form = next(p for p in checkpoint["combat"]["participants"] if p["id"] == guest)
+    assert form["ability_states"]["wild_shape"]["hp_current"] == 11
+    # Spend some of the guest's pools after the checkpoint through a real attack.
+    await declare_solo(fight, weapon_attack("bandit_1", guest, "", weapon="Light Crossbow"))
+    with rolls({20: 17, 8: 8}):
+        await fight.finish_round(3)
+    await leave_unravel_guest(fight, guest)
+    before = (await durable(fight))["players"][guest]["data"]
+    assert before["temp_hp"] < form["temp_hp"]
+    receipt = await activate(fight)
+    after = await durable(fight)
+    assert all(p["id"] != guest for p in after["combat"]["participants"])
+    assert fight.session.combat_state.get_participant(guest) is None
+    assert (after["players"][guest]["data"]["hp"], after["players"][guest]["data"]["temp_hp"]) == (
+        before["hp"],
+        before["temp_hp"],
+    )
+    update = next(e for e in reversed(published_payloads(fight.session.room)) if e["type"] == E.COMBAT_UI_UPDATE)
+    assert all(p["id"] != guest for p in update["combatants"])
+    assert "wild_shape_ended" not in receipt

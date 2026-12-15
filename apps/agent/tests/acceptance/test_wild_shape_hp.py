@@ -51,7 +51,7 @@ async def test_depletion_restores_own_shape(
     fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch, damage: int
 ) -> None:
     pid = fight.players[0]
-    shape = participant(await fight.reload(), pid).wild_shape
+    shape = participant(await fight.reload(), pid).ability_states.get("wild_shape")
     assert shape is not None
     shape["hp_current"] = 4
     await fight.persist()
@@ -88,7 +88,7 @@ async def test_resisted_hit_lands_after_affinity(fight: MawlingHarness, monkeypa
 @pytest.mark.parametrize("fight", ["phase:spell"], indirect=True)
 async def test_spell_save_for_half_lands_on_beast(fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch) -> None:
     pid, caster = fight.players
-    shape = participant(await fight.reload(), pid).wild_shape
+    shape = participant(await fight.reload(), pid).ability_states.get("wild_shape")
     assert shape is not None
     shape["hp_current"] = 3
     await fight.persist()
@@ -203,10 +203,10 @@ async def concentration_uses_landed_amount(fight: MawlingHarness, monkeypatch: p
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)
     await patch_player(fight, pid, attributes={**actor.attributes, "constitution": 10})
-    assert actor.wild_shape is not None
-    bear = actor.wild_shape["form_id"] == "dire_bear"
+    assert "wild_shape" in actor.ability_states
+    bear = actor.ability_states["wild_shape"]["form_id"] == "dire_bear"
     if not bear:
-        actor.wild_shape["hp_current"] = 4
+        actor.ability_states["wild_shape"]["hp_current"] = 4
     await fight.persist()
     spell = "divine_bless"
     await db_mutations_concentration.update_player_concentration(pid, spell, conn=fight.pool)
@@ -247,8 +247,8 @@ async def test_own_hp_controls_death(
 ) -> None:
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)
-    assert actor.wild_shape is not None
-    actor.wild_shape["hp_current"] = 4
+    assert "wild_shape" in actor.ability_states
+    actor.ability_states["wild_shape"]["hp_current"] = 4
     actor.hp_current = own
     await fight.persist()
     await land(fight, monkeypatch, damage)
@@ -284,8 +284,8 @@ async def test_failed_landing_rolls_back_pools_and_events(
 ) -> None:
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)
-    assert actor.wild_shape is not None
-    actor.wild_shape["hp_current"] = 4
+    assert "wild_shape" in actor.ability_states
+    actor.ability_states["wild_shape"]["hp_current"] = 4
     await fight.persist()
     if verb == "activate":
         args = {"id": "draethar_inner_fire"}
@@ -306,7 +306,7 @@ async def test_failed_landing_rolls_back_pools_and_events(
         row = await db_queries.get_player(pid, conn=conn)
         assert written is not None and row is not None
         saved = participant(written, pid)
-        assert (saved.wild_shape, saved.hp_current, row["hp"]["current"]) == (None, 24, 24)
+        assert (saved.ability_states.get("wild_shape"), saved.hp_current, row["hp"]["current"]) == (None, 24, 24)
         raise ToolError("Injected after both HP writes")
 
     with monkeypatch.context() as fault:
@@ -341,9 +341,9 @@ async def test_bark_skin_survives_own_ac_restoration(fight: MawlingHarness, monk
     pid = fight.players[0]
     state = await fight.reload()
     actor = participant(state, pid)
-    assert actor.wild_shape is not None
-    own_ac = actor.wild_shape["original_ac"]
-    actor.wild_shape["hp_current"] = 4
+    assert "wild_shape" in actor.ability_states
+    own_ac = actor.ability_states["wild_shape"]["original_ac"]
+    actor.ability_states["wild_shape"]["hp_current"] = 4
     attackers = ("bandit_1", "bandit_2", "bandit_3")
     for initiative, enemy in enumerate(reversed(attackers), start=30):
         participant(state, enemy).initiative = initiative
@@ -371,7 +371,7 @@ async def test_bark_skin_hit_that_still_lands_takes_beast_hp_first(
 ) -> None:
     pid = fight.players[0]
     actor = participant(await fight.reload(), pid)
-    assert actor.wild_shape is not None
+    assert "wild_shape" in actor.ability_states
     await patch_player(fight, pid, hp={"current": 5, "max": 30})
     actor.hp_current = 5
     await fight.persist()

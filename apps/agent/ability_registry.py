@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import import_module
 from typing import TYPE_CHECKING, cast
@@ -16,6 +16,21 @@ if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from declarations import Declaration
     from spells import Spell
+    from temp_hp import Damage
+
+
+@dataclass(frozen=True)
+class ParticipantHooks:
+    validate: Callable[[dict], None]
+    damage_pool: Callable[[CombatParticipant], int]
+    land_damage: Callable[[CombatParticipant, Damage], dict]
+    roster: Callable[[CombatParticipant], dict]
+    ui: Callable[[CombatParticipant], dict]
+    hot_line: Callable[[CombatParticipant], str]
+    normalize_declaration: Callable[[CombatParticipant, dict], dict]
+    dismiss: Callable[[CombatParticipant], dict]
+    settlement_facts: Callable[[Sequence[dict]], dict]
+    end_facts: Callable[[Sequence[CombatParticipant], Mapping], dict]
 
 
 @dataclass(frozen=True)
@@ -34,6 +49,8 @@ class AbilityRegistration:
     require_casting: Callable[[CombatParticipant, Spell], None]
     activation_refusal: Callable[[bool], str]
     require_dismissal: Callable[[CombatParticipant], None]
+    participant_hooks: Callable[[], ParticipantHooks]
+    legacy_participant_keys: Mapping[str, str]
 
 
 @dataclass(frozen=True)
@@ -41,6 +58,7 @@ class AbilityRegistrations:
     registrations: tuple[AbilityRegistration, ...]
     actions: Mapping[str, AbilityRegistration]
     dismissals: Mapping[str, AbilityRegistration]
+    by_key: Mapping[str, AbilityRegistration]
 
 
 _installed: AbilityRegistrations | None = None
@@ -78,6 +96,7 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
             registration.require_casting,
             registration.activation_refusal,
             registration.require_dismissal,
+            registration.participant_hooks,
         ):
             if not callable(role):
                 raise ContentSchemaError(f"ability_modules.json: module {module!r} has a missing hook")
@@ -86,7 +105,7 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
         for action_id in registration.dismissal_ids:
             _claim(dismissals, action_id, registration)
         registrations.append(registration)
-    return AbilityRegistrations(tuple(registrations), actions, dismissals)
+    return AbilityRegistrations(tuple(registrations), actions, dismissals, {r.key: r for r in registrations})
 
 
 def install(registrations: AbilityRegistrations) -> None:
@@ -108,3 +127,81 @@ def for_action(action_id: str | None) -> AbilityRegistration | None:
 
 def for_dismissal(action_id: str | None) -> AbilityRegistration | None:
     return _installed.dismissals.get(action_id) if _installed is not None and action_id is not None else None
+
+
+def combat_end_facts(participants: Sequence[CombatParticipant], prior: Mapping) -> dict:
+    facts = {}
+    for registration in installed_registrations():
+        facts.update(registration.participant_hooks().end_facts(participants, prior))
+    return facts
+
+
+def validate_participant_state(participant: dict) -> None:
+    actor_id = participant["id"]
+    for registration in installed_registrations():
+        for key, migration in registration.legacy_participant_keys.items():
+            if key in participant:
+                raise ValueError(f"{actor_id}: legacy participant key {key!r} requires migration {migration}")
+    entries = participant.get("ability_states", {})
+    if not isinstance(entries, dict):
+        raise ValueError(f"{actor_id}: ability_states must be an object")
+    if not entries:
+        return
+    if _installed is None:
+        raise ValueError(f"{actor_id}: ability registry is not loaded")
+    for key, entry in entries.items():
+        registration = _installed.by_key.get(key)
+        if registration is None:
+            raise ValueError(f"{actor_id}: unregistered participant ability state {key!r}")
+        if not isinstance(entry, dict):
+            raise ValueError(f"{actor_id}: participant ability state {key!r} must be an object")
+        try:
+            registration.participant_hooks().validate(entry)
+        except ValueError as exc:
+            raise ValueError(f"{actor_id}: invalid participant ability state {key!r}: {exc}") from exc
+
+
+def _active_hooks(actor: CombatParticipant) -> Iterable[ParticipantHooks]:
+    if not actor.ability_states:
+        return
+    assert _installed is not None, "Ability registry is not loaded"
+    for registration in _installed.registrations:
+        if registration.key in actor.ability_states:
+            yield registration.participant_hooks()
+
+
+def damage_pool(actor: CombatParticipant) -> int:
+    return sum(hooks.damage_pool(actor) for hooks in _active_hooks(actor))
+
+
+def land_damage(actor: CombatParticipant, impact: Damage) -> dict:
+    facts = {}
+    for hooks in _active_hooks(actor):
+        facts.update(hooks.land_damage(actor, impact))
+    return facts
+
+
+def roster_facts(actor: CombatParticipant) -> dict:
+    return {key: value for hooks in _active_hooks(actor) for key, value in hooks.roster(actor).items()}
+
+
+def ui_facts(actor: CombatParticipant) -> dict:
+    return {key: value for hooks in _active_hooks(actor) for key, value in hooks.ui(actor).items()}
+
+
+def hot_line(actor: CombatParticipant) -> str:
+    return "".join(hooks.hot_line(actor) for hooks in _active_hooks(actor))
+
+
+def normalize_declaration(actor: CombatParticipant, declaration: dict) -> dict:
+    for hooks in _active_hooks(actor):
+        declaration = hooks.normalize_declaration(actor, declaration)
+    return declaration
+
+
+def settlement_facts(packets: Sequence[dict]) -> dict:
+    return {
+        key: value
+        for registration in installed_registrations()
+        for key, value in registration.participant_hooks().settlement_facts(packets).items()
+    }
