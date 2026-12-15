@@ -1,4 +1,4 @@
-"""Resolve dynamically registered abilities into Proof inputs."""
+"""Resolve dynamically registered pack providers into Proof inputs."""
 
 import json
 from functools import cache
@@ -10,6 +10,12 @@ ABILITY_REGISTRY = "apps/agent/ability_registry.py"
 ABILITY_LOADER = "apps/agent/ability_registry_catalog.py"
 ABILITY_MANIFEST = "ability_modules.json"
 ABILITY_SCHEMA = "schema/ability_modules.schema.json"
+ENCOUNTER_REGISTRY = "apps/agent/encounter_registry.py"
+ENCOUNTER_MANIFEST = "encounter_families.json"
+REGISTRATION_MANIFESTS = {
+    ABILITY_REGISTRY: ABILITY_MANIFEST,
+    ENCOUNTER_REGISTRY: ENCOUNTER_MANIFEST,
+}
 
 
 @cache
@@ -18,18 +24,18 @@ def registration_roots(pack, manifest):
     return frozenset(f"apps/agent/{module}.py" for module in mapping.values())
 
 
-def add_ability_task_inputs(tasks, inventory):
+def add_registration_task_inputs(tasks, inventory, registry, manifest, loader, schemas):
     for name, meta in inventory.items():
-        if ABILITY_REGISTRY not in meta["content_closure"]:
+        if registry not in meta["content_closure"]:
             continue
         pack = meta["pack"]
         keys = [
-            content_path(pack, ABILITY_MANIFEST),
-            ABILITY_REGISTRY,
-            ABILITY_LOADER,
-            *sorted(registration_roots(pack, ABILITY_MANIFEST)),
+            content_path(pack, manifest),
+            registry,
+            loader,
+            *sorted(registration_roots(pack, manifest)),
         ]
-        tasks[name]["inputs"] += [*keys, ABILITY_SCHEMA]
+        tasks[name]["inputs"] += [*keys, *schemas]
         tasks[name]["keyed"] += keys
 
 

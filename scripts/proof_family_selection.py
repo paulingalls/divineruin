@@ -9,7 +9,7 @@ from pathlib import Path
 from pack_selection import FIXTURE, SHIPPED, content_path
 from proof_content_sql import CONTENT_LOADERS, content_literals, seed_tables, sql_reads
 from proof_coverage_map import first_reader, ordinary_agent_source, ordinary_candidates
-from proof_registration_inputs import ABILITY_MANIFEST, ABILITY_REGISTRY, registration_roots
+from proof_registration_inputs import REGISTRATION_MANIFESTS, registration_roots
 from proof_source_cache import source_ast, source_text
 
 SHARED_CONTENT = {content_path(pack, "players.json") for pack in (FIXTURE, SHIPPED)}
@@ -31,9 +31,6 @@ E2E_PYTHON = {
 E2E_CONTENT = {
     "e2e:home-character": ("companions.json", "prompt_world.json"),
 }
-
-ENCOUNTER_REGISTRY = "apps/agent/encounter_registry.py"
-ENCOUNTER_MANIFEST = "encounter_families.json"
 
 ROOTS = ("apps/agent", "apps/agent/tests", "scripts")
 SYNTHETIC = (
@@ -144,10 +141,8 @@ def path_loaded(tree):
 
 
 def explicit_roots(path, graph):
-    if path == ENCOUNTER_REGISTRY:
-        return registration_roots(FIXTURE, ENCOUNTER_MANIFEST) | registration_roots(SHIPPED, ENCOUNTER_MANIFEST)
-    if path == ABILITY_REGISTRY:
-        return registration_roots(FIXTURE, ABILITY_MANIFEST) | registration_roots(SHIPPED, ABILITY_MANIFEST)
+    if manifest := REGISTRATION_MANIFESTS.get(path):
+        return registration_roots(FIXTURE, manifest) | registration_roots(SHIPPED, manifest)
     local = set()
     tree = source_ast(path)
     if graph[path].get("localReason") and path not in ABSENT_IMPORTS:
