@@ -20,6 +20,7 @@ import db_mutations_divine
 import db_queries
 import db_training
 import patron_deeds
+import scene_encounter_registry as scenes
 from async_worker_claim import claim_resolving, mark_resolved, reset_stale_resolving, revert_claim_safe
 from async_worker_config import POLL_INTERVAL
 from async_worker_training import advance_training_cycles
@@ -277,21 +278,17 @@ async def check_god_whisper_triggers() -> int:
     from god_whisper_generator import generate_god_whisper
 
     pool = await db.get_pool()
+    scene_candidates = await scenes.whisper_candidates(pool)
     rows = await pool.fetch(
         """
-        SELECT * FROM (
-            SELECT player_id, data->'divine_favor' AS favor,
-                COALESCE(data->'flags'->>'first_episode' = 'complete', FALSE)
-                AND NOT COALESCE((data->'flags'->>'first_episode_whisper_sent')::boolean, FALSE)
-                AND COALESCE((data->'divine_favor'->>'last_whisper_level')::int, 0) = 0
-                AS episode_eligible
-            FROM players
-            WHERE data->'divine_favor'->>'patron' IS NOT NULL
-              AND data->'divine_favor'->>'patron' != 'none'
-        ) candidates
-        WHERE (favor->>'level')::int >= $1 OR episode_eligible
+        SELECT player_id, data->'divine_favor' AS favor
+        FROM players
+        WHERE data->'divine_favor'->>'patron' IS NOT NULL
+          AND data->'divine_favor'->>'patron' != 'none'
+          AND ((data->'divine_favor'->>'level')::int >= $1 OR player_id = ANY($2::text[]))
         """,
         FAVOR_WHISPER_THRESHOLD,
+        list(scene_candidates),
     )
 
     count = 0
@@ -302,7 +299,8 @@ async def check_god_whisper_triggers() -> int:
         last_whisper = favor.get("last_whisper_level", 0)
 
         favor_eligible = should_trigger_whisper(level, last_whisper)
-        if not favor_eligible and not row["episode_eligible"]:
+        registrations = scene_candidates.get(player_id, [])
+        if not favor_eligible and not registrations:
             continue
 
         pending = await db_activity_queries.get_pending_god_whispers(player_id)
@@ -312,8 +310,7 @@ async def check_god_whisper_triggers() -> int:
         patron_id = favor.get("patron", "none")
         try:
             await generate_god_whisper(player_id, patron_id)
-            if row["episode_eligible"]:
-                await db_mutations.set_player_flag(player_id, "first_episode_whisper_sent", True)
+            await scenes.whisper_delivered(player_id, registrations, db_mutations)
             if favor_eligible:
                 await db_mutations_divine.mark_favor_whisper_level(player_id, level)
             count += 1

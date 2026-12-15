@@ -37,7 +37,6 @@ DB_SEAMS = (
     "background_process.db_content_queries.get_location",
     "background_process.db_queries.get_npcs_at_location",
     "background_process.db_training.get_player_active_training_activities",
-    "background_process.db_queries.get_player_flag_value",
 )
 
 
@@ -52,7 +51,6 @@ def _mock_db():
         patch(DB_SEAMS[1], new_callable=AsyncMock, return_value=SAMPLE_LOCATION) as location,
         patch(DB_SEAMS[2], new_callable=AsyncMock, return_value=[]) as npcs,
         patch(DB_SEAMS[3], new_callable=AsyncMock, return_value=[]) as training,
-        patch(DB_SEAMS[4], new_callable=AsyncMock, return_value=None),
         patch("db_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={}),
     ):
         yield (quests, location, npcs, training)

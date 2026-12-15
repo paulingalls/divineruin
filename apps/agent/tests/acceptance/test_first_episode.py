@@ -451,9 +451,9 @@ async def test_worker_whisper_eligibility(reset_db_pool, caplog):
         )
         await db_mutations_divine.mark_god_whisper_played(history)
         await worker.poll(caplog, ticks=2)
-        assert worker.calls == [(ids[-1], "kaelen")]
         for pid, last in zip(ids[:-1], (0, 0, 0, 0, 25), strict=True):
             await observe(pid, [history] if pid == ids[4] else [], pending=[], receipt=False, last=last)
+        assert worker.calls == [(ids[-1], "kaelen")]
         await observe(ids[-1], worker.ids, pending=worker.ids, receipt=True, last=25)
         pid = ids[1]
         await set_favor(pid, 25)

@@ -67,7 +67,7 @@ def finish(
     if defeated_enemies:
         session.record_companion_memory(f"Fought {', '.join(defeated_enemies)} at {cs.location_id}: {outcome}")
 
-    episode_facts = scene_encounter_registry.finish(session, end_data.get("episode"))
+    scene_facts = scene_encounter_registry.finish(session, end_data.get("episode"))
 
     session.session_xp_earned += end_data["summary_xp_granted"]
     for pid, share in end_data["xp_by_player"].items():
@@ -79,7 +79,7 @@ def finish(
     currency_gold = end_data.get("primary_currency_gold", 0)
     family_facts, family_cues = encounter_registry.settlement_response(end_data)
     response = {
-        "first_episode": episode_facts,
+        "scene_encounters": scene_facts,
         **family_facts,
         "outcome": outcome,
         "xp_total": xp_total,
@@ -117,8 +117,7 @@ def finish(
     if residue := end_data.get("scene_residue"):
         response["scene_residue"] = residue
         summary_parts.extend(residue.values())
-    if episode_facts:
-        summary_parts.append(episode_facts["aftermath"])
+    summary_parts.extend(facts["aftermath"] for facts in scene_facts.values())
     summary_parts.extend(family_cues)
     # The player's OWN share, not the encounter total — in a party the two differ, and narrating
     # the total would promise XP nobody received.

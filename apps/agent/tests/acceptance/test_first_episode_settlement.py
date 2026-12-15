@@ -1,5 +1,7 @@
 """Episode settlement is owned by the combat engine, on every terminal outcome."""
 
+import json
+
 import pytest
 from acceptance.first_episode_settlement_harness import assert_settled
 from acceptance.first_episode_settlement_harness import fragment_player as fragment_player
@@ -84,7 +86,8 @@ async def test_replay_preserves_fragment_and_advanced_quest(fragment_player, que
 )
 async def test_unrelated_fight_does_not_start_episode(fragment_player, quest_starts, overrides):
     ctx = await fragment_player(**overrides)
-    await end_combat(ctx, "fled")
+    _, receipt = await end_combat(ctx, "fled")
+    assert json.loads(receipt)["scene_encounters"] == {}
     quest_starts.assert_not_awaited()
     assert await db_queries.get_player_quest(ctx.userdata.player_id, "greyvale_anomaly") is None
     inventory = await db_queries.get_player_inventory(ctx.userdata.player_id)

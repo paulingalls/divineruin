@@ -32,7 +32,7 @@ class Worker:
         self.ids.append(whisper_id)
         return whisper_id
 
-    async def poll(self, caplog, ticks=1):
+    async def poll(self, caplog, ticks=1, *, expected_errors: tuple[str, ...] = ()) -> None:
         import async_worker
 
         completed = 0
@@ -61,7 +61,7 @@ class Worker:
                 except PollsComplete:
                     pass
         assert completed == ticks
-        assert not [r.getMessage() for r in caplog.records[start:] if r.levelno >= logging.ERROR]
+        assert tuple(r.getMessage() for r in caplog.records[start:] if r.levelno >= logging.ERROR) == expected_errors
 
 
 async def cleanup(player_id):
@@ -111,8 +111,8 @@ async def finish_whisper_walk(player_id, caplog):
     await db_mutations_divine.mark_god_whisper_played(worker.ids[0])
     await observe(player_id, worker.ids, pending=[], receipt=None, last=0)
     await worker.poll(caplog)
-    assert worker.calls == [(player_id, "kaelen")]
     await observe(player_id, worker.ids, pending=[], receipt=True, last=0)
+    assert worker.calls == [(player_id, "kaelen")]
     player = await db_queries.get_player(player_id)
     assert player is not None
     assert player["divine_favor"]["level"] == 0
