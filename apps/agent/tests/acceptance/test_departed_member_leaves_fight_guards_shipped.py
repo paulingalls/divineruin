@@ -253,6 +253,7 @@ async def test_rewind_freezes_the_departed_source_in_a_live_hearthfire_checkpoin
     await opening(unravel, 0)
     state = unravel.session.combat_state
     source = state.get_participant(guest)
+    source.attributes["wisdom"] = 18
     dc = player_ability_dc(source, "wisdom")
     mover = next(p.id for p in state.participants if not p.is_ally)
     center = require_spatial(state)["positions"][guest]["x"]

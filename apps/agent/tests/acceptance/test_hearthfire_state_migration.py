@@ -87,17 +87,22 @@ async def test_live_zone_and_captured_checkpoint_keep_their_clocks_and_admission
     async with hearth(world) as call:
         state = active(world)
         require_spatial(state)["positions"][FOE] = point(30)
+        other = "mawling_2"
+        participant(state, FOE).initiative = 30
+        participant(state, other).initiative = 25
         await checkpoint(world)
         await call("activate", id=GIFT)
-        await declare(world, call, move(FOE, 10))
-        with rolls({20: [19], 6: [4]}):
+        await declare(world, call, move(FOE, 10), move(other, 18))
+        with rolls({20: [19, 2], 6: [4]}):
             await call("resolve_phase")
             held = await call("resolve_phase")
-            settled = await keep_original(world, call, held["fate_offer"])
+            second = await keep_original(world, call, held["fate_offer"])
+            settled = await keep_original(world, call, second["fate_offer"])
             assert settled["round"] == 2
         state = active(world)
         [zone] = state.ability_records[GIFT]["zones"]
         assert zone["rounds_remaining"] == 2 and zone["admitted_ids"] == [FOE]
+        assert zone["failed_rounds"] == {other: 1}
         assert state.round_checkpoints[-1]["combat"]["ability_records"][GIFT]["zones"] == [zone]
         history_only = state.to_dict()
         history_only["round_checkpoints"] = historical(history_only["round_checkpoints"], set())
@@ -294,9 +299,9 @@ async def test_migrated_two_zone_traversal_keeps_the_completed_contact(rolls):
             packet["zone_entries"] for packet in json.loads(resumed.output)["packets"] if "zone_entries" in packet
         ]
         assert entries[0] == completed
-        assert [(entry["source_id"], entry["roll"], entry["success"]) for entry in entries] == [
-            (first, 18, True),
-            (second, 2, False),
+        assert [(entry["source_id"], entry["roll"], entry["dc"], entry["success"]) for entry in entries] == [
+            (first, 18, 9, True),
+            (second, 2, 14, False),
         ]
         saved = await fight.reload()
         first_zone, second_zone = saved.ability_records[GIFT]["zones"]
