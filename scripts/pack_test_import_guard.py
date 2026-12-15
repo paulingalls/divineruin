@@ -1,5 +1,6 @@
 """Ratchet cross-pack imports of Python test modules."""
 
+import argparse
 import ast
 import glob
 import json
@@ -41,7 +42,10 @@ def cross_pack_imports() -> Iterator[tuple[Statement, int]]:
         for scope, module, bindings, lineno in absolute_from_imports(tree):
             target = modules.get(module) or modules.get(".".join((*parent, module)))
             if target and target.name.startswith("test_") and packs[target] != packs[path]:
-                yield (source, scope, target.relative_to(ROOT).as_posix(), bindings), lineno
+                yield (
+                    (source, scope, target.relative_to(ROOT).as_posix(), bindings),
+                    lineno,
+                )
 
 
 def read_inventory() -> Counter[Statement]:
@@ -74,6 +78,17 @@ def read_inventory() -> Counter[Statement]:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--measure",
+        action="store_true",
+        help="Count live edges without checking the inventory",
+    )
+    if parser.parse_args().measure:
+        counts = Counter(statement[0] for statement, _ in cross_pack_imports())
+        print(f"distance={counts.total()} files={len(counts)}")
+        return 0
+
     allowed = read_inventory()
     observed: Counter[Statement] = Counter()
     for statement, lineno in cross_pack_imports():
