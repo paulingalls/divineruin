@@ -34,6 +34,7 @@ class AbilityRegistration:
     require_casting: Callable[[CombatParticipant, Spell], None]
     activation_refusal: Callable[[bool], str]
     require_dismissal: Callable[[CombatParticipant], None]
+    end_facts: Callable[[Sequence[CombatParticipant], Mapping], dict]
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,7 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
             registration.require_casting,
             registration.activation_refusal,
             registration.require_dismissal,
+            registration.end_facts,
         ):
             if not callable(role):
                 raise ContentSchemaError(f"ability_modules.json: module {module!r} has a missing hook")
@@ -108,3 +110,10 @@ def for_action(action_id: str | None) -> AbilityRegistration | None:
 
 def for_dismissal(action_id: str | None) -> AbilityRegistration | None:
     return _installed.dismissals.get(action_id) if _installed is not None and action_id is not None else None
+
+
+def combat_end_facts(participants: Sequence[CombatParticipant], prior: Mapping) -> dict:
+    facts = {}
+    for registration in installed_registrations():
+        facts.update(registration.end_facts(participants, prior))
+    return facts

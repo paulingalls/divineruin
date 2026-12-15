@@ -94,6 +94,12 @@ def _require_dismissal(actor: CombatParticipant) -> None:
     require_dismissal(actor)
 
 
+def _end_facts(participants: Sequence[CombatParticipant], prior: Mapping) -> dict:
+    from wild_shape import combat_end_facts
+
+    return combat_end_facts(participants, prior)
+
+
 def register() -> AbilityRegistration:
     return AbilityRegistration(
         key=KEY,
@@ -110,4 +116,5 @@ def register() -> AbilityRegistration:
         require_casting=_require_casting,
         activation_refusal=_activation_refusal,
         require_dismissal=_require_dismissal,
+        end_facts=_end_facts,
     )

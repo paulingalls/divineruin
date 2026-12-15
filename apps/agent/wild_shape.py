@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, NamedTuple, TypedDict
 
 from livekit.agents.llm import ToolError
@@ -187,3 +188,15 @@ async def transform(
         before, after = await temp_hp.grant(actor.id, player, 5, participant=actor, conn=conn)
         receipt["wild_shape_synergy"] = {**bonus, "temp_hp": after, "granted": after - before}
     return receipt
+
+
+def combat_end_facts(participants: Sequence[CombatParticipant], prior: Mapping) -> dict:
+    ended = [
+        *prior.get("wild_shape_ended", ()),
+        *(
+            {"actor_id": participant.id, "form_id": form["form_id"], "reason": "combat_ended"}
+            for participant in participants
+            if (form := participant.wild_shape) is not None
+        ),
+    ]
+    return {"wild_shape_ended": ended} if ended else {}
