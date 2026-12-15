@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.117.2
+
+Run the mobile browser test server with Metro watching disabled so generated files cannot interrupt page rendering.
+
+Release steps: none.
+
 ## 0.117.1
 
 The mobile combat tracker and persistent health bar show the druid’s beast form and its health during Wild Shape.
