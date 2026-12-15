@@ -140,7 +140,7 @@ async def test_startup_refuses_invalid_family(
         await connection.close()
 
 
-@pytest.mark.parametrize("duplicate_id", [None, "druid_wild_shape", "primal_wild_shape"])
+@pytest.mark.parametrize("duplicate_id", [None, "druid_wild_shape", "primal_wild_shape", "dismiss_wild_shape"])
 async def test_startup_refuses_invalid_ability_modules(
     reset_db_pool: str,
     caplog: pytest.LogCaptureFixture,
@@ -157,15 +157,16 @@ async def test_startup_refuses_invalid_ability_modules(
             diagnostic = "could not register module 'unknown_ability_provider'"
         else:
             module = f"alternate_{duplicate_id}"
-            ability_id = "other_ability" if duplicate_id == "primal_wild_shape" else duplicate_id
-            spell_id = "other_spell" if duplicate_id == "druid_wild_shape" else duplicate_id
+            ability_id = duplicate_id if duplicate_id == "druid_wild_shape" else "other_ability"
+            spell_id = duplicate_id if duplicate_id == "primal_wild_shape" else "other_spell"
+            dismissal_id = duplicate_id if duplicate_id == "dismiss_wild_shape" else "other_dismissal"
             (tmp_path / f"{module}.py").write_text(
                 "from dataclasses import replace\n"
                 "from wild_shape_registration import register as original\n"
                 "def register():\n"
                 "    return replace(original(), key='alternate', "
                 f"ability_ids=({ability_id!r},), spell_ids=({spell_id!r},), "
-                "dismissal_ids=('other_dismissal',))\n"
+                f"dismissal_ids=({dismissal_id!r},))\n"
             )
             monkeypatch.syspath_prepend(str(tmp_path))
             manifest["alternate"] = module
