@@ -1,15 +1,28 @@
 """The optional Lost Scout scene and its primary-owned history."""
 
+from __future__ import annotations
+
 import json
-from typing import Literal, TypedDict, cast
+from dataclasses import replace
+from typing import TYPE_CHECKING, Literal, TypedDict, cast
 
 from livekit.agents.llm import ToolError
 
 import still_charm
 from catalog_parse import parse_str
 from game_events import publish_hidden_revealed
+from scene_encounter_registry import DiscoveryResult
 from tool_preconditions import require_npc_present
 from world_schema import validate_world_row
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+    from types import ModuleType
+
+    from asyncpg import Connection
+
+    from session_data import SessionData
+
 
 ENTRANCE = "greyvale_ruins_entrance"
 INNER = "greyvale_ruins_inner"
@@ -90,6 +103,29 @@ async def reveal_token(session, location, skill, *, db_mod, queries, mutations):
     return {"outcome": "discovered", "element_id": TOKEN, "description": element["description"]}
 
 
+async def discover(
+    session: SessionData,
+    location: dict,
+    player: dict,
+    skill: str,
+    target: str,
+    result: DiscoveryResult,
+    *,
+    target_matches: Callable[[str, str], bool],
+    db_mod: ModuleType,
+    queries: ModuleType,
+    mutations: ModuleType,
+) -> DiscoveryResult:
+    elements = [element for element in result.elements if element.get("id") != TOKEN]
+    if session.location_id == ENTRANCE:
+        feature = token_element(location)["attaches_to"].strip().lower()
+        searching_token = target_matches(target, feature)
+        if searching_token or not has_token(player):
+            receipt = await reveal_token(session, location, skill, db_mod=db_mod, queries=queries, mutations=mutations)
+            return DiscoveryResult(elements, receipt, terminal=searching_token)
+    return replace(result, elements=elements)
+
+
 async def scene_text(content, field, *, conn=None):
     scene = await content.get_scene(SCENE) if conn is None else await content.get_scene(SCENE, conn=conn)
     if scene is None:
@@ -100,7 +136,7 @@ async def scene_text(content, field, *, conn=None):
     return cue
 
 
-async def facts(session, location_id, *, queries, content):
+async def facts(session: SessionData, location_id: str, *, queries: ModuleType, content: ModuleType) -> dict | None:
     if location_id != INNER or session.location_id != INNER:
         return None
     players = {pid: await queries.get_player(pid) for pid in session.present_member_ids}
@@ -113,7 +149,18 @@ async def facts(session, location_id, *, queries, content):
     return {"entry": {"mode": "combat", "encounter_id": SCOUT}, "cue": await scene_text(content, "instructions")}
 
 
-async def depart(session, member_ids, *, queries, mutations, conn):
+async def depart(
+    session: SessionData,
+    previous_location_id: str,
+    destination_id: str,
+    member_ids: Sequence[str],
+    *,
+    queries: ModuleType,
+    mutations: ModuleType,
+    conn: Connection,
+) -> None:
+    if previous_location_id != INNER or destination_id == previous_location_id:
+        return
     players = await still_charm.lock_players(member_ids, queries=queries, conn=conn)
     primary_id = session.primary_player_id
     record = read(players[primary_id])
@@ -132,14 +179,31 @@ def lost_scout_report_lines(npc_id: str, npc: dict) -> dict[str, str]:
     return cast(dict[str, str], lines)
 
 
-async def torin_facts(session, npc: dict, narration: dict, *, player: dict | None, queries) -> None:
-    record = read(player)
+async def npc_facts(session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType) -> None:
+    if npc_id != TORIN:
+        return
+    record = read(await queries.get_player(session.primary_player_id))
     if reported := record["reported"]:
         narration["knowledge"].append(lost_scout_report_lines(TORIN, npc)[reported])
     if record["outcome"] and any(
         present["id"] == TORIN for present in await queries.get_npcs_at_location(session.location_id)
     ):
         narration["report_action"] = {"choice_id": CHOICE, "option": "report"}
+
+
+async def choose(
+    session: SessionData,
+    choice_id: str,
+    option: str,
+    *,
+    db_mod: ModuleType,
+    queries: ModuleType,
+    content: ModuleType,
+    mutations: ModuleType,
+) -> str | None:
+    if choice_id != CHOICE:
+        return None
+    return await report(session, option, db_mod=db_mod, queries=queries, content=content, mutations=mutations)
 
 
 async def report(session, option, *, db_mod, queries, content, mutations):

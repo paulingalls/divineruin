@@ -4,7 +4,7 @@ Split from check_tools.py (500-line cap). check(skill, target) takes a VISIBLE
 target; the hidden element's id is the Resolve's OUTPUT on success, never an input
 (Verbs & Stages §7). M6 scopes by hidden_element.attaches_to: the element surfaces when
 its attaches_to token appears as a whole word in the examined target. Unattached secrets
-are the room-wide fallback. The Lost Scout token is a guaranteed extra on entrance searches.
+are the room-wide fallback.
 A successful discovery emits E.HIDDEN_REVEALED.
 Exposes `*_mod=` keyword seams for TEST-ONLY injection.
 """
@@ -28,8 +28,8 @@ import db_content_queries
 import db_mutations
 import db_mutations_conditions
 import db_queries
-import lost_scout_scene
 import rules_engine
+import scene_encounter_registry
 import still_encounter
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from check_discovery_roll import publish_roll, roll_response
@@ -129,23 +129,25 @@ async def _check_discover_impl(
     player = await choir_scene.check_data(session, player, queries=queries)
 
     target_norm = target.strip().lower()
-    token = None
-    if session.location_id == lost_scout_scene.ENTRANCE:
-        feature = lost_scout_scene.token_element(location)["attaches_to"].strip().lower()
-        searching_token = _target_matches(target_norm, feature)
-        if searching_token or not lost_scout_scene.has_token(player):
-            token = await lost_scout_scene.reveal_token(
-                session, location, skill_lower, db_mod=db_mod, queries=queries, mutations=mutations
-            )
-            if searching_token:
-                return json.dumps(token)
+    discovery = await scene_encounter_registry.discover(
+        session,
+        location,
+        player,
+        skill_lower,
+        target_norm,
+        target_matches=_target_matches,
+        db_mod=db_mod,
+        queries=queries,
+        mutations=mutations,
+    )
+    if discovery.terminal:
+        return json.dumps(discovery.receipt)
     # A changed target label cannot buy a second roll at the same secret.
     flags = player.get("flags", {})
     skill_candidates = [
         elem
-        for elem in location.get("hidden_elements", [])
-        if elem.get("id") != lost_scout_scene.TOKEN
-        and elem.get("discover_skill", "perception") == skill_lower
+        for elem in discovery.elements
+        if elem.get("discover_skill", "perception") == skill_lower
         and not flags.get(f"{elem.get('id')}.discovered")
         and f"{player_id}:{skill_lower}:{elem.get('id')}" not in session.attempted_discoveries
     ]
@@ -158,8 +160,8 @@ async def _check_discover_impl(
     candidates = attached if attached else [e for e in skill_candidates if not e.get("attaches_to")]
 
     element = min(candidates, key=lambda e: e.get("dc", DEFAULT_DISCOVER_DC)) if candidates else None
-    if element is None and token is not None:
-        return json.dumps(token)
+    if element is None and discovery.receipt is not None:
+        return json.dumps(discovery.receipt)
     response, flush, offer = await _resolve_discovery(
         context,
         player,
@@ -180,8 +182,8 @@ async def _check_discover_impl(
     else:
         assert flush is not None
         await flush()
-    if token is not None:
-        response["guaranteed_discovery"] = token
+    if discovery.receipt is not None:
+        response["guaranteed_discovery"] = discovery.receipt
     return json.dumps(response)
 
 

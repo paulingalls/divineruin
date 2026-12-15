@@ -1,6 +1,7 @@
 """The Lost Scout through the registered search, scene, combat and report tools."""
 
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -14,12 +15,14 @@ import db
 import db_mutations
 import encounter_facts
 import event_types as E
+import scene_encounter_registry
 from aethos_clock import world_clock
 from check_tools import check
 from choice_tools import select
 from combat_agent import CombatAgent
 from movement_tools import move_player
 from npcs import parse_npc_row
+from scene_encounter_registry_catalog import load_scene_encounters
 
 # Exercises the authored lost-scout token, Torin report, and residue.
 pytestmark = pytest.mark.pack_acceptance
@@ -44,7 +47,7 @@ async def scout(reset_db_pool, monkeypatch):
         await harness.close()
 
 
-async def test_token_and_optional_offer(scout):
+async def test_token_and_optional_offer(scout, rolls):
     sources = {
         "locations.json": ("locations", ENTRANCE),
         "scenes.json": ("scenes", "scene_lost_scout"),
@@ -59,7 +62,7 @@ async def test_token_and_optional_offer(scout):
     before = await scout.scene()
     assert TOKEN not in json.dumps(before) and "Ressa Corrow" not in json.dumps(before)
     assert any("rubble" in feature for feature in before["location"]["key_features"])
-    assert not (await scout.enter(INNER)).get("lost_scout")
+    assert "lost_scout" not in (await scout.enter(INNER))["scene_encounters"]
     catalog = await scout.command("query_info", {"kind": "creature"})
     assert SCOUT not in {entry["id"] for entry in catalog["encounter_templates"]}
     await scout.enter(ENTRANCE)
@@ -68,10 +71,14 @@ async def test_token_and_optional_offer(scout):
         token = await scout.search(skill="perception")
     assert token["element_id"] == TOKEN and "Ressa Corrow" in token["description"]
     assert (await scout.flags())[f"{TOKEN}.discovered"] is True
+    with rolls({}):
+        assert await scout.search(skill="perception") == token
     events = published_payloads(scout.sd.room)
     assert [event["element_id"] for event in events if event["type"] == E.HIDDEN_REVEALED] == [TOKEN]
     with patch("check_resolution.dice_roll", return_value=SimpleNamespace(total=20)):
-        assert (await scout.search("research station"))["element_id"] == "ruins_journal_fragment"
+        journal = await scout.search("research station")
+    assert journal["element_id"] == "ruins_journal_fragment"
+    assert "guaranteed_discovery" not in journal
     pid = scout.players[0]
     quest_row = "SELECT data FROM player_quests WHERE player_id=$1 AND quest_id='greyvale_anomaly'"
     await scout.pool.execute(
@@ -81,7 +88,12 @@ async def test_token_and_optional_offer(scout):
     )
     quest_before = await scout.pool.fetchval(quest_row, pid)
     before_inventory = await scout.pool.fetch("SELECT item_id, data FROM player_inventory WHERE player_id=$1", pid)
-    assert (await scout.enter(INNER))["lost_scout"]["entry"]["encounter_id"] == SCOUT
+    distant_scene = await scout.command("enter_location", {"location_id": INNER})
+    assert "lost_scout" not in distant_scene["scene_encounters"]
+    assert (await scout.enter(INNER))["scene_encounters"]["lost_scout"]["entry"]["encounter_id"] == SCOUT
+    assert "lost_scout" not in await scout.flags()
+    entrance_scene = await scout.command("enter_location", {"location_id": ENTRANCE})
+    assert "lost_scout" not in entrance_scene["scene_encounters"]
     await scout.enter(ENTRANCE)
     assert await scout.pool.fetchval(quest_row, pid) == quest_before
     assert (
@@ -90,7 +102,16 @@ async def test_token_and_optional_offer(scout):
     assert scout.sd.combat_state is None and not isinstance(scout.session.current_agent, CombatAgent)
     assert not any(event["type"] == E.COMBAT_STARTED for event in published_payloads(scout.sd.room))
     await scout.fresh_session()
-    assert (await scout.enter(INNER))["lost_scout"]["entry"]["encounter_id"] == SCOUT
+    assert (await scout.enter(INNER))["scene_encounters"]["lost_scout"]["entry"]["encounter_id"] == SCOUT
+    registrations = scene_encounter_registry.installed()
+    alternate = replace(registrations["lost_scout"], key="alternate_scene")
+    scene_encounter_registry.install({alternate.key: alternate})
+    try:
+        offers = (await scout.scene())["scene_encounters"]
+        assert offers.keys() == {"alternate_scene"}
+        assert offers["alternate_scene"]["entry"]["encounter_id"] == SCOUT
+    finally:
+        await load_scene_encounters()
 
 
 async def test_any_search_reveals_token_even_when_the_journal_roll_fails(scout):
@@ -98,7 +119,7 @@ async def test_any_search_reveals_token_even_when_the_journal_roll_fails(scout):
         result = await scout.search("research station")
     assert result["guaranteed_discovery"]["element_id"] == TOKEN
     assert result.get("element_id") != "ruins_journal_fragment"
-    assert (await scout.enter(INNER))["lost_scout"]["entry"]["encounter_id"] == SCOUT
+    assert (await scout.enter(INNER))["scene_encounters"]["lost_scout"]["entry"]["encounter_id"] == SCOUT
 
 
 @pytest.mark.parametrize("outcome", ["withdrew", "fled", "fought"])
@@ -199,7 +220,7 @@ async def test_first_round_kill_delivers_residue_and_clears_offer(scout):
             receipts.append(await scout.command("resolve_phase", {}))
     assert receipts[-1]["outcome"] == "victory"
     assert sum("lost_scout" in receipt.get("scene_residue", {}) for receipt in receipts) == 1
-    assert not (await scout.scene()).get("lost_scout")
+    assert "lost_scout" not in (await scout.scene())["scene_encounters"]
     await scout.command("enter_mode", {"mode": "combat", "encounter_id": SCOUT}, error=True)
 
 

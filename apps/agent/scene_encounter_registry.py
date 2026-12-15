@@ -175,3 +175,96 @@ async def residue(
         return {}
     cue = await registration.residue(session, state, mutations=mutations, queries=queries, conn=conn)
     return {} if cue is None else {registration.key: cue}
+
+
+async def discover(
+    session: SessionData,
+    location: dict,
+    player: dict,
+    skill: str,
+    target: str,
+    *,
+    target_matches: Callable[[str, str], bool],
+    db_mod: ModuleType,
+    queries: ModuleType,
+    mutations: ModuleType,
+) -> DiscoveryResult:
+    result = DiscoveryResult(location.get("hidden_elements", []))
+    for registration in installed().values():
+        if role := registration.discovery:
+            result = await role(
+                session,
+                location,
+                player,
+                skill,
+                target,
+                result,
+                target_matches=target_matches,
+                db_mod=db_mod,
+                queries=queries,
+                mutations=mutations,
+            )
+            if result.terminal:
+                break
+    return result
+
+
+async def choose(
+    session: SessionData,
+    choice_id: str,
+    option: str,
+    *,
+    db_mod: ModuleType,
+    queries: ModuleType,
+    content: ModuleType,
+    mutations: ModuleType,
+) -> str | None:
+    for registration in installed().values():
+        if role := registration.choice:
+            receipt = await role(
+                session, choice_id, option, db_mod=db_mod, queries=queries, content=content, mutations=mutations
+            )
+            if receipt is not None:
+                return receipt
+    return None
+
+
+async def depart(
+    session: SessionData,
+    previous_location_id: str,
+    destination_id: str,
+    member_ids: Sequence[str],
+    *,
+    queries: ModuleType,
+    mutations: ModuleType,
+    conn: Connection,
+) -> None:
+    for registration in installed().values():
+        if role := registration.departure:
+            await role(
+                session,
+                previous_location_id,
+                destination_id,
+                member_ids,
+                queries=queries,
+                mutations=mutations,
+                conn=conn,
+            )
+
+
+async def npc_facts(session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType) -> None:
+    for registration in installed().values():
+        if role := registration.npc_facts:
+            await role(session, npc_id, npc, narration, queries=queries)
+
+
+async def scene_facts(
+    session: SessionData, location_id: str, *, queries: ModuleType, content: ModuleType
+) -> dict[str, dict]:
+    facts = {}
+    for registration in installed().values():
+        if role := registration.scene_facts:
+            scene = await role(session, location_id, queries=queries, content=content)
+            if scene is not None:
+                facts[registration.key] = scene
+    return facts

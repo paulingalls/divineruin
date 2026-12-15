@@ -13,8 +13,8 @@ import db_mutations
 import db_mutations_travel
 import db_queries
 import event_types as E
-import lost_scout_scene
 import quest_progress
+import scene_encounter_registry
 import still_charm
 import still_scene
 import ward_resolution
@@ -160,8 +160,9 @@ async def write_arrival(
     exit_connections = db_mod.extract_exit_connections(destination_exits)
     pending_events: list[tuple[str, dict]] = []
 
-    if previous_location_id == lost_scout_scene.INNER and destination_id != previous_location_id:
-        await lost_scout_scene.depart(session, member_ids, queries=queries, mutations=mutations, conn=conn)
+    await scene_encounter_registry.depart(
+        session, previous_location_id, destination_id, member_ids, queries=queries, mutations=mutations, conn=conn
+    )
 
     if (
         destination_id != previous_location_id

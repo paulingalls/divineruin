@@ -21,11 +21,11 @@ import db_queries
 import elective_choices
 import encounter_registry
 import infusion
-import lost_scout_scene
 import oath_choice
 import patron_synergy_heal
 import query_patron
 import recipe_tools
+import scene_encounter_registry
 import spell_knowledge
 import spells
 import training_tools
@@ -348,14 +348,11 @@ async def _query_npc_impl(
     disposition = await _resolve_disposition(npc_id, actor, npc, queries=queries)
     knowledge = filter_knowledge(npc.get("knowledge", {}), disposition)
     narration = _npc_for_narration(npc, disposition, knowledge)
+    await scene_encounter_registry.npc_facts(session, npc_id, npc, narration, queries=queries)
     facts = npc.get("reinvitation")
-    is_torin = npc_id == lost_scout_scene.TORIN
-    can_get_lead = actor == session.primary_player_id and HARD_REFUSAL_LEAD in npc.get("knowledge", {})
-    if is_torin or can_get_lead:
+    if actor == session.primary_player_id and HARD_REFUSAL_LEAD in npc.get("knowledge", {}):
         player = await queries.get_player(session.primary_player_id)
-        if is_torin:
-            await lost_scout_scene.torin_facts(session, npc, narration, player=player, queries=queries)
-        if can_get_lead and player is not None:
+        if player is not None:
             holder, *_ = project_refused_companion([npc], player, session.location_id)
             facts = holder.get("reinvitation")
     if facts is not None:
