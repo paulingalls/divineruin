@@ -192,7 +192,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...]) -> EncounterFamily
         template_ids=template_ids,
         lifecycle_priority=30,
         legacy_keys=("still_encounter",),
-        legacy_participant_keys=("still_dormant",),
+        legacy_participant_keys={"still_dormant": "096"},
         validate_participant_mark=still_encounter.validate_mark,
         preflight=preflight,
         initialize=still_encounter.initialize,

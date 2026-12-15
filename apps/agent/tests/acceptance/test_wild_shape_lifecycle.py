@@ -2,9 +2,9 @@
 
 import pytest
 from acceptance._capstone_helpers import _d20
+from acceptance._wild_shape_harness import ABILITY, DISMISS, FORM, declare, enter, player_declaration, prepare, updates
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
-from acceptance.test_wild_shape import ABILITY, declare, enter, prepare, updates
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_wild_shape import walk as walk
 from livekit.agents.llm import FunctionTool
@@ -14,12 +14,10 @@ from sample_fixtures import FixedRng, published_payloads
 import db_queries
 import event_types
 
-FORM = "grey_wolf"
 CAPTAIN = "bandit_captain"
 CANTRIP = "primal_thorn_whip"
 MINOR = "primal_healing_touch"
 MAJOR = "primal_blight"
-DISMISS = "dismiss_wild_shape"
 
 
 async def shifted(walk: MawlingHarness, level: int = 5) -> tuple[str, int]:
@@ -38,24 +36,6 @@ async def shifted(walk: MawlingHarness, level: int = 5) -> tuple[str, int]:
     transformed = (await walk.reload()).get_participant(pid)
     assert transformed is not None and "wild_shape" in transformed.ability_states and transformed.ac != actor.ac
     return pid, actor.ac
-
-
-async def player_declaration(walk: MawlingHarness, decl: dict, *, error: bool = False) -> dict | str:
-    state = await walk.reload()
-    return await walk.command(
-        "declare_phase",
-        {
-            "declarations": [
-                decl,
-                *(
-                    {"kind": "defend", "actor_id": p.id, "reshape": []}
-                    for p in state.participants
-                    if p.id != decl["actor_id"]
-                ),
-            ]
-        },
-        error=error,
-    )
 
 
 def cast_spell(pid: str, spell_id: str) -> dict:

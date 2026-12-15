@@ -4,20 +4,26 @@ import asyncio
 import json
 import logging
 import sys
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import replace
 from pathlib import Path
 
 import asyncpg
 import pytest
 from acceptance._encounter_registry_helpers import replace_family
+from acceptance._wild_shape_harness import ABILITY, DISMISS, FORM, declare, enter, player_declaration, prepare, updates
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
+from sample_fixtures import published_payloads
 
+import ability_registry
 import choir_scene
 import db_mutations
 import encounter_registry
+import event_types
 from ability_registry_catalog import load_ability_modules
 from combat_fate_rolls import PacketRolls, PhaseRolls
 from combat_participant import CombatParticipant
@@ -140,37 +146,54 @@ async def test_startup_refuses_invalid_family(
         await connection.close()
 
 
-@pytest.mark.parametrize("duplicate_id", [None, "druid_wild_shape", "primal_wild_shape", "dismiss_wild_shape"])
+def write_ability_provider(tmp_path: Path, module: str, source: str) -> None:
+    (tmp_path / f"{module}.py").write_text(source)
+
+
+@pytest.mark.parametrize(
+    "claim_id",
+    [None, "druid_wild_shape", "primal_wild_shape", "dismiss_wild_shape", "ability_roles_profile_probe_spell"],
+)
 async def test_startup_refuses_invalid_ability_modules(
     reset_db_pool: str,
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
     tmp_path: Path,
-    duplicate_id: str | None,
+    claim_id: str | None,
 ) -> None:
     connection = await asyncpg.connect(reset_db_pool)
+    module = None
     try:
         original = await connection.fetchval("SELECT data FROM ability_modules WHERE id = 'ability_modules'")
         manifest = json.loads(original)
-        if duplicate_id is None:
+        if claim_id is None:
             manifest["wild_shape"] = "unknown_ability_provider"
             diagnostic = "could not register module 'unknown_ability_provider'"
         else:
-            module = f"alternate_{duplicate_id}"
-            ability_id = duplicate_id if duplicate_id == "druid_wild_shape" else "other_ability"
-            spell_id = duplicate_id if duplicate_id == "primal_wild_shape" else "other_spell"
-            dismissal_id = duplicate_id if duplicate_id == "dismiss_wild_shape" else "other_dismissal"
-            (tmp_path / f"{module}.py").write_text(
-                "from dataclasses import replace\n"
-                "from wild_shape_registration import register as original\n"
-                "def register():\n"
-                "    return replace(original(), key='alternate', "
-                f"ability_ids=({ability_id!r},), spell_ids=({spell_id!r},), "
-                f"dismissal_ids=({dismissal_id!r},))\n"
-            )
+            module = f"alternate_{claim_id}"
+            if claim_id == "ability_roles_profile_probe_spell":
+                source = (
+                    "from ability_registry import AbilityRegistration\n"
+                    "def register():\n"
+                    f"    return AbilityRegistration(key='alternate', spell_ids=({claim_id!r},))\n"
+                )
+                diagnostic = f"module {module!r} claims spell {claim_id!r} without a spell-profile role"
+            else:
+                ability_id = claim_id if claim_id == "druid_wild_shape" else "other_ability"
+                spell_id = claim_id if claim_id == "primal_wild_shape" else "other_spell"
+                dismissal_id = claim_id if claim_id == "dismiss_wild_shape" else "other_dismissal"
+                source = (
+                    "from dataclasses import replace\n"
+                    "from wild_shape_registration import register as original\n"
+                    "def register():\n"
+                    "    return replace(original(), key='alternate', "
+                    f"ability_ids=({ability_id!r},), spell_ids=({spell_id!r},), "
+                    f"dismissal_ids=({dismissal_id!r},))\n"
+                )
+                diagnostic = f"duplicate id {claim_id!r}"
+            write_ability_provider(tmp_path, module, source)
             monkeypatch.syspath_prepend(str(tmp_path))
             manifest["alternate"] = module
-            diagnostic = f"duplicate id {duplicate_id!r}"
         try:
             await connection.execute(
                 "UPDATE ability_modules SET data = $1 WHERE id = 'ability_modules'", json.dumps(manifest)
@@ -179,13 +202,95 @@ async def test_startup_refuses_invalid_ability_modules(
                 await production_preflight("agent")
             assert refusal.value.code == 1
             assert diagnostic in caplog.text
-            if duplicate_id is not None:
+            if diagnostic.startswith("duplicate id"):
                 assert "'wild_shape'" in caplog.text and "'alternate'" in caplog.text
             assert "preflight complete" not in caplog.text
         finally:
             await connection.execute("UPDATE ability_modules SET data = $1 WHERE id = 'ability_modules'", original)
             await load_ability_modules()
     finally:
+        if module is not None:
+            sys.modules.pop(module, None)
+        await connection.close()
+
+
+async def test_roleless_registration_leaves_wild_shape_settlement_intact(
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    rolls: Callable[[dict[int, int]], AbstractContextManager[None]],
+) -> None:
+    module = "ability_roles_no_runtime_provider"
+    role_key = "roleless_probe"
+    write_ability_provider(
+        tmp_path,
+        module,
+        "from ability_registry import AbilityRegistration\n"
+        "def register():\n"
+        f"    return AbilityRegistration(key={role_key!r})\n",
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    walk = MawlingHarness()
+    connection = await asyncpg.connect(reset_db_pool)
+    try:
+        original = await connection.fetchval("SELECT data FROM ability_modules WHERE id = 'ability_modules'")
+        try:
+            await connection.execute(
+                "UPDATE ability_modules SET data = $1 WHERE id = 'ability_modules'",
+                json.dumps({**json.loads(original), role_key: module}),
+            )
+            await production_preflight("agent")
+            registration = next(r for r in ability_registry.installed_registrations() if r.key == role_key)
+            assert registration.runtime is None and registration.spell_profile is None
+
+            await walk.prepare((5,), companion=None)
+            walk.encounter_id = "bandit_ambush"
+            pid = await prepare(walk, "druid", focus=8, stamina=6)
+            with rolls({20: 12}):
+                await enter(walk)
+            await declare(walk, ABILITY, FORM)
+            packet = next(p for p in await walk.drain() if p["actor_id"] == pid)
+            form = packet["wild_shape"]
+            assert form["form_id"] == FORM
+            participant = next(p for p in walk.last_result["participants"] if p["id"] == pid)
+            assert participant["wild_shape"] == form
+            ui_actor = next(p for p in updates(walk)[-1]["combatants"] if p["id"] == pid)
+            assert ui_actor["wildShape"]["formId"] == FORM
+
+            shaped_combat = await walk.reload()
+            saved = shaped_combat.to_dict()
+            actor = next(p for p in saved["participants"] if p["id"] == pid)
+            assert actor["ability_states"]["wild_shape"]["form_id"] == FORM
+            actor["ability_states"] = {**actor["ability_states"], role_key: {}}
+            await db_mutations.save_combat_state(shaped_combat.combat_id, saved)
+            try:
+                with pytest.raises(ValueError, match=f"{pid}: unregistered participant ability state '{role_key}'"):
+                    await db_mutations.load_combat_state(shaped_combat.combat_id)
+            finally:
+                await db_mutations.save_combat_state(shaped_combat.combat_id, shaped_combat.to_dict())
+
+            await player_declaration(walk, {"kind": "interact", "actor_id": pid, "action": DISMISS})
+            result = await walk.command("resolve_phase", {})
+            packet = next(p for p in result["packets"] if p["actor_id"] == pid)
+            dismissed = {"actor_id": pid, "form_id": FORM, "reason": "dismissed"}
+            assert packet["wild_shape_ended"] == updates(walk)[-1]["wild_shape_ended"] == [dismissed]
+            await walk.drain()
+
+            await declare(walk, ABILITY, FORM)
+            await walk.drain()
+            ended = await walk.command("end_combat", {"outcome": "fled"})
+            event = next(e for e in published_payloads(walk.sd.room) if e["type"] == event_types.COMBAT_ENDED)
+            reverted = {"actor_id": pid, "form_id": FORM, "reason": "combat_ended"}
+            assert ended["wild_shape_ended"] == event["wild_shape_ended"] == [reverted]
+            assert await db_mutations.load_combat_state(shaped_combat.combat_id) is None
+        finally:
+            try:
+                await walk.close()
+            finally:
+                await connection.execute("UPDATE ability_modules SET data = $1 WHERE id = 'ability_modules'", original)
+                await load_ability_modules()
+    finally:
+        sys.modules.pop(module, None)
         await connection.close()
 
 

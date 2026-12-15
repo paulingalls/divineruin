@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import partial
 from importlib import import_module
 from typing import TYPE_CHECKING, cast
 
+from participant_state_validation import EntryValidator, ParticipantMap
 from world_schema import ContentSchemaError, validate_world_row
 
 if TYPE_CHECKING:
@@ -41,16 +43,21 @@ class AbilityRuntime:
 
 
 @dataclass(frozen=True)
-class AbilityRegistration:
-    key: str
-    ability_ids: tuple[str, ...]
-    spell_ids: tuple[str, ...]
-    dismissal_ids: tuple[str, ...]
+class SpellProfileHooks:
     parse_profile: Callable[[str, dict], object]
     validate_profile: Callable[[str, object, Sequence[Mapping]], None]
     project_profile: Callable[[object | None], object]
-    runtime: Callable[[], AbilityRuntime]
-    legacy_participant_keys: Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class AbilityRegistration:
+    key: str
+    ability_ids: tuple[str, ...] = ()
+    spell_ids: tuple[str, ...] = ()
+    dismissal_ids: tuple[str, ...] = ()
+    runtime: Callable[[], AbilityRuntime] | None = None
+    spell_profile: SpellProfileHooks | None = None
+    legacy_participant_keys: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -85,6 +92,16 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
             raise ContentSchemaError(f"ability_modules.json: could not register module {module!r}") from exc
         if not isinstance(registration, AbilityRegistration) or registration.key != key:
             raise ContentSchemaError(f"ability_modules.json: module {module!r} must register {key!r}")
+        for spell_id in registration.spell_ids:
+            if registration.spell_profile is None:
+                raise ContentSchemaError(
+                    f"ability_modules.json: module {module!r} claims spell {spell_id!r} without a spell-profile role"
+                )
+        claimed = (*registration.ability_ids, *registration.spell_ids, *registration.dismissal_ids)
+        if claimed and registration.runtime is None:
+            raise ContentSchemaError(
+                f"ability_modules.json: module {module!r} claims {claimed[0]!r} without a participant-state runtime role"
+            )
         for action_id in (*registration.ability_ids, *registration.spell_ids):
             _claim(actions, action_id, registration)
         for action_id in registration.dismissal_ids:
@@ -106,53 +123,84 @@ def installed_registrations() -> tuple[AbilityRegistration, ...]:
     return _installed.registrations if _installed is not None else ()
 
 
-def for_action(action_id: str | None) -> AbilityRegistration | None:
-    return _installed.actions.get(action_id) if _installed is not None and action_id is not None else None
+def spell_profile_owner(spell_id: str) -> tuple[str, SpellProfileHooks] | None:
+    for registration in installed_registrations():
+        if spell_id in registration.spell_ids:
+            assert registration.spell_profile is not None
+            return registration.key, registration.spell_profile
+    return None
 
 
-def for_dismissal(action_id: str | None) -> AbilityRegistration | None:
-    return _installed.dismissals.get(action_id) if _installed is not None and action_id is not None else None
+def _claimed_runtime(registration: AbilityRegistration | None) -> AbilityRuntime | None:
+    if registration is None:
+        return None
+    assert registration.runtime is not None, "admit_ability_modules refuses a claim without a runtime role"
+    return registration.runtime()
+
+
+def runtime_for_action(action_id: str | None) -> AbilityRuntime | None:
+    registration = _installed.actions.get(action_id) if _installed is not None and action_id is not None else None
+    return _claimed_runtime(registration)
+
+
+def runtime_for_dismissal(action_id: str | None) -> AbilityRuntime | None:
+    registration = _installed.dismissals.get(action_id) if _installed is not None and action_id is not None else None
+    return _claimed_runtime(registration)
+
+
+def runtime_factories() -> Iterable[tuple[str, Callable[[], AbilityRuntime]]]:
+    for registration in installed_registrations():
+        if registration.runtime is not None:
+            yield registration.key, registration.runtime
 
 
 def combat_end_facts(participants: Sequence[CombatParticipant], prior: Mapping) -> dict:
     facts = {}
-    for registration in installed_registrations():
-        facts.update(registration.runtime().end_facts(participants, prior))
+    for _, runtime in runtime_factories():
+        facts.update(runtime().end_facts(participants, prior))
     return facts
 
 
-def validate_participant_state(participant: dict) -> None:
-    actor_id = participant["id"]
-    for registration in installed_registrations():
-        for key, migration in registration.legacy_participant_keys.items():
-            if key in participant:
-                raise ValueError(f"{actor_id}: legacy participant key {key!r} requires migration {migration}")
-    entries = participant.get("ability_states", {})
-    if not isinstance(entries, dict):
-        raise ValueError(f"{actor_id}: ability_states must be an object")
-    if not entries:
-        return
-    if _installed is None:
-        raise ValueError(f"{actor_id}: ability registry is not loaded")
-    for key, entry in entries.items():
-        registration = _installed.by_key.get(key)
-        if registration is None:
-            raise ValueError(f"{actor_id}: unregistered participant ability state {key!r}")
-        if not isinstance(entry, dict):
-            raise ValueError(f"{actor_id}: participant ability state {key!r} must be an object")
-        try:
-            registration.runtime().validate(entry)
-        except ValueError as exc:
-            raise ValueError(f"{actor_id}: invalid participant ability state {key!r}: {exc}") from exc
+def _validate_owned_state(
+    key: str, runtime: Callable[[], AbilityRuntime], actor: dict, entry: dict, _round_number: int
+) -> None:
+    try:
+        runtime().validate(entry)
+    except ValueError as exc:
+        raise ValueError(f"{actor['id']}: invalid participant ability state {key!r}: {exc}") from exc
+
+
+def _state_owner(registrations: AbilityRegistrations, key: str) -> EntryValidator:
+    runtime = registrations.by_key[key].runtime
+    if runtime is None:
+        raise KeyError(key)
+    return partial(_validate_owned_state, key, runtime)
+
+
+def participant_map() -> ParticipantMap:
+    return ParticipantMap(
+        field="ability_states",
+        legacy_keys={
+            key: migration
+            for registration in installed_registrations()
+            for key, migration in registration.legacy_participant_keys.items()
+        },
+        owner_for=None if _installed is None else partial(_state_owner, _installed),
+        registry_name="ability",
+        legacy_error="{actor}: legacy participant key {key!r} requires migration {migration}",
+        map_error="{actor}: ability_states must be an object",
+        owner_error="{actor}: unregistered participant ability state {key!r}",
+        entry_error="{actor}: participant ability state {key!r} must be an object",
+    )
 
 
 def _active_hooks(actor: CombatParticipant) -> Iterable[AbilityRuntime]:
     if not actor.ability_states:
         return
     assert _installed is not None, "Ability registry is not loaded"
-    for registration in _installed.registrations:
-        if registration.key in actor.ability_states:
-            yield registration.runtime()
+    for key, runtime in runtime_factories():
+        if key in actor.ability_states:
+            yield runtime()
 
 
 def damage_pool(actor: CombatParticipant) -> int:
@@ -189,7 +237,5 @@ def normalize_declaration(actor: CombatParticipant, declaration: dict) -> dict:
 
 def settlement_facts(packets: Sequence[dict]) -> dict:
     return {
-        key: value
-        for registration in installed_registrations()
-        for key, value in registration.runtime().settlement_facts(packets).items()
+        key: value for _, runtime in runtime_factories() for key, value in runtime().settlement_facts(packets).items()
     }

@@ -25,6 +25,8 @@ async def test_attack_refuses_two_active_damage_pools(
 ) -> None:
     pid = fight.players[0]
     registration = next(iter(ability_registry.installed_registrations()))
+    assert registration.runtime is not None
+    runtime = registration.runtime()
     second = ModuleType("second_pool_provider")
     second.__dict__["register"] = lambda: replace(
         registration,
@@ -33,7 +35,7 @@ async def test_attack_refuses_two_active_damage_pools(
         spell_ids=(),
         dismissal_ids=(),
         runtime=lambda: replace(
-            registration.runtime(),
+            runtime,
             validate=lambda state: None,
             damage_pool=lambda actor: 5,
             land_damage=lambda actor, impact: {},

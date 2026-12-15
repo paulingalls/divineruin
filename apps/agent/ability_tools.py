@@ -91,8 +91,8 @@ async def _request_ability_activation_impl(
         raise ToolError(str(e)) from e
 
     session: SessionData = context.userdata
-    if registration := ability_registry.for_action(ability.id):
-        raise ToolError(registration.runtime().activation_refusal(session.in_combat))
+    if runtime := ability_registry.runtime_for_action(ability.id):
+        raise ToolError(runtime.activation_refusal(session.in_combat))
     if ability.id == MARSHAL_RALLY and not session.in_combat:
         raise ToolError(f"Rally can only be used in combat. To use it, declare {ability.id} in a combat phase.")
     reaction_actor = session.require_reaction_actor() if ability.ability_type == "reaction" else None

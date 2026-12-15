@@ -89,6 +89,7 @@
       "scripts/content_world_rows.py",
       "scripts/world_content_references.py",
       "apps/agent/ability_registry.py",
+      "apps/agent/participant_state_validation.py",
       "apps/agent/wild_shape_registration.py",
       "apps/agent/abilities.py",
       "apps/agent/companion_profiles.py",

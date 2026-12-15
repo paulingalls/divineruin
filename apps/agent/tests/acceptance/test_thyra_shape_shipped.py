@@ -1,14 +1,8 @@
 """Shipped content coverage for wild shape guards."""
 
 import pytest
+from acceptance._wild_shape_harness import ABILITY, SPELL, declare, enter, prepare
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_wild_shape import (
-    ABILITY,
-    SPELL,
-    declare,
-    enter,
-    prepare,
-)
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_wild_shape import (
     walk as walk,

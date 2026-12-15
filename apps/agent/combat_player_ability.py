@@ -63,12 +63,11 @@ async def resolve(
     # ability-condition path — deduct its cost and land the condition on the target participant —
     # NOT through _resolve_ability_packet (which casts a spell). Pre-gated in _prevalidate_ability_focus.
     resolved = declared_ability(decl.action)
-    if resolved is not None and (registration := ability_registry.for_action(resolved[0].id)):
+    if resolved is not None and (runtime := ability_registry.runtime_for_action(resolved[0].id)):
         locked = await queries.get_player(attacker.id, conn=conn, for_update=True)
         if locked is None:
             raise RuntimeError(f"Missing locked player row for {decl.action}: {attacker.id}")
         ability = resolved[0]
-        runtime = registration.runtime()
         selection, focus, stamina = runtime.gate(attacker, decl, locked, ability)
         prepared = await runtime.prepare(selection, conn)
         transformation = await runtime.transform(attacker, selection, prepared, locked, focus, stamina, conn)

@@ -77,8 +77,8 @@ async def _prepare_cast(
     except ValueError as e:
         raise ToolError(unknown_spell_reason(spell_id)) from e
     try:
-        if combat_state is None and (registration := ability_registry.for_action(voice_spell.id)):
-            raise ToolError(registration.runtime().activation_refusal(session.in_combat))
+        if combat_state is None and (runtime := ability_registry.runtime_for_action(voice_spell.id)):
+            raise ToolError(runtime.activation_refusal(session.in_combat))
         combat_voice_rules.guard_spell(
             combat_state if combat_state is not None else session.combat_state,
             player_id,
