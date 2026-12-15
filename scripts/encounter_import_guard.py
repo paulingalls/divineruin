@@ -49,12 +49,7 @@ def family_vocabulary() -> tuple[set[str], set[str], set[str]]:
     others = [row for row in rows if not row.get("encounter_family")]
     shared = set().union(*(kinds(row) for row in others))
     terms = {row["id"] for row in owners} | (set().union(*(kinds(row) for row in owners)) - shared)
-    abilities = read("ability_modules.json")
-    if not isinstance(abilities, dict) or not all(
-        key.isidentifier() and isinstance(module, str) and module.isidentifier() for key, module in abilities.items()
-    ):
-        raise ValueError("ability_modules.json must map ability keys to module names")
-    return keys, terms, set(abilities)
+    return keys, terms, set(read("ability_modules.json"))
 
 
 def dynamic_module(node: ast.Call) -> str | None:
