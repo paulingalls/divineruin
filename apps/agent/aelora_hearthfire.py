@@ -8,13 +8,13 @@ from typing import TYPE_CHECKING
 from livekit.agents.llm import ToolError
 
 import check_resolution_save
+import combat_ability_save
 import combat_spatial
 import combat_spell_heal
 import dice
 import event_types as E
 import hp_changed_payload
 from aelora_hearthfire_registration import GIFT
-from combat_ability_save import player_ability_dc
 from combat_down import is_terminally_down
 from combat_fate_rolls import packet_save
 from combat_movement_cost import AXES
@@ -117,7 +117,7 @@ def _along(origin: dict, delta: dict, fraction: float) -> dict:
 
 
 def _entry_dc(follower: CombatParticipant) -> int:
-    return player_ability_dc(follower, "wisdom")
+    return combat_ability_save.player_ability_dc(follower, "wisdom")
 
 
 def freeze_source(state: CombatState, follower: CombatParticipant) -> None:
