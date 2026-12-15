@@ -18,6 +18,7 @@ from acceptance.test_architect_fight import mock_combat_agent_factory as mock_co
 import choir_scene
 import db_mutations
 import encounter_registry
+from ability_registry_catalog import load_ability_modules
 from combat_fate_rolls import PacketRolls, PhaseRolls
 from combat_participant import CombatParticipant
 from combat_state import CombatState
@@ -135,6 +136,55 @@ async def test_startup_refuses_invalid_family(
                 await connection.execute(
                     "UPDATE creatures SET id = $2, data = $3 WHERE id = $1", altered["id"], identity, original
                 )
+    finally:
+        await connection.close()
+
+
+@pytest.mark.parametrize("duplicate_id", [None, "druid_wild_shape", "primal_wild_shape", "dismiss_wild_shape"])
+async def test_startup_refuses_invalid_ability_modules(
+    reset_db_pool: str,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    duplicate_id: str | None,
+) -> None:
+    connection = await asyncpg.connect(reset_db_pool)
+    try:
+        original = await connection.fetchval("SELECT data FROM ability_modules WHERE id = 'ability_modules'")
+        manifest = json.loads(original)
+        if duplicate_id is None:
+            manifest["wild_shape"] = "unknown_ability_provider"
+            diagnostic = "could not register module 'unknown_ability_provider'"
+        else:
+            module = f"alternate_{duplicate_id}"
+            ability_id = duplicate_id if duplicate_id == "druid_wild_shape" else "other_ability"
+            spell_id = duplicate_id if duplicate_id == "primal_wild_shape" else "other_spell"
+            dismissal_id = duplicate_id if duplicate_id == "dismiss_wild_shape" else "other_dismissal"
+            (tmp_path / f"{module}.py").write_text(
+                "from dataclasses import replace\n"
+                "from wild_shape_registration import register as original\n"
+                "def register():\n"
+                "    return replace(original(), key='alternate', "
+                f"ability_ids=({ability_id!r},), spell_ids=({spell_id!r},), "
+                f"dismissal_ids=({dismissal_id!r},))\n"
+            )
+            monkeypatch.syspath_prepend(str(tmp_path))
+            manifest["alternate"] = module
+            diagnostic = f"duplicate id {duplicate_id!r}"
+        try:
+            await connection.execute(
+                "UPDATE ability_modules SET data = $1 WHERE id = 'ability_modules'", json.dumps(manifest)
+            )
+            with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+                await production_preflight("agent")
+            assert refusal.value.code == 1
+            assert diagnostic in caplog.text
+            if duplicate_id is not None:
+                assert "'wild_shape'" in caplog.text and "'alternate'" in caplog.text
+            assert "preflight complete" not in caplog.text
+        finally:
+            await connection.execute("UPDATE ability_modules SET data = $1 WHERE id = 'ability_modules'", original)
+            await load_ability_modules()
     finally:
         await connection.close()
 

@@ -7,6 +7,7 @@ from copy import deepcopy
 from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
 
+import ability_registry
 import combat_resolution
 import concentration_break
 import condition_sources
@@ -25,7 +26,6 @@ import resonance
 import resonance_events
 import temp_hp
 import thyra_seasons
-import wild_shape
 import zhael_fate
 from combat_events import isolated_publish, scratch_guard
 from combat_fate_rolls import PacketRolls, PhaseRolls
@@ -108,7 +108,7 @@ async def _inner_fire_locked(
         session.validate_acting_player(player_id)
         participant.hp_current = impact.hp
         participant.temp_hp = impact.temporary
-        ended_forms = wild_shape.land_damage(participant, impact)
+        ability_facts = ability_registry.land_damage(participant, impact)
         gift, _ = await trigger_damage_gifts(
             session,
             state,
@@ -152,8 +152,7 @@ async def _inner_fire_locked(
             "state": resonance.get_resonance_state(new_resonance, flickering_bonus=member.resonance.flickering_bonus),
             "concentration_broken": None,
         }
-        if ended_forms:
-            facts["wild_shape_ended"] = ended_forms
+        facts.update(ability_facts)
         renewals = await encounter_facts.renew_on_death(
             state, participant, counted_before, queries=queries_mod, conn=conn, session=session
         )
@@ -220,7 +219,7 @@ async def _inner_fire_locked(
             await publish_game_event(
                 session.room,
                 E.COMBAT_UI_UPDATE,
-                build_combat_ui_update(state, wild_shape_ended=ended_forms),
+                build_combat_ui_update(state, ability_facts=ability_facts),
                 event_bus=session.event_bus,
             )
     return json.dumps(facts)

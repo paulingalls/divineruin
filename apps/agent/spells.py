@@ -3,13 +3,13 @@
 import json
 import logging
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from typing import TYPE_CHECKING, Literal, cast
 
+import ability_registry
 import conditions
 from combat_spell_profile import HealProfile, ItemCreationProfile, SaveConditionProfile, damage_profile, recipient_spec
 from creature_schema import CATEGORIES
-from wild_shape_profile import WildShapeProfile, wild_shape_profile
 from world_schema import ContentSchemaError, schema_enum, validate_world_row
 
 if TYPE_CHECKING:
@@ -48,8 +48,11 @@ class Spell:
     save_condition: SaveConditionProfile | None = None
     heal: HealProfile | None = None
     creates_item: ItemCreationProfile | None = None
-    wild_shape: WildShapeProfile | None = None
+    ability_profiles: dict[str, object] = field(default_factory=dict)
     reaction_window: ReactionWindow | None = None
+
+
+_SPELL_FIELDS = frozenset(f.name for f in fields(Spell)) - {"ability_profiles"}
 
 
 # Module-level runtime-loaded spells, keyed by spell id. Populated by load_spells()
@@ -82,6 +85,12 @@ def parse_spell_row(spell_id: str, data: dict) -> Spell:
     item = data.get("creates_item")
     max_targets = data.get("max_targets")
     concentration = data["concentration"]
+    registration = ability_registry.for_action(spell_id)
+    profiles = {}
+    for key in data.keys() - _SPELL_FIELDS:
+        if registration is None or registration.key != key:
+            raise ContentSchemaError(f"spells.json: {spell_id}: /{key}: no registered spell profile")
+        profiles[key] = registration.parse_profile(spell_id, data[key])
     return Spell(
         id=spell_id,
         name=data["name"],
@@ -106,7 +115,7 @@ def parse_spell_row(spell_id: str, data: dict) -> Spell:
         heal=cast(HealProfile | None, heal),
         save_condition=cast(SaveConditionProfile | None, save_condition),
         creates_item={"item_id": item["item_id"], "quantity": int(item["quantity"])} if item is not None else None,
-        wild_shape=wild_shape_profile(spell_id, data.get("wild_shape")),
+        ability_profiles=profiles,
         reaction_window=cast("ReactionWindow | None", data.get("reaction_window")),
     )
 
@@ -171,17 +180,15 @@ def is_loaded() -> bool:
 
 
 def parse_spell_catalog(rows: Iterable[Mapping], creatures: Iterable[Mapping]) -> dict[str, Spell]:
-    beast_ids = {row["id"] for row in creatures if row["category"] == "beast"}
+    creature_rows = tuple(creatures)
     loaded = {}
     for row in rows:
         data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
         spell = parse_spell_row(row["id"], data)
-        if spell.wild_shape is not None:
-            for form in spell.wild_shape["forms"]:
-                if form["creature_id"] not in beast_ids:
-                    raise ValueError(
-                        f"spell {spell.id!r} wild_shape creature {form['creature_id']!r} must name a catalog beast"
-                    )
+        registration = ability_registry.for_action(spell.id)
+        if registration is not None:
+            for profile in spell.ability_profiles.values():
+                registration.validate_profile(spell.id, profile, creature_rows)
         loaded[spell.id] = spell
     return loaded
 

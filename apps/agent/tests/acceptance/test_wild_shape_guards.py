@@ -6,6 +6,7 @@ import pytest
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_wild_shape import (
     ABILITY,
+    SPELL,
     enter,
     prepare,
     updates,
@@ -35,8 +36,11 @@ async def follow_thyra(walk: MawlingHarness, pid: str) -> None:
         (5, "grey_wolf", ["bandit_1", "bandit_2"], "only the caster"),
     ],
 )
-async def test_invalid_selection(walk: MawlingHarness, level: int, form: str, targets: list[str], reason: str) -> None:
-    await prepare(walk, "druid", level)
+@pytest.mark.parametrize(("archetype", "action"), [("druid", ABILITY), ("warden", SPELL)])
+async def test_invalid_selection(
+    walk: MawlingHarness, level: int, form: str, targets: list[str], reason: str, archetype: str, action: str
+) -> None:
+    await prepare(walk, archetype, level)
     await enter(walk)
     before, events = await walk.snapshot(), updates(walk)
     result = await walk.command(
@@ -46,7 +50,7 @@ async def test_invalid_selection(walk: MawlingHarness, level: int, form: str, ta
                 {
                     "kind": "ability",
                     "actor_id": walk.players[0],
-                    "action": ABILITY,
+                    "action": action,
                     "targets": targets,
                     "argument_type": form,
                     "reshape": [],

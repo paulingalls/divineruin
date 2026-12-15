@@ -21,14 +21,11 @@ from proof_content_sql import content_validation_tasks
 from proof_coverage_map import COLLECTOR, OUTPUT_ENV, load_map
 from proof_family_selection import (
     E2E_PYTHON,
-    ENCOUNTER_MANIFEST,
-    ENCOUNTER_REGISTRY,
     SHARED_INPUTS,
     SYNTHETIC,
     audit_content,
     audit_selection,
     content_inventory,
-    encounter_registration_roots,
     load_families,
     select_content,
     select_sources,
@@ -44,6 +41,16 @@ from proof_named_file_readers import (
     select_named,
 )
 from proof_python_units import unit_tasks
+from proof_registration_inputs import (
+    ABILITY_LOADER,
+    ABILITY_MANIFEST,
+    ABILITY_REGISTRY,
+    ABILITY_SCHEMA,
+    ENCOUNTER_MANIFEST,
+    ENCOUNTER_REGISTRY,
+    ability_content_inputs,
+    add_registration_task_inputs,
+)
 from proof_runtime_inputs import (
     CONFIG,
     LAUNCHES,
@@ -427,20 +434,22 @@ def main():
         tasks[name]["keyed"] += sorted(selected)
         tasks[name]["inputs"] += sorted(selected)
     audit_content(tasks, inventory, families, content)
-    for name, meta in inventory.items():
-        if ENCOUNTER_REGISTRY in meta["content_closure"]:
-            registry_keys = [
-                content_path(meta["pack"], ENCOUNTER_MANIFEST),
-                ENCOUNTER_REGISTRY,
-                "apps/agent/encounter_registry_catalog.py",
-                *sorted(encounter_registration_roots(meta["pack"])),
-            ]
-            tasks[name]["inputs"] += [
-                *registry_keys,
-                "schema/encounter_families.schema.json",
-                "schema/creatures.schema.json",
-            ]
-            tasks[name]["keyed"] += registry_keys
+    add_registration_task_inputs(
+        tasks,
+        inventory,
+        ENCOUNTER_REGISTRY,
+        ENCOUNTER_MANIFEST,
+        "apps/agent/encounter_registry_catalog.py",
+        ("schema/encounter_families.schema.json", "schema/creatures.schema.json"),
+    )
+    add_registration_task_inputs(
+        tasks,
+        inventory,
+        ABILITY_REGISTRY,
+        ABILITY_MANIFEST,
+        ABILITY_LOADER,
+        (ABILITY_SCHEMA,),
+    )
     fixture_task = tasks["agent-acceptance:test_fixture_pack"]
     fixture_content = {path for path in content if path.startswith(f"{FIXTURE}/")}
     fixture_task["inputs"] += sorted(fixture_content)
@@ -460,7 +469,13 @@ def main():
         json.loads(source_text("proof.yaml"))["inputs"],
         graph,
     )
-    tasks.update(content_validation_tasks(graph["scripts/content_check.py"]))
+    seeded_data = set(json.loads(source_text("proof.yaml"))["inputs"]["seeded-data"])
+    tasks.update(
+        content_validation_tasks(
+            graph["scripts/content_check.py"],
+            ability_content_inputs(graph, seeded_data),
+        )
+    )
     tasks["doc-index"] = {
         "run": "python3 scripts/doc_index.py",
         "sets": ["commit", "land", "super"],

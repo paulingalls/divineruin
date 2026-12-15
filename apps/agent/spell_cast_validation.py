@@ -2,6 +2,7 @@
 
 from livekit.agents.llm import ToolError
 
+import ability_registry
 import cast_modifiers
 import combat_spell_heal
 import combat_voice_rules
@@ -12,7 +13,6 @@ import spell_invisibility
 import spell_item_resolution
 import spell_knowledge
 import spells
-import wild_shape
 from condition_catalog import CONDITION_CATALOG, INVISIBLE
 from condition_produce import resolve_effective_targets
 from declarations import Declaration, DeclarationType
@@ -77,8 +77,8 @@ async def _prepare_cast(
     except ValueError as e:
         raise ToolError(unknown_spell_reason(spell_id)) from e
     try:
-        if voice_spell.wild_shape is not None and combat_state is None:
-            raise ToolError(wild_shape.activation_refusal(in_combat=session.in_combat))
+        if combat_state is None and (registration := ability_registry.for_action(voice_spell.id)):
+            raise ToolError(registration.runtime().activation_refusal(session.in_combat))
         combat_voice_rules.guard_spell(
             combat_state if combat_state is not None else session.combat_state,
             player_id,

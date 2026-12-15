@@ -51,6 +51,7 @@ TABLE_MAP = {
     "loot_tables.json": "loot_tables",
     "events.json": "events",
     "gods.json": "god_agent_state",
+    "ability_modules.json": "ability_modules",
     "encounter_families.json": "encounter_families",
     "engine_implementations.json": "engine_implementations",
     "voice_registry.json": "voice_registry",

@@ -1,6 +1,7 @@
 """Participant marks survive shipped SQL, reconnect, and registered commands."""
 
 import json
+from collections.abc import Callable
 from copy import deepcopy
 from pathlib import Path
 
@@ -80,17 +81,21 @@ def historical_participant(participant: dict) -> None:
         participant[key] = marks.get(family, {}).get(local, default)
 
 
-def historical_combat(saved: dict) -> dict:
+def historical_combat(saved: dict, convert: Callable[[dict], None] = historical_participant) -> dict:
     old = deepcopy(saved)
     for image in [old, *(row["combat"] for row in old.get("round_checkpoints", []))]:
         for participant in image["participants"]:
-            historical_participant(participant)
+            convert(participant)
     return old
 
 
-async def migrate(pool) -> None:
-    path = Path(__file__).resolve().parents[4] / "scripts/migrations/096_encounter_participant_marks.sql"
+async def run_migration(pool, filename: str) -> None:
+    path = Path(__file__).resolve().parents[4] / "scripts/migrations" / filename
     await pool.execute(path.read_text())
+
+
+async def migrate(pool) -> None:
+    await run_migration(pool, "096_encounter_participant_marks.sql")
 
 
 async def restore_live(harness):
@@ -119,25 +124,34 @@ async def migrate_scene(harness, key: str, receipt: dict, *, from_094: bool = Fa
             old["snapshot"] = historical_image(old["snapshot"])
     else:
         historical_participant(old["owner"])
+
+    async def apply(pool):
+        if from_094:
+            await migrate_records(pool)
+        await migrate(pool)
+
+    await assert_scene_migration(harness, key, receipt, old, apply)
+
+
+async def assert_scene_migration(harness, key: str, receipt: dict, old: dict, apply) -> None:
     player_id = harness.players[0]
     await db_mutations.set_player_flag(player_id, key, json.dumps(old))
     await db_mutations.set_player_flag(player_id, "unrelated_flag", "keep")
     for guest in harness.players[1:]:
         await db_mutations.set_player_flag(guest, "unrelated_flag", "guest")
-    if from_094:
-        await migrate_records(harness.pool)
-    await migrate(harness.pool)
+    await apply(harness.pool)
     player = await db_queries.get_player(player_id)
     assert player is not None
     assert json.loads(player["flags"][key]) == receipt
     timestamp = "SELECT updated_at FROM players WHERE player_id=$1"
     updated = await harness.pool.fetchval(timestamp, player_id)
-    await migrate(harness.pool)
+    await apply(harness.pool)
     assert await harness.pool.fetchval(timestamp, player_id) == updated
     assert player["flags"]["unrelated_flag"] == "keep"
     for guest in harness.players[1:]:
         row = await db_queries.get_player(guest)
         assert row is not None and row["flags"]["unrelated_flag"] == "guest"
+        assert key not in row["flags"]
 
 
 async def test_choir_reaction_and_suppression_survive_live_and_scene_migration(choir, rolls):

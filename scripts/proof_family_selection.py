@@ -9,6 +9,7 @@ from pathlib import Path
 from pack_selection import FIXTURE, SHIPPED, content_path
 from proof_content_sql import CONTENT_LOADERS, content_literals, seed_tables, sql_reads
 from proof_coverage_map import first_reader, ordinary_agent_source, ordinary_candidates
+from proof_registration_inputs import REGISTRATION_MANIFESTS, registration_roots
 from proof_source_cache import source_ast, source_text
 
 SHARED_CONTENT = {content_path(pack, "players.json") for pack in (FIXTURE, SHIPPED)}
@@ -20,15 +21,16 @@ SEED_REPRESENTATIVES = {
 
 CHARACTER_SEED = "e2e/fixtures/seed-character.py"
 E2E_PYTHON = {
-    "e2e:chromium": ("e2e/fixtures/inventory-snapshot.py", "e2e/fixtures/crafted-sale.py", CHARACTER_SEED),
+    "e2e:chromium": (
+        "e2e/fixtures/inventory-snapshot.py",
+        "e2e/fixtures/crafted-sale.py",
+        CHARACTER_SEED,
+    ),
     "e2e:home-character": (CHARACTER_SEED,),
 }
 E2E_CONTENT = {
     "e2e:home-character": ("companions.json", "prompt_world.json"),
 }
-
-ENCOUNTER_REGISTRY = "apps/agent/encounter_registry.py"
-ENCOUNTER_MANIFEST = "encounter_families.json"
 
 ROOTS = ("apps/agent", "apps/agent/tests", "scripts")
 SYNTHETIC = (
@@ -138,15 +140,9 @@ def path_loaded(tree):
     )
 
 
-@cache
-def encounter_registration_roots(pack):
-    mapping = json.loads(source_text(content_path(pack, ENCOUNTER_MANIFEST)))
-    return frozenset(f"apps/agent/{module}.py" for module in mapping.values())
-
-
 def explicit_roots(path, graph):
-    if path == ENCOUNTER_REGISTRY:
-        return encounter_registration_roots(FIXTURE) | encounter_registration_roots(SHIPPED)
+    if manifest := REGISTRATION_MANIFESTS.get(path):
+        return registration_roots(FIXTURE, manifest) | registration_roots(SHIPPED, manifest)
     local = set()
     tree = source_ast(path)
     if graph[path].get("localReason") and path not in ABSENT_IMPORTS:

@@ -3,6 +3,7 @@
 import logging
 from functools import partial
 
+import ability_registry
 import check_resolution_attack
 import combat_damage_affinity
 import combat_melee_approach
@@ -18,7 +19,6 @@ import encounter_effect_registry
 import encounter_facts
 import event_types as E
 import temp_hp
-import wild_shape
 from combat_damage_events import record_damage_event
 from combat_damage_results import AutomaticDamageResult, SaveDamageResult, attack_fields
 from combat_damage_settlement import apply_attack_result as apply_attack_result
@@ -126,7 +126,7 @@ async def _apply_damage(
         encounter_facts.record_party_attack(combat_state, attacker, target)
     target.hp_current = impact.hp
     target.temp_hp = impact.temporary
-    ended_forms = wild_shape.land_damage(target, impact)
+    ability_facts = ability_registry.land_damage(target, impact)
     if (
         was_fallen
         and attack_result.damage > 0
@@ -342,14 +342,14 @@ async def _apply_damage(
         apply_critical_save(combat_state, attacker, rider_target, action, response)
     if released_from_grapple:
         response["released_from_grapple"] = released_from_grapple
-    if ended_forms:
-        response["wild_shape_ended"] = ended_forms
+    if ability_facts:
+        response.update(ability_facts)
         assert combat_state is not None
         await emit_or_publish(
             sink,
             session.room,
             E.COMBAT_UI_UPDATE,
-            build_combat_ui_update(combat_state, wild_shape_ended=ended_forms),
+            build_combat_ui_update(combat_state, ability_facts=ability_facts),
             event_bus=session.event_bus,
         )
     logger.info(

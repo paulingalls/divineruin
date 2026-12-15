@@ -4,7 +4,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from copy import deepcopy
-from dataclasses import asdict
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -13,12 +13,17 @@ from acceptance._capstone_helpers import _d20
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
 
+import ability_registry
 import db
 import db_queries
 import event_types
 import spells
+import wild_shape_registration
+from ability_registry_catalog import load_ability_modules
 from activate_tools import activate
 from warm_prompts import format_combat_hot_line
+from wild_shape_registration import spell_profile
+from world_schema import ContentSchemaError
 
 SPELL = "primal_wild_shape"
 ABILITY = "druid_wild_shape"
@@ -58,8 +63,22 @@ async def test_catalog(reset_db_pool: str) -> None:
     missing.pop("wild_shape", None)
     bad_rows.append((missing, "wild_shape"))
     try:
+        unregistered = f"{SPELL}.*wild_shape.*no registered spell profile"
+        ability_registry.install(ability_registry.admit_ability_modules({}))
+        try:
+            with pytest.raises(ContentSchemaError, match=unregistered):
+                await spells.load_spells()
+            with pytest.MonkeyPatch.context() as patch:
+                provider = wild_shape_registration
+                registration = provider.register()
+                patch.setattr(provider, "register", lambda: replace(registration, key="other_form"))
+                ability_registry.install(ability_registry.admit_ability_modules({"other_form": provider.__name__}))
+                with pytest.raises(ContentSchemaError, match=unregistered):
+                    await spells.load_spells()
+        finally:
+            await load_ability_modules()
         await spells.load_spells()
-        assert asdict(spells.get_spell(SPELL))["wild_shape"] == PROFILE
+        assert spell_profile(spells.get_spell(SPELL)) == PROFILE
         for form in PROFILE["forms"]:
             raw = await pool.fetchval("SELECT data FROM creatures WHERE id=$1", form["creature_id"])
             assert json.loads(raw)["category"] == "beast"
@@ -67,7 +86,7 @@ async def test_catalog(reset_db_pool: str) -> None:
             await pool.execute("UPDATE spells SET data=$2 WHERE id=$1", SPELL, json.dumps(malformed))
             with pytest.raises(ValueError, match=f"{SPELL}.*{diagnostic}"):
                 await spells.load_spells()
-            assert spells.get_spell(SPELL).wild_shape == PROFILE
+            assert spell_profile(spells.get_spell(SPELL)) == PROFILE
     finally:
         await pool.execute("UPDATE spells SET data=$2 WHERE id=$1", SPELL, original)
         spells.set_spells(registry)
@@ -265,7 +284,9 @@ async def test_transform(
     state = await walk.reload()
     raw = json.loads(await walk.pool.fetchval("SELECT data FROM combat_instances WHERE combat_id=$1", state.combat_id))
     saved = next(p for p in raw["participants"] if p["id"] == pid)
-    assert saved["wild_shape"] == {
+    assert "wild_shape" not in saved
+    form_state = saved["ability_states"]["wild_shape"]
+    assert form_state == {
         "form_id": form,
         "name": name,
         "hp_current": hp,
@@ -276,7 +297,7 @@ async def test_transform(
     }
     participant = state.get_participant(pid)
     assert participant is not None
-    assert participant.wild_shape == saved["wild_shape"]
+    assert participant.ability_states.get("wild_shape") == form_state
     assert participant.ac == ac and participant.hp_current == before.hp_current
     row = await db_queries.get_player(pid)
     assert row is not None
@@ -291,7 +312,7 @@ async def test_transform(
         assert reloaded is not None
         assert reloaded.hp_current == before.hp_current
         beast_hp = hp - enemy["damage"]
-        assert reloaded.wild_shape == {**saved["wild_shape"], "hp_current": beast_hp}
+        assert reloaded.ability_states.get("wild_shape") == {**form_state, "hp_current": beast_hp}
         roster_entry = next(p for p in walk.last_result["participants"] if p["id"] == pid)
         assert roster_entry.get("wild_shape") == {"form_id": form, "name": name, "hp_current": beast_hp, "hp_max": hp}
         assert f"{reloaded.name}(healthy; {name} {beast_hp}/{hp})" in (format_combat_hot_line(state) or "")

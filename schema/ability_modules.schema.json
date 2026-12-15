@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "propertyNames": {
+    "pattern": "^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+  },
+  "additionalProperties": {
+    "type": "string",
+    "pattern": "^[a-zA-Z_][a-zA-Z0-9_]*$"
+  }
+}

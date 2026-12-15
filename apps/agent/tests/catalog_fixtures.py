@@ -37,6 +37,8 @@ def load_world_row_fixtures() -> None:
 
 def load_runtime_catalog_fixtures() -> None:
     from _gods_content import install_gods, parse_engine_implementations
+    from ability_registry import admit_ability_modules
+    from ability_registry import install as install_ability_modules
     from action_sound_content import install_sound_catalogs, parse_sound_catalogs
     from aethos_clock import install_world_clock
     from creature_loot_catalog import install_loot_ids
@@ -70,6 +72,7 @@ def load_runtime_catalog_fixtures() -> None:
     install_prompt_world(read("prompt_world"))
     install_sound_catalogs(*parse_sound_catalogs(read("combat_sounds"), read("action_sounds")))
     install_world_clock(read("world_clock"))
+    install_ability_modules(admit_ability_modules(read("ability_modules")))
     install(admit_encounter_families(read("encounter_families"), index("creatures"), index("encounter_templates")))
     creation_subset.install_creation_offer(
         creation_subset.admit_creation_offer(

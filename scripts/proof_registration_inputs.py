@@ -1,0 +1,49 @@
+"""Resolve dynamically registered pack providers into Proof inputs."""
+
+import json
+from functools import cache
+
+from pack_selection import FIXTURE, SHIPPED, content_path
+from proof_source_cache import source_text
+
+ABILITY_REGISTRY = "apps/agent/ability_registry.py"
+ABILITY_LOADER = "apps/agent/ability_registry_catalog.py"
+ABILITY_MANIFEST = "ability_modules.json"
+ABILITY_SCHEMA = "schema/ability_modules.schema.json"
+ENCOUNTER_REGISTRY = "apps/agent/encounter_registry.py"
+ENCOUNTER_MANIFEST = "encounter_families.json"
+REGISTRATION_MANIFESTS = {
+    ABILITY_REGISTRY: ABILITY_MANIFEST,
+    ENCOUNTER_REGISTRY: ENCOUNTER_MANIFEST,
+}
+
+
+@cache
+def registration_roots(pack, manifest):
+    mapping = json.loads(source_text(content_path(pack, manifest)))
+    return frozenset(f"apps/agent/{module}.py" for module in mapping.values())
+
+
+def add_registration_task_inputs(tasks, inventory, registry, manifest, loader, schemas):
+    for name, meta in inventory.items():
+        if registry not in meta["content_closure"]:
+            continue
+        pack = meta["pack"]
+        keys = [
+            content_path(pack, manifest),
+            registry,
+            loader,
+            *sorted(registration_roots(pack, manifest)),
+        ]
+        tasks[name]["inputs"] += [*keys, *schemas]
+        tasks[name]["keyed"] += keys
+
+
+def ability_content_inputs(graph, seeded_data):
+    inputs = {}
+    for pack in (FIXTURE, SHIPPED):
+        providers = registration_roots(pack, ABILITY_MANIFEST)
+        closure = set().union(*(graph[provider]["closure"] for provider in providers))
+        # The checker imports registration and profile code. Gameplay imports are lazy.
+        inputs[pack] = sorted(providers | (closure & seeded_data) | {ABILITY_LOADER})
+    return inputs

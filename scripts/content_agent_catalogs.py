@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from pathlib import Path
 
+import ability_registry
 import spells
 from _gods_content import admit_gods
 from abilities import parse_ability_row
@@ -65,7 +66,14 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
         except SoundCatalogError as error:
             report(error.catalog, "<file>", "data", str(error))
     parsed_spells = None
-    if spell_rows := indexes["spells"]:
+    registrations = None
+    if manifest := indexes["ability_modules"]:
+        try:
+            registrations = ability_registry.admit_ability_modules(manifest["ability_modules"])
+        except ContentSchemaError as error:
+            report("ability_modules", "ability_modules", "/", str(error))
+    if registrations is not None and (spell_rows := indexes["spells"]):
+        ability_registry.install(registrations)
         try:
             parsed_spells = spells.parse_spell_catalog(
                 ({"id": identity, "data": row} for identity, row in spell_rows.items()),
@@ -166,12 +174,17 @@ def catalog_references(indexes: dict, report: Callable[[str, str, str, str], Non
 
 
 def check_encounter_templates(
-    indexes: dict, named_owner_ids: frozenset[str], report: Callable[[str, str, str, str], None]
+    indexes: dict,
+    named_owner_ids: frozenset[str],
+    report: Callable[[str, str, str, str], None],
 ) -> None:
     name = "encounter_templates"
     for identity, row in (indexes[name] or {}).items():
         errors = encounter_reference_errors(
-            row, indexes["creatures"], named_owner_ids=named_owner_ids, npc_ids=indexes["npcs"]
+            row,
+            indexes["creatures"],
+            named_owner_ids=named_owner_ids,
+            npc_ids=indexes["npcs"],
         )
         for field, error in errors:
             report(name, identity, field, error)

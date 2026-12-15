@@ -18,8 +18,8 @@ from combat_state import CombatState
 
 
 @pytest.fixture
-async def world(dev_db_pool, rolls):
-    ids = ["unbound_" + uuid4().hex for _ in range(2)]
+async def world(dev_db_pool, rolls, request: pytest.FixtureRequest):
+    ids = ["unbound_" + uuid4().hex for _ in range(getattr(request, "param", 2))]
     for pid in ids:
         await dev_db_pool.execute(
             "INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb)",
@@ -42,7 +42,7 @@ async def world(dev_db_pool, rolls):
         async with dev_db_pool.acquire() as conn, conn.transaction():
             yield conn
 
-    ctx = make_context(player_id=ids[0], party_member_ids=[ids[1]], room=make_mock_room())
+    ctx = make_context(player_id=ids[0], party_member_ids=ids[1:], room=make_mock_room())
     for member in ctx.userdata.party.members:
         member.resonance.current = 9
     w = SimpleNamespace(ids=ids, pool=dev_db_pool, db=SimpleNamespace(transaction=transaction), ctx=ctx, rolls=rolls)

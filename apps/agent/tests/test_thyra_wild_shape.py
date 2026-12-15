@@ -43,7 +43,7 @@ async def shift(
     assert packet["resolved"] and packet["wild_shape"]["form_id"] == "grey_wolf"
     committed = await durable(fight)
     combatant = next(p for p in committed["combat"]["participants"] if p["id"] == pid)
-    assert combatant["wild_shape"]["form_id"] == "grey_wolf"
+    assert combatant["ability_states"]["wild_shape"]["form_id"] == "grey_wolf"
     return packet, combatant, committed["players"][pid]["data"]
 
 
