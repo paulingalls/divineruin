@@ -7,7 +7,6 @@ import combat_orders
 import combat_reposition
 import combat_sacrifice_play
 import combat_shadow_step
-import veythar_wellspring
 from combat_ability import (
     AbilityCastOutcome,
     _resolve_ability_condition_packet,
@@ -147,7 +146,8 @@ async def resolve(
             "sink": sink,
         },
     )
-    if summary.get("resolved") is True and "wellspring_echo" in summary["cast"]:
-        await veythar_wellspring.settle(attacker.id, conn=conn)
+    if summary.get("resolved") is True and await ability_registry.settle_post_cast(
+        attacker.id, summary["cast"], conn=conn
+    ):
         sink.patron_refreshes[attacker.id] = (session.room, session.event_bus)
     return summary

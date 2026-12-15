@@ -114,6 +114,10 @@ class DamageBonus:
     apply: Callable[[dict | None, object, str | None], int]
 
 
+class PostCast(Protocol):
+    async def __call__(self, actor_id: str, packet: dict, *, conn: Connection) -> bool: ...
+
+
 @dataclass(frozen=True)
 class AbilityRegistration:
     key: str
@@ -132,6 +136,7 @@ class AbilityRegistration:
     damage_bonus: DamageBonus | None = None
     healing_bonus: Callable[[object, int], int] | None = None
     skill_bonus: Callable[[dict, object, str], int] | None = None
+    post_cast: PostCast | None = None
 
 
 @dataclass(frozen=True)
@@ -230,6 +235,16 @@ def is_loaded() -> bool:
 
 def installed_registrations() -> tuple[AbilityRegistration, ...]:
     return _installed.registrations if _installed is not None else ()
+
+
+async def settle_post_cast(actor_id: str, packet: dict, *, conn: Connection) -> bool:
+    """Settle registered cast effects in the caller's transaction and request a refresh after commit."""
+    refresh = False
+    for registration in installed_registrations():
+        if registration.post_cast is not None:
+            requested = await registration.post_cast(actor_id, packet, conn=conn)
+            refresh = refresh or requested
+    return refresh
 
 
 async def player_roll_facts(

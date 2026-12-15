@@ -5,6 +5,7 @@ from typing import cast
 from livekit.agents.llm import ToolError
 
 import ability_persistence
+import ability_registry
 import cast_modifiers
 import character_spells
 import combat_hollow_resonance
@@ -19,6 +20,7 @@ import db_mutations_resonance
 import db_queries
 import dice
 import hollow_echo_events
+import patron_ability_events
 import patron_cast_context
 import racial_resonance
 import resonance_events
@@ -255,13 +257,14 @@ async def _resolve_cast(
         conditions_mutations_mod=conditions_mutations_mod,
     )
     result.packet.update(visibility_receipt)
-    if plan.focus_saved > 0:
-        echo = veythar_wellspring.cast_receipt(plan.focus_saved, plan.ordinary_generation, plan.generated)
-        result.packet["wellspring_echo"] = echo
-        result.packet["dm_cue"] = veythar_wellspring.describe_cast(echo)
-        if combat_state is None:
-            if revalidate_actor:
-                session.validate_acting_player(player_id)
-            await veythar_wellspring.settle(player_id, conn=conn)
-            result.events.append(lambda: veythar_wellspring.publish_spend(session, player_id))
+    veythar_wellspring.decorate_cast(
+        result.packet, focus_saved=plan.focus_saved, ordinary=plan.ordinary_generation, generated=plan.generated
+    )
+    if combat_state is None or prepared_reaction:
+        if revalidate_actor:
+            session.validate_acting_player(player_id)
+        if await ability_registry.settle_post_cast(player_id, result.packet, conn=conn):
+            result.events.append(
+                lambda: patron_ability_events.publish_patron_abilities(session.room, player_id, session.event_bus)
+            )
     return result

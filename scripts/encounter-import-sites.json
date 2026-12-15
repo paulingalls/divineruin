@@ -11,7 +11,6 @@
   ["apps/agent/combat_martial.py", "<module>", "import", "mentor_variants", null, "mentor_variants"],
   ["apps/agent/combat_martial.py", "<module>", "from", "mentor_variants", "MentorVariant", "MentorVariant"],
   ["apps/agent/combat_packet.py", "<module>", "import", "thyra_thornwall", null, "thyra_thornwall"],
-  ["apps/agent/combat_player_ability.py", "<module>", "import", "veythar_wellspring", null, "veythar_wellspring"],
   ["apps/agent/combat_resolve_phase.py", "<module>", "import", "aelora_hearthfire", null, "aelora_hearthfire"],
   ["apps/agent/combat_resolve_phase.py", "<module>", "import", "draethar_inner_fire", null, "draethar_inner_fire"],
   ["apps/agent/combat_resolve_phase.py", "<module>", "import", "lost_scout_combat", null, "lost_scout_combat"],
