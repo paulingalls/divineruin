@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Literal, cast
 import conditions
 from combat_spell_profile import HealProfile, ItemCreationProfile, SaveConditionProfile, damage_profile, recipient_spec
 from creature_schema import CATEGORIES
-from wild_shape_profile import WildShapeProfile, wild_shape_profile
+from wild_shape_profile import WildShapeProfile, validate_form_catalog, wild_shape_profile
 from world_schema import ContentSchemaError, schema_enum, validate_world_row
 
 if TYPE_CHECKING:
@@ -171,17 +171,13 @@ def is_loaded() -> bool:
 
 
 def parse_spell_catalog(rows: Iterable[Mapping], creatures: Iterable[Mapping]) -> dict[str, Spell]:
-    beast_ids = {row["id"] for row in creatures if row["category"] == "beast"}
+    creature_rows = tuple(creatures)
     loaded = {}
     for row in rows:
         data = json.loads(row["data"]) if isinstance(row["data"], str) else row["data"]
         spell = parse_spell_row(row["id"], data)
         if spell.wild_shape is not None:
-            for form in spell.wild_shape["forms"]:
-                if form["creature_id"] not in beast_ids:
-                    raise ValueError(
-                        f"spell {spell.id!r} wild_shape creature {form['creature_id']!r} must name a catalog beast"
-                    )
+            validate_form_catalog(spell.id, spell.wild_shape, creature_rows)
         loaded[spell.id] = spell
     return loaded
 

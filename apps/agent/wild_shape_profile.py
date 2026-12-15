@@ -1,5 +1,6 @@
 """Authored Wild Shape profile shared by the agent and seed script."""
 
+from collections.abc import Mapping, Sequence
 from typing import TypedDict
 
 from catalog_parse import parse_int
@@ -33,3 +34,12 @@ def wild_shape_profile(spell_id: str, raw: dict | None) -> WildShapeProfile | No
     if len({form["creature_id"] for form in forms}) != len(forms):
         raise ValueError(f"spell {spell_id!r} wild_shape has a repeated creature id")
     return {"stamina_cost": int(raw["stamina_cost"]), "forms": forms}
+
+
+def validate_form_catalog(spell_id: str, profile: WildShapeProfile, creatures: Sequence[Mapping]) -> None:
+    beast_ids = {row["id"] for row in creatures if row["category"] == "beast"}
+    for form in profile["forms"]:
+        if form["creature_id"] not in beast_ids:
+            raise ValueError(
+                f"spell {spell_id!r} wild_shape creature {form['creature_id']!r} must name a catalog beast"
+            )
