@@ -247,6 +247,12 @@ def prepare_attack(
     )
 
 
+def _held_roll_facts(attacker_data: dict) -> dict:
+    if "season" in attacker_data and "roll_facts" not in attacker_data:
+        raise ValueError("Held attacker data keeps a flat 'season' roll fact; apply migration 099")
+    return attacker_data.get("roll_facts", {})
+
+
 def finish_attack(
     attacker_data: dict,
     weapon: dict,
@@ -260,6 +266,7 @@ def finish_attack(
     target_conditions: list[dict] | tuple = (),
 ) -> AttackResult:
     effects = get_condition_effects(attacker_data.get("conditions") or [])
+    roll_facts = _held_roll_facts(attacker_data)
     consumed = prepared.consumed
     d20 = core.roll
     attack_total = core.total
@@ -298,7 +305,7 @@ def finish_attack(
             damage = dice_roll(damage_notation, rng=rng).total
             if critical:
                 damage += dice_roll(damage_notation, rng=rng).total
-            damage += ability_roll_registry.damage_bonus(attacker_data, attacker_data, damage_type)
+            damage += ability_roll_registry.damage_bonus(attacker_data, roll_facts, damage_type)
             damage += weapon.get("infusion_bonus", 0)
             item_damage_bonus = weapon.get("damage_bonus", 0)
             damage += item_damage_bonus
@@ -367,7 +374,7 @@ def finish_attack(
             synergy_damage, synergy_damage_type = patron_synergy_combat.outnumbered_rider(critical, rng=rng)
         else:
             synergy_damage, synergy_damage_type = patron_synergy_combat.critical_rider(attacker_data, critical, rng=rng)
-            synergy_damage += ability_roll_registry.damage_bonus(attacker_data, attacker_data, synergy_damage_type)
+            synergy_damage += ability_roll_registry.damage_bonus(attacker_data, roll_facts, synergy_damage_type)
         damage += synergy_damage
         synergy_damage = int(synergy_damage * damage_mult)
         bonus_damage = int(bonus_damage * damage_mult)

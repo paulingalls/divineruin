@@ -47,7 +47,7 @@ def _skill(player: dict, fact: object, skill: str) -> int:
 
 def register() -> AbilityRegistration:
     return AbilityRegistration(
-        "season",
+        "thyra_seasons",
         player_roll_facts=_load,
         damage_bonus=DamageBonus(_accepts_damage, _damage),
         healing_bonus=_healing,

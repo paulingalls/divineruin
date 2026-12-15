@@ -156,7 +156,7 @@ def attack_roll_inputs(
             )
         attacker_data["divine_favor"] = player.get("divine_favor")
         if roll_facts is not None:
-            attacker_data.update(roll_facts)
+            attacker_data["roll_facts"] = roll_facts
         attacker_data.update(patron_synergy_combat.attack_flags(player))
         attacker_data["outnumbered_oath"] = weapon_attack and patron_synergy_combat.outnumbered_oath(
             player, combat_state, attacker
