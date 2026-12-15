@@ -138,8 +138,8 @@ async def test_phase_settlement_surfaces_scene_cue_when_held_actions_drain(
     )
     monkeypatch.syspath_prepend(str(tmp_path))
     try:
-        scenes.install(scenes.admit_scene_encounters({"held_scene": "held_scene_provider"}))
         await scout.start_scout()
+        scenes.install(scenes.admit_scene_encounters({"held_scene": "held_scene_provider"}))
         state = await scout.position_by_scout()
         foe = state.get_participant("hollowed_scout_1")
         assert foe is not None
