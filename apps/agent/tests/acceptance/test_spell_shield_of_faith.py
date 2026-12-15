@@ -1,84 +1,37 @@
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from unittest.mock import MagicMock
 
 import pytest
 from acceptance import defensive_reactions_harness as defense
+from acceptance._spell_shield_of_faith_fixtures import (
+    SWORD_TO_HIT,
+    assert_attack,
+    cast,
+    faith_fight,
+    faith_refuses_excluded_targets,
+    hit_window,
+    refuse,
+    resolve,
+)
 from acceptance.combat_harness_helpers import pos, strike
-from acceptance.counter_reactions_harness import WEAPON
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_bark_skin import keep_original
-from acceptance.test_guardian_intercept import BANDIT, SWORD, tool_receipt
+from acceptance.test_guardian_intercept import BANDIT, SWORD
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_self_buff_electives import declare
 from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_spell_bless_lifecycle import leave
-from acceptance.test_spell_reaction_offers import FAITH, pin_swords, resources
+from acceptance.test_spell_reaction_offers import FAITH
 from test_aelora_gift import _live_party
 
 from combat_participant import CombatParticipant
 from combat_spatial import require_spatial
-from combat_structures import THORNWALL, add_wall
 
 BARK, LOOK = "warden_bark_skin", "lookout"
-SWORD_TO_HIT = 6
 pytestmark = [pytest.mark.usefixtures("reset_db_pool")]
-
-
-@asynccontextmanager
-async def faith_fight(*, fate: bool = False, skirmisher: bool = False) -> AsyncIterator[MawlingHarness]:
-    archetype, gear = ("skirmisher", WEAPON) if skirmisher else ("warden", None)
-    async with defense.defense_fight(
-        archetype,
-        fate=fate,
-        gear=gear,
-        ally_archetype="diplomat",
-        extra_archetypes=("marshal",),
-        library=((1, FAITH), (2, FAITH)),
-    ) as fight:
-        _, caster, guest = fight.players
-        state = await fight.reload()
-        participant(state, caster).ac = participant(state, guest).ac = 16
-        require_spatial(state)["positions"][caster] = pos(25)
-        pin_swords(state, *fight.enemies, to_hit=SWORD_TO_HIT)
-        await fight.persist()
-        yield fight
-
-
-async def cast(fight: MawlingHarness, actor: str, ability: str = FAITH, *, already_open: bool = False) -> list[dict]:
-    focus, resonance = await resources(fight, actor)
-    if not already_open:
-        packets = await defense.spend(fight, ability, stage="post_roll", actor=actor, cost=2)
-    else:
-        receipt = await tool_receipt(fight, actor, "activate", {"id": ability})
-        assert not receipt.is_error, receipt.output
-        packets = []
-    await defense.reload_session(fight)
-    assert await resources(fight, actor) == (focus - 2, resonance + (ability == FAITH))
-    return packets
-
-
-async def refuse(fight: MawlingHarness, actor: str, window: dict | None, *, already_offered: bool = False) -> None:
-    before = await resources(fight, actor)
-    receipt = await tool_receipt(fight, actor, "activate", {"id": FAITH})
-    assert receipt.is_error and await resources(fight, actor) == before, receipt.output
-    assert not (await fight.reload()).reactions_available.get(actor, {}).get("spent")
-    offers = {(r["actor_id"], r["id"]) for r in window["reactions"]} if window else set()
-    assert ((actor, FAITH) in offers) == already_offered, window
-    assert not already_offered or "already warded" in receipt.output
 
 
 def sources(target: CombatParticipant) -> list[str]:
     return [c["originating_participant_id"] for c in target.conditions if c["type"] == "shield_of_faith"]
-
-
-def assert_attack(packets: list[dict], actor: str, ac: int, hit: bool, damage: int | None = None) -> dict:
-    attacks = [p for p in packets if p["actor_id"] == actor and "hit" in p]
-    assert len(attacks) == 1, packets
-    (packet,) = attacks
-    assert packet["resolved"] and (packet["target_ac"], packet["hit"]) == (ac, hit), packet
-    assert packet["damage"] == (damage if damage is not None else 7 * hit), packet
-    return packet
 
 
 async def assert_faith(
@@ -96,24 +49,6 @@ async def depart(fight: MawlingHarness, actor: str) -> None:
     for member in fight.players:
         await party.authorize(member)
     await leave(fight.sd, actor, room_io=MagicMock())
-
-
-async def resolve(fight: MawlingHarness, packets: list[dict]) -> dict:
-    result = await fight.command("resolve_phase", {})
-    packets.extend(result["packets"])
-    return result
-
-
-async def hit_window(fight: MawlingHarness, packets: list[dict], striker: str) -> dict | None:
-    round_number = (await fight.reload()).round_number
-    for _ in range(6):
-        result = await resolve(fight, packets)
-        if result["round"] != round_number:
-            return None
-        window = result["next"]["waiting_on"]
-        if window and (window["actor_id"], window["stage"]) == (striker, "post_roll"):
-            return window
-    raise AssertionError(f"No hit window or round completion for {striker}")
 
 
 async def keep_fate(fight: MawlingHarness, packets: list[dict], offer: dict, roller: str, kind: str = "attack") -> None:
@@ -191,27 +126,9 @@ async def faith_changes_the_hit_and_expires(
         assert not sources(participant(await fight.reload(), ally))
 
 
-@pytest.mark.parametrize("excluded", ["too-far", "self", "wall"])
+@pytest.mark.parametrize("excluded", ["too-far", "self"])
 async def test_faith_refuses_excluded_targets(excluded: str, rolls) -> None:
-    async with faith_fight() as fight:
-        attack_total = 20 if excluded == "wall" else 17
-        with rolls({20: [attack_total - SWORD_TO_HIT], 6: [5]}):
-            ally, caster, _ = fight.players
-            state = await fight.reload()
-            if excluded == "too-far":
-                require_spatial(state)["positions"][caster] = pos(35)
-            if excluded == "wall":
-                add_wall(state, "thornwall", "Thornwall", pos(0, -4), pos(0, 4), kind=THORNWALL)
-            await fight.persist()
-            await defense.declare_attacks(
-                fight, {"too-far": ally, "self": caster, "wall": "thornwall"}[excluded], BANDIT
-            )
-            packets = []
-            window = await hit_window(fight, packets, BANDIT)
-            await refuse(fight, caster, window)
-            if window:
-                packets += await fight.drain()
-            assert_attack(packets, BANDIT, 19 if excluded == "wall" else 16, True)
+    await faith_refuses_excluded_targets(excluded, rolls)
 
 
 @pytest.mark.parametrize("same_window", [True, False], ids=["first-caster-wards", "warded-ally-refuses"])

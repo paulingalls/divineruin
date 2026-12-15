@@ -1,3 +1,4 @@
+import pytest
 from creature_combat_helpers import family_row
 
 import architect_encounter
@@ -5,7 +6,9 @@ import combat_melee_approach
 from combat_participant import CombatParticipant
 from combat_spatial import require_spatial
 from combat_state import CombatState
-from combat_structures import THORNWALL, add_wall
+from thyra_thornwall import thornwall
+
+pytestmark = pytest.mark.pack_acceptance
 
 CLAW = {"name": "Claw", "type": "melee", "damage": "1d6", "kind": "attack"}
 
@@ -26,14 +29,19 @@ def field(enemy_x: float, player_x: float, speed: int):
 
 async def test_enemy_short_of_thornwall_cannot_strike_across_it():
     state, enemy, player = field(14.0, 8.0, 3)
-    add_wall(state, "thorns", "Thornwall", {"x": 10, "y": -10, "z": 0}, {"x": 10, "y": 10, "z": 0}, kind=THORNWALL)
+    state, gift = thornwall(
+        state, player.id, destination={"start": {"x": 10, "y": -10, "z": 0}, "end": {"x": 10, "y": 10, "z": 0}}
+    )
+    actors = state.get_participant
+    enemy, player = actors(enemy.id), actors(player.id)
+    assert enemy is not None and player is not None
 
     facts = await combat_melee_approach.prepare(None, state, enemy, player, CLAW, {})
     assert facts is not None
 
     assert require_spatial(state)["positions"]["brute"]["x"] == 11.0
-    assert facts["attack_resolved"] is False and facts["reason"] == "Line blocked by Thornwall (thorns)"
-    assert "thornwall_id" not in facts
+    assert facts["attack_resolved"] is False and facts["reason"] == f"Line blocked by Thornwall ({gift['wall']['id']})"
+    assert "structure_contact_id" not in facts
 
 
 async def test_pitted_enemy_climbs_out_instead_of_reaching_thornwall():
@@ -49,12 +57,17 @@ async def test_pitted_enemy_climbs_out_instead_of_reaching_thornwall():
     record = state.family_records["architect"]
     record["floors"]["f"] = {"min": {"x": 15, "y": -10, "z": 0}, "max": {"x": 30, "y": 10, "z": 0}}
     record["pits"]["brute"] = "f"
-    add_wall(state, "thorns", "Thornwall", {"x": 10, "y": -10, "z": 0}, {"x": 10, "y": 10, "z": 0}, kind=THORNWALL)
+    state, _ = thornwall(
+        state, player.id, destination={"start": {"x": 10, "y": -10, "z": 0}, "end": {"x": 10, "y": 10, "z": 0}}
+    )
+    actors = state.get_participant
+    enemy, player = actors(enemy.id), actors(player.id)
+    assert enemy is not None and player is not None
 
     facts = await combat_melee_approach.prepare(None, state, enemy, player, CLAW, {})
     assert facts is not None
 
     assert facts["left_pit"] is True
-    assert "thornwall_id" not in facts
+    assert "structure_contact_id" not in facts
     assert require_spatial(state)["positions"]["brute"]["x"] == 25.0
     assert "brute" not in state.family_records["architect"]["pits"]

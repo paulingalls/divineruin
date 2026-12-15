@@ -2,6 +2,7 @@
 
 import pytest
 from acceptance._enemy_opportunity_helpers import declare
+from acceptance._strike_riders_fixtures import study_refuses_nonstanding_foes
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_entomb import favor
 from acceptance.test_martial_core_kit import weapon_attack
@@ -14,6 +15,7 @@ from acceptance.test_strike_riders_guards import DRATHIAN, KELDARAN, activate_va
 from weapon_fixtures import DAGGER
 
 import db_queries
+from thyra_thornwall import GIFT
 
 pytestmark = pytest.mark.pack_acceptance
 
@@ -67,3 +69,7 @@ async def test_fate_pause_and_reload_finishes_once(rogue: MawlingHarness, abilit
     await rogue.drain()
     assert participant(await rogue.reload(), foe).hp_current == hp_before - hit["damage"]
     assert await stamina(actor) == balance - (2 if ability == CRIPPLING else 0)
+
+
+async def test_study_refuses_a_wall(rogue: MawlingHarness) -> None:
+    await study_refuses_nonstanding_foes(rogue, "structure", wall_kind=GIFT)

@@ -22,10 +22,11 @@ from combat_opportunity import STRIKE
 from combat_packet import _resolve_one_packet
 from combat_phase import ResolutionPacket
 from combat_spatial import require_spatial
-from combat_structures import THORNWALL, add_wall
+from combat_structures import add_wall
 from conditions import apply_condition
 from declarations import Declaration, DeclarationType
 from patron_gift_tools import write_state
+from thyra_thornwall import GIFT as THORNWALL_KIND
 from zhael_fate import FATE
 
 # Requires the shipped aelora_hearthfire row.
@@ -245,7 +246,7 @@ async def test_short_routes_never_reach_hearthfire(world: SimpleNamespace, limit
             require_spatial(state)["speeds"][FOE] = 5
         elif limit == "wall":
             add_wall(
-                state, "thorns", "Thornwall", {"x": 24, "y": -5, "z": 0}, {"x": 24, "y": 5, "z": 0}, kind=THORNWALL
+                state, "thorns", "Thornwall", {"x": 24, "y": -5, "z": 0}, {"x": 24, "y": 5, "z": 0}, kind=THORNWALL_KIND
             )
         elif limit == "pit":
             architect = participant(state, "mawling_2")
@@ -283,7 +284,7 @@ async def test_short_routes_never_reach_hearthfire(world: SimpleNamespace, limit
             assert state.family_records.get("architect") is not None
             assert movement["left_pit"] and FOE not in state.family_records["architect"]["pits"]
         elif limit == "wall":
-            assert movement["thornwall_id"] == "thorns"
+            assert movement["structure_contact_id"] == "thorns"
         assert state.hearthfire_zones[0]["failed_rounds"] == {}
         assert state.hearthfire_zones[0]["admitted_ids"] == []
 

@@ -7,8 +7,8 @@ from typing import TYPE_CHECKING, Any
 
 import combat_cunning_action
 import combat_spatial_declarations as moves
+import combat_structure_contact
 import combat_voice_rules
-import thyra_thornwall
 from combat_martial import standing_foe
 from combat_melee_approach import leg_declaration
 from combat_movement_cost import reachable_point
@@ -87,7 +87,7 @@ async def resolve(
     flags = combat_cunning_action.movement_allowance(state, actor, declaration)
     disengage = flags.get("disengage", False)
     if movement is None:
-        result = await thyra_thornwall.resolve_move(
+        result = await combat_structure_contact.resolve_move(
             session, state, actor, move, conn=conn, sink=sink, progress=progress
         )
     else:
