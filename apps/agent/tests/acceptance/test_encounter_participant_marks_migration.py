@@ -151,6 +151,7 @@ async def assert_scene_migration(harness, key: str, receipt: dict, old: dict, ap
     for guest in harness.players[1:]:
         row = await db_queries.get_player(guest)
         assert row is not None and row["flags"]["unrelated_flag"] == "guest"
+        assert key not in row["flags"]
 
 
 async def test_choir_reaction_and_suppression_survive_live_and_scene_migration(choir, rolls):

@@ -103,15 +103,21 @@ async def test_migration_preserves_form_and_checkpoints(walk, shaped):
     assert next(p for p in result["participants"] if p["id"] == walk.players[0])[KEY]["hp_current"] == 11
 
 
-async def test_conflicting_form_entry_aborts_migration(walk, shaped):
+@pytest.mark.parametrize("invalid_map", [False, True], ids=["different-form", "non-object-map"])
+async def test_migration_refuses_conflicting_legacy_state(walk, shaped, invalid_map):
     actor = next(p for p in shaped["participants"] if p["id"] == walk.players[0])
     actor[KEY] = {**actor["ability_states"][KEY], "hp_current": 1}
+    if invalid_map:
+        actor["ability_states"] = []
+    diagnostic = "invalid ability_states" if invalid_map else "conflicting wild_shape"
     combat_id = shaped["combat_id"]
     await db_mutations.save_combat_state(combat_id, shaped)
-    with pytest.raises(asyncpg.InvalidParameterValueError, match="conflicting wild_shape"):
-        await migrate(walk.pool)
-    saved = await walk.pool.fetchval("SELECT data FROM combat_instances WHERE combat_id=$1", combat_id)
-    assert json.loads(saved) == shaped
+    try:
+        with pytest.raises(asyncpg.InvalidParameterValueError, match=diagnostic):
+            await migrate(walk.pool)
+    finally:
+        saved = await walk.pool.fetchval("SELECT data FROM combat_instances WHERE combat_id=$1", combat_id)
+        assert json.loads(saved) == shaped
 
 
 @pytest.mark.parametrize(
