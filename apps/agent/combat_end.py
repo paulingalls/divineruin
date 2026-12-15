@@ -22,7 +22,6 @@ import db_queries
 import encounter_registry
 import enemy_pockets
 import event_types as E
-import first_episode
 import oath_timed
 import patron_deeds
 import pricing_queries
@@ -178,7 +177,7 @@ async def _end_combat_db(
     quest_updates = await quest_progress.advance_on_combat_end(
         session, cs, outcome, conn=conn, sink=sink, queries=queries, mutations=mutations, content=content
     )
-    episode = await first_episode.settle(session, cs, conn=conn, sink=sink)
+    episode = await scene_encounter_registry.settle(session, cs, conn=conn, sink=sink)
     await encounter_registry.end(
         session, cs, outcome, "after_settlement", mutations=mutations, queries=queries, conn=conn
     )
@@ -293,7 +292,7 @@ async def _end_combat_db(
 
     enemies = [p for p in cs.participants if p.type == "enemy"]
     combat_cleared = bool(enemies) and all(p.is_fallen for p in enemies)
-    scene = scene_encounter_registry.owner(cs)
+    scene = episode.registration if episode is not None else None
     if scene is not None and scene.end is not None:
         await scene.end(session, cs, outcome, combat_cleared, mutations=mutations, queries=queries, conn=conn)
     deed = {"fled": "fled_combat", "deescalated": "offered_mercy"}.get(outcome)
