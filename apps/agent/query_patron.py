@@ -192,8 +192,8 @@ async def query_patron(
         **await ecosystem_cue(session, favor),
         **senses,
     }
-    extra = await project_patron_abilities(session, player, result)
-    return json.dumps({**result, **extra, **sanctuary_defense})
+    await project_patron_abilities(session, player, result)
+    return json.dumps({**result, **sanctuary_defense})
 
 
 async def ecosystem_cue(session: SessionData, favor: dict) -> dict:

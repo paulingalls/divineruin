@@ -41,10 +41,9 @@ async def prepare(
     return SocialForecastEffect(effect.roll_dc, effect.exact_dc, clear_binding, CLAUSE_RECEIPT)
 
 
-async def project_patron(session: SessionData, result: dict) -> dict:
-    if not has_engine_clause(result["synergy"], CLAUSE):
-        return {}
-    return {"foretold_words": await project(session.acting_player_id, session.session_id)}
+async def project_patron(session: SessionData, result: dict) -> None:
+    if has_engine_clause(result["synergy"], CLAUSE):
+        result["foretold_words"] = await project(session.acting_player_id, session.session_id)
 
 
 @serialize_combat_check

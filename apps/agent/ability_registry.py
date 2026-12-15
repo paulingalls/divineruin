@@ -92,8 +92,6 @@ class SocialForecast(Protocol):
         self, player: dict, player_id: str, npc_id: str, session_id: str, skill: str, base_dc: int
     ) -> SocialForecastEffect | None: ...
 
-    async def project_patron(self, session: SessionData, result: dict) -> dict: ...
-
 
 @dataclass(frozen=True)
 class DirectActivation:
@@ -325,12 +323,10 @@ def social_forecast() -> SocialForecast | None:
     return owner.social_forecast()
 
 
-async def project_patron_abilities(session: SessionData, player: dict, result: dict) -> dict:
+async def project_patron_abilities(session: SessionData, player: dict, result: dict) -> None:
     for registration in installed_registrations():
         if registration.patron_query is not None:
             await registration.patron_query(session, player, result)
-    forecast = social_forecast()
-    return await forecast.project_patron(session, result) if forecast is not None else {}
 
 
 def registered_recharge_state(ability_id: str, player: dict) -> tuple[dict, dict] | None:
