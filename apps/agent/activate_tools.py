@@ -44,7 +44,6 @@ import unbound_tools
 import veil_anchor_tools
 import veil_ward
 import veil_ward_tools
-import zhael_unravel_fate
 from action_sound_content import publish_action_sound
 from db_errors import db_tool
 from declaration_payloads import Destination
@@ -198,10 +197,8 @@ async def activate(
         return await intervention.activate(context.userdata, id, offer_id, keep)
     if offer_id is not None or keep is not None:
         raise ToolError("offer_id is for a held roll; keep belongs to Fate's Thread.")
-    if id == zhael_unravel_fate.GIFT:
-        if target_id is not None or target_ids is not None or condition is not None:
-            raise ToolError("Unravel Fate affects the whole fight. Omit entity and condition selectors.")
-        return await zhael_unravel_fate.activate(context.userdata)
+    if (direct := ability_registry.direct_activation_for(id)) is not None:
+        return await direct.activate(context, target_id, target_ids, condition)
     if id == patron_gateway.GATEWAY:
         if target_ids is not None or condition is not None:
             raise ToolError("Beyond the Horizon takes one location. Use target_id.")

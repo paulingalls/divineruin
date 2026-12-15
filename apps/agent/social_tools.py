@@ -29,17 +29,15 @@ import db_queries
 import event_types as E
 import rules_engine
 import social_resolution
-import zhael_foretold_words
+from ability_registry import SocialForecastEffect, social_forecast
 from condition_consume import consume_beneficial_conditions, serialize_combat_check
 from db_errors import validated_player_conditions
 from dice_roll_payloads import build_skill_dice_roll_payload
 from disposition import build_disposition_changed_payload, resolve_disposition, resolve_disposition_target
 from game_events import publish_game_event
-from patron_synergy import has_engine_synergy
 from session_data import SessionData
 from skill_fate import SkillScope, StaleSkillOperation, prepare_skill_offer
 from tool_support import _validate_id
-from zhael_foretold_core import Binding, CheckEffect, ForetoldWordsRefusal, binding_effect
 
 logger = logging.getLogger("divineruin.tools")
 
@@ -104,21 +102,17 @@ async def _check_social_impl(
     npc_name, default_disposition = await resolve_disposition_target(
         npc_id, session.companion, content_mod=content, combat_state=session.combat_state
     )
-    session_id = session.session_id
-    binding = (
-        await zhael_foretold_words.pending(player_id, npc_id, session_id)
-        if has_engine_synergy(player, zhael_foretold_words.CLAUSE)
+    base_dc = rules_engine.dc_for_tier(difficulty.lower())
+    forecast = social_forecast()
+    effect = (
+        await forecast.prepare(player, player_id, npc_id, session.session_id, skill_lower, base_dc)
+        if forecast is not None
         else None
     )
-    base_dc = rules_engine.dc_for_tier(difficulty.lower())
-    try:
-        effect = binding_effect(npc_id, skill_lower, base_dc, binding)
-    except ForetoldWordsRefusal as error:
-        raise ToolError(str(error)) from error
     roll = check_resolution.resolve_skill_check_dc(
         condition_voice_rules.roll_data(player, session.combat_state, player_id),
         skill_lower,
-        effect.roll_dc,
+        effect.roll_dc if effect is not None else base_dc,
         rng,
         ally_present=session.allies_present_for(player_id),
         hearing_only=False,
@@ -138,8 +132,6 @@ async def _check_social_impl(
         npc_id,
         skill_lower,
         base_dc,
-        session_id=session_id,
-        binding=binding,
         effect=effect,
         queries=queries,
         npc_name=npc_name,
@@ -158,7 +150,7 @@ async def _check_social_impl(
         session.fate_offer = offer
         return json.dumps(offer.response())
 
-    if binding is None:
+    if effect is None:
         flush = await finish(roll)
     else:
         try:
@@ -181,9 +173,7 @@ async def _finish_social(
     base_dc,
     roll,
     *,
-    session_id: str,
-    binding: Binding | None,
-    effect: CheckEffect,
+    effect: SocialForecastEffect | None,
     queries,
     npc_name: str,
     default_disposition: str,
@@ -207,7 +197,7 @@ async def _finish_social(
             skill=skill,
             roll_total=roll.total,
             base_dc=base_dc,
-            exact_dc=effect.exact_dc,
+            exact_dc=effect.exact_dc if effect is not None else None,
         )
     except ValueError as error:
         raise ToolError(str(error)) from error
@@ -244,9 +234,9 @@ async def _finish_social(
                     **({"conn": write_conn} if write_conn is not None else {}),
                 )
 
-    if binding is not None:
+    if effect is not None:
         assert conn is not None
-        await zhael_foretold_words.clear(conn, player_id, npc_id, session_id, binding)
+        await effect.clear(conn)
 
     disposition_payload = (
         build_disposition_changed_payload(npc_id, npc_name, current, outcome.new_disposition, reason) if shift else None
@@ -290,7 +280,7 @@ async def _finish_social(
             "disposition_shift": outcome.disposition_shift,
             "previous_disposition": current,
             "new_disposition": outcome.new_disposition,
-            **(zhael_foretold_words.CLAUSE_RECEIPT if binding is not None else {}),
+            **(effect.receipt if effect is not None else {}),
             **({"gift_name": roll.gift_name} if roll.gift_name else {}),
             **({"context_synergy": roll.context_synergy} if roll.context_synergy is not None else {}),
         }
