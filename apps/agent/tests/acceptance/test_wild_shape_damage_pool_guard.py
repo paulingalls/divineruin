@@ -32,8 +32,8 @@ async def test_attack_refuses_two_active_damage_pools(
         ability_ids=(),
         spell_ids=(),
         dismissal_ids=(),
-        participant_hooks=lambda: replace(
-            registration.participant_hooks(),
+        runtime=lambda: replace(
+            registration.runtime(),
             validate=lambda state: None,
             damage_pool=lambda actor: 5,
             land_damage=lambda actor, impact: {},

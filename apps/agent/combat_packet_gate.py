@@ -126,7 +126,7 @@ async def _prevalidate_ability_focus(
             # other actors' HP/Focus (the packet re-checks defensively for direct callers).
             _validate_argument_type(decl)
         elif resolved_ability is not None and (registration := ability_registry.for_action(resolved_ability[0].id)):
-            registration.gate(actor, decl, player, resolved_ability[0])
+            registration.runtime().gate(actor, decl, player, resolved_ability[0])
         elif resolved_ability is not None and resolved_ability[0].id in (
             SECOND_WIND,
             VANISH,
@@ -183,7 +183,7 @@ async def _prevalidate_ability_focus(
                 known_spell_ids_by_player[actor_id] = known_spell_ids
             spell = cast_resolver._gate_spell(player, action, known_spell_ids)
             if registration := ability_registry.for_action(spell.id):
-                registration.gate(actor, decl, player, spell)
+                registration.runtime().gate(actor, decl, player, spell)
             import combat_spell_profile
 
             try:

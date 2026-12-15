@@ -68,9 +68,10 @@ async def resolve(
         if locked is None:
             raise RuntimeError(f"Missing locked player row for {decl.action}: {attacker.id}")
         ability = resolved[0]
-        selection, focus, stamina = registration.gate(attacker, decl, locked, ability)
-        prepared = await registration.prepare(selection, conn)
-        transformation = await registration.transform(attacker, selection, prepared, locked, focus, stamina, conn)
+        runtime = registration.runtime()
+        selection, focus, stamina = runtime.gate(attacker, decl, locked, ability)
+        prepared = await runtime.prepare(selection, conn)
+        transformation = await runtime.transform(attacker, selection, prepared, locked, focus, stamina, conn)
         return {
             "actor_id": attacker.id,
             "resolved": True,

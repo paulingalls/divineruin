@@ -195,7 +195,7 @@ def validate_declaration(
         except ValueError:
             spell = None
         if registration := ability_registry.for_action(declaration.action):
-            registration.require_selection(actor, declaration, spell)
+            registration.runtime().require_selection(actor, declaration, spell)
         if spell is not None:
             combat_spell_profile.validate_target(next_state, actor, declaration, spell)
             if spell.id == GREATER_RESTORATION:
@@ -244,7 +244,7 @@ def validate_declaration(
     if declaration.type is DeclarationType.INTERACT and (
         registration := ability_registry.for_dismissal(declaration.action)
     ):
-        registration.require_dismissal(actor)
+        registration.runtime().require_dismissal(actor)
     if declaration.type not in (DeclarationType.ATTACK, DeclarationType.ABILITY, DeclarationType.MANEUVER):
         return
     if pool_action is not None and not action_has_direct_line(pool_action):

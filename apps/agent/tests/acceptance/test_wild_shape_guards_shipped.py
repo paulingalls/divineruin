@@ -26,7 +26,7 @@ from acceptance.test_wild_shape_guards import follow_thyra, test_invalid_selecti
 
 import db_mutations
 import db_queries
-from ability_registry import ParticipantHooks
+from ability_registry import AbilityRuntime
 from ability_registry_catalog import load_ability_modules
 from session_data import CombatParticipant
 
@@ -42,33 +42,30 @@ async def test_seeded_transform_hook_supplies_receipt(
     manifest = json.loads(await walk.pool.fetchval("SELECT data FROM ability_modules WHERE id = 'ability_modules'"))
     provider = sys.modules[manifest["wild_shape"]]
     registration = provider.register()
+    hooks = registration.runtime()
     receipt_name = "Registered Grey Wolf"
 
     async def transform(*args) -> dict:
-        receipt = await registration.transform(*args)
+        receipt = await hooks.transform(*args)
         return {**receipt, "wild_shape": {**receipt["wild_shape"], "name": receipt_name}}
 
-    def participant_hooks() -> ParticipantHooks:
-        hooks = registration.participant_hooks()
+    def roster(actor: CombatParticipant) -> dict:
+        facts = hooks.roster(actor)
+        facts["wild_shape"]["name"] = receipt_name
+        return facts
 
-        def roster(actor: CombatParticipant) -> dict:
-            facts = hooks.roster(actor)
-            facts["wild_shape"]["name"] = receipt_name
-            return facts
+    def ui(actor: CombatParticipant) -> dict:
+        facts = hooks.ui(actor)
+        facts["wildShape"]["name"] = receipt_name
+        return facts
 
-        def ui(actor: CombatParticipant) -> dict:
-            facts = hooks.ui(actor)
-            facts["wildShape"]["name"] = receipt_name
-            return facts
-
-        return replace(hooks, roster=roster, ui=ui)
-
+    runtime: AbilityRuntime = replace(hooks, transform=transform, roster=roster, ui=ui)
     try:
         with monkeypatch.context() as patch:
             patch.setattr(
                 provider,
                 "register",
-                lambda: replace(registration, transform=transform, participant_hooks=participant_hooks),
+                lambda: replace(registration, runtime=lambda: runtime),
             )
             await load_ability_modules()
             pid = await prepare(walk, archetype)

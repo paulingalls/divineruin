@@ -198,7 +198,7 @@ async def _resolve_action_packet(
                 "actor_id": attacker.id,
                 "resolved": True,
                 "declaration_type": str(decl.type),
-                **dismissal.participant_hooks().dismiss(attacker),
+                **dismissal.runtime().dismiss(attacker),
             }
     except DeliveryRefused as e:
         return {"actor_id": attacker.id, "resolved": False, "reason": str(e)}

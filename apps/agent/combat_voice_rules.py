@@ -44,7 +44,7 @@ def guard_spell(
     if actor is None:
         raise ValueError(f"Unknown spell caster {actor_id!r}")
     for registration in ability_registry.installed_registrations():
-        registration.require_casting(actor, spell)
+        registration.runtime().require_casting(actor, spell)
     sources = charm_sources(actor.conditions, {p.id for p in state.participants})
     if spell.hostile and sources:
         targets = spells.normalize_target_list(spell, target_id, target_ids) if target_ids else [target_id or actor_id]

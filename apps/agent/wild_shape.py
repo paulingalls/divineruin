@@ -10,7 +10,7 @@ from livekit.agents.llm import ToolError
 import ability_persistence
 import patron_synergy
 import temp_hp
-from ability_registry import ParticipantHooks
+from ability_registry import AbilityRuntime
 from condition_sources import DeliveryRefused
 from creature_catalog import query_creature_by_id
 from creature_combat import translate_creature
@@ -25,6 +25,7 @@ from world_regions import region_ids
 if TYPE_CHECKING:
     import asyncpg
 
+    from abilities import Ability
     from combat_participant import CombatParticipant
     from declarations import Declaration
     from spells import Spell
@@ -117,7 +118,7 @@ def land_damage(actor: CombatParticipant, impact: temp_hp.Damage) -> dict:
     }
 
 
-def activation_refusal(*, in_combat: bool) -> str:
+def activation_refusal(in_combat: bool) -> str:
     if in_combat:
         return "Use declare_phase with a Wild Shape form id and empty targets."
     return "Wild Shape is combat-only."
@@ -267,7 +268,46 @@ def settlement_facts(packets: Sequence[dict]) -> dict:
     return {END_KEY: dismissed} if dismissed else {}
 
 
-PARTICIPANT_HOOKS = ParticipantHooks(
+def _require_declaration_selection(actor: CombatParticipant, declaration: Declaration, spell: Spell | None) -> None:
+    profile = druid_profile() if spell is None else spell_profile(spell)
+    require_selection(actor, declaration, profile, level=actor.level)
+
+
+def _gate_action(
+    actor: CombatParticipant, declaration: Declaration, player: dict, action: Ability | Spell
+) -> tuple[str, int | None, int | None]:
+    from spells import Spell
+
+    if isinstance(action, Spell):
+        profile = spell_profile(action)
+        return gate(actor, declaration, player, profile, stamina_cost=profile["stamina_cost"])
+    return gate(
+        actor, declaration, player, druid_profile(), focus_cost=action.cost.focus, stamina_cost=action.cost.stamina
+    )
+
+
+async def _transform_prepared(
+    actor: CombatParticipant,
+    selection: str,
+    prepared: object,
+    player: dict,
+    focus: int | None,
+    stamina: int | None,
+    conn: asyncpg.Connection,
+) -> dict:
+    return await transform(
+        actor, selection, cast(PreparedForm, prepared), player=player, focus=focus, stamina=stamina, conn=conn
+    )
+
+
+RUNTIME_HOOKS = AbilityRuntime(
+    require_selection=_require_declaration_selection,
+    gate=_gate_action,
+    prepare=prepare_form,
+    transform=_transform_prepared,
+    require_casting=require_casting,
+    activation_refusal=activation_refusal,
+    require_dismissal=require_dismissal,
     validate=validate_state,
     damage_pool=damage_pool,
     land_damage=land_damage,

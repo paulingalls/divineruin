@@ -20,7 +20,14 @@ if TYPE_CHECKING:
 
 
 @dataclass(frozen=True)
-class ParticipantHooks:
+class AbilityRuntime:
+    require_selection: Callable[[CombatParticipant, Declaration, Spell | None], None]
+    gate: Callable[[CombatParticipant, Declaration, dict, Ability | Spell], tuple[str, int | None, int | None]]
+    prepare: Callable[[str, Connection], Awaitable[object]]
+    transform: Callable[[CombatParticipant, str, object, dict, int | None, int | None, Connection], Awaitable[dict]]
+    require_casting: Callable[[CombatParticipant, Spell], None]
+    activation_refusal: Callable[[bool], str]
+    require_dismissal: Callable[[CombatParticipant], object]
     validate: Callable[[dict], None]
     damage_pool: Callable[[CombatParticipant], int]
     land_damage: Callable[[CombatParticipant, Damage], dict]
@@ -42,14 +49,7 @@ class AbilityRegistration:
     parse_profile: Callable[[str, dict], object]
     validate_profile: Callable[[str, object, Sequence[Mapping]], None]
     project_profile: Callable[[object | None], object]
-    require_selection: Callable[[CombatParticipant, Declaration, Spell | None], None]
-    gate: Callable[[CombatParticipant, Declaration, dict, Ability | Spell], tuple[str, int | None, int | None]]
-    prepare: Callable[[str, Connection], Awaitable[object]]
-    transform: Callable[[CombatParticipant, str, object, dict, int | None, int | None, Connection], Awaitable[dict]]
-    require_casting: Callable[[CombatParticipant, Spell], None]
-    activation_refusal: Callable[[bool], str]
-    require_dismissal: Callable[[CombatParticipant], None]
-    participant_hooks: Callable[[], ParticipantHooks]
+    runtime: Callable[[], AbilityRuntime]
     legacy_participant_keys: Mapping[str, str]
 
 
@@ -85,21 +85,6 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
             raise ContentSchemaError(f"ability_modules.json: could not register module {module!r}") from exc
         if not isinstance(registration, AbilityRegistration) or registration.key != key:
             raise ContentSchemaError(f"ability_modules.json: module {module!r} must register {key!r}")
-        for role in (
-            registration.parse_profile,
-            registration.validate_profile,
-            registration.project_profile,
-            registration.require_selection,
-            registration.gate,
-            registration.prepare,
-            registration.transform,
-            registration.require_casting,
-            registration.activation_refusal,
-            registration.require_dismissal,
-            registration.participant_hooks,
-        ):
-            if not callable(role):
-                raise ContentSchemaError(f"ability_modules.json: module {module!r} has a missing hook")
         for action_id in (*registration.ability_ids, *registration.spell_ids):
             _claim(actions, action_id, registration)
         for action_id in registration.dismissal_ids:
@@ -132,7 +117,7 @@ def for_dismissal(action_id: str | None) -> AbilityRegistration | None:
 def combat_end_facts(participants: Sequence[CombatParticipant], prior: Mapping) -> dict:
     facts = {}
     for registration in installed_registrations():
-        facts.update(registration.participant_hooks().end_facts(participants, prior))
+        facts.update(registration.runtime().end_facts(participants, prior))
     return facts
 
 
@@ -156,18 +141,18 @@ def validate_participant_state(participant: dict) -> None:
         if not isinstance(entry, dict):
             raise ValueError(f"{actor_id}: participant ability state {key!r} must be an object")
         try:
-            registration.participant_hooks().validate(entry)
+            registration.runtime().validate(entry)
         except ValueError as exc:
             raise ValueError(f"{actor_id}: invalid participant ability state {key!r}: {exc}") from exc
 
 
-def _active_hooks(actor: CombatParticipant) -> Iterable[ParticipantHooks]:
+def _active_hooks(actor: CombatParticipant) -> Iterable[AbilityRuntime]:
     if not actor.ability_states:
         return
     assert _installed is not None, "Ability registry is not loaded"
     for registration in _installed.registrations:
         if registration.key in actor.ability_states:
-            yield registration.participant_hooks()
+            yield registration.runtime()
 
 
 def damage_pool(actor: CombatParticipant) -> int:
@@ -206,5 +191,5 @@ def settlement_facts(packets: Sequence[dict]) -> dict:
     return {
         key: value
         for registration in installed_registrations()
-        for key, value in registration.participant_hooks().settlement_facts(packets).items()
+        for key, value in registration.runtime().settlement_facts(packets).items()
     }

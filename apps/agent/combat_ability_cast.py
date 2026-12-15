@@ -164,8 +164,9 @@ async def _resolve_ability_packet(
             locked = await queries.get_player(attacker.id, conn=conn, for_update=True)
             if locked is None:
                 raise RuntimeError(f"Missing locked player row for {spell.id}: {attacker.id}")
-            selection, _, stamina = registration.gate(attacker, declared, locked, spell)
-            preparation = (registration, selection, await registration.prepare(selection, conn), locked, stamina)
+            runtime = registration.runtime()
+            selection, _, stamina = runtime.gate(attacker, declared, locked, spell)
+            preparation = (runtime, selection, await runtime.prepare(selection, conn), locked, stamina)
         try:
             result = await cast_resolver._resolve_cast(
                 session,
@@ -189,8 +190,8 @@ async def _resolve_ability_packet(
             caster.concentration = result.concentration_update
         cast_packet = result.packet
         if preparation is not None:
-            registration, selection, prepared, locked, stamina = preparation
-            steps["transformation"] = await registration.transform(
+            runtime, selection, prepared, locked, stamina = preparation
+            steps["transformation"] = await runtime.transform(
                 attacker, selection, prepared, locked, None, stamina, conn
             )
         if spell.hostile:
