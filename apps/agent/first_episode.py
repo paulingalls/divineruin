@@ -58,8 +58,6 @@ def hint_scene(scene_cache: dict[str, dict], episode, location_id: str) -> dict 
 
 
 async def settle(session: SessionData, cs: CombatState, *, conn, sink: EventSink) -> PendingEpisode | None:
-    if cs.encounter_id != ENCOUNTER or cs.location_id != INFIRMARY:
-        return None
     pid = session.primary_player_id
     # Different sessions can finish different combat rows for the same saved episode.
     await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", f"first_episode:{pid}")

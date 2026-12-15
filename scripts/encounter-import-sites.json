@@ -1,5 +1,3 @@
 [
-  ["apps/agent/combat_end.py", "<module>", "import", "first_episode", null, "first_episode"],
-  ["apps/agent/combat_end_finish.py", "<module>", "import", "first_episode", null, "first_episode"],
   ["apps/agent/combat_resolve_phase.py", "<module>", "import", "draethar_inner_fire", null, "draethar_inner_fire"]
 ]

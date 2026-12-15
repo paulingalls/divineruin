@@ -9,8 +9,8 @@ from livekit.agents.voice import Agent
 
 import concentration_lifetime
 import encounter_registry
-import first_episode
 import quest_progress
+import scene_encounter_registry
 from combat_down import sync_companion_consciousness
 from region_types import REGION_CITY
 from session_data import CombatState, SessionData
@@ -67,7 +67,7 @@ def finish(
     if defeated_enemies:
         session.record_companion_memory(f"Fought {', '.join(defeated_enemies)} at {cs.location_id}: {outcome}")
 
-    episode_facts = first_episode.finish(session, end_data.get("episode"))
+    episode_facts = scene_encounter_registry.finish(session, end_data.get("episode"))
 
     session.session_xp_earned += end_data["summary_xp_granted"]
     for pid, share in end_data["xp_by_player"].items():

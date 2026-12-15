@@ -9,6 +9,7 @@ import pytest
 from acceptance.choir_harness import HOME, ChoirFight
 from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.first_episode_settlement_harness import fragment_player as fragment_player
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import WORKS
 from acceptance.test_architect_fight import fight as fight
@@ -18,10 +19,27 @@ import architect_scene
 import choir_scene
 import db_queries
 import scene_encounter_registry as scenes
+from combat_end import end_combat
 from production_preflight import production_preflight
 from scene_encounter_registry_catalog import load_scene_encounters
 
 pytestmark = pytest.mark.pack_acceptance
+
+
+async def test_rider_settlement_requires_registration(fragment_player) -> None:
+    ctx = await fragment_player()
+    player_id = ctx.userdata.player_id
+    try:
+        scenes.install({})
+        _, receipt = await end_combat(ctx, "fled")
+        assert json.loads(receipt)["first_episode"] is None
+        player = await db_queries.get_player(player_id)
+        assert player is not None and player["flags"]["first_episode"] == "rider"
+        assert await db_queries.get_player_quest(player_id, "greyvale_anomaly") is None
+        inventory = await db_queries.get_player_inventory(player_id)
+        assert not any(row["id"] == "greyvale_veil_fragment" for row in inventory)
+    finally:
+        await load_scene_encounters()
 
 
 def write_provider(directory: Path, module: str, key: str, *, owns: str = "lambda state: True") -> None:

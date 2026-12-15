@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
     from asyncpg import Connection
 
+    from combat_events import EventSink
     from combat_state import CombatState
     from session_data import SessionData
 
@@ -42,6 +43,12 @@ class SceneEnd(Protocol):
         queries: ModuleType,
         conn: Connection,
     ) -> None: ...
+
+
+class SceneSettle(Protocol):
+    async def __call__(
+        self, session: SessionData, state: CombatState, *, conn: Connection, sink: EventSink
+    ) -> object: ...
 
 
 @dataclass(frozen=True)
@@ -120,6 +127,14 @@ class SceneEncounter:
     departure: SceneDeparture | None = None
     npc_facts: SceneNpcFacts | None = None
     scene_facts: SceneFacts | None = None
+    settle: SceneSettle | None = None
+    finish: Callable[[SessionData, object], dict | None] | None = None
+
+
+@dataclass(frozen=True)
+class SceneSettlement:
+    registration: SceneEncounter
+    pending: object
 
 
 _installed: Mapping[str, SceneEncounter] | None = None
@@ -165,6 +180,22 @@ def owner(state: CombatState) -> SceneEncounter | None:
         names = ", ".join(registration.key for registration in matches)
         raise ValueError(f"Multiple scene encounters claim {state.encounter_id!r}: {names}")
     return next(iter(matches), None)
+
+
+async def settle(
+    session: SessionData, state: CombatState, *, conn: Connection, sink: EventSink
+) -> SceneSettlement | None:
+    registration = owner(state)
+    if registration is None:
+        return None
+    pending = None if registration.settle is None else await registration.settle(session, state, conn=conn, sink=sink)
+    return SceneSettlement(registration, pending)
+
+
+def finish(session: SessionData, settlement: SceneSettlement | None) -> dict | None:
+    if settlement is None or settlement.registration.finish is None:
+        return None
+    return settlement.registration.finish(session, settlement.pending)
 
 
 async def residue(

@@ -86,7 +86,9 @@ async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) 
             if (await fight.reload()).round_number > state.round_number:
                 break
         assert (await fight.reload()).round_number == state.round_number + 1
-        receipts.append(await fight.command("end_combat", {"outcome": "fled"}))
+        end = await fight.command("end_combat", {"outcome": "fled"})
+        assert end["first_episode"] is None
+        receipts.append(end)
         assert all("scene_residue" not in receipt for receipt in receipts)
         assert await db_mutations.load_combat_state(state.combat_id) is None
         player = await db_queries.get_player(fight.players[0])
