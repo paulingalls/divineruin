@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib import import_module
 from typing import TYPE_CHECKING, cast
 
@@ -41,16 +41,21 @@ class AbilityRuntime:
 
 
 @dataclass(frozen=True)
-class AbilityRegistration:
-    key: str
-    ability_ids: tuple[str, ...]
-    spell_ids: tuple[str, ...]
-    dismissal_ids: tuple[str, ...]
+class SpellProfileHooks:
     parse_profile: Callable[[str, dict], object]
     validate_profile: Callable[[str, object, Sequence[Mapping]], None]
     project_profile: Callable[[object | None], object]
-    runtime: Callable[[], AbilityRuntime]
-    legacy_participant_keys: Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class AbilityRegistration:
+    key: str
+    ability_ids: tuple[str, ...] = ()
+    spell_ids: tuple[str, ...] = ()
+    dismissal_ids: tuple[str, ...] = ()
+    runtime: Callable[[], AbilityRuntime] | None = None
+    spell_profile: SpellProfileHooks | None = None
+    legacy_participant_keys: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -85,6 +90,11 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
             raise ContentSchemaError(f"ability_modules.json: could not register module {module!r}") from exc
         if not isinstance(registration, AbilityRegistration) or registration.key != key:
             raise ContentSchemaError(f"ability_modules.json: module {module!r} must register {key!r}")
+        for spell_id in registration.spell_ids:
+            if registration.spell_profile is None:
+                raise ContentSchemaError(
+                    f"ability_modules.json: module {module!r} claims spell {spell_id!r} without a spell-profile role"
+                )
         for action_id in (*registration.ability_ids, *registration.spell_ids):
             _claim(actions, action_id, registration)
         for action_id in registration.dismissal_ids:
@@ -106,23 +116,42 @@ def installed_registrations() -> tuple[AbilityRegistration, ...]:
     return _installed.registrations if _installed is not None else ()
 
 
-def for_action(action_id: str | None) -> AbilityRegistration | None:
-    return _installed.actions.get(action_id) if _installed is not None and action_id is not None else None
+def spell_profile_owner(spell_id: str) -> tuple[str, SpellProfileHooks] | None:
+    for registration in installed_registrations():
+        if spell_id in registration.spell_ids:
+            assert registration.spell_profile is not None
+            return registration.key, registration.spell_profile
+    return None
 
 
-def spell_profile_owner(spell_id: str) -> AbilityRegistration | None:
-    registration = for_action(spell_id)
-    return registration if registration is not None and spell_id in registration.spell_ids else None
+def _claimed_runtime(registration: AbilityRegistration | None, action_id: str | None) -> AbilityRuntime | None:
+    if registration is None:
+        return None
+    if registration.runtime is None:
+        raise ValueError(f"Ability {registration.key!r} claims {action_id!r} without a participant-state runtime role")
+    return registration.runtime()
 
 
-def for_dismissal(action_id: str | None) -> AbilityRegistration | None:
-    return _installed.dismissals.get(action_id) if _installed is not None and action_id is not None else None
+def runtime_for_action(action_id: str | None) -> AbilityRuntime | None:
+    registration = _installed.actions.get(action_id) if _installed is not None and action_id is not None else None
+    return _claimed_runtime(registration, action_id)
+
+
+def runtime_for_dismissal(action_id: str | None) -> AbilityRuntime | None:
+    registration = _installed.dismissals.get(action_id) if _installed is not None and action_id is not None else None
+    return _claimed_runtime(registration, action_id)
+
+
+def runtime_factories() -> Iterable[tuple[str, Callable[[], AbilityRuntime]]]:
+    for registration in installed_registrations():
+        if registration.runtime is not None:
+            yield registration.key, registration.runtime
 
 
 def combat_end_facts(participants: Sequence[CombatParticipant], prior: Mapping) -> dict:
     facts = {}
-    for registration in installed_registrations():
-        facts.update(registration.runtime().end_facts(participants, prior))
+    for _, runtime in runtime_factories():
+        facts.update(runtime().end_facts(participants, prior))
     return facts
 
 
@@ -141,7 +170,7 @@ def validate_participant_state(participant: dict) -> None:
         raise ValueError(f"{actor_id}: ability registry is not loaded")
     for key, entry in entries.items():
         registration = _installed.by_key.get(key)
-        if registration is None:
+        if registration is None or registration.runtime is None:
             raise ValueError(f"{actor_id}: unregistered participant ability state {key!r}")
         if not isinstance(entry, dict):
             raise ValueError(f"{actor_id}: participant ability state {key!r} must be an object")
@@ -155,9 +184,9 @@ def _active_hooks(actor: CombatParticipant) -> Iterable[AbilityRuntime]:
     if not actor.ability_states:
         return
     assert _installed is not None, "Ability registry is not loaded"
-    for registration in _installed.registrations:
-        if registration.key in actor.ability_states:
-            yield registration.runtime()
+    for key, runtime in runtime_factories():
+        if key in actor.ability_states:
+            yield runtime()
 
 
 def damage_pool(actor: CombatParticipant) -> int:
@@ -194,7 +223,5 @@ def normalize_declaration(actor: CombatParticipant, declaration: dict) -> dict:
 
 def settlement_facts(packets: Sequence[dict]) -> dict:
     return {
-        key: value
-        for registration in installed_registrations()
-        for key, value in registration.runtime().settlement_facts(packets).items()
+        key: value for _, runtime in runtime_factories() for key, value in runtime().settlement_facts(packets).items()
     }

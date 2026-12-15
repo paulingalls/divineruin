@@ -193,12 +193,12 @@ async def _resolve_action_packet(
         combat_voice_rules.guard_declaration(
             state, attacker, decl, war_cry_started=bool(progress and WAR_CRIES & progress.steps.keys())
         )
-        if decl.type is DeclarationType.INTERACT and (dismissal := ability_registry.for_dismissal(decl.action)):
+        if decl.type is DeclarationType.INTERACT and (dismissal := ability_registry.runtime_for_dismissal(decl.action)):
             return {
                 "actor_id": attacker.id,
                 "resolved": True,
                 "declaration_type": str(decl.type),
-                **dismissal.runtime().dismiss(attacker),
+                **dismissal.dismiss(attacker),
             }
     except DeliveryRefused as e:
         return {"actor_id": attacker.id, "resolved": False, "reason": str(e)}

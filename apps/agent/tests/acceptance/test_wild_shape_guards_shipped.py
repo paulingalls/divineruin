@@ -42,6 +42,7 @@ async def test_seeded_transform_hook_supplies_receipt(
     manifest = json.loads(await walk.pool.fetchval("SELECT data FROM ability_modules WHERE id = 'ability_modules'"))
     provider = sys.modules[manifest["wild_shape"]]
     registration = provider.register()
+    assert registration.runtime is not None
     hooks = registration.runtime()
     receipt_name = "Registered Grey Wolf"
 

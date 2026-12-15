@@ -90,7 +90,7 @@ def combat_ability(ability: abilities.Ability) -> bool:
     return (
         ability.spell_id is not None
         or ability.applies_condition is not None
-        or ability_registry.for_action(ability.id) is not None
+        or ability_registry.runtime_for_action(ability.id) is not None
         or ability.id
         in (
             SECOND_WIND,
