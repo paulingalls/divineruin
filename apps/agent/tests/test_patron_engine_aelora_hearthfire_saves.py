@@ -28,7 +28,7 @@ SPELL = "divine_bless"
 async def light_hearth(world: SimpleNamespace, call: Any) -> None:
     await call("activate", id=GIFT)
     assert (await row(world, 0))["patron_gifts"][GIFT] == {"spent": True}
-    assert (await reload_state(world)).hearthfire_zones == [
+    assert (await reload_state(world)).ability_records[GIFT]["zones"] == [
         {
             "source_id": world.ids[0],
             "center": point(5),
@@ -229,7 +229,7 @@ async def test_fate_pause_keeps_final_round_zone_and_does_not_repeat_healing(wor
         await light_hearth(world, call)
         owner, guest = world.ids
         state = active(world)
-        state.hearthfire_zones[0]["rounds_remaining"] = 1
+        state.ability_records[GIFT]["zones"][0]["rounds_remaining"] = 1
         state.round_number = 3
         state.round_checkpoints = []  # the jump skips rounds, so earlier round-start checkpoints no longer chain
         participant(state, owner).conditions = apply_condition([], "frightened", source=FOE, duration=3)
@@ -249,12 +249,12 @@ async def test_fate_pause_keeps_final_round_zone_and_does_not_repeat_healing(wor
             assert offer["roller_id"] == owner and offer["eligible_followers"] == [guest]
             assert (offer["die"], save_die.call_count) == (18, 2)
             assert paused["next"]["verbs"] == ["activate"]
-            assert paused["hearthfire"]["zones"][0]["rounds_remaining"] == 1
-            receipts = paused["hearthfire"]["heals"]
+            assert paused["ability_effects"][GIFT]["zones"][0]["rounds_remaining"] == 1
+            receipts = paused["ability_effects"][GIFT]["heals"]
             assert {r["target_id"]: r["healed"] for r in receipts} == {owner: 2, guest: 4, COMPANION: 4}
             saved = (await snapshot(world))[2]
-            assert saved["wrap_continuation"]["wrap"]["hearthfire_heals"] == receipts
-            assert saved["hearthfire_zones"][0]["rounds_remaining"] == 1
+            assert saved["wrap_continuation"]["wrap"]["ability_effects"][GIFT]["heals"] == receipts
+            assert saved["ability_records"][GIFT]["zones"][0]["rounds_remaining"] == 1
             for index, hp in enumerate((100, 4)):
                 assert (
                     participant(active(world), world.ids[index]).hp_current
@@ -264,23 +264,25 @@ async def test_fate_pause_keeps_final_round_zone_and_does_not_repeat_healing(wor
             hp_events = [e for e in events(world)[before:] if e["type"] == E.HP_CHANGED]
             assert [e["current"] for e in hp_events] == [100, 4]
 
+            await reload_state(world)
             foe_pause = await keep_original(world, call, offer)
             foe_offer = foe_pause["fate_offer"]
             assert (foe_offer["roller_id"], foe_offer["die"], save_die.call_count) == (FOE, 3, 3)
-            assert foe_pause["hearthfire"]["zones"][0]["rounds_remaining"] == 1
-            assert (await snapshot(world))[2]["hearthfire_zones"][0]["rounds_remaining"] == 1
+            assert foe_pause["ability_effects"][GIFT]["zones"][0]["rounds_remaining"] == 1
+            assert (await snapshot(world))[2]["ability_records"][GIFT]["zones"][0]["rounds_remaining"] == 1
+            await reload_state(world)
             result = await keep_original(world, call, foe_offer)
             dice.assert_called_once_with("1d6")
             assert save_die.call_count == 3
 
         assert world.ctx.userdata.fate_offer is None and active(world).wrap_continuation is None
-        assert result["hearthfire"] == {"zones": [], "heals": receipts}
+        assert result["ability_effects"][GIFT] == {"zones": [], "heals": receipts}
         assert result["death_saves_due"] == [] and result["next"]["phase"] == "declaration"
         assert result["round"] == 4
         assert [e for e in events(world)[before:] if e["type"] == E.HP_CHANGED] == hp_events
         active_live = active(world).to_dict()
         assert (await reload_state(world)).to_dict() == active_live
-        assert active(world).hearthfire_zones == []
+        assert active(world).ability_records == {}
         revived = participant(active(world), guest)
         assert (revived.hp_current, revived.is_fallen, revived.death_save_failures, revived.death_save_successes) == (
             4,

@@ -97,7 +97,7 @@ class WrapOutcome:
     rally_saves: list[dict] = field(default_factory=list)
     oath_saves: list[dict] = field(default_factory=list)
     threshold_walk_returns: list[dict[str, str]] = field(default_factory=list)
-    hearthfire_heals: list[dict] = field(default_factory=list)
+    ability_effects: dict[str, dict] = field(default_factory=dict)
     concentration_expired: list[dict[str, str]] = field(default_factory=list)
 
 

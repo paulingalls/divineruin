@@ -8,12 +8,15 @@ from typing import TYPE_CHECKING
 from livekit.agents.llm import ToolError
 
 import check_resolution_save
+import combat_ability_save
 import combat_spatial
 import combat_spell_heal
 import dice
 import event_types as E
 import hp_changed_payload
+from aelora_hearthfire_registration import GIFT
 from combat_down import is_terminally_down
+from combat_fate_rolls import packet_save
 from combat_movement_cost import AXES
 from combat_participant import CombatParticipant
 from combat_state import CombatState
@@ -24,7 +27,10 @@ if TYPE_CHECKING:
     from combat_fate_rolls import PacketRolls
     from session_data import SessionData
 
-GIFT = "aelora_hearthfire"
+
+def _zones(state: CombatState) -> list[dict]:
+    record = state.ability_records.get(GIFT)
+    return record["zones"] if record is not None else []
 
 
 def _occupants(state: CombatState, spatial: dict, zone: dict) -> list[CombatParticipant]:
@@ -35,14 +41,14 @@ def _occupants(state: CombatState, spatial: dict, zone: dict) -> list[CombatPart
     ]
 
 
-def facts(state: CombatState, heals: list[dict]) -> dict:
+def facts(state: CombatState, effects: dict, *, terminal: bool = False) -> dict:
     zones = []
-    if state.hearthfire_zones:
+    if not terminal and _zones(state):
         spatial = combat_spatial.require_spatial(state)
-        for zone in state.hearthfire_zones:
+        for zone in _zones(state):
             occupants = [{"id": p.id, "name": p.name} for p in _occupants(state, spatial, zone)]
             zones.append({**zone, "occupants": occupants})
-    return {"zones": zones, "heals": heals}
+    return {"zones": zones, "heals": effects.get("heals", [])}
 
 
 def place(state: CombatState | None, actor: str, *, target_id: str | None) -> tuple[CombatState, dict]:
@@ -60,7 +66,7 @@ def place(state: CombatState | None, actor: str, *, target_id: str | None) -> tu
 
     updated = deepcopy(state)
     spatial = combat_spatial.require_spatial(updated)
-    updated.hearthfire_zones.append(
+    updated.ability_records.setdefault(GIFT, {"zones": []})["zones"].append(
         {
             "source_id": actor,
             "center": combat_spatial.position(spatial, actor),
@@ -70,16 +76,16 @@ def place(state: CombatState | None, actor: str, *, target_id: str | None) -> tu
             "failed_rounds": {},
         }
     )
-    hearthfire = facts(updated, [])
+    hearthfire = facts(updated, {})
     names = ", ".join(p["name"] for p in hearthfire["zones"][-1]["occupants"])
     return updated, {
-        "hearthfire": hearthfire,
+        "ability_effects": {GIFT: hearthfire},
         "dm_cue": f"A hearth crackles to life around {follower.name}. Inside its warmth: {names}.",
     }
 
 
 def contacts(state: CombatState, mover: CombatParticipant, origin: dict, endpoint: dict) -> list[dict]:
-    if mover.is_ally or mover.is_structure or not state.hearthfire_zones:
+    if mover.is_ally or mover.is_structure or not _zones(state):
         return []
     delta = {axis: endpoint[axis] - origin[axis] for axis in AXES}
     length = math.hypot(*delta.values())
@@ -87,7 +93,7 @@ def contacts(state: CombatState, mover: CombatParticipant, origin: dict, endpoin
         return []
     direction = {axis: delta[axis] / length for axis in AXES}
     crossings = []
-    for index, zone in enumerate(state.hearthfire_zones):
+    for index, zone in enumerate(_zones(state)):
         center, radius = zone["center"], zone["radius_ft"]
         if mover.id in zone["admitted_ids"] or combat_spatial.inside(origin, center, radius):
             continue
@@ -111,14 +117,11 @@ def _along(origin: dict, delta: dict, fraction: float) -> dict:
 
 
 def _entry_dc(follower: CombatParticipant) -> int:
-    # Fate's roll helpers import Hearthfire while loading the shared save path.
-    from combat_ability_save import player_ability_dc
-
-    return player_ability_dc(follower, "wisdom")
+    return combat_ability_save.player_ability_dc(follower, "wisdom")
 
 
 def freeze_source(state: CombatState, follower: CombatParticipant) -> None:
-    for zone in state.hearthfire_zones:
+    for zone in _zones(state):
         if zone["source_id"] == follower.id:
             zone["source_save_dc"] = _entry_dc(follower)
 
@@ -127,12 +130,10 @@ async def settle_entry(
     session: "SessionData | None",
     state: CombatState,
     mover: CombatParticipant,
-    zone_index: int,
+    contact: dict,
     progress: "PacketRolls | None",
 ) -> dict | None:
-    from combat_fate_rolls import packet_save
-
-    zone = state.hearthfire_zones[zone_index]
+    zone = _zones(state)[contact["zone_index"]]
     source_id = zone["source_id"]
     active_source_id = None if source_id in state.departed_player_ids else source_id
     if active_source_id is None:
@@ -174,15 +175,12 @@ async def settle_entry(
     return {**receipt, **save_fields, "dm_cue": cue}
 
 
-async def heal_round(
+async def wrap_effects(
     session: "SessionData", state: CombatState, *, conn, mutations, queries, sink: "EventSink"
-) -> list[dict]:
-    if not state.hearthfire_zones:
-        return []
-
+) -> dict:
     spatial = combat_spatial.require_spatial(state)
     heals = []
-    for zone in state.hearthfire_zones:
+    for zone in _zones(state):
         roll = shared_roll("1d6", dice.roll)
         for target in _occupants(state, spatial, zone):
             if not target.is_ally or is_terminally_down(target):
@@ -211,10 +209,24 @@ async def heal_round(
                     event_bus=session.event_bus,
                     destination_identities=[target.id],
                 )
-    return heals
+    return {"heals": heals} if heals else {}
 
 
-def tick(zones: list[dict]) -> list[dict]:
-    return [
-        {**zone, "rounds_remaining": zone["rounds_remaining"] - 1} for zone in zones if zone["rounds_remaining"] > 1
+def expire(state: CombatState) -> None:
+    zones = [
+        {**zone, "rounds_remaining": zone["rounds_remaining"] - 1}
+        for zone in _zones(state)
+        if zone["rounds_remaining"] > 1
     ]
+    if zones:
+        state.ability_records[GIFT]["zones"] = zones
+    else:
+        del state.ability_records[GIFT]
+
+
+def save_advantage(state: CombatState, ally_id: str) -> bool:
+    recipient = state.get_participant(ally_id)
+    if recipient is None or not recipient.is_ally:
+        return False
+    spatial = combat_spatial.require_spatial(state)
+    return any(p.id == ally_id for zone in _zones(state) for p in _occupants(state, spatial, zone))

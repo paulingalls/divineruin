@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+import ability_combat_registry
 import encounter_effect_registry
 import reaction_catalog
 import reaction_spend
@@ -34,9 +35,7 @@ def target_left_receipt(actor_id: str, target_id: str) -> dict:
 
 def forget_participant(state: "CombatState", player_id: str) -> bool:
     if (source := state.get_participant(player_id)) is not None:
-        from aelora_hearthfire import freeze_source
-
-        freeze_source(state, source)
+        ability_combat_registry.participant_departing(state, source)
     encounter_effect_registry.participant_departing(state, player_id)
     state.participants = [actor for actor in state.participants if actor.id != player_id]
     state.initiative_order = _without(state.initiative_order, player_id)

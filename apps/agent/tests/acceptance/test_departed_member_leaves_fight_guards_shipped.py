@@ -6,9 +6,11 @@ from typing import cast
 from unittest.mock import patch
 
 import pytest
-from _zhael_fate_fixtures import game_tools
+from _aelora_hearthfire_fixtures import GIFT as HEARTHFIRE
+from _aelora_hearthfire_fixtures import move
+from _zhael_fate_fixtures import defend, game_tools
 from _zhael_fate_skills_fixtures import SKILL
-from _zhael_unravel_fixtures import activate, opening, patch_player
+from _zhael_unravel_fixtures import activate, declare_solo, opening, patch_player
 from _zhael_unravel_fixtures import unravel as unravel
 from acceptance import test_departed_member_leaves_fight as departure
 from acceptance._capstone_helpers import _d20, _damage_die
@@ -49,6 +51,7 @@ from test_aelora_gift import _live_party
 
 import db_mutations
 from check_tools import check
+from combat_ability_save import player_ability_dc
 from combat_spatial import require_spatial
 from db_mutations_concentration import update_player_concentration
 from participant_lifecycle import _setup_party_join
@@ -201,3 +204,81 @@ async def test_other_departure_keeps_the_pending_disruption_save(reset_db_pool) 
 )
 async def test_departure(reset_db_pool, row: Row) -> None:
     await run_row(row)
+
+
+async def test_guest_hearthfire_retains_its_source_dc_after_departure(reset_db_pool, rolls) -> None:
+    async with defense_fight("mage") as fight:
+        host, guest = fight.players
+        mover, lookout = fight.enemies
+        await patch_player_record(guest, divine_favor={"patron": "aelora", "level": 75, "max": 100})
+        await reload_session(fight)
+        state = await fight.reload()
+        source = state.get_participant(guest)
+        survivor = state.get_participant(host)
+        assert source is not None and survivor is not None
+        source.attributes["wisdom"] = 20
+        dc = player_ability_dc(source, "wisdom")
+        survivor.hp_current = 10
+        require_spatial(state)["positions"].update({host: pos(0), guest: pos(5), mover: pos(30), lookout: pos(40)})
+        await fight.persist()
+        lit = await tool_receipt(fight, guest, "activate", {"id": HEARTHFIRE})
+        assert not lit.is_error, lit.output
+        await depart_guest(fight, guest)
+        state = await fight.reload()
+        departure.assert_departed(state, guest)
+        [zone] = state.ability_records[HEARTHFIRE]["zones"]
+        assert (zone["source_id"], zone["source_save_dc"]) == (guest, dc)
+        image = state.to_dict()
+        del image["ability_records"][HEARTHFIRE]["zones"][0]["source_save_dc"]
+        await db_mutations.save_combat_state(state.combat_id, image, conn=fight.pool)
+        with pytest.raises(ValueError, match=r"departed source.*source_save_dc"):
+            await fight.reload()
+        await fight.persist()
+
+        await fight.command("declare_phase", {"declarations": [move(mover, 10), defend(host), defend(lookout)]})
+        with rolls({20: [dc - 1], 6: [4]}):
+            packets = await fight.drain()
+        [receipt] = [entry for packet in packets for entry in packet.get("zone_entries", [])]
+        assert (receipt["source_id"], receipt["dc"], receipt["success"]) == (guest, dc, False)
+        assert "Hearthfire stops" in receipt["dm_cue"]
+        assert require_spatial(await fight.reload())["positions"][mover]["x"] == pytest.approx(20)
+        [heal] = fight.last_result["ability_effects"][HEARTHFIRE]["heals"]
+        assert (heal["source_id"], heal["target_id"], heal["healed"]) == (guest, host, 4)
+        assert (await player_row(host))["hp"]["current"] == 14
+
+
+async def test_rewind_freezes_the_departed_source_in_a_live_hearthfire_checkpoint(unravel: Fight, rolls) -> None:
+    _, guest = unravel.ids
+    await patch_player(unravel, guest, divine_favor={"patron": "aelora", "level": 75, "max": 100})
+    await opening(unravel, 0)
+    state = unravel.session.combat_state
+    source = state.get_participant(guest)
+    source.attributes["wisdom"] = 18
+    dc = player_ability_dc(source, "wisdom")
+    mover = next(p.id for p in state.participants if not p.is_ally)
+    center = require_spatial(state)["positions"][guest]["x"]
+    require_spatial(state)["positions"][mover] = pos(center + 25)
+    await db_mutations.save_combat_state(state.combat_id, state.to_dict(), conn=unravel.pool)
+    await unravel.call("activate", id=HEARTHFIRE, actor=guest)
+    await unravel.declare()
+    await unravel.finish_round(2)
+    saved = (await unravel.reload())["round_checkpoints"][-1]["combat"]
+    [previous] = saved["ability_records"][HEARTHFIRE]["zones"]
+    assert previous["source_id"] == guest and "source_save_dc" not in previous
+    await leave_unravel_guest(unravel, guest)
+    await unravel.declare()
+    await unravel.finish_round(3)
+    await activate(unravel)
+    await unravel.reload()
+    state = unravel.session.combat_state
+    departure.assert_departed(state, guest)
+    assert state.ability_records[HEARTHFIRE]["zones"] == [{**previous, "source_save_dc": dc}]
+    await declare_solo(unravel, move(mover, center + 10))
+    with rolls({20: 1, 6: 2}):
+        await unravel.call("resolve_phase")
+        result = await unravel.call("resolve_phase")
+    offer = result["fate_offer"]
+    result = await unravel.call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
+    [receipt] = [entry for packet in result["packets"] for entry in packet.get("zone_entries", [])]
+    assert (receipt["source_id"], receipt["dc"], receipt["success"]) == (guest, dc, False)
+    assert require_spatial(unravel.session.combat_state)["positions"][mover]["x"] == pytest.approx(center + 15)
