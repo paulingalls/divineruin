@@ -18,7 +18,9 @@ from session_data import SessionData
 
 
 async def inner_fire(world, reload):
-    await seat_follower(world, race="draethar", hp={"current": 100, "max": 100})
+    await seat_follower(
+        world, archetype="druid", race="draethar", hp={"current": 100, "max": 100}, stamina={"current": 10, "max": 10}
+    )
     await configure(world, "none", "mage", index=1, race="draethar")
     pid, other = world.ids
     state = _build_state(pid, pid, [_enemy("foe", 30)])
@@ -27,20 +29,43 @@ async def inner_fire(world, reload):
     place_actors(state)
     session = world.ctx.userdata
     session.combat_state = state
-    required_player(state, pid).conditions = apply_condition(
+    required_player(state, pid).level = 5
+    call = game_tools(session, declare_phase, resolve_phase, activate)
+    await call(
+        "declare_phase",
+        declarations=[
+            {
+                "kind": "ability",
+                "actor_id": pid,
+                "action": "druid_wild_shape",
+                "targets": [],
+                "argument_type": "grey_wolf",
+            },
+            defend(other),
+            defend("foe"),
+        ],
+    )
+    await call("resolve_phase")
+    await call("resolve_phase")
+    form = required_player(session.combat_state, pid).ability_states["wild_shape"]
+    assert form["hp_current"] == 11
+    form["hp_current"] = 2
+    resonance_after = session.resonance.current - 3
+    required_player(session.combat_state, pid).conditions = apply_condition(
         [], "blessed", source="divine_bless", sustaining_caster_id=pid
     )
     session.concentration.spell_id = "divine_bless"
     await update_player_concentration(pid, "divine_bless")
-    call = game_tools(session, activate)
+    facts = [{"actor_id": pid, "form_id": "grey_wolf", "reason": "beast_hp_depleted", "carryover_damage": 2}]
     try:
         with world.rolls({20: [8] if reload else [8, 19], 6: [4], 4: [1]}):
             held = await call("activate", id="draethar_inner_fire")
             offer = held["fate_offer"]
             assert offer["roller_id"] == pid and offer["roll_kind"] == "save" and offer["die"] == 8
             assert held["fire_damage"] == 4
-            assert (await row(world, 0))["hp"]["current"] == 96
-            assert session.resonance.current == 6 and session.concentration.spell_id == "divine_bless"
+            assert held["wild_shape_ended"] == facts
+            assert (await row(world, 0))["hp"]["current"] == 98
+            assert session.resonance.current == resonance_after and session.concentration.spell_id == "divine_bless"
             if reload:
                 session = SessionData(player_id=pid, location_id=state.location_id)
                 session.combat_state = await db_mutations.load_combat_state(state.combat_id)
@@ -65,11 +90,13 @@ async def inner_fire(world, reload):
                 await call("activate", **args)
                 result = await call("activate", **args, keep="reroll")
 
-        assert result["fire_damage"] == 4
+        assert result["fire_damage"] == 4 and result["wild_shape_ended"] == facts
         assert result["concentration_broken"] == ("divine_bless" if reload else None)
         stored = await db_mutations.load_combat_state(state.combat_id)
         assert stored is not None and stored.beat == "declaration"
-        assert (await row(world, 0))["resonance"]["current"] == 6
+        assert (await row(world, 0))["resonance"]["current"] == resonance_after
+        restored = required_player(stored, pid)
+        assert not restored.ability_states and restored.hp_current == (await row(world, 0))["hp"]["current"] == 98
         assert has_condition(required_player(stored, pid).conditions, "blessed") is not reload
     finally:
         await db_mutations.delete_combat_state(state.combat_id)

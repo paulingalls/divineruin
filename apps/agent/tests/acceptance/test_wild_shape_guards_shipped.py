@@ -26,7 +26,9 @@ from acceptance.test_wild_shape_guards import follow_thyra, test_invalid_selecti
 
 import db_mutations
 import db_queries
+from ability_registry import ParticipantHooks
 from ability_registry_catalog import load_ability_modules
+from session_data import CombatParticipant
 
 pytestmark = pytest.mark.pack_acceptance
 
@@ -46,9 +48,28 @@ async def test_seeded_transform_hook_supplies_receipt(
         receipt = await registration.transform(*args)
         return {**receipt, "wild_shape": {**receipt["wild_shape"], "name": receipt_name}}
 
+    def participant_hooks() -> ParticipantHooks:
+        hooks = registration.participant_hooks()
+
+        def roster(actor: CombatParticipant) -> dict:
+            facts = hooks.roster(actor)
+            facts["wild_shape"]["name"] = receipt_name
+            return facts
+
+        def ui(actor: CombatParticipant) -> dict:
+            facts = hooks.ui(actor)
+            facts["wildShape"]["name"] = receipt_name
+            return facts
+
+        return replace(hooks, roster=roster, ui=ui)
+
     try:
         with monkeypatch.context() as patch:
-            patch.setattr(provider, "register", lambda: replace(registration, transform=transform))
+            patch.setattr(
+                provider,
+                "register",
+                lambda: replace(registration, transform=transform, participant_hooks=participant_hooks),
+            )
             await load_ability_modules()
             pid = await prepare(walk, archetype)
             await enter(walk)
@@ -56,6 +77,10 @@ async def test_seeded_transform_hook_supplies_receipt(
             result = await walk.command("resolve_phase", {})
             packet = next(packet for packet in result["packets"] + await walk.drain() if packet["actor_id"] == pid)
             assert packet["wild_shape"]["name"] == receipt_name
+            assert next(p for p in result["participants"] if p["id"] == pid)["wild_shape"]["name"] == receipt_name
+            assert (
+                next(p for p in updates(walk)[-1]["combatants"] if p["id"] == pid)["wildShape"]["name"] == receipt_name
+            )
     finally:
         await load_ability_modules()
 

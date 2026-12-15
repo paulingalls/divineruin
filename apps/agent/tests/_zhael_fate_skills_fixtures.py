@@ -131,7 +131,7 @@ async def herb_node(world, location=DESTINATION):
 @pytest.fixture
 async def argument_scene(world, party):
     del party
-    host, guest = world.ids
+    host, guest, *others = world.ids
     await configure(
         world,
         "veythar",
@@ -151,7 +151,9 @@ async def argument_scene(world, party):
     speaker.conditions = INSPIRED.copy()
     state.participants.append(speaker)
     state.initiative_order.insert(1, guest)
-    place_actors(state)
+    if others:
+        state.initiative_order[2:2] = others
+    place_actors(state, *others)
     world.ctx.userdata.combat_state = state
     try:
         yield state

@@ -139,26 +139,40 @@ async def test_two_diplomats_share_a_scene_round_and_terminal_choice_hands_off(w
     assert event_types(session).count("combat_ended") == 1
 
 
+@pytest.mark.parametrize("world", [3], indirect=True)
 async def test_terminal_parley_preserves_a_dismissal_from_the_same_commit(world, party, argument_scene):
     call, _ = party
-    host, guest = world.ids
+    host, guest, other = world.ids
     session = world.ctx.userdata
     await configure(
         world, "zhael", "druid", level=5, focus={"current": 10, "max": 10}, stamina={"current": 6, "max": 6}
     )
     await configure(world, "veythar", "diplomat", index=1, attributes={"charisma": 28})
-    druid = participant(argument_scene, host)
-    druid.level = 5
-    druid.initiative = participant(argument_scene, guest).initiative - 1
-    shift = {
-        "kind": "ability",
-        "actor_id": host,
-        "action": "druid_wild_shape",
-        "targets": [],
-        "argument_type": "grey_wolf",
-        "reshape": [],
-    }
-    await call(0, "declare_phase", declarations=declarations(argument_scene, shift, defend(guest)))
+    await configure(
+        world,
+        "veythar",
+        "druid",
+        index=2,
+        level=5,
+        location_id=ORIGIN,
+        focus={"current": 10, "max": 10},
+        stamina={"current": 6, "max": 6},
+    )
+    participant(argument_scene, host).initiative = participant(argument_scene, guest).initiative - 1
+    shifts = []
+    for pid in (host, other):
+        participant(argument_scene, pid).level = 5
+        shifts.append(
+            {
+                "kind": "ability",
+                "actor_id": pid,
+                "action": "druid_wild_shape",
+                "targets": [],
+                "argument_type": "grey_wolf",
+                "reshape": [],
+            }
+        )
+    await call(0, "declare_phase", declarations=declarations(argument_scene, *shifts, defend(guest)))
     await call(0, "resolve_phase")
     await call(0, "resolve_phase")
     state = session.combat_state
@@ -166,7 +180,9 @@ async def test_terminal_parley_preserves_a_dismissal_from_the_same_commit(world,
     assert form is not None and form["form_id"] == "grey_wolf"
     state.deescalation_scene.cumulative_shift["pragmatist"] = 3
     dismiss = {"kind": "interact", "actor_id": host, "action": "dismiss_wild_shape"}
-    await call(0, "declare_phase", declarations=declarations(state, argument(guest, "evidence"), dismiss))
+    await call(
+        0, "declare_phase", declarations=declarations(state, argument(guest, "evidence"), dismiss, defend(other))
+    )
     with world.rolls({20: [20], 4: [1]}):
         offer = (await call(0, "resolve_phase"))["fate_offer"]
         assert offer["roller_id"] == guest
@@ -174,4 +190,5 @@ async def test_terminal_parley_preserves_a_dismissal_from_the_same_commit(world,
     event = next(e for e in published_payloads(session.room) if e["type"] == "combat_ended")
     assert receipt["outcome"] == "deescalated"
     fact = {"actor_id": host, "form_id": "grey_wolf", "reason": "dismissed"}
-    assert receipt["wild_shape_ended"] == event["wild_shape_ended"] == [fact]
+    remaining = {"actor_id": other, "form_id": "grey_wolf", "reason": "combat_ended"}
+    assert receipt["wild_shape_ended"] == event["wild_shape_ended"] == [fact, remaining]
