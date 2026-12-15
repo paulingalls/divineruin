@@ -28,7 +28,7 @@ def registration_roots(pack, manifest):
     return frozenset(f"apps/agent/{module}.py" for module in mapping.values())
 
 
-def add_registration_task_inputs(tasks, inventory, registry, manifest, loader, schemas):
+def _add_registry_inputs(tasks, inventory, registry, manifest, loader, schemas):
     for name, meta in inventory.items():
         if registry not in meta["content_closure"]:
             continue
@@ -41,6 +41,33 @@ def add_registration_task_inputs(tasks, inventory, registry, manifest, loader, s
         ]
         tasks[name]["inputs"] += [*keys, *schemas]
         tasks[name]["keyed"] += keys
+
+
+def add_registration_task_inputs(tasks, inventory):
+    _add_registry_inputs(
+        tasks,
+        inventory,
+        ENCOUNTER_REGISTRY,
+        ENCOUNTER_MANIFEST,
+        "apps/agent/encounter_registry_catalog.py",
+        ("schema/encounter_families.schema.json", "schema/creatures.schema.json"),
+    )
+    _add_registry_inputs(
+        tasks,
+        inventory,
+        ABILITY_REGISTRY,
+        ABILITY_MANIFEST,
+        ABILITY_LOADER,
+        (ABILITY_SCHEMA,),
+    )
+    _add_registry_inputs(
+        tasks,
+        inventory,
+        SCENE_REGISTRY,
+        SCENE_MANIFEST,
+        SCENE_LOADER,
+        ("schema/scene_encounters.schema.json", ABILITY_SCHEMA),
+    )
 
 
 def registration_content_inputs(graph, seeded_data):

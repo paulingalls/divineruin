@@ -41,19 +41,7 @@ from proof_named_file_readers import (
     select_named,
 )
 from proof_python_units import unit_tasks
-from proof_registration_inputs import (
-    ABILITY_LOADER,
-    ABILITY_MANIFEST,
-    ABILITY_REGISTRY,
-    ABILITY_SCHEMA,
-    ENCOUNTER_MANIFEST,
-    ENCOUNTER_REGISTRY,
-    SCENE_LOADER,
-    SCENE_MANIFEST,
-    SCENE_REGISTRY,
-    add_registration_task_inputs,
-    registration_content_inputs,
-)
+from proof_registration_inputs import add_registration_task_inputs, registration_content_inputs
 from proof_runtime_inputs import (
     CONFIG,
     LAUNCHES,
@@ -437,30 +425,7 @@ def main():
         tasks[name]["keyed"] += sorted(selected)
         tasks[name]["inputs"] += sorted(selected)
     audit_content(tasks, inventory, families, content)
-    add_registration_task_inputs(
-        tasks,
-        inventory,
-        ENCOUNTER_REGISTRY,
-        ENCOUNTER_MANIFEST,
-        "apps/agent/encounter_registry_catalog.py",
-        ("schema/encounter_families.schema.json", "schema/creatures.schema.json"),
-    )
-    add_registration_task_inputs(
-        tasks,
-        inventory,
-        ABILITY_REGISTRY,
-        ABILITY_MANIFEST,
-        ABILITY_LOADER,
-        (ABILITY_SCHEMA,),
-    )
-    add_registration_task_inputs(
-        tasks,
-        inventory,
-        SCENE_REGISTRY,
-        SCENE_MANIFEST,
-        SCENE_LOADER,
-        ("schema/scene_encounters.schema.json", ABILITY_SCHEMA),
-    )
+    add_registration_task_inputs(tasks, inventory)
     fixture_task = tasks["agent-acceptance:test_fixture_pack"]
     fixture_content = {path for path in content if path.startswith(f"{FIXTURE}/")}
     fixture_task["inputs"] += sorted(fixture_content)
