@@ -25,8 +25,10 @@ import db_queries
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str, scenario: str, request: pytest.FixtureRequest) -> AsyncIterator[MawlingHarness]:
-    async with intercept_fight(scenario, immediate=getattr(request, "param", False)) as harness:
+async def fight(
+    reset_db_pool: str, scenario: str, request: pytest.FixtureRequest, rolls
+) -> AsyncIterator[MawlingHarness]:
+    async with intercept_fight(scenario, rolls, immediate=getattr(request, "param", False)) as harness:
         yield harness
 
 

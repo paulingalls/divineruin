@@ -13,8 +13,8 @@ WALL = "thornwall"
 
 
 @pytest.fixture
-async def fight(reset_db_pool: str, scenario: str) -> AsyncIterator[MawlingHarness]:
-    async with intercept_fight(scenario, wall=(WALL, "Thornwall", GIFT)) as harness:
+async def fight(reset_db_pool: str, scenario: str, rolls) -> AsyncIterator[MawlingHarness]:
+    async with intercept_fight(scenario, rolls, wall=(WALL, "Thornwall", GIFT)) as harness:
         yield harness
 
 

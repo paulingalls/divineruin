@@ -1,9 +1,6 @@
 """Authored rules exercised by the opportunity strike guards harness."""
 
-from unittest.mock import patch
-
 import pytest
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._opportunity_strike_fixtures import MOVER, STRIKE, activate_as, advance_to_departure, participant
 from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
@@ -13,7 +10,6 @@ from acceptance.test_opportunity_strike_guards import mock_combat_agent_factory 
 
 from combat_spatial import require_spatial
 from combat_structures import add_wall
-from dice import DiceResult
 from encounter_facts import party_victims
 from thyra_thornwall import GIFT
 
@@ -35,18 +31,14 @@ async def test_coincident_spends_stop_on_fall_and_resume_from_completed_strike(
 
 @pytest.mark.parametrize("wall_x,provokes", [(4, False), (12, True)])
 async def test_a_thornwall_shortens_the_route_before_its_reach_exits(
-    fight: MawlingHarness, wall_x: int, provokes: bool
+    fight: MawlingHarness, wall_x: int, provokes: bool, rolls
 ) -> None:
     warrior, target = fight.players
     state = await fight.reload()
     add_wall(state, "thorns", "Thornwall", pos(wall_x, -5), pos(wall_x, 5), kind=GIFT)
     hp = participant(state, MOVER).hp_current
     await fight.persist()
-    with (
-        patch("check_resolution.dice_roll", return_value=_d20(15)),
-        patch("check_resolution_attack.dice_roll", return_value=_damage_die(4)),
-        patch("dice.roll", return_value=DiceResult("1d6", [3], [], 3)),
-    ):
+    with rolls({20: [15] if provokes else [], 8: [4] if provokes else [], 6: [3]}):
         result = await advance_to_departure(fight)
         waiting = result["next"]["waiting_on"]
         assert bool(waiting and waiting["stage"] == "movement") is provokes

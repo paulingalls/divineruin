@@ -1,11 +1,8 @@
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from itertools import chain, repeat
-from unittest.mock import patch
 from uuid import uuid4
 
-from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_opportunity_strike import participant
@@ -31,7 +28,7 @@ SPELL = "arcane_fly"
 
 @asynccontextmanager
 async def intercept_fight(
-    scenario: str, *, immediate: bool = False, wall: tuple[str, str, str] | None = None
+    scenario: str, rolls, *, immediate: bool = False, wall: tuple[str, str, str] | None = None
 ) -> AsyncIterator[MawlingHarness]:
     harness = MawlingHarness()
     try:
@@ -139,16 +136,12 @@ async def intercept_fight(
                 ]
             },
         )
-        with (
-            patch(
-                "check_resolution.dice_roll",
-                side_effect=chain(
-                    [_d20(20 if scenario == "critical" else 17)],
-                    repeat(_d20(4 if scenario in ("condition", "concentration", "critical") else 17)),
-                ),
-            ),
-            patch("check_resolution_attack.dice_roll", return_value=_damage_die(7)),
-        ):
+        d20 = {
+            "critical": [20, 4],
+            "condition": [17, 4, 4],
+            "concentration": [17, 4],
+        }.get(scenario, 17)
+        with rolls({20: d20, 6: 5}):
             yield harness
     finally:
         await harness.close()
