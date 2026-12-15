@@ -19,7 +19,6 @@ from dice import roll as dice_roll
 from dramatic import DramaticContext, evaluate_dramatic_context
 from patron_synergy import ContextSynergyReceipt, CraftingSynergyReceipt
 from rules_engine import SKILL_TIER_ORDER, SkillTier, _get_skill_tier, dc_for_tier, narrative_hint
-from world_season import Season
 
 
 @dataclass(frozen=True)
@@ -260,7 +259,7 @@ def _resolve_skill_check_impl(
     natural_terrain: bool,
     hearing_only: bool,
     first_stay: bool = False,
-    season: Season | None = None,
+    roll_facts: dict | None = None,
     synergy_context: str = "none",
     player_id: str | None = None,
     in_combat: bool = False,
@@ -294,7 +293,7 @@ def _resolve_skill_check_impl(
         ally_present=ally_present,
         natural_terrain=natural_terrain,
         first_stay=first_stay,
-        season=season,
+        roll_facts=roll_facts,
         synergy_context=synergy_context,
         player_id=player_id,
         in_combat=in_combat,
@@ -349,7 +348,7 @@ def resolve_skill_check(
     natural_terrain: bool,
     hearing_only: bool,
     first_stay: bool = False,
-    season: Season | None = None,
+    roll_facts: dict | None = None,
     synergy_context: str = "none",
     player_id: str | None = None,
     in_combat: bool = False,
@@ -363,7 +362,7 @@ def resolve_skill_check(
         natural_terrain=natural_terrain,
         hearing_only=hearing_only,
         first_stay=first_stay,
-        season=season,
+        roll_facts=roll_facts,
         synergy_context=synergy_context,
         player_id=player_id,
         in_combat=in_combat,
@@ -380,7 +379,7 @@ def resolve_skill_check_dc(
     natural_terrain: bool,
     hearing_only: bool,
     first_stay: bool = False,
-    season: Season | None = None,
+    roll_facts: dict | None = None,
     synergy_context: str = "none",
     player_id: str | None = None,
     in_combat: bool = False,
@@ -395,7 +394,7 @@ def resolve_skill_check_dc(
         natural_terrain=natural_terrain,
         hearing_only=hearing_only,
         first_stay=first_stay,
-        season=season,
+        roll_facts=roll_facts,
         synergy_context=synergy_context,
         player_id=player_id,
         in_combat=in_combat,

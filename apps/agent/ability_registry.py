@@ -7,13 +7,13 @@ from dataclasses import dataclass, field
 from functools import partial
 from importlib import import_module
 from types import ModuleType
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, Protocol, TypeAlias, cast
 
 from participant_state_validation import EntryValidator, ParticipantMap
 from world_schema import ContentSchemaError, validate_world_row
 
 if TYPE_CHECKING:
-    from asyncpg import Connection
+    from asyncpg import Connection, Pool
     from livekit.agents.voice import RunContext
 
     from abilities import Ability
@@ -99,6 +99,21 @@ class DirectActivation:
     activate: Callable[[RunContext[SessionData], str | None, list[str] | None, str | None], Awaitable[str]]
 
 
+JsonValue: TypeAlias = str | int | float | bool | list["JsonValue"] | dict[str, "JsonValue"] | None
+
+
+class PlayerRollFactLoader(Protocol):
+    async def __call__(
+        self, player: dict | None, *, conn: Connection | Pool | None, skill: str | None
+    ) -> JsonValue: ...
+
+
+@dataclass(frozen=True)
+class DamageBonus:
+    accepts: Callable[[str | None], bool]
+    apply: Callable[[dict | None, object, str | None], int]
+
+
 @dataclass(frozen=True)
 class AbilityRegistration:
     key: str
@@ -113,6 +128,10 @@ class AbilityRegistration:
     patron_query: Callable[[SessionData, dict, dict], Awaitable[None]] | None = None
     recharge_states: Mapping[str, Callable[[dict], tuple[dict, dict]]] = field(default_factory=dict)
     legacy_participant_keys: Mapping[str, str] = field(default_factory=dict)
+    player_roll_facts: PlayerRollFactLoader | None = None
+    damage_bonus: DamageBonus | None = None
+    healing_bonus: Callable[[object, int], int] | None = None
+    skill_bonus: Callable[[dict, object, str], int] | None = None
 
 
 @dataclass(frozen=True)
@@ -211,6 +230,49 @@ def is_loaded() -> bool:
 
 def installed_registrations() -> tuple[AbilityRegistration, ...]:
     return _installed.registrations if _installed is not None else ()
+
+
+async def player_roll_facts(
+    player: dict | None, *, conn: Connection | Pool | None = None, skill: str | None = None
+) -> dict[str, JsonValue]:
+    return {
+        registration.key: await load(player, conn=conn, skill=skill)
+        for registration in installed_registrations()
+        if (load := registration.player_roll_facts) is not None
+    }
+
+
+def has_damage_bonus(damage_type: str | None) -> bool:
+    return any(
+        bonus.accepts(damage_type)
+        for registration in installed_registrations()
+        if (bonus := registration.damage_bonus) is not None
+    )
+
+
+def damage_bonus(player: dict | None, roll_facts: Mapping[str, object], damage_type: str | None) -> int:
+    return sum(
+        bonus.apply(player, roll_facts.get(registration.key), damage_type)
+        for registration in installed_registrations()
+        if (bonus := registration.damage_bonus) is not None and bonus.accepts(damage_type)
+    )
+
+
+def healing_bonus(roll_facts: Mapping[str, object], heals: int = 1) -> int:
+    return sum(
+        bonus(roll_facts.get(registration.key), heals)
+        for registration in installed_registrations()
+        if (bonus := registration.healing_bonus) is not None
+    )
+
+
+def skill_bonus(player: dict, roll_facts: Mapping[str, object] | None, skill: str) -> int:
+    facts = roll_facts if roll_facts is not None else {}
+    return sum(
+        bonus(player, facts.get(registration.key), skill)
+        for registration in installed_registrations()
+        if (bonus := registration.skill_bonus) is not None
+    )
 
 
 def roll_intervention_for(ability_id: str | None) -> RollIntervention | None:

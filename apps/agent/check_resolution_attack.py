@@ -9,8 +9,8 @@ resolve_attack accepts an optional `rng` for deterministic testing.
 import random
 from dataclasses import dataclass
 
+import ability_registry
 import patron_synergy_combat
-import thyra_seasons
 from check_resolution import D20CheckCore, D20Roll, roll_bonus_dice
 from combat_order_riders import CoordinatedRider, DirectStrikeRider, SacrificePlayRider
 from condition_catalog import STUDIED_WEAKNESS
@@ -293,13 +293,12 @@ def finish_attack(
     pincer_dice = None
     pincer_raw_damage = 0
     if hit:
-        season = attacker_data.get("season")
         damage_notation = weapon.get("damage", "1d4")
         if damage_notation != "0":
             damage = dice_roll(damage_notation, rng=rng).total
             if critical:
                 damage += dice_roll(damage_notation, rng=rng).total
-            damage += thyra_seasons.damage_bonus(attacker_data, season, damage_type)
+            damage += ability_registry.damage_bonus(attacker_data, attacker_data, damage_type)
             damage += weapon.get("infusion_bonus", 0)
             item_damage_bonus = weapon.get("damage_bonus", 0)
             damage += item_damage_bonus
@@ -368,7 +367,7 @@ def finish_attack(
             synergy_damage, synergy_damage_type = patron_synergy_combat.outnumbered_rider(critical, rng=rng)
         else:
             synergy_damage, synergy_damage_type = patron_synergy_combat.critical_rider(attacker_data, critical, rng=rng)
-            synergy_damage += thyra_seasons.damage_bonus(attacker_data, season, synergy_damage_type)
+            synergy_damage += ability_registry.damage_bonus(attacker_data, attacker_data, synergy_damage_type)
         damage += synergy_damage
         synergy_damage = int(synergy_damage * damage_mult)
         bonus_damage = int(bonus_damage * damage_mult)

@@ -150,6 +150,8 @@ Sprint-002 reconciled this milestone against `game_mechanics_patrons.md` (366L) 
 - [x] Unbound Path players have no patron abilities (Unbound benefits come from M8.1 passives)
 - [x] Tests cover ability activation, recharge, tier-up unlock, tier-down lockout, and Unbound exclusion
 
+The shipped ability manifest registers Thyra’s Seasonal Attunement for roll facts, damage, healing and skill checks. Fate continuations retain the season captured when an attack or spell roll was prepared.
+
 **Key references:**
 - *Game Mechanics Patrons — Patron Abilities by Tier*
 - *Game Mechanics Patrons — Recharge Mechanics*
