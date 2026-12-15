@@ -171,7 +171,10 @@ def _active_hooks(actor: CombatParticipant) -> Iterable[ParticipantHooks]:
 
 
 def damage_pool(actor: CombatParticipant) -> int:
-    return sum(hooks.damage_pool(actor) for hooks in _active_hooks(actor))
+    pools = [pool for hooks in _active_hooks(actor) if (pool := hooks.damage_pool(actor))]
+    if len(pools) > 1:
+        raise ValueError(f"{actor.id}: multiple active ability damage pools")
+    return pools[0] if pools else 0
 
 
 def land_damage(actor: CombatParticipant, impact: Damage) -> dict:
