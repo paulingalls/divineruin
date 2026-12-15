@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass, field
 from importlib import import_module
 from typing import TYPE_CHECKING, Literal, Protocol
+
+from participant_state_validation import ParticipantMap, validate_participant_maps
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
@@ -63,7 +65,7 @@ class EncounterFamily:
     summary_priority: int
     validate: tuple[SnapshotValidator, ...]
     actions: EncounterActions
-    legacy_participant_keys: tuple[str, ...] = ()
+    legacy_participant_keys: Mapping[str, str] = field(default_factory=dict, hash=False)
     participant_mark: Callable[[dict], dict] | None = None
     validate_participant_mark: Callable[[dict, dict, int], None] | None = None
     turns: EncounterTurns | None = None
@@ -225,26 +227,26 @@ def produce_participant_marks(creature: dict, actor_id: str) -> dict[str, dict]:
     if family.participant_mark is None:
         return {}
     marks = {key: family.participant_mark(creature)}
-    validate_participant_marks({"id": actor_id, "creature_id": creature["id"], "family_marks": marks}, 1)
+    validate_participant_maps(
+        {"id": actor_id, "creature_id": creature["id"], "family_marks": marks}, 1, participant_map
+    )
     return marks
 
 
-def validate_participant_marks(actor: dict, round_number: int) -> None:
+def participant_map() -> ParticipantMap:
     families = _installed()
-    for family in families.values():
-        for key in family.legacy_participant_keys:
-            if key in actor:
-                raise ValueError(f"Legacy participant key {key!r} for {actor['id']!r}: apply migration 096")
-    marks = actor.get("family_marks", {})
-    if not isinstance(marks, dict):
-        raise ValueError(f"Invalid participant family marks for {actor['id']!r}")
-    for key, mark in marks.items():
-        if key not in families:
-            raise ValueError(f"Unregistered participant mark {key!r} for {actor['id']!r}")
-        if not isinstance(mark, dict):
-            raise ValueError(f"Invalid participant mark {key!r} for {actor['id']!r}")
-        if (validator := families[key].validate_participant_mark) is not None:
-            validator(actor, mark, round_number)
+    return ParticipantMap(
+        field="family_marks",
+        legacy_keys={
+            key: migration for family in families.values() for key, migration in family.legacy_participant_keys.items()
+        },
+        owner_for=lambda key: families[key].validate_participant_mark,
+        registry_name="encounter",
+        legacy_error="Legacy participant key {key!r} for {actor!r}: apply migration {migration}",
+        map_error="Invalid participant family marks for {actor!r}",
+        owner_error="Unregistered participant mark {key!r} for {actor!r}",
+        entry_error="Invalid participant mark {key!r} for {actor!r}",
+    )
 
 
 def load_records(data: dict) -> dict[str, dict]:

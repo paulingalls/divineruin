@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import Awaitable, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from importlib import import_module
 from typing import TYPE_CHECKING, cast
 
+from participant_state_validation import EntryValidator, ParticipantMap
 from world_schema import ContentSchemaError, validate_world_row
 
 if TYPE_CHECKING:
@@ -155,29 +157,37 @@ def combat_end_facts(participants: Sequence[CombatParticipant], prior: Mapping) 
     return facts
 
 
-def validate_participant_state(participant: dict) -> None:
-    actor_id = participant["id"]
-    for registration in installed_registrations():
-        for key, migration in registration.legacy_participant_keys.items():
-            if key in participant:
-                raise ValueError(f"{actor_id}: legacy participant key {key!r} requires migration {migration}")
-    entries = participant.get("ability_states", {})
-    if not isinstance(entries, dict):
-        raise ValueError(f"{actor_id}: ability_states must be an object")
-    if not entries:
-        return
-    if _installed is None:
-        raise ValueError(f"{actor_id}: ability registry is not loaded")
-    for key, entry in entries.items():
-        registration = _installed.by_key.get(key)
-        if registration is None or registration.runtime is None:
-            raise ValueError(f"{actor_id}: unregistered participant ability state {key!r}")
-        if not isinstance(entry, dict):
-            raise ValueError(f"{actor_id}: participant ability state {key!r} must be an object")
-        try:
-            registration.runtime().validate(entry)
-        except ValueError as exc:
-            raise ValueError(f"{actor_id}: invalid participant ability state {key!r}: {exc}") from exc
+def _validate_owned_state(
+    key: str, runtime: Callable[[], AbilityRuntime], actor: dict, entry: dict, _round_number: int
+) -> None:
+    try:
+        runtime().validate(entry)
+    except ValueError as exc:
+        raise ValueError(f"{actor['id']}: invalid participant ability state {key!r}: {exc}") from exc
+
+
+def _state_owner(registrations: AbilityRegistrations, key: str) -> EntryValidator:
+    runtime = registrations.by_key[key].runtime
+    if runtime is None:
+        raise KeyError(key)
+    return partial(_validate_owned_state, key, runtime)
+
+
+def participant_map() -> ParticipantMap:
+    return ParticipantMap(
+        field="ability_states",
+        legacy_keys={
+            key: migration
+            for registration in installed_registrations()
+            for key, migration in registration.legacy_participant_keys.items()
+        },
+        owner_for=None if _installed is None else partial(_state_owner, _installed),
+        registry_name="ability",
+        legacy_error="{actor}: legacy participant key {key!r} requires migration {migration}",
+        map_error="{actor}: ability_states must be an object",
+        owner_error="{actor}: unregistered participant ability state {key!r}",
+        entry_error="{actor}: participant ability state {key!r} must be an object",
+    )
 
 
 def _active_hooks(actor: CombatParticipant) -> Iterable[AbilityRuntime]:

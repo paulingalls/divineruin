@@ -18,6 +18,7 @@ import reaction_windows
 from combat_attack_roll import held_reaction_ac
 from combat_participant import CombatParticipant
 from encounter_testimony import Testimony
+from participant_state_validation import validate_participant_maps
 
 if TYPE_CHECKING:
     from combat_quick_fingers import Wary
@@ -147,8 +148,12 @@ class CombatState:
             if head.get("roll") is not None:
                 held_reaction_ac(head)
         for participant in data["participants"]:
-            ability_registry.validate_participant_state(participant)
-            encounter_registry.validate_participant_marks(participant, data.get("round_number", 1))
+            validate_participant_maps(
+                participant,
+                data.get("round_number", 1),
+                ability_registry.participant_map,
+                encounter_registry.participant_map,
+            )
             if "tier" not in participant:
                 raise ValueError(f"participant {participant.get('id', '?')} missing tier")
             if participant["type"] == "player" and "archetype_id" not in participant:
