@@ -7,7 +7,7 @@ the client.
 
 from collections.abc import Mapping
 
-import ability_registry
+import ability_participant_registry
 import temp_hp
 from encounter_effect_registry import hidden_ids
 from session_data import CombatParticipant, CombatState
@@ -59,7 +59,7 @@ def _project_combatant(p: CombatParticipant, active_id: str | None) -> dict:
         "conditions": [_project_condition(c) for c in p.conditions],
         "isActive": p.id == active_id,
     }
-    packet.update(ability_registry.ui_facts(p))
+    packet.update(ability_participant_registry.ui_facts(p))
     return packet
 
 

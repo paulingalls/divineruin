@@ -8,7 +8,7 @@ from livekit.agents import Agent
 from livekit.agents.llm import FunctionTool, RawFunctionTool, ToolError
 from livekit.agents.voice import RunContext
 
-import ability_registry
+import ability_activation_registry
 import patron_combat_edges
 import roll_interventions
 from session_data import SessionData
@@ -43,7 +43,8 @@ def wrap_tool(tool):
         session = context.userdata
         async with session.fate_lock:
             if session.fate_offer is None or (
-                tool.id == "activate" and ability_registry.roll_intervention_for(bound.arguments.get("id")) is not None
+                tool.id == "activate"
+                and ability_activation_registry.roll_intervention_for(bound.arguments.get("id")) is not None
             ):
                 return await tool(*args, **kwargs)
             ability_id = bound.arguments.get("id")

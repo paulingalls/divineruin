@@ -18,7 +18,7 @@ from acceptance.test_wild_shape_guards import follow_thyra, test_invalid_selecti
 
 import db_mutations
 import db_queries
-from ability_registry import AbilityRuntime
+from ability_participant_registry import AbilityRuntime
 from ability_registry_catalog import load_ability_modules
 from session_data import CombatParticipant
 

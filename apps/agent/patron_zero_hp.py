@@ -2,7 +2,7 @@
 
 from typing import TYPE_CHECKING
 
-import ability_registry
+import ability_roll_registry
 import db_queries
 import oath_timed
 import temp_hp
@@ -81,8 +81,8 @@ async def lock_lethal_damage_players(
 
 
 async def _embrace_hp(target: CombatParticipant, player: dict | None, *, conn: "Connection | None") -> int:
-    roll_facts = await ability_registry.player_roll_facts(player, conn=conn)
-    return min(target.hp_max, max(1, target.hp_max // 2) + ability_registry.healing_bonus(roll_facts))
+    roll_facts = await ability_roll_registry.player_roll_facts(player, conn=conn)
+    return min(target.hp_max, max(1, target.hp_max // 2) + ability_roll_registry.healing_bonus(roll_facts))
 
 
 async def _embrace_donor(

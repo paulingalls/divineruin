@@ -12,7 +12,7 @@ state and write through injected mutation/query modules, but own no transaction.
 from typing import Any
 
 import abilities
-import ability_registry
+import ability_participant_registry
 import combat_area
 import combat_cunning_action
 import combat_maneuver
@@ -193,7 +193,9 @@ async def _resolve_action_packet(
         combat_voice_rules.guard_declaration(
             state, attacker, decl, war_cry_started=bool(progress and WAR_CRIES & progress.steps.keys())
         )
-        if decl.type is DeclarationType.INTERACT and (dismissal := ability_registry.runtime_for_dismissal(decl.action)):
+        if decl.type is DeclarationType.INTERACT and (
+            dismissal := ability_participant_registry.runtime_for_dismissal(decl.action)
+        ):
             return {
                 "actor_id": attacker.id,
                 "resolved": True,

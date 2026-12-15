@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, NotRequired, TypedDict
 
-import ability_registry
+import ability_roll_registry
 import combat_hollow_resonance
 import db_mutations
 import db_mutations_resonance
@@ -140,8 +140,8 @@ async def restore(
         player = await queries.get_player(target.id, conn=conn)
         if player is None:
             raise ValueError(f"Missing authoritative player {target.id!r}")
-        roll_facts = await ability_registry.player_roll_facts(player, conn=conn)
-        amount += ability_registry.healing_bonus(roll_facts, heals)
+        roll_facts = await ability_roll_registry.player_roll_facts(player, conn=conn)
+        amount += ability_roll_registry.healing_bonus(roll_facts, heals)
     restored = heal(target, amount)
     if target.is_fallen and restored > 0:
         revive(target, target.hp_current)
@@ -307,8 +307,8 @@ async def land_exploration(
         initial = base_heal + sum(c["bonus"] for c in components if "bonus" in c)
         amount = initial + ticks
         if amount > 0 and current < maximum:
-            roll_facts = await ability_registry.player_roll_facts(row, conn=conn)
-            amount += ability_registry.healing_bonus(roll_facts, ticks + int(initial > 0))
+            roll_facts = await ability_roll_registry.player_roll_facts(row, conn=conn)
+            amount += ability_roll_registry.healing_bonus(roll_facts, ticks + int(initial > 0))
         hp = healed_hp(current, maximum, amount)
         if hp != current:
             await db_mutations.update_player_hp(pid, hp, conn=conn)

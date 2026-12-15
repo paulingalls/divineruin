@@ -28,7 +28,7 @@ from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
 import abilities
-import ability_registry
+import ability_activation_registry
 import ability_tools
 import draethar_inner_fire
 import item_heal
@@ -191,13 +191,13 @@ async def activate(
         raise ToolError("Thornwall takes start and end points. Omit entity and condition selectors.")
     if id == VEILSTEP and (target_id is not None or target_ids is not None):
         raise ToolError("Veilstep takes a destination point. Omit entity target selectors.")
-    if (intervention := ability_registry.roll_intervention_for(id)) is not None:
+    if (intervention := ability_activation_registry.roll_intervention_for(id)) is not None:
         if condition is not None:
             raise ToolError("The condition selector is only for Restoration Surge and Greater Restoration.")
         return await intervention.activate(context.userdata, id, offer_id, keep)
     if offer_id is not None or keep is not None:
         raise ToolError("offer_id is for a held roll; keep belongs to Fate's Thread.")
-    if (direct := ability_registry.direct_activation_for(id)) is not None:
+    if (direct := ability_activation_registry.direct_activation_for(id)) is not None:
         return await direct.activate(context, target_id, target_ids, condition)
     if id == patron_gateway.GATEWAY:
         if target_ids is not None or condition is not None:

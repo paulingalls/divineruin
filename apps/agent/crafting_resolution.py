@@ -3,7 +3,7 @@
 import random
 from dataclasses import asdict
 
-import ability_registry
+import ability_roll_registry
 from async_rules import resolve_crafting
 from check_skill_modifier import CRAFTING_ACTIVITY_SKILL
 from db_content_queries import get_item
@@ -30,7 +30,7 @@ async def resolve_crafting_outcome(activity: dict, player_data: dict, *, rng: ra
         workspace_access=parameters.get("workspace_access"),
         crafting_tier=parameters.get("crafting_tier"),
         quality_tables=quality_tables,
-        roll_facts=await ability_registry.player_roll_facts(player_data, skill=CRAFTING_ACTIVITY_SKILL),
+        roll_facts=await ability_roll_registry.player_roll_facts(player_data, skill=CRAFTING_ACTIVITY_SKILL),
         rng=rng,
     )
     result = asdict(outcome)

@@ -24,8 +24,8 @@ from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
 
 import abilities
+import ability_participant_registry
 import ability_persistence
-import ability_registry
 import ability_voice_rules
 import combat_counter_reactions
 import combat_hold
@@ -91,7 +91,7 @@ async def _request_ability_activation_impl(
         raise ToolError(str(e)) from e
 
     session: SessionData = context.userdata
-    if runtime := ability_registry.runtime_for_action(ability.id):
+    if runtime := ability_participant_registry.runtime_for_action(ability.id):
         raise ToolError(runtime.activation_refusal(session.in_combat))
     if ability.id == MARSHAL_RALLY and not session.in_combat:
         raise ToolError(f"Rally can only be used in combat. To use it, declare {ability.id} in a combat phase.")

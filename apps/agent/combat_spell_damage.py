@@ -2,7 +2,7 @@
 
 from dataclasses import asdict, replace
 
-import ability_registry
+import ability_roll_registry
 import check_resolution_attack
 import concealment
 import concentration_break
@@ -233,7 +233,7 @@ async def _land_attack(
                 weapon_attack=False,
                 player=player,
                 defender=defender,
-                roll_facts=await ability_registry.player_roll_facts(player, conn=conn),
+                roll_facts=await ability_roll_registry.player_roll_facts(player, conn=conn),
             )
             if (
                 justice := await attack_receipt(session, state, caster, target, player, queries=queries, conn=conn)

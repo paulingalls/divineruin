@@ -79,7 +79,7 @@ async def offer(session, player, result, pending, *, conn, authorized_roller=Non
 
 async def recharge(player_id, player, rest_type, *, conn):
     from _gods_content import load_gods
-    from ability_registry import registered_recharge_state
+    from ability_activation_registry import registered_recharge_state
     from patron_ability_tools import spent_state
     from unbound_tools import DIVINE_IMMUNITY, is_unbound
 

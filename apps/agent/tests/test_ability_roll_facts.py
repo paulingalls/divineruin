@@ -9,6 +9,7 @@ from asyncpg import Connection
 from pack_files import pack_file
 
 import ability_registry
+import ability_roll_registry
 
 
 async def test_player_roll_facts_keep_each_providers_value(monkeypatch) -> None:
@@ -19,7 +20,7 @@ async def test_player_roll_facts_keep_each_providers_value(monkeypatch) -> None:
         assert (player, conn, skill) == (expected_player, connection, "insight")
         return "first value"
 
-    async def second(player, *, conn, skill) -> ability_registry.JsonValue:
+    async def second(player, *, conn, skill) -> ability_roll_registry.JsonValue:
         assert (player, conn, skill) == (expected_player, connection, "insight")
         return [2]
 
@@ -36,7 +37,7 @@ async def test_player_roll_facts_keep_each_providers_value(monkeypatch) -> None:
     )
     ability_registry.install(registrations)
     try:
-        facts = await ability_registry.player_roll_facts(expected_player, conn=connection, skill="insight")
+        facts = await ability_roll_registry.player_roll_facts(expected_player, conn=connection, skill="insight")
         assert facts == {"first": "first value", "second": [2]}
     finally:
         ability_registry.install(original)

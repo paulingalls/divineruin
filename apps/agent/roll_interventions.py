@@ -38,7 +38,7 @@ async def candidates(
     conn: "Connection | None" = None,
     roller: tuple[str, dict] | None = None,
 ) -> RollChoices:
-    from ability_registry import roll_interventions
+    from ability_activation_registry import roll_interventions
 
     sources = []
     for role in roll_interventions():

@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING, cast
 
-from ability_registry import AbilityRegistration, AbilityRuntime, SpellProfileHooks
+from ability_participant_registry import AbilityRuntime
+from ability_registry import AbilityRegistration, SpellProfileHooks
 from wild_shape_profile import PRIMAL_SPELL, WildShapeProfile, validate_form_catalog, wild_shape_profile
 
 if TYPE_CHECKING:

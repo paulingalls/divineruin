@@ -15,7 +15,8 @@ from pack_files import pack_file
 from sample_fixtures import published_payloads
 
 import db_mutations
-from ability_registry import AbilityRegistration, RollIntervention, admit_ability_modules, install
+from ability_activation_registry import RollIntervention
+from ability_registry import AbilityRegistration, admit_ability_modules, install
 from activate_tools import activate
 from check_tools import check
 from combat_death_save import request_death_save

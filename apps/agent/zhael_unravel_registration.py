@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ability_registry import AbilityRegistration, DirectActivation
+from ability_activation_registry import DirectActivation
+from ability_registry import AbilityRegistration
 from zhael_unravel_core import GIFT
 
 if TYPE_CHECKING:

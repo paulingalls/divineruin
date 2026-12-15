@@ -8,7 +8,7 @@ if TYPE_CHECKING:
     from declarations import Declaration
     from session_data import CombatParticipant, CombatState
 
-import ability_registry
+import ability_participant_registry
 import ability_voice_rules
 import combat_grapple
 import condition_voice_rules
@@ -43,7 +43,7 @@ def guard_spell(
     actor = state.get_participant(actor_id)
     if actor is None:
         raise ValueError(f"Unknown spell caster {actor_id!r}")
-    for _, runtime in ability_registry.runtime_factories():
+    for _, runtime in ability_participant_registry.runtime_factories():
         runtime().require_casting(actor, spell)
     sources = charm_sources(actor.conditions, {p.id for p in state.participants})
     if spell.hostile and sources:

@@ -3,7 +3,7 @@
 from copy import deepcopy
 from dataclasses import asdict, replace
 
-import ability_registry
+import ability_roll_registry
 import check_resolution_attack
 import combat_wrongdoing
 import roll_interventions
@@ -46,7 +46,7 @@ async def roll_hostile(session, state, head, declaration, action, contribution, 
         player = await attack_player(attacker, queries=queries, conn=conn)
         defender = await attack_player(target, queries=queries, conn=conn)
         valdris_ac_bonus = await witness_defense(defender, state, attacker, queries=queries, conn=conn)
-        roll_facts = await ability_registry.player_roll_facts(player, conn=conn)
+        roll_facts = await ability_roll_registry.player_roll_facts(player, conn=conn)
         candidates = None
         if fate_rolls is not None and not head.get("sidestep_escaped"):
             candidates = await roll_interventions.candidates(session, queries=queries, conn=conn)

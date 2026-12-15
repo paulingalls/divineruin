@@ -5,7 +5,8 @@ from __future__ import annotations
 from types import ModuleType
 from typing import TYPE_CHECKING
 
-from ability_registry import AbilityRegistration, RollIntervention
+from ability_activation_registry import RollIntervention
+from ability_registry import AbilityRegistration
 from zhael_fate_core import FATE, ROLL_ABILITIES, Candidates, uses_spent
 
 if TYPE_CHECKING:

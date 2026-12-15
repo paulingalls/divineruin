@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
-from ability_registry import AbilityRegistration, DamageBonus
+from ability_registry import AbilityRegistration
+from ability_roll_registry import DamageBonus
 
 if TYPE_CHECKING:
     from asyncpg import Connection, Pool

@@ -29,7 +29,7 @@ import db_queries
 import event_types as E
 import rules_engine
 import social_resolution
-from ability_registry import SocialForecastEffect, social_forecast
+from ability_activation_registry import SocialForecastEffect, social_forecast
 from condition_consume import consume_beneficial_conditions, serialize_combat_check
 from db_errors import validated_player_conditions
 from dice_roll_payloads import build_skill_dice_roll_payload

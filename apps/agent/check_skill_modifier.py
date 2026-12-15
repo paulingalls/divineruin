@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-import ability_registry
+import ability_roll_registry
 from conditions import ConditionEffects, get_condition_effects
 from patron_gifts import skill_gift
 from patron_synergy import (
@@ -132,7 +132,7 @@ def skill_modifier(
         gift_bonus, gift_advantage, gift_name = skill_gift(
             player_data, skill_lower, ally_present=ally_present, natural_terrain=natural_terrain, first_stay=first_stay
         )
-        modifier += gift_bonus + ability_registry.skill_bonus(player_data, roll_facts, skill_lower)
+        modifier += gift_bonus + ability_roll_registry.skill_bonus(player_data, roll_facts, skill_lower)
         advantage = advantage or gift_advantage
         automatic = discovery_skill_bonus(player_data, skill_lower) if discovery else None
         if automatic is not None:

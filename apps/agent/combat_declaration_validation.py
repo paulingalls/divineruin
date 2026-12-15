@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import abilities
+import ability_participant_registry
 import ability_registry
 import combat_area
 import combat_grapple
@@ -195,7 +196,7 @@ def validate_declaration(
             spell = spells.get_spell(declaration.action)
         except ValueError:
             spell = None
-        if runtime := ability_registry.runtime_for_action(declaration.action):
+        if runtime := ability_participant_registry.runtime_for_action(declaration.action):
             runtime.require_selection(actor, declaration, spell)
         if spell is not None:
             combat_spell_profile.validate_target(next_state, actor, declaration, spell)
@@ -243,7 +244,7 @@ def validate_declaration(
             )
 
     if declaration.type is DeclarationType.INTERACT and (
-        runtime := ability_registry.runtime_for_dismissal(declaration.action)
+        runtime := ability_participant_registry.runtime_for_dismissal(declaration.action)
     ):
         runtime.require_dismissal(actor)
     if declaration.type not in (DeclarationType.ATTACK, DeclarationType.ABILITY, DeclarationType.MANEUVER):

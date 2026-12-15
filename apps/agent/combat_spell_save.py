@@ -3,7 +3,7 @@
 from dataclasses import replace
 from functools import partial
 
-import ability_registry
+import ability_roll_registry
 import check_resolution_save
 import combat_damage_affinity
 import conditions
@@ -77,10 +77,10 @@ async def roll_save_damage(
     )
     player = (
         await attack_player(caster, queries=queries, conn=conn)
-        if any(ability_registry.has_damage_bonus(c["damage_type"]) for c in components)
+        if any(ability_roll_registry.has_damage_bonus(c["damage_type"]) for c in components)
         else None
     )
-    roll_facts = await ability_registry.player_roll_facts(player, conn=conn)
+    roll_facts = await ability_roll_registry.player_roll_facts(player, conn=conn)
     rolled = []
     for i, component in enumerate(components):
         if dart_indices is not None:
@@ -91,7 +91,7 @@ async def roll_save_damage(
             total = 0
             if notation != "0":
                 total = dice.maximum(notation) if plant_blight else dice.roll(notation).total
-                total += ability_registry.damage_bonus(player, roll_facts, component["damage_type"])
+                total += ability_roll_registry.damage_bonus(player, roll_facts, component["damage_type"])
             if multiplier > 1:
                 base = profile["components"][i]["dice"]
                 total += sum(dice.roll(base).total for _ in range(multiplier - 1))

@@ -10,7 +10,7 @@ from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
 
 import ability_combat_registry
-import ability_registry
+import ability_participant_registry
 import character_spells
 import check_resolution_attack
 import check_resolution_save
@@ -195,7 +195,7 @@ async def _resolve_phase_locked(
             if legendary is not None and state.open_window is None and fate_rolls.pending is None:
                 state.legendary_continuation = None
 
-        ability_facts = ability_registry.settlement_facts(packet_summaries)
+        ability_facts = ability_participant_registry.settlement_facts(packet_summaries)
         residue = await lost_scout_combat.residue(session, state, queries=queries, mutations=mutations, conn=conn)
         # A held argument that ends combat must hand off before the incoming tool can run.
         ended_on_argument = state.deescalated and combat_ally_pass.held_argument(cs.ally_continuation) is not None

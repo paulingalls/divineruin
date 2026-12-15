@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from ability_registry import AbilityRegistration, SocialForecast
+from ability_activation_registry import SocialForecast
+from ability_registry import AbilityRegistration
 
 if TYPE_CHECKING:
     from session_data import SessionData

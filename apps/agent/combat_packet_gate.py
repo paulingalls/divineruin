@@ -3,8 +3,8 @@
 from livekit.agents.llm import ToolError
 
 import abilities
+import ability_participant_registry
 import ability_persistence
-import ability_registry
 import character_spells
 import combat_ability_save
 import combat_martial
@@ -125,7 +125,9 @@ async def _prevalidate_ability_focus(
             # fails loud before ANY packet resolves — never rolling back a phase that already wrote
             # other actors' HP/Focus (the packet re-checks defensively for direct callers).
             _validate_argument_type(decl)
-        elif resolved_ability is not None and (runtime := ability_registry.runtime_for_action(resolved_ability[0].id)):
+        elif resolved_ability is not None and (
+            runtime := ability_participant_registry.runtime_for_action(resolved_ability[0].id)
+        ):
             runtime.gate(actor, decl, player, resolved_ability[0])
         elif resolved_ability is not None and resolved_ability[0].id in (
             SECOND_WIND,
@@ -182,7 +184,7 @@ async def _prevalidate_ability_focus(
                 )
                 known_spell_ids_by_player[actor_id] = known_spell_ids
             spell = cast_resolver._gate_spell(player, action, known_spell_ids)
-            if runtime := ability_registry.runtime_for_action(spell.id):
+            if runtime := ability_participant_registry.runtime_for_action(spell.id):
                 runtime.gate(actor, decl, player, spell)
             import combat_spell_profile
 

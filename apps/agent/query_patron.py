@@ -13,7 +13,7 @@ import thyra_seasons
 import unbound_tools
 import veythar_wellspring
 from _gods_content import load_gods
-from ability_registry import project_patron_abilities
+from ability_activation_registry import project_patron_abilities
 from aelora_hearthfire import GIFT as HEARTHFIRE
 from combat_terrain import resolve_terrain
 from patron_ability_tools import project_abilities

@@ -3,7 +3,7 @@
 from dataclasses import asdict, replace
 from typing import TYPE_CHECKING
 
-import ability_registry
+import ability_roll_registry
 import check_resolution_attack
 import combat_marks
 import combat_order_riders
@@ -364,7 +364,7 @@ async def prepare_player_swing(
         weapon_profile=profile,
         player=player,
         defender=defender,
-        roll_facts=await ability_registry.player_roll_facts(player, conn=conn),
+        roll_facts=await ability_roll_registry.player_roll_facts(player, conn=conn),
         veiled_strike=strike_mode,
     )
     if (

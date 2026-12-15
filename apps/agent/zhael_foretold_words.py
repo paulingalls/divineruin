@@ -9,7 +9,7 @@ from livekit.agents.voice import RunContext
 import db
 import db_content_queries
 import db_queries
-from ability_registry import SocialForecastEffect
+from ability_activation_registry import SocialForecastEffect
 from condition_consume import serialize_combat_check
 from disposition import resolve_disposition
 from patron_synergy import has_engine_clause, has_engine_synergy

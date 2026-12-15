@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Literal, TypedDict
 
 from livekit.agents.llm import ToolError
 
-import ability_registry
+import ability_roll_registry
 import check_resolution
 import choir_scene
 import concealment
@@ -47,7 +47,7 @@ VALID_DIFFICULTIES = set(rules_engine.DC_TIERS)
 class SkillContext(TypedDict):
     natural_terrain: bool
     first_stay: bool
-    roll_facts: dict[str, ability_registry.JsonValue]
+    roll_facts: dict[str, ability_roll_registry.JsonValue]
 
 
 async def skill_context(
@@ -66,7 +66,7 @@ async def skill_context(
         "first_stay": await check_first_stay(player, session, skill, player_id=player_id, conn=conn),
         "natural_terrain": terrain_exclusion is None
         and await skill_natural_terrain(session, player, skill, combat_state=combat_state, content_mod=content_mod),
-        "roll_facts": await ability_registry.player_roll_facts(player, conn=conn, skill=skill),
+        "roll_facts": await ability_roll_registry.player_roll_facts(player, conn=conn, skill=skill),
     }
 
 

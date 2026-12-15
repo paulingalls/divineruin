@@ -34,7 +34,7 @@ import encounter_facts
 import event_types as E
 import roll_interventions
 import rules_engine
-from ability_registry import social_forecast
+from ability_activation_registry import social_forecast
 from check_discovery import _check_discover_impl
 from check_payloads import CheckPayload
 from check_skill import _check_skill_run

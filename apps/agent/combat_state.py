@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Literal
 
 import ability_combat_registry
+import ability_participant_registry
 import ability_registry
 import combat_order_riders
 import combat_reaction_contest
@@ -153,7 +154,7 @@ class CombatState:
             validate_participant_maps(
                 participant,
                 data.get("round_number", 1),
-                ability_registry.participant_map,
+                ability_participant_registry.participant_map,
                 encounter_registry.participant_map,
             )
             if "tier" not in participant:
