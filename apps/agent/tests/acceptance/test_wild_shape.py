@@ -9,8 +9,7 @@ from pathlib import Path
 
 import pytest
 from acceptance._capstone_helpers import _d20
-from acceptance._wild_shape_harness import ABILITY, SPELL, declare, enter, prepare
-from acceptance._wild_shape_harness import updates as updates
+from acceptance._wild_shape_harness import ABILITY, SPELL, declare, enter, prepare, updates
 from acceptance.mawling_harness import MawlingHarness
 
 import ability_registry

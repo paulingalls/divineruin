@@ -5,9 +5,9 @@ from unittest.mock import patch
 
 import pytest
 from acceptance._capstone_helpers import _d20
+from acceptance._wild_shape_harness import ABILITY, declare, enter, prepare, updates
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_opportunity_strike import participant
-from acceptance.test_wild_shape import ABILITY, declare, enter, prepare, updates
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_wild_shape import walk as walk
 from acceptance.test_wild_shape_lifecycle import DISMISS, player_declaration

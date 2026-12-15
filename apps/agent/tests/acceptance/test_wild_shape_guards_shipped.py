@@ -7,18 +7,10 @@ from unittest.mock import AsyncMock
 
 import asyncpg
 import pytest
+from acceptance._wild_shape_harness import ABILITY, SPELL, declare, enter, prepare, updates
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_wild_shape import (
-    ABILITY,
-    SPELL,
-    declare,
-    enter,
-    prepare,
-    test_activate_is_combat_only,
-    test_transform,
-    updates,
-)
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.test_wild_shape import test_activate_is_combat_only, test_transform
 from acceptance.test_wild_shape import (
     walk as walk,
 )
