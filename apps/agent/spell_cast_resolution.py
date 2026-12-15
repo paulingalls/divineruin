@@ -255,13 +255,12 @@ async def _resolve_cast(
         conditions_mutations_mod=conditions_mutations_mod,
     )
     result.packet.update(visibility_receipt)
-    if plan.focus_saved > 0:
-        echo = veythar_wellspring.cast_receipt(plan.focus_saved, plan.ordinary_generation, plan.generated)
-        result.packet["wellspring_echo"] = echo
-        result.packet["dm_cue"] = veythar_wellspring.describe_cast(echo)
-        if combat_state is None:
-            if revalidate_actor:
-                session.validate_acting_player(player_id)
-            await veythar_wellspring.settle(player_id, conn=conn)
-            result.events.append(lambda: veythar_wellspring.publish_spend(session, player_id))
+    decorated = veythar_wellspring.decorate_cast(
+        result.packet, focus_saved=plan.focus_saved, ordinary=plan.ordinary_generation, generated=plan.generated
+    )
+    if decorated and combat_state is None:
+        if revalidate_actor:
+            session.validate_acting_player(player_id)
+        await veythar_wellspring.settle(player_id, conn=conn)
+        result.events.append(lambda: veythar_wellspring.publish_spend(session, player_id))
     return result

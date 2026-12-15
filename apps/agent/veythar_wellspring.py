@@ -21,21 +21,20 @@ async def arm(player_id: str, *, conn: asyncpg.Connection) -> dict:
     return {"armed": True, "dm_cue": f"{NAME} is armed. {ARMED_HINT}"}
 
 
-def cast_receipt(focus_saved: int, ordinary: int, generated: int) -> dict:
-    return {
+def decorate_cast(packet: dict, *, focus_saved: int, ordinary: int, generated: int) -> bool:
+    if focus_saved <= 0:
+        return False
+    packet["wellspring_echo"] = {
         "id": ECHO,
         "name": NAME,
         "focus_saved": focus_saved,
         "ordinary_resonance": ordinary,
         "resonance_generated": generated,
     }
-
-
-def describe_cast(receipt: dict) -> str:
-    return (
-        f"{NAME} saves {receipt['focus_saved']} Focus. "
-        f"The spell generates {receipt['resonance_generated']} Resonance, double its normal amount."
+    packet["dm_cue"] = (
+        f"{NAME} saves {focus_saved} Focus. The spell generates {generated} Resonance, double its normal amount."
     )
+    return True
 
 
 async def settle(player_id: str, *, conn: asyncpg.Connection) -> None:
