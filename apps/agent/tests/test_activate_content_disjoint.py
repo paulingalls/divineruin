@@ -3,11 +3,14 @@
 import json
 from itertools import combinations
 
+import pytest
 from pack_files import pack_file
 
 from _gods_content import load_gods
 from activate_tools import _RESERVED
 from veil_ward import VEIL_ANCHORS
+
+pytestmark = pytest.mark.pack_acceptance
 
 _CONTENT = pack_file("")
 
