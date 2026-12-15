@@ -28,7 +28,7 @@ CATALOGS = (
     ("creation_subset", "load_creation_offer"),
     ("abilities", "load_abilities"),
     ("milestones", "load_milestones"),
-    ("mentor_variants", "load_mentor_variants"),
+    ("ability_variants", "load_ability_variants"),
     ("role_archetypes", "load_role_archetypes"),
     ("settlement_templates", "load_settlement_templates"),
     ("npcs", "load_npcs"),

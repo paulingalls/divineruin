@@ -5,7 +5,7 @@ import { validateContentRow } from "./content-schema.ts";
 let mentorVariants: ReadonlyMap<string, MentorVariant> = new Map();
 
 // getMentorVariant is fail-loud (raises on unknown); getVariantsForAbility is a list
-// query returning [] for unknown — mirroring Python get_mentor_variant /
+// query returning [] for unknown — mirroring Python ability_variants.get_ability_variant /
 // get_variants_for_ability.
 export function getMentorVariant(id: string): MentorVariant {
   const variant = mentorVariants.get(id);

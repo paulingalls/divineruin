@@ -30,9 +30,9 @@ from livekit.agents.voice import RunContext
 import abilities
 import ability_activation_registry
 import ability_tools
+import ability_variants
 import draethar_inner_fire
 import item_heal
-import mentor_variants
 import patron_ability_tools
 import patron_gateway
 import patron_gift_tools
@@ -241,7 +241,7 @@ def _resolve_kind(id: str, *, spells_mod, abilities_mod, variants_mod, anchors_m
     except ValueError:
         pass
     try:
-        variants_mod.get_mentor_variant(id)
+        variants_mod.get_ability_variant(id)
         return "variant"
     except ValueError:
         pass
@@ -258,7 +258,7 @@ async def _activate_impl(
     destination: dict | None = None,
     spells_mod=spells,
     abilities_mod=abilities,
-    variants_mod=mentor_variants,
+    variants_mod=ability_variants,
     anchors_mod=veil_ward,
     cast_spell_mod=spell_casting,
     ability_mod=ability_tools,
@@ -334,7 +334,7 @@ async def _activate_impl(
             **({"condition": condition} if condition is not None else {}),
         )
     if kind == "variant":
-        variant = variants_mod.get_mentor_variant(id)
+        variant = variants_mod.get_ability_variant(id)
         result = await ability_mod._request_ability_activation_impl(
             context,
             variant.ability_id,

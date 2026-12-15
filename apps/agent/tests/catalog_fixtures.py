@@ -5,11 +5,11 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from ability_variants_config_fixture import setup_ability_variants_config_fixture
 from archetype_abilities_config_fixture import setup_archetype_abilities_config_fixture
 from archetype_milestones_config_fixture import setup_archetype_milestones_config_fixture
 from archetypes_config_fixture import setup_archetypes_config_fixture
 from companion_profiles_config_fixture import setup_companion_profiles_config_fixture
-from mentor_variants_config_fixture import setup_mentor_variants_config_fixture
 from npcs_config_fixture import setup_npcs_config_fixture
 from pack_files import FIXTURE_PACK, pack_file
 from racial_resonance_config_fixture import setup_racial_resonance_config_fixture
@@ -90,7 +90,7 @@ def install_test_catalogs() -> None:
     setup_spells_config_fixture()
     setup_archetype_abilities_config_fixture()
     setup_racial_resonance_config_fixture()
-    setup_mentor_variants_config_fixture()
+    setup_ability_variants_config_fixture()
     setup_role_archetypes_config_fixture()
     setup_companion_profiles_config_fixture()
     setup_settlement_templates_config_fixture()

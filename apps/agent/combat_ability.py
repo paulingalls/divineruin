@@ -15,6 +15,7 @@ import combat_yield
 import condition_voice_rules
 import db_queries
 import patron_synergy_heal
+from ability_variants import AbilityVariant
 from combat_ability_cast import AbilityCastOutcome as AbilityCastOutcome
 from combat_ability_cast import _attach_riders as _attach_riders
 from combat_ability_cast import _resolve_ability_packet as _resolve_ability_packet
@@ -26,7 +27,6 @@ from combat_condition_landing import (
 )
 from combat_condition_target import _resolve_condition_target
 from combat_structures import blocked_reason, line_blocker
-from mentor_variants import MentorVariant
 from patron_synergy_combat import inspire_attack_upgrade
 from resource_costs import gate_pool
 from session_data import CombatParticipant, SessionData
@@ -55,7 +55,7 @@ def condition_ability(resolved: DeclaredAbility | None) -> DeclaredAbility | Non
 def _gate_ability_condition(
     player: dict,
     ability: "abilities.Ability",
-    variant: MentorVariant | None = None,
+    variant: AbilityVariant | None = None,
 ) -> None:
     """Declare-time fail-loud gate for a non-spell condition ability (M4.8 story-005): validate the
     ability's Stamina/Focus with NO writes, mirroring _gate_deescalation / _gate_spell so a bad
@@ -204,7 +204,7 @@ async def _resolve_ability_condition_packet(
     return _with_variant(summary, variant)
 
 
-def _with_variant(summary: dict, variant: MentorVariant | None) -> dict:
+def _with_variant(summary: dict, variant: AbilityVariant | None) -> dict:
     if variant is not None:
         summary["variant_id"] = variant.id
         summary["cultural_attribution"] = variant.cultural_attribution

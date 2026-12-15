@@ -256,7 +256,7 @@ def validate_role_pool_binding(role_id: str, inventory_pool: str | None, pool_id
 async def load_role_archetypes() -> None:
     """Load the role archetype catalog from the DB into _role_archetypes.
 
-    Called at agent + async-worker startup beside load_mentor_variants(). Fails loud if the
+    Called at agent + async-worker startup beside load_ability_variants(). Fails loud if the
     query or a row errors. Builds a local dict then swaps in one synchronous step (no await
     between), so a malformed row fails loud WITHOUT wiping an already-loaded map and a
     concurrent get_role_archetype never observes a half-populated map.
