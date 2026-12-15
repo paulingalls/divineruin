@@ -277,8 +277,8 @@ async def test_rewind_freezes_the_departed_source_in_a_live_hearthfire_checkpoin
     with rolls({20: 1, 6: 2}):
         await unravel.call("resolve_phase")
         result = await unravel.call("resolve_phase")
-    if offer := result.get("fate_offer"):
-        result = await unravel.call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
+    offer = result["fate_offer"]
+    result = await unravel.call("activate", id="zhael_fates_thread", offer_id=offer["offer_id"], keep="original")
     [receipt] = [entry for packet in result["packets"] for entry in packet.get("zone_entries", [])]
     assert (receipt["source_id"], receipt["dc"], receipt["success"]) == (guest, dc, False)
     assert require_spatial(unravel.session.combat_state)["positions"][mover]["x"] == pytest.approx(center + 15)
