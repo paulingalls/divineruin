@@ -67,7 +67,8 @@ function VoiceStateIndicator({ connectionState }: { connectionState: string }) {
 
 function HpBar() {
   const character = useStore(characterStore, (s) => s.character);
-  const display = getPersistentHpDisplay(character);
+  const combatState = useStore(hudStore, (s) => s.combatState);
+  const display = getPersistentHpDisplay(character, combatState);
   const widthAnim = useSharedValue(1);
   const pulseOpacity = useSharedValue(1);
 
@@ -105,6 +106,11 @@ function HpBar() {
 
   return (
     <>
+      {display.formName && (
+        <ThemedText style={styles.formLabel} numberOfLines={1}>
+          {display.formName}
+        </ThemedText>
+      )}
       <View style={styles.hpTrack}>
         <Animated.View style={[styles.hpFill, barStyle]} />
       </View>
@@ -324,6 +330,12 @@ const styles = StyleSheet.create({
   hpFill: {
     height: 3,
     borderRadius: 1.5,
+  },
+  formLabel: {
+    ...FontStyles.system,
+    fontSize: 10,
+    color: BrandColors.bone,
+    maxWidth: 96,
   },
   tempHpLabel: {
     ...FontStyles.system,

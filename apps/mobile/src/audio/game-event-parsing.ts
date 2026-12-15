@@ -81,6 +81,14 @@ export function parseCondition(raw: unknown): Condition | null {
   };
 }
 
+function parseWildShape(raw: unknown): Combatant["wildShape"] {
+  if (typeof raw !== "object" || raw === null) return;
+  const { name, hpCurrent, hpMax } = raw as Record<string, unknown>;
+  if (typeof name !== "string" || typeof hpCurrent !== "number" || typeof hpMax !== "number")
+    return;
+  return { name, hpCurrent, hpMax };
+}
+
 export function parseCombatant(raw: unknown): Combatant | null {
   if (typeof raw !== "object" || raw === null) return null;
   const c = raw as Record<string, unknown>;
@@ -88,7 +96,9 @@ export function parseCombatant(raw: unknown): Combatant | null {
   const conditions = Array.isArray(c.conditions)
     ? c.conditions.map(parseCondition).filter((x): x is Condition => x !== null)
     : [];
+  const wildShape = parseWildShape(c.wildShape);
   return {
+    ...(wildShape && { wildShape }),
     id: c.id,
     name: c.name,
     isAlly: typeof c.isAlly === "boolean" ? c.isAlly : false,

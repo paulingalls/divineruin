@@ -275,12 +275,12 @@ async def test_transform(
         assert packet["cast"]["resonance_generated"] > 0
     else:
         assert packet["effect"] and packet["narration_cue"]
-    assert any(
-        p.get("wildShape") == {"formId": form, "name": name, "hpCurrent": hp, "hpMax": hp}
-        for event in updates(walk)
-        for p in event["combatants"]
-        if p["id"] == pid
-    )
+    shaped = next(p for event in updates(walk) for p in event["combatants"] if p["id"] == pid and "wildShape" in p)
+    wire = json.loads((ROOT / "packages/shared/fixtures/event_wire.json").read_text())
+    (fixture,) = wire["events"]["wild_shape_combat"]["combatants"]
+    assert shaped.keys() == fixture.keys()
+    assert shaped["wildShape"].keys() == fixture["wildShape"].keys()
+    assert shaped["wildShape"] == {"formId": form, "name": name, "hpCurrent": hp, "hpMax": hp}
     state = await walk.reload()
     raw = json.loads(await walk.pool.fetchval("SELECT data FROM combat_instances WHERE combat_id=$1", state.combat_id))
     saved = next(p for p in raw["participants"] if p["id"] == pid)

@@ -106,6 +106,29 @@
         }
       ]
     },
+    "wild_shape_combat": {
+      "type": "combat_ui_update",
+      "round": 1,
+      "combatants": [
+        {
+          "id": "player-1",
+          "name": "Druid",
+          "isAlly": true,
+          "yielded": false,
+          "hpCurrent": 18,
+          "hpMax": 30,
+          "tempHp": 2,
+          "conditions": [],
+          "isActive": true,
+          "wildShape": {
+            "formId": "grey_wolf",
+            "name": "Grey Wolf",
+            "hpCurrent": 11,
+            "hpMax": 11
+          }
+        }
+      ]
+    },
     "temp_hp_combat_start": {
       "type": "combat_ui_update",
       "round": 1,

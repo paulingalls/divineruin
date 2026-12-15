@@ -54,9 +54,10 @@ test("fixture event types match the TS wire constants", () => {
   }
   expect(EVENTS.discover_reveal_cue.type).toBe(E.PLAY_SOUND);
   expect(EVENTS.party_yield_combat.type).toBe(E.COMBAT_UI_UPDATE);
+  expect(EVENTS.wild_shape_combat.type).toBe(E.COMBAT_UI_UPDATE);
   expect(EVENTS.currency_gained.type).toBe(E.CURRENCY_GAINED);
   expect(EVENTS.currency_spent.type).toBe(E.CURRENCY_SPENT);
-  expect(Object.keys(EVENTS)).toHaveLength(42);
+  expect(Object.keys(EVENTS)).toHaveLength(43);
 });
 
 test.each(["currency_gained", "currency_spent"] as const)(
