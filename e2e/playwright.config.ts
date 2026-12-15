@@ -77,7 +77,7 @@ const serverWebServer = {
 };
 
 const mobileWebServer = {
-  command: `cd apps/mobile && bunx expo start --web --port ${APP_PORT} --non-interactive`,
+  command: `cd apps/mobile && bunx expo start --web --port ${APP_PORT}`,
   cwd: "../",
   // Expo binds before it answers HTTP; a `port` probe goes ready early. `url` polls
   // for a real 200; the 120s timeout gives it headroom. Mirrors webWebServer's
@@ -94,6 +94,8 @@ const mobileWebServer = {
   stdout: "pipe" as const,
   env: {
     EXPO_PUBLIC_API_URL: API_ORIGIN,
+    // File changes can clear Expo's SSR module registry during a render.
+    CI: "1",
   },
 };
 
