@@ -37,6 +37,11 @@
         "scripts/pack_selection.py",
         "scripts/pack-test-import-edges.json",
         "apps/agent/tests/**/*.py"
+      ],
+      "keyed": [
+        "scripts/pack_test_import_guard.py",
+        "scripts/pack_selection.py",
+        "apps/agent/tests/**/*.py"
       ]
     },
     "dice-patch-ratchet": {
