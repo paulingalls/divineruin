@@ -12,6 +12,7 @@ from dataclasses import asdict
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
+import ability_registry
 import spells
 from session_data import SessionData
 from tool_support import _validate_id
@@ -40,4 +41,8 @@ async def _get_spell_info_impl(
         spell = spells_mod.get_spell(spell_id)
     except ValueError as e:
         raise ToolError(str(e)) from e
-    return json.dumps(asdict(spell))
+    result = asdict(spell)
+    del result["ability_profiles"]
+    for registration in ability_registry.installed_registrations():
+        result[registration.key] = registration.project_profile(spell.ability_profiles.get(registration.key))
+    return json.dumps(result)

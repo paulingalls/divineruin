@@ -28,8 +28,8 @@ def content_modules() -> set[str]:
     return {path.stem for path in AGENT.glob("*.py") if path.stem.split("_")[0] in prefixes}
 
 
-def family_vocabulary() -> tuple[set[str], set[str]]:
-    """Registered family keys, and the terms only family owners use: owner ids and action kinds."""
+def family_vocabulary() -> tuple[set[str], set[str], set[str]]:
+    """Return encounter keys, encounter-only terms and registered ability keys."""
 
     def read(name: str):
         return json.loads(pack_file(name).read_text(encoding="utf-8"))
@@ -49,7 +49,12 @@ def family_vocabulary() -> tuple[set[str], set[str]]:
     others = [row for row in rows if not row.get("encounter_family")]
     shared = set().union(*(kinds(row) for row in others))
     terms = {row["id"] for row in owners} | (set().union(*(kinds(row) for row in owners)) - shared)
-    return keys, terms
+    abilities = read("ability_modules.json")
+    if not isinstance(abilities, dict) or not all(
+        key.isidentifier() and isinstance(module, str) and module.isidentifier() for key, module in abilities.items()
+    ):
+        raise ValueError("ability_modules.json must map ability keys to module names")
+    return keys, terms, set(abilities)
 
 
 def dynamic_module(node: ast.Call) -> str | None:

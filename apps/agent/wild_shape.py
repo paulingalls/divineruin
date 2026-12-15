@@ -15,6 +15,9 @@ from creature_combat import translate_creature
 from creature_loot_catalog import loot_ids
 from resource_costs import gate_pool
 from wild_shape_profile import PRIMAL_SPELL, WildShapeProfile
+from wild_shape_registration import DISMISS_ACTION as DISMISS_ACTION
+from wild_shape_registration import DRUID_ABILITY as DRUID_ABILITY
+from wild_shape_registration import spell_profile
 from world_regions import region_ids
 
 if TYPE_CHECKING:
@@ -23,9 +26,6 @@ if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from declarations import Declaration
     from spells import Spell
-
-DRUID_ABILITY = "druid_wild_shape"
-DISMISS_ACTION = "dismiss_wild_shape"
 
 
 class WildShapeState(TypedDict):
@@ -101,10 +101,7 @@ def activation_refusal(*, in_combat: bool) -> str:
 def druid_profile() -> WildShapeProfile:
     from spells import get_spell
 
-    profile = get_spell(PRIMAL_SPELL).wild_shape
-    if profile is None:
-        raise RuntimeError(f"{PRIMAL_SPELL} has no Wild Shape profile")
-    return profile
+    return spell_profile(get_spell(PRIMAL_SPELL))
 
 
 def require_selection(actor: CombatParticipant, decl: Declaration, profile: WildShapeProfile, *, level: int) -> str:

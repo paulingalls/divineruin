@@ -1,5 +1,6 @@
 """Player ability packet dispatch inside the phase transaction."""
 
+import ability_registry
 import combat_marshal_rally
 import combat_martial
 import combat_orders
@@ -7,7 +8,6 @@ import combat_reposition
 import combat_sacrifice_play
 import combat_shadow_step
 import veythar_wellspring
-import wild_shape
 from combat_ability import (
     AbilityCastOutcome,
     _resolve_ability_condition_packet,
@@ -63,19 +63,14 @@ async def resolve(
     # ability-condition path — deduct its cost and land the condition on the target participant —
     # NOT through _resolve_ability_packet (which casts a spell). Pre-gated in _prevalidate_ability_focus.
     resolved = declared_ability(decl.action)
-    if resolved is not None and resolved[0].id == wild_shape.DRUID_ABILITY:
+    if resolved is not None and (registration := ability_registry.for_action(resolved[0].id)):
         locked = await queries.get_player(attacker.id, conn=conn, for_update=True)
         if locked is None:
-            raise RuntimeError(f"Missing locked player row for Wild Shape: {attacker.id}")
+            raise RuntimeError(f"Missing locked player row for {decl.action}: {attacker.id}")
         ability = resolved[0]
-        cost = ability.cost
-        form_id, focus, stamina = wild_shape.gate(
-            attacker, decl, locked, wild_shape.druid_profile(), focus_cost=cost.focus, stamina_cost=cost.stamina
-        )
-        beast = await wild_shape.prepare_form(form_id, conn)
-        transformation = await wild_shape.transform(
-            attacker, form_id, beast, player=locked, focus=focus, stamina=stamina, conn=conn
-        )
+        selection, focus, stamina = registration.gate(attacker, decl, locked, ability)
+        prepared = await registration.prepare(selection, conn)
+        transformation = await registration.transform(attacker, selection, prepared, locked, focus, stamina, conn)
         return {
             "actor_id": attacker.id,
             "resolved": True,

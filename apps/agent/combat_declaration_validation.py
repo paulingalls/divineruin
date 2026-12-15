@@ -4,6 +4,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 import abilities
+import ability_registry
 import combat_area
 import combat_grapple
 import combat_martial
@@ -15,7 +16,6 @@ import combat_spatial_declarations
 import combat_voice_rules
 import encounter_action_registry
 import encounter_effect_registry
-import wild_shape
 from combat_ability import _find_action
 from combat_ability_gate import (
     CUNNING_ACTION,
@@ -194,13 +194,8 @@ def validate_declaration(
             spell = spells.get_spell(declaration.action)
         except ValueError:
             spell = None
-        profile = (
-            wild_shape.druid_profile()
-            if declaration.action == wild_shape.DRUID_ABILITY
-            else (spell.wild_shape if spell is not None else None)
-        )
-        if profile is not None:
-            wild_shape.require_selection(actor, declaration, profile, level=actor.level)
+        if registration := ability_registry.for_action(declaration.action):
+            registration.require_selection(actor, declaration, spell)
         if spell is not None:
             combat_spell_profile.validate_target(next_state, actor, declaration, spell)
             if spell.id == GREATER_RESTORATION:
@@ -246,8 +241,10 @@ def validate_declaration(
                 f"cast abilities, and an enemy only its condition actions; declare an attack from {available}"
             )
 
-    if declaration.type is DeclarationType.INTERACT and declaration.action == wild_shape.DISMISS_ACTION:
-        wild_shape.require_dismissal(actor)
+    if declaration.type is DeclarationType.INTERACT and (
+        registration := ability_registry.for_dismissal(declaration.action)
+    ):
+        registration.require_dismissal(actor)
     if declaration.type not in (DeclarationType.ATTACK, DeclarationType.ABILITY, DeclarationType.MANEUVER):
         return
     if pool_action is not None and not action_has_direct_line(pool_action):

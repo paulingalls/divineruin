@@ -25,6 +25,7 @@ from livekit.agents.voice import RunContext
 
 import abilities
 import ability_persistence
+import ability_registry
 import ability_voice_rules
 import combat_counter_reactions
 import combat_hold
@@ -45,7 +46,6 @@ import patron_synergy_heal
 import reaction_gate
 import reaction_spend
 import spells
-import wild_shape
 from combat_ability_gate import (
     MARSHAL_RALLY,
     RALLYING_SHOUT,
@@ -91,8 +91,8 @@ async def _request_ability_activation_impl(
         raise ToolError(str(e)) from e
 
     session: SessionData = context.userdata
-    if ability.id == wild_shape.DRUID_ABILITY:
-        raise ToolError(wild_shape.activation_refusal(in_combat=session.in_combat))
+    if registration := ability_registry.for_action(ability.id):
+        raise ToolError(registration.activation_refusal(session.in_combat))
     if ability.id == MARSHAL_RALLY and not session.in_combat:
         raise ToolError(f"Rally can only be used in combat. To use it, declare {ability.id} in a combat phase.")
     reaction_actor = session.require_reaction_actor() if ability.ability_type == "reaction" else None
