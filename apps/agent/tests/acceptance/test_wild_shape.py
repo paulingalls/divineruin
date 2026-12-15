@@ -4,6 +4,7 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -17,6 +18,7 @@ import db
 import db_queries
 import event_types
 import spells
+import wild_shape_registration
 from ability_registry_catalog import load_ability_modules
 from activate_tools import activate
 from warm_prompts import format_combat_hot_line
@@ -61,10 +63,18 @@ async def test_catalog(reset_db_pool: str) -> None:
     missing.pop("wild_shape", None)
     bad_rows.append((missing, "wild_shape"))
     try:
+        unregistered = f"{SPELL}.*wild_shape.*no registered spell profile"
         ability_registry.install(ability_registry.admit_ability_modules({}))
         try:
-            with pytest.raises(ContentSchemaError, match=f"{SPELL}.*wild_shape.*no registered spell profile"):
+            with pytest.raises(ContentSchemaError, match=unregistered):
                 await spells.load_spells()
+            with pytest.MonkeyPatch.context() as patch:
+                provider = wild_shape_registration
+                registration = provider.register()
+                patch.setattr(provider, "register", lambda: replace(registration, key="other_form"))
+                ability_registry.install(ability_registry.admit_ability_modules({"other_form": provider.__name__}))
+                with pytest.raises(ContentSchemaError, match=unregistered):
+                    await spells.load_spells()
         finally:
             await load_ability_modules()
         await spells.load_spells()
