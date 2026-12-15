@@ -8,6 +8,7 @@ from functools import partial
 
 import asyncpg
 
+import ability_combat_registry
 import check_resolution_save
 import concentration
 import db
@@ -93,7 +94,7 @@ async def break_concentration_on_damage(
                 "constitution",
                 dc,
                 "concentration",
-                advantage=encounter_facts.hearth_save_advantage(cstate, damaged_player_id),
+                advantage=ability_combat_registry.save_advantage(cstate, damaged_player_id),
                 bonus_dice_eligible=False,
                 originating_participant_id=progress.originating_participant_id if progress is not None else None,
                 rally_sources=encounter_facts.pending_rally(combat_state, damaged_player_id),

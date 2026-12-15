@@ -9,8 +9,8 @@ from typing import Any
 from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
 
+import ability_combat_registry
 import ability_registry
-import aelora_hearthfire
 import character_spells
 import check_resolution_attack
 import check_resolution_save
@@ -349,14 +349,14 @@ async def _resolve_phase_locked(
                     session, resonance_track=m.resonance, caster_id=m.player_id
                 )
 
-    hearthfire_heals = wrap.hearthfire_heals if wrap is not None else []
+    effects = wrap.ability_effects if wrap is not None else {}
     if state.wrap_continuation is not None:
-        hearthfire_heals = state.wrap_continuation["wrap"].get("hearthfire_heals", [])
+        effects = state.wrap_continuation["wrap"].get("ability_effects", {})
 
     if handoff is not None:
-        if hearthfire_heals:
+        if terminal_effects := ability_combat_registry.facts(state, effects, terminal=True):
             agent, payload = handoff
-            handoff = agent, json.dumps({**json.loads(payload), "hearthfire": {"zones": [], "heals": hearthfire_heals}})
+            handoff = agent, json.dumps({**json.loads(payload), "ability_effects": terminal_effects})
         logger.info("resolve_phase: engine end-condition %s -> end_combat", ended_outcome)
         return handoff
 
@@ -382,8 +382,8 @@ async def _resolve_phase_locked(
         "exhaustion_narration": exhaustion_narration,
         "legendary_available": wrap_adv.legendary_available,
     }
-    if state.hearthfire_zones or hearthfire_heals:
-        response["hearthfire"] = aelora_hearthfire.facts(state, hearthfire_heals)
+    if ability_effects := ability_combat_registry.facts(state, effects):
+        response["ability_effects"] = ability_effects
     if legendary is not None:
         response.update(
             actor_id=legendary["actor_id"],

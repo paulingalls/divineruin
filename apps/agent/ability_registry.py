@@ -17,6 +17,7 @@ if TYPE_CHECKING:
     from livekit.agents.voice import RunContext
 
     from abilities import Ability
+    from ability_combat_registry import CombatAbility
     from combat_participant import CombatParticipant
     from declarations import Declaration
     from roll_interventions import Keep, RollChoices
@@ -139,6 +140,7 @@ class AbilityRegistration:
     skill_bonus: Callable[[dict, object, str], int] | None = None
     post_cast: PostCast | None = None
     structure_kind: Callable[[], StructureKind] | None = None
+    combat: CombatAbility | None = None
     legacy_combat_keys: Mapping[str, str] = field(default_factory=dict)
 
 

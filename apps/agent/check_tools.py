@@ -18,6 +18,7 @@ import logging
 from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
+import ability_combat_registry
 import check_payloads
 import check_resolution_save
 import combat_fate_rolls
@@ -218,7 +219,7 @@ async def _check_save_impl(
             save_type,
             dc,
             effect_on_fail,
-            advantage=encounter_facts.hearth_save_advantage(state, player_id),
+            advantage=ability_combat_registry.save_advantage(state, player_id),
             scholars_ward=scholars_ward(player),
             hollow_source=effect_on_fail.strip().lower() == "hollowed",
             rally_sources=encounter_facts.pending_rally(state, player_id),

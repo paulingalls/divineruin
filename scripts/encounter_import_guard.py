@@ -6,8 +6,10 @@ from collections import Counter
 from collections.abc import Iterator
 
 if __package__:
+    from .engine_string_literals import constant_string
     from .game_pack import ROOT, pack_file
 else:
+    from engine_string_literals import constant_string
     from game_pack import ROOT, pack_file
 
 AGENT = ROOT / "apps/agent"
@@ -66,8 +68,8 @@ def dynamic_module(node: ast.Call) -> str | None:
                     None,
                 )
             )
-            if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
-                return argument.value
+            if argument is not None:
+                return constant_string(argument)
     return None
 
 

@@ -159,8 +159,8 @@ def _record_leg(facts: dict, moved: dict, budget: dict) -> dict:
         "closed_distance": travel > 0,
         **({"left_pit": True} if moved.get("left_pit") else {}),
     }
-    if "hearthfire_entries" in moved:
-        result["hearthfire_entries"] = facts.get("hearthfire_entries", []) + moved["hearthfire_entries"]
+    if "zone_entries" in moved:
+        result["zone_entries"] = facts.get("zone_entries", []) + moved["zone_entries"]
     if not moved["resolved"]:
         result.update(resolved=False, attack_resolved=False, reason=moved["reason"])
     if moved.get("left_pit") or not moved["resolved"]:

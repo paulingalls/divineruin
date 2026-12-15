@@ -5,7 +5,8 @@ from typing import Any
 from unittest.mock import patch
 
 import pytest
-from _mortaen_threshold_fixtures import FOE, active, events, fight
+from _mortaen_threshold_fixtures import FOE, SWORD, active, events, fight
+from _patron_engine_fixtures import configure
 from _unbound_path_fixtures import row
 from _zhael_fate_fixtures import game_tools
 from livekit.agents.llm import ToolError
@@ -14,9 +15,13 @@ from voice_condition_fixtures import participant
 
 import db_mutations
 from combat_agent import CombatAgent
+from combat_opportunity import STRIKE
 from combat_participant import CombatParticipant
+from combat_spatial import require_spatial
 from dice import DiceResult
+from patron_gift_tools import write_state
 from session_data import CompanionState
+from zhael_fate import FATE
 
 GIFT = "aelora_hearthfire"
 COMPANION = "companion_kael"
@@ -87,3 +92,42 @@ def move(actor_id: str, x: float) -> dict:
         "actor_id": actor_id,
         "destination": point(x),
     }
+
+
+async def start_outside(
+    world: SimpleNamespace, call: Any, *, x: float = 30, z: float = 0, suppress_fate: bool = True
+) -> None:
+    state = active(world)
+    require_spatial(state)["positions"][FOE] = point(x, z)
+    require_spatial(state)["speeds"][FOE] = 65
+    if suppress_fate:
+        await spend_fate(world)
+    await checkpoint(world)
+    await call("activate", id=GIFT)
+
+
+async def spend_fate(world: SimpleNamespace) -> None:
+    async with world.pool.acquire() as conn:
+        await write_state(world.ids[1], {"spent": True}, gift_id=FATE, conn=conn)
+
+
+async def zone_between_reach_exits(world: SimpleNamespace, call: Any, *, enemy_hp: int) -> None:
+    await start_outside(world, call)
+    owner, guest = world.ids
+    state = active(world)
+    require_spatial(state)["positions"].update({owner: point(30), guest: point(20), COMPANION: point(0)})
+    reach_weapon = {**SWORD, "id": "halberd_basic", "name": "Halberd", "type": "melee", "reach": 10}
+    await configure(
+        world,
+        "zhael",
+        "warrior",
+        index=1,
+        equipment={"main_hand": reach_weapon},
+        patron_gifts={FATE: {"spent": True}},
+    )
+    later = participant(state, guest)
+    later.action_pool = [reach_weapon]
+    later.reaction_ids.append(STRIKE)
+    later.has_reaction_ability = True
+    participant(state, FOE).hp_current = enemy_hp
+    await checkpoint(world)

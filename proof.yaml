@@ -11,6 +11,7 @@
       "sets": ["land", "super"],
       "inputs": [
         "scripts/encounter_import_guard.py",
+        "scripts/engine_string_literals.py",
         "scripts/encounter-import-sites.json",
         "scripts/game_pack.py",
         "apps/agent/*.py",
@@ -21,6 +22,7 @@
         "games/divineruin/content/encounter_templates.json"
       ],
       "keyed": [
+        "scripts/engine_string_literals.py",
         "apps/agent/*.py",
         "games/fixture/content/ability_modules.json",
         "games/divineruin/content/ability_modules.json",
@@ -89,6 +91,8 @@
       "scripts/content_world_rows.py",
       "scripts/world_content_references.py",
       "apps/agent/ability_registry.py",
+      "apps/agent/ability_combat_registry.py",
+      "apps/agent/aelora_hearthfire_registration.py",
       "apps/agent/participant_state_validation.py",
       "apps/agent/wild_shape_registration.py",
       "apps/agent/abilities.py",
