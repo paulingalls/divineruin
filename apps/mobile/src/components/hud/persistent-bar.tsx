@@ -20,6 +20,7 @@ import { sessionStore } from "@/stores/session-store";
 import { characterStore } from "@/stores/character-store";
 import { hudStore } from "@/stores/hud-store";
 import { panelStore, type PanelTab } from "@/stores/panel-store";
+import { getPersistentHpDisplay } from "@/components/hud/combatant-display";
 import { getConditionDisplay, formatConditionLabel } from "@/components/hud/condition-display";
 
 interface PersistentBarProps {
@@ -66,11 +67,12 @@ function VoiceStateIndicator({ connectionState }: { connectionState: string }) {
 
 function HpBar() {
   const character = useStore(characterStore, (s) => s.character);
+  const display = getPersistentHpDisplay(character);
   const widthAnim = useSharedValue(1);
   const pulseOpacity = useSharedValue(1);
 
-  const hpCurrent = character?.hpCurrent ?? 0;
-  const hpMax = character?.hpMax ?? 1;
+  const hpCurrent = display?.hpCurrent ?? 0;
+  const hpMax = display?.hpMax ?? 1;
   const ratio = hpMax > 0 ? hpCurrent / hpMax : 0;
   const isLow = ratio < 0.3 && ratio > 0;
 
@@ -99,16 +101,16 @@ function HpBar() {
     };
   });
 
-  if (!character) return null;
+  if (!display) return null;
 
   return (
     <>
       <View style={styles.hpTrack}>
         <Animated.View style={[styles.hpFill, barStyle]} />
       </View>
-      {character.tempHp > 0 && (
+      {display.tempHp > 0 && (
         <ThemedText testID="persistent-temp-hp" style={styles.tempHpLabel}>
-          {`+${character.tempHp} TEMP HP`}
+          {`+${display.tempHp} TEMP HP`}
         </ThemedText>
       )}
     </>
