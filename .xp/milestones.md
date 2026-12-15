@@ -15,7 +15,8 @@ Any time, never blocked by the stages: First share (do now; real play is the
 cheapest feedback), One owner per rule M16.1, Engine stands apart from content,
 Testable design, SessionData split by actor, Narrated-only mechanics, Archetype
 synergies, Core residuals, Test helpers stand apart from the pack, Prompt caching
-on every LLM path, Each LLM use runs on a model chosen by eval, Every provider call is costed.
+on every LLM path, Each LLM use runs on a model chosen by eval, Every provider call is costed,
+Catalog admission from one registry.
 
 - **Stage A. Content is a release.** Outcome: a fixture region goes live on a
   running stack with no code change. Live world M17.1 (with One owner M16.2),
@@ -260,3 +261,10 @@ Goal: the duplication between Python and TypeScript ends (human 2026-11-28: "i t
 Measure: python3 -c 'import re; print("distance=%d" % len(re.findall(r"^- \[ \] ",open("docs/milestones/16_one_owner_per_rule.md").read(),re.M)))'
 `distance` is the number of unchecked pairs: 18 game rules computed twice, 27 content loaders, 7 enum lists and 9 wire contracts. The inventory came from a read-only sweep at 5a15cd1b (names, shared literals, content parsers, payloads, co-change). A pair found later is added as a box. Reading at creation (2026-11-28): distance=61.
 Candidates: M16.1 first, because a drifted rule gives a player a different result through REST than through voice. Image asset id (#879) has already drifted, then sale pricing, repair quote, the slot model and effective max HP. Several TS twins have no production caller (aethos_clock, creature_tiers, inventory_pools, traveling_merchant, the creature validators) and only need deleting. M16.2 shares the schema step of "Engine stands apart from content": the content schema files under `content/schema/` are where new content kinds get declared.
+
+## Catalog admission from one registry
+
+Goal: content check, the seed gate, startup preflight and the test catalog fixtures build catalog admission, voice-reference inputs included, from one registry (human 2026-12-15, accepting lesson #913; pairs with xp-plugin 1.23.0's high cohesion, loose coupling and one owner per rule). Today each composes admission by hand. In game-pack, the content checker missed the row-parser legality that seeding enforced. In pack-contract, `admit_voices` inputs were hand-built at four sites (design F4, fixer dba3ec44).
+Measure: python3 -c 'import subprocess; F=["scripts/seed_catalogs.py","scripts/content_agent_catalogs.py","scripts/world_content_references.py","apps/agent/production_preflight.py","apps/agent/tests/catalog_fixtures.py"]; o=subprocess.run(["git","log","--no-merges","--since=30.days","--format=%x00%H","--name-only","--"]+F,capture_output=True,text=True).stdout; c=[b for b in o.split(chr(0))[1:] if len([l for l in b.splitlines()[1:] if l.strip()])>1]; print("distance=%d" % len(c))'
+`distance` counts commits in the last 30 days, on the checked-out branch, that change two or more of the five admission files together. A catalog added or renamed through one registry touches one of them. Reading at creation (develop fba812360, 2026-12-15): distance=16. The lesson's own reading was 12 since 2026-11-01. Target: 0 over the 30 days after the registry lands.
+Candidates: one admission registry that `seed_catalogs.PYTHON_CATALOGS`, `content_agent_catalogs`, `world_content_references`, `production_preflight.CATALOGS` and `tests/catalog_fixtures.py` all read; then fold the voice-reference inputs into it.
