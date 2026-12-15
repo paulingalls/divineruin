@@ -97,6 +97,11 @@ def admit_ability_modules(row: object) -> AbilityRegistrations:
                 raise ContentSchemaError(
                     f"ability_modules.json: module {module!r} claims spell {spell_id!r} without a spell-profile role"
                 )
+        claimed = (*registration.ability_ids, *registration.spell_ids, *registration.dismissal_ids)
+        if claimed and registration.runtime is None:
+            raise ContentSchemaError(
+                f"ability_modules.json: module {module!r} claims {claimed[0]!r} without a participant-state runtime role"
+            )
         for action_id in (*registration.ability_ids, *registration.spell_ids):
             _claim(actions, action_id, registration)
         for action_id in registration.dismissal_ids:
@@ -126,22 +131,21 @@ def spell_profile_owner(spell_id: str) -> tuple[str, SpellProfileHooks] | None:
     return None
 
 
-def _claimed_runtime(registration: AbilityRegistration | None, action_id: str | None) -> AbilityRuntime | None:
+def _claimed_runtime(registration: AbilityRegistration | None) -> AbilityRuntime | None:
     if registration is None:
         return None
-    if registration.runtime is None:
-        raise ValueError(f"Ability {registration.key!r} claims {action_id!r} without a participant-state runtime role")
+    assert registration.runtime is not None, "admit_ability_modules refuses a claim without a runtime role"
     return registration.runtime()
 
 
 def runtime_for_action(action_id: str | None) -> AbilityRuntime | None:
     registration = _installed.actions.get(action_id) if _installed is not None and action_id is not None else None
-    return _claimed_runtime(registration, action_id)
+    return _claimed_runtime(registration)
 
 
 def runtime_for_dismissal(action_id: str | None) -> AbilityRuntime | None:
     registration = _installed.dismissals.get(action_id) if _installed is not None and action_id is not None else None
-    return _claimed_runtime(registration, action_id)
+    return _claimed_runtime(registration)
 
 
 def runtime_factories() -> Iterable[tuple[str, Callable[[], AbilityRuntime]]]:
