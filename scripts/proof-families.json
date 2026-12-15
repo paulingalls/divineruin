@@ -11,6 +11,7 @@
       "games/divineruin/content/archetypes.json",
       "games/divineruin/content/archetype_abilities.json",
       "games/divineruin/content/creatures.json",
+      "games/divineruin/content/ability_modules.json",
       "games/divineruin/content/encounter_families.json",
       "games/divineruin/content/encounter_templates.json",
       "games/divineruin/content/gods.json",

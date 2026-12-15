@@ -4,7 +4,6 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from copy import deepcopy
-from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import AsyncMock
 
@@ -13,12 +12,16 @@ from acceptance._capstone_helpers import _d20
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
 
+import ability_registry
 import db
 import db_queries
 import event_types
 import spells
+from ability_registry_catalog import load_ability_modules
 from activate_tools import activate
 from warm_prompts import format_combat_hot_line
+from wild_shape_registration import spell_profile
+from world_schema import ContentSchemaError
 
 SPELL = "primal_wild_shape"
 ABILITY = "druid_wild_shape"
@@ -58,8 +61,14 @@ async def test_catalog(reset_db_pool: str) -> None:
     missing.pop("wild_shape", None)
     bad_rows.append((missing, "wild_shape"))
     try:
+        ability_registry.install(ability_registry.admit_ability_modules({}))
+        try:
+            with pytest.raises(ContentSchemaError, match=f"{SPELL}.*wild_shape.*no registered spell profile"):
+                await spells.load_spells()
+        finally:
+            await load_ability_modules()
         await spells.load_spells()
-        assert asdict(spells.get_spell(SPELL))["wild_shape"] == PROFILE
+        assert spell_profile(spells.get_spell(SPELL)) == PROFILE
         for form in PROFILE["forms"]:
             raw = await pool.fetchval("SELECT data FROM creatures WHERE id=$1", form["creature_id"])
             assert json.loads(raw)["category"] == "beast"
@@ -67,7 +76,7 @@ async def test_catalog(reset_db_pool: str) -> None:
             await pool.execute("UPDATE spells SET data=$2 WHERE id=$1", SPELL, json.dumps(malformed))
             with pytest.raises(ValueError, match=f"{SPELL}.*{diagnostic}"):
                 await spells.load_spells()
-            assert spells.get_spell(SPELL).wild_shape == PROFILE
+            assert spell_profile(spells.get_spell(SPELL)) == PROFILE
     finally:
         await pool.execute("UPDATE spells SET data=$2 WHERE id=$1", SPELL, original)
         spells.set_spells(registry)

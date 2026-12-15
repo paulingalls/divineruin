@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
+import ability_registry
 import combat_enhancers
 import combat_hollow_resonance
 import combat_spell_condition
@@ -15,7 +16,6 @@ import combat_yield
 import concealment
 import db_queries
 import encounter_action_registry
-import wild_shape
 from combat_condition_landing import land_condition_on_participants
 from combat_spell_profile import recipient_spec
 from combat_structures import blocked_reason, line_blocker
@@ -157,17 +157,15 @@ async def _resolve_ability_packet(
                 recipients = combat_spell_heal.combat_recipients(state, attacker, decl, spell, heal)
             except ValueError as e:
                 return {"actor_id": attacker.id, "resolved": False, "reason": str(e)}
-        form = None
-        if spell.wild_shape is not None:
+        preparation = None
+        if registration := ability_registry.for_action(spell.id):
             if player is None:
-                raise RuntimeError(f"Missing locked player row for Wild Shape: {attacker.id}")
+                raise RuntimeError(f"Missing locked player row for {spell.id}: {attacker.id}")
             locked = await queries.get_player(attacker.id, conn=conn, for_update=True)
             if locked is None:
-                raise RuntimeError(f"Missing locked player row for Wild Shape: {attacker.id}")
-            form_id, _, stamina = wild_shape.gate(
-                attacker, declared, locked, spell.wild_shape, stamina_cost=spell.wild_shape["stamina_cost"]
-            )
-            form = (form_id, await wild_shape.prepare_form(form_id, conn), locked, stamina)
+                raise RuntimeError(f"Missing locked player row for {spell.id}: {attacker.id}")
+            selection, _, stamina = registration.gate(attacker, declared, locked, spell)
+            preparation = (registration, selection, await registration.prepare(selection, conn), locked, stamina)
         try:
             result = await cast_resolver._resolve_cast(
                 session,
@@ -190,10 +188,10 @@ async def _resolve_ability_packet(
         if result.concentration_update is not None:
             caster.concentration = result.concentration_update
         cast_packet = result.packet
-        if form is not None:
-            form_id, beast, locked, stamina = form
-            steps["transformation"] = await wild_shape.transform(
-                attacker, form_id, beast, player=locked, focus=None, stamina=stamina, conn=conn
+        if preparation is not None:
+            registration, selection, prepared, locked, stamina = preparation
+            steps["transformation"] = await registration.transform(
+                attacker, selection, prepared, locked, None, stamina, conn
             )
         if spell.hostile:
             steps["yield_receipt"] = combat_yield.end(attacker)

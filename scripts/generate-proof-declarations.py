@@ -28,7 +28,6 @@ from proof_family_selection import (
     audit_content,
     audit_selection,
     content_inventory,
-    encounter_registration_roots,
     load_families,
     select_content,
     select_sources,
@@ -44,6 +43,7 @@ from proof_named_file_readers import (
     select_named,
 )
 from proof_python_units import unit_tasks
+from proof_registration_inputs import ability_content_inputs, add_ability_task_inputs, registration_roots
 from proof_runtime_inputs import (
     CONFIG,
     LAUNCHES,
@@ -433,7 +433,7 @@ def main():
                 content_path(meta["pack"], ENCOUNTER_MANIFEST),
                 ENCOUNTER_REGISTRY,
                 "apps/agent/encounter_registry_catalog.py",
-                *sorted(encounter_registration_roots(meta["pack"])),
+                *sorted(registration_roots(meta["pack"], ENCOUNTER_MANIFEST)),
             ]
             tasks[name]["inputs"] += [
                 *registry_keys,
@@ -441,6 +441,7 @@ def main():
                 "schema/creatures.schema.json",
             ]
             tasks[name]["keyed"] += registry_keys
+    add_ability_task_inputs(tasks, inventory)
     fixture_task = tasks["agent-acceptance:test_fixture_pack"]
     fixture_content = {path for path in content if path.startswith(f"{FIXTURE}/")}
     fixture_task["inputs"] += sorted(fixture_content)
@@ -460,7 +461,10 @@ def main():
         json.loads(source_text("proof.yaml"))["inputs"],
         graph,
     )
-    tasks.update(content_validation_tasks(graph["scripts/content_check.py"]))
+    seeded_data = set(json.loads(source_text("proof.yaml"))["inputs"]["seeded-data"])
+    tasks.update(
+        content_validation_tasks(graph["scripts/content_check.py"], ability_content_inputs(graph, seeded_data))
+    )
     tasks["doc-index"] = {
         "run": "python3 scripts/doc_index.py",
         "sets": ["commit", "land", "super"],

@@ -22,6 +22,7 @@ CATALOGS = (
     ("creature_loot_catalog", "load_loot_ids"),
     ("encounter_registry_catalog", "load_encounter_families"),
     ("unbound_autonomy", "load_unbound_catalog"),
+    ("ability_registry_catalog", "load_ability_modules"),
     ("spells", "load_spells"),
     ("racial_resonance", "load_racial_resonance"),
     ("creation_subset", "load_creation_offer"),

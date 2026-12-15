@@ -14,12 +14,16 @@
         "scripts/encounter-import-sites.json",
         "scripts/game_pack.py",
         "apps/agent/*.py",
+        "games/fixture/content/ability_modules.json",
+        "games/divineruin/content/ability_modules.json",
         "games/divineruin/content/gods.json",
         "games/divineruin/content/racial_resonance_bonuses.json",
         "games/divineruin/content/encounter_templates.json"
       ],
       "keyed": [
         "apps/agent/*.py",
+        "games/fixture/content/ability_modules.json",
+        "games/divineruin/content/ability_modules.json",
         "games/divineruin/content/gods.json",
         "games/divineruin/content/racial_resonance_bonuses.json",
         "games/divineruin/content/encounter_templates.json"
@@ -69,6 +73,8 @@
       "scripts/content_audio.py",
       "scripts/content_world_rows.py",
       "scripts/world_content_references.py",
+      "apps/agent/ability_registry.py",
+      "apps/agent/wild_shape_registration.py",
       "apps/agent/abilities.py",
       "apps/agent/companion_profiles.py",
       "apps/agent/hollowed_hallucinations.py",

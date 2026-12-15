@@ -25,9 +25,7 @@ def positive_int(value: object, ctx: str) -> int:
     return result
 
 
-def wild_shape_profile(spell_id: str, raw: dict | None) -> WildShapeProfile | None:
-    if raw is None:
-        return None
+def wild_shape_profile(spell_id: str, raw: dict) -> WildShapeProfile:
     forms: list[FormOption] = [
         {"creature_id": form["creature_id"], "min_level": int(form["min_level"])} for form in raw["forms"]
     ]
