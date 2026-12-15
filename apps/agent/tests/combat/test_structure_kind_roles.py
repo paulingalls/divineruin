@@ -42,9 +42,9 @@ def registered_kinds(monkeypatch):
 
     screen = provider("screen", pass_through=True, stops=False, targetable=True, ac=15, hp=28)
     gate = provider("gate", pass_through=False, stops=True, targetable=False, ac=17, hp=36)
-    ability_registry.install(
-        ability_registry.admit_ability_modules({**fixture_manifest, "screen": screen.__name__, "gate": gate.__name__})
-    )
+    lattice = provider("lattice", pass_through=True, stops=True, targetable=False, ac=16, hp=32)
+    manifest = {**fixture_manifest, "screen": screen.__name__, "gate": gate.__name__, "lattice": lattice.__name__}
+    ability_registry.install(ability_registry.admit_ability_modules(manifest))
     try:
         yield
     finally:
@@ -54,7 +54,11 @@ def registered_kinds(monkeypatch):
 @pytest.mark.usefixtures("registered_kinds")
 @pytest.mark.parametrize(
     ("kind", "ac", "hp", "passes", "contacts", "targetable"),
-    [("screen", 15, 28, True, False, True), ("gate", 17, 36, False, True, False)],
+    [
+        ("screen", 15, 28, True, False, True),
+        ("gate", 17, 36, False, True, False),
+        ("lattice", 16, 32, True, True, False),
+    ],
 )
 async def test_registered_wall_rules(spell_fight, kind, ac, hp, passes, contacts, targetable, rolls):
     ctx = spell_fight
