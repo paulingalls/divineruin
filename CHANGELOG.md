@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.117.1
+
+The mobile combat tracker and persistent health bar show the druid’s beast form and its health during Wild Shape.
+
+Release steps: none.
+
 ## 0.117.0
 
 Game packs now register their ability modules, and Wild Shape is the first. Both
