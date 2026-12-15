@@ -30,7 +30,8 @@ import db_mutations
 import event_types as E
 from conditions import apply_condition
 from exploration_agent import ExplorationAgent
-from zhael_fate import FATE, FateOffer, Resumed
+from roll_interventions import FateOffer, Resumed
+from zhael_fate import FATE
 
 # Requires the shipped aelora_hearthfire row.
 pytestmark = pytest.mark.pack_acceptance

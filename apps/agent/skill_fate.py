@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 import db
 import db_queries
-import zhael_fate
+import roll_interventions
 from check_resolution import SkillCheckResult, skill_with_roll
 from session_data import SessionData
 
@@ -67,24 +67,26 @@ async def prepare_skill_offer(
     conn=None,
     queries=db_queries,
     db_mod=db,
-) -> zhael_fate.FateOffer | None:
+) -> roll_interventions.FateOffer | None:
     d20 = roll.d20
     if d20 is None or not session.fate_lock.locked():
         return None
-    candidates = await zhael_fate.candidates(session, queries=queries, conn=conn, roller=(scope.roller_id, player))
+    candidates = await roll_interventions.candidates(
+        session, queries=queries, conn=conn, roller=(scope.roller_id, player)
+    )
 
-    async def resume(kept: SkillCheckResult) -> zhael_fate.Resumed:
+    async def resume(kept: SkillCheckResult) -> roll_interventions.Resumed:
         async with session.combat_state_lock:
             try:
                 scope.validate(session)
                 async with db_mod.transaction() as write_conn:
                     flush = await write(kept, write_conn)
             except StaleSkillOperation as error:
-                return zhael_fate.cancel(session, str(error))
-            zhael_fate.effects_committed(session)
-            return zhael_fate.Resumed(await flush())
+                return roll_interventions.cancel(session, str(error))
+            roll_interventions.effects_committed(session)
+            return roll_interventions.Resumed(await flush())
 
-    return zhael_fate.make_offer(
+    return roll_interventions.make_offer(
         "skill",
         scope.roller_id,
         roll,

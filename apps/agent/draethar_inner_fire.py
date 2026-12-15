@@ -24,9 +24,9 @@ import oath_timed
 import racial_resonance
 import resonance
 import resonance_events
+import roll_interventions
 import temp_hp
 import thyra_seasons
-import zhael_fate
 from combat_events import isolated_publish, scratch_guard
 from combat_fate_rolls import PacketRolls, PhaseRolls
 from combat_sound_events import publish_combat_sounds as _publish_sounds
@@ -191,7 +191,7 @@ async def _inner_fire_locked(
 
         async def resume(selected):
             async with session.combat_state_lock:
-                return zhael_fate.Resumed(
+                return roll_interventions.Resumed(
                     await resume_inner_fire(
                         session,
                         db_mod=db_mod,
@@ -249,5 +249,5 @@ async def resume_inner_fire(session, *, db_mod, queries, mutations, concentratio
         await mutations.save_combat_state(state.combat_id, state.to_dict(), conn=conn)
     session.combat_state = state
     session.member_state(player_id).draethar_inner_fire_used = True
-    zhael_fate.effects_committed(session)
+    roll_interventions.effects_committed(session)
     return facts

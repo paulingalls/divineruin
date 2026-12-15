@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 from combat_state import CombatState
 
 if TYPE_CHECKING:
-    from zhael_fate import FateOffer
+    from roll_interventions import FateOffer
 
 
 @dataclass

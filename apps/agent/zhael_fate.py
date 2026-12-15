@@ -1,76 +1,38 @@
-"""Session-held d20 choices and durable Zhael spends."""
+"""Eligibility and durable spends for Zhael's held-roll choices."""
 
 import json
-from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, TypeVar
-from uuid import uuid4
+from typing import TYPE_CHECKING
 
 from livekit.agents.llm import ToolError
 
 import db
 import db_queries
 from _gods_content import engine_implementations, load_gods
-from patron_ability_tools import lucky_ready, spend
+from patron_ability_tools import blocking_reason, spend, spent_state
+from patron_favor import get_patron_tier
 from patron_synergy import has_engine_synergy
+from roll_interventions import Keep, settle
 from zhael_fate_core import FATE as FATE
 from zhael_fate_core import LUCKY as LUCKY
 from zhael_fate_core import ROLL_ABILITIES as ROLL_ABILITIES
 from zhael_fate_core import TWICE_WOVEN as TWICE_WOVEN
-from zhael_fate_core import Candidates as Candidates
-from zhael_fate_core import Keep as Keep
-from zhael_fate_core import OfferFacts, admit_choice, admit_reroll, follows_zhael, offer_refusal
+from zhael_fate_core import Candidates, OfferFacts, admit_choice, admit_reroll, follows_zhael, offer_refusal
 from zhael_fate_core import availability as core_availability
 from zhael_fate_core import uses_spent as uses_spent
 
 if TYPE_CHECKING:
+    from roll_interventions import FateOffer
     from session_data import SessionData
 
 
-@dataclass(frozen=True)
-class Resumed:
-    facts: dict
-    paused: bool = False
-    handoff: tuple | None = None
-
-    def tool_result(self) -> str | tuple:
-        return self.handoff if self.handoff is not None else json.dumps(self.facts)
-
-
-@dataclass
-class FateOffer:
-    id: str
-    kind: str
-    roller_id: str
-    die: int
-    total: int
-    abilities: dict[str, tuple[str, ...]]
-    reroll: Callable[[], tuple[int, int, Callable[[], Awaitable[Resumed]]]]
-    original: Callable[[], Awaitable[Resumed]]
-    flip: Callable[[int], Callable[[], Awaitable[Resumed]]]
-    accepted_flip: Callable[[], Awaitable[Resumed]] | None = None
-    accepted_by: str | None = None
-    rerolled: tuple[int, int, Callable[[], Awaitable[Resumed]]] | None = None
-
-    def response(self) -> dict:
-        followers = tuple(dict.fromkeys(actor for actors in self.abilities.values() for actor in actors))
-        return {
-            "fate_offer": {
-                "offer_id": self.id,
-                "roll_kind": self.kind,
-                "roller_id": self.roller_id,
-                "die": self.die,
-                "total": self.total,
-                "eligible_followers": followers,
-                "abilities": [
-                    {"id": ability_id, "eligible_followers": actors} for ability_id, actors in self.abilities.items()
-                ],
-            },
-            "dm_cue": (
-                "Tell the eligible followers the die and total. Voice the listed choices and wait for their answer. "
-                "Any other tool call, including query_info, lets the original stand."
-            ),
-        }
+def _lucky_ready(player: dict, ability: dict) -> bool:
+    favor = player.get("divine_favor") or {}
+    return (
+        ability["id"] == LUCKY
+        and favor.get("patron") == "zhael"
+        and blocking_reason(ability, get_patron_tier(favor), "Acknowledged", spent_state(player, LUCKY)["spent"])
+        is None
+    )
 
 
 def availability(player: dict, gift: dict) -> dict:
@@ -96,65 +58,9 @@ async def candidates(
         if follows_zhael(player):
             if availability(player, patron["layer_1_gift"])["available"]:
                 fate_followers.append(player_id)
-            if lucky_ready(player, lucky):
+            if _lucky_ready(player, lucky):
                 lucky_followers.append(player_id)
     return Candidates(tuple(fate_followers), tuple(lucky_followers))
-
-
-T = TypeVar("T")
-
-
-def make_offer(
-    kind: str,
-    roller_id: str,
-    original: T,
-    candidates: Candidates,
-    *,
-    numbers: Callable[[T], tuple[int, int]],
-    reroll: Callable[[], T],
-    flip: Callable[[int], T],
-    resume: Callable[[T], Awaitable[Resumed]],
-) -> FateOffer | None:
-    die, total = numbers(original)
-    abilities = candidates.choices(roller_id, die)
-    if not abilities:
-        return None
-
-    def show_reroll():
-        rolled = reroll()
-        die, total = numbers(rolled)
-        return die, total, lambda: resume(rolled)
-
-    def replace_face(face: int):
-        result = flip(face)
-        return lambda: resume(result)
-
-    return FateOffer(
-        uuid4().hex, kind, roller_id, die, total, abilities, show_reroll, lambda: resume(original), replace_face
-    )
-
-
-def effects_committed(session: SessionData) -> None:
-    """Retire the executing offer before post-commit publication can fail."""
-    session.fate_offer = None
-
-
-def cancel(session: SessionData, reason: str) -> Resumed:
-    effects_committed(session)
-    return Resumed({"outcome": "cancelled", "reason": reason})
-
-
-async def settle(session: SessionData, keep: Keep = "original") -> Resumed:
-    offer = session.fate_offer
-    assert offer is not None
-    apply = offer.accepted_flip or offer.original
-    if keep == "reroll":
-        assert offer.rerolled is not None
-        apply = offer.rerolled[2]
-    result = await apply()
-    if session.fate_offer is offer:
-        session.fate_offer = None
-    return result
 
 
 async def activate(session: SessionData, ability_id: str, offer_id: str | None, keep: Keep | None) -> str | tuple:
@@ -214,7 +120,7 @@ async def activate(session: SessionData, ability_id: str, offer_id: str | None, 
     )
 
 
-async def _activate_lucky(session: SessionData, actor: str, offer: FateOffer) -> str | tuple:
+async def _activate_lucky(session: SessionData, actor: str, offer: "FateOffer") -> str | tuple:
     from patron_ability_events import publish_patron_abilities
 
     flipped = offer.flip(21 - offer.die)

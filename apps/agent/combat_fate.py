@@ -13,7 +13,7 @@ import combat_resolution
 import concealment
 import conditions
 import encounter_action_registry
-import zhael_fate
+import roll_interventions
 from combat_ability import _attach_riders, _with_variant
 from combat_ability_gate import (
     BLADE_FLURRY,
@@ -258,7 +258,7 @@ async def continue_attack(
         elif not resumed_swing:
             candidates = None
             if swing is not None and attacker.is_ally:
-                options = await zhael_fate.candidates(session, queries=queries, conn=conn)
+                options = await roll_interventions.candidates(session, queries=queries, conn=conn)
                 if options.choices(attacker.id):
                     candidates = options
             if shared_faces is not None or candidates is not None:
