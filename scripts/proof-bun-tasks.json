@@ -492,6 +492,9 @@
         "imports-of": "apps/mobile/src/__tests__/volume.test.ts"
       },
       {
+        "imports-of": "apps/mobile/src/__tests__/wild-shape-wire-guards.test.ts"
+      },
+      {
         "imports-of": "apps/mobile/src/__tests__/wire-contract.test.ts"
       },
       {

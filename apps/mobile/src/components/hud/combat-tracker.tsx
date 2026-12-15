@@ -14,6 +14,7 @@ import { ThemedText } from "@/components/themed-text";
 import { AnimationPresets, BrandColors, FontStyles, Radius, Spacing } from "@/constants/theme";
 import { HUD_ANCHORS } from "@/constants/hud-anchors";
 import { hudStore, type Combatant, type CombatTrackerState } from "@/stores/hud-store";
+import { getCombatantDisplay } from "@/components/hud/combatant-display";
 import { getYieldDisplay } from "@/components/hud/yield-display";
 import { getConditionDisplay } from "@/components/hud/condition-display";
 
@@ -56,6 +57,7 @@ function CombatantHpBar({
 }
 
 function CombatantRow({ combatant, compact = false }: { combatant: Combatant; compact?: boolean }) {
+  const { name, hpCurrent, hpMax, tempHp } = getCombatantDisplay(combatant);
   const yieldDisplay = getYieldDisplay(combatant);
   const nameColor = combatant.isAlly ? BrandColors.bone : BrandColors.ember;
 
@@ -63,9 +65,9 @@ function CombatantRow({ combatant, compact = false }: { combatant: Combatant; co
     return (
       <View style={[styles.compactRow, combatant.isActive && styles.activeTurn]}>
         <ThemedText style={[styles.compactName, { color: nameColor }]} numberOfLines={1}>
-          {combatant.name}
+          {name}
         </ThemedText>
-        <CombatantHpBar current={combatant.hpCurrent} max={combatant.hpMax} />
+        <CombatantHpBar current={hpCurrent} max={hpMax} />
       </View>
     );
   }
@@ -74,7 +76,7 @@ function CombatantRow({ combatant, compact = false }: { combatant: Combatant; co
     <View style={[styles.combatantRow, combatant.isActive && styles.activeTurn]}>
       <View style={styles.combatantInfo}>
         <ThemedText style={[styles.combatantName, { color: nameColor }]} numberOfLines={1}>
-          {combatant.name}
+          {name}
         </ThemedText>
         {(yieldDisplay || combatant.conditions.length > 0) && (
           <View style={styles.combatantStatuses}>
@@ -103,11 +105,7 @@ function CombatantRow({ combatant, compact = false }: { combatant: Combatant; co
           </View>
         )}
       </View>
-      <CombatantHpBar
-        current={combatant.hpCurrent}
-        max={combatant.hpMax}
-        tempHp={combatant.isAlly ? combatant.tempHp : 0}
-      />
+      <CombatantHpBar current={hpCurrent} max={hpMax} tempHp={combatant.isAlly ? tempHp : 0} />
     </View>
   );
 }

@@ -51,6 +51,7 @@ export interface Combatant extends HudHp {
   yielded: boolean;
   conditions: Condition[];
   isActive: boolean;
+  wildShape?: { name: string; hpCurrent: number; hpMax: number };
 }
 
 export interface CombatTrackerState {
