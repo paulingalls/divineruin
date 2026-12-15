@@ -4,6 +4,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import ability_registry
+import scene_encounter_registry
 import spells
 from _gods_content import admit_gods
 from abilities import parse_ability_row
@@ -65,6 +66,11 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
             parse_sound_catalogs(combat, action, root)
         except SoundCatalogError as error:
             report(error.catalog, "<file>", "data", str(error))
+    if scene_manifest := indexes["scene_encounters"]:
+        try:
+            scene_encounter_registry.admit_scene_encounters(scene_manifest["scene_encounters"])
+        except ContentSchemaError as error:
+            report("scene_encounters", "scene_encounters", "/", str(error))
     parsed_spells = None
     registrations = None
     if manifest := indexes["ability_modules"]:

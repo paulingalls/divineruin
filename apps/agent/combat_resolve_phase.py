@@ -33,10 +33,10 @@ import encounter_registry
 import enemy_pockets
 import event_types as E
 import item_heal
-import lost_scout_combat
 import oath_timed
 import resonance_events
 import roll_interventions
+import scene_encounter_registry
 import spell_casting
 import veil_ward_events
 import ward_resolution
@@ -196,7 +196,9 @@ async def _resolve_phase_locked(
                 state.legendary_continuation = None
 
         ability_facts = ability_participant_registry.settlement_facts(packet_summaries)
-        residue = await lost_scout_combat.residue(session, state, queries=queries, mutations=mutations, conn=conn)
+        residue = await scene_encounter_registry.residue(
+            session, state, queries=queries, mutations=mutations, conn=conn
+        )
         # A held argument that ends combat must hand off before the incoming tool can run.
         ended_on_argument = state.deescalated and combat_ally_pass.held_argument(cs.ally_continuation) is not None
         if (
@@ -276,8 +278,8 @@ async def _resolve_phase_locked(
     else:
         assert end_data is not None
         end_data["judgment_rewards"] = judgment_rewards
-        if residue is not None:
-            end_data["lost_scout_residue"] = residue
+        if residue:
+            end_data["scene_residue"] = residue
         handoff = _end_combat_finish(session, state, ended_outcome, end_data)
     offer = None
     if fate_rolls.pending is not None:
@@ -390,8 +392,8 @@ async def _resolve_phase_locked(
             action_id=legendary["action_id"],
             legendary_actions_remaining=legendary["remaining"],
         )
-    if residue is not None:
-        response["lost_scout_residue"] = residue
+    if residue:
+        response["scene_residue"] = residue
     if shadow_veils:
         response["shadow_veils"] = shadow_veils
     if judgment_rewards:

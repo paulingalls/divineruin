@@ -52,6 +52,7 @@ TABLE_MAP = {
     "events.json": "events",
     "gods.json": "god_agent_state",
     "ability_modules.json": "ability_modules",
+    "scene_encounters.json": "scene_encounters",
     "encounter_families.json": "encounter_families",
     "engine_implementations.json": "engine_implementations",
     "voice_registry.json": "voice_registry",
@@ -144,7 +145,9 @@ class InvalidContent(Exception):
 def catalog_rows(snapshot: Snapshot, filename: str, table: str) -> list[tuple[str, dict]]:
     entities = snapshot.get(filename)
     if filename in OBJECT_CATALOGS:
-        if not isinstance(entities, dict) or not entities:
+        if not isinstance(entities, dict):
+            raise InvalidContent(f"{filename}: expected an object catalog")
+        if not entities and table != "scene_encounters":
             raise InvalidContent(f"{filename}: expected a nonempty object catalog")
         return [(Path(filename).stem, entities)]
     if filename not in snapshot:

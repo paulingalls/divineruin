@@ -114,9 +114,9 @@ def finish(
     )
 
     summary_parts = [f"Combat resolved: {outcome}."]
-    if residue := end_data.get("lost_scout_residue"):
-        response["lost_scout_residue"] = residue
-        summary_parts.append(residue)
+    if residue := end_data.get("scene_residue"):
+        response["scene_residue"] = residue
+        summary_parts.extend(residue.values())
     if episode_facts:
         summary_parts.append(episode_facts["aftermath"])
     summary_parts.extend(family_cues)

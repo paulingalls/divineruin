@@ -1,8 +1,5 @@
 [
   ["apps/agent/combat_end.py", "<module>", "import", "first_episode", null, "first_episode"],
-  ["apps/agent/combat_end.py", "_end_combat_db", "import", "lost_scout_combat", null, "lost_scout_combat"],
   ["apps/agent/combat_end_finish.py", "<module>", "import", "first_episode", null, "first_episode"],
-  ["apps/agent/combat_init.py", "<module>", "import", "lost_scout_combat", null, "lost_scout_combat"],
-  ["apps/agent/combat_resolve_phase.py", "<module>", "import", "draethar_inner_fire", null, "draethar_inner_fire"],
-  ["apps/agent/combat_resolve_phase.py", "<module>", "import", "lost_scout_combat", null, "lost_scout_combat"]
+  ["apps/agent/combat_resolve_phase.py", "<module>", "import", "draethar_inner_fire", null, "draethar_inner_fire"]
 ]

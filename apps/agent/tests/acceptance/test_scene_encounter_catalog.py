@@ -1,0 +1,157 @@
+"""Scene encounter admission and arbitration through the seeded combat entry."""
+
+import json
+import logging
+from pathlib import Path
+
+import asyncpg
+import pytest
+from acceptance.choir_harness import HOME, ChoirFight
+from acceptance.combat_harness_helpers import isolated_content_cache as isolated_content_cache
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.mawling_harness import MawlingHarness
+from acceptance.test_architect_fight import WORKS
+from acceptance.test_architect_fight import fight as fight
+from acceptance.test_lost_scout import scout as scout
+
+import architect_scene
+import choir_scene
+import db_queries
+import scene_encounter_registry as scenes
+from production_preflight import production_preflight
+from scene_encounter_registry_catalog import load_scene_encounters
+
+pytestmark = pytest.mark.pack_acceptance
+
+
+def write_provider(directory: Path, module: str, key: str, *, owns: str = "lambda state: True") -> None:
+    (directory / f"{module}.py").write_text(
+        "from scene_encounter_registry import SceneEncounter\n"
+        "async def start(session, state, *, mutations, queries, conn):\n"
+        "    await mutations.set_player_flag(session.primary_player_id, 'concealed', True, conn=conn)\n"
+        "def register():\n"
+        f"    return SceneEncounter({key!r}, owns={owns}, start=start)\n"
+    )
+
+
+@pytest.mark.parametrize("family,location", [("architect", WORKS), ("choir", HOME)])
+async def test_entry_prefers_before_family_then_scene_then_after_family(
+    reset_db_pool: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    family: str,
+    location: str,
+) -> None:
+    module = f"overlapping_{family}_scene"
+    write_provider(tmp_path, module, "overlap", owns=f"lambda state: state.location_id == {location!r}")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    harness = MawlingHarness() if family == "architect" else ChoirFight()
+    try:
+        if isinstance(harness, ChoirFight):
+            await harness.setup()
+        else:
+            await harness.prepare((20,), companion=None, location=location)
+        scenes.install(scenes.admit_scene_encounters({"overlap": module}))
+        offered = await harness.command("enter_location", {"location_id": location})
+        entry = await harness.command("enter_mode", {"mode": "combat", "encounter_id": offered[family]["encounter_id"]})
+        state = await harness.reload()
+        player = await db_queries.get_player(harness.players[0])
+        assert player is not None
+        flags = player.get("flags", {})
+        checkpoint = state.round_checkpoints[-1]
+        assert checkpoint["combat"]["family_records"] == state.family_records
+        captured = checkpoint["players"][harness.players[0]]["data"].get("flags", {})
+        if family == "architect":
+            assert json.loads(flags[architect_scene.key(location)])["combat_id"] == state.combat_id
+            assert entry["architect"]
+            assert "concealed" not in flags and "concealed" not in captured
+        else:
+            assert "concealed" in flags and captured["concealed"] is True
+            assert choir_scene.key(location) not in flags
+            assert entry.get("choir") is None
+    finally:
+        await load_scene_encounters()
+        await harness.close()
+
+
+@pytest.mark.parametrize("defect", ["unknown", "wrong_key", "missing_owns"])
+async def test_seeded_startup_refuses_invalid_scene_registration(
+    reset_db_pool: str,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    defect: str,
+) -> None:
+    module = f"scene_{defect}_provider"
+    if defect == "wrong_key":
+        write_provider(tmp_path, module, "other_key")
+    elif defect == "missing_owns":
+        write_provider(tmp_path, module, "invalid_scene", owns="None")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    connection = await asyncpg.connect(reset_db_pool)
+    try:
+        original = await connection.fetchval("SELECT data FROM scene_encounters WHERE id = 'scene_encounters'")
+        try:
+            await connection.execute(
+                "UPDATE scene_encounters SET data = $1 WHERE id = 'scene_encounters'",
+                json.dumps({"invalid_scene": module}),
+            )
+            with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+                await production_preflight("agent")
+            assert refusal.value.code == 1
+            assert "'invalid_scene'" in caplog.text and repr(module) in caplog.text
+            assert "preflight complete" not in caplog.text
+        finally:
+            await connection.execute("UPDATE scene_encounters SET data = $1 WHERE id = 'scene_encounters'", original)
+            await load_scene_encounters()
+    finally:
+        await connection.close()
+
+
+async def test_dispatch_refuses_two_owners_of_the_entered_fight(
+    fight: MawlingHarness,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = await fight.reload()
+    monkeypatch.syspath_prepend(str(tmp_path))
+    manifest = {"first_scene": "first_scene_provider", "second_scene": "second_scene_provider"}
+    for key, module in manifest.items():
+        write_provider(tmp_path, module, key)
+    try:
+        scenes.install(scenes.admit_scene_encounters(manifest))
+        with pytest.raises(ValueError, match=r"first_scene.*second_scene"):
+            scenes.owner(state)
+    finally:
+        await load_scene_encounters()
+
+
+async def test_phase_settlement_surfaces_scene_cue_when_held_actions_drain(
+    scout, rolls, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "held_scene_provider.py").write_text(
+        "from scene_encounter_registry import SceneEncounter\n"
+        "async def residue(session, state, **dependencies):\n"
+        "    return None if state.held_actions else 'The last echo fades.'\n"
+        "def register():\n"
+        "    return SceneEncounter('held_scene', lambda state: True, residue=residue)\n"
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    try:
+        scenes.install(scenes.admit_scene_encounters({"held_scene": "held_scene_provider"}))
+        await scout.start_scout()
+        state = await scout.position_by_scout()
+        foe = state.get_participant("hollowed_scout_1")
+        assert foe is not None
+        foe.hp_current = 2
+        await scout.persist()
+        await scout.declare_scout(scout.attack_action(), scout.attack_action(scout_attacks=True))
+        with rolls({20: 19, 8: 5, 10: 5}):
+            continuing = await scout.command("resolve_phase", {})
+        assert "scene_residue" not in continuing
+        assert (await scout.reload()).held_actions
+        terminal = await scout.command("resolve_phase", {})
+        assert terminal["outcome"] == "victory"
+        assert terminal["scene_residue"] == {"held_scene": "The last echo fades."}
+    finally:
+        await load_scene_encounters()

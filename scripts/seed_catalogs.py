@@ -41,6 +41,7 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
             "world_clock",
             "unbound",
             "ability_modules",
+            "scene_encounters",
             "encounter_families",
             "encounter_templates",
             "engine_implementations",
@@ -63,6 +64,7 @@ async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
 
 def _validate_python(snapshot: dict) -> None:
     import ability_registry
+    import scene_encounter_registry
     import spells
     from _gods_content import admit_gods, parse_engine_implementations
     from action_sound_content import parse_sound_catalogs
@@ -148,6 +150,7 @@ def _validate_python(snapshot: dict) -> None:
                 merchant_gold_allocation(pool, locations.get(location_id), pricing, location_id=location_id)
     creatures = [{"id": row["id"], "category": row["data"]["category"]} for row in snapshot["creatures"]]
     ability_registry.install(ability_registry.admit_ability_modules(singleton("ability_modules")))
+    scene_encounter_registry.admit_scene_encounters(singleton("scene_encounters"))
     spells.set_spells(spells.parse_spell_catalog(snapshot["spells"], creatures))
     for table, parser in PYTHON_CATALOGS.items():
         for row in snapshot[table]:
