@@ -17,6 +17,7 @@ from acceptance.test_lost_scout import scout as scout
 
 import architect_scene
 import choir_scene
+import db_activity_queries
 import db_queries
 import scene_encounter_registry as scenes
 from combat_end import end_combat
@@ -32,7 +33,9 @@ async def test_rider_settlement_requires_registration(fragment_player) -> None:
     try:
         scenes.install({})
         _, receipt = await end_combat(ctx, "fled")
-        assert json.loads(receipt)["first_episode"] is None
+        result = json.loads(receipt)
+        assert result["scene_encounters"] == {}
+        assert "first_episode" not in result
         player = await db_queries.get_player(player_id)
         assert player is not None and player["flags"]["first_episode"] == "rider"
         assert await db_queries.get_player_quest(player_id, "greyvale_anomaly") is None
@@ -173,3 +176,60 @@ async def test_phase_settlement_surfaces_scene_cue_when_held_actions_drain(
         assert terminal["scene_residue"] == {"held_scene": "The last echo fades."}
     finally:
         await load_scene_encounters()
+
+
+async def test_worker_eligibility_requires_scene_registration(reset_db_pool: str, caplog) -> None:
+    from uuid import uuid4
+
+    from acceptance.first_episode_harness import prepare_persisted_player
+    from acceptance.first_episode_whisper_harness import Worker, cleanup, observe
+
+    import db_mutations
+
+    player_id = f"disabled-scene-{uuid4()}"
+    connection = await asyncpg.connect(reset_db_pool)
+    try:
+        original = await connection.fetchval("SELECT data FROM scene_encounters WHERE id = 'scene_encounters'")
+        try:
+            await prepare_persisted_player(player_id, beat=0)
+            await db_mutations.set_player_flag(player_id, "first_episode", "complete")
+            await connection.execute(
+                "UPDATE scene_encounters SET data = $1 WHERE id = 'scene_encounters'",
+                json.dumps({"lost_scout": "lost_scout_combat"}),
+            )
+            await Worker().poll(caplog)
+            await observe(player_id, [], pending=[], receipt=False, last=0)
+        finally:
+            await connection.execute("UPDATE scene_encounters SET data = $1 WHERE id = 'scene_encounters'", original)
+            await load_scene_encounters()
+            await cleanup(player_id)
+    finally:
+        await connection.close()
+
+
+async def test_worker_retries_unconsumed_scene_whisper(reset_db_pool: str, caplog, monkeypatch) -> None:
+    from uuid import uuid4
+
+    from acceptance.first_episode_harness import prepare_persisted_player
+    from acceptance.first_episode_whisper_harness import Worker, cleanup, observe
+
+    import db_mutations
+
+    player_id = f"retry-scene-{uuid4()}"
+
+    async def fail_generation(player_id: str, deity_id: str) -> str:
+        raise RuntimeError("owned generation failure")
+
+    try:
+        await prepare_persisted_player(player_id, beat=0)
+        await db_mutations.set_player_flag(player_id, "first_episode", "complete")
+        worker = Worker()
+        with monkeypatch.context() as patch:
+            patch.setattr(worker, "generate", fail_generation)
+            await worker.poll(caplog, expected_errors=(f"Failed to generate god whisper for {player_id}",))
+        await observe(player_id, [], pending=[], receipt=False, last=0)
+        await worker.poll(caplog)
+        (whisper,) = await db_activity_queries.get_pending_god_whispers(player_id)
+        await observe(player_id, [whisper["id"]], pending=[whisper["id"]], receipt=True, last=0)
+    finally:
+        await cleanup(player_id)

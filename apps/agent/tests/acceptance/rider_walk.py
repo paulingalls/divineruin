@@ -92,7 +92,13 @@ async def finish_first_episode(run):
     receipt = await run.turn("end_combat", outcome="victory")
     assert not receipt.is_error, receipt.output
     aftermath = scene["aftermath"]
-    assert json.loads(receipt.output)["first_episode"]["aftermath"] == aftermath
+    result = json.loads(receipt.output)
+    settled = result["scene_encounters"]["first_episode"]
+    assert settled["first_episode"] == "complete"
+    assert settled["item_id"] == "greyvale_veil_fragment"
+    assert (settled["quest"]["quest_id"], settled["quest"]["new_stage"]) == ("greyvale_anomaly", 0)
+    assert settled["aftermath"] == aftermath
+    assert "first_episode" not in result
     # LiveKit sets current_agent before the new activity can receive the next turn.
     await until(lambda: len(run.packets(E.SESSION_INIT)) > snapshot_count)
     assert run.session.current_agent.__class__.__name__ == "ExplorationAgent"
@@ -115,6 +121,10 @@ async def finish_first_episode(run):
     assert "image_url" not in acquired
     assert "image_url" not in fragment
     assert sum(text == instructions for _, text in run.speeches) == 1
-    await until(lambda: sd.background._episode == "complete")
+    await until(
+        lambda: (
+            (context := sd.background._scene_contexts.get("first_episode")) is not None and context.state == "complete"
+        )
+    )
     assert sd.background._task is not None and not sd.background._task.done()
     print(f"first episode total XP={player['xp']}; session XP={sd.session_xp_earned}")

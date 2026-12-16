@@ -13,7 +13,7 @@ import db_content_queries
 import db_queries
 import db_training
 import event_types as E
-import first_episode
+import scene_encounter_registry as scenes
 import still_dwell
 from alignment_heartbeat import TRANSIENT_IO_ERRORS, AlignmentHeartbeat
 from bg_event_handlers import handle_events
@@ -64,7 +64,7 @@ class BackgroundProcess:
         self._quest_cache: list[dict] = []
         self._scene_cache: dict[str, dict] = {}
         self._scene_hint_state: dict = {}
-        self._episode = None
+        self._scene_contexts: dict[str, scenes.SceneWarmContext] = {}
         self._last_static_key: tuple[str, str, str | None] | None = None
         self._cached_static: str = ""
         self._last_target: BaseGameAgent | None = None
@@ -119,6 +119,7 @@ class BackgroundProcess:
         ]
         self._quest_cache.clear()
         self._scene_cache.clear()
+        self._scene_contexts.clear()
         self._scene_hint_state.clear()
         self._last_warm_layer = ""
         self._last_static_key = None
@@ -219,7 +220,7 @@ class BackgroundProcess:
     def _check_scene_beat_hints(self) -> None:
         if not self._idle_suppressed and (
             cue := scene_beat_hint(
-                self._sd, self._scene_cache, self._quest_cache, self._episode, self._scene_hint_state
+                self._sd, self._scene_cache, self._quest_cache, self._scene_contexts, self._scene_hint_state
             )
         ):
             self._queue_speech(SpeechPriority.IMPORTANT, cue, silence_generated=True)
@@ -359,12 +360,12 @@ class BackgroundProcess:
         primary = self._sd.primary_player_id
         craft_members = self._sd.present_member_ids
         try:
-            quests, location, npcs_raw, training, episode, (decisions, resolved) = await asyncio.gather(
+            quests, location, npcs_raw, training, scene_contexts, (decisions, resolved) = await asyncio.gather(
                 db_queries.get_active_player_quests(primary),
                 db_content_queries.get_location(self._sd.location_id),
                 db_queries.get_npcs_at_location(self._sd.location_id),
                 db_training.get_player_active_training_activities(self._sd.primary_player_id),
-                db_queries.get_player_flag_value(self._sd.primary_player_id, "first_episode"),
+                scenes.warm_contexts(primary, db_queries),
                 asyncio.gather(
                     db_queries.get_player_quest_decisions(self._sd.primary_player_id),
                     asyncio.gather(
@@ -372,8 +373,7 @@ class BackgroundProcess:
                     ),
                 ),
             )
-            # Build scene cache from quest scene_graphs
-            scene_ids: list[str] = [first_episode.SCENE] if episode == "rider" else []
+            scene_ids = list(dict.fromkeys(sid for context in scene_contexts.values() for sid in context.scene_ids))
             for q in quests:
                 for entry in q.get("scene_graph", []):
                     sid = entry.get("scene_id")
@@ -410,7 +410,7 @@ class BackgroundProcess:
                 npcs_raw=npcs_raw,
                 scene_cache=scene_cache or None,
                 training_by_player=training_by_player,
-                first_episode_phase=episode,
+                scene_contexts=scene_contexts,
                 party_member_ids=present,
                 quest_decisions=decisions,
                 hallucinations=hallucinations,
@@ -428,7 +428,7 @@ class BackgroundProcess:
             return False
         self._quest_cache = quests
         self._scene_cache = scene_cache
-        self._episode = episode
+        self._scene_contexts = scene_contexts
         guidance_quests = quests_for_player(primary_player, quests)
         companion_refused = primary_player is not None and get_companion_refusal(primary_player) is not None
         if self._guidance.set_objectives(

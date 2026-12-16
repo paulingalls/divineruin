@@ -1,6 +1,9 @@
-"""The persisted rider receipt owns first-episode entry, hints and settlement."""
+"""The persisted rider receipt owns first-episode entry, hints, settlement and whispers."""
+
+from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 import db
 import db_content_queries
@@ -14,8 +17,15 @@ from inventory_refresh import inventory_payload
 from onboarding_tools import ONBOARDING_COMPLETE
 from quest_authority import PendingQuest, advance_quest_db
 from quest_completion import finish_quest
+from scene_encounter_registry import SceneWarmContext
 from session_data import CombatState, SessionData
 from tool_support import build_item_acquired_payload
+
+if TYPE_CHECKING:
+    from types import ModuleType
+
+    from asyncpg import Pool
+
 
 SCENE = "scene_rider_arrival"
 ENCOUNTER = "fragment_shadeling"
@@ -51,10 +61,31 @@ async def enter(session: SessionData) -> None:
     session.background._queue_speech(SpeechPriority.CRITICAL, scene["instructions"])
 
 
-def hint_scene(scene_cache: dict[str, dict], episode, location_id: str) -> dict | None:
-    if episode == "rider" and location_id in ("accord_market_square", INFIRMARY):
+async def warm_context(player_id: str, queries: ModuleType) -> SceneWarmContext:
+    phase = await queries.get_player_flag_value(player_id, "first_episode")
+    return SceneWarmContext((SCENE,) if phase == "rider" else (), phase)
+
+
+def hint_scene(scene_cache: dict[str, dict], context: SceneWarmContext, location_id: str) -> dict | None:
+    if context.state == "rider" and location_id in ("accord_market_square", INFIRMARY):
         return scene_cache.get(SCENE)
     return None
+
+
+async def whisper_candidates(pool: Pool) -> set[str]:
+    rows = await pool.fetch(
+        """
+        SELECT player_id FROM players
+        WHERE data->'flags'->>'first_episode' = 'complete'
+          AND NOT COALESCE((data->'flags'->>'first_episode_whisper_sent')::boolean, FALSE)
+          AND COALESCE((data->'divine_favor'->>'last_whisper_level')::int, 0) = 0
+        """
+    )
+    return {row["player_id"] for row in rows}
+
+
+async def whisper_delivered(player_id: str, mutations: ModuleType) -> None:
+    await mutations.set_player_flag(player_id, "first_episode_whisper_sent", True)
 
 
 async def settle(session: SessionData, cs: CombatState, *, conn, sink: EventSink) -> PendingEpisode | None:

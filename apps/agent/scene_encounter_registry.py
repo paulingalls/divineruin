@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import import_module
 from typing import TYPE_CHECKING, Protocol, cast
@@ -12,7 +12,7 @@ from world_schema import ContentSchemaError, validate_world_row
 if TYPE_CHECKING:
     from types import ModuleType
 
-    from asyncpg import Connection
+    from asyncpg import Connection, Pool
 
     from combat_events import EventSink
     from combat_state import CombatState
@@ -116,6 +116,12 @@ class SceneFacts(Protocol):
 
 
 @dataclass(frozen=True)
+class SceneWarmContext:
+    scene_ids: tuple[str, ...]
+    state: object
+
+
+@dataclass(frozen=True)
 class SceneEncounter:
     key: str
     owns: Callable[[CombatState], bool]
@@ -129,6 +135,11 @@ class SceneEncounter:
     scene_facts: SceneFacts | None = None
     settle: SceneSettle | None = None
     finish: Callable[[SessionData, object], dict | None] | None = None
+    arrival: Callable[[SessionData], Awaitable[None]] | None = None
+    warm_context: Callable[[str, ModuleType], Awaitable[SceneWarmContext]] | None = None
+    hint: Callable[[dict[str, dict], SceneWarmContext, str], dict | None] | None = None
+    whisper_candidates: Callable[[Pool], Awaitable[set[str]]] | None = None
+    whisper_delivered: Callable[[str, ModuleType], Awaitable[None]] | None = None
 
 
 @dataclass(frozen=True)
@@ -192,10 +203,50 @@ async def settle(
     return SceneSettlement(registration, pending)
 
 
-def finish(session: SessionData, settlement: SceneSettlement | None) -> dict | None:
+def finish(session: SessionData, settlement: SceneSettlement | None) -> dict[str, dict]:
     if settlement is None or settlement.registration.finish is None:
-        return None
-    return settlement.registration.finish(session, settlement.pending)
+        return {}
+    facts = settlement.registration.finish(session, settlement.pending)
+    return {} if facts is None else {settlement.registration.key: facts}
+
+
+async def arrive(session: SessionData) -> None:
+    for registration in installed().values():
+        if registration.arrival is not None:
+            await registration.arrival(session)
+
+
+async def warm_contexts(player_id: str, queries: ModuleType) -> dict[str, SceneWarmContext]:
+    return {
+        registration.key: await registration.warm_context(player_id, queries)
+        for registration in installed().values()
+        if registration.warm_context is not None
+    }
+
+
+def hint_scene(scene_cache: dict[str, dict], contexts: Mapping[str, SceneWarmContext], location_id: str) -> dict | None:
+    for key, context in contexts.items():
+        registration = installed().get(key)
+        if registration is not None and registration.hint is not None:
+            scene = registration.hint(scene_cache, context, location_id)
+            if scene is not None:
+                return scene
+    return None
+
+
+async def whisper_candidates(pool: Pool) -> dict[str, list[SceneEncounter]]:
+    candidates: dict[str, list[SceneEncounter]] = {}
+    for registration in installed().values():
+        if registration.whisper_candidates is not None:
+            for player_id in await registration.whisper_candidates(pool):
+                candidates.setdefault(player_id, []).append(registration)
+    return candidates
+
+
+async def whisper_delivered(player_id: str, registrations: Sequence[SceneEncounter], mutations: ModuleType) -> None:
+    for registration in registrations:
+        if registration.whisper_delivered is not None:
+            await registration.whisper_delivered(player_id, mutations)
 
 
 async def residue(

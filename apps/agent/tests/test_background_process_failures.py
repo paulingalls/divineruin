@@ -54,7 +54,7 @@ def _background_data():
         add("db_queries.get_player", return_value=None)
         add("db_activity_queries.get_player_activities", return_value=[])
         add("db_queries.get_player_quest_decisions", return_value={})
-        mocks.episode = add("db_queries.get_player_flag_value", return_value=None)
+        mocks.scene_contexts = add("scenes.warm_contexts", return_value={})
         mocks.quests = add("db_queries.get_active_player_quests", return_value=[])
         mocks.location = add("db_content_queries.get_location", return_value={"name": "Guild Hall"})
         mocks.npcs = add("db_queries.get_npcs_at_location", return_value=[])
@@ -431,7 +431,7 @@ async def test_build_keyerror_ends_loop_and_logs(caplog):
             await _finish(process)
 
 
-@pytest.mark.parametrize("site", ["location", "episode"], ids=["fetch-fan-out", "episode-receipt"])
+@pytest.mark.parametrize("site", ["location", "scene_contexts"], ids=["fetch-fan-out", "scene-contexts"])
 @pytest.mark.asyncio
 async def test_untolerated_fetch_error_ends_loop_and_logs(caplog, site):
     process, _, _ = _make_process()

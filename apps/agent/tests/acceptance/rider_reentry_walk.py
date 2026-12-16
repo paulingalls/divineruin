@@ -127,7 +127,11 @@ async def reentry_and_defeat(server, tmp_path):
         assert len(fragments) == 1 and fragments[0]["slot_info"]["quantity"] == 1
         background = sd.background
         assert background is not None
-        await until(lambda: background._episode == "complete")
+        await until(
+            lambda: (
+                (context := background._scene_contexts.get("first_episode")) is not None and context.state == "complete"
+            )
+        )
         assert background._task is not None and not background._task.done()
         summary = " ".join(
             item.text_content or ""

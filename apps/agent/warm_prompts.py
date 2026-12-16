@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import ability_participant_registry
+import scene_encounter_registry
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
 from guidance_ladder import QuestObjective, rank_objectives
@@ -230,7 +231,7 @@ async def build_warm_layer(
     npcs_raw: list[dict] | None = None,
     scene_cache: dict[str, dict] | None = None,
     training_by_player: dict[str, list[dict]] | None = None,
-    first_episode_phase: bool | int | str | None = None,
+    scene_contexts: dict[str, scene_encounter_registry.SceneWarmContext] | None = None,
     party_member_ids: tuple[str, ...] | None = None,
     quest_decisions: dict[str, dict[str, str]] | None = None,
     hallucinations: list[PlayerHallucination] | None = None,
@@ -305,10 +306,9 @@ async def build_warm_layer(
         # REGISTER — DM persona guidance from the active scene's instructions (may be absent).
         active_scene = None
         if scene_cache:
-            from first_episode import hint_scene
             from scene_tools import get_active_scene_for_context
 
-            active_scene = hint_scene(scene_cache, first_episode_phase, location_id)
+            active_scene = scene_encounter_registry.hint_scene(scene_cache, scene_contexts or {}, location_id)
             if active_scene is None:
                 active_scene = get_active_scene_for_context(scene_cache, quests or [], location)
         if active_scene:
