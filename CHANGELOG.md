@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.121.0
+
+Voice crafting, experimentation, and the crafting menu use the same inventory allocation rules. Crafts leave stolen materials untouched and use eligible tainted materials first.
+
+Release steps: Run `bun run scripts/migrate.ts` in the production deployment environment against the managed PostgreSQL database before the new server and agent take traffic. This applies migration 104, writes the production schema, and makes no paid provider calls.
+
+The inventory HUD and the Dungeon Master's inventory query now read from the same PostgreSQL snapshot. This keeps stack order, taint and stolen provenance consistent during play.
+
+Release steps: Run `bun run scripts/migrate.ts` in the production deployment environment against the managed PostgreSQL database before the new server and agent take traffic. This applies migration 105, writes the production schema, and makes no paid provider calls.
+
+Python stamps each classed player's assigned companion. Voice, the worker, and REST use that stored identity.
+Reassigning existing players after a companion catalog change requires a migration.
+
+Release steps: on the deployment host, stop the REST server and async worker. With the new Python code and the production database and Valkey environment, run `SEED_PRODUCTION=1 bun run seed`. Restart the readers after the reseed succeeds.
+
+Spell training choices now use the same unlock rules as the Dungeon Master. Newly unlocked spells appear when a character levels up.
+
+Release steps:
+
+- From the repository root, after installing the new Python code, run `SEED_PRODUCTION=1 uv run --frozen --project scripts python scripts/seed_content.py`. This unpaid command writes production data and refreshes existing player spell tiers. Complete it before the new REST readers serve traffic and before starting agent workers. Restart any workers that started before the reseed.
+
+REST and voice now share one owner for four rules that used to be written twice: which materials a craft uses up, the inventory a player sees, the companion a player is assigned, and which spell tiers a player can train. A player gets the same answer whether they speak to the Dungeon Master or use the app. `GET /api/content/archetypes` no longer includes `spell_tier_min_levels`, which no client read.
+
+Release steps: run these in order on the deployment host, before the new server, agent and worker take traffic. None of them is paid, and all of them write production.
+
+1. From the repository root, run `bun run scripts/migrate.ts` against the managed PostgreSQL database. This applies migrations 104 and 105.
+2. Stop the REST server, the agent workers and the async worker.
+3. With the new Python code installed and the production database and Valkey environment loaded, run `SEED_PRODUCTION=1 uv run --frozen --project scripts python scripts/seed_content.py`. This stamps every existing player's assigned companion and unlocked spell tiers.
+4. Restart the readers once the reseed succeeds.
+
+The story notes list the same steps for each change. This order covers all of them.
+
 ## 0.120.2
 
 Check for Python agent import cycles at land, before they can reach the overnight suite.
