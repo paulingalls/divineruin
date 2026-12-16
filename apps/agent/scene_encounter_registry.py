@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import import_module
-from typing import TYPE_CHECKING, Protocol, cast
+from typing import TYPE_CHECKING, Any, Protocol, cast
 
 from world_schema import ContentSchemaError, validate_world_row
 
@@ -155,6 +155,15 @@ class SceneSettlement:
 
 
 _installed: Mapping[str, SceneEncounter] | None = None
+
+
+def deferred(module: str, name: str) -> Callable[..., Any]:
+    """Load runtime scene code on first use so catalog admission can run without LiveKit."""
+
+    def invoke(*args: Any, **kwargs: Any) -> Any:
+        return getattr(import_module(module), name)(*args, **kwargs)
+
+    return invoke
 
 
 def admit_scene_encounters(row: object) -> dict[str, SceneEncounter]:

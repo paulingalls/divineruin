@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from scene_encounter_registry import DiscoveryResult, SceneEncounter
+from scene_encounter_registry import SceneEncounter, deferred
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
     from types import ModuleType
 
     from asyncpg import Connection
@@ -24,11 +23,11 @@ def register() -> SceneEncounter:
         start=start,
         residue=residue,
         end=end,
-        discovery=discover,
-        choice=choose,
-        departure=depart,
-        npc_facts=npc_facts,
-        scene_facts=facts,
+        discovery=deferred("lost_scout_scene", "discover"),
+        choice=deferred("lost_scout_scene", "choose"),
+        departure=deferred("lost_scout_scene", "depart"),
+        npc_facts=deferred("lost_scout_scene", "npc_facts"),
+        scene_facts=deferred("lost_scout_scene", "facts"),
     )
 
 
@@ -97,78 +96,3 @@ async def end(
     else:
         record["outcome"] = "fled"
     await scene.write(session.primary_player_id, record, mutations=mutations, conn=conn)
-
-
-async def discover(
-    session: SessionData,
-    location: dict,
-    player: dict,
-    skill: str,
-    target: str,
-    result: DiscoveryResult,
-    *,
-    target_matches: Callable[[str, str], bool],
-    db_mod: ModuleType,
-    queries: ModuleType,
-    mutations: ModuleType,
-) -> DiscoveryResult:
-    import lost_scout_scene as scene
-
-    return await scene.discover(
-        session,
-        location,
-        player,
-        skill,
-        target,
-        result,
-        target_matches=target_matches,
-        db_mod=db_mod,
-        queries=queries,
-        mutations=mutations,
-    )
-
-
-async def choose(
-    session: SessionData,
-    choice_id: str,
-    option: str,
-    *,
-    db_mod: ModuleType,
-    queries: ModuleType,
-    content: ModuleType,
-    mutations: ModuleType,
-) -> str | None:
-    import lost_scout_scene as scene
-
-    return await scene.choose(
-        session, choice_id, option, db_mod=db_mod, queries=queries, content=content, mutations=mutations
-    )
-
-
-async def depart(
-    session: SessionData,
-    previous_location_id: str,
-    destination_id: str,
-    member_ids: Sequence[str],
-    *,
-    queries: ModuleType,
-    mutations: ModuleType,
-    conn: Connection,
-) -> None:
-    import lost_scout_scene as scene
-
-    await scene.depart(
-        session, previous_location_id, destination_id, member_ids, queries=queries, mutations=mutations, conn=conn
-    )
-
-
-async def npc_facts(session: SessionData, npc_id: str, npc: dict, narration: dict, *, queries: ModuleType) -> None:
-    import lost_scout_scene as scene
-
-    await scene.npc_facts(session, npc_id, npc, narration, queries=queries)
-
-
-async def facts(session: SessionData, location_id: str, *, queries: ModuleType, content: ModuleType) -> dict | None:
-    import lost_scout_scene as scene
-
-    return await scene.facts(session, location_id, queries=queries, content=content)
