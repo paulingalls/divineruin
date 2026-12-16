@@ -27,6 +27,16 @@ export const craftBounds = {
   result: [{ bounds: { duration_min_seconds: 14400, duration_max_seconds: 28800 } }],
 };
 
+export const materialsConsumed = {
+  match: "SELECT consume_materials(",
+  result: [{ shortfall: null }],
+};
+
+export const emptyMaterialTotals = {
+  match: "SELECT eligible_material_totals(",
+  result: [{ clean: {}, mixed: {} }],
+};
+
 export const trainingStart = {
   match: "SELECT start_training_cycle(",
   result: [

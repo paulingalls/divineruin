@@ -129,8 +129,6 @@ def quantity_delta_expr(data_col: str, delta_param: str) -> str:
     The single source of the signed quantity-delta write, shared by add_inventory_item
     (the ON CONFLICT increment, where the existing row is `player_inventory.data`) and
     db_mutations_inventory.transact_inventory (the signed UPDATE, where it is `data`).
-    `consume_player_materials` is deliberately NOT a caller — it sets an absolute,
-    pre-computed remaining quantity under lock, not a signed delta.
 
     `data_col` and `delta_param` are caller-supplied SQL identifiers/placeholders
     (e.g. "data", "player_inventory.data", "$3") — never user input — so the f-string
@@ -439,9 +437,13 @@ async def consume_player_materials(
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> None:
     """Consume validated recipe units inside the caller's transaction."""
-    from inventory_allocation import consume
-
-    await consume(conn or await db.get_pool(), player_id, allocation, allow_tainted=allow_tainted)
+    connection = conn or await db.get_pool()
+    raw = await connection.fetchval(
+        "SELECT consume_materials($1, $2::jsonb, $3)", player_id, json.dumps(allocation), allow_tainted
+    )
+    if raw is not None:
+        item_id = json.loads(raw)["item_id"]
+        raise ValueError(f"consume_player_materials: allocation exceeds held quantity for {item_id}")
 
 
 async def update_activity(

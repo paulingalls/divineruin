@@ -31,23 +31,6 @@ class TestGetPlayerKnownRecipeIds:
         assert await db_crafting_queries.get_player_known_recipe_ids("p1") == set()
 
 
-class TestGetPlayerMaterials:
-    @patch("db_crafting_queries.db")
-    async def test_for_update_appends_lock_clause(self, mock_db):
-        pool = _pool_with_fetch([])
-        mock_db.get_pool = AsyncMock(return_value=pool)
-        await db_crafting_queries.get_player_materials("p1", for_update=True)
-        sql = pool.fetch.call_args.args[0]
-        assert "FOR UPDATE" in sql
-
-    @patch("db_crafting_queries.db")
-    async def test_no_lock_clause_by_default(self, mock_db):
-        pool = _pool_with_fetch([])
-        mock_db.get_pool = AsyncMock(return_value=pool)
-        await db_crafting_queries.get_player_materials("p1")
-        assert "FOR UPDATE" not in pool.fetch.call_args.args[0]
-
-
 class TestGetPlayerFactionReputation:
     @patch("db_relationship_queries.db")
     async def test_returns_value_from_data(self, mock_db):
