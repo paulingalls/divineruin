@@ -130,21 +130,26 @@ async def test_seeded_startup_refuses_invalid_scene_registration(
 
 
 async def test_dispatch_refuses_two_owners_of_the_entered_fight(
-    fight: MawlingHarness,
+    reset_db_pool: str,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    state = await fight.reload()
+    fight = MawlingHarness()
     monkeypatch.syspath_prepend(str(tmp_path))
     manifest = {"first_scene": "first_scene_provider", "second_scene": "second_scene_provider"}
     for key, module in manifest.items():
         write_provider(tmp_path, module, key)
     try:
+        await fight.prepare((20,), companion=None, location=WORKS)
+        offered = await fight.command("enter_location", {"location_id": WORKS})
         scenes.install(scenes.admit_scene_encounters(manifest))
-        with pytest.raises(ValueError, match=r"first_scene.*second_scene"):
-            scenes.owner(state)
+        refusal = await fight.command(
+            "enter_mode", {"mode": "combat", "encounter_id": offered["architect"]["encounter_id"]}, error=True
+        )
+        assert "first_scene, second_scene" in refusal
     finally:
         await load_scene_encounters()
+        await fight.close()
 
 
 async def test_phase_settlement_surfaces_scene_cue_when_held_actions_drain(

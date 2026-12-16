@@ -305,7 +305,10 @@ async def start_encounter(
     content,
 ) -> encounter_registry.Receipt:
     family = entry.start_hook(state, "before_scene")
-    scene = scene_encounter_registry.owner(state)
+    try:
+        scene = scene_encounter_registry.owner(state)
+    except ValueError as error:
+        raise ToolError(str(error)) from error
     scene_start = scene.start if family is None and scene is not None else None
     if family is None and scene_start is None:
         family = entry.start_hook(state, "after_scene")
