@@ -55,7 +55,7 @@ def write_provider(directory: Path, module: str, key: str, *, owns: str = "lambd
     )
 
 
-@pytest.mark.parametrize("family,location", [("architect", WORKS), ("choir", HOME)])
+@pytest.mark.parametrize("family,location", [("architect", WORKS), ("still", "ashmark_still"), ("choir", HOME)])
 async def test_entry_prefers_before_family_then_scene_then_after_family(
     reset_db_pool: str,
     monkeypatch: pytest.MonkeyPatch,
@@ -66,7 +66,7 @@ async def test_entry_prefers_before_family_then_scene_then_after_family(
     module = f"overlapping_{family}_scene"
     write_provider(tmp_path, module, "overlap", owns=f"lambda state: state.location_id == {location!r}")
     monkeypatch.syspath_prepend(str(tmp_path))
-    harness = MawlingHarness() if family == "architect" else ChoirFight()
+    harness = ChoirFight() if family == "choir" else MawlingHarness()
     try:
         if isinstance(harness, ChoirFight):
             await harness.setup()
@@ -85,6 +85,10 @@ async def test_entry_prefers_before_family_then_scene_then_after_family(
         if family == "architect":
             assert json.loads(flags[architect_scene.key(location)])["combat_id"] == state.combat_id
             assert entry["architect"]
+            assert "concealed" not in flags and "concealed" not in captured
+        elif family == "still":
+            assert entry.get("still")
+            assert "still" in state.family_records
             assert "concealed" not in flags and "concealed" not in captured
         else:
             assert "concealed" in flags and captured["concealed"] is True
