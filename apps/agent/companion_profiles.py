@@ -99,7 +99,6 @@ class Companion:
     passives: tuple[CompanionPassive, ...]
     actives: tuple[CompanionActive, ...]
     reactions: tuple[CompanionReaction, ...]
-    complements: tuple[str, ...]
     voice_id: str
     errand_injury_reduction: int
     errand_frames: dict[str, str]
@@ -199,7 +198,6 @@ def parse_companion_row(companion_id: str, data: dict) -> Companion:
             )
             for reaction in data["reactions"]
         ),
-        complements=tuple(data["complements"]),
         voice_id=data["voice_id"],
         errand_injury_reduction=int(data["errand_injury_reduction"]),
         errand_frames=data["errand_frames"],
