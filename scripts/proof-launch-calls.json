@@ -1,4 +1,15 @@
 {
+  "apps/agent/tests/test_wire_vocabulary_load_guards.py": [
+    {
+      "call": "subprocess.run([sys.executable, '-I', '-c', 'import importlib, sys; sys.path[:0] = sys.argv[1:3]; importlib.import_module(sys.argv[3])', str(scratch_agent), str(_AGENT), module], capture_output=True, text=True, check=False)",
+      "roots": [],
+      "reason": "Imports copied agent mechanics and schema in a fresh interpreter.",
+      "bindings": [
+        "_AGENT = Path(__file__).resolve().parents[1]",
+        "scratch_agent = tmp_path / 'apps' / 'agent'"
+      ]
+    }
+  ],
   "apps/agent/tests/pack_files.py": [
     {
       "call": "importlib.util.spec_from_file_location(name, ROOT / f'scripts/{name}.py')",

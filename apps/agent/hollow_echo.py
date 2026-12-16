@@ -29,6 +29,8 @@ Resonance and ward_bonus=4 when a Veil Ward is active (else the default 0).
 
 from dataclasses import dataclass
 
+from world_schema import check_vocabulary_keys
+
 # Resonance at which the Hollow Echo is rolled (spec 169). Calling below this is a
 # misuse — the cast path only rolls at Overreach.
 OVERREACH_THRESHOLD = 9
@@ -66,6 +68,8 @@ _BANDS: tuple[tuple[int, str, str, str], ...] = (
     ),
 )
 _BREACH = ("breach", "Breach", "1-3 minor Hollow creatures manifest at the spell's location within 1d4 rounds.")
+
+check_vocabulary_keys("hollow_echo_band", {_BREACH[0], *(row[1] for row in _BANDS)})
 
 
 def resolve_hollow_echo(

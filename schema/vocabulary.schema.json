@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "resonance_state": {
+      "enum": ["stable", "flickering", "overreach"]
+    },
+    "hollow_echo_band": {
+      "enum": [
+        "nothing",
+        "whisper",
+        "veil_scar",
+        "sympathetic",
+        "hollow_attention",
+        "reality_fracture",
+        "breach"
+      ]
+    },
+    "music_state": {
+      "enum": [
+        "silence",
+        "exploration",
+        "tension",
+        "combat_standard",
+        "combat_boss",
+        "wonder",
+        "sorrow",
+        "hollow_dissolution",
+        "title"
+      ]
+    }
+  }
+}
