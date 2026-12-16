@@ -76,7 +76,7 @@ async def _create_player(pool: Pool, pid: str, archetype: str, location: str, le
         async with pool.acquire() as conn, conn.transaction():
             await _award_xp_core(
                 player_id=pid,
-                player=row,
+                player=player,
                 amount=XP_FOR_LEVEL[level],
                 reason="balance reference",
                 conn=cast(Connection, conn),
