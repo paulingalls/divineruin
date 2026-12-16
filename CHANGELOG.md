@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.119.2
+
+Proof now keys every shared agent Python source an acceptance task reaches when its test file, scenario file, or private helper changes after coverage measurement. Shared-helper edits rely on the weekly coverage refresh.
+
+Release steps: none.
+
 ## 0.119.1
 
 Split relationship, crafting, and quest reads into their own modules so the weekly acceptance coverage refresh fits the existing representative limit.
