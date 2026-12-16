@@ -3,6 +3,8 @@
 import json
 from collections import deque
 from contextlib import contextmanager
+from importlib import import_module
+from pathlib import Path
 
 import asyncpg
 import httpx
@@ -11,7 +13,6 @@ from acceptance._activity_shape_helpers import ACTIVITIES, TEMPLATES
 from acceptance._activity_shape_helpers import server as server
 from acceptance._server import start_server
 from acceptance.seeds import award_xp, seed_player
-from acceptance.test_creature_catalog import seed_content
 from acceptance.test_training_catalog_cycle import authenticated_client
 from db_reset import reset_db_globals
 
@@ -134,6 +135,8 @@ async def test_spell_tier_stamp_follows_class_assignment(
 async def test_reseed_refreshes_authored_and_live_spell_tiers(
     fresh_migrated_db: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[4] / "scripts"))
+    seed_content = import_module("seed_content")
     snapshot = seed_content.checked_snapshot()
     floor = min_level_for_tier("mage", "standard")
     assert floor is not None
