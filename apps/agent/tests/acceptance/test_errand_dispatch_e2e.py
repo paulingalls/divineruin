@@ -429,7 +429,7 @@ async def test_projection_sees_uncommitted_complements_and_repairs_null(
             player_id = f"assignment_pending_{uuid4().hex}"
             await conn.execute(
                 """INSERT INTO players (player_id, data)
-                   VALUES ($1, '{"class":"mage","companion":{"assigned_id":null,"journal":"Keep"}}')""",
+                   VALUES ($1, '{"class":"mage","level":1,"companion":{"assigned_id":null,"journal":"Keep"}}')""",
                 player_id,
             )
             await conn.execute(
