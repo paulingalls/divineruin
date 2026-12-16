@@ -197,3 +197,5 @@ async def adopt_fresh_context(fight, *, same_session: bool = False) -> None:
     fight.lifecycle = _live_party(fight.session, *fight.ids)
     fight.tools = game_tools(fight.session, agent=CombatAgent())
     await fight.reload()
+    for member in fight.ids:
+        assert await fight.lifecycle.authorize(member) is not None
