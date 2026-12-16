@@ -7,6 +7,7 @@ import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 import { logError } from "./env.ts";
 import { getArchetypeChassis } from "./archetypes.ts";
+import { readPlayerSpellTiers } from "./player_spell_tiers.ts";
 import { listSpells } from "./spells.ts";
 import {
   displayName,
@@ -15,7 +16,6 @@ import {
   type MaterialRequirement,
   type TemplateGroup,
   type TemplateItem,
-  isSpellTierUnlocked,
 } from "@divineruin/shared";
 
 function formatDuration(minSec: number, maxSec: number): string {
@@ -89,15 +89,12 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       }[]
     >;
 
-    const playerPromise = sql<{ class: string | null; level: string | null }[]>`
-      SELECT data->>'class' AS class, data->>'level' AS level
-      FROM players WHERE player_id = ${playerId}
-    `;
+    const playerPromise = readPlayerSpellTiers(playerId);
     const knownSpellsPromise = sql<{ spell_id: string }[]>`
       SELECT spell_id FROM character_spells WHERE player_id = ${playerId}
     `;
 
-    const [[inventoryTotals], activeRows, rawTrainingRows, playerRows, knownSpellRows] =
+    const [[inventoryTotals], activeRows, rawTrainingRows, player, knownSpellRows] =
       await Promise.all([
         inventoryPromise,
         activePromise,
@@ -105,6 +102,8 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
         playerPromise,
         knownSpellsPromise,
       ]);
+
+    if (!player.ok) return Response.json({ error: player.error }, { status: player.status });
 
     const trainingRows = await Promise.all(
       rawTrainingRows.map(async (row) => ({
@@ -147,10 +146,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       }
     }
 
-    const player = playerRows[0];
-    const chassis = player?.class ? getArchetypeChassis(player.class) : undefined;
-    const level =
-      player?.level === null || player?.level === undefined ? NaN : Number(player.level);
+    const chassis = player.archetypeId ? getArchetypeChassis(player.archetypeId) : undefined;
     const knownSpellIds = new Set(knownSpellRows.map((row) => row.spell_id));
 
     const trainingItems: TemplateItem[] = getAllTrainingPrograms().map((p) => {
@@ -160,26 +156,19 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
         skill: p.skill,
       };
       if (p.training_activity_type.startsWith("spell_")) {
-        // The tier gate is a property of the program and the player, not of any one spell —
-        // evaluate it once, outside the catalog walk.
         const tier = p.training_activity_type.slice("spell_".length);
-        const canStudyTier =
-          chassis !== undefined &&
-          chassis.magic_source !== null &&
-          Number.isInteger(level) &&
-          level >= 1 &&
-          isSpellTierUnlocked(chassis, tier, level);
-        params.studiable_spell_ids = canStudyTier
-          ? listSpells()
-              .filter(
-                (spell) =>
-                  spell.spell_tier === tier &&
-                  (chassis.magic_source === "cross" || chassis.magic_source === spell.source) &&
-                  !knownSpellIds.has(spell.id),
-              )
-              .map((spell) => spell.id)
-              .sort()
-          : [];
+        params.studiable_spell_ids =
+          chassis && player.tiers.includes(tier)
+            ? listSpells()
+                .filter(
+                  (spell) =>
+                    spell.spell_tier === tier &&
+                    (chassis.magic_source === "cross" || chassis.magic_source === spell.source) &&
+                    !knownSpellIds.has(spell.id),
+                )
+                .map((spell) => spell.id)
+                .sort()
+            : [];
       }
       return {
         id: p.id,

@@ -10,8 +10,9 @@ import {
   getErrandTemplate,
 } from "./activity_templates.ts";
 import { getRecipe, recipeMaterialIds } from "./recipes.ts";
-import { displayName, isSpellTierUnlocked } from "@divineruin/shared";
+import { displayName } from "@divineruin/shared";
 import { resolveAssignedCompanion } from "./assigned_companion.ts";
+import { readPlayerSpellTiers } from "./player_spell_tiers.ts";
 import { getSpell } from "./spells.ts";
 import { getArchetypeChassis } from "./archetypes.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
@@ -85,12 +86,9 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
           );
         }
 
-        const playerRows = await sql<{ class: string | null; level: string | null }[]>`
-          SELECT data->>'class' AS class, data->>'level' AS level
-          FROM players WHERE player_id = ${playerId}
-        `;
-        const archetypeId = playerRows[0]?.class;
-        const level = Number(playerRows[0]?.level);
+        const player = await readPlayerSpellTiers(playerId);
+        if (!player.ok) return Response.json({ error: player.error }, { status: player.status });
+        const { archetypeId, level, tiers } = player;
         const chassis = archetypeId ? getArchetypeChassis(archetypeId) : undefined;
         if (
           !chassis ||
@@ -103,7 +101,7 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
             { status: 400 },
           );
         }
-        if (!isSpellTierUnlocked(chassis, spell.spell_tier, level)) {
+        if (!tiers.includes(spell.spell_tier)) {
           return Response.json(
             { error: `${spell.spell_tier} spells are not available at level ${level}` },
             { status: 400 },

@@ -24,7 +24,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [x] Workspace tier: Postgres `accessible_workspaces` owns rental and Portable Lab access. Registered voice lookup and craft starts on both surfaces exercise its output.
 - [x] Assigned companion. Python stamps the catalog-derived assignment in `players.data.companion.assigned_id`. Registered voice, the worker and REST read that identity; refusal remains player state.
 - [x] Training cycle start: PostgreSQL owns the first-half roll, initial state and transition time for REST and both registered voice starts.
-- [ ] Spell-tier unlock: H/archetype_tiers.ts ↔ A/leveling.py. Owner: Py. 2/10/1.
+- [x] Spell-tier unlock: Python stamps unlocked tiers for REST training.
 - [x] Patron favor tier. Python stamps the canonical tier on the player row. PostgreSQL uses the stored tier to capture Craft Blessing and set the same bounds for voice and REST.
 - [x] Effective max HP. Python stores its calculation in `players.data.hp.effective_max`. S/character.ts reads the stored value. 14/6/2.
 - [x] Creature tiers. `apps/agent/creature_tiers.py` owns the player-level bands. The shared TypeScript copy and its duplicate tests were removed.

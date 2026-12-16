@@ -12,7 +12,7 @@ from _training_cycle_fixtures import DUE, choose_training, reach_midpoint, start
 from acceptance._activity_shape_helpers import assert_npc_prompt
 from acceptance._activity_shape_helpers import server as server
 from acceptance._training_shape_helpers import SAVE, assert_bad_types, assert_refused, assert_required
-from acceptance.seeds import seed_player
+from acceptance.seeds import award_xp, seed_player
 from acceptance.test_training_catalog_cycle import VARIANT, authenticated_client, prepare_voice, voice_start
 
 import async_worker_training as worker
@@ -22,6 +22,7 @@ import db_training
 from activity_templates import build_narration_prompt
 from db_content_queries import get_training_program
 from dialogue_parser import Segment
+from rules_engine import XP_FOR_LEVEL
 from speaker_context import build_speaker_context
 from training_rules import TrainingState, load_training_activity_types
 from warm_prompts import format_training_section
@@ -169,7 +170,7 @@ async def test_producer_rows_reach_the_midpoint(
     pool = await db.get_pool()
     if route == "http":
         await seed_player(pool, player_id=PLAYER, class_="mage", location_id=training_location())
-        await pool.execute("UPDATE players SET data = data || '{\"level\":3}' WHERE player_id = $1", PLAYER)
+        await award_xp(PLAYER, XP_FOR_LEVEL[3], "Reach Standard training")
         await load_training_activity_types()
         async with authenticated_client(app, PLAYER) as client:
             response = await client.post(

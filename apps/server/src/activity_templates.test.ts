@@ -87,7 +87,10 @@ test("an in-flight spell cycle stays visible after its program leaves the catalo
   await setupTrainingSpellCatalogs();
   const startTime = "2026-09-17T14:00:00.000Z";
   setQueryStubs([
-    { match: "FROM players", result: [{ class: "mage", level: "3" }] },
+    {
+      match: "FROM players",
+      result: [{ class: "mage", level: "3", unlocked_spell_tiers: '["standard"]' }],
+    },
     { match: "claim_activity_slot", result: [{ slot: "training" }] },
     trainingStart,
   ]);

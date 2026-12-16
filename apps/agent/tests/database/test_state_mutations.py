@@ -31,20 +31,6 @@ class TestStateMutations:
         assert json.loads(call_args[2]) == "tavern"
 
     @pytest.mark.asyncio
-    async def test_update_player_xp_updates_both_fields(self):
-        """update_player_xp should update both xp and level."""
-        mock_pool = AsyncMock()
-        mock_pool.execute = AsyncMock()
-
-        with patch("db.get_pool", return_value=mock_pool):
-            await db_mutations.update_player_xp("p1", new_xp=1000, new_level=5)
-
-        call_args = mock_pool.execute.call_args[0]
-        assert call_args[1] == "p1"
-        assert json.loads(call_args[2]) == 1000
-        assert json.loads(call_args[3]) == 5
-
-    @pytest.mark.asyncio
     async def test_remove_inventory_item_returns_false_on_miss(self):
         """remove_inventory_item should return False if item not found."""
         mock_pool = AsyncMock()

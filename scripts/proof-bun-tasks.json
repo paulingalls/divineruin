@@ -128,9 +128,6 @@
         "imports-of": "apps/server/src/activity_templates.test.ts"
       },
       {
-        "imports-of": "apps/server/src/archetype_tiers.test.ts"
-      },
-      {
         "imports-of": "apps/server/src/archetypes-load.test.ts"
       },
       {

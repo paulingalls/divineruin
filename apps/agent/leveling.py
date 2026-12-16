@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from archetypes import get_archetype_chassis
+from archetypes import Chassis, get_archetype_chassis
 from rules_engine import proficiency_bonus
 
 # --- Type aliases ---
@@ -25,7 +25,7 @@ MilestoneType = Literal[
 SPELL_TIERS: frozenset[str] = frozenset({"cantrip", "minor", "standard", "major", "supreme"})
 
 
-def min_level_for_tier(archetype: str, tier: str) -> int | None:
+def min_level_for_tier(archetype: str | Chassis, tier: str) -> int | None:
     """Minimum character level for `archetype` to access spell `tier`, or None when the
     tier is never available to that archetype (e.g. paladin Supreme).
 
@@ -34,13 +34,13 @@ def min_level_for_tier(archetype: str, tier: str) -> int | None:
     """
     if tier not in SPELL_TIERS:
         raise ValueError(f"unknown spell tier {tier!r}; expected one of {sorted(SPELL_TIERS)}")
-    chassis = get_archetype_chassis(archetype)
+    chassis = get_archetype_chassis(archetype) if isinstance(archetype, str) else archetype
     if chassis.magic_source is None:
-        raise ValueError(f"unknown spellcasting archetype {archetype!r}")
+        raise ValueError(f"unknown spellcasting archetype {chassis.id!r}")
     return chassis.spell_tier_min_levels.get(tier)
 
 
-def is_spell_tier_unlocked(archetype: str, tier: str, level: int) -> bool:
+def is_spell_tier_unlocked(archetype: str | Chassis, tier: str, level: int) -> bool:
     """True if a character of `archetype` at `level` may learn/prepare a `tier` spell.
 
     Fails loud on an unknown tier or a non-caster archetype (see min_level_for_tier).
