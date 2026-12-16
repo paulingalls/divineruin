@@ -93,7 +93,11 @@ def test_created_and_legacy_characters_can_recover_their_declared_pools(harness)
             # Existing spent pools must survive replay of the backfill.
             await db_mutations.create_player(walk.player, None, data)
             await walk.pool.execute(MIGRATION.read_text())
-            assert await walk.row(walk.player) == {
+            replayed = await walk.row(walk.player)
+            # The companion and spell-tier stamps have their own acceptance walks.
+            assert replayed.pop("companion")["assigned_id"]
+            replayed.pop("unlocked_spell_tiers")
+            assert replayed == {
                 **data,
                 "hp": {**data["hp"], "effective_max": data["hp"]["max"]},
                 "divine_favor": {**data["divine_favor"], "tier": None},
@@ -233,6 +237,8 @@ async def create_from_choices(race: str, archetype: str, *, player_id: str | Non
     learned = await character_spells.get_known(context.userdata.player_id)
     assert datetime.fromisoformat(saved["divine_favor"].pop("last_served_at")).tzinfo is not None
     assert saved["divine_favor"].pop("tier") is None
+    assert saved.pop("companion")["assigned_id"]
+    saved.pop("unlocked_spell_tiers")
     return {"player": saved, "receipt": receipt, "spells": sorted(learned, key=lambda row: row["spell_id"])}
 
 

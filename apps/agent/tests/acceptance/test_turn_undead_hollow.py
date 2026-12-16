@@ -167,7 +167,9 @@ async def test_destruction_and_victory(fight: TurnFight, immune: bool) -> None:
     assert sorted(victory["defeated_enemies"]) == sorted(target.name for target in defeated)
     assert victory["xp_granted"] == sum(target.xp_value for target in defeated)
     assert (await fight.player())["xp"] - before.get("xp", 0) == victory["xp_granted"]
-    assert (await fight.player())["hp"] == before["hp"]
+    # The XP award restamps the row, so the projection may now appear; victory leaves HP itself unchanged.
+    after_hp = (await fight.player())["hp"]
+    assert {key: after_hp[key] for key in ("current", "max")} == {key: before["hp"][key] for key in ("current", "max")}
     assert await db_mutations.load_combat_state(state.combat_id) is None
 
 
