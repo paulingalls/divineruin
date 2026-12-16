@@ -2,7 +2,7 @@ import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 
 type PlayerSpellTiers =
-  | { ok: true; archetypeId: string | null; level: number; tiers: string[] }
+  | { ok: true; archetypeId: string | null; level: string | null; tiers: string[] }
   | { ok: false; status: 500; error: string };
 
 export async function readPlayerSpellTiers(playerId: string): Promise<PlayerSpellTiers> {
@@ -14,7 +14,7 @@ export async function readPlayerSpellTiers(playerId: string): Promise<PlayerSpel
            (data->'unlocked_spell_tiers')::text AS unlocked_spell_tiers
     FROM players WHERE player_id = ${playerId}
   `;
-  if (!player?.class) return { ok: true, archetypeId: null, level: NaN, tiers: [] };
+  if (!player?.class) return { ok: true, archetypeId: null, level: null, tiers: [] };
 
   if (player.unlocked_spell_tiers != null) {
     const tiers = parseJsonb<unknown>(player.unlocked_spell_tiers);
@@ -25,7 +25,7 @@ export async function readPlayerSpellTiers(playerId: string): Promise<PlayerSpel
       return {
         ok: true,
         archetypeId: player.class,
-        level: Number(player.level),
+        level: player.level,
         tiers: tiers ?? [],
       };
     }

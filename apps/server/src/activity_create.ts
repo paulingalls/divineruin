@@ -92,8 +92,6 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
         const chassis = archetypeId ? getArchetypeChassis(archetypeId) : undefined;
         if (
           !chassis ||
-          !Number.isInteger(level) ||
-          level < 1 ||
           (chassis.magic_source !== "cross" && chassis.magic_source !== spell.source)
         ) {
           return Response.json(

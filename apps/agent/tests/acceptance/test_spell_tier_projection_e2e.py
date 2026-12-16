@@ -115,10 +115,17 @@ async def test_spell_tier_stamp_follows_class_assignment(
     assert mage["unlocked_spell_tiers"] == sorted(
         tier for tier in SPELL_TIERS if is_spell_tier_unlocked("mage", tier, 2)
     )
-    warrior = await db_mutations.create_player(player_id, None, {"class": "warrior", "level": 2, "name": "Tern"})
-    assert warrior["name"] == "Tern"
-    assert warrior["unlocked_spell_tiers"] is None
     async with authenticated_client(app, player_id) as client:
+        level_zero_mage = await db_mutations.create_player(player_id, None, {"class": "mage", "level": 0})
+        assert level_zero_mage["unlocked_spell_tiers"] == []
+        assert await choices(client) == []
+        response = await client.post(ACTIVITIES, json=START)
+        assert response.status_code == 400, response.text
+        assert response.json()["error"] == "standard spells are not available at level 0"
+
+        warrior = await db_mutations.create_player(player_id, None, {"class": "warrior", "level": 2, "name": "Tern"})
+        assert warrior["name"] == "Tern"
+        assert warrior["unlocked_spell_tiers"] is None
         assert await choices(client) == []
         response = await client.post(ACTIVITIES, json=START)
         assert response.status_code == 400, response.text
