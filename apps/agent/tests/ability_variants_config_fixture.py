@@ -1,4 +1,9 @@
-"""Install the selected pack's ability variants without a database fetch."""
+"""Install the selected pack's ability variant catalog.
+
+Loads mentor_variants.json into ability_variants._ability_variants so tests see the
+production catalog without running the async DB loader. The guarded
+load_ability_variants() sees is_loaded() return True and skips the fetch.
+"""
 
 import json
 
@@ -14,4 +19,5 @@ def load_fixture_config() -> dict:
 
 
 def setup_ability_variants_config_fixture() -> None:
+    """Install typed variants for tests that never call the database loader."""
     set_ability_variants(load_fixture_config())
