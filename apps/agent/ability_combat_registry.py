@@ -130,15 +130,16 @@ def load_records(data: dict) -> dict[str, dict]:
     records = data.get("ability_records", {})
     if not isinstance(records, dict):
         raise ValueError("ability_records must be an object")
-    owners = {reg.key: reg.combat or reg.continuation for reg in installed_registrations()}
+    owners = {reg.key: (reg.combat, reg.continuation) for reg in installed_registrations()}
     for key, record in records.items():
-        owner = owners.get(key)
-        if owner is None:
+        validators = [role.validate for role in owners.get(key, ()) if role is not None]
+        if not validators:
             raise ValueError(f"Unregistered combat ability record {key!r}")
         if not isinstance(record, dict):
             raise ValueError(f"Combat ability record {key!r} must be an object")
         try:
-            owner.validate(record, data)
+            for validate in validators:
+                validate(record, data)
         except ValueError as exc:
             raise ValueError(f"Invalid combat ability record {key!r}: {exc}") from exc
     return records

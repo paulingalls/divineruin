@@ -2,6 +2,7 @@
 
 import json
 from copy import deepcopy
+from dataclasses import replace
 
 import pytest
 from acceptance.combat_harness_helpers import fresh_session
@@ -17,10 +18,12 @@ from acceptance.test_still_anchors import enter as enter_still
 from asyncpg import InvalidParameterValueError
 from livekit.agents.llm import ToolError
 
+import ability_registry
 import architect_scene
 import db_mutations
 import db_queries
 import still_scene
+from ability_combat_registry import CombatAbility
 
 pytestmark = pytest.mark.pack_acceptance
 KEY = "draethar_inner_fire"
@@ -55,6 +58,33 @@ async def pause(fight: MawlingHarness, rolls) -> dict:
     assert held["fate_offer"]["roller_id"] == caster
     assert held["fire_damage"] == 4
     return held
+
+
+async def test_reload_validates_continuation_when_registration_also_has_combat_role(reset_db_pool, rolls):
+    async with defense_fight("mage", fate=True) as fight:
+        await pause(fight, rolls)
+        state = await fight.reload()
+        data = state.to_dict()
+        data["ability_records"][KEY]["continuation"]["player_id"] = "not-the-caster"
+        await db_mutations.save_combat_state(state.combat_id, data)
+
+        installed = ability_registry.installed()
+        assert installed is not None
+        registration = installed.by_key[KEY]
+        combat = CombatAbility(validate=lambda record, image: None, runtime=lambda: pytest.fail("Unexpected runtime"))
+        dual_role = replace(registration, combat=combat)
+        ability_registry.install(
+            replace(
+                installed,
+                registrations=tuple(dual_role if item is registration else item for item in installed.registrations),
+                by_key={**installed.by_key, KEY: dual_role},
+            )
+        )
+        try:
+            with pytest.raises(ValueError, match=r"continuation.player_id must be in used_by"):
+                await db_mutations.load_combat_state(state.combat_id)
+        finally:
+            ability_registry.install(installed)
 
 
 async def test_migrated_pause_resumes_with_original_burn_and_initializes_legacy_pockets(reset_db_pool, rolls):
