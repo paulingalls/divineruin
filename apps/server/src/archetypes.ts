@@ -40,7 +40,6 @@ export async function parseArchetypeRow(id: string, raw: unknown): Promise<Arche
     weapon_proficiencies: data.weapon_proficiencies,
     starting_skills: { options, num_choices },
     magic_source: data.magic_source ?? null,
-    spell_tier_min_levels: data.spell_tier_min_levels,
   };
 }
 
