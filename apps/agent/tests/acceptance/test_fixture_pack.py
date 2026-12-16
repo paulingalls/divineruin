@@ -72,7 +72,7 @@ async def test_selected_pack_seeds_location_reader(
 
 
 async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) -> None:
-    assert "lost_scout_combat" not in sys.modules
+    assert "lost_scout_registration" not in sys.modules
     await load_scene_encounters()
     assert scene_encounter_registry.installed() == {}
     fight = MawlingHarness()
@@ -98,7 +98,7 @@ async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) 
         assert await db_mutations.load_combat_state(state.combat_id) is None
         player = await db_queries.get_player(fight.players[0])
         assert player is not None and "lost_scout" not in player.get("flags", {})
-        assert "lost_scout_combat" not in sys.modules
+        assert "lost_scout_registration" not in sys.modules
     finally:
         await fight.close()
 

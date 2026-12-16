@@ -221,7 +221,7 @@ async def test_worker_eligibility_requires_scene_registration(reset_db_pool: str
             await db_mutations.set_player_flag(player_id, "first_episode", "complete")
             await connection.execute(
                 "UPDATE scene_encounters SET data = $1 WHERE id = 'scene_encounters'",
-                json.dumps({"lost_scout": "lost_scout_combat"}),
+                json.dumps({"lost_scout": "lost_scout_registration"}),
             )
             await Worker().poll(caplog)
             await observe(player_id, [], pending=[], receipt=False, last=0)

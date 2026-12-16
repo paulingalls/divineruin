@@ -78131,7 +78131,7 @@
       "agent-acceptance:test_async_purification"
     ]
   },
-  "apps/agent/lost_scout_combat.py": {
+  "apps/agent/lost_scout_registration.py": {
     "<defined-functions>": [
       "end",
       "locked_record",
