@@ -27,6 +27,16 @@ export const craftBounds = {
   result: [{ bounds: { duration_min_seconds: 14400, duration_max_seconds: 28800 } }],
 };
 
+export const materialsConsumed = {
+  match: "SELECT consume_materials(",
+  result: [{ shortfall: null }],
+};
+
+export const emptyMaterialTotals = {
+  match: "SELECT eligible_material_totals(",
+  result: [{ clean: {}, mixed: {} }],
+};
+
 export const trainingStart = {
   match: "SELECT start_training_cycle(",
   result: [
@@ -83,19 +93,7 @@ export function dbMockFactory(): { sql: unknown } {
       return result;
     },
   });
-  // Support sql(values) call form for IN expressions (distinct from tagged template calls)
-  const proxy = new Proxy(mockSql, {
-    apply(_target, _thisArg, args: [unknown, ...unknown[]]) {
-      const first = args[0] as { raw?: unknown } | unknown[] | undefined;
-      // Tagged template: first arg has .raw property
-      if (first && typeof first === "object" && "raw" in first)
-        return mockTaggedTemplate(first as TemplateStringsArray, ...args.slice(1));
-      // sql(array) form for IN clauses — return passthrough
-      if (Array.isArray(first)) return first;
-      return mockTaggedTemplate(first as TemplateStringsArray, ...args.slice(1));
-    },
-  });
-  return { sql: proxy };
+  return { sql: mockSql };
 }
 
 /** Install the row-returning stubs for the next handler call (matched by SQL). */

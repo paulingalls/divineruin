@@ -42,10 +42,11 @@ async def get_player_materials(
     allow_tainted: bool = False,
     stolen_only: bool = False,
 ) -> dict[str, int]:
-    from inventory_allocation import eligible_totals, read_stacks
-
-    rows = await read_stacks(conn or await db.get_pool(), player_id, for_update=for_update)
-    return eligible_totals(rows, allow_tainted=allow_tainted, stolen_only=stolen_only)
+    connection = conn or await db.get_pool()
+    raw = await connection.fetchval(
+        "SELECT eligible_material_totals($1, $2, $3, $4)", player_id, allow_tainted, stolen_only, for_update
+    )
+    return json.loads(cast(str, raw))
 
 
 async def read_workspace_access(

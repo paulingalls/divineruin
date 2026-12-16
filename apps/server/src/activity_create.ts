@@ -1,7 +1,6 @@
 import { validateAsyncActivityRow } from "./async_activity_row.ts";
 import { validateTrainingActivityRow } from "./training_activity_row.ts";
 import { SQL } from "bun";
-import { consumeMaterials } from "./inventory_allocation.ts";
 import { inventorySnapshot } from "./inventory_snapshot.ts";
 import { sql } from "./db.ts";
 import { logError } from "./env.ts";
@@ -11,7 +10,7 @@ import {
   getErrandTemplate,
 } from "./activity_templates.ts";
 import { getRecipe, recipeMaterialIds } from "./recipes.ts";
-import { isSpellTierUnlocked } from "@divineruin/shared";
+import { displayName, isSpellTierUnlocked } from "@divineruin/shared";
 import { resolveAssignedCompanion } from "./assigned_companion.ts";
 import { getSpell } from "./spells.ts";
 import { getArchetypeChassis } from "./archetypes.ts";
@@ -314,18 +313,24 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
         if (craft.craft_blessing) parameters.craft_blessing = craft.craft_blessing;
       }
 
-      // Verify and consume materials atomically for crafting. materialsToConsume
-      // is the recipe's material-id list flattened by quantity, so tally it into
-      // required counts and check/decrement owned quantities — a recipe needing
-      // 2 iron_ingot must not be craftable with 1 (debt 2f7e39e1806a).
       if (materialsToConsume.length > 0) {
-        const error = await consumeMaterials(
-          tx,
-          playerId,
-          materialsToConsume,
-          activityParams.tainted_materials === true,
-        );
-        if (error) return { error } as const;
+        const allocation = new Map<string, number>();
+        for (const id of materialsToConsume) allocation.set(id, (allocation.get(id) ?? 0) + 1);
+        const [{ shortfall }] = await tx<[{ shortfall: unknown }]>`
+          SELECT consume_materials(${playerId}, ${Object.fromEntries(allocation)}::jsonb, ${activityParams.tainted_materials === true}) AS shortfall
+        `;
+        if (shortfall !== null) {
+          const { item_id, need, have, stolen_held } = parseJsonb<{
+            item_id: string;
+            need: number;
+            have: number;
+            stolen_held: number;
+          }>(shortfall);
+          const reason = stolen_held > 0 ? ". Stolen materials cannot be used for crafting." : "";
+          return {
+            error: `Insufficient material: ${displayName(item_id)} (need ${need}, have ${have})${reason}`,
+          } as const;
+        }
       }
 
       const now = new Date();

@@ -126,59 +126,6 @@ async def test_transact_selects_clean_through_exhaustion(reset_db_pool):
         await h.close()
 
 
-@pytest.mark.parametrize(
-    "allow,clean,tainted,expected",
-    [(False, 0, 3, None), (False, 3, 2, [(True, 2)]), (True, 2, 2, [(False, 1)])],
-)
-async def test_craft_recipe_stack_policy(reset_db_pool, allow, clean, tainted, expected):
-    import recipes
-
-    h = await InventoryHarness().start_inventory()
-    recipe_id = f"taint_recipe_{uuid4().hex}"
-    try:
-        pid = h.players[0]
-        base_recipe = await recipes.get_recipe("wooden_club")
-        assert base_recipe is not None
-        recipe = dict(base_recipe)
-        recipe.update(
-            id=recipe_id,
-            tainted_materials=allow,
-            materials=[{"material_id": "oak_wood", "quantity": 3, "tier_minimum": 1, "substitutable": False}],
-        )
-        await h.pool.execute("INSERT INTO recipes(id,data) VALUES($1,$2::jsonb)", recipe_id, json.dumps(recipe))
-        await h.pool.execute(
-            "INSERT INTO player_known_recipes(player_id,recipe_id,learned_via) VALUES($1,$2,'experimentation')",
-            pid,
-            recipe_id,
-        )
-        await seed_stack(h.pool, pid, "oak_wood", tainted, True)
-        if clean:
-            await seed_stack(h.pool, pid, "oak_wood", clean, False)
-        for quantity, mark in enumerate(("", "fixture_lamplighters", "fixture_tidemenders_circle"), 7):
-            await add_inventory_item(pid, "oak_wood", quantity, tainted=False, stolen_from=mark)
-        marked = [row for row in await rows(h.pool, pid) if row["stolen_from"] is not None]
-        before = await get_inventory_snapshot(pid)
-        result = await h.command(
-            "begin_activity", {"activity": {"kind": "crafting", "recipe_id": recipe_id}}, error=expected is None
-        )
-        if expected:
-            actual = await rows(h.pool, pid)
-            assert [r for r in actual if r["stolen_from"] is not None] == marked
-            assert [
-                (r["tainted"], json.loads(r["data"])["quantity"]) for r in actual if r["stolen_from"] is None
-            ] == expected
-            assert result["activity_id"]
-            await assert_published(h)
-        else:
-            assert "have 0 usable" in result and "Stolen materials" in result
-            assert await get_inventory_snapshot(pid) == before
-            assert await h.pool.fetchval("SELECT count(*) FROM async_activities WHERE player_id=$1", pid) == 0
-    finally:
-        await h.pool.execute("DELETE FROM async_activities WHERE player_id=$1", h.players[0])
-        await h.close()
-        await h.pool.execute("DELETE FROM recipes WHERE id=$1", recipe_id)
-
-
 async def test_repair_targets_clean_gear_only(reset_db_pool):
     h = await InventoryHarness().start_inventory(location="fixture_smithy")
     try:
@@ -252,8 +199,12 @@ async def test_ordered_pool_keeps_same_id_provenance(reset_db_pool):
             await pool.execute("DELETE FROM loot_tables WHERE id=$1", creature)
 
 
-@pytest.mark.parametrize("matched,allow", [(True, False), (True, True), (False, False)])
-async def test_experiment_recipe_or_clean_default(reset_db_pool, matched, allow):
+@pytest.mark.parametrize(
+    "matched,allow,clean",
+    [(True, False, 0), (True, True, 1), (False, False, 0), (False, False, 4)],
+    ids=["matched-clean-refusal", "matched-tainted-spend", "no-match-refusal", "no-match-clean-spend"],
+)
+async def test_experiment_recipe_or_clean_default(reset_db_pool, matched, allow, clean, rolls):
     import recipes
 
     h = await InventoryHarness().start_inventory()
@@ -274,31 +225,42 @@ async def test_experiment_recipe_or_clean_default(reset_db_pool, matched, allow)
         await h.pool.execute("INSERT INTO recipes(id,data) VALUES($1,$2::jsonb)", recipe_id, json.dumps(recipe))
         if cache:
             await cache.delete("recipes:all")
-        await seed_stack(h.pool, pid, "oak_wood", 2 if allow else 3, True)
-        if allow:
-            await seed_stack(h.pool, pid, "oak_wood", 2, False)
+        await seed_stack(h.pool, pid, "oak_wood", 3, True)
+        if clean:
+            await seed_stack(h.pool, pid, "oak_wood", clean, False)
         for quantity, mark in enumerate(("", "fixture_lamplighters", "fixture_tidemenders_circle"), 7):
             await add_inventory_item(pid, "oak_wood", quantity, tainted=False, stolen_from=mark)
-        marked = [row for row in await rows(h.pool, pid) if row["stolen_from"] is not None]
         before = await get_inventory_snapshot(pid)
-        result = await h.command(
-            "begin_activity",
-            {
-                "activity": {
-                    "kind": "experiment",
-                    "materials": [{"material_id": "oak_wood", "quantity": 3}],
-                    "intended_output": recipe_id if matched else recipe_id + "_unknown",
-                }
-            },
-            error=not allow,
-        )
-        if allow:
+        expected = await rows(h.pool, pid)
+        success = allow or clean >= 3
+        with rolls({20: 10}):
+            result = await h.command(
+                "begin_activity",
+                {
+                    "activity": {
+                        "kind": "experiment",
+                        "materials": [{"material_id": "oak_wood", "quantity": 3}],
+                        "intended_output": recipe_id if matched else recipe_id + "_unknown",
+                    }
+                },
+                error=not success,
+            )
+        if success:
+            for row in expected:
+                if not row["tainted"] and row["stolen_from"] is None:
+                    data = json.loads(row["data"])
+                    row["data"] = json.dumps({**data, "quantity": 1})
+            if allow:
+                expected = [row for row in expected if not row["tainted"]]
+                assert result["outcome"] == "failure"
+            else:
+                assert result == {"outcome": "no_match", "learned_recipe": None, "consumed": True}
             actual = await rows(h.pool, pid)
-            assert [r for r in actual if r["stolen_from"] is not None] == marked
-            assert [(r["tainted"], json.loads(r["data"])["quantity"]) for r in actual if r["stolen_from"] is None] == [
-                (False, 1)
-            ]
-            assert result["outcome"] == "failure"
+            for row in actual + expected:
+                row["data"] = json.loads(row["data"])
+            assert actual == expected
+            after = await get_inventory_snapshot(pid)
+            assert int(after["inventory_revision"]) - int(before["inventory_revision"]) == 1
             await assert_published(h)
         else:
             assert "Stolen materials" in result

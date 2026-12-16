@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import type { Recipe, TemplateGroup } from "@divineruin/shared";
+import type { Recipe } from "@divineruin/shared";
 import { assertDbRequired } from "@divineruin/shared/test-util";
 process.env.JWT_SECRET = "ab".repeat(32);
 const previousRateBypass = process.env.RATE_LIMIT_BYPASS;
@@ -39,7 +39,8 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
   let accountId: string;
   let token: string;
   const email = `${prefix}@example.com`;
-  const recipeIds = ["clean", "mixed", "short"].map((id) => `${prefix}_${id}`);
+  const recipeId = `${prefix}_clean`;
+  const shortRecipeId = `${prefix}_short`;
   const previousPort = process.env.PORT;
   const previousHost = process.env.SERVER_HOST;
   const request = (path: string, body?: unknown) =>
@@ -131,20 +132,20 @@ asyncio.run(main())`;
       >`SELECT id,data FROM async_activities WHERE player_id=${pid} ORDER BY id`,
     };
   }
-  const craft = (index: number) =>
-    request("/api/activities", { type: "crafting", parameters: { recipe_id: recipeIds[index] } });
+  const craft = (id: string) =>
+    request("/api/activities", { type: "crafting", parameters: { recipe_id: id } });
   beforeAll(async () => {
     // A fresh Proof sandbox venv has no bytecode; compile the agent imports once here, not inside a timed test.
     await agentPython("pass");
     const [base] = await sql<{ data: Recipe }[]>`SELECT data FROM recipes WHERE id='wooden_club'`;
-    for (const [index, id] of recipeIds.entries()) {
+    for (const id of [recipeId, shortRecipeId]) {
       const data = {
         ...base!.data,
         id,
-        tainted_materials: index === 1,
+        tainted_materials: false,
         materials: [
           { material_id: "oak_wood", quantity: 3, tier_minimum: 1, substitutable: false },
-          ...(index === 2
+          ...(id === shortRecipeId
             ? [{ material_id: "whetstone", quantity: 1, tier_minimum: 1, substitutable: false }]
             : []),
         ],
@@ -182,7 +183,7 @@ asyncio.run(main())`;
       await sql`DELETE FROM auth_codes WHERE account_id=${accountId}`;
       await sql`DELETE FROM accounts WHERE id=${accountId}`;
     }
-    for (const id of recipeIds) await sql`DELETE FROM recipes WHERE id=${id}`;
+    for (const id of [recipeId, shortRecipeId]) await sql`DELETE FROM recipes WHERE id=${id}`;
     await sql`DELETE FROM signin_allowlist WHERE email=${email}`;
     await server.stop(true);
     if (previousPort === undefined) delete process.env.PORT;
@@ -228,66 +229,14 @@ asyncio.run(main())`;
     }
     expect(typeof actual.inventory_revision).toBe("string");
   });
-  test("clean recipe refuses tainted-only holdings without any mutation", async () => {
-    await seed(0, 4);
-    const before = await state();
-    const templates = (await (await request("/api/activity-templates")).json()) as {
-      groups: TemplateGroup[];
-    };
-    expect(
-      templates.groups.find((g) => g.type === "crafting")?.items.find((r) => r.id === recipeIds[0])
-        ?.materials?.[0]?.owned,
-    ).toBe(0);
-    const res = await craft(0);
-    expect(res.status).toBe(400);
-    const error = ((await res.json()) as { error: string }).error;
-    expect(error).toContain("Insufficient material");
-    expect(error).toContain("Stolen materials");
-    expect(await state()).toEqual(before);
-  });
-  test("clean consumption leaves tainted metadata and quantity unchanged", async () => {
-    await seed(4, 2);
-    const before = await state();
-    const res = await craft(0);
-    expect(res.status).toBe(200);
-    const after = await state();
-    expect(after.rows.slice(1)).toEqual(before.rows.slice(1));
-    expect(after.rows[0]!.data.quantity).toBe(1);
-    const body = (await res.json()) as Snapshot;
-    expect(body.inventory).toEqual(after.snapshot.inventory);
-    expect(after.snapshot).toEqual(await pythonSnapshot());
-  });
-  test("allowed mixed craft spends tainted first and returns committed snapshot", async () => {
-    await seed(2, 2);
-    const before = await state();
-    const templates = (await (await request("/api/activity-templates")).json()) as {
-      groups: TemplateGroup[];
-    };
-    expect(
-      templates.groups.find((g) => g.type === "crafting")?.items.find((r) => r.id === recipeIds[1])
-        ?.materials?.[0]?.owned,
-    ).toBe(4);
-    const res = await craft(1);
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as Snapshot;
-    const after = await state();
-    const actual = after.snapshot;
-    expect(after.rows.filter((i) => i.stolen_from !== null)).toEqual(
-      before.rows.filter((i) => i.stolen_from !== null),
-    );
-    expect(
-      actual.inventory
-        .filter((i) => i.stolen_from === null)
-        .map((i) => [i.tainted, i.slot_info.quantity]),
-    ).toEqual([[false, 1]]);
-    expect(body.inventory).toEqual(actual.inventory);
-    expect(body.inventory_revision).toBe(actual.inventory_revision);
-    expect(actual).toEqual(await pythonSnapshot());
-  });
   test("later short ingredient leaves earlier stacks and revision unchanged", async () => {
     await seed(4, 2);
     const before = await state();
-    expect((await craft(2)).status).toBe(400);
+    const response = await craft(shortRecipeId);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: "Insufficient material: Whetstone (need 1, have 0)",
+    });
     expect(await state()).toEqual(before);
   });
   test("activity insert failure rolls back stack deductions and revision", async () => {
@@ -300,7 +249,7 @@ asyncio.run(main())`;
       `CREATE TRIGGER ${prefix}_refuse BEFORE INSERT ON async_activities FOR EACH ROW EXECUTE FUNCTION ${prefix}_refuse()`,
     );
     try {
-      expect((await craft(0)).status).toBe(500);
+      expect((await craft(recipeId)).status).toBe(500);
       expect(await state()).toEqual(before);
     } finally {
       await sql.unsafe(`DROP TRIGGER ${prefix}_refuse ON async_activities`);

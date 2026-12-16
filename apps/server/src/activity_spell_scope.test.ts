@@ -4,9 +4,11 @@ import type { SpellTier, TemplateItem } from "@divineruin/shared";
 import { minLevelForSpellTier } from "@divineruin/shared";
 import {
   dbMockFactory,
+  emptyMaterialTotals,
   makeRequest,
   resetMockDb,
-  setQueryStubs,
+  setQueryStubs as setBaseQueryStubs,
+  type QueryStub,
   trainingStart,
 } from "./activities-test-mock.ts";
 import { setArchetypes } from "./archetypes.ts";
@@ -21,6 +23,10 @@ import { setupTrainingConfigFixture } from "./test-fixtures/training-config.ts";
 // The launcher's payload builder itself, not a copy of its shape: this is the only place
 // the HUD half and the start route meet in one process, so a rename on either side reds here.
 import { getLaunchIntent } from "../../mobile/src/components/activity-launcher-strings.ts";
+
+function setQueryStubs(stubs: QueryStub[]) {
+  setBaseQueryStubs([...stubs, emptyMaterialTotals]);
+}
 
 void mock.module("./db.ts", dbMockFactory);
 
@@ -42,6 +48,7 @@ function spellPrograms(): TrainingProgramConfig[] {
 
 beforeEach(async () => {
   resetMockDb();
+  setQueryStubs([]);
   setupTrainingConfigFixture();
   setSpells(await parseSpellCatalog(spellRows.map((data) => ({ id: String(data.id), data }))));
   setArchetypes(await parseArchetypeCorpus());

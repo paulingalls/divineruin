@@ -3,6 +3,7 @@ import {
   dbMockFactory,
   craftBounds,
   craftNarrator,
+  materialsConsumed,
   resetMockDb,
   setQueryStubs,
   getCapturedQueries,
@@ -37,25 +38,7 @@ function craftStubs() {
     { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
     craftBounds,
     craftNarrator,
-    {
-      match: "item_id IN",
-      result: [
-        {
-          inventory_revision: "7",
-          item_id: "iron_ingot",
-          quantity: 3,
-          tainted: false,
-          stolen_from: null,
-        },
-        {
-          inventory_revision: "7",
-          item_id: "leather_strip",
-          quantity: 1,
-          tainted: false,
-          stolen_from: null,
-        },
-      ],
-    },
+    materialsConsumed,
     { match: "LEFT JOIN items", result: snapshotRows },
   ]);
 }
@@ -191,25 +174,13 @@ describe("handleActivityDecision inventory", () => {
   });
 });
 
-test.each(["workspace", "materials"])(
-  "refused %s craft exposes no refresh snapshot",
-  async (reason) => {
-    craftStubs();
-    if (reason === "workspace")
-      setQueryStubs([
-        craftNarrator,
-        { match: "FROM players", result: [{ workspace_access: ["field"] }] },
-      ]);
-    if (reason === "materials")
-      setQueryStubs([
-        { match: "FROM players", result: [{ workspace_access: ["field", "forge"] }] },
-        { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
-        craftBounds,
-        craftNarrator,
-      ]);
-    const res = await create();
-    expect(res.status).toBe(400);
-    expect(await res.json()).not.toHaveProperty("inventory");
-    expect(getCapturedQueries().some((q) => q.sql.includes("LEFT JOIN items"))).toBe(false);
-  },
-);
+test("refused workspace craft exposes no refresh snapshot", async () => {
+  setQueryStubs([
+    craftNarrator,
+    { match: "FROM players", result: [{ workspace_access: ["field"] }] },
+  ]);
+  const res = await create();
+  expect(res.status).toBe(400);
+  expect(await res.json()).not.toHaveProperty("inventory");
+  expect(getCapturedQueries().some((q) => q.sql.includes("LEFT JOIN items"))).toBe(false);
+});

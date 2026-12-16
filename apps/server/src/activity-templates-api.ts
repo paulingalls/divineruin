@@ -3,7 +3,6 @@ import { validateTrainingActivityRow } from "./training_activity_row.ts";
 import { getAllErrandTemplates, getAllTrainingPrograms } from "./activity_templates.ts";
 import { listRecipes } from "./recipes.ts";
 import { getActivityTypeConfig } from "./training_state_machine.ts";
-import { eligibleTotals, type InventoryStack } from "./inventory_allocation.ts";
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 import { logError } from "./env.ts";
@@ -63,23 +62,10 @@ function templateKeyFromActivity(data: Record<string, unknown>): string | null {
 
 export async function handleGetActivityTemplates(playerId: string): Promise<Response> {
   try {
-    // Run inventory + active activity queries in parallel
-    const allMaterialIds = new Set<string>();
-    for (const recipe of listRecipes()) {
-      for (const m of recipe.materials) {
-        allMaterialIds.add(m.material_id);
-      }
-    }
-
-    const inventoryPromise =
-      allMaterialIds.size > 0
-        ? (sql`
-            SELECT item_id, tainted, stolen_from,
-              COALESCE((data->>'quantity')::int, 1) AS quantity
-            FROM player_inventory
-            WHERE player_id = ${playerId} AND item_id IN ${sql([...allMaterialIds])}
-          ` as Promise<InventoryStack[]>)
-        : Promise.resolve([] as InventoryStack[]);
+    const inventoryPromise = sql<[{ clean: unknown; mixed: unknown }]>`
+      SELECT eligible_material_totals(${playerId}, false) AS clean,
+             eligible_material_totals(${playerId}, true) AS mixed
+    `;
 
     const activePromise = sql`
       SELECT id, data FROM async_activities
@@ -111,7 +97,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       SELECT spell_id FROM character_spells WHERE player_id = ${playerId}
     `;
 
-    const [inventoryRows, activeRows, rawTrainingRows, playerRows, knownSpellRows] =
+    const [[inventoryTotals], activeRows, rawTrainingRows, playerRows, knownSpellRows] =
       await Promise.all([
         inventoryPromise,
         activePromise,
@@ -225,12 +211,14 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       });
     }
 
+    const cleanMaterials = parseJsonb<Record<string, number>>(inventoryTotals.clean);
+    const mixedMaterials = parseJsonb<Record<string, number>>(inventoryTotals.mixed);
     const groups: TemplateGroup[] = [
       {
         type: "crafting",
         label: "Crafting",
         items: listRecipes().map((r) => {
-          const owned = eligibleTotals(inventoryRows, r.tainted_materials);
+          const owned = r.tainted_materials ? mixedMaterials : cleanMaterials;
           const materials: MaterialRequirement[] = r.materials.map((m) => ({
             itemId: m.material_id,
             name: displayName(m.material_id),

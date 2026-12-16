@@ -2,6 +2,7 @@ import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   dbMockFactory,
+  emptyMaterialTotals,
   getCapturedQueries,
   makeRequest,
   resetMockDb,
@@ -25,6 +26,7 @@ const { getAllTrainingPrograms, getErrandTemplate, parseProgramRows, setTraining
 
 beforeEach(() => {
   resetMockDb();
+  setQueryStubs([emptyMaterialTotals]);
   setupErrandTemplatesFixture();
   setupTrainingConfigFixture();
 });
@@ -111,6 +113,7 @@ test("an in-flight spell cycle stays visible after its program leaves the catalo
     ),
   );
   setQueryStubs([
+    emptyMaterialTotals,
     {
       match: "FROM training_activities",
       result: [{ id, activity_type, state, data, created_at: startTime, transition_at }],
