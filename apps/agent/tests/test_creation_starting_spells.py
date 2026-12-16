@@ -118,7 +118,11 @@ class TestFinalizeGrantsStartingSpells:
     )
     @patch("creation_tools.character_spells.record_learned", new_callable=AsyncMock)
     @patch("creation_tools.db_session_queries.get_session_init_payload", new_callable=AsyncMock)
-    @patch("creation_tools.db_mutations.create_player", new_callable=AsyncMock)
+    @patch(
+        "creation_tools.db_mutations.create_player",
+        new_callable=AsyncMock,
+        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+    )
     async def test_every_starting_spell_passes_source_guard(self, _create, mock_payload, mock_record, archetype_id):
         mock_payload.return_value = _PAYLOAD
         with patch(
@@ -137,7 +141,11 @@ class TestFinalizeGrantsStartingSpells:
     @patch("creation_tools.select_starting_spells", return_value=["divine_sacred_flame", "arcane_fireball"])
     @patch("creation_tools.character_spells.record_learned", new_callable=AsyncMock)
     @patch("creation_tools.db_session_queries.get_session_init_payload", new_callable=AsyncMock)
-    @patch("creation_tools.db_mutations.create_player", new_callable=AsyncMock)
+    @patch(
+        "creation_tools.db_mutations.create_player",
+        new_callable=AsyncMock,
+        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+    )
     async def test_off_source_starting_spell_blocks_every_grant(self, _create, mock_payload, mock_record, mock_select):
         mock_payload.return_value = _PAYLOAD
 

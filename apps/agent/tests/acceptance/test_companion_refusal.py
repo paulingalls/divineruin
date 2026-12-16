@@ -1,6 +1,5 @@
 """A voiced companion choice survives the room and the session."""
 
-from functools import partial
 from unittest.mock import patch
 
 import httpx
@@ -11,6 +10,7 @@ from acceptance.first_episode_harness import _delete_saved_player, episode, prep
 from acceptance.session_limits_harness import ManualClock
 from acceptance.test_guidance_ladder import JOURNAL, NUDGE, POINTER, QUEST, SUGGESTION, queued, start_quest, step
 
+import db
 import db_activity_queries
 import db_mutations
 import db_queries
@@ -46,7 +46,16 @@ def server(migrated_db):
 async def test_refusal_survives_reentry(
     livekit_server, reset_db_pool, tmp_path, server, choice, archetype, companion_id
 ):
-    prepare = partial(prepare_persisted_player, beat=3, archetype=archetype) if choice == "hard" else None
+    async def prepare_hard_refusal(player_id: str) -> None:
+        await prepare_persisted_player(player_id, beat=3, archetype="warrior")
+        pool = await db.get_pool()
+        await pool.execute(
+            "UPDATE players SET data=jsonb_set(data, '{companion,assigned_id}', to_jsonb($2::text)) WHERE player_id=$1",
+            player_id,
+            companion_id,
+        )
+
+    prepare = prepare_hard_refusal if choice == "hard" else None
     async with (
         httpx.AsyncClient(base_url=server["base_url"]) as client,
         episode(livekit_server, tmp_path, prepare=prepare, initial_agent="OnboardingAgent", preserve=True) as run,

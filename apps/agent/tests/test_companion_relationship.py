@@ -97,7 +97,7 @@ class TestUnlocksUpTo:
 
 class TestAssignedCompanionHydration:
     @pytest.mark.asyncio
-    async def test_seeds_and_hydrates_the_companion_the_archetype_selects(self):
+    async def test_seeds_and_hydrates_the_stamped_companion(self):
         kite = CompanionState(id="fixture_kite", name="Kite", session_count=1)
         with (
             patch(
@@ -112,7 +112,7 @@ class TestAssignedCompanionHydration:
             ) as hydrate,
         ):
             result = await companion_relationship_queries.hydrate_assigned_companion_state(
-                "player_1", {"class": "spy", "level": 12}
+                "player_1", {"class": "mage", "level": 12, "companion": {"assigned_id": "fixture_kite"}}
             )
 
         insert.assert_awaited_once_with("player_1", "fixture_kite", conn=None)
@@ -120,8 +120,7 @@ class TestAssignedCompanionHydration:
         assert result is kite
 
     @pytest.mark.asyncio
-    async def test_unselectable_archetype_writes_nothing(self):
-        """Use the real companion selector rather than a mocked selection."""
+    async def test_missing_assignment_writes_nothing(self):
         with (
             patch(
                 "db_mutations_companion.insert_companion_relationship_if_absent",
@@ -131,10 +130,10 @@ class TestAssignedCompanionHydration:
                 "companion_relationship_queries.hydrate_companion_state",
                 new_callable=AsyncMock,
             ) as hydrate,
-            pytest.raises(ValueError, match="necromancer"),
+            pytest.raises(ValueError, match="no valid assigned companion stamp"),
         ):
             await companion_relationship_queries.hydrate_assigned_companion_state(
-                "player_1", {"class": "necromancer", "level": 12}
+                "player_1", {"class": "mage", "level": 12}
             )
 
         insert.assert_not_awaited()

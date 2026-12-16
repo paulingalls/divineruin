@@ -3,19 +3,18 @@
 import json
 import re
 from datetime import UTC, datetime
-from unittest.mock import patch
 
 import pytest
 from acceptance.first_episode_harness import (
     assert_episode_guest_join_snapshot,
+    assert_persisted_onboarding_startup,
     episode,
-    prepare_persisted_player,
     until,
 )
 from livekit.agents import llm
 
+import db
 import db_queries
-import db_relationship_queries
 import event_types as E
 from creation_deities import DEITIES
 from exploration_agent import ExplorationAgent
@@ -170,7 +169,6 @@ async def test_creation_cards_and_rejected_choices(livekit_server, reset_db_pool
 async def test_calling_and_name_finalize(
     livekit_server, reset_db_pool, tmp_path, calling, patron, companion, source, caplog
 ):
-    import db
     import spells
 
     async with episode(livekit_server, tmp_path, reload_companions=True, preserve=calling == "warrior") as run:
@@ -220,7 +218,7 @@ async def test_calling_and_name_finalize(
         projected = effective_hp(player)
         assert payload["character"] == {**player, "player_id": run.player_id, "hp": projected, "temp_hp": 0}
         assert projected["current"] == projected["max"] == player["hp"]["max"] + (5 if patron == "kaelen" else 0)
-        assert payload["companion"]["id"] == companion
+        assert payload["companion"]["id"] == player["companion"]["assigned_id"] == companion
         pool = await db.get_pool()
         rows = await pool.fetch("SELECT companion_id FROM companion_relationships WHERE player_id=$1", run.player_id)
         assert [row["companion_id"] for row in rows] == [companion]
@@ -266,11 +264,14 @@ async def test_calling_and_name_finalize(
         for beat in (1, 2, 3):
             sounds = len(run.packets(E.PLAY_SOUND))
             if beat == 3 and calling == "warrior":
-                with patch(
-                    "companion_refusal.select_companion_for_archetype",
-                    side_effect=ValueError("selection failed"),
-                ):
-                    failed = await run.turn("advance_onboarding_beat", companion_choice="accept")
+                pool = await db.get_pool()
+                await pool.execute("UPDATE players SET data=data-'companion' WHERE player_id=$1", run.player_id)
+                failed = await run.turn("advance_onboarding_beat", companion_choice="accept")
+                await pool.execute(
+                    "UPDATE players SET data=data || jsonb_build_object('companion', $2::jsonb) WHERE player_id=$1",
+                    run.player_id,
+                    json.dumps(player["companion"]),
+                )
                 assert failed.is_error
                 assert run.session.current_agent.__class__.__name__ == "OnboardingAgent"
                 assert run.session.userdata.onboarding_beat == 3
@@ -336,43 +337,7 @@ async def test_calling_and_name_finalize(
 @pytest.mark.asyncio
 @pytest.mark.parametrize("beat", [3, 4, 5])
 async def test_persisted_onboarding_startup(livekit_server, reset_db_pool, tmp_path, beat):
-    async def prepare(player_id: str) -> None:
-        await prepare_persisted_player(player_id, beat)
-
-    expected = "OnboardingAgent" if beat == 3 else "ExplorationAgent"
-    async with episode(livekit_server, tmp_path, prepare=prepare, initial_agent=expected, world_time="morning") as run:
-        # Gameplay startup also sends a host snapshot through PartyLifecycle.
-        snapshot_count = 1 if beat == 3 else 2
-        await until(lambda: len(run.packets(E.SESSION_INIT)) >= snapshot_count)
-        for snapshot in run.packets(E.SESSION_INIT):
-            assert snapshot["character"]["player_id"] == run.player_id
-            assert snapshot["world_state"]["time"] == "morning"
-        saved = await db_queries.get_player(run.player_id)
-        assert saved is not None
-        assert saved["session_count"] == 8
-        state = run.session.userdata
-        assert state.location_id == "accord_market_square"
-        if beat > 3:
-            active = run.session.current_agent
-            assert isinstance(active, ExplorationAgent)
-            assert active._agent_type == "city" and active._initial_location == "accord_market_square"
-        relationship = await db_relationship_queries.get_companion_relationship(run.player_id, "companion_lira")
-        if beat == 3:
-            assert saved["flags"]["onboarding_beat"] == state.onboarding_beat == 3
-            assert state.companion is None and relationship is None
-            prompt = run.session.current_agent.instructions
-            assert isinstance(prompt, str)
-            assert "Lira" in prompt
-        else:
-            assert state.onboarding_beat is None
-            assert saved["flags"]["onboarding_beat"] == "complete"
-            assert run.packets(E.SESSION_INIT)[0]["character"]["flags"]["onboarding_beat"] == "complete"
-            assert relationship is not None
-            assert state.companion is not None
-            assert state.companion.id == "companion_lira"
-            assert state.companion.session_count == relationship["session_count"] == 5
-            assert state.companion.affinity == relationship["affinity"] == 12
-            assert state.companion.session_memories == relationship["session_memories"] == ["Shared the rain."]
+    await assert_persisted_onboarding_startup(livekit_server, tmp_path, beat)
 
 
 @pytest.mark.asyncio

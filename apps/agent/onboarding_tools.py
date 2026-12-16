@@ -13,8 +13,8 @@ import db
 import db_mutations
 import db_queries
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
-from companion_profiles import get_companion_profile, select_companion_for_archetype
-from companion_refusal import REFUSAL_FLAG, CompanionRefusal, RefusalKind
+from companion_profiles import get_companion_profile
+from companion_refusal import REFUSAL_FLAG, CompanionRefusal, RefusalKind, stored_companion_id
 from companion_relationship_queries import hydrate_assigned_companion_state
 from session_data import SessionData
 
@@ -89,7 +89,7 @@ async def _complete_meeting(sd: SessionData, choice: Literal["accept"] | Refusal
             meeting = f"They met companion {companion.name}, and remain at {sd.location_id}."
         else:
             companion = None
-            companion_id = select_companion_for_archetype(player["class"])
+            companion_id = stored_companion_id(player)
             name = get_companion_profile(companion_id).name
             refusal: CompanionRefusal = {"kind": choice, "companion_id": companion_id}
             await db_mutations.set_player_flag(sd.player_id, REFUSAL_FLAG, dict(refusal), conn=conn)

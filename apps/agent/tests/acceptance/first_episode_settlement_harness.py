@@ -11,7 +11,7 @@ import db_mutations
 import db_queries
 import db_quest_queries
 import event_types as E
-from companion_profiles import select_companion_for_archetype
+from companion_refusal import stored_companion_id
 from creation_rules import build_character_data
 from mode_tools import enter_mode
 
@@ -29,10 +29,8 @@ async def fragment_player(reset_db_pool):
         row.update(location_id=location, flags={"onboarding_beat": "complete"})
         if receipt is not None:
             row["flags"]["first_episode"] = receipt
-        await db_mutations.create_player(pid, None, row)
-        ctx = make_context(
-            pid, location_id=location, room=make_mock_room(), companion_id=select_companion_for_archetype(archetype)
-        )
+        row = await db_mutations.create_player(pid, None, row)
+        ctx = make_context(pid, location_id=location, room=make_mock_room(), companion_id=stored_companion_id(row))
         contexts.append(ctx)
         await enter_mode(ctx, "combat", encounter, "The oilcloth bundle")
         return ctx

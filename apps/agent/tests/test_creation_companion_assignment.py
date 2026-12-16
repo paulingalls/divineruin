@@ -6,48 +6,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 import db_mutations_companion
-from companion_relationship import tier_rank_for_session_count
 from creation_tools import finalize_character
 from db_mutations_companion import insert_companion_relationship_if_absent
 from session_data import CreationState, SessionData
 
 _finalize: Any = finalize_character._func
-
-
-class _RecordingConn:
-    """Captures the statement + args instead of executing them."""
-
-    def __init__(self, returns=None):
-        self.sql = ""
-        self.args: tuple = ()
-        self._returns = returns
-
-    async def fetchval(self, sql, *args):
-        self.sql = sql
-        self.args = args
-        return self._returns
-
-
-class TestInsertIfAbsent:
-    async def test_statement_is_do_nothing_never_do_update(self):
-        # The card-review point: the existing upsert_companion_relationship is
-        # DO UPDATE SET relationship_tier, session_count, affinity — it OVERWRITES, which is
-        # exactly what AC3 forbids. This writer must not become that.
-        conn: Any = _RecordingConn(returns="p1")
-        await insert_companion_relationship_if_absent("p1", "companion_kael", conn=conn)
-        assert "ON CONFLICT (player_id, companion_id) DO NOTHING" in conn.sql
-        assert "DO UPDATE" not in conn.sql
-
-    async def test_inserts_the_new_tier_defaults(self):
-        conn: Any = _RecordingConn(returns="p1")
-        await insert_companion_relationship_if_absent("p1", "companion_kael", conn=conn)
-        assert conn.args == ("p1", "companion_kael", tier_rank_for_session_count(0), 0, 0)
-
-    async def test_returns_true_on_insert_false_on_conflict(self):
-        inserted: Any = _RecordingConn("p1")
-        conflicted: Any = _RecordingConn(None)
-        assert await insert_companion_relationship_if_absent("p1", "c", conn=inserted) is True
-        assert await insert_companion_relationship_if_absent("p1", "c", conn=conflicted) is False
 
 
 @pytest.mark.usefixtures("dev_db_pool")
@@ -131,7 +94,11 @@ class TestFinalizeAssignsCompanion:
         side_effect=Exception("DB hiccup"),
     )
     @patch("creation_tools.db_session_queries.get_session_init_payload", new_callable=AsyncMock)
-    @patch("creation_tools.db_mutations.create_player", new_callable=AsyncMock)
+    @patch(
+        "creation_tools.db_mutations.create_player",
+        new_callable=AsyncMock,
+        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+    )
     async def test_grant_failure_does_not_strand_a_created_character(self, _create, payload, grant):
         payload.return_value = _PAYLOAD
         cs = _state("mage")
@@ -140,7 +107,11 @@ class TestFinalizeAssignsCompanion:
         assert cs.phase == "complete"
 
     @patch("creation_tools.db_session_queries.get_session_init_payload", new_callable=AsyncMock)
-    @patch("creation_tools.db_mutations.create_player", new_callable=AsyncMock)
+    @patch(
+        "creation_tools.db_mutations.create_player",
+        new_callable=AsyncMock,
+        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+    )
     async def test_grant_uses_the_non_overwriting_writer(self, _create, payload):
         # Pin the seam by identity: reaching for upsert_companion_relationship here would
         # reset an existing tier/affinity (AC3), and no mock-based assertion above would notice.

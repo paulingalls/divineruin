@@ -22,7 +22,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [x] Craft duration: The recipe row owns both wait bounds. REST and registered voice creation persist them, and the REST template listing displays them. Seeded acceptance covers the shipped field-craft bounds and an independently authored interval.
 - [x] Inventory allocation: PostgreSQL owns eligible counts and atomic deductions. Authenticated REST and registered voice use the same material rules, excluding stolen stacks and consuming eligible tainted stacks first.
 - [x] Workspace tier: Postgres `accessible_workspaces` owns rental and Portable Lab access. Registered voice lookup and craft starts on both surfaces exercise its output.
-- [ ] Assigned companion: S/assigned_companion.ts ↔ A/companion_profiles.py `select_companion_for_archetype`. Owner: stored on the player row. 2/25/0. Sprint escalating-guidance added the refusal rule to both sides: S/assigned_companion.ts reads `flags.companion_refusal` and its presence, and A/companion_refusal.py decodes it for A/errand_tools.py and the A/db.py session-init.
+- [x] Assigned companion. Python stamps the catalog-derived assignment in `players.data.companion.assigned_id`. Registered voice, the worker and REST read that identity; refusal remains player state.
 - [x] Training cycle start: PostgreSQL owns the first-half roll, initial state and transition time for REST and both registered voice starts.
 - [ ] Spell-tier unlock: H/archetype_tiers.ts ↔ A/leveling.py. Owner: Py. 2/10/1.
 - [x] Patron favor tier. Python stamps the canonical tier on the player row. PostgreSQL uses the stored tier to capture Craft Blessing and set the same bounds for voice and REST.

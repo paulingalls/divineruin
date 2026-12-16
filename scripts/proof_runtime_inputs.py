@@ -166,8 +166,14 @@ def runtime_inputs(inventory, runtime):
         "apps/server/src/inventory_snapshot.ts",
     ):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_inventory_snapshot_surfaces.py")
-    for path in ("apps/agent/errand_tools.py", "apps/server/src/activity_create.ts"):
+    for path in (
+        "apps/agent/errand_tools.py",
+        "apps/server/src/activity_create.ts",
+        "apps/server/src/assigned_companion.ts",
+    ):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_errand_dispatch_e2e.py")
+    for path in ("apps/server/src/assigned_companion.ts", "apps/server/src/catchup.ts"):
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_assigned_companion_guards.py")
     for path in (
         "apps/agent/crafting_tools.py",
         "apps/server/src/activity-templates-api.ts",
