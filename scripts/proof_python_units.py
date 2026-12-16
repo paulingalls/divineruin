@@ -56,10 +56,11 @@ def unit_tasks(restored, shared_key, content):
     return tasks
 
 
-def standalone_import_task(graph: dict) -> dict:
+def standalone_import_task(graph: dict, runtime_sources: set[str]) -> dict:
     runner = "scripts/agent_standalone_imports.py"
     sources = {path for path in graph if Path(path).parent == Path("apps/agent")}
     closure = {dependency for path in sources for dependency in graph[path]["closure"]}
+    runtime_schemas = {"schema/vocabulary.schema.json"} & runtime_sources
     return {
         "run": agent_environment(
             f"ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= uv run --frozen --project apps/agent python {runner}"
@@ -77,5 +78,5 @@ def standalone_import_task(graph: dict) -> dict:
             "apps/agent/.python-version",
             ".python-version",  # The agent pin links to the repository pin.
         ],
-        "keyed": sorted(sources | closure | {runner, "scripts/proof_python_units.py"}),
+        "keyed": sorted(sources | closure | runtime_schemas | {runner, "scripts/proof_python_units.py"}),
     }

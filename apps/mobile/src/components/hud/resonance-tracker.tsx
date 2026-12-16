@@ -20,7 +20,7 @@ export function ResonanceTracker({
   combatTrackerHeight = 0,
 }: ResonanceTrackerProps) {
   const display = RESONANCE_DISPLAY[state];
-  if (!display) return null;
+  if (!display) throw new Error(`Missing Resonance display for ${state}`);
   const { label, color } = display;
 
   return (
