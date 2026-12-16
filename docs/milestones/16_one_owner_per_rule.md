@@ -29,6 +29,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [x] Effective max HP. Python stores its calculation in `players.data.hp.effective_max`. S/character.ts reads the stored value. 14/6/2.
 - [x] Creature tiers. `apps/agent/creature_tiers.py` owns the player-level bands. The shared TypeScript copy and its duplicate tests were removed.
 - [x] Inventory snapshot. PostgreSQL `inventory_snapshot` owns the complete ordered projection for REST and room packets. The registered voice query builds its DM view from those same items.
+- [ ] Spell source admission: S/activity_create.ts and S/activity-templates-api.ts each retype `magic_source === "cross" || magic_source === spell.source` ↔ A/spell_knowledge.py `validate_spell_source`. Owner: Py, stamped with the tiers or read as the studiable set. Found in sprint one-owner-rules-close review (design F7, 2026-12-16).
 
 ### Milestone 16.2 — Content loaders and validators (27)
 
