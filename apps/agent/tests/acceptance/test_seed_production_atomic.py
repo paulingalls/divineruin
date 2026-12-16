@@ -5,8 +5,7 @@ import json
 
 import pytest
 from acceptance._seed_snapshot import default_mode as default_mode
-from acceptance._seed_snapshot import row_counts, rows
-from acceptance.test_creature_catalog import seed_content
+from acceptance._seed_snapshot import row_counts, rows, seed_content
 from pack_files import scratch_pack
 
 

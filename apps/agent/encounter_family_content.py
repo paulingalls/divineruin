@@ -1,9 +1,50 @@
 """Seed and runtime admission for the encounter family selector."""
 
 from collections.abc import Mapping
+from dataclasses import dataclass
+from importlib import import_module
 from typing import cast
 
+from condition_catalog import CONDITION_CATALOG
 from world_schema import ContentSchemaError, validate_world_row
+
+
+@dataclass(frozen=True)
+class CreatureRules:
+    condition_immunities: tuple[tuple[str, str], ...] = ()
+
+
+def read_creature_rules(mapping: Mapping[str, str]) -> dict[str, CreatureRules]:
+    rules = {}
+    for family, module in mapping.items():
+        provider = import_module(module)
+        label = f"encounter family {family!r} module {module!r}: CREATURE_RULES"
+        try:
+            value = provider.CREATURE_RULES
+        except AttributeError as error:
+            raise ContentSchemaError(f"{label}: required export is missing") from error
+        if not isinstance(value, CreatureRules):
+            raise ContentSchemaError(f"{label}: expected CreatureRules")
+        _validate_immunities(value.condition_immunities, f"{label}.condition_immunities")
+        rules[family] = value
+    return rules
+
+
+def _validate_immunities(immunities: object, label: str) -> None:
+    if not isinstance(immunities, tuple):
+        raise ContentSchemaError(f"{label}: expected tuple")
+    seen: set[str] = set()
+    for pair in immunities:
+        if not isinstance(pair, tuple) or len(pair) != 2:
+            raise ContentSchemaError(f"{label}: expected (condition, source) pair")
+        condition, source = pair
+        if not isinstance(condition, str) or condition not in CONDITION_CATALOG:
+            raise ContentSchemaError(f"{label}: unknown condition {condition!r}")
+        if not isinstance(source, str) or not source.strip():
+            raise ContentSchemaError(f"{label}: expected nonblank source for {condition!r}")
+        if condition in seen:
+            raise ContentSchemaError(f"{label}: duplicate condition {condition!r}")
+        seen.add(condition)
 
 
 def parse_encounter_families(row: object) -> dict[str, str]:

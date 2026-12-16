@@ -1,0 +1,76 @@
+"""Register the Still encounter family."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+from encounter_family_content import CreatureRules
+
+if TYPE_CHECKING:
+    from encounter_registry import EncounterFamily
+
+CREATURE_RULES = CreatureRules()
+
+
+def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: CreatureRules) -> EncounterFamily:
+    import still_actions
+    import still_encounter
+    import still_illusions
+    import still_scene
+    from action_contracts_still import STILL_ZONE_KINDS
+    from encounter_action_registry import EncounterActions, EncounterSearch
+    from encounter_effect_registry import EncounterEffects
+    from encounter_registry import EncounterFamily
+    from encounter_turn_registry import EncounterTurns
+
+    return EncounterFamily(
+        creature_rules=creature_rules,
+        key=still_encounter.KEY,
+        effects=EncounterEffects(
+            guard_target=still_encounter.guard_target,
+            record_attack=still_encounter.record_attack,
+            preserves_charm=still_encounter.is_owner,
+            extra_vulnerability=still_encounter.extra_vulnerability,
+            after_damage=still_encounter.after_damage,
+            protected_ids=still_encounter.protected_ids,
+            hidden_ids=still_encounter.hidden_ids,
+        ),
+        turns=EncounterTurns(round_wrap=still_illusions.generate),
+        actions=EncounterActions(
+            actions_hidden=still_encounter.dormant,
+            recharge_eligible=still_encounter.recharge_eligible,
+            priority=10,
+            early_declaration=still_encounter.guard_declaration,
+            special_kinds=(*STILL_ZONE_KINDS, "attack"),
+            ability_kinds=STILL_ZONE_KINDS,
+            targetless_kinds=STILL_ZONE_KINDS,
+            non_executable_kinds=("illusion",),
+            special=still_actions.resolve_special,
+            search=EncounterSearch(
+                tuple(still_encounter.SEARCH_ACTIONS), still_encounter.SEARCH_TARGET, still_encounter.resolve_search
+            ),
+            range_check=still_actions.owner_range_refusal,
+        ),
+        owner_id=owner_id,
+        template_ids=template_ids,
+        lifecycle_priority=30,
+        legacy_keys=("still_encounter",),
+        legacy_participant_keys={"still_dormant": "096"},
+        validate_participant_mark=still_encounter.validate_mark,
+        preflight=still_scene.preflight,
+        initialize=still_encounter.initialize,
+        initialize_priority=20,
+        start=still_scene.start,
+        start_stage="before_scene",
+        start_priority=10,
+        end=still_scene.end,
+        end_stage="before_settlement",
+        facts=still_encounter.facts,
+        arrival=still_scene.arrival,
+        settlement_facts=still_encounter.settlement_facts,
+        settlement_cue_required=True,
+        declare_facts=True,
+        summary_label="Still encounter",
+        summary_priority=20,
+        validate=(still_encounter.validate,),
+    )

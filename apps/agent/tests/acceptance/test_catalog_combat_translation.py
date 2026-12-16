@@ -1,3 +1,4 @@
+import importlib
 import json
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -6,6 +7,7 @@ from uuid import uuid4
 import pytest
 from acceptance._capstone_helpers import _build_state, _d20, _resolve_round, _start_combat
 from creature_combat_helpers import participant, selected
+from pack_files import pack_file
 from sample_fixtures import make_context, make_mock_room
 
 import combat_turn
@@ -199,6 +201,25 @@ async def test_absorb_heals_actual_damage(runtime):
     packet = next(p for p in result["packets"] if p["actor_id"] == eid)
     assert packet["damage"] == 3 and packet["self_healed"] == 2
     assert get_participant(await reload(ctx), eid).hp_current == 3
+
+
+async def test_loader_uses_registered_immunities(reset_db_pool, monkeypatch):
+    from encounter_family_content import CreatureRules
+    from encounter_registry_catalog import load_encounter_families
+
+    module = json.loads(pack_file("encounter_families.json").read_text())["choir"]
+    provider = importlib.import_module(module)
+    with monkeypatch.context() as patch:
+        patch.setattr(provider, "CREATURE_RULES", CreatureRules((("prone", "Test immunity"),)))
+        try:
+            await load_encounter_families()
+            enemy = await load_creature_enemy(
+                "hollow_choir", encounter_id="immunity-test", enemy_id="one", role="standard"
+            )
+            assert enemy["condition_immunities"] == {"prone": "Test immunity"}
+        finally:
+            patch.undo()
+            await load_encounter_families()
 
 
 async def test_loader_missing_malformed_and_empty_catalog(reset_db_pool):

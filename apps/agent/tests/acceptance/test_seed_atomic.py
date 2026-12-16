@@ -31,6 +31,8 @@ from patron_passives import effective_hp
         "training_first_half",
         "training_second_half",
         "voice_provider_collision",
+        "missing_family_rules",
+        "malformed_family_rules",
     ],
 )
 def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, monkeypatch, capsys, kind):
@@ -44,6 +46,16 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         rows[0]["level"] = "8"
         path.write_text(json.dumps(rows))
         expected = "hollow_shadeling: /level:"
+    elif kind in ("missing_family_rules", "malformed_family_rules"):
+        module = json.loads((pack / "encounter_families.json").read_text())["choir"]
+        provider = importlib.import_module(module)
+        expected = f"encounter family 'choir' module {module!r}: CREATURE_RULES:"
+        if kind == "missing_family_rules":
+            monkeypatch.delattr(provider, "CREATURE_RULES", raising=False)
+            expected += " required export is missing"
+        else:
+            monkeypatch.setattr(provider, "CREATURE_RULES", {}, raising=False)
+            expected += " expected CreatureRules"
     elif kind == "voice_provider_collision":
         seed = seed_content.seed
 

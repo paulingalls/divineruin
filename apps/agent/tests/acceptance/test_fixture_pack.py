@@ -1,5 +1,6 @@
 """A selected engine fixture reaches catalogs and seeded runtime readers."""
 
+import asyncio
 import json
 import sys
 from pathlib import Path
@@ -11,6 +12,7 @@ from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import _set_race
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
+from pack_files import pack_file
 from sample_fixtures import make_context
 
 import combat_agent
@@ -31,6 +33,41 @@ from scene_encounter_registry_catalog import load_scene_encounters
 from session_data import CreationState
 from world_cultures import get_starting_location
 from world_regions import region_ids
+
+
+async def test_fixture_creature_rules_import_without_still():
+    program = """
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, sys.argv[1])
+from encounter_family_content import parse_encounter_families, read_creature_rules
+
+mapping = parse_encounter_families(json.loads(Path(sys.argv[2]).read_text()))
+rules = read_creature_rules(mapping)
+assert rules.keys() == mapping.keys() and rules
+loaded = sorted(name for name in sys.modules if name.startswith("still_"))
+assert not loaded, loaded
+
+import creature_combat
+
+assert callable(creature_combat.translate_creature)
+loaded = sorted(name for name in sys.modules if name.startswith("still_"))
+assert not loaded, loaded
+"""
+    child = await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-I",
+        "-c",
+        program,
+        str(Path(__file__).resolve().parents[2]),
+        str(pack_file("encounter_families.json")),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    output, _ = await child.communicate()
+    assert child.returncode == 0, output.decode()
 
 
 async def test_selected_pack_reaches_runtime_catalogs(fixture_pack: object) -> None:
