@@ -28,6 +28,7 @@ import resonance
 import resonance_events
 import roll_interventions
 import temp_hp
+from ability_registry import registration_for_key
 from combat_events import isolated_publish, scratch_guard
 from combat_fate_rolls import PacketRolls, PhaseRolls
 from combat_sound_events import publish_combat_sounds as _publish_sounds
@@ -62,6 +63,8 @@ async def _inner_fire_locked(
     dice_mod=dice,
     concentration_break_mod=concentration_break,
 ) -> str:
+    if registration_for_key(use.KEY) is None:
+        raise ToolError("Inner Fire is unavailable in this game pack.")
     session: SessionData = context.userdata
     player_id = session.acting_player_id
     member = session.member_state(player_id)

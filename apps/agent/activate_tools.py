@@ -90,7 +90,7 @@ async def activate(
     destination: Destination | WallEndpoints | None = None,
 ) -> str | tuple:
     """Activate a capability: cast a spell, use an archetype ability, deploy a Veil Anchor, raise
-    or dismiss a Veil Ward, or trigger the Draethar's Inner Fire.
+    or dismiss a Veil Ward.
 
     In combat, use declare_phase for non-reaction archetype actions. Shield Bash uses rider="shield_bash"
     on a melee weapon attack. Declare a weapon attack with a Cunning Action rider.
@@ -101,8 +101,7 @@ async def activate(
     this is their content id (e.g. 'arcane_bolt', 'warrior_devastating_strike', or
     'warrior_cleaving_blow_keldaran'); for a Veil Anchor it is the carried item's id (e.g.
     'veil_ward_anchor_small'). The reserved tokens have no content id of their own:
-    'veil_ward' raises a Veil Ward, 'veil_ward_dismiss' drops one, and 'draethar_inner_fire'
-    triggers a Draethar's racial Inner Fire. 'unbound_raw_channeling' adds exactly 3
+    'veil_ward' raises a Veil Ward and 'veil_ward_dismiss' drops one. 'unbound_raw_channeling' adds exactly 3
     Resonance for an Unbound member, once per encounter; query_info(kind='patron') lists it.
 
     Self-Reliant chooses one save proficiency once: 'unbound_self_reliant_strength',
@@ -172,8 +171,7 @@ async def activate(
     Some activations refuse — narrate the refusal rather than forcing it: a revival spell is
     refused on a Hollow-killed corpse; a spell's own multi-target cap is enforced (too many is
     refused); a Veil Ward raise is refused while one is already up (one shared ward per party) or
-    for an ineligible/underleveled/unaffordable caster; Inner Fire is once per encounter and
-    combat-only. IN COMBAT a reaction ability is an INTERRUPT: call it while resolve_phase reports an
+    for an ineligible/underleveled/unaffordable caster. IN COMBAT a reaction ability is an INTERRUPT: call it while resolve_phase reports an
     open window in next.waiting_on, passing an id listed in next.waiting_on.reactions — the exact
     ids that fit that window — with no declaration first. It is refused when no window is open, when the reaction
     answers a different window, or when the round's one reaction is already spent. Outside combat

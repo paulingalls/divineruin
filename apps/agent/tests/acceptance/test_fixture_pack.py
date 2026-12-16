@@ -8,6 +8,7 @@ from uuid import uuid4
 import pytest
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.mawling_harness import MawlingHarness
+from acceptance.seeds import _set_race
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from sample_fixtures import make_context
@@ -19,6 +20,7 @@ import db_mutations
 import db_queries
 import prompt_world
 import scene_encounter_registry
+from activate_tools import activate
 from archetypes import get_archetype_chassis
 from check_tools import check
 from choice_tools import select
@@ -97,6 +99,20 @@ async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) 
         player = await db_queries.get_player(fight.players[0])
         assert player is not None and "lost_scout" not in player.get("flags", {})
         assert "lost_scout_combat" not in sys.modules
+    finally:
+        await fight.close()
+
+
+async def test_unregistered_inner_fire_leaves_fixture_combat_loadable(reset_db_pool: str) -> None:
+    fight = MawlingHarness()
+    try:
+        await fight.prepare((3,), companion=None, location="fixture_cave", tools=(activate,))
+        await _set_race(fight.pool, fight.players[0], "draethar")
+        await fight.command("enter_mode", {"mode": "combat", "encounter_id": "fixture_bell_encounter"})
+        before = (await fight.reload()).to_dict()
+        refusal = await fight.command("activate", {"id": "draethar_inner_fire"}, error=True)
+        assert "Inner Fire is unavailable in this game pack." in refusal
+        assert (await fight.reload()).to_dict() == before
     finally:
         await fight.close()
 
