@@ -10,7 +10,7 @@ from acceptance.seeds import seed_player
 from db_mutations import add_inventory_item, consume_player_materials
 
 
-async def test_material_shortfall_validates_all_before_writing(dev_db_pool: asyncpg.Pool) -> None:
+async def test_material_shortfall_receipt_and_adapter_error(dev_db_pool: asyncpg.Pool) -> None:
     player_id = f"allocation_guard_{uuid4().hex}"
     await seed_player(dev_db_pool, player_id=player_id, location_id="fixture_quay")
     try:
