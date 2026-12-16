@@ -232,6 +232,12 @@ def runtime_inputs(inventory, runtime):
         readers[path].add(ACCEPTANCE + "test_training_catalog_cycle.py")
     for path in (
         "apps/server/src/activity_create.ts",
+        "apps/server/src/activity-templates-api.ts",
+        "apps/server/src/player_spell_tiers.ts",
+    ):
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_spell_tier_projection_e2e.py")
+    for path in (
+        "apps/server/src/activity_create.ts",
         "apps/server/src/assigned_companion.ts",
         "apps/server/src/catchup.ts",
         "apps/server/src/companion_chatter.ts",

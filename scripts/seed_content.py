@@ -114,7 +114,7 @@ def upsert_query(table: str, production: bool = False) -> str:
         data += f" || jsonb_build_object({state})"
     expected = data
     if table == "players":
-        stored += " #- '{hp,effective_max}' #- '{divine_favor,tier}'"
+        stored += " #- '{hp,effective_max}' #- '{divine_favor,tier}' #- '{unlocked_spell_tiers}'"
         stored = (
             f"(({stored}) - 'companion'::text, "
             "COALESCE((players.data->'companion') - 'assigned_id'::text, '{}'::jsonb))"
@@ -242,7 +242,8 @@ async def seed(
                 fixtures = catalog_rows(snapshot, "players.json", "players")
                 query = upsert_query("players")
                 for player_id, fixture in fixtures:
-                    await connection.execute(query, player_id, json.dumps(fixture))
+                    authored = {key: value for key, value in fixture.items() if key != "unlocked_spell_tiers"}
+                    await connection.execute(query, player_id, json.dumps(authored))
                 counts["players"] = len(fixtures)
                 print(f"  players: {len(fixtures)} entities")
 

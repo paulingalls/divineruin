@@ -5,6 +5,7 @@ from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_
 from acceptance.infusion_harness import CLUB, DAGGER, HANDAXE, SHORTSWORD, InfusionWalk
 from acceptance.infusion_harness import walk as walk
 
+import db
 from db_mutations import update_player_xp
 from rules_engine import XP_FOR_LEVEL
 
@@ -42,7 +43,8 @@ async def infusion_reaches_weapon_attack(walk: InfusionWalk, bonus: int, capacit
 async def test_active_infusion_scales_after_level_up(walk: InfusionWalk) -> None:
     await walk.equip(SHORTSWORD, acquire=True)
     await walk.infuse(SHORTSWORD, 1)
-    await update_player_xp(walk.actor, XP_FOR_LEVEL[10], 10, conn=walk.pool)
+    async with db.transaction() as conn:
+        await update_player_xp(walk.actor, XP_FOR_LEVEL[10], 10, conn=conn)
     await walk.strike(2)
     infusion = await walk.lookup()
     assert infusion["attack_bonus"] == infusion["damage_bonus"] == 2

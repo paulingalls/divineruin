@@ -20,7 +20,10 @@ const { setupTrainingConfigFixture, setupTrainingSpellCatalogs } =
   await import("./test-fixtures/training-config.ts");
 
 const slotClaim = { match: "claim_activity_slot", result: [{ slot: "training" }] };
-const playerMage = { match: "FROM players", result: [{ class: "mage", level: "3" }] };
+const playerMage = {
+  match: "FROM players",
+  result: [{ class: "mage", level: "3", unlocked_spell_tiers: '["standard"]' }],
+};
 const knownEmpty = { match: "FROM character_spells", result: [] };
 
 function trainingInserts() {
@@ -166,20 +169,12 @@ describe("handleCreateActivity training", () => {
   });
 
   test("rejects an off-source spell before insert", async () => {
-    setQueryStubs([{ match: "FROM players", result: [{ class: "cleric", level: "3" }] }]);
-    const res = await handleCreateActivity(
-      makeRequest("POST", "/api/activities", {
-        type: "training",
-        parameters: { program_id: "arcane_study", spell_id: "arcane_hold_person" },
-      }),
-      "player_1",
-    );
-
-    expect(res.status).toBe(400);
-    expect(trainingInserts()).toHaveLength(0);
-  });
-
-  test("rejects spell training when the player class is missing", async () => {
+    setQueryStubs([
+      {
+        match: "FROM players",
+        result: [{ class: "cleric", level: "3", unlocked_spell_tiers: '["standard"]' }],
+      },
+    ]);
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
         type: "training",
@@ -193,7 +188,12 @@ describe("handleCreateActivity training", () => {
   });
 
   test("rejects spell training for an unknown player class", async () => {
-    setQueryStubs([{ match: "FROM players", result: [{ class: "unknown", level: "3" }] }]);
+    setQueryStubs([
+      {
+        match: "FROM players",
+        result: [{ class: "unknown", level: "3", unlocked_spell_tiers: '["standard"]' }],
+      },
+    ]);
     const res = await handleCreateActivity(
       makeRequest("POST", "/api/activities", {
         type: "training",
@@ -220,21 +220,6 @@ describe("handleCreateActivity training", () => {
     );
 
     expect(res.status).toBe(400);
-    expect(trainingInserts()).toHaveLength(0);
-  });
-
-  test("rejects an otherwise valid spell below its tier floor", async () => {
-    setQueryStubs([{ match: "FROM players", result: [{ class: "mage", level: "2" }] }, knownEmpty]);
-    const res = await handleCreateActivity(
-      makeRequest("POST", "/api/activities", {
-        type: "training",
-        parameters: { program_id: "arcane_study", spell_id: "arcane_hold_person" },
-      }),
-      "player_1",
-    );
-
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { error: string }).error).toContain("not available at level 2");
     expect(trainingInserts()).toHaveLength(0);
   });
 

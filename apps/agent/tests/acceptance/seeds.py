@@ -13,6 +13,9 @@ from decimal import Decimal
 import asyncpg
 from pack_files import selected_combat_world, town_location
 
+import db
+import db_queries
+import progression_tools
 from world_schema import validate_world_row
 
 
@@ -72,6 +75,25 @@ async def seed_player(
         await stamp_player_projections(player_id, conn=tx)
         await seed_known_spells(tx, player_id, known_spells)
     return player_id
+
+
+async def award_xp(
+    pid: str, amount: int, reason: str
+) -> tuple[progression_tools.AwardXpResult, list[tuple[str, dict]]]:
+    """Drive the production XP Resolve on a locked row and return its buffered events."""
+    pending_events: list[tuple[str, dict]] = []
+    async with db.transaction() as conn:
+        player = await db_queries.get_player(pid, conn=conn, for_update=True)
+        assert player is not None
+        result = await progression_tools._award_xp_core(
+            player_id=pid,
+            player=player,
+            amount=amount,
+            reason=reason,
+            conn=conn,
+            pending_events=pending_events,
+        )
+    return result, pending_events
 
 
 def location_row(location_id: str, *, x: int, y: int, **fields: object) -> dict:

@@ -4,7 +4,9 @@ import json
 
 import asyncpg
 
+from archetypes import parse_archetype_row
 from companion_profiles import select_companion_for_archetype
+from leveling import SPELL_TIERS, is_spell_tier_unlocked
 from patron_favor import get_patron_tier
 from patron_passives import effective_max_hp
 
@@ -25,6 +27,18 @@ async def stamp_player_projections(player_id: str, *, conn: asyncpg.Connection) 
         hp["effective_max"] = effective_max_hp(player, hp["max"])
         projections["hp"] = hp
     if archetype := player.get("class"):
+        raw_chassis = await conn.fetchval("SELECT data FROM archetypes WHERE id = $1", archetype)
+        if raw_chassis is None:
+            raise ValueError(f"Player {player_id} has unknown archetype {archetype!r}")
+        chassis = parse_archetype_row(archetype, json.loads(raw_chassis))
+        tiers = None
+        if chassis.magic_source is not None:
+            level = player.get("level")
+            if type(level) is not int:
+                raise ValueError(f"Player {player_id} requires an integer level to stamp unlocked_spell_tiers")
+            tiers = sorted(tier for tier in SPELL_TIERS if is_spell_tier_unlocked(chassis, tier, level))
+        projections["unlocked_spell_tiers"] = tiers
+
         companion = player.get("companion", {})
         if companion.get("assigned_id") is None:
             rows = await conn.fetch("SELECT id, data FROM companions")
