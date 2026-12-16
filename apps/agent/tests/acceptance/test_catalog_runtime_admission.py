@@ -2,18 +2,14 @@
 
 import json
 import logging
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
 from functools import partial
-from typing import cast
 from uuid import uuid4
 
 import asyncpg
 import pytest
+from acceptance.catalog_row_corruption import MISSING, corrupt_row
 
 import prompt_world
-from aethos_clock import load_world_clock
-from creation_subset import load_creation_offer
 from creature_catalog import encounter_template_summaries, query_creature_by_id, query_creatures_by_region
 from db_content_queries import (
     get_errand_template,
@@ -31,8 +27,6 @@ from production_preflight import production_preflight
 from quality_outcomes import get_quality_outcomes
 from recipes import get_recipe, list_recipes
 from world_schema import ContentSchemaError
-
-MISSING = object()
 
 
 @pytest.mark.asyncio
@@ -267,52 +261,6 @@ async def test_reader_names_invalid_seeded_row(
             else:
                 await reader()
     assert f"{table}.json: {row_id}: {pointer}:" in str(refusal.value)
-
-
-@asynccontextmanager
-async def corrupt_row(
-    url: str,
-    table: str,
-    row_id: str,
-    pointer: str,
-    patch: object,
-) -> AsyncIterator[asyncpg.Connection]:
-    pk = {"god_agent_state": "god_id", "voice_registry": "character_id"}.get(table, "id")
-    connection = await asyncpg.connect(url)
-    try:
-        original = await connection.fetchval(f"SELECT data FROM {table} WHERE {pk} = $1", row_id)
-        assert original is not None
-        if pointer == "/":
-            try:
-                await connection.execute(f"DELETE FROM {table} WHERE {pk} = $1", row_id)
-                yield connection
-            finally:
-                await connection.execute(f"INSERT INTO {table} ({pk}, data) VALUES ($1, $2)", row_id, original)
-            return
-        corrupt = json.loads(original)
-        if table == "racial_resonance_bonuses" and pointer == "/id":
-            corrupt["modifiers"] = {"primal_reduction": 1}
-        target = corrupt
-        *parents, field = pointer[1:].split("/")
-        for part in parents:
-            target = target[int(part) if isinstance(target, list) else part]
-        if patch is MISSING:
-            cast(dict, target).pop(field, None)
-        elif isinstance(target, list):
-            target[int(field)] = patch
-        else:
-            target[field] = patch
-        try:
-            await connection.execute(f"UPDATE {table} SET data = $2 WHERE {pk} = $1", row_id, json.dumps(corrupt))
-            yield connection
-        finally:
-            await connection.execute(f"UPDATE {table} SET data = $2 WHERE {pk} = $1", row_id, original)
-            if table == "world_clock":
-                await load_world_clock()
-            if table == "creation_offer":
-                await load_creation_offer()
-    finally:
-        await connection.close()
 
 
 async def test_loaded_voice_classes_change_combat_delivery(reset_db_pool: str) -> None:

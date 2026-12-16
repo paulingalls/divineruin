@@ -1,4 +1,4 @@
-"""Reject content imports outside the remaining combat import sites."""
+"""Reject content imports from generic combat and creature modules outside the approved sites."""
 
 import ast
 import json
@@ -27,10 +27,12 @@ def content_modules() -> set[str]:
         | {row["id"].split("_")[1] for row in read("encounter_templates.json") if row["id"].startswith("hollow_")}
         | {"wild", "lost", "first", "mentor"}
     )
-    scene_providers = json.loads(pack_file("scene_encounters.json").read_text(encoding="utf-8"))
-    return set(scene_providers.values()) | {
-        path.stem for path in AGENT.glob("*.py") if path.stem.split("_")[0] in prefixes
+    providers = {
+        module
+        for manifest in ("scene_encounters.json", "encounter_families.json")
+        for module in json.loads(pack_file(manifest).read_text(encoding="utf-8")).values()
     }
+    return providers | {path.stem for path in AGENT.glob("*.py") if path.stem.split("_")[0] in prefixes}
 
 
 def family_vocabulary() -> tuple[set[str], set[str], set[str]]:
@@ -125,9 +127,11 @@ def read_inventory() -> Counter[Site]:
 def main() -> int:
     allowed = read_inventory()
     paths = sorted(AGENT.glob("combat_*.py"))
+    creatures = sorted(AGENT.glob("creature_*.py"))
     modules = content_modules()
-    if not paths or not modules:
-        raise ValueError("Encounter import guard requires combat sources and content modules")
+    if not paths or not creatures or not modules:
+        raise ValueError("Encounter import guard requires combat sources, creature sources and content modules")
+    paths.extend(creatures)
     paths.append(AGENT / "reaction_windows.py")
     observed: Counter[Site] = Counter()
     failed = False

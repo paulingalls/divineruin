@@ -14,7 +14,7 @@ import db_queries
 import encounter_facts
 from combat_participant import CombatParticipant
 from combat_state import CombatState
-from encounter_registry import EncounterFamily, is_family_owner, participant_map, scene_template_id
+from encounter_registry import is_family_owner, participant_map, scene_template_id
 from participant_state_validation import validate_participant_maps
 
 
@@ -185,12 +185,12 @@ async def facts(
     }
 
 
-def _initialize(state: CombatState) -> None:
+def initialize(state: CombatState) -> None:
     choir_effects.exposure(state)
     choir_encounter.initialize(state)
 
 
-async def _turn_start(session, state, actor, *, conn, queries, concentration_break_mod, sink, progress, held) -> bool:
+async def turn_start(session, state, actor, *, conn, queries, concentration_break_mod, sink, progress, held) -> bool:
     aura = (
         progress.scope("choir_aura")
         if progress is not None and (not held or choir_encounter.read_record(state) is not None)
@@ -209,78 +209,6 @@ async def _turn_start(session, state, actor, *, conn, queries, concentration_bre
     return aura is not None and aura.paused
 
 
-def _after_destruction(state: CombatState, _target: CombatParticipant) -> None:
+def after_destruction(state: CombatState, _target: CombatParticipant) -> None:
     if choir_encounter.read_record(state) is not None:
         choir_encounter.destroyed(state)
-
-
-def register(*, owner_id: str, template_ids: tuple[str, ...]) -> EncounterFamily:
-    import choir_actions
-    import choir_reaction
-    from encounter_action_registry import EncounterActions, EncounterSearch
-    from encounter_effect_registry import EncounterEffects
-    from encounter_turn_registry import EncounterTurns
-
-    kinds = ("charm", "silence")
-    return EncounterFamily(
-        key=choir_encounter.KEY,
-        spatial_zone_kinds=("silence",),
-        effects=EncounterEffects(
-            guard_damage=choir_encounter.guard_damage,
-            destroyed=_after_destruction,
-            turn_refusal=choir_encounter.turn_refusal,
-        ),
-        turns=EncounterTurns(
-            turn_start=_turn_start,
-            forced_movement=choir_effects.approach,
-            movement_consumed=choir_effects.movement_consumed,
-            speed_exempt=choir_effects.speed_exempt,
-            advance_round=choir_effects.advance_round,
-            after_move=choir_effects.exposure,
-        ),
-        actions=EncounterActions(
-            priority=30,
-            declaration=choir_encounter.guard_declaration,
-            stale=choir_encounter.stale_reason,
-            voice=choir_actions.guard_voice,
-            special_kinds=kinds,
-            ability_kinds=kinds,
-            direct_line_kinds=kinds,
-            kind_conditions=(("charm", "charmed"),),
-            special=choir_actions.resolve_special,
-            search=EncounterSearch(
-                tuple(choir_encounter.SEARCH_ACTIONS), choir_encounter.SEARCH_TARGET, choir_encounter.resolve_search
-            ),
-            automatic_reaction=choir_reaction.automatic_reaction,
-            spell_redirect=choir_reaction.effective_declaration,
-            unavailable=choir_effects.unavailable_reason,
-        ),
-        hollow_reaction_subject=True,
-        owner_id=owner_id,
-        template_ids=template_ids,
-        lifecycle_priority=20,
-        legacy_keys=("choir_encounter", "choir_silences"),
-        legacy_participant_keys={
-            "choir_reaction": "096",
-            "choir_silence_exposed": "096",
-            "choir_suppression": "096",
-            "choir_movement_round": "096",
-        },
-        participant_mark=choir_effects.produce_mark,
-        validate_participant_mark=choir_effects.validate_mark,
-        preflight=preflight,
-        initialize=_initialize,
-        initialize_priority=10,
-        start=start,
-        start_stage="after_scene",
-        start_priority=10,
-        end=end,
-        end_stage="after_settlement",
-        validate_record=choir_effects.validate_data,
-        scene_facts=choir_encounter.facts,
-        settlement_cue_required=True,
-        summary_label="Choir encounter",
-        summary_priority=30,
-        summarize_null=True,
-        validate=(choir_encounter.validate,),
-    )

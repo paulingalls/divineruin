@@ -8,7 +8,7 @@ from combat_init_validation import validate_enemy_action_shapes
 from creature_combat_effects import deferred_effects
 from creature_schema import normalize_attack_integers, validate_creature_stat_block
 from encounter_actions import action_kind, validate_encounter_actions
-from encounter_registry import produce_participant_marks
+from encounter_registry import creature_rules, family_creature_rules, produce_participant_marks
 from encounter_roles import derive_role_stats
 
 _ATTRIBUTES = dict(
@@ -45,7 +45,12 @@ def _action(source):
 
 
 def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
-    problems = validate_creature_stat_block(row, loot_ids=loot_ids, regions_allowed=regions_allowed)
+    problems = validate_creature_stat_block(
+        row,
+        loot_ids=loot_ids,
+        regions_allowed=regions_allowed,
+        family_rules=family_creature_rules(),
+    )
     if problems:
         names = [
             a.get("name")
@@ -65,10 +70,7 @@ def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
             **{key: int(row["hollow"][key]) for key in ("corruption_aura", "resonance_on_death")},
         }
     row = {**row, "hollow": hollow, "attacks": [normalize_attack_integers(attack) for attack in row["attacks"]]}
-    family = row.get("encounter_family")
-    named = family is not None and hollow is not None and hollow["class"] == "named"
-    choir = named and family == "choir"
-    still = named and family == "still"
+    named = row.get("encounter_family") is not None and hollow is not None and hollow["class"] == "named"
     if named and role in ("minion", "standard", "elite", "boss", "named"):
         role = "named"
     if role not in ("minion", "standard", "elite", "boss") and not named:
@@ -130,15 +132,17 @@ def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
         turn_start_damage=deepcopy(
             next((p["turn_start_damage"] for p in row["passives"] if "turn_start_damage" in p), None)
         ),
-        multiattack_sequence=None if still else selected_sequence,
-        condition_immunities={"grappled": "No Physical Form", "restrained": "No Physical Form"} if choir else {},
+        multiattack_sequence=selected_sequence,
+        condition_immunities=(
+            dict(creature_rules(row["encounter_family"]).condition_immunities) if "encounter_family" in row else {}
+        ),
         family_marks=produce_participant_marks(row, enemy_id),
         hollow={key: hollow[key] for key in ("corruption_aura", "resonance_on_death")} if hollow is not None else None,
     )
     validate_enemy_action_shapes([enemy])
     validate_encounter_actions([enemy])
     enemy = derive_role_stats(enemy, role)
-    if not still and not any(
+    if not any(
         action_kind(a) == "attack" and a.get("damage") not in (None, "", "0", "0d0") for a in enemy["action_pool"]
     ):
         raise ValueError("action_pool: no usable damaging attack after role derivation")

@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 import architect_encounter
 import combat_spatial
 import conditions
+from architect_registration import ENTOMB as ACTION
 from combat_participant import CombatParticipant
 from combat_structures import ORDINARY_WALL_STATS, collapse_wall
 from encounter_registry import is_family_owner
@@ -16,7 +17,6 @@ if TYPE_CHECKING:
     from combat_state import CombatState
     from declarations import Declaration
 
-ACTION = "Entomb"
 ESCAPE_DC = 12
 COMPRESSION = {"damage": "2d8", "damage_type": "bludgeoning"}
 

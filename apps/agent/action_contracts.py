@@ -4,16 +4,16 @@ import re
 from typing import Never
 
 import conditions
-from action_contracts_still import STILL_ACTION_KINDS, validate_still_action
+from action_contracts_still import STILL_ACTION_KINDS, STILL_FIELDS, validate_still_action
 
+REACTION_KINDS = ("spell_redirect",)
+CHOIR_EFFECT_KINDS = ("charm", "silence", *REACTION_KINDS)
 EXECUTABLE_KINDS = (
     "attack",
     "healing",
     "prepare_attack",
     "summon_constructs",
-    "charm",
-    "silence",
-    "spell_redirect",
+    *CHOIR_EFFECT_KINDS,
     *STILL_ACTION_KINDS,
 )
 STRIKE_FIELDS = ("damage", "damage_type", "applies_condition", "save", "dc", "half_on_success", "escape_dc")
@@ -64,9 +64,9 @@ def validate_action_extensions(action: dict, path: str) -> None:
     validate_weapon_riders(action, path)
     validate_durability_rider(action, path)
     validate_resolution(action, path)
-    if kind not in ("charm", "silence", "spell_redirect") and any(key in action for key in CHOIR_EFFECT_FIELDS):
+    if kind not in CHOIR_EFFECT_KINDS and any(key in action for key in CHOIR_EFFECT_FIELDS):
         invalid(f"{path}.kind")
-    if kind in ("charm", "silence", "spell_redirect"):
+    if kind in CHOIR_EFFECT_KINDS:
         validate_choir_effect(action, path)
         return
     if "attack_source" in action:
@@ -273,6 +273,7 @@ def validate_resolution(action, path):
 
 
 CHOIR_EFFECT_FIELDS = ("duration_dice", "movement", "radius_ft", "rounds", "trigger", "redirect")
+KIND_REQUIRED_FIELDS = (*STRUCTURED_FIELDS, *CHOIR_EFFECT_FIELDS, *STILL_FIELDS)
 
 
 def validate_choir_effect(action, path):
@@ -303,9 +304,9 @@ def validate_choir_effect(action, path):
             invalid(f"{path}.radius_ft")
     elif action.get("trigger") != "verbal_spell" or action.get("redirect") != "caster":
         invalid(f"{path}.trigger")
-    if kind == "spell_redirect" and action.get("recharge") is not None:
+    if kind in REACTION_KINDS and action.get("recharge") is not None:
         invalid(f"{path}.recharge")
-    if "recharge" in action and not (kind == "spell_redirect" and action["recharge"] is None):
+    if "recharge" in action and not (kind in REACTION_KINDS and action["recharge"] is None):
         validate_recharge(action["recharge"], f"{path}.recharge")
 
 

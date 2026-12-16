@@ -1,26 +1,26 @@
 """Validation for the bestiary's universal creature stat block."""
 
 import re
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Mapping
 from typing import cast
 
 from action_contracts import (
-    CHOIR_EFFECT_FIELDS,
     EXECUTABLE_KINDS,
-    STRUCTURED_FIELDS,
+    KIND_REQUIRED_FIELDS,
+    REACTION_KINDS,
     validate_action_extensions,
     validate_recharge,
 )
-from action_contracts_still import STILL_FIELDS
-from architect_legendary_bindings import LEGENDARY_ACTIONS
 from combat_damage_affinity import validate_traits
 from combat_init_validation import validate_enemy_action_shapes, validate_enemy_resistance_tags
 from creature_turn_traits import validate_turn_traits
 from encounter_actions import validate_encounter_actions
+from encounter_family_content import CreatureRules
 from terrain import TerrainType
 from world_schema import row_errors, schema_enum
 
 CATEGORIES = schema_enum("creatures.schema.json", "properties", "category")
+_NO_FAMILY_RULES = CreatureRules()
 
 
 def normalize_attack_integers(attack: dict) -> dict:
@@ -28,14 +28,22 @@ def normalize_attack_integers(attack: dict) -> dict:
 
 
 def validate_creature_stat_block(
-    creature: object, *, loot_ids: Collection[str], regions_allowed: Collection[str]
+    creature: object,
+    *,
+    loot_ids: Collection[str],
+    regions_allowed: Collection[str],
+    family_rules: Mapping[str, CreatureRules],
 ) -> list[str]:
     if problems := row_errors("creatures", creature):
         return problems
-    return _legality(cast(dict, creature), loot_ids, regions_allowed)
+    row = cast(dict, creature)
+    rules = family_rules.get(row.get("encounter_family", ""), _NO_FAMILY_RULES)
+    return _legality(row, loot_ids, regions_allowed, rules)
 
 
-def _legality(creature: dict, loot_ids: Collection[str], regions_allowed: Collection[str]) -> list[str]:
+def _legality(
+    creature: dict, loot_ids: Collection[str], regions_allowed: Collection[str], rules: CreatureRules
+) -> list[str]:
     problems: list[str] = []
 
     def combat_entry(action: dict, path: str) -> None:
@@ -79,20 +87,18 @@ def _legality(creature: dict, loot_ids: Collection[str], regions_allowed: Collec
                 problems.append(f"{path}.turn_start_damage: invalid automatic damage")
             kind = ability.get("kind")
             recharge = ability.get("recharge")
-            if (group != "actives" and kind != "spell_redirect") or (
+            if (group != "actives" and kind not in REACTION_KINDS) or (
                 kind not in EXECUTABLE_KINDS and not (kind in ("command", "accusation") and isinstance(recharge, dict))
             ):
                 if "recharge" not in ability:
                     problems.append(f"{path}.recharge: required")
                 elif recharge is not None and not isinstance(recharge, str):
                     problems.append(f"{path}.recharge: expected string")
-            if "kind" not in ability and any(
-                k in ability for k in (*STRUCTURED_FIELDS, *CHOIR_EFFECT_FIELDS, *STILL_FIELDS)
-            ):
+            if "kind" not in ability and any(k in ability for k in KIND_REQUIRED_FIELDS):
                 problems.append(f"{path}.kind: required")
             if group == "reactions" and "kind" in ability:
                 try:
-                    if kind != "spell_redirect":
+                    if kind not in REACTION_KINDS:
                         raise ValueError(f"{path}.kind: invalid")
                     validate_action_extensions(ability, path)
                 except ValueError as exc:
@@ -103,11 +109,7 @@ def _legality(creature: dict, loot_ids: Collection[str], regions_allowed: Collec
                     and ability.get("damage") == "0"
                     and ability.get("applies_condition")
                     and "duration" not in ability
-                    and not (
-                        creature.get("encounter_family") == "architect"
-                        and ability["name"] == "Entomb"
-                        and ability["applies_condition"] == "restrained"
-                    )
+                    and (ability["name"], ability["applies_condition"]) not in rules.durationless_conditions
                 ):
                     problems.append(f"{path}.duration: invalid")
                 else:
@@ -124,7 +126,7 @@ def _legality(creature: dict, loot_ids: Collection[str], regions_allowed: Collec
     if "legendary" in creature:
         problems.extend(
             legendary_problems(
-                creature["legendary"], lambda identifier, kind: _legendary_binding(creature, identifier, kind)
+                creature["legendary"], lambda identifier, kind: _legendary_binding(creature, rules, identifier, kind)
             )
         )
     hollow = creature["hollow"]
@@ -175,7 +177,7 @@ def legendary_problems(legendary: object, binds: Callable[[str, object], bool]) 
     return problems
 
 
-def _legendary_binding(creature: dict, identifier: str, kind: object) -> bool:
+def _legendary_binding(creature: dict, rules: CreatureRules, identifier: str, kind: object) -> bool:
     if kind == "attack":
         return (
             sum(
@@ -184,8 +186,6 @@ def _legendary_binding(creature: dict, identifier: str, kind: object) -> bool:
             )
             == 1
         )
-    return (
-        creature.get("encounter_family") == "architect"
-        and any((kind, identifier) == binding for binding in LEGENDARY_ACTIONS.items())
-        and sum(active["name"] == identifier for active in creature["actives"]) == 1
-    )
+    return (kind, identifier) in rules.legendary_bindings and sum(
+        active["name"] == identifier for active in creature["actives"]
+    ) == 1

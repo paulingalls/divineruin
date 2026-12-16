@@ -15,6 +15,7 @@ if TYPE_CHECKING:
     from combat_state import CombatState
     from encounter_action_registry import EncounterActions
     from encounter_effect_registry import EncounterEffects
+    from encounter_family_content import CreatureRules
     from encounter_turn_registry import EncounterTurns
 
 Facts = dict | None
@@ -49,6 +50,7 @@ class Arrival(Protocol):
 @dataclass(frozen=True)
 class EncounterFamily:
     key: str
+    creature_rules: CreatureRules
     owner_id: str
     template_ids: tuple[str, ...]
     lifecycle_priority: int
@@ -89,7 +91,10 @@ _families: dict[str, EncounterFamily] | None = None
 
 
 def read_registrations(
-    mapping: dict[str, str], owners: dict[str, str], templates: dict[str, tuple[str, ...]]
+    mapping: dict[str, str],
+    owners: dict[str, str],
+    templates: dict[str, tuple[str, ...]],
+    rules: dict[str, CreatureRules],
 ) -> dict[str, EncounterFamily]:
     registrations: dict[str, EncounterFamily] = {}
     projection_owner: str | None = None
@@ -97,7 +102,9 @@ def read_registrations(
     if not mapping:
         raise ValueError("encounter_families produced no registrations")
     for key, module in mapping.items():
-        family = import_module(module).register(owner_id=owners[key], template_ids=templates[key])
+        family = import_module(module).register(
+            owner_id=owners[key], template_ids=templates[key], creature_rules=rules[key]
+        )
         if not isinstance(family, EncounterFamily) or family.key != key:
             raise ValueError(f"{module} did not register encounter family {key!r}")
         if (family.facts is None) == (family.scene_facts is None):
@@ -133,6 +140,10 @@ def installed_families() -> list[EncounterFamily]:
     return list(_installed().values())
 
 
+def family_creature_rules() -> dict[str, CreatureRules]:
+    return {key: family.creature_rules for key, family in _installed().items()}
+
+
 def named_owner_ids() -> frozenset[str]:
     return frozenset(family.owner_id for family in _installed().values())
 
@@ -140,6 +151,10 @@ def named_owner_ids() -> frozenset[str]:
 def is_family_owner(key: str, creature_id: str | None) -> bool:
     family = _installed().get(key)
     return family is not None and family.owner_id == creature_id
+
+
+def creature_rules(key: str) -> CreatureRules:
+    return _installed()[key].creature_rules
 
 
 def family_template_ids(key: str) -> tuple[str, ...]:

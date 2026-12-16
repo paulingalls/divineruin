@@ -1,4 +1,4 @@
 {
-  "architect": "architect_scene",
-  "choir": "choir_scene"
+  "architect": "architect_registration",
+  "choir": "choir_registration"
 }

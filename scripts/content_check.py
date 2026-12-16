@@ -25,6 +25,7 @@ from world_content_references import itinerary_errors, voice_reference_errors
 from aethos_clock import parse_world_clock
 from creation_subset import admit_creation_offer
 from creature_schema import validate_creature_stat_block
+from encounter_family_content import CreatureRules
 from npcs import admit_npcs
 from terrain import region_type
 from world_effect_targets import COMPANION_SHORTHAND, disposition_aliases
@@ -380,7 +381,7 @@ class ReferenceCheck:
                     f"unknown disposition target {target[1]!r}",
                 )
 
-    def loot_and_gathering(self) -> None:
+    def loot_and_gathering(self, family_rules: dict[str, CreatureRules]) -> None:
         loot_ids = self.indexes["loot_tables"]
         if loot_ids is not None:
             for entity, row in self.entities("creatures").items():
@@ -388,6 +389,7 @@ class ReferenceCheck:
                     row,
                     loot_ids=loot_ids,
                     regions_allowed=self.entities("regions").keys(),
+                    family_rules=family_rules,
                 ):
                     field, _, message = problem.partition(": ")
                     self.error("creatures", entity, field, message)
@@ -442,7 +444,7 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
             admit_creation_offer(roster["creation_offer"], races, classes, gods)
         except ContentSchemaError as error:
             check.errors.append(str(error))
-    named_owner_ids = catalog_references(check.indexes, check.error)
+    named_owner_ids, family_rules = catalog_references(check.indexes, check.error)
     check_economy_catalogs(check.indexes, check.error)
     check.errors.extend(voice_reference_errors(check.indexes))
     if check_assets:
@@ -461,7 +463,7 @@ def validate_rows(rows: Snapshot, *, root: Path = ROOT, check_assets: bool = Tru
     check.itineraries()
     check.errand_frames()
     check_encounter_templates(check.indexes, named_owner_ids, check.error)
-    check.loot_and_gathering()
+    check.loot_and_gathering(family_rules)
     return check.errors, check.notices
 
 

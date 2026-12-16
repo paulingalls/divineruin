@@ -1,6 +1,7 @@
 """Seeded encounter families are admitted before gameplay starts."""
 
 import asyncio
+import importlib
 import json
 import logging
 import sys
@@ -17,10 +18,10 @@ from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import fight as fight
 from acceptance.test_architect_fight import isolated_content_cache as isolated_content_cache
 from acceptance.test_architect_fight import mock_combat_agent_factory as mock_combat_agent_factory
+from pack_files import pack_file
 from sample_fixtures import published_payloads
 
 import ability_registry
-import choir_scene
 import db_mutations
 import encounter_registry
 import event_types
@@ -30,6 +31,7 @@ from combat_participant import CombatParticipant
 from combat_state import CombatState
 from declarations import Declaration, DeclarationType
 from encounter_action_registry import redirect_spell
+from encounter_family_content import CreatureRules
 from production_preflight import production_preflight
 from session_data import SessionData
 
@@ -81,6 +83,7 @@ async def test_combat_query_reads_registered_facts(reset_db_pool, monkeypatch, k
         ("architect", "duplicate"),
         ("architect", "duplicate_template"),
         ("choir", "duplicate"),
+        ("choir", "missing_executed_action"),
         ("still", "duplicate"),
     ],
 )
@@ -97,6 +100,12 @@ async def test_startup_refuses_invalid_family(
             altered = {**json.loads(original), "encounter_family": "unknown_encounter_family"}
             diagnostic = (
                 f"{identity}: /encounter_family: unknown encounter_families reference 'unknown_encounter_family'"
+            )
+        elif defect == "missing_executed_action":
+            altered = json.loads(original)
+            altered["passives"] = [action for action in altered["passives"] if action["name"] != "No Physical Form"]
+            diagnostic = (
+                f"encounter family {family!r} owner {identity!r}: executed action 'No Physical Form' is not authored"
             )
         elif defect == "duplicate":
             altered = {**json.loads(original), "id": alternate}
@@ -144,6 +153,52 @@ async def test_startup_refuses_invalid_family(
                 )
     finally:
         await connection.close()
+
+
+@pytest.mark.parametrize(
+    "defect, value, diagnostic",
+    [
+        ("type", {}, ": expected CreatureRules"),
+        ("container", [("prone", "Source")], ".condition_immunities: expected tuple"),
+        ("pair_type", (["prone", "Source"],), ".condition_immunities: expected (condition, source) pair"),
+        ("pair_length", (("prone", "Source", "Extra"),), ".condition_immunities: expected (condition, source) pair"),
+        ("condition_type", (([], "Source"),), ".condition_immunities: unknown condition []"),
+        ("condition_name", (("unknown", "Source"),), ".condition_immunities: unknown condition 'unknown'"),
+        ("source_type", (("prone", 1),), ".condition_immunities: expected nonblank source for 'prone'"),
+        ("source_blank", (("prone", " "),), ".condition_immunities: expected nonblank source for 'prone'"),
+        (
+            "duplicate",
+            (("prone", "First"), ("prone", "Second")),
+            ".condition_immunities: duplicate condition 'prone'",
+        ),
+        ("missing_before_owner", None, ": required export is missing"),
+    ],
+)
+async def test_startup_refuses_invalid_creature_rules(reset_db_pool, caplog, monkeypatch, defect, value, diagnostic):
+    module = json.loads(pack_file("encounter_families.json").read_text())["choir"]
+    provider = importlib.import_module(module)
+    if defect == "missing_before_owner":
+        monkeypatch.delattr(provider, "CREATURE_RULES")
+    else:
+        monkeypatch.setattr(provider, "CREATURE_RULES", value if defect == "type" else CreatureRules(value))
+    conn = await asyncpg.connect(reset_db_pool)
+    try:
+        original = None
+        if defect == "missing_before_owner":
+            original = await conn.fetchval("SELECT data FROM creatures WHERE id = 'hollow_choir'")
+            assert original is not None
+            await conn.execute("UPDATE creatures SET data = data - 'encounter_family' WHERE id = 'hollow_choir'")
+        try:
+            with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit) as refusal:
+                await production_preflight("agent")
+            assert refusal.value.code == 1
+            assert f"encounter family 'choir' module {module!r}: CREATURE_RULES{diagnostic}" in caplog.text
+            assert "preflight complete" not in caplog.text
+        finally:
+            if original is not None:
+                await conn.execute("UPDATE creatures SET data = $1 WHERE id = 'hollow_choir'", original)
+    finally:
+        await conn.close()
 
 
 def write_ability_provider(tmp_path: Path, module: str, source: str) -> None:
@@ -300,7 +355,8 @@ async def test_startup_refuses_two_spell_projection_providers(reset_db_pool, cap
         for key in ("architect", "choir")
     )
     duplicate = replace(choir, actions=replace(choir.actions, spell_projection=architect.actions.spell_projection))
-    monkeypatch.setattr(choir_scene, "register", lambda **kwargs: duplicate)
+    module = json.loads(pack_file("encounter_families.json").read_text())["choir"]
+    monkeypatch.setattr(importlib.import_module(module), "register", lambda **kwargs: duplicate)
 
     with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit):
         await production_preflight("agent")
