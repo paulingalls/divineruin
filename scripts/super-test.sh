@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+REPORTER="$(cd "$(dirname "$0")" && pwd -P)/super-report.sh"
 TARGET="${SUPER_WORKTREE:-$HOME/.xp/super/divineruin-super}"
 mkdir -p "$(dirname "$TARGET")"
 TARGET="$(cd "$(dirname "$TARGET")" && pwd -P)/$(basename "$TARGET")"
@@ -39,6 +40,9 @@ finish() {
     status=1
   fi
   if [ "$status" -ne 0 ]; then
+    if ! bash "$REPORTER" "$LOG" "$TESTED" >>"$LOG" 2>&1; then
+      echo "ERROR: super issue filing failed" | tee -a "$LOG" >&2
+    fi
     if ! osascript - "$LOG" >>"$LOG" 2>&1 <<'APPLESCRIPT'
 on run argv
   display notification ("Failed; log: " & item 1 of argv) with title "Divine Ruin super tests"
