@@ -3,8 +3,8 @@
 from contextlib import AsyncExitStack
 
 import pytest
+from acceptance.catalog_row_corruption import corrupt_row
 from acceptance.mawling_harness import MawlingHarness
-from acceptance.test_catalog_runtime_admission import corrupt_row
 from creature_combat_helpers import family_row, row
 from sample_fixtures import published_payloads
 
