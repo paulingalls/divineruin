@@ -26,6 +26,7 @@ config.watchFolders = [
   path.join(repoRoot, 'packages/shared'),
   path.join(repoRoot, 'packages/design-tokens'),
   path.join(repoRoot, 'node_modules'),
+  path.join(repoRoot, 'schema'),
 ];
 
 const resolveRequest = config.resolver.resolveRequest;

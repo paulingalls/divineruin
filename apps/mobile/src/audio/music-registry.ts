@@ -1,13 +1,4 @@
-export type MusicState =
-  | "silence"
-  | "exploration"
-  | "tension"
-  | "combat_standard"
-  | "combat_boss"
-  | "wonder"
-  | "sorrow"
-  | "hollow_dissolution"
-  | "title";
+export type MusicState = string;
 
 export interface MusicEntry {
   asset: number;
@@ -16,7 +7,7 @@ export interface MusicEntry {
 }
 
 /* eslint-disable @typescript-eslint/no-unsafe-assignment -- RN require() returns any */
-const MUSIC: Partial<Record<MusicState, MusicEntry>> = {
+const MUSIC: Partial<Record<string, MusicEntry>> = {
   exploration: {
     asset: require("@/assets/sounds/music/exploration.mp3"),
     loop: true,
@@ -67,8 +58,8 @@ export function lookupMusic(state: MusicState): MusicEntry | null {
 
 // The playable states that map to a bundled asset. `silence` is intentionally
 // absent from MUSIC (a non-asset state), so it is excluded here.
-const MUSIC_STATES = Object.keys(MUSIC) as MusicState[];
+const PLAYABLE_MUSIC_STATES = Object.keys(MUSIC);
 
 export function knownMusicStates(): MusicState[] {
-  return MUSIC_STATES;
+  return PLAYABLE_MUSIC_STATES;
 }

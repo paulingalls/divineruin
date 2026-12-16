@@ -26,7 +26,9 @@ from proof_family_selection import (
     audit_content,
     audit_selection,
     content_inventory,
+    explicit_roots,
     load_families,
+    runtime_closure,
     select_content,
     select_sources,
     task_inventory,
@@ -41,7 +43,10 @@ from proof_named_file_readers import (
     select_named,
 )
 from proof_python_units import standalone_import_task, unit_tasks
-from proof_registration_inputs import add_registration_task_inputs, registration_content_inputs
+from proof_registration_inputs import (
+    add_registration_task_inputs,
+    registration_content_inputs,
+)
 from proof_runtime_inputs import (
     CONFIG,
     LAUNCHES,
@@ -387,7 +392,9 @@ def main():
         expanded = []
         for item in task["inputs"]:
             path = item.get("imports-of") if isinstance(item, dict) else None
-            if path in graph and graph[path].get("reason"):
+            if name in bun_tasks and isinstance(item, dict) and "python-path" in item:
+                expanded += sorted(runtime_closure(path, graph, lambda source: explicit_roots(source, graph)))
+            elif path in graph and graph[path].get("reason"):
                 # Preserve conservative delivery; family assignments below control source keys.
                 expanded += [*graph[path]["closure"], "apps/agent/**/*.py"]
             else:

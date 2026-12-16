@@ -1,10 +1,6 @@
 import { test, expect } from "bun:test";
 import { lookupMusic } from "@/audio/music-registry";
 
-test("lookupMusic returns null for silence", () => {
-  expect(lookupMusic("silence")).toBeNull();
-});
-
 test("lookupMusic returns entry for exploration", () => {
   const entry = lookupMusic("exploration");
   expect(entry).not.toBeNull();

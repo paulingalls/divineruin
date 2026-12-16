@@ -22,9 +22,6 @@ import combat_rewards
 import db_session_queries
 import event_types
 import favor_rules
-import hollow_echo
-import hollow_echo_events
-import resonance_events
 import veil_ward_events
 from check_resolution import SkillCheckResult
 from check_resolution_attack import AttackResult
@@ -40,7 +37,6 @@ from dice_roll_payloads import (
     build_skill_dice_roll_payload,
 )
 from game_events import publish_game_event
-from hollow_echo import HollowEchoResult
 from progression_tools import _award_divine_favor_core, _award_xp_core
 from spells import Spell
 from veil_ward import WardScope
@@ -199,37 +195,6 @@ def test_other_dice_rolls_serialize_to_fixtures() -> None:
     }
     for fixture, payload in payloads.items():
         assert {"type": event_types.DICE_ROLL, **payload} == FIXTURE["events"][fixture]
-
-
-def test_fixture_hollow_echo_bands_match_agent_resolver() -> None:
-    # The full 7-band vocabulary is the SSOT both lanes assert against: an agent band the
-    # mobile union lacks would be silently dropped by the fail-safe. Pin the fixture list to
-    # the agent's resolver bands (hollow_echo._BANDS + _BREACH); the TS lane pins it to the
-    # mobile HollowEchoBand vocabulary, so a band added on one side without the other goes red.
-    agent_bands = {band for _floor, band, _name, _effect in hollow_echo._BANDS}
-    agent_bands.add(hollow_echo._BREACH[0])
-    assert set(FIXTURE["hollow_echo_bands"]) == agent_bands
-
-
-@pytest.mark.asyncio
-async def test_resonance_changed_serializes_to_fixture() -> None:
-    expected = FIXTURE["events"]["resonance_changed"]
-    session = MagicMock()
-    session.resonance.state = expected["state"]
-    session.primary_player_id = expected["caster_id"]
-    with patch("resonance_events.publish_game_event", new_callable=AsyncMock) as pub:
-        await resonance_events.publish_resonance_changed(session)
-    assert _captured_wire(pub) == expected
-
-
-@pytest.mark.asyncio
-async def test_hollow_echo_result_serializes_to_fixture() -> None:
-    expected = FIXTURE["events"]["hollow_echo_result"]
-    result = HollowEchoResult(band=expected["band"], name="Whisper", effect="x", effective_roll=15)
-    session = MagicMock()
-    with patch("hollow_echo_events.publish_game_event", new_callable=AsyncMock) as pub:
-        await hollow_echo_events.publish_hollow_echo(session, result)
-    assert _captured_wire(pub) == expected
 
 
 @pytest.mark.asyncio

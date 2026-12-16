@@ -125,6 +125,12 @@ class TestPushCreationMusic:
         assert event.event_type == E.SET_MUSIC_STATE
         assert event.payload == {"music_state": "wonder"}
 
+    async def test_refuses_outside_schema_without_publication(self):
+        bus = EventBus()
+        with pytest.raises(ValueError, match="Invalid music state: unknown_wire_music"):
+            await push_creation_music("unknown_wire_music", None, bus)
+        assert await bus.get(timeout=0.01) is None
+
 
 class TestCreationPromptDropsMusicTools:
     def test_no_play_sound_or_set_music_state_bullets(self):

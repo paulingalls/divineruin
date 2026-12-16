@@ -659,15 +659,6 @@
       "patron_revision": 0
     }
   },
-  "hollow_echo_bands": [
-    "nothing",
-    "whisper",
-    "veil_scar",
-    "sympathetic",
-    "hollow_attention",
-    "reality_fracture",
-    "breach"
-  ],
   "spell_row": {
     "spell_id": "arcane_fireball",
     "name": "Fireball",
