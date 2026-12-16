@@ -15,7 +15,7 @@ HELD = "Finish held work before using Unravel Fate."
         ({"ally_continuation": {}}, HELD),
         ({"wrap_continuation": {}}, HELD),
         ({"legendary_continuation": {}}, HELD),
-        ({"inner_fire_continuation": {}}, HELD),
+        ({"ability_continuation_pending": True}, HELD),
     ],
 )
 def test_opening_refusals(changed: dict, reason: str) -> None:
@@ -27,7 +27,7 @@ def test_opening_refusals(changed: dict, reason: str) -> None:
         "ally_continuation": None,
         "wrap_continuation": None,
         "legendary_continuation": None,
-        "inner_fire_continuation": None,
+        "ability_continuation_pending": False,
     }
     assert opening_refusal(**(facts | changed)) == reason
 

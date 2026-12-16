@@ -28,7 +28,6 @@ import db
 import db_mutations
 import db_mutations_resonance
 import db_queries
-import draethar_inner_fire
 import encounter_registry
 import enemy_pockets
 import event_types as E
@@ -79,9 +78,9 @@ async def _resolve_phase_locked(
 
     cs = legendary_start if legendary_start is not None else _require_combat(session)
     legendary = cs.legendary_continuation
-    if cs.inner_fire_continuation is not None:
+    if ability_combat_registry.continuation_pending(cs):
         return json.dumps(
-            await draethar_inner_fire.resume_inner_fire(
+            await ability_combat_registry.continuation_to_resume(cs)(
                 session,
                 db_mod=db_mod,
                 queries=queries,

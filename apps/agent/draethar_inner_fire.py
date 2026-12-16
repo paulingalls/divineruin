@@ -32,6 +32,7 @@ from combat_fate_rolls import PacketRolls, PhaseRolls
 from combat_sound_events import publish_combat_sounds as _publish_sounds
 from combat_ui_update import build_combat_ui_update
 from combat_zero_hp import _handle_hp_zero
+from draethar_inner_fire_registration import KEY
 from game_events import publish_game_event
 from patron_ability_events import publish_patron_abilities
 from patron_zero_hp import lock_damage_players, trigger_damage_gifts
@@ -71,7 +72,7 @@ async def _inner_fire_locked(
     if member.draethar_inner_fire_used or player_id in session.combat_state.inner_fire_used_by:
         raise ToolError("Inner Fire is already spent this encounter.")
 
-    if session.combat_state.inner_fire_continuation is not None:
+    if KEY in session.combat_state.ability_records:
         raise ToolError("Call resolve_phase to finish the held Inner Fire roll.")
     state = deepcopy(session.combat_state)
     fate_rolls = PhaseRolls()
@@ -177,7 +178,7 @@ async def _inner_fire_locked(
             )
         state.inner_fire_used_by.append(player_id)
         if fate_rolls.pending is not None:
-            state.inner_fire_continuation = {"player_id": player_id, "facts": facts, "steps": steps}
+            state.ability_records[KEY] = {"player_id": player_id, "facts": facts, "steps": steps}
         await hp_mutations_mod.save_combat_state(state.combat_id, state.to_dict(), conn=conn)
         oath_changes = await oath_timed.changes(conn, state, session, oath_before)
 
@@ -227,8 +228,8 @@ async def _inner_fire_locked(
 
 async def resume_inner_fire(session, *, db_mod, queries, mutations, concentration_break_mod, kept=None) -> dict:
     state = deepcopy(session.combat_state)
-    assert state is not None and state.inner_fire_continuation is not None
-    cursor = state.inner_fire_continuation
+    assert state is not None
+    cursor = state.ability_records[KEY]
     player_id = cursor["player_id"]
     facts = cursor["facts"]
     fate_rolls = PhaseRolls(kept=kept)
@@ -245,7 +246,7 @@ async def resume_inner_fire(session, *, db_mod, queries, mutations, concentratio
             receipt=facts,
         )
         assert fate_rolls.pending is None and fate_rolls.kept is None
-        state.inner_fire_continuation = None
+        del state.ability_records[KEY]
         await mutations.save_combat_state(state.combat_id, state.to_dict(), conn=conn)
     session.combat_state = state
     session.member_state(player_id).draethar_inner_fire_used = True

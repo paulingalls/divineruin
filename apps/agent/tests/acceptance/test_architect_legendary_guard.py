@@ -9,6 +9,7 @@ from acceptance.test_architect_fight import pos
 from acceptance.test_architect_legendary import spend
 from acceptance.test_architect_reshape import declare
 from acceptance.test_architect_terrain import set_favor
+from acceptance.test_paladin_oath_swear import patch_player
 from acceptance.test_still_anchors import fresh_session
 
 import combat_spatial
@@ -287,7 +288,7 @@ async def test_legendary_execution_commit_failure_keeps_combat_and_hp(fight, rol
     publisher.assert_not_called()
 
 
-async def test_held_legendary_snapshot_must_bind_to_spend_and_packet(fight):
+async def test_held_legendary_snapshot_must_bind_to_spend_and_packet(fight, rolls):
     state = await fight.reload()
     owner = state.family_records["architect"]["owner_id"]
     player = fight.players[0]
@@ -296,6 +297,23 @@ async def test_held_legendary_snapshot_must_bind_to_spend_and_packet(fight):
     target.reaction_ids = ["cleric_shield_of_faith"]
     target.has_reaction_ability = True
     await fight.persist()
+    await patch_player(player, race="draethar")
+    await set_favor(fight, "zhael", 40)
+    fight.sd.concentration.spell_id = "arcane_fly"
+    await update_player_concentration(player, "arcane_fly")
+    ability = "draethar_inner_fire"
+    with rolls({20: [5], 6: [4]}):
+        held = await fight.command("activate", {"id": ability})
+    assert held["fate_offer"]["roller_id"] == player
+    paused = await fight.reload()
+    record = deepcopy(paused.ability_records[ability])
+    await fresh_session(fight, paused)
+    before = await fight.snapshot()
+    refusal = await spend(fight, owner, "Geometry Strike", target=player, error=True)
+    assert "Finish the current combat action with resolve_phase before spending a legendary action." in refusal
+    assert await fight.snapshot() == before
+    with rolls({}):
+        await fight.command("resolve_phase", {})
     await spend(fight, owner, "Geometry Strike", target=player)
     state = await fight.reload()
     original = state.to_dict()
@@ -310,7 +328,7 @@ async def test_held_legendary_snapshot_must_bind_to_spend_and_packet(fight):
         invalid = deepcopy(original)
         invalid["legendary_continuation"][key] = value
         await db_mutations.save_combat_state(state.combat_id, invalid)
-        with pytest.raises(ValueError, match="legendary"):
+        with pytest.raises(ValueError, match="Invalid legendary continuation"):
             await db_mutations.load_combat_state(state.combat_id)
     [head] = original["held_actions"]
     tail = {key: value for key, value in head.items() if key != "legendary_kind"}
@@ -323,7 +341,7 @@ async def test_held_legendary_snapshot_must_bind_to_spend_and_packet(fight):
         ("beat", "resolution"),
         ("ally_continuation", {}),
         ("wrap_continuation", {}),
-        ("inner_fire_continuation", {}),
+        ("ability_records", {**original["ability_records"], ability: record}),
         ("held_actions", []),
         ("open_window", None),
         ("open_window", {**window, "id": "another-window"}),

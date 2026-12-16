@@ -250,8 +250,7 @@ async def test_steal_keeps_an_authored_mark_in_a_different_factions_encounter(po
         await assert_payout(h, [drop], source="quick_fingers")
 
 
-@pytest.mark.parametrize("resume_inner_fire", [False, True], ids=["direct_victory", "inner_fire"])
-async def test_legacy_first_use_before_victory(pocket_fight, resume_inner_fire: bool) -> None:
+async def test_legacy_first_use_before_victory(pocket_fight) -> None:
     async with pocket_fight() as (h, ids, generate):
         image = await raw_row(h)
         for index, row in enumerate(enemy_rows(image)):
@@ -261,15 +260,8 @@ async def test_legacy_first_use_before_victory(pocket_fight, resume_inner_fire: 
             else:
                 row["carried_items"] = []
         enemy_rows(image["round_checkpoints"][0]["combat"])[1].pop("carried_items")
-        if resume_inner_fire:
-            image["inner_fire_continuation"] = {"player_id": h.players[0], "facts": {"fire_damage": 1}, "steps": {}}
         await load_legacy(h, image)
         generate.reset_mock()
-        if resume_inner_fire:
-            await h.command("resolve_phase", {})
-            resumed = await h.reload()
-            assert resumed.inner_fire_continuation is None
-            assert pockets(resumed.to_dict()) == [[], DROPS[1], [], []]
         await h.manual_victory(Random(1))
         assert [c.args[0]["id"] for c in generate.call_args_list] == [ids[1]]
         await assert_payout(h, DROPS[1])

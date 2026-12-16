@@ -74,16 +74,18 @@ async def inner_fire(world, reload):
                 with pytest.raises(ToolError, match="spent"):
                     await fresh("activate", id="draethar_inner_fire")
                 assert session.combat_state is not None
-                held_save = session.combat_state.inner_fire_continuation
+                held_save = session.combat_state.ability_records.get("draethar_inner_fire")
                 assert held_save is not None
                 second = SessionData(player_id=other, location_id=state.location_id)
                 second.combat_state = await db_mutations.load_combat_state(state.combat_id)
                 with pytest.raises(ToolError, match="resolve_phase"):
                     await game_tools(second, activate)("activate", id="draethar_inner_fire")
                 stored = await db_mutations.load_combat_state(state.combat_id)
-                assert stored is not None and stored.inner_fire_continuation == held_save
-                with pytest.raises(ToolError, match="resolve_phase"):
+                assert stored is not None and stored.ability_records.get("draethar_inner_fire") == held_save
+                with pytest.raises(ToolError, match="A combat roll is still held"):
                     await fresh("end_combat", outcome="fled")
+                after_end = await db_mutations.load_combat_state(state.combat_id)
+                assert after_end == stored
                 result = await fresh("resolve_phase")
             else:
                 args = {"id": "zhael_fates_thread", "offer_id": offer["offer_id"]}

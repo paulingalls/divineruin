@@ -84,8 +84,7 @@ def _needs_departed_source(condition: dict, player_id: str) -> bool:
 
 def _drop_turn(state: "CombatState", player_id: str) -> bool:
     cancelled_turn = False
-    if state.inner_fire_continuation is not None and state.inner_fire_continuation["player_id"] == player_id:
-        state.inner_fire_continuation = None
+    ability_combat_registry.clear_continuations(state, player_id)
     cursor = state.ally_continuation
     if cursor is not None:
         turns = cursor["turns"]

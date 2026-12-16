@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import asyncpg
 from livekit.agents.llm import ToolError
 
+import ability_combat_registry
 import combat_round_checkpoint as checkpoints
 import db
 import db_mutations
@@ -67,7 +68,7 @@ def _require_opening(state: CombatState) -> None:
         ally_continuation=state.ally_continuation,
         wrap_continuation=state.wrap_continuation,
         legendary_continuation=state.legendary_continuation,
-        inner_fire_continuation=state.inner_fire_continuation,
+        ability_continuation_pending=ability_combat_registry.continuation_pending(state),
     )
     if reason is not None:
         raise ToolError(reason)
