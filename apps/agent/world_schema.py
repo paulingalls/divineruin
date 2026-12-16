@@ -40,6 +40,14 @@ def schema_enum(filename: str, *path: str) -> tuple[str, ...]:
     return tuple(_schema_node(filename, path)["enum"])
 
 
+def check_vocabulary_keys(definition: str, keys: set[str]) -> None:
+    expected = set(schema_enum("vocabulary.schema.json", "$defs", definition))
+    if keys != expected:
+        raise ValueError(
+            f"{definition} table mismatch: missing={sorted(expected - keys)}, extra={sorted(keys - expected)}"
+        )
+
+
 def schema_pattern(filename: str, *path: str) -> str:
     """Read a schema pattern used by a runtime consumer."""
     return _schema_node(filename, path)["pattern"]

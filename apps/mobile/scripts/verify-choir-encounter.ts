@@ -1,3 +1,4 @@
+import { RESONANCE_STATES } from "@divineruin/shared";
 import { withChoirServices } from "./choir-owned-services";
 import { prepareChoirFault } from "./choir-native-faults";
 import { stimulateMicrophone } from "./native-microphone-stimulus";
@@ -212,10 +213,7 @@ export function assertChoirEncounter(
           ?.conditions.some((condition) => condition.type === "deafened")
       )
         throw new Error("native receiver missed Deafened");
-      if (
-        step === "cast-aura" &&
-        !["stable", "flickering", "overreach"].includes(checkpoint.resonance ?? "")
-      )
+      if (step === "cast-aura" && !RESONANCE_STATES.includes(checkpoint.resonance ?? ""))
         throw new Error("native receiver missed Resonance");
     }
   }

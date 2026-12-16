@@ -25,18 +25,6 @@ async def _published_payload(session: SessionData) -> dict:
     return payload
 
 
-async def test_payload_carries_state_and_caster_id():
-    payload = await _published_payload(_session(current=0))
-    assert payload == {"state": "stable", "caster_id": "p1"}
-
-
-async def test_payload_omits_the_raw_number():
-    payload = await _published_payload(_session(current=7))
-    assert payload["state"] == "flickering"
-    assert "current" not in payload
-    assert "max" not in payload
-
-
 async def test_payload_state_tracks_every_band():
     for current, expected_state in [
         (0, "stable"),
@@ -47,11 +35,6 @@ async def test_payload_state_tracks_every_band():
     ]:
         payload = await _published_payload(_session(current=current))
         assert payload == {"state": expected_state, "caster_id": "p1"}
-
-
-async def test_caster_id_defaults_to_session_primary():
-    payload = await _published_payload(_session(current=0))
-    assert payload["caster_id"] == "p1"
 
 
 async def test_default_caster_and_track_follow_handoff():

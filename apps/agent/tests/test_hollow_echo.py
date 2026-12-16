@@ -3,6 +3,7 @@
 import pytest
 
 import hollow_echo
+from world_schema import schema_enum
 
 
 @pytest.mark.parametrize(
@@ -183,8 +184,9 @@ def test_every_band_has_a_distinct_nonempty_effect():
         hollow_echo.resolve_hollow_echo(roll, 9).band: hollow_echo.resolve_hollow_echo(roll, 9).effect
         for roll in range(1, 21)
     }
-    assert len(effects) == 7  # all seven bands reached across d20 1-20 at res 9
-    assert all(effects.values())  # none empty
+    assert effects.keys() == set(schema_enum("vocabulary.schema.json", "$defs", "hollow_echo_band"))
+    assert all(effects.values())
+    assert len(set(effects.values())) == len(effects)
 
 
 @pytest.mark.parametrize("resonance", [0, 4, 8])

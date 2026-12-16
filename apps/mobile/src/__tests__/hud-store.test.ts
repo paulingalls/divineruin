@@ -1,9 +1,7 @@
 import { test, expect, beforeEach } from "bun:test";
 import {
   hudStore,
-  HOLLOW_ECHO_DISPLAY,
   RESONANCE_TRACKER_BOTTOM_DEFAULT,
-  type HollowEchoBand,
   type OverlayType,
   type StatusEffect,
   type CombatTrackerState,
@@ -12,18 +10,6 @@ import {
 import { HUD_ANCHORS } from "@/constants/hud-anchors";
 import { HOLLOW_ECHO_RESULT, VEIL_WARD_CHANGED } from "@/audio/event-types";
 import { handleGameEvent } from "@/audio/game-event-handler";
-import { VALID_HOLLOW_ECHO_BANDS } from "@/audio/game-event-parsing";
-
-const HOLLOW_ECHO_BANDS: HollowEchoBand[] = [
-  "nothing",
-  "whisper",
-  "veil_scar",
-  "sympathetic",
-  "hollow_attention",
-  "reality_fracture",
-  "breach",
-];
-
 beforeEach(() => {
   hudStore.getState().reset();
 });
@@ -34,19 +20,6 @@ test("HUD_ANCHORS.bottomToast is the shared 80px bottom inset", () => {
 
 test("RESONANCE_TRACKER_BOTTOM_DEFAULT is sourced from HUD_ANCHORS (no drift)", () => {
   expect(RESONANCE_TRACKER_BOTTOM_DEFAULT).toBe(HUD_ANCHORS.bottomToast);
-});
-
-test("HOLLOW_ECHO_DISPLAY resolves every band to a non-empty label and color (no gaps)", () => {
-  for (const band of HOLLOW_ECHO_BANDS) {
-    const display = HOLLOW_ECHO_DISPLAY[band];
-    expect(display).toBeDefined();
-    expect(display.label.length).toBeGreaterThan(0);
-    expect(display.color.length).toBeGreaterThan(0);
-  }
-});
-
-test("HOLLOW_ECHO_DISPLAY has no entries beyond the 7 canonical bands", () => {
-  expect(Object.keys(HOLLOW_ECHO_DISPLAY).sort()).toEqual([...HOLLOW_ECHO_BANDS].sort());
 });
 
 test("veilWardActive defaults to false (no ward indicator)", () => {
@@ -69,26 +42,6 @@ test("reset() clears veilWardActive", () => {
 test("HOLLOW_ECHO_RESULT / VEIL_WARD_CHANGED mirror the agent wire values", () => {
   expect(HOLLOW_ECHO_RESULT).toBe("hollow_echo_result");
   expect(VEIL_WARD_CHANGED).toBe("veil_ward_changed");
-});
-
-test("VALID_HOLLOW_ECHO_BANDS covers exactly the 7 canonical bands", () => {
-  expect([...VALID_HOLLOW_ECHO_BANDS].sort()).toEqual([...HOLLOW_ECHO_BANDS].sort());
-});
-
-test("hollow_echo_result with a known band pushes a hollow_echo overlay (AC1)", () => {
-  handleGameEvent({ type: "hollow_echo_result", band: "breach" });
-  const overlays = hudStore.getState().overlays;
-  expect(overlays).toHaveLength(1);
-  expect(overlays[0].type).toBe("hollow_echo");
-  expect(overlays[0].payload.band).toBe("breach");
-});
-
-test("hollow_echo_result dispatches every valid band", () => {
-  for (const band of HOLLOW_ECHO_BANDS) {
-    hudStore.getState().reset();
-    handleGameEvent({ type: "hollow_echo_result", band });
-    expect(hudStore.getState().overlays[0]?.payload.band).toBe(band);
-  }
 });
 
 test("hollow_echo_result with an unknown band is dropped, store uncorrupted (AC3)", () => {

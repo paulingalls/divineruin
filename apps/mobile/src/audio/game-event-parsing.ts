@@ -1,6 +1,5 @@
-import type { MusicState } from "./music-registry";
-import { HOLLOW_ECHO_DISPLAY } from "@/stores/hud-store";
-import type { Combatant, Condition, HollowEchoBand, ResonanceState } from "@/stores/hud-store";
+import { HOLLOW_ECHO_BANDS, MUSIC_STATES, RESONANCE_STATES } from "@divineruin/shared";
+import type { Combatant, Condition } from "@/stores/hud-store";
 import type { InventoryItem, ItemRarity } from "@/stores/panel-store";
 import type { CombatDifficulty } from "@/stores/session-store";
 
@@ -13,32 +12,13 @@ const decoder = new TextDecoder();
 
 export const VALID_RARITIES = new Set<ItemRarity>(["common", "uncommon", "rare", "legendary"]);
 
-export const VALID_MUSIC_STATES = new Set<MusicState>([
-  "silence",
-  "exploration",
-  "tension",
-  "combat_standard",
-  "combat_boss",
-  "wonder",
-  "sorrow",
-  "hollow_dissolution",
-  "title",
-]);
+export const VALID_MUSIC_STATES = new Set(MUSIC_STATES);
 
 export const VALID_DIFFICULTIES = new Set<CombatDifficulty>(["moderate", "hard"]);
 
-export const VALID_RESONANCE_STATES = new Set<ResonanceState>([
-  "stable",
-  "flickering",
-  "overreach",
-]);
+export const VALID_RESONANCE_STATES = new Set(RESONANCE_STATES);
 
-// The 7 Hollow Echo bands (M3.2) — derived from HOLLOW_ECHO_DISPLAY so the band list
-// has a single runtime source of truth (the HollowEchoBand union types the keys). An
-// echo payload whose band isn't one of these is dropped (fail-safe), never rendered.
-export const VALID_HOLLOW_ECHO_BANDS = new Set<HollowEchoBand>(
-  Object.keys(HOLLOW_ECHO_DISPLAY) as HollowEchoBand[],
-);
+export const VALID_HOLLOW_ECHO_BANDS = new Set(HOLLOW_ECHO_BANDS);
 
 export function parseRarity(value: unknown): ItemRarity {
   return typeof value === "string" && VALID_RARITIES.has(value as ItemRarity)

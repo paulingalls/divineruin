@@ -3,7 +3,7 @@ import Animated, { FadeIn, ZoomIn } from "react-native-reanimated";
 
 import { ThemedText } from "@/components/themed-text";
 import { BrandColors, FontStyles, Radius, Spacing } from "@/constants/theme";
-import { HOLLOW_ECHO_DISPLAY, type HollowEchoBand } from "@/stores/hud-store";
+import { HOLLOW_ECHO_DISPLAY } from "@/stores/hud-store";
 
 interface HollowEchoOverlayProps {
   payload: Record<string, unknown>;
@@ -18,10 +18,7 @@ interface HollowEchoOverlayProps {
 export function HollowEchoOverlay({ payload }: HollowEchoOverlayProps) {
   // The handler validates the band before pushing; still resolve defensively so a
   // malformed payload renders nothing rather than crashing on an undefined display.
-  const display =
-    typeof payload.band === "string"
-      ? HOLLOW_ECHO_DISPLAY[payload.band as HollowEchoBand]
-      : undefined;
+  const display = typeof payload.band === "string" ? HOLLOW_ECHO_DISPLAY[payload.band] : undefined;
   if (!display) return null;
 
   return (
