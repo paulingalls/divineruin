@@ -46,7 +46,7 @@ async function getTrainingItems(): Promise<TemplateItem[]> {
   return training!.items;
 }
 
-test("a cross-source caster gets unknown spells from every source in the program's tier", async () => {
+test("a cross-source caster lists and starts unknown spells from every source in the program's tier", async () => {
   const known = "arcane_hold_person";
   setQueryStubs([
     { match: /FROM players/, result: [{ ...mage, class: "bard" }] },
@@ -59,6 +59,21 @@ test("a cross-source caster gets unknown spells from every source in the program
     .sort();
   expect(expected).toContain("divine_spiritual_weapon");
   expect(item.params.studiable_spell_ids).toEqual(expected);
+
+  setQueryStubs([
+    { match: /FROM players/, result: [{ ...mage, class: "bard" }] },
+    { match: /FROM character_spells/, result: [] },
+    { match: "claim_activity_slot", result: [{ slot: "training" }] },
+    trainingStart,
+  ]);
+  const started = await handleCreateActivity(
+    makeRequest("POST", "/api/activities", {
+      type: "training",
+      parameters: { program_id: "arcane_study", spell_id: "divine_spiritual_weapon" },
+    }),
+    "player_1",
+  );
+  expect(started.status).toBe(200);
 });
 
 test("the launcher's own payload starts the activity", async () => {
