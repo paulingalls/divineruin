@@ -68,6 +68,8 @@ async def test_public_social_refuses_before_roll_mutation_and_events(refusal):
                 skill="persuasion",
                 difficulty="moderate",
                 queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
                 mutations=mutations,
                 content=content,
             )
@@ -98,6 +100,7 @@ async def test_deafened_speaker_can_converse_with_eligible_recipient(combat):
         "persuasion",
         "moderate",
         queries=queries,
+        relationship_queries=queries,
         mutations=mutations,
         content=content,
         rng=FixedRng(11),

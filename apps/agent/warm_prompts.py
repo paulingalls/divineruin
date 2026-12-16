@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import ability_participant_registry
+import db_quest_queries
+import db_relationship_queries
 import scene_encounter_registry
 from combat_resolution import hp_threshold_status
 from companion_relationship import effective_tier_rank, tier_name
@@ -273,7 +275,7 @@ async def build_warm_layer(
             location, npcs_raw, quests = await asyncio.gather(
                 db_content_queries.get_location(location_id),
                 db_queries.get_npcs_at_location(location_id, player_id=player_id),
-                db_queries.get_active_player_quests(player_id),
+                db_quest_queries.get_active_player_quests(player_id),
             )
         else:
             location, npcs_raw = await asyncio.gather(
@@ -281,7 +283,7 @@ async def build_warm_layer(
                 db_queries.get_npcs_at_location(location_id, player_id=player_id),
             )
     elif quests is None:
-        quests = await db_queries.get_active_player_quests(player_id)
+        quests = await db_quest_queries.get_active_player_quests(player_id)
 
     # The Stage (§7): narration + register + affordances-grouped-by-verb + scene band.
     if location:
@@ -349,7 +351,7 @@ async def build_warm_layer(
         address_lines: list[str] = []
         if npcs_raw and region == REGION_CITY:
             npc_ids = [npc["id"] for npc in npcs_raw]
-            dispositions = await db_queries.get_npc_dispositions(npc_ids, player_id)
+            dispositions = await db_relationship_queries.get_npc_dispositions(npc_ids, player_id)
             for npc in npcs_raw:
                 disposition = dispositions.get(npc["id"]) or str(npc.get("default_disposition", "neutral"))
                 s = _npc_summary(npc, disposition)

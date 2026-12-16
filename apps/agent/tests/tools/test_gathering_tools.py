@@ -208,4 +208,13 @@ class TestCheckModeRegistration:
         queries, mutations, content, _gm, _db = _gather_mocks(location=_DUNGEON, nodes=[])
         ctx = _ctx_with_bus(location_id=_DUNGEON_ID)
         with pytest.raises(ToolError, match="forage"):
-            await _check_impl(ctx, "gather", target="", queries=queries, mutations=mutations, content=content)
+            await _check_impl(
+                ctx,
+                "gather",
+                target="",
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
+                content=content,
+            )

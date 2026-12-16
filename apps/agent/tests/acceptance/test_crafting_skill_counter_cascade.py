@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import db
+import db_crafting_queries
 import db_mutations
-import db_queries
 
 
 async def _insert_player(pool, player_id: str) -> None:
@@ -21,11 +21,11 @@ async def test_increment_accumulates_atomically(reset_db_pool: str) -> None:
     player_id = "player_counter_rt"
     await _insert_player(pool, player_id)
 
-    assert await db_queries.get_crafting_skill_counter(player_id) == 0
+    assert await db_crafting_queries.get_crafting_skill_counter(player_id) == 0
     await db_mutations.increment_crafting_skill_counter(player_id)
-    assert await db_queries.get_crafting_skill_counter(player_id) == 1
+    assert await db_crafting_queries.get_crafting_skill_counter(player_id) == 1
     await db_mutations.increment_crafting_skill_counter(player_id)
-    assert await db_queries.get_crafting_skill_counter(player_id) == 2
+    assert await db_crafting_queries.get_crafting_skill_counter(player_id) == 2
 
 
 async def test_deleting_player_cascades_to_counter(reset_db_pool: str) -> None:

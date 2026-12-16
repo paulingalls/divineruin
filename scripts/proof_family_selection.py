@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pack_selection import FIXTURE, SHIPPED, content_path
 from proof_content_sql import CONTENT_LOADERS, content_literals, seed_tables, sql_reads
-from proof_coverage_map import first_reader, ordinary_agent_source, ordinary_candidates
+from proof_coverage_map import first_reader, measurement_digests, ordinary_agent_source, ordinary_candidates
 from proof_registration_inputs import REGISTRATION_MANIFESTS, registration_roots
 from proof_source_cache import source_ast, source_text
 
@@ -259,6 +259,8 @@ def task_inventory(acceptance, e2e, graph, families, packs):
     for name in families:
         if not any(m["family"] == name for m in inventory.values()):
             raise ValueError(f"empty family {name}: no tasks")
+    for task, digest in measurement_digests(inventory).items():
+        inventory[task]["measurement_digest"] = digest
     return inventory
 
 

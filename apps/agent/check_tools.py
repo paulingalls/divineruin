@@ -29,6 +29,8 @@ import db_mutations
 import db_mutations_conditions
 import db_mutations_skill_advancement
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import dice
 import encounter_facts
 import event_types as E
@@ -98,6 +100,8 @@ async def _check_impl(
     synergy_context: str = "none",
     *,
     queries=db_queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     mutations=db_mutations,
     skill_mutations=db_mutations_skill_advancement,
     content=db_content_queries,
@@ -121,6 +125,7 @@ async def _check_impl(
             difficulty,
             synergy_context=synergy_context,
             queries=queries,
+            relationship_queries=relationship_queries,
             mutations=mutations,
             content=content,
         )
@@ -128,7 +133,15 @@ async def _check_impl(
         forecast = social_forecast()
         if forecast is None:
             raise ToolError("Social forecasting is unavailable in this game. Use a social check for the attempt.")
-        return await forecast.foretell(context, npc_id, skill, difficulty, queries=queries, content=content)
+        return await forecast.foretell(
+            context,
+            npc_id,
+            skill,
+            difficulty,
+            queries=queries,
+            relationship_queries=relationship_queries,
+            content=content,
+        )
     if mode == "discover":
         return await _check_discover_impl(
             context,
@@ -138,6 +151,8 @@ async def _check_impl(
             synergy_context=synergy_context,
             content=content,
             queries=queries,
+            quest_queries=quest_queries,
+            relationship_queries=relationship_queries,
             mutations=mutations,
         )
     if mode == "save":

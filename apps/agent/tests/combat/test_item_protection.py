@@ -40,6 +40,7 @@ async def _started_with(item_id, encounter_id="ruins_mawling_pair"):
         encounter_description="The protection is tested.",
         mutations=mutations,
         queries=queries,
+        relationship_queries=queries,
         content=content,
     )
     state = ctx.userdata.combat_state
@@ -87,6 +88,7 @@ async def test_combat_init_reads_and_keeps_each_party_members_own_inventory():
         encounter_description="The party is tested.",
         mutations=mutations,
         queries=queries,
+        relationship_queries=queries,
         content=content,
     )
 

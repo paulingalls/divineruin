@@ -6,7 +6,7 @@ companion_relationships (migration 042 + 043), whose authoritative inputs are se
 and affinity; relationship_tier is a denormalized cache of the effective rank that only
 external readers (HUD, debugging) consult. Accepts conn= for transaction participation.
 
-The read side lives in db_queries.get_companion_relationship; the tier math in
+The read side lives in db_relationship_queries.get_companion_relationship; the tier math in
 companion_relationship.py; the orchestration in companion_relationship_queries.py.
 """
 

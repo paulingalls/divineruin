@@ -36,7 +36,7 @@ class TestCheckExitRequirement:
         mock_queries = MagicMock()
         mock_queries.get_player_flag = AsyncMock(side_effect=[True])
         result = await _check_exit_requirement(
-            "seal_a.discovered || seal_b.discovered", "player_1", queries=mock_queries
+            "seal_a.discovered || seal_b.discovered", "player_1", queries=mock_queries, quest_queries=mock_queries
         )
         assert result is True
 
@@ -45,7 +45,7 @@ class TestCheckExitRequirement:
         mock_queries = MagicMock()
         mock_queries.get_player_flag = AsyncMock(side_effect=[False, True])
         result = await _check_exit_requirement(
-            "seal_a.discovered || seal_b.discovered", "player_1", queries=mock_queries
+            "seal_a.discovered || seal_b.discovered", "player_1", queries=mock_queries, quest_queries=mock_queries
         )
         assert result is True
 
@@ -54,7 +54,7 @@ class TestCheckExitRequirement:
         mock_queries = MagicMock()
         mock_queries.get_player_flag = AsyncMock(return_value=False)
         result = await _check_exit_requirement(
-            "seal_a.discovered || seal_b.discovered", "player_1", queries=mock_queries
+            "seal_a.discovered || seal_b.discovered", "player_1", queries=mock_queries, quest_queries=mock_queries
         )
         assert result is False
 
@@ -68,7 +68,7 @@ class TestCheckExitRequirement:
         mock_queries = MagicMock()
         mock_queries.get_player_flag = AsyncMock(return_value=True)
         result = await _check_exit_requirement(
-            "skill_check:athletics:15 || seal.discovered", "player_1", queries=mock_queries
+            "skill_check:athletics:15 || seal.discovered", "player_1", queries=mock_queries, quest_queries=mock_queries
         )
         assert result is True
 

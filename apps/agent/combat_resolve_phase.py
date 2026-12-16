@@ -28,6 +28,8 @@ import db
 import db_mutations
 import db_mutations_resonance
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import encounter_registry
 import enemy_pockets
 import event_types as E
@@ -61,6 +63,8 @@ async def _resolve_phase_locked(
     *,
     mutations=db_mutations,
     queries=db_queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     resolver=check_resolution_attack,
     save_resolver=check_resolution_save,
     concentration_break_mod=concentration_break,
@@ -223,6 +227,8 @@ async def _resolve_phase_locked(
                 sink=sink,
                 mutations=mutations,
                 queries=queries,
+                quest_queries=quest_queries,
+                relationship_queries=relationship_queries,
                 save_resolver=save_resolver,
                 resonance_mutations=resonance_mutations,
                 ability_facts=ability_facts,
@@ -294,6 +300,8 @@ async def _resolve_phase_locked(
                     session,
                     mutations=mutations,
                     queries=queries,
+                    quest_queries=quest_queries,
+                    relationship_queries=relationship_queries,
                     resolver=resolver,
                     save_resolver=save_resolver,
                     concentration_break_mod=concentration_break_mod,

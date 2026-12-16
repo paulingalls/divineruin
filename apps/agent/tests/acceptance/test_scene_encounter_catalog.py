@@ -19,6 +19,7 @@ import architect_scene
 import choir_scene
 import db_activity_queries
 import db_queries
+import db_quest_queries
 import scene_encounter_registry as scenes
 from combat_end import end_combat
 from production_preflight import production_preflight
@@ -55,7 +56,7 @@ async def test_rider_settlement_requires_registration(fragment_player) -> None:
         assert "first_episode" not in result
         player = await db_queries.get_player(player_id)
         assert player is not None and player["flags"]["first_episode"] == "rider"
-        assert await db_queries.get_player_quest(player_id, "greyvale_anomaly") is None
+        assert await db_quest_queries.get_player_quest(player_id, "greyvale_anomaly") is None
         inventory = await db_queries.get_player_inventory(player_id)
         assert not any(row["id"] == "greyvale_veil_fragment" for row in inventory)
     finally:

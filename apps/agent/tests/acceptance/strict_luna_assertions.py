@@ -10,6 +10,7 @@ from livekit.agents.voice.run_result import FunctionCallOutputEvent
 
 import db
 import db_queries
+import db_relationship_queries
 import db_training
 
 # An id no branch claims would be graded by nothing at all — a paid row that always passes.
@@ -217,7 +218,7 @@ async def assert_case(case_id: str, scenario: Scenario, events: list[Any], call:
             assert after_player == scenario.before["player"]
         elif branch == "check_social":
             assert (
-                await db_queries.get_npc_disposition("guildmaster_torin", sd.player_id, conn=pool)
+                await db_relationship_queries.get_npc_disposition("guildmaster_torin", sd.player_id, conn=pool)
                 == payload["new_disposition"]
             )
             assert payload["new_disposition"] != scenario.before["disposition"]

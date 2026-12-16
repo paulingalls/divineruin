@@ -2,7 +2,7 @@
 (M6.4 / story-003).
 
 Exercises the REAL companion_relationship_queries functions against a patched DB layer
-(db_queries.get_companion_relationship, db_mutations_companion.upsert_companion_relationship for hydration,
+(db_relationship_queries.get_companion_relationship, db_mutations_companion.upsert_companion_relationship for hydration,
 and the atomic db_mutations_companion.bump_companion_affinity / cache_companion_tier for the errand nudge),
 so no live DB is needed. The pure tier math is covered in tests/test_companion_relationship.py.
 """

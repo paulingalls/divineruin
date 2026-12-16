@@ -8,6 +8,8 @@ import pytest
 from pack_files import pack_file
 
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 
 
 class TestStateQueries:
@@ -22,7 +24,7 @@ class TestStateQueries:
         )
 
         with patch("db.get_pool", return_value=mock_pool):
-            result = await db_queries.get_npc_disposition("torin", "p1")
+            result = await db_relationship_queries.get_npc_disposition("torin", "p1")
 
         assert result == "friendly"
 
@@ -38,14 +40,14 @@ class TestStateQueries:
         )
 
         with patch("db.get_pool", return_value=mock_pool):
-            result = await db_queries.get_npc_dispositions(["npc1", "npc2"], "p1")
+            result = await db_relationship_queries.get_npc_dispositions(["npc1", "npc2"], "p1")
 
         assert result == {"npc1": "friendly", "npc2": "hostile"}
 
     @pytest.mark.asyncio
     async def test_get_npc_dispositions_empty_list_returns_empty_dict(self):
         """get_npc_dispositions with empty list should return empty dict."""
-        result = await db_queries.get_npc_dispositions([], "p1")
+        result = await db_relationship_queries.get_npc_dispositions([], "p1")
         assert result == {}
 
     @pytest.mark.asyncio
@@ -107,7 +109,7 @@ class TestStateQueries:
         )
 
         with patch("db.get_pool", return_value=mock_pool):
-            result = await db_queries.get_active_player_quests("p1")
+            result = await db_quest_queries.get_active_player_quests("p1")
 
         assert len(result) == 1
         assert result[0]["quest_id"] == "q1"
@@ -141,7 +143,7 @@ class TestStateQueries:
         )
 
         with patch("db.get_pool", return_value=mock_pool):
-            result = await db_queries.get_active_player_quests("p1")
+            result = await db_quest_queries.get_active_player_quests("p1")
 
         assert result[0]["scene_graph"] == [{"scene_id": "scene_a", "stage_refs": [0]}]
 
@@ -152,7 +154,7 @@ class TestGetPlayerFlagValue:
         mock_pool = AsyncMock()
         mock_pool.fetchrow = AsyncMock(return_value={"val": "3"})
         with patch("db.get_pool", new_callable=AsyncMock, return_value=mock_pool):
-            result = await db_queries.get_player_flag_value("p1", "onboarding_beat")
+            result = await db_quest_queries.get_player_flag_value("p1", "onboarding_beat")
         assert result == 3
         assert isinstance(result, int)
 
@@ -161,7 +163,7 @@ class TestGetPlayerFlagValue:
         mock_pool = AsyncMock()
         mock_pool.fetchrow = AsyncMock(return_value={"val": "true"})
         with patch("db.get_pool", new_callable=AsyncMock, return_value=mock_pool):
-            result = await db_queries.get_player_flag_value("p1", "companion_met")
+            result = await db_quest_queries.get_player_flag_value("p1", "companion_met")
         assert result is True
 
     @pytest.mark.asyncio
@@ -169,7 +171,7 @@ class TestGetPlayerFlagValue:
         mock_pool = AsyncMock()
         mock_pool.fetchrow = AsyncMock(return_value={"val": "false"})
         with patch("db.get_pool", new_callable=AsyncMock, return_value=mock_pool):
-            result = await db_queries.get_player_flag_value("p1", "some_flag")
+            result = await db_quest_queries.get_player_flag_value("p1", "some_flag")
         assert result is False
 
     @pytest.mark.asyncio
@@ -177,7 +179,7 @@ class TestGetPlayerFlagValue:
         mock_pool = AsyncMock()
         mock_pool.fetchrow = AsyncMock(return_value={"val": '"hello"'})
         with patch("db.get_pool", new_callable=AsyncMock, return_value=mock_pool):
-            result = await db_queries.get_player_flag_value("p1", "greeting")
+            result = await db_quest_queries.get_player_flag_value("p1", "greeting")
         assert result == "hello"
         assert isinstance(result, str)
 
@@ -186,7 +188,7 @@ class TestGetPlayerFlagValue:
         mock_pool = AsyncMock()
         mock_pool.fetchrow = AsyncMock(return_value={"val": None})
         with patch("db.get_pool", new_callable=AsyncMock, return_value=mock_pool):
-            result = await db_queries.get_player_flag_value("p1", "nonexistent")
+            result = await db_quest_queries.get_player_flag_value("p1", "nonexistent")
         assert result is None
 
     @pytest.mark.asyncio
@@ -194,5 +196,5 @@ class TestGetPlayerFlagValue:
         mock_pool = AsyncMock()
         mock_pool.fetchrow = AsyncMock(return_value=None)
         with patch("db.get_pool", new_callable=AsyncMock, return_value=mock_pool):
-            result = await db_queries.get_player_flag_value("p1", "any_flag")
+            result = await db_quest_queries.get_player_flag_value("p1", "any_flag")
         assert result is None

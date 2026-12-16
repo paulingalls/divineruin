@@ -12,6 +12,8 @@ from livekit.agents import AgentSession
 
 import db_mutations
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import event_types as E
 from combat_agent import CombatAgent
 from creation_rules import build_character_data
@@ -148,14 +150,14 @@ class FirstBloodWalk(ArcWalk):
         if event["type"] in {E.QUEST_UPDATED, E.WORLD_EVENT}:
             async with self.pool.acquire() as acquired:
                 conn = cast(asyncpg.Connection, acquired)
-                marker = await db_queries.get_player_quest(self.player, QUEST, conn=conn)
+                marker = await db_quest_queries.get_player_quest(self.player, QUEST, conn=conn)
                 assert marker is not None and marker["current_stage"] == 3
                 player = await db_queries.get_player(self.player, conn=conn)
                 assert player is not None and player["xp"] == self.initial_xp + self.combat_xp + 150
         self.events.append(event)
 
     async def rewarded(self, result):
-        marker = await db_queries.get_player_quest(self.player, QUEST)
+        marker = await db_quest_queries.get_player_quest(self.player, QUEST)
         assert marker is not None and marker["current_stage"] == 3
         player = await db_queries.get_player(self.player)
         assert player is not None
@@ -169,7 +171,7 @@ class FirstBloodWalk(ArcWalk):
         inventory = await db_queries.get_player_inventory(self.player)
         bones = sum(i.get("quantity", 1) for i in inventory if i["id"] == "hollow_bone_fragment")
         assert bones == 1 + sum(i["quantity"] for i in result["loot"] if i["item_id"] == "hollow_bone_fragment")
-        assert await db_queries.get_npc_disposition("elder_yanna", self.player) == "friendly"
+        assert await db_relationship_queries.get_npc_disposition("elder_yanna", self.player) == "friendly"
         quest = json.loads(await self.pool.fetchval("SELECT data FROM quests WHERE id=$1", QUEST))
         (update,) = result["quest_updates"]
         assert update["objective"] == quest["stages"][3]["objective"]
@@ -212,4 +214,4 @@ class FirstBloodWalk(ArcWalk):
         assert after["xp"] == before["xp"] + self.combat_xp
         assert result["quest_updates"] == []
         assert not [e for e in self.events if e["type"] in {E.QUEST_UPDATED, E.WORLD_EVENT}]
-        assert await db_queries.get_npc_disposition("elder_yanna", self.player) == "friendly"
+        assert await db_relationship_queries.get_npc_disposition("elder_yanna", self.player) == "friendly"

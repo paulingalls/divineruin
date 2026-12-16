@@ -212,7 +212,7 @@ async def test_silenced_social_communication_refuses_before_queries():
     ctx.userdata.combat_state = state
     queries = MagicMock(get_player=AsyncMock())
     with pytest.raises(ToolError, match="silenced"):
-        await _check_social_impl(ctx, "npc", "persuasion", "easy", queries=queries)
+        await _check_social_impl(ctx, "npc", "persuasion", "easy", queries=queries, relationship_queries=queries)
     queries.get_player.assert_not_awaited()
 
 
@@ -319,14 +319,31 @@ async def test_public_roll_producers_carry_current_combat_spoken_eligibility(pro
             await check_tools._check_save_impl(ctx, "wisdom", 8, "stunned", queries=queries)
         elif producer.startswith("discover"):
             await check_discovery._check_discover_impl(
-                ctx, "perception", "wall", hearing_only=False, queries=queries, content=content
+                ctx,
+                "perception",
+                "wall",
+                hearing_only=False,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                content=content,
             )
         elif producer == "social":
-            await social_tools._check_social_impl(ctx, "npc", "persuasion", "easy", queries=queries, content=content)
+            await social_tools._check_social_impl(
+                ctx, "npc", "persuasion", "easy", queries=queries, relationship_queries=queries, content=content
+            )
         elif producer == "gather":
             await gathering_tools._check_gather_impl(ctx, "", queries=queries, content=content)
         else:
-            await travel_tools._travel_impl(ctx, "dest", "scenic", queries=queries, content=content)
+            await travel_tools._travel_impl(
+                ctx,
+                "dest",
+                "scenic",
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                content=content,
+            )
     assert len(calls) == 1
 
 

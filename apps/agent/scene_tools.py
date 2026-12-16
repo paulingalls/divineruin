@@ -11,6 +11,7 @@ import architect_scene
 import choir_scene
 import db_content_queries
 import db_queries
+import db_relationship_queries
 import scene_encounter_registry
 import still_scene
 from db_errors import db_tool
@@ -77,6 +78,7 @@ async def _build_scene_context(
     *,
     content=db_content_queries,
     queries=db_queries,
+    relationship_queries=db_relationship_queries,
 ) -> dict:
     if location is None:
         location = await content.get_location(location_id)
@@ -95,7 +97,7 @@ async def _build_scene_context(
     if player and speaker_id == session.primary_player_id and player.get("location_id") == location_id:
         npcs_raw = project_refused_companion(npcs_raw, player, location_id)
     npc_ids = [npc["id"] for npc in npcs_raw]
-    dispositions = await queries.get_npc_dispositions(npc_ids, speaker_id) if npc_ids else {}
+    dispositions = await relationship_queries.get_npc_dispositions(npc_ids, speaker_id) if npc_ids else {}
     npcs = []
     for npc in npcs_raw:
         disposition = dispositions.get(npc["id"]) or str(npc.get("default_disposition", "neutral"))
@@ -138,12 +140,15 @@ async def _enter_location_impl(
     *,
     content=db_content_queries,
     queries=db_queries,
+    relationship_queries=db_relationship_queries,
 ) -> str:
     logger.info("enter_location called: location_id=%s", location_id)
     _validate_id(location_id, "location_id")
     session: SessionData = context.userdata
 
-    result = await _build_scene_context(location_id, session, content=content, queries=queries)
+    result = await _build_scene_context(
+        location_id, session, content=content, queries=queries, relationship_queries=relationship_queries
+    )
     logger.info(
         "enter_location result: %d NPCs, %d targets at %s",
         len(result.get("npcs", [])),

@@ -22,6 +22,8 @@ import db_content_queries
 import db_mutations
 import db_mutations_companion
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import event_types as E
 from companion_profiles import get_companion_profile
 from dice import scripted_rolls
@@ -67,7 +69,7 @@ async def snapshot(run, companion_id):
     assert player is not None
     return (
         player,
-        await db_queries.get_companion_relationship(run.player_id, companion_id),
+        await db_relationship_queries.get_companion_relationship(run.player_id, companion_id),
         await db_activity_queries.get_player_activities(run.player_id),
         run.session.userdata.companion,
         len(run.packets(E.SESSION_INIT)),
@@ -267,7 +269,7 @@ async def joined(run, clock, client, headers, choice, companion_id, invite, gues
     assert f"## Companion — {profile.name}" in latest_prompt(run)
     assert (INITIATED in latest_prompt(run)) is (choice == "hard")
     await until(lambda: run.session.current_speech is None and clock.waiting is not None)
-    (quest,) = await db_queries.get_active_player_quests(run.player_id)
+    (quest,) = await db_quest_queries.get_active_player_quests(run.player_id)
     stage = quest["stages"][quest["current_stage"]]
     nudge, hint, _ = quest["global_hints"][stage["id"]]
     await step(run, clock, clock.now() + 18, nudge)
@@ -281,7 +283,7 @@ async def joined(run, clock, client, headers, choice, companion_id, invite, gues
     await run.reconnect()
     await until(lambda: len(run.packets(E.SESSION_INIT)) > after[4])
     assert run.packets(E.SESSION_INIT)[-1]["companion"]["id"] == companion_id
-    assert await db_queries.get_companion_relationship(run.player_id, companion_id) == after[1]
+    assert await db_relationship_queries.get_companion_relationship(run.player_id, companion_id) == after[1]
     scene = await run.command("enter_location", {"location_id": after[0]["location_id"]})
     assert scene.get("companion_reinvitation") is None and companion_id not in {npc["id"] for npc in scene["npcs"]}
     reply = await client.get("/api/catchup", headers=headers)

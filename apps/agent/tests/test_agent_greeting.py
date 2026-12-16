@@ -54,7 +54,7 @@ async def _run_gameplay_greeting(last_summary, generate_reply, favor_loss=None, 
         patch("session_startup.inference.TurnDetector"),
         patch("agent.db_queries.get_player", new_callable=AsyncMock, return_value=player),
         patch(
-            "agent.db_queries.get_last_session_summary",
+            "db_quest_queries.get_last_session_summary",
             new_callable=AsyncMock,
             return_value=last_summary,
         ),

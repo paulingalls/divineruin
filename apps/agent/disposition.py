@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 from livekit.agents.llm import ToolError
 
 import db_content_queries
-import db_queries
+import db_relationship_queries
 
 if TYPE_CHECKING:
     from combat_state import CombatState
@@ -45,7 +45,7 @@ async def resolve_disposition(
     conn=None,
     for_update: bool = False,
     default_disposition: str | None = None,
-    queries_mod=db_queries,
+    relationship_queries_mod=db_relationship_queries,
     content_mod=db_content_queries,
 ) -> str:
     """The player's standing toward an NPC: the stored per-player disposition if
@@ -53,7 +53,9 @@ async def resolve_disposition(
 
     A caller that has already read the NPC can supply its content default.
     """
-    disposition = await queries_mod.get_npc_disposition(npc_id, player_id, conn=conn, for_update=for_update)
+    disposition = await relationship_queries_mod.get_npc_disposition(
+        npc_id, player_id, conn=conn, for_update=for_update
+    )
     if disposition is not None:
         return disposition
     if default_disposition is not None:

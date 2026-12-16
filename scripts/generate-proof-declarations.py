@@ -247,6 +247,25 @@ def acceptance_partitions():
     return {path: partitions(path) for path in entries}
 
 
+def python_graph():
+    paths = tracked("apps/agent", "scripts", suffix=".py")
+    python_helpers = {path for helpers in E2E_PYTHON.values() for path in helpers}
+    paths.extend(sorted(python_helpers))
+    result = subprocess.run(
+        ["bun", "scripts/proof-python-closure.ts"],
+        input=json.dumps(
+            {
+                "paths": paths,
+                "launches": sorted({r for roots in LAUNCHES.values() for r in roots}),
+            }
+        ),
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    return paths, python_helpers, json.loads(result.stdout)
+
+
 def main():
     bun_tasks = json.loads(source_text("scripts/proof-bun-tasks.json"))
     subprocess.run(
@@ -268,22 +287,7 @@ def main():
         text=True,
         check=True,
     )
-    paths = tracked("apps/agent", "scripts", suffix=".py")
-    python_helpers = {path for helpers in E2E_PYTHON.values() for path in helpers}
-    paths.extend(sorted(python_helpers))
-    result = subprocess.run(
-        ["bun", "scripts/proof-python-closure.ts"],
-        input=json.dumps(
-            {
-                "paths": paths,
-                "launches": sorted({r for roots in LAUNCHES.values() for r in roots}),
-            }
-        ),
-        text=True,
-        capture_output=True,
-        check=True,
-    )
-    resolved = json.loads(result.stdout)
+    paths, python_helpers, resolved = python_graph()
     graph = resolved["graph"]
     sources = set(paths) - python_helpers
     data = data_inventory()

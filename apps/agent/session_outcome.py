@@ -9,7 +9,7 @@ from typing import Literal
 from uuid import uuid4
 
 import db
-import db_queries
+import db_quest_queries
 
 logger = logging.getLogger("divineruin.session_outcome")
 
@@ -106,7 +106,7 @@ async def resolve_predecessor(player_id: str) -> Predecessor:
             if not deadline.expired():
                 raise
             reason = "predecessor outcome timed out"
-    prior = await db_queries.get_last_session_summary(player_id)
+    prior = await db_quest_queries.get_last_session_summary(player_id)
     if record is not None and record["state"] == "failed":
         reason = "predecessor failed"
     if predecessor_id and not reason and (prior is None or prior.get("session_id") != predecessor_id):

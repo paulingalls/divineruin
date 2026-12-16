@@ -120,6 +120,7 @@ async def test_craft_snapshot_before_dispatch_sound(guest):
         crafting_tools._start_crafting_project_impl,
         db_mod=db,
         queries_mod=queries,
+        crafting_queries_mod=queries,
         mutations_mod=mutations,
         activity_mod=_activity(),
         recipes_mod=_recipes_mod(_recipe()),

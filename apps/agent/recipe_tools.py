@@ -21,6 +21,7 @@ from livekit.agents.llm import ToolError, function_tool
 from livekit.agents.voice import RunContext
 
 import db
+import db_crafting_queries
 import db_mutations
 import db_queries
 import mentor_variant_tools
@@ -70,6 +71,7 @@ async def _learn_impl(
     *,
     db_mod=db,
     queries_mod=db_queries,
+    crafting_queries_mod=db_crafting_queries,
     mutations_mod=db_mutations,
     recipes_mod=recipes,
     slots_mod=recipe_slots,
@@ -84,6 +86,7 @@ async def _learn_impl(
             source,
             db_mod=db_mod,
             queries_mod=queries_mod,
+            crafting_queries_mod=crafting_queries_mod,
             mutations_mod=mutations_mod,
             recipes_mod=recipes_mod,
             slots_mod=slots_mod,
@@ -110,6 +113,7 @@ async def _learn_recipe_impl(
     *,
     db_mod=db,
     queries_mod=db_queries,
+    crafting_queries_mod=db_crafting_queries,
     mutations_mod=db_mutations,
     recipes_mod=recipes,
     slots_mod=recipe_slots,
@@ -137,7 +141,7 @@ async def _learn_recipe_impl(
             raise ToolError(f"Unknown player: {player_id}")
 
         crafting_tier = rules_engine._get_skill_tier(player, "crafting")
-        known_count = await queries_mod.count_player_known_recipes(player_id, conn=conn)
+        known_count = await crafting_queries_mod.count_player_known_recipes(player_id, conn=conn)
 
         # A missing/partial recipe_slots row for a real crafting tier is a content
         # bug; surface it as ToolError so the tool keeps its ADR-0002 error shape

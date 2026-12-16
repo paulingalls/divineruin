@@ -33,6 +33,8 @@ import db_mutations
 import db_mutations_conditions
 import db_mutations_travel
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import encounter_registry
 import event_types as E
 import quest_progress
@@ -90,6 +92,8 @@ async def _travel_impl(
     forced_march: bool = False,
     *,
     queries=db_queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     mutations=db_mutations,
     conditions_mutations=db_mutations_conditions,
     travel_mutations=db_mutations_travel,
@@ -161,7 +165,9 @@ async def _travel_impl(
             result = resolve_segment(kept, mode_lower, navigation, hours, forced_march)
             arrived = result.success and not result.wrong_area
             locked_quests = (
-                await quest_progress.lock_party_quests(scope.primary_id, scope.party_ids, conn=conn, queries=queries)
+                await quest_progress.lock_party_quests(
+                    scope.primary_id, scope.party_ids, conn=conn, quest_queries=quest_queries
+                )
                 if arrived
                 else set()
             )
@@ -201,6 +207,8 @@ async def _travel_impl(
                     locked_quests,
                     conn=conn,
                     queries=queries,
+                    quest_queries=quest_queries,
+                    relationship_queries=relationship_queries,
                     mutations=mutations,
                     content=content,
                 )
@@ -295,7 +303,14 @@ async def _travel_impl(
         publish_arrival = apply_arrival_mirrors()
         await publish_arrival()
         quest_updates = await quest_progress.advance_on_arrival(
-            context, destination_id, db_mod=db_mod, mutations=mutations, queries=queries, content=content
+            context,
+            destination_id,
+            db_mod=db_mod,
+            mutations=mutations,
+            queries=queries,
+            quest_queries=quest_queries,
+            relationship_queries=relationship_queries,
+            content=content,
         )
         if roll is None:
             await publish_action_sound(session, "action_travel")

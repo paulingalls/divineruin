@@ -18,6 +18,7 @@ import creature_catalog
 import db_activity_queries
 import db_content_queries
 import db_queries
+import db_relationship_queries
 import elective_choices
 import encounter_registry
 import infusion
@@ -46,8 +47,10 @@ from tool_support import (
 logger = logging.getLogger("divineruin.tools")
 
 
-async def _resolve_disposition(npc_id: str, player_id: str, npc: dict, *, queries=db_queries) -> str:
-    disposition = await queries.get_npc_disposition(npc_id, player_id)
+async def _resolve_disposition(
+    npc_id: str, player_id: str, npc: dict, *, relationship_queries=db_relationship_queries
+) -> str:
+    disposition = await relationship_queries.get_npc_disposition(npc_id, player_id)
     if disposition is None:
         disposition = npc.get("default_disposition", "neutral")
     return disposition
@@ -330,6 +333,7 @@ async def _query_npc_impl(
     npc_id: str,
     *,
     queries=db_queries,
+    relationship_queries=db_relationship_queries,
     content=db_content_queries,
 ) -> str:
     logger.info("query_info[npc] called: npc_id=%s", npc_id)
@@ -345,7 +349,7 @@ async def _query_npc_impl(
     if npc is None:
         raise ToolError(f"NPC '{npc_id}' not found.")
 
-    disposition = await _resolve_disposition(npc_id, actor, npc, queries=queries)
+    disposition = await _resolve_disposition(npc_id, actor, npc, relationship_queries=relationship_queries)
     knowledge = filter_knowledge(npc.get("knowledge", {}), disposition)
     narration = _npc_for_narration(npc, disposition, knowledge)
     await scene_encounter_registry.npc_facts(session, npc_id, npc, narration, queries=queries)

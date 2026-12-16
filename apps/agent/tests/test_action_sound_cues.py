@@ -109,6 +109,8 @@ async def move(ctx, m):
             mutations=m.mutations,
             travel_mutations=m.travel,
             queries=m.queries,
+            quest_queries=m.queries,
+            relationship_queries=m.queries,
             content=m.content,
         )
 
@@ -122,6 +124,8 @@ async def travel(ctx, m, roll=1):
             "dest",
             "compressed",
             queries=m.queries,
+            quest_queries=m.queries,
+            relationship_queries=m.queries,
             mutations=m.mutations,
             travel_mutations=m.travel,
             content=m.content,

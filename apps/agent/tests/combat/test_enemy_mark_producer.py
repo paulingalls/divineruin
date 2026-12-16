@@ -36,7 +36,13 @@ async def assert_start_combat_hands_each_command_to_the_dm_as_a_mark_action(enco
     )
 
     raw = await _start_combat_impl(
-        make_context(), encounter_id, encounter["description"], mutations=mutations, queries=queries, content=content
+        make_context(),
+        encounter_id,
+        encounter["description"],
+        mutations=mutations,
+        queries=queries,
+        relationship_queries=queries,
+        content=content,
     )
     assert isinstance(raw, tuple)
     roster = {participant["id"]: participant for participant in json.loads(raw[1])["participants"]}

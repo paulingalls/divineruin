@@ -10,7 +10,7 @@ from livekit.agents.llm import ToolContext, ToolError
 from sample_fixtures import make_context, published_payloads
 
 import db_mutations
-import db_queries
+import db_relationship_queries
 from check_tools import check
 from query_tools import query_info
 
@@ -68,7 +68,7 @@ async def forecast_and_attempt(world, archetype) -> None:
         assert (forecast["npc_id"], forecast["skill"], forecast["dc"]) == (NPC, "persuasion", 12)
         assert "12" in forecast["dm_cue"] and "Tell" in forecast["dm_cue"]
         assert not published_payloads(session.room)
-        assert await db_queries.get_npc_disposition(NPC, world.ids[0]) == "neutral"
+        assert await db_relationship_queries.get_npc_disposition(NPC, world.ids[0]) == "neutral"
         assert (await ledger(world))[0]["binding"] != "null"
         result = await call("check", roll=ATTEMPT)
         assert (result["outcome"], result["total"], result["dc"], result["margin"]) == ("success", 13, 12, 1)
@@ -225,5 +225,5 @@ async def test_held_roll_cancels_if_another_connection_settled_the_binding(world
         result = await call(0, "activate", **choice, keep="reroll")
     assert result["outcome"] == "cancelled" and "pending check" in result["reason"]
     assert world.ctx.userdata.fate_offer is None
-    assert await db_queries.get_npc_disposition(NPC, world.ids[0]) == "neutral"
+    assert await db_relationship_queries.get_npc_disposition(NPC, world.ids[0]) == "neutral"
     assert not published_payloads(world.ctx.userdata.room)

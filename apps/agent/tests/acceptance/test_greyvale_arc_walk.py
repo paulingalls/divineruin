@@ -34,7 +34,8 @@ from pack_files import scratch_pack
 from pytest_bdd import given, parsers, scenarios, then, when
 
 import db
-import db_queries
+import db_quest_queries
+import db_relationship_queries
 import event_types as E
 from background_process import BackgroundProcess
 
@@ -283,15 +284,14 @@ def first_blood_reward(harness):
 @then("First Blood stays unpaid")
 def first_blood_unpaid(harness):
     async def check():
-        import db_queries
         import event_types as E
 
         arc = harness.state["blood"]
-        marker = await db_queries.get_player_quest(arc.player, "greyvale_anomaly")
+        marker = await db_quest_queries.get_player_quest(arc.player, "greyvale_anomaly")
         assert marker is not None and marker["current_stage"] == harness.state["blood_stage"]
         assert not [e for e in arc.events if e["type"] in {E.QUEST_UPDATED, E.WORLD_EVENT}]
         assert not [e for e in arc.events if e["type"] == E.XP_AWARDED and "Quest" in e["reason"]]
-        assert await db_queries.get_npc_disposition("elder_yanna", arc.player) is None
+        assert await db_relationship_queries.get_npc_disposition("elder_yanna", arc.player) is None
 
     harness.run_sync(check())
 
@@ -426,10 +426,10 @@ def test_road_quest_resolves_reassigned_npc_alias(harness):
         )
         try:
             await load_npcs()
-            before = await db_queries.get_npc_disposition("guildmaster_torin", arc.player)
+            before = await db_relationship_queries.get_npc_disposition("guildmaster_torin", arc.player)
             await arc.arrive()
-            assert await db_queries.get_npc_disposition("guildmaster_torin", arc.player) == before
-            assert await db_queries.get_npc_disposition(replacement, arc.player) == "friendly"
+            assert await db_relationship_queries.get_npc_disposition("guildmaster_torin", arc.player) == before
+            assert await db_relationship_queries.get_npc_disposition(replacement, arc.player) == "friendly"
             assert_named_disposition(
                 BackgroundProcess(arc.session, arc.sd),
                 bus,

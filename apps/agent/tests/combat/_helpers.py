@@ -230,6 +230,8 @@ def _resolve_deps(damage=3):
     return {
         "mutations": mutations,
         "queries": queries,
+        "quest_queries": queries,
+        "relationship_queries": queries,
         "resolver": _damage_resolver(damage),
         "concentration_break_mod": break_mod,
         "db_mod": _fake_db_mod(),

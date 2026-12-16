@@ -27,6 +27,7 @@ import combat_init
 import combat_turn
 import db
 import db_mutations
+import db_quest_queries
 import event_types as E
 from companion_profiles import get_companion_profile
 from creation_rules import build_character_data
@@ -211,7 +212,7 @@ async def test_ashmark_stance_and_quest_identity(started):
     await db_mutations.set_player_quest(pid, quest["id"], {"current_stage": index, "status": "active"}, conn=pool)
     result = json.loads(await _update_quest_impl(victorious, quest["id"], index + 1))
     assert result["quest_id"] == quest["id"]
-    advanced = await db_queries.get_player_quest(pid, quest["id"])
+    advanced = await db_quest_queries.get_player_quest(pid, quest["id"])
     assert advanced is not None
     assert advanced["current_stage"] == index + 1
     rewarded = await db_queries.get_player(pid)

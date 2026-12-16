@@ -19,6 +19,13 @@ class TestDiscoverLockoutOrdering:
         with patch("check_resolution.dice_roll", return_value=_roll(15)):  # >= dc 12 -> success -> persist
             with pytest.raises(RuntimeError):
                 await _check_discover_impl(
-                    ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "perception",
+                    "bookshelf",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
         assert "player_1:perception:secret_door" not in ctx.userdata.attempted_discoveries

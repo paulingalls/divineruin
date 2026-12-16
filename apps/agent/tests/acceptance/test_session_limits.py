@@ -11,7 +11,7 @@ from acceptance.session_limits_harness import LimitsHarness
 from acceptance.test_leave_summary import end_packet, wait_for_game_event
 
 import db
-import db_queries
+import db_quest_queries
 import event_types as E
 from creation_agent import CreationAgent
 from multiplayer_transcription import _TranscriberAgent
@@ -60,7 +60,7 @@ async def test_no_speech_expires_from_start(livekit_server, reset_db_pool, mode)
             assert sd.session_end_task is not None
             await sd.session_end_task
         assert len(harness.instructions("closing line")) == 1
-        row = await db_queries.get_last_session_summary(pid)
+        row = await db_quest_queries.get_last_session_summary(pid)
         assert row and row["summary"] == packet["summary"]
         raw = await (await db.get_redis()).get(f"session_outcome:{pid}")
         assert raw is not None
@@ -306,7 +306,7 @@ async def test_end_triggers_share_one_task(livekit_server, reset_db_pool, early,
                     assert (await end_packet(queue))["summary"] == "Fresh bells rang."
                 while not queue.empty():
                     assert json.loads(queue.get_nowait()[0])["type"] != "session_end"
-                row = await db_queries.get_last_session_summary(pid)
+                row = await db_quest_queries.get_last_session_summary(pid)
                 assert bool(row) == bool(calls)
                 raw = await (await db.get_redis()).get(f"session_outcome:{pid}")
                 assert raw is not None

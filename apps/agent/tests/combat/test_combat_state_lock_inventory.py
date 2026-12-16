@@ -247,7 +247,15 @@ async def _run_writer(name, observations):
     mutations.save_combat_state = AsyncMock(
         side_effect=lambda *_args, **_kwargs: observations.append(ctx.userdata.combat_state_lock.locked())
     )
-    await _start_combat_impl(ctx, "goblin_patrol", "Ambush!", mutations=mutations, queries=queries, content=content)
+    await _start_combat_impl(
+        ctx,
+        "goblin_patrol",
+        "Ambush!",
+        mutations=mutations,
+        queries=queries,
+        relationship_queries=queries,
+        content=content,
+    )
 
 
 @pytest.mark.parametrize(
@@ -383,7 +391,15 @@ async def test_two_concurrent_combat_starts_create_one_row_and_refuse_one(mock_c
 
     mutations.save_combat_state = AsyncMock(side_effect=save)
     first = asyncio.create_task(
-        _start_combat_impl(ctx, "goblin_patrol", "First", mutations=mutations, queries=queries, content=content)
+        _start_combat_impl(
+            ctx,
+            "goblin_patrol",
+            "First",
+            mutations=mutations,
+            queries=queries,
+            relationship_queries=queries,
+            content=content,
+        )
     )
     reached = asyncio.create_task(first_save.wait())
     done, _ = await asyncio.wait({first, reached}, return_when=asyncio.FIRST_COMPLETED)
@@ -392,7 +408,15 @@ async def test_two_concurrent_combat_starts_create_one_row_and_refuse_one(mock_c
         pytest.fail(f"First entry returned before its save: {await first}")
     lock.attempted.clear()
     second = asyncio.create_task(
-        _start_combat_impl(ctx, "goblin_patrol", "Second", mutations=mutations, queries=queries, content=content)
+        _start_combat_impl(
+            ctx,
+            "goblin_patrol",
+            "Second",
+            mutations=mutations,
+            queries=queries,
+            relationship_queries=queries,
+            content=content,
+        )
     )
     attempted = asyncio.create_task(lock.attempted.wait())
     second_save = asyncio.create_task(_wait_for_second(saved_ids))

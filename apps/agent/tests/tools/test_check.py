@@ -188,6 +188,8 @@ class TestCheckDispatch:
                 difficulty="moderate",
                 context_description="climbing",
                 queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
                 skill_mutations=mutations,
             )
         )

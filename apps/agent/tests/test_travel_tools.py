@@ -62,6 +62,8 @@ async def _run(ctx, m, *, destination_id="dest", mode="scenic", hours=4, forced_
             hours=hours,
             forced_march=forced_march,
             queries=m.queries,
+            quest_queries=m.queries,
+            relationship_queries=m.queries,
             mutations=m.mutations,
             conditions_mutations=m.conditions_mutations,
             travel_mutations=m.travel_mutations,

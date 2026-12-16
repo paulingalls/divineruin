@@ -81,6 +81,7 @@ class TestLearnRecipe:
                 "npc_teaching",
                 db_mod=db_mod,
                 queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=mutations,
                 recipes_mod=_recipes(),
                 slots_mod=_slots(),
@@ -98,12 +99,14 @@ class TestLearnRecipe:
     async def test_disallows_interruptions(self):
         ctx = make_context()
         db_mod, _ = make_db_mod()
+        queries = _queries()
         await _learn_recipe_impl(
             ctx,
             "iron_sword",
             "npc_teaching",
             db_mod=db_mod,
-            queries_mod=_queries(),
+            queries_mod=queries,
+            crafting_queries_mod=queries,
             mutations_mod=_mutations(),
             recipes_mod=_recipes(),
             slots_mod=_slots(),
@@ -115,12 +118,14 @@ class TestLearnRecipe:
         ctx = make_context()
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError, match="learned_via"):
+            queries = _queries()
             await _learn_recipe_impl(
                 ctx,
                 "iron_sword",
                 "telepathy",
                 db_mod=db_mod,
-                queries_mod=_queries(),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=_mutations(),
                 recipes_mod=_recipes(),
                 slots_mod=_slots(),
@@ -131,12 +136,14 @@ class TestLearnRecipe:
         ctx = make_context()
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError, match="recipe"):
+            queries = _queries()
             await _learn_recipe_impl(
                 ctx,
                 "mithril_blade",
                 "npc_teaching",
                 db_mod=db_mod,
-                queries_mod=_queries(),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=_mutations(),
                 recipes_mod=_recipes(recipe=None),
             )
@@ -146,12 +153,14 @@ class TestLearnRecipe:
         ctx = make_context()
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError, match="player"):
+            queries = _queries(player={})
             await _learn_recipe_impl(
                 ctx,
                 "iron_sword",
                 "npc_teaching",
                 db_mod=db_mod,
-                queries_mod=_queries(player={}),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=_mutations(),
                 recipes_mod=_recipes(),
                 slots_mod=_slots(),
@@ -163,12 +172,14 @@ class TestLearnRecipe:
         db_mod, _ = make_db_mod()
         mutations = _mutations()
         with pytest.raises(ToolError, match="slots full"):
+            queries = _queries(tier="trained", known=8)
             await _learn_recipe_impl(
                 ctx,
                 "iron_sword",
                 "npc_teaching",
                 db_mod=db_mod,
-                queries_mod=_queries(tier="trained", known=8),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=mutations,
                 recipes_mod=_recipes(),
                 slots_mod=_slots(),
@@ -180,12 +191,14 @@ class TestLearnRecipe:
         ctx = make_context()
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError, match="too advanced"):
+            queries = _queries(tier="untrained", known=0)
             await _learn_recipe_impl(
                 ctx,
                 "iron_sword",
                 "npc_teaching",
                 db_mod=db_mod,
-                queries_mod=_queries(tier="untrained", known=0),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=_mutations(),
                 recipes_mod=_recipes(),
                 slots_mod=_slots(),
@@ -201,12 +214,14 @@ class TestLearnRecipe:
         mutations = _mutations()
         slots_missing_trained = {k: v for k, v in SLOTS.items() if k != "trained"}
         with pytest.raises(ToolError, match="configuration error"):
+            queries = _queries(tier="trained", known=0)
             await _learn_recipe_impl(
                 ctx,
                 "iron_sword",
                 "npc_teaching",
                 db_mod=db_mod,
-                queries_mod=_queries(tier="trained", known=0),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=mutations,
                 recipes_mod=_recipes(),
                 slots_mod=_slots(slots_missing_trained),
@@ -218,12 +233,14 @@ class TestLearnRecipe:
         ctx = make_context()
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError, match="already"):
+            queries = _queries(known=2)
             await _learn_recipe_impl(
                 ctx,
                 "iron_sword",
                 "npc_teaching",
                 db_mod=db_mod,
-                queries_mod=_queries(known=2),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=_mutations(inserted=False),
                 recipes_mod=_recipes(),
                 slots_mod=_slots(),
@@ -245,6 +262,7 @@ class TestLearn:
                 "npc_teaching",
                 db_mod=db_mod,
                 queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=mutations,
                 recipes_mod=_recipes(),
                 slots_mod=_slots(),

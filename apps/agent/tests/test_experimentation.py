@@ -142,6 +142,7 @@ def _seams(*, recipes_list, known_ids, available, alloc_satisfied=True):
     kwargs = dict(
         db_mod=db_mod,
         queries_mod=queries,
+        crafting_queries_mod=queries,
         mutations_mod=mutations,
         recipes_mod=recipes_mod,
         materials_mod=materials_mod,

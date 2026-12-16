@@ -12,6 +12,8 @@ import db_content_queries
 import db_mutations
 import db_mutations_divine
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import event_types as E
 import milestones
 import progression_tools
@@ -50,6 +52,8 @@ async def _advance_one(
     conn,
     mutations=db_mutations,
     queries=db_queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     content=db_content_queries,
     milestones_mod=milestones,
     activities=db_activity_queries,
@@ -90,7 +94,9 @@ async def _advance_one(
     validate()
     # Freeze the roster before awaits and lock quest rows in the same order in every session.
     party_ids = scope.party_ids if scope else tuple(sorted({primary_id} | set(session.party.member_ids)))
-    party_quests = {pid: await queries.get_player_quest(pid, quest_id, conn=conn, for_update=True) for pid in party_ids}
+    party_quests = {
+        pid: await quest_queries.get_player_quest(pid, quest_id, conn=conn, for_update=True) for pid in party_ids
+    }
     player_quest = party_quests[primary_id]
 
     if player_quest is None:
@@ -134,7 +140,7 @@ async def _advance_one(
                 pending_events,
                 conn=conn,
                 mutations=mutations,
-                queries=queries,
+                relationship_queries=relationship_queries,
                 content=content,
                 pending_notes=pending_notes,
                 party_ids=tuple(eligible_ids),
@@ -220,7 +226,7 @@ async def _advance_one(
                 pending_events,
                 conn=conn,
                 mutations=mutations,
-                queries=queries,
+                relationship_queries=relationship_queries,
                 content=content,
                 pending_notes=pending_notes,
                 party_ids=tuple(party_ids),
@@ -326,6 +332,8 @@ async def advance_quest_db(
     conn,
     mutations=db_mutations,
     queries=db_queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     content=db_content_queries,
     milestones_mod=milestones,
     activities=db_activity_queries,
@@ -335,6 +343,8 @@ async def advance_quest_db(
     deps = dict(
         mutations=mutations,
         queries=queries,
+        quest_queries=quest_queries,
+        relationship_queries=relationship_queries,
         content=content,
         milestones_mod=milestones_mod,
         activities=activities,

@@ -116,7 +116,13 @@ async def test_grievance_party_and_outsider(world, grievance):
         assert packet["resonance_generated"] == expected
         assert ("wrongdoing" in packet) == (expected == 1)
     await session_tools._update_npc_disposition_impl(
-        make_context(player_id=ids[0]), npc, -1, "Still angry", "none", db_mod=database, queries=queries
+        make_context(player_id=ids[0]),
+        npc,
+        -1,
+        "Still angry",
+        "none",
+        db_mod=database,
+        queries=queries,
     )
     assert (await cast(world, make_context(player_id=ids[0]), "arcane_haste", npc))["resonance_generated"] == 1
     ctx = make_context(player_id=ids[0])
@@ -334,7 +340,13 @@ async def test_grievance_writer_refuses_unknown_target_before_writes(world):
     before = await conn.fetchval("SELECT data FROM players WHERE player_id=$1", ids[0])
     with pytest.raises(ToolError, match="not found"):
         await session_tools._update_npc_disposition_impl(
-            ctx, "missing_target", 0, "injustice", "injustice", db_mod=database, queries=queries
+            ctx,
+            "missing_target",
+            0,
+            "injustice",
+            "injustice",
+            db_mod=database,
+            queries=queries,
         )
     assert await conn.fetchval("SELECT data FROM players WHERE player_id=$1", ids[0]) == before
 

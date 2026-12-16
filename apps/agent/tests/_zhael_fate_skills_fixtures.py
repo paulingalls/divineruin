@@ -12,6 +12,7 @@ from voice_condition_fixtures import place_actors
 
 import db_mutations
 import db_queries
+import db_quest_queries
 from activate_tools import activate
 from check_tools import check
 from combat_turn import declare_phase, resolve_phase
@@ -170,7 +171,7 @@ def declarations(state, *allies):
 
 
 async def quest_stage(player_id, quest_id):
-    quest = await db_queries.get_player_quest(player_id, quest_id)
+    quest = await db_quest_queries.get_player_quest(player_id, quest_id)
     assert quest is not None
     return quest["current_stage"]
 

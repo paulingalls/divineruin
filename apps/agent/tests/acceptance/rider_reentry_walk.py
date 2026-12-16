@@ -15,6 +15,7 @@ import db_mutations
 import db_mutations_companion
 import db_mutations_death
 import db_queries
+import db_quest_queries
 import event_types as E
 from creation_rules import build_character_data
 from exploration_agent import ExplorationAgent
@@ -49,7 +50,7 @@ async def reentry_and_defeat(server, tmp_path):
         assert not any("fragment_shadeling" in text for _, text in run.speeches)
     async with episode(server, tmp_path, player_id=pid, initial_agent="ExplorationAgent") as run:
         sd = run.session.userdata
-        assert await db_queries.get_player_flag_value(pid, "first_episode") == "rider"
+        assert await db_quest_queries.get_player_flag_value(pid, "first_episode") == "rider"
         scene = await db_content_queries.get_scene("scene_rider_arrival")
         assert scene is not None
         instructions = scene["instructions"]
@@ -74,7 +75,7 @@ async def reentry_and_defeat(server, tmp_path):
             else:
                 await pool.execute("DELETE FROM player_quests WHERE player_id=$1", pid)
             await reenter(run)
-            assert await db_queries.get_player_flag_value(pid, "first_episode") == receipt
+            assert await db_quest_queries.get_player_flag_value(pid, "first_episode") == receipt
         assert not any("fragment_shadeling" in text for _, text in run.speeches)
         await db_mutations.set_player_flag(pid, "onboarding_beat", "complete")
         await db_mutations.set_player_flag(pid, "first_episode", "rider")
@@ -120,7 +121,7 @@ async def reentry_and_defeat(server, tmp_path):
         assert saved["hp"]["current"] > 0 and saved["location_id"] == sd.location_id
         assert (await db_mutations_death.read_death_history(pid))["count"] == 1
         assert saved["flags"]["first_episode"] == "complete"
-        quest = await db_queries.get_player_quest(pid, "greyvale_anomaly")
+        quest = await db_quest_queries.get_player_quest(pid, "greyvale_anomaly")
         assert quest is not None
         assert quest["current_stage"] == 0
         fragments = [i for i in await db_queries.get_player_inventory(pid) if i["id"] == "greyvale_veil_fragment"]

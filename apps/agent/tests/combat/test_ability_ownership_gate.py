@@ -51,6 +51,7 @@ async def test_combat_start_filters_reactions_by_player_level(level, offered):
         encounter_description="The road is quiet.",
         mutations=mutations,
         queries=queries,
+        relationship_queries=queries,
         content=content,
     )
 

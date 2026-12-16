@@ -18,11 +18,14 @@ async def _check_real_drathian(player):
     which gates on Athletics: Trained."""
     npcs = json.loads((_CONTENT / "npcs.json").read_text())
     drathian = next(n for n in npcs if n["id"] == "mentor_drathian_warleader")
+    queries = _queries(get_player=AsyncMock(return_value=player))
     return await mr.check_mentor_requirements(
         "p1",
         "mentor_drathian_warleader",
         "v1",
-        queries_mod=_queries(get_player=AsyncMock(return_value=player)),
+        queries_mod=queries,
+        quest_queries_mod=queries,
+        relationship_queries_mod=queries,
         content_mod=_content(drathian),
         variants_mod=_variants("mentor_drathian_warleader"),
         disposition_mod=_disposition("friendly"),

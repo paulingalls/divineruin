@@ -87,6 +87,8 @@ class TestMovePlayer:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(raw, str)
@@ -112,6 +114,8 @@ class TestMovePlayer:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
 
@@ -126,6 +130,8 @@ class TestMovePlayer:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(raw, str)
@@ -147,6 +153,8 @@ class TestMovePlayer:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         published = [json.loads(call.args[0]) for call in room.local_participant.publish_data.call_args_list]
@@ -172,6 +180,8 @@ class TestMovePlayer:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert ctx.userdata.location_id == "accord_market_square"
@@ -187,6 +197,8 @@ class TestMovePlayer:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
 
@@ -219,6 +231,8 @@ class TestUpdateQuest:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(raw, str)

@@ -78,7 +78,13 @@ class TestQueryNpc:
         mock_queries.get_npc_disposition = AsyncMock(return_value=None)  # falls back to default_disposition
         ctx = _make_context()
         result = json.loads(
-            await _query_npc_impl(ctx, npc_id="guildmaster_torin", queries=mock_queries, content=mock_content)
+            await _query_npc_impl(
+                ctx,
+                npc_id="guildmaster_torin",
+                queries=mock_queries,
+                relationship_queries=mock_queries,
+                content=mock_content,
+            )
         )
         assert result["name"] == "Guildmaster Torin"
         assert result["disposition"] == "neutral"
@@ -95,7 +101,13 @@ class TestQueryNpc:
         mock_queries.get_npc_disposition = AsyncMock(return_value="friendly")
         ctx = _make_context()
         result = json.loads(
-            await _query_npc_impl(ctx, npc_id="guildmaster_torin", queries=mock_queries, content=mock_content)
+            await _query_npc_impl(
+                ctx,
+                npc_id="guildmaster_torin",
+                queries=mock_queries,
+                relationship_queries=mock_queries,
+                content=mock_content,
+            )
         )
         assert result["disposition"] == "friendly"
         assert "he sent scouts north" in result["knowledge"]
@@ -110,7 +122,13 @@ class TestQueryNpc:
         mock_queries.get_npc_disposition = AsyncMock(return_value="trusted")
         ctx = _make_context()
         result = json.loads(
-            await _query_npc_impl(ctx, npc_id="guildmaster_torin", queries=mock_queries, content=mock_content)
+            await _query_npc_impl(
+                ctx,
+                npc_id="guildmaster_torin",
+                queries=mock_queries,
+                relationship_queries=mock_queries,
+                content=mock_content,
+            )
         )
         assert "he suspects the temple" in result["knowledge"]
 
@@ -122,7 +140,9 @@ class TestQueryNpc:
         mock_queries.get_player = AsyncMock(return_value={"flags": {}})
         ctx = _make_context()
         with pytest.raises(ToolError, match="not found"):
-            await _query_npc_impl(ctx, npc_id="nobody", queries=mock_queries, content=mock_content)
+            await _query_npc_impl(
+                ctx, npc_id="nobody", queries=mock_queries, relationship_queries=mock_queries, content=mock_content
+            )
 
 
 class TestQueryLore:

@@ -71,6 +71,8 @@ async def _complete_warrior_quest_stage(level, xp, xp_reward):
         db_mod=mock_db,
         mutations=mutations,
         queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
         content=content,
         milestones_mod=_milestones_mod_for(_WARRIOR_MILESTONES, "warrior"),
     )
@@ -102,7 +104,17 @@ async def test_quest_level_up_payload_carries_archetype_hp_gains():
     mutations.add_inventory_item = AsyncMock()
     ctx = make_context(room=room)
 
-    await _update_quest_impl(ctx, "q1", 2, db_mod=mock_db, mutations=mutations, queries=queries, content=content)
+    await _update_quest_impl(
+        ctx,
+        "q1",
+        2,
+        db_mod=mock_db,
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        content=content,
+    )
 
     payload = level_up_payload(room)
     assert payload is not None
@@ -175,7 +187,17 @@ def _completion_mocks(current_stage: int):
 @pytest.mark.asyncio
 async def test_completing_final_stage_fires_its_on_complete():
     ctx, mock_db, conn, content, queries, mutations = _completion_mocks(current_stage=1)
-    raw = await _update_quest_impl(ctx, "cq", 2, db_mod=mock_db, mutations=mutations, queries=queries, content=content)
+    raw = await _update_quest_impl(
+        ctx,
+        "cq",
+        2,
+        db_mod=mock_db,
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        content=content,
+    )
     response = json.loads(raw)
     mutations.add_inventory_item.assert_awaited_once_with("player_1", "prize", 1, tainted=False, conn=conn)
     assert response["completed"] is True
@@ -184,7 +206,17 @@ async def test_completing_final_stage_fires_its_on_complete():
 @pytest.mark.asyncio
 async def test_completion_writes_status_completed():
     ctx, mock_db, _conn, content, queries, mutations = _completion_mocks(current_stage=1)
-    await _update_quest_impl(ctx, "cq", 2, db_mod=mock_db, mutations=mutations, queries=queries, content=content)
+    await _update_quest_impl(
+        ctx,
+        "cq",
+        2,
+        db_mod=mock_db,
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        content=content,
+    )
     data = mutations.set_player_quest.await_args.args[2]
     assert data["status"] == "completed"
     assert data["current_stage"] == 2
@@ -193,7 +225,17 @@ async def test_completion_writes_status_completed():
 @pytest.mark.asyncio
 async def test_advancing_into_final_stage_does_not_fire_its_on_complete():
     ctx, mock_db, _, content, queries, mutations = _completion_mocks(current_stage=0)
-    await _update_quest_impl(ctx, "cq", 1, db_mod=mock_db, mutations=mutations, queries=queries, content=content)
+    await _update_quest_impl(
+        ctx,
+        "cq",
+        1,
+        db_mod=mock_db,
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        content=content,
+    )
     mutations.add_inventory_item.assert_not_awaited()
 
 
@@ -201,4 +243,14 @@ async def test_advancing_into_final_stage_does_not_fire_its_on_complete():
 async def test_stage_beyond_completion_rejected():
     ctx, mock_db, _, content, queries, mutations = _completion_mocks(current_stage=1)
     with pytest.raises(ToolError, match="Invalid stage"):
-        await _update_quest_impl(ctx, "cq", 3, db_mod=mock_db, mutations=mutations, queries=queries, content=content)
+        await _update_quest_impl(
+            ctx,
+            "cq",
+            3,
+            db_mod=mock_db,
+            mutations=mutations,
+            queries=queries,
+            quest_queries=queries,
+            relationship_queries=queries,
+            content=content,
+        )

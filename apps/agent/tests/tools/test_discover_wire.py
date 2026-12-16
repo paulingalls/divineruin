@@ -50,7 +50,14 @@ async def test_live_discover_wire_matches_fixture(case, die, player, expected):
     with patch("check_resolution.dice_roll", return_value=_roll(die)):
         result = json.loads(
             await _check_discover_impl(
-                ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "perception",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         )
     packets = [json.loads(call.args[0]) for call in room.local_participant.publish_data.await_args_list]
@@ -101,6 +108,8 @@ async def test_empty_search_keeps_flat_penalty():
                 "bookshelf",
                 content=content,
                 queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
                 mutations=mutations,
                 conditions_mutations=condition_writes,
             )
@@ -138,6 +147,8 @@ async def test_empty_search_spends_inspired_and_answers_like_a_failed_roll():
                         "bookshelf",
                         content=content,
                         queries=queries,
+                        quest_queries=queries,
+                        relationship_queries=queries,
                         mutations=mutations,
                         conditions_mutations=condition_writes,
                     )
@@ -168,7 +179,14 @@ async def test_empty_search_uses_blinded_disadvantage():
     ctx.userdata.event_bus = MagicMock()
     with patch("check_resolution.dice_roll", side_effect=[_roll(17), _roll(4)]) as dice:
         await _check_discover_impl(
-            ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+            ctx,
+            "perception",
+            "bookshelf",
+            content=content,
+            queries=queries,
+            quest_queries=queries,
+            relationship_queries=queries,
+            mutations=mutations,
         )
     assert dice.call_count == 2
     assert ctx.userdata.event_bus.publish.call_args.args[0].payload["roll"] == 4
@@ -183,7 +201,14 @@ async def test_empty_search_keeps_natural_dramatic_metadata(die, context):
     ctx.userdata.event_bus = MagicMock()
     with patch("check_resolution.dice_roll", return_value=_roll(die)):
         await _check_discover_impl(
-            ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+            ctx,
+            "perception",
+            "bookshelf",
+            content=content,
+            queries=queries,
+            quest_queries=queries,
+            relationship_queries=queries,
+            mutations=mutations,
         )
     packet = ctx.userdata.event_bus.publish.call_args.args[0].payload
     assert packet["dramatic"] is True
@@ -227,6 +252,8 @@ async def test_reveal_cue_waits_for_condition_transaction_commit(rollback):
                     "bookshelf",
                     content=content,
                     queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
                     mutations=mutations,
                     conditions_mutations=condition_writes,
                     db_mod=db_mod,
@@ -240,6 +267,8 @@ async def test_reveal_cue_waits_for_condition_transaction_commit(rollback):
                 "bookshelf",
                 content=content,
                 queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
                 mutations=mutations,
                 conditions_mutations=condition_writes,
                 db_mod=db_mod,

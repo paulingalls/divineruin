@@ -12,8 +12,8 @@ from dice_seeds import seed_for_d20
 from sample_fixtures import make_context
 
 import db
+import db_crafting_queries
 import db_mutations
-import db_queries
 from async_worker import _resolve_single_activity
 from crafting_resolution import resolve_crafting_outcome
 from db_activity_queries import get_activity
@@ -120,7 +120,7 @@ async def test_worker_failure_increments_skill_counter_e2e(reset_db_pool: str) -
         },
     )
 
-    assert await db_queries.get_crafting_skill_counter(player_id) == 0
+    assert await db_crafting_queries.get_crafting_skill_counter(player_id) == 0
 
     # Real DB claim/cache/increment/mark_resolved; only the LLM + TTS boundary is mocked.
     with (
@@ -143,7 +143,7 @@ async def test_worker_failure_increments_skill_counter_e2e(reset_db_pool: str) -
     assert resolved["status"] == "resolved"
     assert resolved["outcome"]["tier"] == "failure"
     assert resolved["outcome"]["narrative_context"]["gate"] == "tainted_expert"
-    assert await db_queries.get_crafting_skill_counter(player_id) == 1
+    assert await db_crafting_queries.get_crafting_skill_counter(player_id) == 1
 
 
 # --- Part C: experimentation surface (story-004, message_event) ---

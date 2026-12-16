@@ -80,8 +80,8 @@ async def test_hot_context_tracks_authenticated_speaker_on_each_turn():
     with (
         patch.object(ExplorationAgent, "session", property(lambda _: MagicMock(userdata=sd))),
         patch("background_process.db_queries.get_player", side_effect=get_player),
-        patch("background_process.db_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
-        patch("background_process.db_queries.get_active_player_quests", side_effect=get_quests),
+        patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
+        patch("db_quest_queries.get_active_player_quests", side_effect=get_quests),
         patch("background_process.db_activity_queries.get_player_activities", side_effect=get_activities),
         patch(
             "background_process.db_training.get_player_active_training_activities",
@@ -162,8 +162,8 @@ async def test_background_refresh_keeps_last_good_speaker_on_missing_row_and_io_
     with (
         patch("background_process.db_queries.get_player", side_effect=get_player),
         patch("background_process.db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
-        patch("background_process.db_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
-        patch("background_process.db_queries.get_active_player_quests", new_callable=AsyncMock, return_value=[]),
+        patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
+        patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock, return_value=[]),
         patch(
             "background_process.db_training.get_player_active_training_activities",
             new_callable=AsyncMock,
@@ -284,7 +284,7 @@ async def test_warm_facts_belong_to_host_during_guest_turn():
     npc = [{"id": "keeper", "name": "Keeper", "role": "guide"}]
     with (
         patch(
-            "db_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={"keeper": "friendly"}
+            "db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={"keeper": "friendly"}
         ) as dispositions,
         patch("movement_tools._check_exit_requirement", new_callable=AsyncMock, return_value=False) as exit_check,
     ):
@@ -315,8 +315,8 @@ async def test_background_rebuild_reads_host_under_guest_binding():
     quests = AsyncMock(return_value=[])
     training = AsyncMock(return_value=[])
     with (
-        patch("background_process.db_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
-        patch("background_process.db_queries.get_active_player_quests", quests),
+        patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
+        patch("db_quest_queries.get_active_player_quests", quests),
         patch("background_process.db_training.get_player_active_training_activities", training),
         patch(
             "background_process.db_queries.get_player",

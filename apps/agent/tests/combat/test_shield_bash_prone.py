@@ -36,6 +36,7 @@ async def _started_patrol(player=None):
         "The patrol closes in.",
         mutations=mutations,
         queries=queries,
+        relationship_queries=queries,
         content=content,
     )
     return ctx

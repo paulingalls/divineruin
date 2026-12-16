@@ -12,6 +12,7 @@ import tempfile
 import time
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
+from functools import cache
 from pathlib import Path
 
 from proof_coverage_map import (
@@ -20,21 +21,35 @@ from proof_coverage_map import (
     CoverageMap,
     defined_functions,
     load_map,
+    measurement_digests,
     ordinary_agent_source,
 )
+from proof_family_selection import explicit_roots, runtime_closure
 
 
 def current_inventory():
     generator = runpy.run_path("scripts/generate-proof-declarations.py")
+    paths, _, resolved = generator["python_graph"]()
+    graph = resolved["graph"]
+
+    @cache
+    def load_roots(path):
+        return explicit_roots(path, graph)
+
+    partitions = generator["acceptance_partitions"]()
+    preferred = {path: runtime_closure(path, graph, load_roots) for path in partitions}
     tasks = {
-        generator["acceptance_name"](path, suffix)
-        for path, parts in generator["acceptance_partitions"]().items()
+        generator["acceptance_name"](path, suffix): {
+            "path": path,
+            "preferred": preferred[path],
+        }
+        for path, parts in partitions.items()
         for suffix, _, _ in parts
     }
-    sources = {path for path in generator["tracked"]("apps/agent", suffix=".py") if ordinary_agent_source(path)}
+    sources = {path for path in paths if ordinary_agent_source(path)}
     if not tasks or not sources:
         raise ValueError("empty current acceptance task or ordinary source inventory")
-    return tasks, sources
+    return measurement_digests(tasks), sources
 
 
 def function_regions(source):
@@ -59,9 +74,10 @@ def reduce(directory, tasks, sources):
     from coverage import CoverageData
 
     receipts = {file.stem for file in directory.glob("*.json")}
-    if receipts != tasks:
+    if receipts != tasks.keys():
         raise ValueError(
-            f"incomplete coverage receipts: missing={sorted(tasks - receipts)}, extra={sorted(receipts - tasks)}"
+            f"incomplete coverage receipts: missing={sorted(tasks.keys() - receipts)}, "
+            f"extra={sorted(receipts - tasks.keys())}"
         )
     functions = defaultdict(lambda: defaultdict(set))
     regions = {}
@@ -108,7 +124,7 @@ def generate():
 
 def blank_map():
     old = load_map()
-    CoverageMap(old.generated_at, set(), {}, {}).write(MAP)
+    CoverageMap(old.generated_at, {}, {}, {}).write(MAP)
 
 
 def write_reduced_map(directory, tasks, sources):
@@ -173,7 +189,7 @@ def main():
         tasks, sources = current_inventory()
         if args.action == "prune":
             current = load_map()
-            current.prune(tasks, sources).write(MAP)
+            current.prune(tasks.keys(), sources).write(MAP)
         elif args.action == "reduce-super":
             write_reduced_map(args.directory.resolve(), tasks, sources)
         else:

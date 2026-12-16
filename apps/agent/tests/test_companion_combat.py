@@ -43,6 +43,7 @@ async def _run_combat_with_companion(companion: CompanionState):
         encounter_description="Wolves!",
         mutations=mutations,
         queries=queries,
+        relationship_queries=queries,
         content=content,
     )
     comp = next(p for p in ctx.userdata.combat_state.participants if p.type == "companion")

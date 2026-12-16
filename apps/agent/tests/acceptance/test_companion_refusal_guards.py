@@ -8,6 +8,7 @@ from acceptance.first_episode_harness import episode, prepare_persisted_player, 
 
 import db_mutations
 import db_queries
+import db_relationship_queries
 import event_types as E
 
 # Exercises the authored onboarding meeting and refusal.
@@ -36,7 +37,7 @@ async def test_meeting_write_failure_rolls_back(livekit_server, reset_db_pool, t
             receipt = await run.turn("advance_onboarding_beat", companion_choice="soft")
         assert receipt.is_error
         assert await db_queries.get_player(run.player_id) == before
-        assert await db_queries.get_companion_relationship(run.player_id, "companion_lira") is None
+        assert await db_relationship_queries.get_companion_relationship(run.player_id, "companion_lira") is None
         assert run.session.current_agent.__class__.__name__ == "OnboardingAgent"
         assert len(run.packets(E.SESSION_INIT)) == packets
         result = await run.command("advance_onboarding_beat", {"companion_choice": "soft"})
@@ -66,4 +67,4 @@ async def test_stale_meeting_cannot_accept_after_refusal(livekit_server, reset_d
                 assert "companion meeting is no longer at beat 3" in reason
             after = await db_queries.get_player(first.player_id)
             assert after is not None and after["flags"] == before["flags"]
-            assert await db_queries.get_companion_relationship(first.player_id, "companion_lira") is None
+            assert await db_relationship_queries.get_companion_relationship(first.player_id, "companion_lira") is None

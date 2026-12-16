@@ -87,6 +87,8 @@ class TestMovePlayerActivityHandoff:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
         assert isinstance(result, tuple), "entering a training location should hand off"
@@ -103,6 +105,8 @@ class TestMovePlayerActivityHandoff:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
         assert isinstance(result, tuple), "leaving a training location should hand back"
@@ -133,6 +137,8 @@ class TestMovePlayerActivityHandoff:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
         assert isinstance(result, tuple), "leaving training into another region should hand off"
@@ -154,6 +160,8 @@ class TestMovePlayerActivityHandoff:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
         assert isinstance(result, str), "a plain in-city move should not hand off"

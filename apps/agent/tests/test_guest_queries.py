@@ -78,7 +78,9 @@ async def test_guest_npc_disposition_filters_knowledge_for_guest():
         )
     )
     with ctx.userdata._bind_authenticated_actor("player_2", 4, lambda *_: None):
-        result = json.loads(await _query_npc_impl(ctx, "keeper", queries=queries, content=content))
+        result = json.loads(
+            await _query_npc_impl(ctx, "keeper", queries=queries, relationship_queries=queries, content=content)
+        )
     assert result["disposition"] == "unfriendly"
     assert result["knowledge"] == ["hello"]
     queries.get_npc_disposition.assert_awaited_once_with("keeper", "player_2")

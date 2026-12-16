@@ -76,7 +76,17 @@ async def _complete_stage_for_party(
             return read_row(pid, qid, **kw)
 
         queries.get_player_quest.side_effect = _join_then_read
-    raw = await _update_quest_impl(ctx, "q1", 1, db_mod=mock_db, mutations=mutations, queries=queries, content=content)
+    raw = await _update_quest_impl(
+        ctx,
+        "q1",
+        1,
+        db_mod=mock_db,
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        content=content,
+    )
     return mutations, queries, json.loads(raw if isinstance(raw, str) else raw[1])
 
 
@@ -154,6 +164,8 @@ async def _complete_favor_stage(
         db_mod=mock_db,
         mutations=mutations,
         queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
         content=content,
         activities=activities,
         divine_mutations=mutations,
@@ -350,7 +362,17 @@ async def test_a_member_behind_the_host_is_locked_out_of_the_stages_they_skipped
     mutations.set_player_flag = AsyncMock()
     ctx = make_context(player_id="player_1", room=make_mock_room(), party_member_ids=["player_1", "player_2"])
 
-    await _update_quest_impl(ctx, "q3", 3, db_mod=mock_db, mutations=mutations, queries=queries, content=content)
+    await _update_quest_impl(
+        ctx,
+        "q3",
+        3,
+        db_mod=mock_db,
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        content=content,
+    )
 
     assert [c.args[0] for c in mutations.update_player_xp.await_args_list].count("player_2") == 1
     assert store["player_2"] == {"current_stage": 3, "quest_name": "Long Quest", "status": "completed"}

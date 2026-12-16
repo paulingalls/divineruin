@@ -14,6 +14,7 @@ import db
 import db_content_queries
 import db_mutations_inventory
 import db_queries
+import db_relationship_queries
 import durability
 import event_types as E
 import pricing_queries
@@ -60,6 +61,7 @@ async def _repair_item_impl(
     *,
     db_mod=db,
     queries_mod=db_queries,
+    relationship_queries_mod=db_relationship_queries,
     inv_mutations_mod=db_mutations_inventory,
     content_mod=db_content_queries,
     durability_mod=durability,
@@ -117,7 +119,7 @@ async def _repair_item_impl(
 
         # disposition gate (refuse below Neutral) + price
         disposition = await resolve_disposition(
-            npc_id, player_id, conn=conn, queries_mod=queries_mod, content_mod=content_mod
+            npc_id, player_id, conn=conn, relationship_queries_mod=relationship_queries_mod, content_mod=content_mod
         )
         pricing = await pricing_mod.get_economy_pricing()
         try:

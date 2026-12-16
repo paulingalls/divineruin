@@ -53,6 +53,7 @@ class SocialForecast(Protocol):
         difficulty: str,
         *,
         queries: ModuleType,
+        relationship_queries: ModuleType,
         content: ModuleType,
     ) -> str: ...
 

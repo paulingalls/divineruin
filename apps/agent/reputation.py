@@ -1,7 +1,7 @@
 """Faction reputation rules engine (story-002, M23) — pure, no IO, no RNG.
 
 A player's standing with a faction is a single integer `player_reputation.data["value"]`
-(read by db_queries.get_player_faction_reputation, gated by encounter_stance against a
+(read by db_relationship_queries.get_player_faction_reputation, gated by encounter_stance against a
 faction's reputation_tiers). This module owns the deterministic magnitude of a reputation
 change: a named world event -> a fixed integer delta, the direct analogue of
 social_resolution.disposition_shift (LLM/engine decides *which* event fired; the rules own

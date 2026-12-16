@@ -12,6 +12,8 @@ import bg_event_handlers
 import db_content_queries
 import db_mutations
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import db_session_queries
 import event_types as E
 from bg_speech import SpeechPriority
@@ -52,13 +54,13 @@ async def setup(harness, patron, location):
 
 
 async def durable(arc):
-    marker = await db_queries.get_player_quest(arc.player, QUEST)
+    marker = await db_quest_queries.get_player_quest(arc.player, QUEST)
     assert marker is not None
     return (
         await arc.pool.fetchval("SELECT data::text FROM players WHERE player_id=$1", arc.player),
         marker,
-        await db_queries.get_npc_disposition("scholar_emris", arc.player),
-        await db_queries.get_player_faction_reputation(arc.player, "accord_guild"),
+        await db_relationship_queries.get_npc_disposition("scholar_emris", arc.player),
+        await db_relationship_queries.get_player_faction_reputation(arc.player, "accord_guild"),
     )
 
 
@@ -108,7 +110,7 @@ async def completed(arc):
     seeded = json.loads(await arc.pool.fetchval("SELECT data FROM scenes WHERE id=$1", authored["id"]))
     assert seeded == authored
     assert response["narrative_beat"] == seeded["aftermath"] and seeded["aftermath"]
-    assert not [q for q in await db_queries.get_active_player_quests(arc.player) if q["quest_id"] == QUEST]
+    assert not [q for q in await db_quest_queries.get_active_player_quests(arc.player) if q["quest_id"] == QUEST]
     assert not arc.bg._quest_cache
     assert "advance_quest:" not in arc.bg._last_warm_layer
     assert not (await db_session_queries.get_session_init_payload(arc.player, world_time=arc.sd.world_time))["quests"]
@@ -133,17 +135,17 @@ async def close_walk(arc, harness):
     authored = next(q for q in json.loads((pack_file("quests.json")).read_text()) if q["id"] == QUEST)
     assert quest == authored and len(quest["stages"]) == 8
     ledger = set()
-    assert await db_queries.get_npc_disposition("guildmaster_torin", arc.player) == "friendly"
+    assert await db_relationship_queries.get_npc_disposition("guildmaster_torin", arc.player) == "friendly"
     ledger.add("torin_disposition +1")
-    assert await db_queries.get_npc_disposition("elder_yanna", arc.player) == "friendly"
+    assert await db_relationship_queries.get_npc_disposition("elder_yanna", arc.player) == "friendly"
     ledger.add("yanna_disposition +2")
     assert not (await command(arc, 7, "show_companion")).is_error
     row = await db_queries.get_player(arc.player)
     assert row is not None
     assert row["flags"]["companion_knows_artifact"] is True
-    assert await db_queries.get_npc_disposition(arc.sd.companion.id, arc.player) == "trusted"
+    assert await db_relationship_queries.get_npc_disposition(arc.sd.companion.id, arc.player) == "trusted"
     ledger.update({"set_flag:companion_knows_artifact:true", "companion_disposition +3"})
-    marker = await db_queries.get_player_quest(arc.player, QUEST)
+    marker = await db_quest_queries.get_player_quest(arc.player, QUEST)
     before = await durable(arc)
     companion, room = arc.sd.companion, arc.sd.room
     await arc.session.aclose()
@@ -161,7 +163,7 @@ async def close_walk(arc, harness):
         lookup.assert_not_called()
     assert await durable(arc) == before
     assert not [s for s in arc.bg._speech_queue if s.priority == SpeechPriority.CRITICAL]
-    assert await db_queries.get_player_quest(arc.player, QUEST) == marker
+    assert await db_quest_queries.get_player_quest(arc.player, QUEST) == marker
     scene = json.loads(await arc.pool.fetchval("SELECT data FROM scenes WHERE id='scene_return_to_accord'"))
     assert scene["instructions"] in arc.bg._last_warm_layer
     assert "tablet" in scene["instructions"] and "new_stage_id=8" in arc.bg._last_warm_layer

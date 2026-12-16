@@ -12,6 +12,8 @@ import db_content_queries
 import db_mutations
 import db_mutations_travel
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import event_types as E
 import quest_progress
 import scene_encounter_registry
@@ -30,7 +32,9 @@ from veil_ward_events import veil_ward_payload
 logger = logging.getLogger("divineruin.tools")
 
 
-async def _check_exit_requirement(requires: str, player_id: str, *, queries=db_queries) -> bool:
+async def _check_exit_requirement(
+    requires: str, player_id: str, *, queries=db_queries, quest_queries=db_quest_queries
+) -> bool:
     """Evaluate an exit requirement string. Supports || (OR) branches.
 
     Patterns:
@@ -47,7 +51,7 @@ async def _check_exit_requirement(requires: str, player_id: str, *, queries=db_q
             continue
         if branch.startswith("skill_check:"):
             continue  # LLM must resolve via check (mode="skill") first
-        if await queries.get_player_flag(player_id, branch):
+        if await quest_queries.get_player_flag(player_id, branch):
             return True
     return False
 
@@ -263,6 +267,8 @@ async def _move_player_impl(
     mutations=db_mutations,
     travel_mutations=db_mutations_travel,
     queries=db_queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     content=db_content_queries,
 ) -> str | tuple:
     session: SessionData = context.userdata
@@ -276,6 +282,8 @@ async def _move_player_impl(
             mutations=mutations,
             travel_mutations=travel_mutations,
             queries=queries,
+            quest_queries=quest_queries,
+            relationship_queries=relationship_queries,
             content=content,
         )
 
@@ -288,6 +296,8 @@ async def _move_player_locked(
     mutations,
     travel_mutations,
     queries,
+    quest_queries,
+    relationship_queries,
     content,
 ) -> str | tuple:
     logger.info("move_player called: destination_id=%s", destination_id)
@@ -313,7 +323,7 @@ async def _move_player_locked(
         requirement = exit_entry["requires"]
         allowed = False
         for member_id in session.present_member_ids:
-            if await _check_exit_requirement(requirement, member_id, queries=queries):
+            if await _check_exit_requirement(requirement, member_id, queries=queries, quest_queries=quest_queries):
                 allowed = True
                 break
         if not allowed:
@@ -346,7 +356,14 @@ async def _move_player_locked(
         content=content,
     )
     quest_updates = await quest_progress.advance_on_arrival(
-        context, destination_id, db_mod=db_mod, mutations=mutations, queries=queries, content=content
+        context,
+        destination_id,
+        db_mod=db_mod,
+        mutations=mutations,
+        queries=queries,
+        quest_queries=quest_queries,
+        relationship_queries=relationship_queries,
+        content=content,
     )
     await publish_action_sound(session, "action_move")
     session.record_event(f"Moved to {destination_id}")
@@ -354,7 +371,12 @@ async def _move_player_locked(
     from scene_tools import _build_scene_context
 
     scene = await _build_scene_context(
-        destination_id, session, location=destination_location, content=content, queries=queries
+        destination_id,
+        session,
+        location=destination_location,
+        content=content,
+        queries=queries,
+        relationship_queries=relationship_queries,
     )
     result = {
         "moved": True,

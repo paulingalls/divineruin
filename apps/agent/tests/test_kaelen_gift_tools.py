@@ -101,13 +101,25 @@ async def test_check_tool_uses_only_guest_iron_resolve_for_saves(surface, monkey
     ):
         boosted = json.loads(
             await _check_impl(
-                ctx, surface, **args, queries=queries, skill_mutations=MagicMock(update_skill_advancement=AsyncMock())
+                ctx,
+                surface,
+                **args,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                skill_mutations=MagicMock(update_skill_advancement=AsyncMock()),
             )
         )
         ctx.userdata.combat_state.get_participant("player_2").conditions = rows["player_2"]["conditions"]
         clean = json.loads(
             await _check_impl(
-                ctx, surface, **args, queries=queries, skill_mutations=MagicMock(update_skill_advancement=AsyncMock())
+                ctx,
+                surface,
+                **args,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                skill_mutations=MagicMock(update_skill_advancement=AsyncMock()),
             )
         )
     assert boosted["total"] - clean["total"] == (2 if surface == "save" else 0)
@@ -121,14 +133,34 @@ async def test_save_without_matching_combat_gift(combat):
         ctx.userdata._bind_authenticated_actor("player_2", 1, lambda *_: None),
         patch("check_resolution.dice_roll", return_value=SimpleNamespace(total=10)),
     ):
-        boosted = json.loads(await _check_impl(ctx, "save", save_type="wisdom", dc=12, queries=queries))
+        boosted = json.loads(
+            await _check_impl(
+                ctx,
+                "save",
+                save_type="wisdom",
+                dc=12,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+            )
+        )
         if combat == "absent":
             ctx.userdata.combat_state = None
         elif combat == "missing_guest":
             ctx.userdata.combat_state.participants.pop()
         else:
             ctx.userdata.combat_state.get_participant("player_2").conditions = deepcopy(_rows["player_2"]["conditions"])
-        clean = json.loads(await _check_impl(ctx, "save", save_type="wisdom", dc=12, queries=queries))
+        clean = json.loads(
+            await _check_impl(
+                ctx,
+                "save",
+                save_type="wisdom",
+                dc=12,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+            )
+        )
     assert boosted["total"] - clean["total"] == 2
 
 
@@ -174,10 +206,30 @@ async def test_inner_fire_failure_preserves_combat_and_subsequent_save(failure):
         get_player_inventory=AsyncMock(return_value=[]),
     )
     with patch("check_resolution.dice_roll", return_value=SimpleNamespace(total=10)):
-        clean = json.loads(await _check_impl(ctx, "save", save_type="wisdom", dc=12, queries=queries))
+        clean = json.loads(
+            await _check_impl(
+                ctx,
+                "save",
+                save_type="wisdom",
+                dc=12,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+            )
+        )
         with pytest.raises(RuntimeError, match="failed"):
             await _invoke(ctx, *deps)
-        after = json.loads(await _check_impl(ctx, "save", save_type="wisdom", dc=12, queries=queries))
+        after = json.loads(
+            await _check_impl(
+                ctx,
+                "save",
+                save_type="wisdom",
+                dc=12,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+            )
+        )
     assert session.combat_state is original
     assert original.to_dict() == before
     participant = original.get_participant("player_1")

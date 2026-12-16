@@ -20,7 +20,14 @@ class TestCheckDiscover:
         ctx = _make_context(location_id="test_location")
         with patch("check_resolution.dice_roll", return_value=_roll(20)):
             await _check_discover_impl(
-                ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "perception",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         dice_payload = next(
             call.args[2]
@@ -36,7 +43,14 @@ class TestCheckDiscover:
         ctx = _make_context(location_id="test_location")
         with patch("check_resolution.dice_roll", return_value=_roll(15)):
             await _check_discover_impl(
-                ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "perception",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         dice_payload = next(
             call.args[2]
@@ -53,7 +67,14 @@ class TestCheckDiscover:
         with patch("check_resolution.dice_roll", return_value=_roll(3)):
             result = json.loads(
                 await _check_discover_impl(
-                    ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "perception",
+                    "bookshelf",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
         assert result["outcome"] == "not_found"
@@ -67,7 +88,14 @@ class TestCheckDiscover:
         ctx = _make_context(location_id="test_location")
         result = json.loads(
             await _check_discover_impl(
-                ctx, "arcana", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "arcana",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         )
         assert result["outcome"] == "not_found"
@@ -82,12 +110,26 @@ class TestCheckDiscover:
         ctx = _make_context(location_id="test_location")
         first = json.loads(
             await _check_discover_impl(
-                ctx, "arcana", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "arcana",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         )
         second = json.loads(
             await _check_discover_impl(
-                ctx, "arcana", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "arcana",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         )
         assert first["outcome"] == "not_found"
@@ -102,7 +144,15 @@ class TestCheckDiscover:
         content, queries, _ = _make_discover_mocks()
         ctx = _make_context(location_id="test_location")
         with pytest.raises(ToolError, match="skill"):
-            await _check_discover_impl(ctx, "flying", "bookshelf", content=content, queries=queries)
+            await _check_discover_impl(
+                ctx,
+                "flying",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+            )
 
     @pytest.mark.asyncio
     async def test_location_not_found(self):
@@ -119,7 +169,14 @@ class TestCheckDiscover:
         ctx = _make_context(location_id="test_location")
         with pytest.raises(ToolError, match="corrupt stored conditions"):
             await _check_discover_impl(
-                ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "perception",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
 
     @pytest.mark.asyncio
@@ -129,12 +186,26 @@ class TestCheckDiscover:
         with patch("check_resolution.dice_roll", return_value=_roll(3)):
             first = json.loads(
                 await _check_discover_impl(
-                    ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "perception",
+                    "bookshelf",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
         second = json.loads(
             await _check_discover_impl(
-                ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "perception",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         )
         assert first["outcome"] == "not_found"
@@ -146,12 +217,26 @@ class TestCheckDiscover:
         ctx = _make_context(location_id="test_location")
         with patch("check_resolution.dice_roll", return_value=_roll(3)) as mock_dice:
             await _check_discover_impl(
-                ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "perception",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
             first_roll_calls = mock_dice.call_count
             result = json.loads(
                 await _check_discover_impl(
-                    ctx, "perception", "the shelf", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "perception",
+                    "the shelf",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
             assert mock_dice.call_count == first_roll_calls + 1
@@ -164,7 +249,14 @@ class TestCheckDiscover:
         ctx = _make_context(location_id="test_location")
         result = json.loads(
             await _check_discover_impl(
-                ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "perception",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         )
         assert result["outcome"] == "not_found"
@@ -178,7 +270,14 @@ class TestCheckDiscover:
         ctx = _make_context(location_id="test_location")
         with patch("check_resolution.dice_roll", return_value=_roll(15)):
             await _check_discover_impl(
-                ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "perception",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         # The success path now publishes DICE_ROLL *and* HIDDEN_REVEALED — assert against
         # the DICE_ROLL event specifically, not whichever fired last.
@@ -193,7 +292,14 @@ class TestCheckDiscover:
         ctx = _make_context(location_id="test_location")
         with patch("check_resolution.dice_roll", return_value=_roll(15)):
             await _check_discover_impl(
-                ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "perception",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         mock_reveal.assert_awaited_once()
         assert mock_reveal.await_args.kwargs["element_id"] == "secret_door"
@@ -205,6 +311,13 @@ class TestCheckDiscover:
         ctx = _make_context(location_id="test_location")
         with patch("check_resolution.dice_roll", return_value=_roll(3)):
             await _check_discover_impl(
-                ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                ctx,
+                "perception",
+                "bookshelf",
+                content=content,
+                queries=queries,
+                quest_queries=queries,
+                relationship_queries=queries,
+                mutations=mutations,
             )
         mock_reveal.assert_not_awaited()
