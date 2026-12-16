@@ -160,6 +160,12 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "test_traveling_merchant_seed.py",
             }
             readers.setdefault(path, set()).update(callers if module == "scripts/seed_catalogs.py" else {module})
+    for path in (
+        "apps/server/src/index.ts",
+        "apps/server/src/inventory-api.ts",
+        "apps/server/src/inventory_snapshot.ts",
+    ):
+        readers.setdefault(path, set()).add(ACCEPTANCE + "test_inventory_snapshot_surfaces.py")
     for path in ("apps/agent/errand_tools.py", "apps/server/src/activity_create.ts"):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_errand_dispatch_e2e.py")
     for path in (

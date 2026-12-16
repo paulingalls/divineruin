@@ -10,6 +10,7 @@ afterAll(() => {
 });
 const { startServer } = await import("./index.ts");
 import { sql } from "./db.ts";
+import { parseJsonb } from "./parse-jsonb.ts";
 
 type Snapshot = {
   player_id: string;
@@ -55,7 +56,7 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
     return (await res.json()) as Snapshot;
   };
   const agentImports =
-    "import asyncio,json,sys; sys.path.insert(0,'../agent'); import db; from db_inventory_snapshot import get_inventory_snapshot; from db_mutations import add_inventory_item";
+    "import asyncio,json,sys; sys.path.insert(0,'../agent'); import db; from db_mutations import add_inventory_item";
   async function agentPython(script: string, ...args: string[]) {
     const child = Bun.spawn(
       [
@@ -78,11 +79,6 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
     ]);
     expect(code, error).toBe(0);
     return output;
-  }
-  async function pythonSnapshot() {
-    const script =
-      "async def main():\n try: print(json.dumps(await get_inventory_snapshot(sys.argv[1])))\n finally: await db.close_all()\nasyncio.run(main())";
-    return JSON.parse(await agentPython(script, pid)) as Snapshot;
   }
   const marks = ["", "fixture_ebb", "fixture_guide"] as const;
   async function seed(clean: number, tainted: number, equipment = false) {
@@ -191,10 +187,13 @@ asyncio.run(main())`;
     if (previousHost === undefined) delete process.env.SERVER_HOST;
     else process.env.SERVER_HOST = previousHost;
   });
-  test("material and gear stacks have equal ordered Python and HTTP projections", async () => {
+  test("HTTP preserves PostgreSQL inventory order across taint and provenance", async () => {
     await seed(2, 1, true);
     const actual = await snapshot();
-    expect(actual).toEqual(await pythonSnapshot());
+    const [row] = await sql<{ snapshot: unknown }[]>`
+      SELECT inventory_snapshot(${pid}) AS snapshot
+    `;
+    expect(actual).toEqual(parseJsonb<Snapshot>(row!.snapshot));
     expect(
       actual.inventory.filter((i) => i.stolen_from === null).map((i) => [i.id, i.tainted]),
     ).toEqual([

@@ -15,22 +15,10 @@ void mock.module("./db.ts", dbMockFactory);
 const { handleCreateActivity } = await import("./activity_create.ts");
 const { handleActivityDecision } = await import("./activities.ts");
 const { setupRecipesFixture } = await import("./test-fixtures/recipes.ts");
-const snapshotRows = [
-  {
-    inventory_revision: "7",
-    item_id: "iron_ingot",
-    item_data: null,
-    material_data: { id: "iron_ingot", name: "Iron Ingot" },
-    slot_data: { quantity: 2 },
-  },
-  {
-    inventory_revision: "7",
-    item_id: "sword",
-    item_data: { id: "sword", name: "Sword", type: "weapon" },
-    material_data: null,
-    slot_data: { quantity: 1, equipped: true },
-  },
-];
+const inventorySnapshot = {
+  match: "inventory_snapshot",
+  result: [{ snapshot: { player_id: "owner", inventory_revision: "7", inventory: [] } }],
+};
 function craftStubs() {
   setQueryStubs([
     { match: "FROM players", result: [{ workspace_access: ["field", "forge"] }] },
@@ -39,7 +27,7 @@ function craftStubs() {
     craftBounds,
     craftNarrator,
     materialsConsumed,
-    { match: "LEFT JOIN items", result: snapshotRows },
+    inventorySnapshot,
   ]);
 }
 async function decisionStubs(overrides: Record<string, unknown> = {}) {
@@ -78,7 +66,7 @@ async function decisionStubs(overrides: Record<string, unknown> = {}) {
         },
       ],
     },
-    { match: "LEFT JOIN items", result: snapshotRows },
+    inventorySnapshot,
   ]);
 }
 beforeEach(() => {
@@ -182,5 +170,5 @@ test("refused workspace craft exposes no refresh snapshot", async () => {
   const res = await create();
   expect(res.status).toBe(400);
   expect(await res.json()).not.toHaveProperty("inventory");
-  expect(getCapturedQueries().some((q) => q.sql.includes("LEFT JOIN items"))).toBe(false);
+  expect(getCapturedQueries().some((q) => q.sql.includes("inventory_snapshot"))).toBe(false);
 });

@@ -28,7 +28,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [x] Patron favor tier. Python stamps the canonical tier on the player row. PostgreSQL uses the stored tier to capture Craft Blessing and set the same bounds for voice and REST.
 - [x] Effective max HP. Python stores its calculation in `players.data.hp.effective_max`. S/character.ts reads the stored value. 14/6/2.
 - [x] Creature tiers. `apps/agent/creature_tiers.py` owns the player-level bands. The shared TypeScript copy and its duplicate tests were removed.
-- [ ] Inventory snapshot: S/inventory_snapshot.ts ↔ A/db_inventory_snapshot.py, which run the same join and projection. Owner: a shared SQL view. 5/4/4.
+- [x] Inventory snapshot. PostgreSQL `inventory_snapshot` owns the complete ordered projection for REST and room packets. The registered voice query builds its DM view from those same items.
 
 ### Milestone 16.2 — Content loaders and validators (27)
 

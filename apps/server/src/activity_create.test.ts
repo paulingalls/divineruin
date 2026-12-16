@@ -16,7 +16,10 @@ function setQueryStubs(stubs: QueryStub[]) {
     craftBounds,
     craftNarrator,
     materialsConsumed,
-    { match: "LEFT JOIN items", result: [{ inventory_revision: "7", item_id: null }] },
+    {
+      match: "inventory_snapshot",
+      result: [{ snapshot: { player_id: "player_1", inventory_revision: "7", inventory: [] } }],
+    },
   ]);
 }
 

@@ -4,6 +4,7 @@ import json
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from inventory_snapshot_fixture import snapshot_query
 from npcs_config_fixture import load_fixture_config
 from sample_fixtures import patch_location_reads
 
@@ -28,16 +29,13 @@ def _expected_npc_portraits() -> dict[str, dict[str, str]]:
 async def _session_init(player: dict) -> dict:
     mock_pool = AsyncMock()
     mock_pool.fetchrow = AsyncMock(return_value={"data": json.dumps(player), "patron_revision": 0})
-    mock_pool.fetch = AsyncMock(
-        side_effect=lambda query, *args: (
-            [{"inventory_revision": "0", "item_id": None}] if "inventory_revision" in query else []
-        )
-    )
-    with patch("db.get_pool", return_value=mock_pool):
-        with (
-            patch_location_reads({"id": "tavern", "name": "Tavern"}),
-        ):
-            return await db_session_queries.get_session_init_payload("p1", world_time="evening")
+    mock_pool.fetch = AsyncMock(return_value=[])
+    with (
+        patch("db.get_pool", return_value=mock_pool),
+        patch("db_queries.get_inventory_snapshot", snapshot_query([], revision="0")),
+        patch_location_reads({"id": "tavern", "name": "Tavern"}),
+    ):
+        return await db_session_queries.get_session_init_payload("p1", world_time="evening")
 
 
 class TestSessionInitPortraits:
