@@ -170,9 +170,15 @@ def runtime_inputs(inventory, runtime):
         "apps/agent/errand_tools.py",
         "apps/server/src/activity_create.ts",
         "apps/server/src/assigned_companion.ts",
+        "apps/server/src/index.ts",
     ):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_errand_dispatch_e2e.py")
-    for path in ("apps/server/src/assigned_companion.ts", "apps/server/src/catchup.ts"):
+    for path in (
+        "apps/server/src/activity_create.ts",
+        "apps/server/src/assigned_companion.ts",
+        "apps/server/src/catchup.ts",
+        "apps/server/src/index.ts",
+    ):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_assigned_companion_guards.py")
     for path in (
         "apps/agent/crafting_tools.py",
@@ -233,6 +239,7 @@ def runtime_inputs(inventory, runtime):
     for path in (
         "apps/server/src/activity_create.ts",
         "apps/server/src/activity-templates-api.ts",
+        "apps/server/src/index.ts",
         "apps/server/src/player_spell_tiers.ts",
     ):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_spell_tier_projection_e2e.py")
