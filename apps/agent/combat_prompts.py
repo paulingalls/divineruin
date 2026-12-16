@@ -11,10 +11,10 @@ def render_combat_guidance(gift_narration: str) -> str:
     ]
     reaction = "a REACTION at an open Beat-3 window (below)"
     ward = 'raising or dropping a Veil Ward (activate "veil_ward" / "veil_ward_dismiss")'
-    alternatives = (
-        ", ".join([reaction, *contributions]) + f", and {ward}" if contributions else f"{reaction} and {ward}"
-    )
-    subject = {0: "Two things are", 1: "Three things are"}.get(len(contributions), "These options are")
+    items = [reaction, *contributions, ward]
+    conjunction = " and " if len(items) == 2 else ", and "
+    alternatives = ", ".join(items[:-1]) + conjunction + items[-1]
+    subject = {2: "Two things are", 3: "Three things are"}.get(len(items), "These options are")
     return (
         f"""\
 
