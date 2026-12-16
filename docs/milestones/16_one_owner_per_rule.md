@@ -72,8 +72,8 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [x] Region ids: games/divineruin/content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
 - [ ] Settlement sizes and traits: H/location.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
 - [ ] Disposition ladder: H/role_archetype.ts remains alongside A/role_archetypes.py and A/sale_pricing.py. S/dispositions.ts was deleted with the repair quote route.
-- [ ] Resonance states and Hollow Echo bands: M/stores/hud-store.ts, M/audio/game-event-parsing.ts ↔ A/resonance.py, A/hollow_echo.py. The labels differ in case. 20/9/0.
-- [ ] Music states: M/audio/music-registry.ts ↔ A/creation_tools.py `VALID_MUSIC_STATES`.
+- [x] Resonance states and Hollow Echo bands. A shared wire schema owns the ids. Python checks its mechanics tables at import and mobile reads the schema for event admission.
+- [x] Music states. A shared wire schema drives agent publication, mobile event admission and debug buttons. The bundled track registry covers every playable state.
 
 ### Milestone 16.4 — Wire payload contracts (9)
 
