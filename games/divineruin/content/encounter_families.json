@@ -1,5 +1,5 @@
 {
-  "architect": "architect_scene",
-  "choir": "choir_scene",
-  "still": "still_scene"
+  "architect": "architect_registration",
+  "choir": "choir_registration",
+  "still": "still_registration"
 }

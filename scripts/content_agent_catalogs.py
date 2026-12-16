@@ -13,7 +13,11 @@ from action_sound_content import SoundCatalogError, parse_sound_catalogs
 from archetypes import parse_archetype_row
 from companion_profiles import parse_companion_row
 from economy_pricing import parse_economy_pricing
-from encounter_family_content import resolve_family_owners, resolve_family_templates
+from encounter_family_content import (
+    read_creature_rules,
+    resolve_family_owners,
+    resolve_family_templates,
+)
 from encounter_references import encounter_reference_errors
 from encounter_scene import validate_scene
 from hollowed_hallucinations import parse_hollowed_hallucination_row
@@ -129,7 +133,9 @@ def catalog_references(indexes: dict, report: Callable[[str, str, str, str], Non
     owners: dict[str, str] = {}
     if (families := indexes.get("encounter_families")) and (creatures := indexes.get("creatures")) is not None:
         try:
-            owners = resolve_family_owners(families["encounter_families"], creatures)
+            mapping = families["encounter_families"]
+            read_creature_rules(mapping)
+            owners = resolve_family_owners(mapping, creatures)
             resolve_family_templates(owners, indexes.get("encounter_templates") or {})
         except ContentSchemaError as error:
             report("encounter_families", "encounter_families", "/", str(error))
