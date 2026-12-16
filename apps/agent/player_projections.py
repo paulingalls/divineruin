@@ -4,6 +4,7 @@ import json
 
 import asyncpg
 
+from companion_profiles import select_companion_for_archetype
 from patron_favor import get_patron_tier
 from patron_passives import effective_max_hp
 
@@ -23,6 +24,15 @@ async def stamp_player_projections(player_id: str, *, conn: asyncpg.Connection) 
     if hp is not None and "max" in hp:
         hp["effective_max"] = effective_max_hp(player, hp["max"])
         projections["hp"] = hp
+    if archetype := player.get("class"):
+        companion = player.get("companion", {})
+        if companion.get("assigned_id") is None:
+            rows = await conn.fetch("SELECT id, data FROM companions")
+            complements = {row["id"]: json.loads(row["data"])["complements"] for row in rows}
+            projections["companion"] = {
+                **companion,
+                "assigned_id": select_companion_for_archetype(archetype, complements=complements),
+            }
     if projections:
         await conn.execute(
             "UPDATE players SET data = data || $2::jsonb "
@@ -30,4 +40,4 @@ async def stamp_player_projections(player_id: str, *, conn: asyncpg.Connection) 
             player_id,
             json.dumps(projections),
         )
-    return player
+    return player | projections

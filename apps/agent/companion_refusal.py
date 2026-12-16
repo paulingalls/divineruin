@@ -2,8 +2,6 @@
 
 from typing import Literal, NotRequired, TypedDict, cast
 
-from companion_profiles import select_companion_for_archetype
-
 RefusalKind = Literal["soft", "hard"]
 REFUSAL_FLAG = "companion_refusal"
 PLAYER_INITIATED_FLAG = "companion_player_initiated"
@@ -49,7 +47,15 @@ def reinvitation_action(companion_id: str, option: Literal["seek", "invite"]) ->
     return {"choice_id": REINVITATION_PREFIX + companion_id, "option": option}
 
 
+def stored_companion_id(player: dict) -> str:
+    companion = player.get("companion")
+    identity = companion.get("assigned_id") if isinstance(companion, dict) else None
+    if not isinstance(identity, str) or not identity:
+        raise ValueError("Player has no valid assigned companion stamp")
+    return identity
+
+
 def assigned_companion_id(player: dict) -> str | None:
     if get_companion_refusal(player) is not None:
         return None
-    return select_companion_for_archetype(player["class"])
+    return stored_companion_id(player)

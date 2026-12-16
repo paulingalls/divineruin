@@ -127,7 +127,7 @@ class TestResolveSingleActivity:
             patch(
                 "async_worker.db_queries.get_player",
                 new_callable=AsyncMock,
-                return_value={**SAMPLE_PLAYER, "class": "spy"},
+                return_value={**SAMPLE_PLAYER, "companion": {"assigned_id": "fixture_kite"}},
             ),
             patch(
                 "errand_resolution.db_content_queries.get_location",

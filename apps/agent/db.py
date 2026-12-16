@@ -177,19 +177,13 @@ def extract_exit_connections(exits: dict) -> list[str]:
 
 
 def resolve_player_companion_id(player: dict | None) -> str | None:
-    """The companion assigned to this player, from their archetype. None when unresolvable.
-
-    An archetype that matches no companion is already fatal at session start (agent.py's
-    dm_session raises), so this does not raise a second time: its callers are payload builders
-    whose own caller logs and continues, and raising here would drop the whole session_init —
-    character sheet, inventory, quests and map — over one field.
-    """
+    """Keep the rest of session_init available when a player's assignment is unusable."""
     if player is None or not (archetype := player.get("class")):
         return None
     try:
         return assigned_companion_id(player)
     except ValueError:
-        logger.warning("No companion resolves for archetype %r; session_init ships a null companion", archetype)
+        logger.warning("Invalid companion stamp for archetype %r; session_init omits the companion", archetype)
         return None
 
 

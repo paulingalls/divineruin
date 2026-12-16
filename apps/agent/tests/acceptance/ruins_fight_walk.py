@@ -20,7 +20,8 @@ import db_quest_queries
 import event_types as E
 from background_process import BackgroundProcess
 from combat_agent import CombatAgent
-from companion_profiles import get_companion_profile, select_companion_for_archetype
+from companion_profiles import get_companion_profile
+from companion_refusal import stored_companion_id
 from companion_scaling import scale_companion_stats_to_player_level
 from creation_rules import build_character_data
 from exploration_agent import ExplorationAgent
@@ -42,9 +43,9 @@ class RuinsFightWalk(FirstBloodWalk):
         )
         row["location_id"] = ROAD
         assert row["xp"] == 0 and row["level"] == 1
-        await self.pool.execute("UPDATE players SET data=$2::jsonb WHERE player_id=$1", self.player, json.dumps(row))
+        row = await db_mutations.create_player(self.player, None, row)
         await db_mutations.add_inventory_item(self.player, "greyvale_veil_fragment", 1, tainted=False)
-        companion = select_companion_for_archetype("warrior")
+        companion = stored_companion_id(row)
         self.sd.companion = CompanionState(id=companion, name=get_companion_profile(companion).name)
         self.route, self.outcome = route, "victory"
         self.bg = BackgroundProcess(self.session, self.sd)

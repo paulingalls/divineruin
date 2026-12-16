@@ -38,7 +38,11 @@ class TestFinalizeCharacter:
             await _finalize(ctx)
 
     @patch("creation_tools.db_session_queries.get_session_init_payload", new_callable=AsyncMock)
-    @patch("creation_tools.db_mutations.create_player", new_callable=AsyncMock)
+    @patch(
+        "creation_tools.db_mutations.create_player",
+        new_callable=AsyncMock,
+        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+    )
     async def test_finalize_initializes_patron_clock(self, mock_create_player, mock_get_payload):
         mock_get_payload.return_value = {
             "character": {"name": "Aric"},
@@ -65,7 +69,11 @@ class TestFinalizeCharacter:
         assert abs((datetime.now(UTC) - served).total_seconds()) < 60
 
     @patch("creation_tools.db_session_queries.get_session_init_payload", new_callable=AsyncMock)
-    @patch("creation_tools.db_mutations.create_player", new_callable=AsyncMock)
+    @patch(
+        "creation_tools.db_mutations.create_player",
+        new_callable=AsyncMock,
+        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+    )
     async def test_finalize_kaelen_projects_endurance_hp(self, mock_create_player, mock_get_payload):
         mock_get_payload.return_value = {
             "character": {},

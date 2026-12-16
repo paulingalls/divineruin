@@ -22,6 +22,7 @@ import abilities
 import ability_variants
 import db
 import db_mutations
+import db_queries
 from async_worker_claim import claim_resolving, revert_claim_safe
 from companion_profiles import load_companion_profiles
 from companion_refusal import assigned_companion_id
@@ -88,7 +89,9 @@ async def _errand_setup(
         player_id,
     )
     await load_companion_profiles()
-    companion_id = assigned_companion_id({"class": "mage"})
+    player = await db_queries.get_player(player_id, conn=pool)
+    assert player is not None
+    companion_id = assigned_companion_id(player)
     assert companion_id
     return {"companion_id": companion_id, "errand_type": "scout", "destination": destination}
 
@@ -261,7 +264,10 @@ async def test_artificer_with_lab_borrows_training_slot_and_blocks_follow_on(
 ) -> None:
     pool = await db.get_pool()
     player_id = f"player_slot_borrow_{borrower}"
-    await _craft_setup(pool, player_id, "Artificer", location_id=YARD)
+    await _craft_setup(pool, player_id, "artificer", location_id=YARD)
+    await pool.execute(
+        """UPDATE players SET data=jsonb_set(data, '{class}', '"Artificer"') WHERE player_id=$1""", player_id
+    )
     await _mentor_setup(pool, player_id)
     await db_mutations.add_inventory_item(
         player_id, LAB, 1, tainted=False, stolen_from="fixture_tidemenders_circle", conn=pool

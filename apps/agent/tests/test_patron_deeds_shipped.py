@@ -70,5 +70,6 @@ async def test_authored_judgment(player, patron, start, pending, awarded, amount
     if end > start:
         assert after["divine_favor"]["last_served_at"] > favor["last_served_at"]
         favor["last_served_at"] = after["divine_favor"]["last_served_at"]
-    after["hp"].pop("effective_max", None)
+    del before["hp"]["effective_max"]
+    del after["hp"]["effective_max"]
     assert after == dict(before, divine_favor=favor, patron_deeds={})

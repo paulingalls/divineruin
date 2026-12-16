@@ -62,10 +62,11 @@ async def _run_dm_session(player: dict) -> tuple[MagicMock, AsyncMock, SessionDa
 
 class TestReturningPlayerCompanion:
     @pytest.mark.asyncio
-    async def test_session_start_hydrates_the_nondefault_archetype_complement(self):
+    async def test_session_start_hydrates_the_stamped_companion(self):
         player = {
             "name": "Aric",
-            "class": "spy",
+            "class": "mage",
+            "companion": {"assigned_id": "fixture_kite"},
             "level": 19,
             "location_id": "accord_guild_hall",
             "flags": {"onboarding_beat": "complete", "companion_met": True},
@@ -83,16 +84,17 @@ class TestReturningPlayerCompanion:
         assert companion.last_speech_time > 0
 
     @pytest.mark.asyncio
-    async def test_unassignable_archetype_fails_loud_instead_of_defaulting(self):
+    async def test_invalid_stamp_fails_loud_at_returning_companion_hydration(self):
         player = {
             "name": "Aric",
-            "class": "necromancer",
+            "class": "warrior",
+            "companion": {"assigned_id": ""},
             "level": 1,
             "location_id": "accord_guild_hall",
             "flags": {"onboarding_beat": "complete", "companion_met": True},
         }
 
-        with pytest.raises(ValueError, match="necromancer"):
+        with pytest.raises(ValueError, match="no valid assigned companion stamp"):
             await _run_dm_session(player)
 
     @pytest.mark.asyncio
@@ -100,6 +102,7 @@ class TestReturningPlayerCompanion:
         player = {
             "name": "Aric",
             "class": "warrior",
+            "companion": {"assigned_id": "fixture_rook"},
             "level": 1,
             "location_id": "accord_guild_hall",
             "flags": {"onboarding_beat": "complete", "companion_met": True},

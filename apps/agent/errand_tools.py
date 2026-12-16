@@ -196,8 +196,6 @@ async def _resolve_companion_errand_impl(
                 try:
                     companion_data = companion_errand_data(player)
                 except ValueError as e:
-                    # ADR 0002 error shape: an unassignable archetype reaches the DM as a
-                    # ToolError, not a raw ValueError.
                     raise ToolError(f"Cannot resolve errand {errand_id}: {e}") from e
                 # Feed the bonus the live effective rank (session_count + affinity), not the
                 # stale players.data int (M6.4 / story-003). Same FOR UPDATE lock.

@@ -44,12 +44,10 @@ async def _run_resolution(activity: dict, outcome: dict):
         get_p,
         claim_p,
         revert_p,
-        # class is load-bearing on the errand branch below: the worker selects the companion
-        # from the archetype, so a classless player row fails loud rather than resolving as Kael.
         patch(
             "async_worker.db_queries.get_player",
             new_callable=AsyncMock,
-            return_value={"name": "Aldric", "class": "warrior"},
+            return_value={"name": "Aldric", "class": "warrior", "companion": {"assigned_id": "fixture_rook"}},
         ),
         patch("async_worker._resolve_one_outcome", new_callable=AsyncMock, return_value=outcome),
         patch(

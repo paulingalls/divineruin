@@ -37,6 +37,7 @@ async def _run_gameplay_greeting(last_summary, generate_reply, favor_loss=None, 
     player = {
         "name": "Aric",
         "class": "warrior",
+        "companion": {"assigned_id": "fixture_rook"},
         "level": 1,
         "location_id": "accord_guild_hall" if last_summary else None,
         "flags": {"onboarding_beat": onboarding_beat} if onboarding_beat is not None else {},

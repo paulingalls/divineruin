@@ -26,6 +26,7 @@ SAMPLE_PLAYER = {
     "name": "Aldric",
     "level": 3,
     "class": "warrior",
+    "companion": {"assigned_id": "fixture_rook"},
     "attributes": {
         "strength": 14,
         "dexterity": 12,

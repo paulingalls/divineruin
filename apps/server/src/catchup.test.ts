@@ -25,13 +25,13 @@ function makeRequest(method: string, path: string): Request {
   return new Request(`http://localhost${path}`, { method });
 }
 
-// The first four queries run before the player (#5) and companion (#6) reads. Idle chatter uses slot #7.
+// The first four queries run before the player read (#5). Idle chatter uses slot #6.
 function withCompanion(
   four: (unknown[] | Error)[],
   archetype: string,
   companionId: string,
 ): (unknown[] | Error)[] {
-  return [...four, [{ class: archetype }], [{ id: companionId }]];
+  return [...four, [{ class: archetype, companion: { assigned_id: companionId } }]];
 }
 
 beforeEach(() => {

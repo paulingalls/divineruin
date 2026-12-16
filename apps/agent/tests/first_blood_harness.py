@@ -36,7 +36,8 @@ from combat_martial import attack_ability
 from combat_participant import CombatParticipant
 from combat_state import CombatState
 from combat_turn import consume_legendary_action, declare_phase, resolve_phase
-from companion_profiles import get_companion_profile, select_companion_for_archetype
+from companion_profiles import get_companion_profile
+from companion_refusal import stored_companion_id
 from companion_scaling import scale_companion_stats_to_player_level
 from condition_restrictions import cannot_act, required_attack_sources
 from creation_rules import build_character_data
@@ -65,12 +66,12 @@ ARCHITECT_DRAIN_LIMIT = 64
 logger = logging.getLogger(__name__)
 
 
-async def _create_player(pool: Pool, pid: str, archetype: str, location: str, level: int) -> None:
+async def _create_player(pool: Pool, pid: str, archetype: str, location: str, level: int) -> dict:
     row = build_character_data(
         "First Blood", "human", archetype, None, "", created_at=datetime(2026, 11, 1, tzinfo=UTC)
     )
     row["location_id"] = location
-    await db_mutations.create_player(pid, None, row)
+    player = await db_mutations.create_player(pid, None, row)
     if level > 1:
         async with pool.acquire() as conn, conn.transaction():
             await _award_xp_core(
@@ -85,6 +86,7 @@ async def _create_player(pool: Pool, pid: str, archetype: str, location: str, le
         assert row is not None
         fresh = {name: {**row[name], "current": row[name]["max"]} for name in ("hp", "stamina", "focus") if name in row}
         await pool.execute("UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", pid, json.dumps(fresh))
+    return player
 
 
 @asynccontextmanager
@@ -123,7 +125,7 @@ async def fight(pool, archetype, seed, encounter_id=PATROL, player_level=1, *, p
     assert policy in ("basic", "caster", "veilrender"), policy
     pid = f"balance_{uuid4().hex}"
     location = "ashmark_corrupted_front" if policy == "veilrender" else "greyvale_wilderness_north"
-    await _create_player(pool, pid, archetype, location, player_level)
+    player = await _create_player(pool, pid, archetype, location, player_level)
     cantrip = None
     if policy in ("caster", "veilrender") and archetype in ("mage", "cleric"):
         library = await character_spells.get_known(pid)
@@ -138,7 +140,7 @@ async def fight(pool, archetype, seed, encounter_id=PATROL, player_level=1, *, p
             cantrip = "arcane_bolt"
         elif damage_cantrips:
             cantrip = damage_cantrips[0]
-    companion = select_companion_for_archetype(archetype)
+    companion = stored_companion_id(player)
     ctx = make_context(pid, room=make_mock_room(), companion_id=companion)
     ctx.userdata.companion.name = get_companion_profile(companion).name
     ctx.userdata.location_id = location

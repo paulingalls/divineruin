@@ -28,6 +28,7 @@ SAMPLE_PLAYER = {
     },
     "proficiencies": ["athletics", "arcana"],
     "companion": {
+        "assigned_id": "fixture_rook",
         "id": "companion_kael",
         "name": "Kael",
         "relationship_tier": 2,

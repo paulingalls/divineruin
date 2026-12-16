@@ -25,7 +25,7 @@ import spells
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
 from archetypes import get_archetype_chassis
 from asset_utils import slug_asset_url
-from companion_profiles import select_companion_for_archetype
+from companion_refusal import stored_companion_id
 from creation_deities import get_deities
 from creation_portrait import generate_player_portrait
 from creation_rules import build_character_data, infer_culture, select_starting_spells
@@ -275,7 +275,7 @@ async def finalize_character(context: RunContext) -> str | tuple:
 
     # Persist to DB
     try:
-        await db_mutations.create_player(sd.player_id, None, character_data)
+        character_data = await db_mutations.create_player(sd.player_id, None, character_data)
     except Exception as e:
         logger.exception("Failed to create player %s", sd.player_id)
         raise ToolError("Failed to save character. Please try again.") from e
@@ -297,18 +297,12 @@ async def finalize_character(context: RunContext) -> str | tuple:
         steps_succeeded = False
         logger.exception("Failed to grant starting spells for %s", sd.player_id)
 
-    # Bind the starting companion (story-003): the one companion whose `complements` lists this
-    # archetype. Non-fatal for the same reason as the spell grant above — the character is
-    # already persisted, and a grant hiccup must not strand it companionless AND uncreated.
-    # Pre-bound so the beat-3/4 handoff below can read it: bound only inside the try, a raising
-    # selector would make it an UnboundLocalError at the handoff — the same crash by another route.
-    companion_id: str | None = None
+    companion_id = stored_companion_id(character_data)
     try:
-        companion_id = select_companion_for_archetype(cs.class_choice)
         await db_mutations_companion.insert_companion_relationship_if_absent(sd.player_id, companion_id)
     except Exception:
         steps_succeeded = False
-        logger.exception("Failed to assign a starting companion for %s", sd.player_id)
+        logger.exception("Failed to grant the starting companion relationship for %s", sd.player_id)
 
     # Update session state
     sd.location_id = character_data["location_id"]
@@ -366,8 +360,6 @@ async def finalize_character(context: RunContext) -> str | tuple:
         ),
     )
     sd.onboarding_beat = 1
-    # companion_id is the value bound inside the guarded selection above — NOT a second call to
-    # the selector, which would convert a deliberately swallowed content bug into a crashed handoff.
     agent = OnboardingAgent(onboarding_beat=1, chat_ctx=summary_ctx, companion_id=companion_id)
     if steps_succeeded:
         sound_id = ACTION_SOUND_EXPORTS["ACTION_FINALIZE_CHARACTER"]

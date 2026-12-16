@@ -36,6 +36,7 @@ from sample_fixtures import make_mock_room
 import db
 import db_activity_queries
 import db_mutations
+import db_queries
 from companion_profiles import get_companion_profile, load_companion_profiles
 from companion_refusal import assigned_companion_id
 from dispatch_agent import create_dispatch_agent
@@ -69,7 +70,9 @@ def _given_dispatch_scene(harness: SimpleNamespace) -> None:
         await db_mutations.set_player_flag("player_1", "companion_met", True)
         await clear_async_activities(pool, "player_1")
         await load_companion_profiles()
-        companion_id = assigned_companion_id({"class": "mage"})
+        player = await db_queries.get_player("player_1", conn=pool)
+        assert player is not None
+        companion_id = assigned_companion_id(player)
         assert companion_id is not None
         profile = get_companion_profile(companion_id)
 

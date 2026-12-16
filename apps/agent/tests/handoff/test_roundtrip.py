@@ -143,7 +143,11 @@ class TestCreationOnboardingCityRoundTrip:
 
     @pytest.mark.asyncio
     @patch("creation_tools.db_session_queries.get_session_init_payload", new_callable=AsyncMock)
-    @patch("creation_tools.db_mutations.create_player", new_callable=AsyncMock)
+    @patch(
+        "creation_tools.db_mutations.create_player",
+        new_callable=AsyncMock,
+        side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_kite"}},
+    )
     async def test_finalize_returns_onboarding_agent(self, mock_create_player, mock_get_payload):
         """finalize_character returns OnboardingAgent at beat 1."""
         from creation_tools import finalize_character
