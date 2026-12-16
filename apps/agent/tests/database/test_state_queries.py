@@ -50,23 +50,6 @@ class TestStateQueries:
         result = await db_relationship_queries.get_npc_dispositions([], "p1")
         assert result == {}
 
-    @pytest.mark.asyncio
-    async def test_get_player_inventory_raises_on_id_in_neither_catalog(self):
-        mock_pool = AsyncMock()
-        mock_pool.fetch = AsyncMock(
-            return_value=[
-                {
-                    "item_id": "ghost_blade",
-                    "item_data": None,
-                    "material_data": None,
-                    "slot_data": json.dumps({"quantity": 1}),
-                }
-            ]
-        )
-
-        with patch("db.get_pool", return_value=mock_pool), pytest.raises(ValueError, match="'ghost_blade'"):
-            await db_queries.get_player_inventory("p1")
-
     def test_crystal_flask_is_both_an_item_and_a_material(self):
         for catalog in ("items.json", "materials_catalog.json"):
             rows = json.loads(pack_file(catalog).read_text())

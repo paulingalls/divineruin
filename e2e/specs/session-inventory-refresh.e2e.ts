@@ -63,7 +63,6 @@ async function seed(player: string, other = false) {
     JSON.stringify({
       name: "Craft Tester",
       gold: startingGold,
-      class: "warrior",
       location_id: "millhaven",
       proficiencies: ["crafting"],
     }),

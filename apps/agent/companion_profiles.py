@@ -2,6 +2,7 @@
 
 import json
 import logging
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from catalog_parse import ATTRIBUTE_KEYS
@@ -98,7 +99,6 @@ class Companion:
     passives: tuple[CompanionPassive, ...]
     actives: tuple[CompanionActive, ...]
     reactions: tuple[CompanionReaction, ...]
-    complements: tuple[str, ...]
     voice_id: str
     errand_injury_reduction: int
     errand_frames: dict[str, str]
@@ -198,7 +198,6 @@ def parse_companion_row(companion_id: str, data: dict) -> Companion:
             )
             for reaction in data["reactions"]
         ),
-        complements=tuple(data["complements"]),
         voice_id=data["voice_id"],
         errand_injury_reduction=int(data["errand_injury_reduction"]),
         errand_frames=data["errand_frames"],
@@ -238,14 +237,9 @@ def progression_gains_up_to(profile: Companion, player_level: int) -> tuple[Prog
     return tuple(milestone for milestone in profile.progression if milestone.level <= player_level)
 
 
-def select_companion_for_archetype(archetype_id: str) -> str:
-    """Return the id of the one companion whose `complements` lists this archetype.
-
-    The four `complements` lists partition the 18 archetypes exactly, so a zero-match or a
-    multi-match is a content bug: raise rather than leave a new character companionless or
-    silently pick one of two (constraint 4). Sync, over the already-loaded catalog.
-    """
-    matches = sorted(cid for cid, c in _companion_profiles.items() if archetype_id in c.complements)
+def select_companion_for_archetype(archetype_id: str, *, complements: Mapping[str, Sequence[str]]) -> str:
+    """Return the unique companion for an archetype or refuse invalid catalog data."""
+    matches = sorted(companion_id for companion_id, classes in complements.items() if archetype_id in classes)
     if len(matches) != 1:
         raise ValueError(f"archetype {archetype_id!r} matches {len(matches)} companions: {matches}")
     return matches[0]

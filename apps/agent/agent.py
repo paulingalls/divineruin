@@ -242,6 +242,9 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
         from session_hydration import hydrate_session_state
 
         await hydrate_session_state(userdata, player)
+        player = await db_queries.get_player(player_id)
+        if player is None:
+            raise ValueError(f"Missing player after session hydration: {player_id}")
 
         if player.get("flags", {}).get("companion_met"):
             from companion_relationship_queries import hydrate_assigned_companion_state
@@ -260,17 +263,14 @@ async def _start_dm_session(ctx, player_id, session_id, predecessor) -> None:
             await db_mutations.set_player_flag(player_id, "onboarding_beat", ONBOARDING_COMPLETE)
             onboarding_beat = ONBOARDING_COMPLETE
         if isinstance(onboarding_beat, int):
-            from companion_profiles import select_companion_for_archetype
+            from companion_refusal import stored_companion_id
             from onboarding_agent import OnboardingAgent
 
             userdata.onboarding_beat = onboarding_beat
             session = _session_with_listeners("claude-haiku-4-5-20251001", userdata)
-            # Resolve the companion from the archetype, NOT from userdata.companion: that is
-            # written only when the companion_met flag is already set, so a player reconnecting
-            # AT beat 3 has None there — and beat 3 is where the companion is staged.
             onboarding_agent = OnboardingAgent(
                 onboarding_beat=onboarding_beat,
-                companion_id=select_companion_for_archetype(player["class"]),
+                companion_id=stored_companion_id(player),
                 publish_session_init=True,
             )
             await start_session(ctx.room, session, onboarding_agent, userdata)

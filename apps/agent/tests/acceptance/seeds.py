@@ -13,6 +13,9 @@ from decimal import Decimal
 import asyncpg
 from pack_files import selected_combat_world, town_location
 
+import db
+import db_queries
+import progression_tools
 from world_schema import validate_world_row
 
 
@@ -54,22 +57,43 @@ async def seed_player(
 ) -> str:
     """Upsert a player row with a valid archetype and starting location.
 
-    `class_` picks the companion too: every companion surface derives the assigned
-    companion from the archetype's `complements` (companion_profiles.select_companion_for_archetype),
-    so a scenario about Kael must seed a class Kael complements.
     `known_spells` seeds the castable spell library (seed_known_spells).
     """
-    data = {**_DEFAULT_PLAYER, "class": class_, "location_id": location_id}
-    await conn.execute(
-        """
-        INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb)
-        ON CONFLICT (player_id) DO UPDATE SET data = $2::jsonb
-        """,
-        player_id,
-        json.dumps(data),
-    )
-    await seed_known_spells(conn, player_id, known_spells)
+    from db_transactions import write_transaction
+    from player_projections import stamp_player_projections
+
+    async with write_transaction(conn) as tx:
+        data = {**_DEFAULT_PLAYER, "class": class_, "location_id": location_id}
+        await tx.execute(
+            """
+            INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb)
+            ON CONFLICT (player_id) DO UPDATE SET data = $2::jsonb
+            """,
+            player_id,
+            json.dumps(data),
+        )
+        await stamp_player_projections(player_id, conn=tx)
+        await seed_known_spells(tx, player_id, known_spells)
     return player_id
+
+
+async def award_xp(
+    pid: str, amount: int, reason: str
+) -> tuple[progression_tools.AwardXpResult, list[tuple[str, dict]]]:
+    """Drive the production XP Resolve on a locked row and return its buffered events."""
+    pending_events: list[tuple[str, dict]] = []
+    async with db.transaction() as conn:
+        player = await db_queries.get_player(pid, conn=conn, for_update=True)
+        assert player is not None
+        result = await progression_tools._award_xp_core(
+            player_id=pid,
+            player=player,
+            amount=amount,
+            reason=reason,
+            conn=conn,
+            pending_events=pending_events,
+        )
+    return result, pending_events
 
 
 def location_row(location_id: str, *, x: int, y: int, **fields: object) -> dict:
@@ -263,11 +287,14 @@ async def dispatch_due_errand(
     from companion_profiles import load_companion_profiles
     from companion_refusal import assigned_companion_id
     from db_mutations import set_player_flag
+    from db_queries import get_player
     from dispatch_agent import DispatchAgent
 
     await set_player_flag(player_id, "companion_met", True, conn=conn)
     await load_companion_profiles()
-    companion = assigned_companion_id({"class": "mage"})
+    player = await get_player(player_id, conn=conn)
+    assert player is not None
+    companion = assigned_companion_id(player)
     assert companion is not None
     if location_id is None:
         location_id = town_location()

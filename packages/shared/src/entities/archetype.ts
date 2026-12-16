@@ -1,7 +1,5 @@
 // Runtime archetype chassis with normalized magic source.
 
-import type { SpellTier } from "./spell";
-
 export type HpCategory = "martial" | "primal_divine" | "arcane_shadow";
 
 export type ResourcePattern = "stamina_only" | "focus_only" | "focus_primary" | "split";
@@ -42,5 +40,4 @@ export interface Archetype {
   weapon_proficiencies: string[];
   starting_skills: StartingSkills;
   magic_source: MagicSource | null; // M8; null for pure martials (no magic)
-  spell_tier_min_levels: Partial<Record<SpellTier, number>>;
 }

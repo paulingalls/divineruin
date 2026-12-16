@@ -61,7 +61,9 @@ class TestResolveCompanionErrand:
         activity_mod = MagicMock()
         activity_mod.get_activity = AsyncMock(return_value=_due_activity())
         queries_mod = MagicMock()
-        queries_mod.get_player = AsyncMock(return_value={"player_id": "player_1", "class": "warrior"})
+        queries_mod.get_player = AsyncMock(
+            return_value={"player_id": "player_1", "class": "warrior", "companion": {"assigned_id": "fixture_rook"}}
+        )
         mutations_mod = MagicMock()
         mutations_mod.update_activity = AsyncMock()
 
@@ -88,7 +90,9 @@ class TestResolveCompanionErrand:
         activity_mod = MagicMock()
         activity_mod.get_activity = AsyncMock(return_value=_due_activity())
         queries_mod = MagicMock()
-        queries_mod.get_player = AsyncMock(return_value={"player_id": "player_1", "class": "warrior"})
+        queries_mod.get_player = AsyncMock(
+            return_value={"player_id": "player_1", "class": "warrior", "companion": {"assigned_id": "fixture_rook"}}
+        )
         mutations_mod = MagicMock()
         mutations_mod.update_activity = AsyncMock()
 
@@ -115,7 +119,9 @@ class TestResolveCompanionErrand:
         activity_mod = MagicMock()
         activity_mod.get_activity = AsyncMock(return_value=_due_activity())
         queries_mod = MagicMock()
-        queries_mod.get_player = AsyncMock(return_value={"player_id": "player_1", "class": "warrior"})
+        queries_mod.get_player = AsyncMock(
+            return_value={"player_id": "player_1", "class": "warrior", "companion": {"assigned_id": "fixture_rook"}}
+        )
         mutations_mod = MagicMock()
         mutations_mod.update_activity = AsyncMock()
 

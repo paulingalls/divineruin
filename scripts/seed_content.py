@@ -99,7 +99,7 @@ UPSERT_SQL = """
     INSERT INTO {table} ({pk_col}, data)
     VALUES ($1, $2::jsonb)
     ON CONFLICT ({pk_col}) DO UPDATE SET data = {data}
-    WHERE {stored} IS DISTINCT FROM {data}
+    WHERE {stored} IS DISTINCT FROM {expected}
 """
 
 
@@ -109,12 +109,18 @@ def upsert_query(table: str, production: bool = False) -> str:
     pk_col = PK_COLUMN.get(table, "id")
     data = "EXCLUDED.data"
     stored = f"{table}.data"
-    if table == "players":
-        stored += " #- '{hp,effective_max}' #- '{divine_favor,tier}'"
     if production and table == "gathering_nodes":
         state = ", ".join(f"'{key}', gathering_nodes.data->'{key}'" for key in GATHERING_STATE_KEYS)
         data += f" || jsonb_build_object({state})"
-    return UPSERT_SQL.format(table=table, pk_col=pk_col, data=data, stored=stored)
+    expected = data
+    if table == "players":
+        stored += " #- '{hp,effective_max}' #- '{divine_favor,tier}' #- '{unlocked_spell_tiers}'"
+        stored = (
+            f"(({stored}) - 'companion'::text, "
+            "COALESCE((players.data->'companion') - 'assigned_id'::text, '{}'::jsonb))"
+        )
+        expected = "(EXCLUDED.data - 'companion'::text, COALESCE(EXCLUDED.data->'companion', '{}'::jsonb))"
+    return UPSERT_SQL.format(table=table, pk_col=pk_col, data=data, stored=stored, expected=expected)
 
 
 _MISPARSED_URL = "DATABASE_URL does not parse; percent-encode reserved characters in the password"

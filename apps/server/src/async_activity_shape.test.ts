@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import {
   craftBounds,
   craftNarrator,
+  materialsConsumed,
   dbMockFactory,
   getCapturedQueries,
   makeRequest,
@@ -34,14 +35,11 @@ test("a craft missing its result name fails before the activity insert", async (
     { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
     craftBounds,
     craftNarrator,
-    { match: "LEFT JOIN items", result: [{ inventory_revision: "7", item_id: null }] },
     {
-      match: "item_id IN",
-      result: [
-        { item_id: "iron_ingot", quantity: 1, tainted: false, stolen_from: null },
-        { item_id: "leather_strip", quantity: 1, tainted: false, stolen_from: null },
-      ],
+      match: "inventory_snapshot",
+      result: [{ snapshot: { player_id: "player_1", inventory_revision: "7", inventory: [] } }],
     },
+    materialsConsumed,
   ]);
 
   const error = spyOn(console, "error").mockImplementation(() => {});

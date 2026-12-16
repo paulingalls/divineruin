@@ -181,6 +181,8 @@ class Fight:
         for pid in self.ids:
             raw = json.loads(await self.pool.fetchval("SELECT data FROM players WHERE player_id=$1", pid))
             expected = {key: raw[key] for key in RESTORE_KEYS if key in raw}
+            if "hp" in expected:
+                del expected["hp"]["effective_max"]
             flags = raw.get("flags", {})
             if captured := {
                 key: flags[key] for key in ("shadow_veil", "concealed", "encounter_concealment") if key in flags

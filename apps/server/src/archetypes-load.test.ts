@@ -91,7 +91,7 @@ describe("parseArchetypeRow — fail-loud validation", () => {
       magic_source: "arcane",
       spell_tier_min_levels: { minor: 1 },
     };
-    expect((await parseArchetypeRow("x", caster)).spell_tier_min_levels).toEqual({ minor: 1 });
+    expect((await parseArchetypeRow("x", caster)).magic_source).toBe("arcane");
     const { spell_tier_min_levels: _omit, ...missing } = caster;
     expect(parseArchetypeRow("x", missing)).rejects.toThrow(/spell_tier_min_levels/);
     expect(

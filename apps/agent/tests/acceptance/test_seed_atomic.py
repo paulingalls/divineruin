@@ -239,9 +239,13 @@ def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, ca
     snapshot = asyncio.run(rows(fresh_migrated_db))
     fixtures = json.loads((pack_file("players.json")).read_text())
     assert {r["player_id"] for r in snapshot["players"]} == {p["player_id"] for p in fixtures}
+    companions = json.loads(pack_file("companions.json").read_text())
     for row in snapshot["players"]:
         player = row["data"]
         assert player["hp"]["effective_max"] == effective_hp(player)["max"]
+        assert [entry["id"] for entry in companions if player["class"] in entry["complements"]] == [
+            player["companion"]["assigned_id"]
+        ]
     assert {(r["player_id"], r["location_id"]) for r in snapshot["player_map_progress"]} == {
         (p["player_id"], p["location_id"]) for p in fixtures
     }

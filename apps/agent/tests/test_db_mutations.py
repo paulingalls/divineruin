@@ -1,7 +1,5 @@
 from unittest.mock import AsyncMock
 
-import pytest
-
 import db_mutations
 
 
@@ -13,14 +11,3 @@ class TestCreateWorkspaceRental:
         sql, *params = conn.execute.call_args.args
         assert "INSERT INTO workspace_rentals" in sql
         assert params == [rid, "p1", "millhaven", "forge", "rental", None]
-
-
-class TestConsumePlayerMaterials:
-    async def test_raises_on_short_stack_instead_of_deleting(self):
-        conn = AsyncMock()
-        conn.fetch = AsyncMock(
-            return_value=[{"item_id": "iron_ore", "quantity": 1, "tainted": False, "stolen_from": None}]
-        )
-        with pytest.raises(ValueError, match="exceeds held quantity"):
-            await db_mutations.consume_player_materials("p1", {"iron_ore": 2}, conn=conn)
-        conn.execute.assert_not_awaited()

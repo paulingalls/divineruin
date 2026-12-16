@@ -52,7 +52,7 @@ def test_companion_prompt_omits_the_progression_header_before_the_first_gain():
     )
 
 
-async def _award_from_level(level: int, xp: int, amount: int, archetype: str = "warrior"):
+async def _award_from_level(level: int, xp: int, amount: int, companion_id: str = "fixture_rook"):
     _, conn = make_db_mod()
     conn.fetch = AsyncMock(return_value=[])
     mutations = MagicMock()
@@ -60,7 +60,7 @@ async def _award_from_level(level: int, xp: int, amount: int, archetype: str = "
     mutations.set_player_flag = AsyncMock()
     result = await _award_xp_core(
         player_id="player_1",
-        player={**GUILD_PLAYER, "class": archetype, "level": level, "xp": xp},
+        player={**GUILD_PLAYER, "companion": {"assigned_id": companion_id}, "level": level, "xp": xp},
         amount=amount,
         reason="legend reached",
         conn=conn,
@@ -116,10 +116,10 @@ async def test_multi_level_jump_across_20_grants_the_legendary_exactly_once():
 
 
 @pytest.mark.asyncio
-async def test_legendary_names_the_archetype_s_own_companion_not_a_fixed_one():
+async def test_legendary_names_the_stamped_companion():
     """Kite is intentionally nonverbal."""
     with patch("progression_tools.milestone_tools.apply_milestone_grant", new_callable=AsyncMock):
-        result = await _award_from_level(19, 10250, 1000, archetype="beastcaller")
+        result = await _award_from_level(19, 10250, 1000, companion_id="fixture_kite")
 
     assert _companion_grants(result) == [
         {

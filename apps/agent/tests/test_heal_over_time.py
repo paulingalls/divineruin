@@ -168,7 +168,8 @@ async def test_combat_end_settles_regeneration_before_life_settlement(healer, ou
     ]
     expected = {pid: await healer.read(pid) for pid in (healer.player, ally, unmarked)}
     assert pushes == [
-        ([pid], {"type": "hp_changed", **row["hp"], "temp_hp": row.get("temp_hp", 0)}) for pid, row in expected.items()
+        ([pid], {"type": "hp_changed", **effective_hp(row), "temp_hp": row.get("temp_hp", 0)})
+        for pid, row in expected.items()
     ]
     if outcome == "victory":
         assert expected[healer.player]["hp"]["current"] == 1

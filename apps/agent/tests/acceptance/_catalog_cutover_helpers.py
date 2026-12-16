@@ -129,9 +129,12 @@ async def started(reset_db_pool, monkeypatch):
         await pool.execute("UPDATE players SET data = $2::jsonb WHERE player_id = $1", pid, json.dumps(created))
         pending_events = []
         async with pool.acquire() as conn, conn.transaction():
+            from player_projections import stamp_player_projections
+
+            stamped = await stamp_player_projections(pid, conn=cast(asyncpg.Connection, conn))
             await _award_xp_core(
                 player_id=pid,
-                player=created,
+                player=stamped,
                 amount=XP_FOR_LEVEL[level],
                 reason="strength reference",
                 conn=cast(asyncpg.Connection, conn),

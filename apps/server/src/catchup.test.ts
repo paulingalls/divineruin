@@ -25,13 +25,13 @@ function makeRequest(method: string, path: string): Request {
   return new Request(`http://localhost${path}`, { method });
 }
 
-// The first four queries run before the player (#5) and companion (#6) reads. Idle chatter uses slot #7.
+// The first four queries run before the player read (#5). Idle chatter uses slot #6.
 function withCompanion(
   four: (unknown[] | Error)[],
   archetype: string,
   companionId: string,
 ): (unknown[] | Error)[] {
-  return [...four, [{ class: archetype }], [{ id: companionId }]];
+  return [...four, [{ class: archetype, companion: JSON.stringify({ assigned_id: companionId }) }]];
 }
 
 beforeEach(() => {
@@ -40,15 +40,6 @@ beforeEach(() => {
 });
 
 describe("handleGetCatchUpFeed", () => {
-  test("omits the idle line when the companion cannot be resolved", async () => {
-    mockQueryResults = [[], [], [], [], [{ class: null }]];
-
-    const res = await handleGetCatchUpFeed(makeRequest("GET", "/api/catchup"), "player_1");
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { items: { type: string }[] };
-    expect(body.items.map((i) => i.type)).not.toContain("companion_idle");
-  });
-
   test("a rejected companion query drops the idle line, it does not 500 the feed", async () => {
     mockQueryResults = [[], [], [], [], new Error("ERR_POSTGRES_IDLE_TIMEOUT")];
 

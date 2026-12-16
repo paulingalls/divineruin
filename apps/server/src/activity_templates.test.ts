@@ -2,10 +2,12 @@ import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import { beforeEach, describe, expect, mock, test } from "bun:test";
 import {
   dbMockFactory,
+  emptyMaterialTotals,
   getCapturedQueries,
   makeRequest,
   resetMockDb,
   setQueryStubs,
+  spellTierPlayer,
   trainingStart,
 } from "./activities-test-mock.ts";
 import { setupErrandTemplatesFixture } from "./test-fixtures/errand-templates.ts";
@@ -25,6 +27,7 @@ const { getAllTrainingPrograms, getErrandTemplate, parseProgramRows, setTraining
 
 beforeEach(() => {
   resetMockDb();
+  setQueryStubs([emptyMaterialTotals]);
   setupErrandTemplatesFixture();
   setupTrainingConfigFixture();
 });
@@ -85,7 +88,10 @@ test("an in-flight spell cycle stays visible after its program leaves the catalo
   await setupTrainingSpellCatalogs();
   const startTime = "2026-09-17T14:00:00.000Z";
   setQueryStubs([
-    { match: "FROM players", result: [{ class: "mage", level: "3" }] },
+    {
+      match: "FROM players",
+      result: [spellTierPlayer("mage", 3, ["standard"])],
+    },
     { match: "claim_activity_slot", result: [{ slot: "training" }] },
     trainingStart,
   ]);
@@ -111,6 +117,7 @@ test("an in-flight spell cycle stays visible after its program leaves the catalo
     ),
   );
   setQueryStubs([
+    emptyMaterialTotals,
     {
       match: "FROM training_activities",
       result: [{ id, activity_type, state, data, created_at: startTime, transition_at }],

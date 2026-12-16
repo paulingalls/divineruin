@@ -139,8 +139,7 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
 
     // A transient companion read failure should only drop the cosmetic idle line.
     const companionPromise = resolveAssignedCompanion(playerId).catch((err): AssignedCompanion => {
-      logError("[catchup] companion resolution query failed:", err);
-      return { ok: false, status: 500, error: String(err) };
+      return { ok: false, status: 500, error: `Companion resolution query failed: ${String(err)}` };
     });
 
     const [rows, newsRows, whisperRows, trainingRows, companion] = await Promise.all([
@@ -204,6 +203,11 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
     // Sort by type priority
     items.sort((a, b) => TYPE_SORT_ORDER[a.type] - TYPE_SORT_ORDER[b.type]);
 
+    if (!companion.ok && companion.status === 500) {
+      logError(`[catchup] companion resolution failed for ${playerId}:`, companion.error);
+      logDiag("catchup.companion", () => ({ playerId, error: companion.error }));
+    }
+
     // If no resolved/pending items, add companion idle chatter
     const hasActionable = items.some(
       (i) => i.type === "pending_decision" || i.type === "resolved" || i.type === "god_whisper",
@@ -237,9 +241,6 @@ export async function handleGetCatchUpFeed(_req: Request, playerId: string): Pro
             progress: null,
           });
         }
-      } else if (!companion.refused) {
-        logError("[catchup] companion resolution failed:", companion.error);
-        logDiag("catchup.companion", () => ({ playerId, error: companion.error }));
       }
     }
 

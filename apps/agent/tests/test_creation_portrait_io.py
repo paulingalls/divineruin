@@ -20,7 +20,11 @@ async def test_finalize_opens_no_http_client_for_the_portrait():
     ctx.userdata = SessionData(player_id="test_portrait_io", location_id="", room=None, creation_state=cs)
     payload = {"character": {"name": "Aric"}, "location": None, "quests": [], "inventory": []}
     with (
-        patch("creation_tools.db_mutations.create_player", new_callable=AsyncMock),
+        patch(
+            "creation_tools.db_mutations.create_player",
+            new_callable=AsyncMock,
+            side_effect=lambda _pid, _account, data: {**data, "companion": {"assigned_id": "fixture_rook"}},
+        ),
         patch("creation_tools.db_session_queries.get_session_init_payload", AsyncMock(return_value=payload)),
         patch("httpx.AsyncClient") as client,
     ):

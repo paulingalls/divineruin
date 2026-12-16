@@ -20,15 +20,16 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [x] Slot model: Postgres `claim_activity_slot` (migration 078) owns the three slots and the Portable Lab borrow. `test_artificer_slot_e2e.py` exercises authenticated HTTP and registered voice callers against the same rows.
 - [x] Slot count and lock SQL: `claim_activity_slot` serializes each player's claims before counting occupied slots. The cross-surface acceptance races two dispatches against an empty history.
 - [x] Craft duration: The recipe row owns both wait bounds. REST and registered voice creation persist them, and the REST template listing displays them. Seeded acceptance covers the shipped field-craft bounds and an independently authored interval.
-- [ ] Inventory allocation: S/inventory_allocation.ts ↔ A/inventory_allocation.py. Covers stolen excluded, tainted first. Owner: Py or SQL. 2/3/2.
+- [x] Inventory allocation: PostgreSQL owns eligible counts and atomic deductions. Authenticated REST and registered voice use the same material rules, excluding stolen stacks and consuming eligible tainted stacks first.
 - [x] Workspace tier: Postgres `accessible_workspaces` owns rental and Portable Lab access. Registered voice lookup and craft starts on both surfaces exercise its output.
-- [ ] Assigned companion: S/assigned_companion.ts ↔ A/companion_profiles.py `select_companion_for_archetype`. Owner: stored on the player row. 2/25/0. Sprint escalating-guidance added the refusal rule to both sides: S/assigned_companion.ts reads `flags.companion_refusal` and its presence, and A/companion_refusal.py decodes it for A/errand_tools.py and the A/db.py session-init.
+- [x] Assigned companion. Python stamps the catalog-derived assignment in `players.data.companion.assigned_id`. Registered voice, the worker and REST read that identity; refusal remains player state.
 - [x] Training cycle start: PostgreSQL owns the first-half roll, initial state and transition time for REST and both registered voice starts.
-- [ ] Spell-tier unlock: H/archetype_tiers.ts ↔ A/leveling.py. Owner: Py. 2/10/1.
+- [x] Spell-tier unlock: Python stamps unlocked tiers for REST training.
 - [x] Patron favor tier. Python stamps the canonical tier on the player row. PostgreSQL uses the stored tier to capture Craft Blessing and set the same bounds for voice and REST.
 - [x] Effective max HP. Python stores its calculation in `players.data.hp.effective_max`. S/character.ts reads the stored value. 14/6/2.
 - [x] Creature tiers. `apps/agent/creature_tiers.py` owns the player-level bands. The shared TypeScript copy and its duplicate tests were removed.
-- [ ] Inventory snapshot: S/inventory_snapshot.ts ↔ A/db_inventory_snapshot.py, which run the same join and projection. Owner: a shared SQL view. 5/4/4.
+- [x] Inventory snapshot. PostgreSQL `inventory_snapshot` owns the complete ordered projection for REST and room packets. The registered voice query builds its DM view from those same items.
+- [ ] Spell source admission: S/activity_create.ts and S/activity-templates-api.ts each retype `magic_source === "cross" || magic_source === spell.source` ↔ A/spell_knowledge.py `validate_spell_source`. Owner: Py, stamped with the tiers or read as the studiable set. Found in sprint one-owner-rules-close review (design F7, 2026-12-16).
 
 ### Milestone 16.2 — Content loaders and validators (27)
 

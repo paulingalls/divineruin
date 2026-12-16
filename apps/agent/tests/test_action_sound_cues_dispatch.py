@@ -102,7 +102,11 @@ async def test_fresh_errand_cues_after_commit_and_cached_read_is_silent(tier, ri
         "parameters": {"errand_type": "scout"},
     }
     activity = MagicMock(get_activity=AsyncMock(side_effect=lambda *a, **k: row.copy()))
-    queries = MagicMock(get_player=AsyncMock(return_value={"player_id": "player_1", "class": "warrior"}))
+    queries = MagicMock(
+        get_player=AsyncMock(
+            return_value={"player_id": "player_1", "class": "warrior", "companion": {"assigned_id": "fixture_rook"}}
+        )
+    )
 
     async def update(_id, updates, **_kwargs):
         assert _kwargs["conn"] is conn
@@ -398,7 +402,15 @@ async def test_real_begin_writes_before_router_cue(kind):
         content = MagicMock(
             get_errand_template=AsyncMock(return_value={"duration_min_seconds": 37, "duration_max_seconds": 43})
         )
-        queries = MagicMock(get_player=AsyncMock(return_value={"class": "mage", "flags": {"companion_met": True}}))
+        queries = MagicMock(
+            get_player=AsyncMock(
+                return_value={
+                    "class": "mage",
+                    "companion": {"assigned_id": "fixture_rook"},
+                    "flags": {"companion_met": True},
+                }
+            )
+        )
         activity = MagicMock(claim_activity_slot=AsyncMock(return_value="companion"))
 
         mutations = MagicMock()

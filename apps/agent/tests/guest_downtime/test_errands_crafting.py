@@ -21,7 +21,7 @@ from . import (
 def _errand_player_by_id(player_id: str, **kwargs: object) -> dict:
     player = player_by_id(player_id, **kwargs)
     if player_id == "player_1":
-        player["class"] = "spy"
+        player["companion"] = {"assigned_id": "fixture_kite"}
     return player
 
 

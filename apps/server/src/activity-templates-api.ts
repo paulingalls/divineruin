@@ -3,11 +3,11 @@ import { validateTrainingActivityRow } from "./training_activity_row.ts";
 import { getAllErrandTemplates, getAllTrainingPrograms } from "./activity_templates.ts";
 import { listRecipes } from "./recipes.ts";
 import { getActivityTypeConfig } from "./training_state_machine.ts";
-import { eligibleTotals, type InventoryStack } from "./inventory_allocation.ts";
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 import { logError } from "./env.ts";
 import { getArchetypeChassis } from "./archetypes.ts";
+import { readPlayerSpellTiers } from "./player_spell_tiers.ts";
 import { listSpells } from "./spells.ts";
 import {
   displayName,
@@ -16,7 +16,6 @@ import {
   type MaterialRequirement,
   type TemplateGroup,
   type TemplateItem,
-  isSpellTierUnlocked,
 } from "@divineruin/shared";
 
 function formatDuration(minSec: number, maxSec: number): string {
@@ -63,23 +62,10 @@ function templateKeyFromActivity(data: Record<string, unknown>): string | null {
 
 export async function handleGetActivityTemplates(playerId: string): Promise<Response> {
   try {
-    // Run inventory + active activity queries in parallel
-    const allMaterialIds = new Set<string>();
-    for (const recipe of listRecipes()) {
-      for (const m of recipe.materials) {
-        allMaterialIds.add(m.material_id);
-      }
-    }
-
-    const inventoryPromise =
-      allMaterialIds.size > 0
-        ? (sql`
-            SELECT item_id, tainted, stolen_from,
-              COALESCE((data->>'quantity')::int, 1) AS quantity
-            FROM player_inventory
-            WHERE player_id = ${playerId} AND item_id IN ${sql([...allMaterialIds])}
-          ` as Promise<InventoryStack[]>)
-        : Promise.resolve([] as InventoryStack[]);
+    const inventoryPromise = sql<[{ clean: unknown; mixed: unknown }]>`
+      SELECT eligible_material_totals(${playerId}, false) AS clean,
+             eligible_material_totals(${playerId}, true) AS mixed
+    `;
 
     const activePromise = sql`
       SELECT id, data FROM async_activities
@@ -103,15 +89,12 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       }[]
     >;
 
-    const playerPromise = sql<{ class: string | null; level: string | null }[]>`
-      SELECT data->>'class' AS class, data->>'level' AS level
-      FROM players WHERE player_id = ${playerId}
-    `;
+    const playerPromise = readPlayerSpellTiers(playerId);
     const knownSpellsPromise = sql<{ spell_id: string }[]>`
       SELECT spell_id FROM character_spells WHERE player_id = ${playerId}
     `;
 
-    const [inventoryRows, activeRows, rawTrainingRows, playerRows, knownSpellRows] =
+    const [[inventoryTotals], activeRows, rawTrainingRows, player, knownSpellRows] =
       await Promise.all([
         inventoryPromise,
         activePromise,
@@ -119,6 +102,8 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
         playerPromise,
         knownSpellsPromise,
       ]);
+
+    if (!player.ok) return Response.json({ error: player.error }, { status: player.status });
 
     const trainingRows = await Promise.all(
       rawTrainingRows.map(async (row) => ({
@@ -161,10 +146,7 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       }
     }
 
-    const player = playerRows[0];
-    const chassis = player?.class ? getArchetypeChassis(player.class) : undefined;
-    const level =
-      player?.level === null || player?.level === undefined ? NaN : Number(player.level);
+    const chassis = player.archetypeId ? getArchetypeChassis(player.archetypeId) : undefined;
     const knownSpellIds = new Set(knownSpellRows.map((row) => row.spell_id));
 
     const trainingItems: TemplateItem[] = getAllTrainingPrograms().map((p) => {
@@ -174,26 +156,19 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
         skill: p.skill,
       };
       if (p.training_activity_type.startsWith("spell_")) {
-        // The tier gate is a property of the program and the player, not of any one spell —
-        // evaluate it once, outside the catalog walk.
         const tier = p.training_activity_type.slice("spell_".length);
-        const canStudyTier =
-          chassis !== undefined &&
-          chassis.magic_source !== null &&
-          Number.isInteger(level) &&
-          level >= 1 &&
-          isSpellTierUnlocked(chassis, tier, level);
-        params.studiable_spell_ids = canStudyTier
-          ? listSpells()
-              .filter(
-                (spell) =>
-                  spell.spell_tier === tier &&
-                  (chassis.magic_source === "cross" || chassis.magic_source === spell.source) &&
-                  !knownSpellIds.has(spell.id),
-              )
-              .map((spell) => spell.id)
-              .sort()
-          : [];
+        params.studiable_spell_ids =
+          chassis && player.tiers.includes(tier)
+            ? listSpells()
+                .filter(
+                  (spell) =>
+                    spell.spell_tier === tier &&
+                    (chassis.magic_source === "cross" || chassis.magic_source === spell.source) &&
+                    !knownSpellIds.has(spell.id),
+                )
+                .map((spell) => spell.id)
+                .sort()
+            : [];
       }
       return {
         id: p.id,
@@ -225,12 +200,14 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       });
     }
 
+    const cleanMaterials = parseJsonb<Record<string, number>>(inventoryTotals.clean);
+    const mixedMaterials = parseJsonb<Record<string, number>>(inventoryTotals.mixed);
     const groups: TemplateGroup[] = [
       {
         type: "crafting",
         label: "Crafting",
         items: listRecipes().map((r) => {
-          const owned = eligibleTotals(inventoryRows, r.tainted_materials);
+          const owned = r.tainted_materials ? mixedMaterials : cleanMaterials;
           const materials: MaterialRequirement[] = r.materials.map((m) => ({
             itemId: m.material_id,
             name: displayName(m.material_id),

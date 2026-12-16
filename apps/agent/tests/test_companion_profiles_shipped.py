@@ -142,4 +142,7 @@ class TestSelectCompanionForArchetype:
 
     @pytest.mark.parametrize("archetype_id", _ARCHETYPE_IDS)
     def test_every_archetype_selects_its_one_companion(self, archetype_id):
-        assert select_companion_for_archetype(archetype_id) == _EXPECTED[archetype_id]
+        assert (
+            select_companion_for_archetype(archetype_id, complements={row["id"]: row["complements"] for row in _RAW})
+            == _EXPECTED[archetype_id]
+        )

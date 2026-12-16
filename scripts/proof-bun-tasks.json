@@ -128,9 +128,6 @@
         "imports-of": "apps/server/src/activity_templates.test.ts"
       },
       {
-        "imports-of": "apps/server/src/archetype_tiers.test.ts"
-      },
-      {
         "imports-of": "apps/server/src/archetypes-load.test.ts"
       },
       {
@@ -177,12 +174,6 @@
       },
       {
         "imports-of": "apps/server/src/image-prompt-templates.test.ts"
-      },
-      {
-        "imports-of": "apps/server/src/inventory-api.test.ts"
-      },
-      {
-        "imports-of": "apps/server/src/inventory_snapshot.test.ts"
       },
       {
         "imports-of": "apps/server/src/invite.test.ts"

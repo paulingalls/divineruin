@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock
 import httpx
 import pytest
 from acceptance._server import start_server
-from acceptance.seeds import seed_player
+from acceptance.seeds import award_xp, seed_player
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room
 
@@ -19,7 +19,6 @@ import db_mutations
 import db_queries
 import event_types as E
 import milestones
-import progression_tools
 import quest_tools
 
 
@@ -48,28 +47,6 @@ async def _seed_warrior(pool, player_id: str, level: int, xp: int) -> None:
 # --- message_event surface (M4 Resolve path) ---
 
 
-async def _award_core(pid: str, amount: int, reason: str):
-    """Drive the XP Resolve the way every production caller does — inside a real transaction,
-    on a FOR UPDATE-locked players row. Returns (AwardXpResult, pending_events).
-
-    M28 story-003 removed the award_xp tool, so this IS the entry point now; the events it
-    buffers are what the caller releases post-commit.
-    """
-    pending_events: list[tuple[str, dict]] = []
-    async with db.transaction() as conn:
-        player = await db_queries.get_player(pid, conn=conn, for_update=True)
-        assert player is not None
-        result = await progression_tools._award_xp_core(
-            player_id=pid,
-            player=player,
-            amount=amount,
-            reason=reason,
-            conn=conn,
-            pending_events=pending_events,
-        )
-    return result, pending_events
-
-
 @pytest.mark.asyncio
 async def test_xp_resolve_l5_surfaces_fork_without_persisting(reset_db_pool: str) -> None:
     pool = await db.get_pool()
@@ -78,7 +55,7 @@ async def test_xp_resolve_l5_surfaces_fork_without_persisting(reset_db_pool: str
     await milestones.load_milestones()
     assert milestones.is_loaded()
 
-    result, pending_events = await _award_core(pid, 300, "crossed into L5")
+    result, pending_events = await award_xp(pid, 300, "crossed into L5")
 
     # The level-up surfaces the L5 fork as a cue + HUD event, and persists no choice.
     assert result.result.specialization_fork is True
@@ -138,7 +115,7 @@ async def test_xp_resolve_l10_auto_grant_sets_extra_attack_flag(reset_db_pool: s
     await _seed_warrior(pool, pid, level=9, xp=2900)
     await milestones.load_milestones()
 
-    result, _ = await _award_core(pid, 550, "crossed into L10")
+    result, _ = await award_xp(pid, 550, "crossed into L10")
     assert any(g["name"] == "Extra Attack" for g in result.milestone_grants)
 
     player = await db_queries.get_player(pid)
@@ -153,7 +130,7 @@ async def test_xp_resolve_l15_narrative_grant_writes_no_flag(reset_db_pool: str)
     await _seed_warrior(pool, pid, level=14, xp=6000)
     await milestones.load_milestones()
 
-    result, _ = await _award_core(pid, 750, "crossed into L15")
+    result, _ = await award_xp(pid, 750, "crossed into L15")
     assert any(g["name"] == "Indomitable" for g in result.milestone_grants)
 
     # Narrative-only auto-grant (flag=null) writes no combat flag.

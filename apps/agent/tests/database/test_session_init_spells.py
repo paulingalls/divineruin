@@ -11,6 +11,7 @@ import json
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from inventory_snapshot_fixture import snapshot_query
 from sample_fixtures import patch_location_reads
 
 import db_session_queries
@@ -62,11 +63,7 @@ def _mage_pool() -> AsyncMock:
             "patron_revision": 0,
         }
     )
-    pool.fetch = AsyncMock(
-        side_effect=lambda query, *args: (
-            [{"inventory_revision": "0", "item_id": None}] if "inventory_revision" in query else []
-        )
-    )
+    pool.fetch = AsyncMock(return_value=[])
     return pool
 
 
@@ -78,6 +75,7 @@ class TestSessionInitSpells:
         ]
         with (
             patch("db.get_pool", return_value=_mage_pool()),
+            patch("db_queries.get_inventory_snapshot", snapshot_query([], revision="0")),
             patch_location_reads({"id": "tavern"}),
             patch("character_spells.get_known", AsyncMock(return_value=known)),
             patch("abilities.get_archetype_abilities", return_value=(_core_ability("arcane_bolt"),)),
@@ -114,6 +112,7 @@ class TestSessionInitSpells:
         ]
         with (
             patch("db.get_pool", return_value=_mage_pool()),
+            patch("db_queries.get_inventory_snapshot", snapshot_query([], revision="0")),
             patch_location_reads({"id": "tavern"}),
             patch("character_spells.get_known", AsyncMock(return_value=known)),
             patch("abilities.get_archetype_abilities", return_value=(_core_ability("arcane_bolt"),)),
@@ -128,6 +127,7 @@ class TestSessionInitSpells:
     async def test_no_spells_yields_empty_sections(self):
         with (
             patch("db.get_pool", return_value=_mage_pool()),
+            patch("db_queries.get_inventory_snapshot", snapshot_query([], revision="0")),
             patch_location_reads({"id": "tavern"}),
             patch("character_spells.get_known", AsyncMock(return_value=[])),
             patch("abilities.get_archetype_abilities", return_value=()),
@@ -158,6 +158,7 @@ class TestSessionInitSpells:
 
         with (
             patch("db.get_pool", return_value=_mage_pool()),
+            patch("db_queries.get_inventory_snapshot", snapshot_query([], revision="0")),
             patch_location_reads({"id": "tavern"}),
             patch("character_spells.get_known", AsyncMock(return_value=known)),
             patch("abilities.get_archetype_abilities", return_value=()),

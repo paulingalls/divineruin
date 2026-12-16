@@ -8,12 +8,10 @@ from pack_files import pack_file
 
 import companion_profiles
 from companion_profiles import (
-    Companion,
     get_companion_profile,
     is_loaded,
     load_companion_profiles,
     parse_companion_row,
-    select_companion_for_archetype,
     set_companion_profiles,
 )
 from companion_scaling import (
@@ -160,30 +158,3 @@ class TestLoader:
         monkeypatch.setattr(db, "get_pool", _fake_get_pool)
         await load_companion_profiles()
         assert set(companion_profiles._companion_profiles) == {row["id"] for row in rows}
-
-
-def _catalog_with(complements_by_id: dict[str, list[str]]) -> dict[str, Companion]:
-    """Fixture catalog with the given companions' `complements` overridden."""
-    return {
-        e["id"]: parse_companion_row(e["id"], {**e, "complements": complements_by_id.get(e["id"], e["complements"])})
-        for e in _RAW
-    }
-
-
-class TestSelectCompanionForArchetype:
-    def test_zero_match_fails_loud(self):
-        rook = [a for a in _row("fixture_rook")["complements"] if a != "mage"]
-        set_companion_profiles(_catalog_with({"fixture_rook": rook}))
-        with pytest.raises(ValueError, match="mage"):
-            select_companion_for_archetype("mage")
-
-    def test_multi_match_fails_loud(self):
-        kite = [*_row("fixture_kite")["complements"], "mage"]
-        set_companion_profiles(_catalog_with({"fixture_kite": kite}))
-        with pytest.raises(ValueError, match="mage") as exc:
-            select_companion_for_archetype("mage")
-        assert "fixture_rook" in str(exc.value) and "fixture_kite" in str(exc.value)
-
-    def test_unknown_archetype_fails_loud(self):
-        with pytest.raises(ValueError, match="necromancer"):
-            select_companion_for_archetype("necromancer")

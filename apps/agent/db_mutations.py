@@ -86,11 +86,8 @@ async def update_player_location(
     )
 
 
-async def update_player_xp(
-    player_id: str, new_xp: int, new_level: int, *, conn: asyncpg.Connection | asyncpg.Pool | None = None
-) -> None:
-    _conn = conn or await db.get_pool()
-    await _conn.execute(
+async def update_player_xp(player_id: str, new_xp: int, new_level: int, *, conn: asyncpg.Connection) -> None:
+    await conn.execute(
         """
         UPDATE players
         SET data = jsonb_set(jsonb_set(data, '{xp}', $2::jsonb), '{level}', $3::jsonb)
@@ -100,6 +97,7 @@ async def update_player_xp(
         json.dumps(new_xp),
         json.dumps(new_level),
     )
+    await stamp_player_projections(player_id, conn=conn)
 
 
 async def increment_crafting_skill_counter(
@@ -129,8 +127,6 @@ def quantity_delta_expr(data_col: str, delta_param: str) -> str:
     The single source of the signed quantity-delta write, shared by add_inventory_item
     (the ON CONFLICT increment, where the existing row is `player_inventory.data`) and
     db_mutations_inventory.transact_inventory (the signed UPDATE, where it is `data`).
-    `consume_player_materials` is deliberately NOT a caller — it sets an absolute,
-    pre-computed remaining quantity under lock, not a signed delta.
 
     `data_col` and `delta_param` are caller-supplied SQL identifiers/placeholders
     (e.g. "data", "player_inventory.data", "$3") — never user input — so the f-string
@@ -439,9 +435,13 @@ async def consume_player_materials(
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
 ) -> None:
     """Consume validated recipe units inside the caller's transaction."""
-    from inventory_allocation import consume
-
-    await consume(conn or await db.get_pool(), player_id, allocation, allow_tainted=allow_tainted)
+    connection = conn or await db.get_pool()
+    raw = await connection.fetchval(
+        "SELECT consume_materials($1, $2::jsonb, $3)", player_id, json.dumps(allocation), allow_tainted
+    )
+    if raw is not None:
+        item_id = json.loads(raw)["item_id"]
+        raise ValueError(f"consume_player_materials: allocation exceeds held quantity for {item_id}")
 
 
 async def update_activity(
@@ -456,7 +456,7 @@ async def update_activity(
     )
 
 
-async def create_player(player_id: str, account_id: str | None, data: dict) -> None:
+async def create_player(player_id: str, account_id: str | None, data: dict) -> dict:
     """INSERT or update player. If a row already exists (e.g. from auth), update its data."""
     async with db.transaction() as conn:
         await conn.execute(
@@ -466,7 +466,7 @@ async def create_player(player_id: str, account_id: str | None, data: dict) -> N
             account_id,
             json.dumps(data),
         )
-        await stamp_player_projections(player_id, conn=conn)
+        return await stamp_player_projections(player_id, conn=conn)
 
 
 async def update_player_portrait(

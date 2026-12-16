@@ -3,6 +3,7 @@ import {
   dbMockFactory,
   craftBounds,
   craftNarrator,
+  materialsConsumed,
   setQueryStubs as setBaseQueryStubs,
   type QueryStub,
   resetMockDb,
@@ -14,7 +15,11 @@ function setQueryStubs(stubs: QueryStub[]) {
     ...stubs,
     craftBounds,
     craftNarrator,
-    { match: "LEFT JOIN items", result: [{ inventory_revision: "7", item_id: null }] },
+    materialsConsumed,
+    {
+      match: "inventory_snapshot",
+      result: [{ snapshot: { player_id: "player_1", inventory_revision: "7", inventory: [] } }],
+    },
   ]);
 }
 
@@ -41,18 +46,7 @@ beforeEach(() => {
 
 describe("handleCreateActivity", () => {
   test("creates crafting activity", async () => {
-    setQueryStubs([
-      playerWithForgeAccess,
-      skillExpert,
-      slotClaim,
-      {
-        match: "item_id IN",
-        result: [
-          { item_id: "iron_ingot", quantity: 1, tainted: false, stolen_from: null },
-          { item_id: "leather_strip", quantity: 1, tainted: false, stolen_from: null },
-        ],
-      },
-    ]);
+    setQueryStubs([playerWithForgeAccess, skillExpert, slotClaim]);
 
     const req = makeRequest("POST", "/api/activities", {
       type: "crafting",
@@ -71,18 +65,7 @@ describe("handleCreateActivity", () => {
   });
 
   test("captures resolution gate params on crafting create (story-005)", async () => {
-    setQueryStubs([
-      playerWithForgeAccess,
-      skillExpert,
-      slotClaim,
-      {
-        match: "item_id IN",
-        result: [
-          { item_id: "iron_ingot", quantity: 1, tainted: false, stolen_from: null },
-          { item_id: "leather_strip", quantity: 1, tainted: false, stolen_from: null },
-        ],
-      },
-    ]);
+    setQueryStubs([playerWithForgeAccess, skillExpert, slotClaim]);
 
     const req = makeRequest("POST", "/api/activities", {
       type: "crafting",
@@ -110,10 +93,6 @@ describe("handleCreateActivity", () => {
         result: [{ workspace_access: ["field"], proficiencies }],
       },
       slotClaim,
-      {
-        match: "item_id IN",
-        result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
-      },
     ]);
 
     const req = makeRequest("POST", "/api/activities", {
@@ -136,10 +115,6 @@ describe("handleCreateActivity", () => {
       },
       skillExpert,
       slotClaim,
-      {
-        match: "item_id IN",
-        result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
-      },
     ]);
 
     const req = makeRequest("POST", "/api/activities", {
@@ -169,10 +144,6 @@ describe("handleCreateActivity", () => {
         result: [{ tier: "untrained" }],
       },
       slotClaim,
-      {
-        match: "item_id IN",
-        result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
-      },
     ]);
 
     const req = makeRequest("POST", "/api/activities", {
@@ -196,10 +167,6 @@ describe("handleCreateActivity", () => {
         result: [{ workspace_access: ["field"], proficiencies: [] }],
       },
       slotClaim,
-      {
-        match: "item_id IN",
-        result: [{ item_id: "herb_bundle", quantity: 1, tainted: false, stolen_from: null }],
-      },
     ]);
 
     const req = makeRequest("POST", "/api/activities", {
@@ -252,42 +219,5 @@ describe("handleCreateActivity", () => {
     expect(res.status).toBe(400);
     const body = (await res.json()) as { error: string };
     expect(body.error).toContain("Unknown recipe");
-  });
-
-  test("rejects missing materials", async () => {
-    setQueryStubs([playerWithForgeAccess, skillExpert, slotClaim]);
-
-    const req = makeRequest("POST", "/api/activities", {
-      type: "crafting",
-      parameters: { recipe_id: "iron_sword" },
-    });
-    const res = await handleCreateActivity(req, "player_1");
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { error: string };
-    expect(body.error).toContain("Insufficient material");
-  });
-
-  test("rejects when owned quantity is below the required quantity", async () => {
-    setQueryStubs([
-      playerWithForgeAccess,
-      skillExpert,
-      slotClaim,
-      {
-        match: "item_id IN",
-        result: [
-          { item_id: "iron_ingot", quantity: 1, tainted: false, stolen_from: null },
-          { item_id: "leather_strip", quantity: 1, tainted: false, stolen_from: null },
-        ],
-      },
-    ]);
-
-    const req = makeRequest("POST", "/api/activities", {
-      type: "crafting",
-      parameters: { recipe_id: "reinforced_shield" },
-    });
-    const res = await handleCreateActivity(req, "player_1");
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as { error: string };
-    expect(body.error).toContain("Insufficient material");
   });
 });

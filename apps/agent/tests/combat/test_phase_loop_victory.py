@@ -1,8 +1,10 @@
 import json
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from combat._helpers import _resolution_state, _resolve_round
 from combat.test_phase_loop import _resolve_deps
+from pack_files import pack_file
 from sample_fixtures import make_context
 
 from combat_turn import _declare_phase_impl
@@ -10,7 +12,11 @@ from combat_turn import _declare_phase_impl
 
 class TestPhaseLoopE2E:
     @pytest.mark.asyncio
-    async def test_full_lifecycle_to_victory(self):
+    @patch("equipment_rules.db_content_queries.get_item", new_callable=AsyncMock)
+    async def test_full_lifecycle_to_victory(self, get_item):
+        get_item.return_value = next(
+            row for row in json.loads(pack_file("items.json").read_text()) if row["id"] == "longsword_guild"
+        )
         deps = _resolve_deps(damage=4)
         ctx = make_context()
         cs = _resolution_state(player_hp=25, enemy_hp=7)
