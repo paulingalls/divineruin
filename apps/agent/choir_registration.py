@@ -33,11 +33,11 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         spatial_zone_kinds=("silence",),
         effects=EncounterEffects(
             guard_damage=choir_encounter.guard_damage,
-            destroyed=choir_scene._after_destruction,
+            destroyed=choir_scene.after_destruction,
             turn_refusal=choir_encounter.turn_refusal,
         ),
         turns=EncounterTurns(
-            turn_start=choir_scene._turn_start,
+            turn_start=choir_scene.turn_start,
             forced_movement=choir_effects.approach,
             movement_consumed=choir_effects.movement_consumed,
             speed_exempt=choir_effects.speed_exempt,
@@ -75,7 +75,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         participant_mark=choir_effects.produce_mark,
         validate_participant_mark=choir_effects.validate_mark,
         preflight=choir_scene.preflight,
-        initialize=choir_scene._initialize,
+        initialize=choir_scene.initialize,
         initialize_priority=10,
         start=choir_scene.start,
         start_stage="after_scene",

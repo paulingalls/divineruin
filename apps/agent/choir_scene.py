@@ -185,12 +185,12 @@ async def facts(
     }
 
 
-def _initialize(state: CombatState) -> None:
+def initialize(state: CombatState) -> None:
     choir_effects.exposure(state)
     choir_encounter.initialize(state)
 
 
-async def _turn_start(session, state, actor, *, conn, queries, concentration_break_mod, sink, progress, held) -> bool:
+async def turn_start(session, state, actor, *, conn, queries, concentration_break_mod, sink, progress, held) -> bool:
     aura = (
         progress.scope("choir_aura")
         if progress is not None and (not held or choir_encounter.read_record(state) is not None)
@@ -209,6 +209,6 @@ async def _turn_start(session, state, actor, *, conn, queries, concentration_bre
     return aura is not None and aura.paused
 
 
-def _after_destruction(state: CombatState, _target: CombatParticipant) -> None:
+def after_destruction(state: CombatState, _target: CombatParticipant) -> None:
     if choir_encounter.read_record(state) is not None:
         choir_encounter.destroyed(state)
