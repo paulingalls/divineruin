@@ -16,6 +16,7 @@ import async_worker
 import db
 from activity_templates import build_narration_prompt
 from activity_tools import begin_activity
+from db_mutations import create_player
 from dialogue_parser import Segment
 from session_data import SessionData
 
@@ -63,10 +64,10 @@ class PurificationHarness:
         self.pid = pid or f"purify_{uuid4().hex}"
         self.owns_player = pid is None
         if self.owns_player:
-            await self.pool.execute(
-                "INSERT INTO players(player_id,data) VALUES($1,$2::jsonb)",
+            await create_player(
                 self.pid,
-                json.dumps({"name": "Artificer", "class": class_, "location_id": location}),
+                None,
+                {"name": "Artificer", "class": class_, "level": 1, "location_id": location},
             )
         self.item = item
         for tainted, quantity in [(True, held), (False, clean)]:

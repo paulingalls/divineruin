@@ -408,7 +408,8 @@ async def test_spring_preserves_one_hp_transitions(dev_db_pool, revival):
             else:
                 await walk.register_end()
                 await walk.command("end_combat", {"outcome": "victory"})
-        assert (await walk.row())["hp"] == {"current": 1, "max": 20}
+        hp = (await walk.row())["hp"]
+        assert (hp["current"], hp["max"]) == (1, 20)
 
 
 @pytest.mark.parametrize("critical", [True, False])
