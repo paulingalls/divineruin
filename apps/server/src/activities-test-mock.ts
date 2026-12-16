@@ -93,19 +93,7 @@ export function dbMockFactory(): { sql: unknown } {
       return result;
     },
   });
-  // Support sql(values) call form for IN expressions (distinct from tagged template calls)
-  const proxy = new Proxy(mockSql, {
-    apply(_target, _thisArg, args: [unknown, ...unknown[]]) {
-      const first = args[0] as { raw?: unknown } | unknown[] | undefined;
-      // Tagged template: first arg has .raw property
-      if (first && typeof first === "object" && "raw" in first)
-        return mockTaggedTemplate(first as TemplateStringsArray, ...args.slice(1));
-      // sql(array) form for IN clauses — return passthrough
-      if (Array.isArray(first)) return first;
-      return mockTaggedTemplate(first as TemplateStringsArray, ...args.slice(1));
-    },
-  });
-  return { sql: proxy };
+  return { sql: mockSql };
 }
 
 /** Install the row-returning stubs for the next handler call (matched by SQL). */
