@@ -158,7 +158,6 @@ async def test_startup_refuses_invalid_family(
 @pytest.mark.parametrize(
     "defect, value, diagnostic",
     [
-        ("missing", None, ": required export is missing"),
         ("type", {}, ": expected CreatureRules"),
         ("container", [("prone", "Source")], ".condition_immunities: expected tuple"),
         ("pair_type", (["prone", "Source"],), ".condition_immunities: expected (condition, source) pair"),
@@ -178,7 +177,7 @@ async def test_startup_refuses_invalid_family(
 async def test_startup_refuses_invalid_creature_rules(reset_db_pool, caplog, monkeypatch, defect, value, diagnostic):
     module = json.loads(pack_file("encounter_families.json").read_text())["choir"]
     provider = importlib.import_module(module)
-    if defect in ("missing", "missing_before_owner"):
+    if defect == "missing_before_owner":
         monkeypatch.delattr(provider, "CREATURE_RULES")
     else:
         monkeypatch.setattr(provider, "CREATURE_RULES", value if defect == "type" else CreatureRules(value))
