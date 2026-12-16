@@ -140,6 +140,10 @@ def installed_families() -> list[EncounterFamily]:
     return list(_installed().values())
 
 
+def family_creature_rules() -> dict[str, CreatureRules]:
+    return {key: family.creature_rules for key, family in _installed().items()}
+
+
 def named_owner_ids() -> frozenset[str]:
     return frozenset(family.owner_id for family in _installed().values())
 

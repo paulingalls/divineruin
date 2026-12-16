@@ -8,7 +8,7 @@ from combat_init_validation import validate_enemy_action_shapes
 from creature_combat_effects import deferred_effects
 from creature_schema import normalize_attack_integers, validate_creature_stat_block
 from encounter_actions import action_kind, validate_encounter_actions
-from encounter_registry import creature_rules, installed_families, produce_participant_marks
+from encounter_registry import creature_rules, family_creature_rules, produce_participant_marks
 from encounter_roles import derive_role_stats
 
 _ATTRIBUTES = dict(
@@ -49,7 +49,7 @@ def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
         row,
         loot_ids=loot_ids,
         regions_allowed=regions_allowed,
-        family_rules={family.key: family.creature_rules for family in installed_families()},
+        family_rules=family_creature_rules(),
     )
     if problems:
         names = [
@@ -133,7 +133,9 @@ def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
             next((p["turn_start_damage"] for p in row["passives"] if "turn_start_damage" in p), None)
         ),
         multiattack_sequence=selected_sequence,
-        condition_immunities=dict(creature_rules(row["encounter_family"]).condition_immunities) if named else {},
+        condition_immunities=(
+            dict(creature_rules(row["encounter_family"]).condition_immunities) if "encounter_family" in row else {}
+        ),
         family_marks=produce_participant_marks(row, enemy_id),
         hollow={key: hollow[key] for key in ("corruption_aura", "resonance_on_death")} if hollow is not None else None,
     )

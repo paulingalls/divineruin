@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _build_state, _d20, _resolve_round, _start_combat
+from acceptance.catalog_row_corruption import corrupt_row
 from creature_combat_helpers import participant, selected
 from pack_files import pack_file
 from sample_fixtures import make_context, make_mock_room
@@ -217,9 +218,11 @@ async def test_loader_uses_registered_immunities(reset_db_pool, monkeypatch):
         )
         try:
             await load_encounter_families()
-            enemy = await load_creature_enemy(
-                "hollow_choir", encounter_id="immunity-test", enemy_id="one", role="standard"
-            )
+            async with corrupt_row(reset_db_pool, "creatures", "hollow_choir", "/hollow/class", "wrack"):
+                enemy = await load_creature_enemy(
+                    "hollow_choir", encounter_id="immunity-test", enemy_id="one", role="standard"
+                )
+            assert enemy["category"] == "hollow_wrack"
             assert enemy["condition_immunities"] == {"prone": "Test immunity"}
         finally:
             patch.undo()
