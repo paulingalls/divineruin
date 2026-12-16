@@ -104,6 +104,7 @@
       "apps/agent/ability_roll_registry.py",
       "apps/agent/aelora_hearthfire_registration.py",
       "apps/agent/participant_state_validation.py",
+      "apps/agent/draethar_inner_fire_registration.py",
       "apps/agent/wild_shape_registration.py",
       "apps/agent/abilities.py",
       "apps/agent/companion_profiles.py",

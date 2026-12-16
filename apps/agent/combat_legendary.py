@@ -4,6 +4,7 @@ from functools import partial
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+import ability_combat_registry
 import reaction_spend
 from combat_ability import _find_action
 from combat_declaration_validation import validate_declaration
@@ -19,9 +20,10 @@ if TYPE_CHECKING:
 
 
 def _other_continuation(state: CombatState) -> bool:
-    return any(
-        cursor is not None
-        for cursor in (state.ally_continuation, state.wrap_continuation, state.inner_fire_continuation)
+    return (
+        state.ally_continuation is not None
+        or state.wrap_continuation is not None
+        or ability_combat_registry.continuation_pending(state)
     )
 
 

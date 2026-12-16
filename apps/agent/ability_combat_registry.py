@@ -12,6 +12,7 @@ from ability_registry import installed_registrations
 if TYPE_CHECKING:
     from asyncpg import Connection
 
+    from check_resolution import D20CheckCore
     from combat_events import EventSink
     from combat_fate_rolls import PacketRolls
     from combat_participant import CombatParticipant
@@ -57,11 +58,73 @@ class CombatAbility:
     runtime: Callable[[], CombatAbilityRuntime]
 
 
+class ResumeContinuation(Protocol):
+    async def __call__(
+        self,
+        session: SessionData,
+        *,
+        db_mod: ModuleType,
+        queries: ModuleType,
+        mutations: ModuleType,
+        concentration_break_mod: ModuleType,
+        kept: D20CheckCore | None = None,
+    ) -> dict: ...
+
+
+@dataclass(frozen=True)
+class AbilityContinuation:
+    validate: Callable[[dict, dict], None]
+    pending: Callable[[CombatState, str | None], bool]
+    clear: Callable[[CombatState, str], None]
+    resume: ResumeContinuation
+
+
+def _continuations() -> Iterator[AbilityContinuation]:
+    for registration in installed_registrations():
+        if registration.continuation is not None:
+            yield registration.continuation
+
+
+def continuation_pending(state: CombatState, actor_id: str | None = None) -> bool:
+    return any(role.pending(state, actor_id) for role in _continuations())
+
+
+def clear_continuations(state: CombatState, actor_id: str) -> None:
+    for role in _continuations():
+        role.clear(state, actor_id)
+
+
+async def resume_continuation(
+    session: SessionData,
+    state: CombatState,
+    *,
+    db_mod: ModuleType,
+    queries: ModuleType,
+    mutations: ModuleType,
+    concentration_break_mod: ModuleType,
+    kept: D20CheckCore | None = None,
+) -> dict:
+    # Registry dispatch hides this route from the lock inventory's static walk, so the lock is checked here.
+    if not session.combat_state_lock.locked():
+        raise RuntimeError("A combat ability continuation resumes only under session.combat_state_lock")
+    for role in _continuations():
+        if role.pending(state, None):
+            return await role.resume(
+                session,
+                db_mod=db_mod,
+                queries=queries,
+                mutations=mutations,
+                concentration_break_mod=concentration_break_mod,
+                kept=kept,
+            )
+    raise ValueError("No registered combat ability continuation is pending")
+
+
 def load_records(data: dict) -> dict[str, dict]:
     records = data.get("ability_records", {})
     if not isinstance(records, dict):
         raise ValueError("ability_records must be an object")
-    owners = {reg.key: reg.combat for reg in installed_registrations()}
+    owners = {reg.key: reg.combat or reg.continuation for reg in installed_registrations()}
     for key, record in records.items():
         owner = owners.get(key)
         if owner is None:

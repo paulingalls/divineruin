@@ -36,6 +36,7 @@ import ability_persistence
 import character_spells
 import combat_spatial
 import event_types as E
+from db_mutations_concentration import update_player_concentration
 from encounter_roles import EncounterRole
 from participant_lifecycle import _setup_party_join
 from session_data import CompanionState
@@ -64,6 +65,21 @@ async def test_fate_hold_and_settled_natural_twenty_block_rewind(fight, rolls) -
     await fight.reload()
     assert fight.session.combat_state.get_participant(actor).death_save_failures == 0
     await assert_refused(fight, "untouched declaration beat")
+
+
+async def test_saved_inner_fire_pause_blocks_another_members_rewind(fight, rolls) -> None:
+    await opening(fight, 0)
+    caster, rewinder = fight.ids
+    await favor(fight, rewinder)
+    await patch_player(fight, caster, race="draethar")
+    await update_player_concentration(caster, "arcane_fly")
+    fight.session.member_state(caster).concentration.spell_id = "arcane_fly"
+    with rolls({20: [5], 6: [4]}):
+        held = await fight.call("activate", id="draethar_inner_fire", actor=caster)
+    assert held["fate_offer"]["roller_id"] == caster
+    await adopt_fresh_context(fight)
+    assert fight.session.fate_offer is None
+    await assert_refused(fight, "Finish held work before using Unravel Fate", actor=rewinder)
 
 
 async def test_settled_legendary_action_blocks_rewind_after_reload(fight) -> None:

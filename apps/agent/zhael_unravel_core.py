@@ -40,7 +40,7 @@ def opening_refusal(
     ally_continuation: dict | None,
     wrap_continuation: dict | None,
     legendary_continuation: dict | None,
-    inner_fire_continuation: dict | None,
+    ability_continuation_pending: bool,
 ) -> str | None:
     if outcome is not None:
         return NO_FIGHT
@@ -53,7 +53,7 @@ def opening_refusal(
         or ally_continuation is not None
         or wrap_continuation is not None
         or legendary_continuation is not None
-        or inner_fire_continuation is not None
+        or ability_continuation_pending
     ):
         return "Finish held work before using Unravel Fate."
     return None
