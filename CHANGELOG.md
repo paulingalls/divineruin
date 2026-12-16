@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.120.2
+
+Check for Python agent import cycles at land, before they can reach the overnight suite.
+
+Release steps: none.
+
 ## 0.120.1
 
 Fixed an import-order crash when the native Choir encounter probe starts.
