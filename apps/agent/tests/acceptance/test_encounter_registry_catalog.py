@@ -83,6 +83,7 @@ async def test_combat_query_reads_registered_facts(reset_db_pool, monkeypatch, k
         ("architect", "duplicate"),
         ("architect", "duplicate_template"),
         ("choir", "duplicate"),
+        ("choir", "missing_executed_action"),
         ("still", "duplicate"),
     ],
 )
@@ -99,6 +100,12 @@ async def test_startup_refuses_invalid_family(
             altered = {**json.loads(original), "encounter_family": "unknown_encounter_family"}
             diagnostic = (
                 f"{identity}: /encounter_family: unknown encounter_families reference 'unknown_encounter_family'"
+            )
+        elif defect == "missing_executed_action":
+            altered = json.loads(original)
+            altered["passives"] = [action for action in altered["passives"] if action["name"] != "No Physical Form"]
+            diagnostic = (
+                f"encounter family {family!r} owner {identity!r}: executed action 'No Physical Form' is not authored"
             )
         elif defect == "duplicate":
             altered = {**json.loads(original), "id": alternate}

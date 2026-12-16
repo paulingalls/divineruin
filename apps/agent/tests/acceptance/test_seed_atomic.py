@@ -33,6 +33,7 @@ from patron_passives import effective_hp
         "voice_provider_collision",
         "missing_family_rules",
         "malformed_family_rules",
+        "missing_executed_action",
     ],
 )
 def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, monkeypatch, capsys, kind):
@@ -46,6 +47,13 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         rows[0]["level"] = "8"
         path.write_text(json.dumps(rows))
         expected = "hollow_shadeling: /level:"
+    elif kind == "missing_executed_action":
+        path = pack / "creatures.json"
+        rows = json.loads(path.read_text())
+        owner = next(row for row in rows if row.get("encounter_family") == "choir")
+        owner["passives"] = [action for action in owner["passives"] if action["name"] != "No Physical Form"]
+        path.write_text(json.dumps(rows))
+        expected = f"encounter family 'choir' owner {owner['id']!r}: executed action 'No Physical Form' is not authored"
     elif kind in ("missing_family_rules", "malformed_family_rules"):
         module = json.loads((pack / "encounter_families.json").read_text())["choir"]
         provider = importlib.import_module(module)

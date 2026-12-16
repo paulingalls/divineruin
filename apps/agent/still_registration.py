@@ -9,7 +9,7 @@ from encounter_family_content import CreatureRules
 if TYPE_CHECKING:
     from encounter_registry import EncounterFamily
 
-CREATURE_RULES = CreatureRules()
+CREATURE_RULES = CreatureRules(all_effects_executed=True)
 
 
 def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: CreatureRules) -> EncounterFamily:

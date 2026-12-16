@@ -7,6 +7,7 @@ from encounter_family_content import (
     read_creature_rules,
     resolve_family_owners,
     resolve_family_templates,
+    validate_executed_actions,
 )
 from world_schema import ContentSchemaError
 
@@ -23,6 +24,7 @@ def admit_encounter_families(
     mapping = parse_encounter_families(mapping_row)
     rules = read_creature_rules(mapping)
     owners = resolve_family_owners(mapping, creatures)
+    validate_executed_actions(rules, owners, creatures)
     bindings = resolve_family_templates(owners, templates)
     try:
         return encounter_registry.read_registrations(mapping, owners, bindings, rules)
