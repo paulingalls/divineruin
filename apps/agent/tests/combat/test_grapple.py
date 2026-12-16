@@ -66,7 +66,13 @@ async def test_combat_start_validation_refuses_grapple_without_integer_escape_dc
 
     with pytest.raises(ToolError, match="escape_dc"):
         await _start_combat_impl(
-            make_context(), encounter["id"], "Mawlings close in.", mutations=mutations, queries=queries, content=content
+            make_context(),
+            encounter["id"],
+            "Mawlings close in.",
+            mutations=mutations,
+            queries=queries,
+            relationship_queries=queries,
+            content=content,
         )
 
 

@@ -6,7 +6,11 @@ from warm_prompts import build_full_prompt, build_warm_layer, format_combat_hot_
 
 
 class TestRegionTypeWarmLayer:
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={"guildmaster_torin": "friendly"})
+    @patch(
+        "db_relationship_queries.get_npc_dispositions",
+        new_callable=AsyncMock,
+        return_value={"guildmaster_torin": "friendly"},
+    )
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_city_warm_layer_includes_npcs(self, mock_loc, mock_npcs, mock_disp):
@@ -23,7 +27,7 @@ class TestRegionTypeWarmLayer:
         )
         assert "address:" in result
 
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock, return_value=[])
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_wilderness_warm_layer_omits_npcs(self, mock_loc, mock_npcs, mock_disp):
@@ -39,7 +43,7 @@ class TestRegionTypeWarmLayer:
         )
         assert "address:" not in result
 
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock, return_value=[])
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_dungeon_warm_layer_omits_npcs(self, mock_loc, mock_npcs, mock_disp):
@@ -55,7 +59,7 @@ class TestRegionTypeWarmLayer:
         )
         assert "address:" not in result
 
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock, return_value=[])
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_dungeon_warm_layer_includes_corruption(self, mock_loc, mock_npcs, mock_disp):
@@ -76,7 +80,7 @@ class TestRegionTypeWarmLayer:
 class TestGatedExitEvaluationCount:
     """Event-driven rebuilds keep gated-exit flag reads off the per-turn path."""
 
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
     @patch("movement_tools._check_exit_requirement", new_callable=AsyncMock, return_value=True)
     async def test_check_exit_requirement_awaited_once_per_gated_exit(self, mock_check, _disp):
         loc = {
@@ -91,7 +95,7 @@ class TestGatedExitEvaluationCount:
         await build_warm_layer("loc", "p1", "evening", quests=[], location=loc, npcs_raw=[])
         assert mock_check.await_count == 2
 
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
     @patch("movement_tools._check_exit_requirement", new_callable=AsyncMock, return_value=True)
     async def test_ungated_exits_skip_evaluation(self, mock_check, _disp):
         loc = {

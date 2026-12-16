@@ -26,6 +26,7 @@ import db_content_queries
 import db_mutations
 import db_mutations_conditions
 import db_queries
+import db_relationship_queries
 import event_types as E
 import rules_engine
 import social_resolution
@@ -55,6 +56,7 @@ async def _check_social_impl(
     difficulty: str,
     *,
     queries=db_queries,
+    relationship_queries=db_relationship_queries,
     mutations=db_mutations,
     content=db_content_queries,
     conditions_mutations=db_mutations_conditions,
@@ -133,7 +135,7 @@ async def _check_social_impl(
         skill_lower,
         base_dc,
         effect=effect,
-        queries=queries,
+        relationship_queries=relationship_queries,
         npc_name=npc_name,
         default_disposition=default_disposition,
         mutations=mutations,
@@ -174,7 +176,7 @@ async def _finish_social(
     roll,
     *,
     effect: SocialForecastEffect | None,
-    queries,
+    relationship_queries,
     npc_name: str,
     default_disposition: str,
     mutations,
@@ -188,7 +190,7 @@ async def _finish_social(
         player_id,
         conn=conn,
         for_update=conn is not None,
-        queries_mod=queries,
+        relationship_queries_mod=relationship_queries,
         default_disposition=default_disposition,
     )
     try:

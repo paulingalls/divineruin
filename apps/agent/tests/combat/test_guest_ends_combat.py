@@ -8,17 +8,16 @@ import pytest
 from _combat_end_fixtures import combat_end_mutations, combat_end_queries
 from combat._helpers import _ctx_at_resolution, _fake_db_mod, _make_combat_state, _resolution_state, _resolve_deps
 from combat.test_combat_init_multiplayer import _add_second_member, _second_member_row
-from combat.test_start_combat import FACTION_ID, _make_start_combat_mocks, _stance_mocks
+from combat.test_start_combat import FACTION_ID
 from inventory_snapshot_fixture import snapshot_query
 from livekit.agents.llm import ToolError
-from sample_fixtures import SAMPLE_PLAYER, make_context, make_mock_room, published_payloads
+from sample_fixtures import make_context, make_mock_room, published_payloads
 from session_outcome_fixture import isolated_outcome_completion as isolated_outcome_completion
 from voice_condition_fixtures import place_actors
 
 import db_mutations_inventory
 from combat_end import _end_combat_db, _end_combat_impl
 from combat_events import EventSink
-from combat_init import _start_combat_impl
 from combat_rewards import EncounterSpoils
 from session_end import run_guest_departure, run_session_end
 from session_summary import generate_session_summary
@@ -82,74 +81,6 @@ async def saved_party_recaps(sd):
         await run_guest_departure(sd, "player_2", MagicMock())
         await run_session_end(sd)
     return {call.args[0]: call.args[2]["items_found"] for call in save.await_args_list}
-
-
-@pytest.mark.asyncio
-async def test_guest_enters_combat_with_both_members():
-    mutations, queries, content = _make_start_combat_mocks()
-    ctx = make_context()
-    _add_second_member(ctx)
-    queries.get_player = AsyncMock(return_value=_second_member_row())
-    queries.get_players_for_update = AsyncMock(return_value={"player_1": _second_member_row()})
-    with ctx.userdata._bind_authenticated_actor("player_2", 1, lambda *_: None):
-        await _start_combat_impl(
-            ctx, "goblin_patrol", "A goblin patrol.", mutations=mutations, queries=queries, content=content
-        )
-    state = mutations.save_combat_state.call_args.args[1]
-    assert {p["id"] for p in state["participants"] if p["type"] == "player"} == {"player_1", "player_2"}
-
-
-@pytest.mark.asyncio
-async def test_guest_stance_gate_reads_guest_reputation():
-    mutations, queries, content = _stance_mocks(4)
-    ctx = make_context()
-    _add_second_member(ctx)
-    queries.get_player = AsyncMock(return_value=_second_member_row())
-    queries.get_players_for_update = AsyncMock(return_value={"player_1": _second_member_row()})
-    with ctx.userdata._bind_authenticated_actor("player_2", 1, lambda *_: None):
-        await _start_combat_impl(
-            ctx, "ashmark_patrol", "A patrol approaches.", mutations=mutations, queries=queries, content=content
-        )
-    queries.get_player_faction_reputation.assert_awaited_once_with("player_2", FACTION_ID)
-
-
-@pytest.mark.asyncio
-async def test_guest_revoked_before_combat_save_starts_nothing():
-    mutations, queries, content = _make_start_combat_mocks()
-    ctx = make_context()
-    _add_second_member(ctx)
-    queries.get_player = AsyncMock(return_value=_second_member_row())
-    queries.get_players_for_update = AsyncMock(return_value={"player_1": SAMPLE_PLAYER})
-    checks = []
-
-    def validate(*_):
-        checks.append(1)
-        if len(checks) > 1:
-            raise RuntimeError("stale")
-
-    with ctx.userdata._bind_authenticated_actor("player_2", 1, validate):
-        with pytest.raises(RuntimeError, match="stale"):
-            await _start_combat_impl(
-                ctx, "goblin_patrol", "A goblin patrol.", mutations=mutations, queries=queries, content=content
-            )
-    mutations.save_combat_state.assert_not_awaited()
-    assert ctx.userdata.combat_state is None
-
-
-@pytest.mark.asyncio
-async def test_guest_started_combat_scales_companion_to_its_owner():
-    mutations, queries, content = _make_start_combat_mocks()
-    ctx = make_context(companion_id="fixture_rook")
-    _add_second_member(ctx)
-    queries.get_player = AsyncMock(return_value=_second_member_row())
-    queries.get_players_for_update = AsyncMock(return_value={"player_1": SAMPLE_PLAYER})
-    with ctx.userdata._bind_authenticated_actor("player_2", 1, lambda *_: None):
-        await _start_combat_impl(
-            ctx, "goblin_patrol", "A goblin patrol.", mutations=mutations, queries=queries, content=content
-        )
-    state = mutations.save_combat_state.call_args.args[1]
-    kael = next(p for p in state["participants"] if p["id"] == "fixture_rook")
-    assert kael["hp_max"] == 21
 
 
 @pytest.mark.asyncio
@@ -217,6 +148,7 @@ async def test_combat_faction_outcome_reaches_each_member(speaker, outcome, enem
     with patch("combat_end.db_mutations_reputation.adjust_player_faction_reputation", reputation):
         with ctx.userdata._bind_authenticated_actor(speaker, 1, lambda *_: None):
             if outcome == "deescalated":
+                queries = combat_end_queries()
                 await _end_combat_db(
                     ctx.userdata,
                     cs,
@@ -224,7 +156,9 @@ async def test_combat_faction_outcome_reaches_each_member(speaker, outcome, enem
                     conn=AsyncMock(),
                     sink=EventSink(),
                     mutations=combat_end_mutations(),
-                    queries=combat_end_queries(),
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
                 )
             else:
                 await _end_combat_impl(ctx, outcome, mutations=combat_end_mutations(), db_mod=_fake_db_mod())

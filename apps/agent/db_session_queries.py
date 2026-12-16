@@ -13,6 +13,7 @@ import db
 import db_activity_queries
 import db_content_queries
 import db_queries
+import db_quest_queries
 import rules_engine
 import spell_knowledge
 import spells
@@ -120,7 +121,7 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     location, inventory, quests, map_progress, locations = await asyncio.gather(
         db_content_queries.get_location(location_id) if location_id else asyncio.sleep(0),
         db_queries.get_inventory_snapshot(player_id),
-        db_queries.get_active_player_quests(player_id),
+        db_quest_queries.get_active_player_quests(player_id),
         db_activity_queries.get_player_map_progress(player_id),
         db_content_queries.get_all_locations(),
     )

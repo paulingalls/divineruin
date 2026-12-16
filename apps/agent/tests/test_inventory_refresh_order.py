@@ -83,6 +83,7 @@ async def test_crafting_consumption_publishes_snapshot():
         "iron_sword",
         db_mod=make_db_mod()[0],
         queries_mod=queries,
+        crafting_queries_mod=queries,
         mutations_mod=MagicMock(
             consume_player_materials=AsyncMock(), create_async_activity=AsyncMock(return_value="c1")
         ),
@@ -247,6 +248,7 @@ async def test_craft_refusal_and_rollback_emit_no_snapshot(failure, guest):
                 "iron_sword",
                 db_mod=db_mod,
                 queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=MagicMock(
                     consume_player_materials=AsyncMock(), create_async_activity=AsyncMock(return_value="c1")
                 ),

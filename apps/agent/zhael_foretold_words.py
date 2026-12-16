@@ -9,6 +9,7 @@ from livekit.agents.voice import RunContext
 import db
 import db_content_queries
 import db_queries
+import db_relationship_queries
 from ability_activation_registry import SocialForecastEffect
 from condition_consume import serialize_combat_check
 from disposition import resolve_disposition
@@ -54,6 +55,7 @@ async def foretell(
     difficulty: str,
     *,
     queries=db_queries,
+    relationship_queries=db_relationship_queries,
     content=db_content_queries,
 ) -> str:
     _validate_id(npc_id, "npc_id")
@@ -74,7 +76,7 @@ async def foretell(
             player_id,
             conn=conn,
             for_update=True,
-            queries_mod=queries,
+            relationship_queries_mod=relationship_queries,
             default_disposition=npc.get("default_disposition") if npc else None,
             content_mod=content,
         )

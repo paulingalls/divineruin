@@ -16,7 +16,7 @@ from test_aelora_gift import _live_party
 from test_patron_engine_aelora_craft import create, poll
 
 import db
-import db_queries
+import db_crafting_queries
 import experimentation
 import experimentation_db
 from attribute_increase_persistence import patch_player
@@ -144,6 +144,6 @@ async def test_experiment(
         assert not await experimentation_db.has_failed_experiment(
             world.ids[0], "club_wooden", experimentation.make_combination_key({"oak_wood": 1}), conn=world.pool
         )
-    assert "oak_wood" not in await db_queries.get_player_materials(world.ids[0])
-    learned = await db_queries.get_player_known_recipe_ids(world.ids[0])
+    assert "oak_wood" not in await db_crafting_queries.get_player_materials(world.ids[0])
+    learned = await db_crafting_queries.get_player_known_recipe_ids(world.ids[0])
     assert (RECIPE in learned) == (expected == "success")

@@ -19,6 +19,8 @@ import db_mutations
 import db_mutations_reputation
 import db_mutations_veil_ward
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import encounter_registry
 import enemy_pockets
 import event_types as E
@@ -88,6 +90,8 @@ async def _end_combat_locked(
     *,
     mutations=db_mutations,
     queries=db_queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     db_mod=db,
 ) -> str | tuple:
     """Standalone end_combat tool entry: validate, run the DB writes in their OWN transaction, apply
@@ -121,7 +125,15 @@ async def _end_combat_locked(
     async with db_mod.transaction() as conn:
         oath_before = await oath_timed.snapshot(conn, cs, session)
         end_data = await _end_combat_db(
-            session, cs, outcome, mutations=mutations, queries=queries, conn=conn, sink=sink
+            session,
+            cs,
+            outcome,
+            mutations=mutations,
+            queries=queries,
+            quest_queries=quest_queries,
+            relationship_queries=relationship_queries,
+            conn=conn,
+            sink=sink,
         )
         end_data["oath_changes"] = await oath_timed.changes(conn, cs, session, oath_before)
     # The COMMIT is what makes the party's XP/loot/coin durable, so the guard against a second end
@@ -149,6 +161,8 @@ async def _end_combat_db(
     *,
     mutations,
     queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     conn,
     sink: EventSink,
     ability_facts: dict | None = None,
@@ -175,7 +189,16 @@ async def _end_combat_db(
     )
 
     quest_updates = await quest_progress.advance_on_combat_end(
-        session, cs, outcome, conn=conn, sink=sink, queries=queries, mutations=mutations, content=content
+        session,
+        cs,
+        outcome,
+        conn=conn,
+        sink=sink,
+        queries=queries,
+        quest_queries=quest_queries,
+        relationship_queries=relationship_queries,
+        mutations=mutations,
+        content=content,
     )
     scene_settlement = await scene_encounter_registry.settle(session, cs, conn=conn, sink=sink)
     await encounter_registry.end(

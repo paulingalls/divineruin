@@ -64,8 +64,8 @@ class TestFormatTrainingSection:
 
 
 class TestBuildWarmLayer:
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_includes_location(self, mock_loc, mock_npcs, mock_disp, mock_quests):
@@ -76,8 +76,8 @@ class TestBuildWarmLayer:
         assert "Guild Hall" in result
         assert "evening" in result
 
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_includes_npcs(self, mock_loc, mock_npcs, mock_disp, mock_quests):
@@ -89,8 +89,8 @@ class TestBuildWarmLayer:
         assert "Guildmaster Torin" in result
         assert "neutral" in result
 
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_includes_quests(self, mock_loc, mock_npcs, mock_disp, mock_quests):
@@ -101,8 +101,8 @@ class TestBuildWarmLayer:
         assert "Greyvale Anomaly" in result
         assert "Find the source" in result
 
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_night_applies_time_conditions(self, mock_loc, mock_npcs, mock_disp, mock_quests):
@@ -115,8 +115,8 @@ class TestBuildWarmLayer:
 
 
 class TestBuildWarmLayerExits:
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_exits_appear_in_warm_layer(self, mock_loc, mock_npcs, mock_disp, mock_quests):
@@ -128,9 +128,9 @@ class TestBuildWarmLayerExits:
         assert "south" in result
         assert "accord_market_square" in result
 
-    @patch("db_queries.get_player_flag", new_callable=AsyncMock)
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_player_flag", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_blocked_exit_uses_blocked_hint_when_present(
@@ -154,8 +154,8 @@ class TestBuildWarmLayerExits:
         assert "east (locked: a sealed bronze door bars the way)" in result
         assert "temple_key" not in result
 
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_no_exits_no_section(self, mock_loc, mock_npcs, mock_disp, mock_quests):
@@ -166,8 +166,8 @@ class TestBuildWarmLayerExits:
         result = await build_warm_layer("accord_guild_hall", "player_1", "evening")
         assert "EXITS" not in result
 
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_danger_rendered_as_band_not_integer(self, mock_loc, mock_npcs, mock_disp, mock_quests):

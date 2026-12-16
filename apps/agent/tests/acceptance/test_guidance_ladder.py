@@ -28,7 +28,7 @@ import background_process
 import combat_down
 import db
 import db_mutations
-import db_queries
+import db_quest_queries
 from quest_authority import advance_quest_db
 from session_data import CombatParticipant, CombatState, SessionData
 
@@ -240,7 +240,7 @@ async def test_stage_advance_restarts_ladder_after_its_reply(livekit_server, res
         await step(run, clock, 18, NUDGE)
         receipt = next(iter(run.model.receipts.values()))
         assert not receipt.is_error and json.loads(receipt.output)["new_stage"] == 1
-        progress = await db_queries.get_player_quest(run.player_id, QUEST)
+        progress = await db_quest_queries.get_player_quest(run.player_id, QUEST)
         assert progress is not None and progress["current_stage"] == 1
         await until(lambda: run.session.current_speech is None and clock.waiting is not None)
         await step(run, clock, 36, NEXT_NUDGE)
@@ -442,7 +442,7 @@ async def test_completing_the_final_stage_returns_the_floor_to_legacy_hints(live
         await step(run, clock, 18, "using this nudge")
         receipt = list(run.model.receipts.values())[-1]
         assert not receipt.is_error and json.loads(receipt.output)["new_stage"] == 2
-        assert not await db_queries.get_active_player_quests(run.player_id)
+        assert not await db_quest_queries.get_active_player_quests(run.player_id)
         wall = time.time()
         with patch("scene_beat_hints.time", side_effect=lambda: wall + clock.now()):
             await clock.advance_to(80)

@@ -201,6 +201,8 @@ class TestUpdateQuestAtomicity:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
         assert ctx.userdata.session_xp_earned == 0

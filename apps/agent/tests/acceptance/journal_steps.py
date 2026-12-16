@@ -10,6 +10,7 @@ import db
 import db_content_queries
 import db_mutations
 import db_queries
+import db_quest_queries
 import event_types as E
 
 
@@ -164,8 +165,8 @@ def chain(harness):
         result = await arc.command("update_quest", {"quest_id": quest, "new_stage_id": 0})
         assert result["new_stage"] == await arc.marker(quest) == 2
         assert sum(r["amount"] for r in result["rewards_applied"] if r["type"] == "xp") == 82
-        assert await db_queries.get_player_flag_value(arc.player, "chain_progress") == 2
-        assert await db_queries.get_player_flag_value(arc.guest, "chain_progress") == 2
+        assert await db_quest_queries.get_player_flag_value(arc.player, "chain_progress") == 2
+        assert await db_quest_queries.get_player_flag_value(arc.guest, "chain_progress") == 2
         before = await arc.durable()
         await arc.command("update_quest", {"quest_id": quest, "new_stage_id": 0}, error=True)
         assert await arc.durable() == before

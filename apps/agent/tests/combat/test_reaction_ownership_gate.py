@@ -207,6 +207,7 @@ async def test_start_combat_derives_reaction_ownership_from_real_class_catalog(
         encounter_description="The road is quiet.",
         mutations=mutations,
         queries=queries,
+        relationship_queries=queries,
         content=content,
     )
 
@@ -319,6 +320,7 @@ async def test_start_combat_refuses_a_class_with_no_catalog_rows(player_class, r
             encounter_description="The road is quiet.",
             mutations=mutations,
             queries=queries,
+            relationship_queries=queries,
             content=content,
         )
 

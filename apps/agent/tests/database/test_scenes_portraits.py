@@ -9,7 +9,7 @@ from sample_fixtures import patch_location_reads
 
 import db
 import db_content_queries
-import db_queries
+import db_quest_queries
 import db_session_queries
 
 
@@ -152,7 +152,7 @@ class TestGetScene:
     async def test_uses_provided_connection(self):
         mock_conn = AsyncMock()
         mock_conn.fetchrow = AsyncMock(return_value={"val": "42"})
-        result = await db_queries.get_player_flag_value("p1", "score", conn=mock_conn)
+        result = await db_quest_queries.get_player_flag_value("p1", "score", conn=mock_conn)
         assert result == 42
         mock_conn.fetchrow.assert_awaited_once()
 

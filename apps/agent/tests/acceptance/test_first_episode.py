@@ -15,6 +15,7 @@ from acceptance.first_episode_harness import (
 from livekit.agents import llm
 
 import db_queries
+import db_relationship_queries
 import event_types as E
 from creation_deities import DEITIES
 from exploration_agent import ExplorationAgent
@@ -355,7 +356,7 @@ async def test_persisted_onboarding_startup(livekit_server, reset_db_pool, tmp_p
             active = run.session.current_agent
             assert isinstance(active, ExplorationAgent)
             assert active._agent_type == "city" and active._initial_location == "accord_market_square"
-        relationship = await db_queries.get_companion_relationship(run.player_id, "companion_lira")
+        relationship = await db_relationship_queries.get_companion_relationship(run.player_id, "companion_lira")
         if beat == 3:
             assert saved["flags"]["onboarding_beat"] == state.onboarding_beat == 3
             assert state.companion is None and relationship is None

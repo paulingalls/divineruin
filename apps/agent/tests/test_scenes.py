@@ -167,7 +167,7 @@ SAMPLE_LOCATION = {
 
 class TestWarmLayerSceneInjection:
     @pytest.mark.asyncio
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_no_scene_without_cache(self, mock_loc, mock_npcs, mock_quests):
@@ -269,6 +269,8 @@ class TestUpdateQuestSceneRegionChange:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(result, str), f"Expected str (no handoff), got {type(result)}"
@@ -305,6 +307,8 @@ class TestUpdateQuestSceneRegionChange:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(result, str), f"Expected str, got {type(result)}"

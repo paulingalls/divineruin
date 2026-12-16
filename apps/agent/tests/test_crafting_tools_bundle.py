@@ -42,6 +42,7 @@ async def _rent(
         days,
         db_mod=db_mod,
         queries_mod=queries,
+        relationship_queries_mod=queries,
         mutations_mod=mutations,
         inv_mutations_mod=inventory,
         content_mod=content or _content(),
@@ -166,11 +167,14 @@ class TestUnrentableTokens:
 
 class TestQuoteMatchesCharge:
     async def _quote(self, npc_id=None, *, tags=("forge", "laboratory"), **kwargs):
+        queries = _queries(**kwargs)
         return json.loads(
             await _query_available_workspaces_impl(
                 make_context(),
                 npc_id,
-                queries_mod=_queries(**kwargs),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
+                relationship_queries_mod=queries,
                 content_mod=_content(location={"id": "somewhere", "settlement_tier": "city", "tags": list(tags)}),
                 pricing_mod=_pricing(),
             )

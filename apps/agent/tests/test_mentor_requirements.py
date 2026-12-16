@@ -13,11 +13,14 @@ def _npc(requirements, mentor_id="mentor_x"):
 
 
 async def _check(reqs, *, mentor_id="mentor_x", variant_mentor="mentor_x", disposition="trusted", **queries):
+    queries = _queries(**queries)
     return await mr.check_mentor_requirements(
         "p1",
         mentor_id,
         "v1",
-        queries_mod=_queries(**queries),
+        queries_mod=queries,
+        quest_queries_mod=queries,
+        relationship_queries_mod=queries,
         content_mod=_content(_npc(reqs, mentor_id)),
         variants_mod=_variants(variant_mentor),
         disposition_mod=_disposition(disposition),
@@ -124,22 +127,22 @@ async def test_check_quest_completed_complete_is_true():
     # 'completed' is the EXACT status string update_quest writes on the completion transition;
     # the reader must match it or a mentor quest-gate never opens (any drift = permanent refusal).
     q = _queries(get_player_quest=AsyncMock(return_value={"status": "completed"}))
-    assert await mr.check_quest_completed("p1", "q1", queries_mod=q) is True
+    assert await mr.check_quest_completed("p1", "q1", quest_queries_mod=q) is True
 
 
 async def test_check_quest_completed_stale_complete_string_is_false():
     q = _queries(get_player_quest=AsyncMock(return_value={"status": "complete"}))
-    assert await mr.check_quest_completed("p1", "q1", queries_mod=q) is False
+    assert await mr.check_quest_completed("p1", "q1", quest_queries_mod=q) is False
 
 
 async def test_check_quest_completed_active_is_false():
     q = _queries(get_player_quest=AsyncMock(return_value={"status": "active"}))
-    assert await mr.check_quest_completed("p1", "q1", queries_mod=q) is False
+    assert await mr.check_quest_completed("p1", "q1", quest_queries_mod=q) is False
 
 
 async def test_check_quest_completed_not_started_is_false():
     q = _queries(get_player_quest=AsyncMock(return_value=None))
-    assert await mr.check_quest_completed("p1", "q1", queries_mod=q) is False
+    assert await mr.check_quest_completed("p1", "q1", quest_queries_mod=q) is False
 
 
 def test_parse_skill_requirement_ok():
@@ -156,11 +159,14 @@ async def test_unknown_variant_raises():
     v = Mock()
     v.get_ability_variant = Mock(side_effect=ValueError("unknown variant"))
     with pytest.raises(ValueError):
+        queries = _queries()
         await mr.check_mentor_requirements(
             "p1",
             "mentor_x",
             "bad",
-            queries_mod=_queries(),
+            queries_mod=queries,
+            quest_queries_mod=queries,
+            relationship_queries_mod=queries,
             content_mod=_content(_npc(_REQS_OPEN)),
             variants_mod=v,
             disposition_mod=_disposition("trusted"),
@@ -174,11 +180,14 @@ async def test_variant_taught_by_other_mentor_raises():
 
 async def test_missing_mentor_block_raises():
     with pytest.raises(ValueError):
+        queries = _queries()
         await mr.check_mentor_requirements(
             "p1",
             "mentor_x",
             "v1",
-            queries_mod=_queries(),
+            queries_mod=queries,
+            quest_queries_mod=queries,
+            relationship_queries_mod=queries,
             content_mod=_content({"id": "mentor_x"}),
             variants_mod=_variants(),
             disposition_mod=_disposition("trusted"),
@@ -187,11 +196,14 @@ async def test_missing_mentor_block_raises():
 
 async def test_unknown_mentor_npc_raises():
     with pytest.raises(ValueError):
+        queries = _queries()
         await mr.check_mentor_requirements(
             "p1",
             "mentor_x",
             "v1",
-            queries_mod=_queries(),
+            queries_mod=queries,
+            quest_queries_mod=queries,
+            relationship_queries_mod=queries,
             content_mod=_content(None),
             variants_mod=_variants(),
             disposition_mod=_disposition("trusted"),
@@ -202,11 +214,14 @@ async def test_unknown_mentor_npc_raises():
 async def test_requirements_missing_required_key_raises_valueerror(requirements):
     npc = {"id": "mentor_x", "mentor": {"culture": "X", "training_cycles": 3, "requirements": requirements}}
     with pytest.raises(ValueError):
+        queries = _queries()
         await mr.check_mentor_requirements(
             "p1",
             "mentor_x",
             "v1",
-            queries_mod=_queries(),
+            queries_mod=queries,
+            quest_queries_mod=queries,
+            relationship_queries_mod=queries,
             content_mod=_content(npc),
             variants_mod=_variants(),
             disposition_mod=_disposition("trusted"),

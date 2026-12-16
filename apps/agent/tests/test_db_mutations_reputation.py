@@ -8,7 +8,7 @@ import pytest
 
 import db
 import db_mutations_reputation
-from db_queries import get_player_faction_reputation
+from db_relationship_queries import get_player_faction_reputation
 
 pytestmark = pytest.mark.usefixtures("dev_db_pool")
 

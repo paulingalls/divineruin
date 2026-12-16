@@ -9,6 +9,8 @@ from livekit.agents import AgentSession
 import db_content_queries
 import db_mutations
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import event_types as E
 from background_process import BackgroundProcess
 from exploration_agent import ExplorationAgent
@@ -61,7 +63,7 @@ async def snapshot(arc, player=None):
         await arc.pool.fetchval(
             "SELECT data::text FROM player_quests WHERE player_id=$1 AND quest_id=$2", pid, arc.quest
         ),
-        await db_queries.get_npc_disposition(arc.sd.companion.id, pid),
+        await db_relationship_queries.get_npc_disposition(arc.sd.companion.id, pid),
         [
             tuple(r)
             for r in await arc.pool.fetch("SELECT * FROM player_inventory WHERE player_id=$1 ORDER BY item_id", pid)
@@ -77,7 +79,7 @@ async def assert_choice(arc, option):
     receipt = await command(arc, arc.stage + 1, option)
     assert not receipt.is_error, receipt.output
     player = await db_queries.get_player(arc.player)
-    row = await db_queries.get_player_quest(arc.player, arc.quest)
+    row = await db_quest_queries.get_player_quest(arc.player, arc.quest)
     assert player is not None and row is not None
     assert row["current_stage"] == arc.stage + 1
     assert row["decisions"] == {decision: option}
@@ -86,7 +88,7 @@ async def assert_choice(arc, option):
         show = option == "show_companion"
         assert flags.get("companion_knows_artifact") is (True if show else None)
         assert flags.get("player_has_veythar_artifact") is (None if show else True)
-        assert await db_queries.get_npc_disposition(arc.sd.companion.id, arc.player) == (
+        assert await db_relationship_queries.get_npc_disposition(arc.sd.companion.id, arc.player) == (
             "friendly" if show else "hostile"
         )
         assert player["xp"] == 100
@@ -106,7 +108,7 @@ async def assert_choice(arc, option):
         await assert_remembered(arc, option)
         receipt = await command(arc, 8)
         assert not receipt.is_error, receipt.output
-        row = await db_queries.get_player_quest(arc.player, arc.quest)
+        row = await db_quest_queries.get_player_quest(arc.player, arc.quest)
         assert row is not None
         assert row["decisions"] == {decision: option} and row["status"] == "completed"
         player = await db_queries.get_player(arc.player)
@@ -131,7 +133,7 @@ def assert_decision_instructions(instructions, option, knowledge=None):
 
 
 async def assert_completed_decision_on_resume(arc, option, knowledge=None):
-    assert not any(quest["id"] == arc.quest for quest in await db_queries.get_active_player_quests(arc.player))
+    assert not any(quest["id"] == arc.quest for quest in await db_quest_queries.get_active_player_quests(arc.player))
     sd = SessionData(player_id=arc.player, location_id=arc.sd.location_id, room=arc.sd.room)
     async with AgentSession(llm=arc.model, userdata=sd) as session:
         await session.start(ExplorationAgent())

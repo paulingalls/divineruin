@@ -16,6 +16,7 @@ import db
 import db_content_queries
 import db_mutations
 import db_queries
+import db_quest_queries
 import event_types as E
 from background_process import BackgroundProcess
 from combat_agent import CombatAgent
@@ -60,7 +61,7 @@ class RuinsFightWalk(FirstBloodWalk):
         if event["type"] in {E.QUEST_UPDATED, E.XP_AWARDED}:
             async with self.pool.acquire() as acquired:
                 conn = cast(asyncpg.Connection, acquired)
-                marker = await db_queries.get_player_quest(self.player, QUEST, conn=conn)
+                marker = await db_quest_queries.get_player_quest(self.player, QUEST, conn=conn)
                 player = await db_queries.get_player(self.player, conn=conn)
                 assert marker is not None and player is not None
                 if event["type"] == E.QUEST_UPDATED:
@@ -129,7 +130,7 @@ class RuinsFightWalk(FirstBloodWalk):
         quest_xp = [e["amount"] for e in self.events if e["type"] == E.XP_AWARDED]
         assert sorted(quest_xp) == sorted([50, 75, 150, 200, self.patrol_xp]), quest_xp
         state = await self.surfaced("ruins_mawling_pair")
-        marker = await db_queries.get_player_quest(self.player, QUEST)
+        marker = await db_quest_queries.get_player_quest(self.player, QUEST)
         assert marker is not None
         assert marker["current_stage"] == 4
         participant = state.get_participant(self.player)
@@ -167,7 +168,7 @@ class RuinsFightWalk(FirstBloodWalk):
 
     async def rewarded_ruins(self):
         result = await self.end()
-        marker = await db_queries.get_player_quest(self.player, QUEST)
+        marker = await db_quest_queries.get_player_quest(self.player, QUEST)
         assert marker is not None
         player = await db_queries.get_player(self.player)
         assert player is not None
@@ -191,7 +192,7 @@ class RuinsFightWalk(FirstBloodWalk):
         assert isinstance(self.session.current_agent, ExplorationAgent)
         self.expected_reward = None
         assert player["class"] == "warrior" and player["level"] == 3
-        assert not await db_queries.get_player_flag(self.player, "veythar_seal_mark.discovered")
+        assert not await db_quest_queries.get_player_flag(self.player, "veythar_seal_mark.discovered")
         held = [r for r in await db_queries.get_player_inventory(self.player) if r["id"] == "greyvale_veil_fragment"]
         assert held and held[0]["slot_info"].get("quantity", 1) > 0
         from event_bus import GameEvent
@@ -223,7 +224,7 @@ class RuinsFightWalk(FirstBloodWalk):
         self.events.clear()
         again = await self.arrive("greyvale_ruins_inner")
         assert again["quest_updates"] == []
-        marker = await db_queries.get_player_quest(self.player, QUEST)
+        marker = await db_quest_queries.get_player_quest(self.player, QUEST)
         artifact = await db_queries.get_inventory_item(self.player, "veythar_sealed_artifact")
         assert marker is not None and marker["current_stage"] == 6
         assert artifact is not None and artifact["quantity"] == 1

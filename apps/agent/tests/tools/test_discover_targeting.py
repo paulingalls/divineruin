@@ -26,7 +26,14 @@ class TestCheckDiscover:
         with patch("check_resolution.dice_roll", return_value=_roll(15)):
             result = json.loads(
                 await _check_discover_impl(
-                    ctx, "arcana", "inner_door", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "arcana",
+                    "inner_door",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
         assert result["outcome"] == "discovered"
@@ -41,7 +48,14 @@ class TestCheckDiscover:
         with patch("check_resolution.dice_roll", return_value=_roll(15)):
             result = json.loads(
                 await _check_discover_impl(
-                    ctx, "arcana", "bookshelf", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "arcana",
+                    "bookshelf",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
         assert result["outcome"] == "not_found"
@@ -56,7 +70,14 @@ class TestCheckDiscover:
         with patch("check_resolution.dice_roll", return_value=_roll(15)):
             result = json.loads(
                 await _check_discover_impl(
-                    ctx, "arcana", "  Inner_Door  ", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "arcana",
+                    "  Inner_Door  ",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
         assert result["element_id"] == "door_seal"
@@ -70,7 +91,14 @@ class TestCheckDiscover:
         with patch("check_resolution.dice_roll", return_value=_roll(15)):
             result = json.loads(
                 await _check_discover_impl(
-                    ctx, "perception", "inner_door", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "perception",
+                    "inner_door",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
         assert result["element_id"] == "door_seal"
@@ -84,7 +112,14 @@ class TestCheckDiscover:
         with patch("check_resolution.dice_roll", return_value=_roll(15)):
             result = json.loads(
                 await _check_discover_impl(
-                    ctx, "perception", "the wall", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "perception",
+                    "the wall",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
         assert result["element_id"] == "loose_brick"
@@ -103,6 +138,8 @@ class TestCheckDiscover:
                     "the cracked stone arch to the north",
                     content=content,
                     queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
                     mutations=mutations,
                 )
             )
@@ -118,7 +155,14 @@ class TestCheckDiscover:
         with patch("check_resolution.dice_roll", return_value=_roll(15)):
             result = json.loads(
                 await _check_discover_impl(
-                    ctx, "perception", "search the alcove", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "perception",
+                    "search the alcove",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
         assert result["outcome"] == "not_found"
@@ -134,7 +178,14 @@ class TestCheckDiscover:
         with patch("check_resolution.dice_roll", return_value=_roll(12)):
             result = json.loads(
                 await _check_discover_impl(
-                    ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "perception",
+                    "bookshelf",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
         assert result["outcome"] == "discovered"
@@ -150,12 +201,26 @@ class TestCheckDiscover:
         with patch("check_resolution.dice_roll", side_effect=[_roll(1), _roll(20)]):
             first = json.loads(
                 await _check_discover_impl(
-                    ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "perception",
+                    "bookshelf",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
             second = json.loads(
                 await _check_discover_impl(
-                    ctx, "perception", "bookshelf", content=content, queries=queries, mutations=mutations
+                    ctx,
+                    "perception",
+                    "bookshelf",
+                    content=content,
+                    queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
+                    mutations=mutations,
                 )
             )
         assert first["outcome"] == "not_found"  # easy_secret (DC 10) failed

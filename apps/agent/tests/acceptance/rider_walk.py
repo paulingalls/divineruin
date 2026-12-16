@@ -7,6 +7,7 @@ from acceptance.first_episode_harness import until
 
 import db_content_queries
 import db_queries
+import db_quest_queries
 import event_types as E
 from bg_speech import SpeechPriority
 from event_bus import GameEvent
@@ -61,7 +62,7 @@ async def finish_first_episode(run):
         (SpeechPriority.CRITICAL, instructions)
     ]
     await until(lambda: requested(run, instructions))
-    assert await db_queries.get_player_flag_value(run.player_id, "first_episode") == "rider"
+    assert await db_quest_queries.get_player_flag_value(run.player_id, "first_episode") == "rider"
     await silence(run, scene["beats"][0]["companion_hints"][0])
     for destination in ("accord_guild_hall", "accord_guild_infirmary", "accord_guild_hall", "accord_guild_infirmary"):
         result = await run.turn("move_player", destination_id=destination)
@@ -109,7 +110,7 @@ async def finish_first_episode(run):
     player = await db_queries.get_player(run.player_id)
     assert player is not None
     assert player["flags"]["first_episode"] == "complete"
-    quest = await db_queries.get_player_quest(run.player_id, "greyvale_anomaly")
+    quest = await db_quest_queries.get_player_quest(run.player_id, "greyvale_anomaly")
     assert quest is not None
     assert (quest.get("status", "active"), quest["current_stage"]) == ("active", 0)
     assert player["xp"] < 75 and sd.session_xp_earned < 75 and player["level"] == 1

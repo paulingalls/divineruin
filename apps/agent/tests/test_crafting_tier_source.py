@@ -72,6 +72,7 @@ def _start_project_case(player: dict, row_tier: str, required_tier: str):
             "test_recipe",
             db_mod=db_mod,
             queries_mod=queries,
+            crafting_queries_mod=queries,
             mutations_mod=mutations,
             activity_mod=activity,
             recipes_mod=recipes,
@@ -102,6 +103,7 @@ def _learn_recipe_case(player: dict, row_tier: str, required_tier: str):
             "discovery",
             db_mod=db_mod,
             queries_mod=queries,
+            crafting_queries_mod=queries,
             mutations_mod=mutations,
             recipes_mod=recipes,
             slots_mod=slots,
@@ -144,6 +146,7 @@ def _repair_item_case(player: dict, row_tier: str, required_tier: str):
             "blacksmith",
             db_mod=db_mod,
             queries_mod=queries,
+            relationship_queries_mod=queries,
             inv_mutations_mod=inventory_mutations,
             content_mod=content,
             pricing_mod=pricing,
@@ -229,7 +232,7 @@ class _AccessorCallVisitor(ast.NodeVisitor):
 
     def visit_Call(self, node):
         # `db_queries.get_x(...)` AND a bare `get_x(...)` off `from db_queries import get_x` —
-        # a live import style here (companion_relationship_queries.py:19), so an attribute-only
+        # a live import style here (companion_relationship_queries.py), so an attribute-only
         # walk would wave the next gate through.
         func = node.func
         called = func.attr if isinstance(func, ast.Attribute) else func.id if isinstance(func, ast.Name) else None

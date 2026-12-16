@@ -24,6 +24,7 @@ from sample_fixtures import GUILD_PLAYER
 import db_mutations_conditions
 import db_mutations_inventory
 import db_queries
+import db_quest_queries
 
 
 def combat_end_mutations() -> MagicMock:
@@ -86,7 +87,7 @@ def default_player_row(request, monkeypatch):
         "get_players_for_update",
         AsyncMock(side_effect=lambda ids, **kw: {pid: {} for pid in ids}),
     )
-    monkeypatch.setattr(db_queries, "get_active_player_quests", AsyncMock(return_value=[]))
+    monkeypatch.setattr(db_quest_queries, "get_active_player_quests", AsyncMock(return_value=[]))
     monkeypatch.setattr(
         db_queries,
         "get_player",

@@ -218,7 +218,14 @@ async def test_tool_response_names_bond_only_with_present_ally(producer, enhance
                 )
                 with patch("check_resolution.dice_roll", return_value=_roll(2)):
                     raw = await _check_discover_impl(
-                        ctx, "perception", "wall", content=content, queries=queries, mutations=mutations
+                        ctx,
+                        "perception",
+                        "wall",
+                        content=content,
+                        queries=queries,
+                        quest_queries=queries,
+                        relationship_queries=queries,
+                        mutations=mutations,
                     )
             elif producer == "gather":
                 content = MagicMock(
@@ -240,6 +247,7 @@ async def test_tool_response_names_bond_only_with_present_ally(producer, enhance
                     "persuasion",
                     "moderate",
                     queries=queries,
+                    relationship_queries=queries,
                     mutations=mutations,
                     content=content,
                     rng=ToolRng(10),
@@ -253,6 +261,8 @@ async def test_tool_response_names_bond_only_with_present_ally(producer, enhance
                     "dest",
                     "compressed",
                     queries=queries,
+                    quest_queries=queries,
+                    relationship_queries=queries,
                     mutations=mutations,
                     travel_mutations=travel_mutations,
                     content=content,

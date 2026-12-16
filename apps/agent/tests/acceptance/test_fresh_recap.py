@@ -12,7 +12,7 @@ from acceptance.fresh_recap_harness import RecapHarness
 import agent
 import db
 import db_mutations
-import db_queries
+import db_quest_queries
 import session_outcome
 from session_end import run_guest_departure
 
@@ -86,7 +86,7 @@ async def overlapping(server, caplog, failure):
                 second = await harness.start(pid)
                 await asyncio.sleep(0.2)
                 assert not second.greetings and not built
-                prior = await db_queries.get_last_session_summary(pid)
+                prior = await db_quest_queries.get_last_session_summary(pid)
                 assert prior is not None and prior["session_id"] == "older"
                 started = time.monotonic()
                 if failure != "timeout":
@@ -215,7 +215,7 @@ async def early_close(server):
                 async with asyncio.timeout(35):
                     await asyncio.shield(job.task)
             assert await outcome(pid) == {"session_id": sd.session_id, "state": "failed"}
-            assert await db_queries.get_last_session_summary(pid) is None
+            assert await db_quest_queries.get_last_session_summary(pid) is None
 
 
 async def guest_recap(server):

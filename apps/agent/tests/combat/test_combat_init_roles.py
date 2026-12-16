@@ -57,6 +57,7 @@ async def _run_and_get_participants():
         encounter_description="A warden and its shadelings.",
         mutations=mock_mutations,
         queries=mock_queries,
+        relationship_queries=mock_queries,
         content=mock_content,
     )
     mock_mutations.save_combat_state.assert_called_once()

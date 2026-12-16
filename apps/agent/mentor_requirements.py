@@ -16,6 +16,8 @@ from dataclasses import dataclass
 import ability_variants
 import db_content_queries
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import disposition
 import rules_engine
 from role_archetypes import DISPOSITIONS
@@ -53,13 +55,15 @@ def _evaluate_skill(player: dict | None, skill_requirement: str) -> tuple[bool, 
     return _skill_tier_meets(have_tier, required_tier), have_tier
 
 
-async def check_quest_completed(player_id: str, quest_id: str, *, conn=None, queries_mod=db_queries) -> bool:
+async def check_quest_completed(
+    player_id: str, quest_id: str, *, conn=None, quest_queries_mod=db_quest_queries
+) -> bool:
     """True iff the player has a player_quests row for quest_id with status 'completed'.
 
     'completed' is the canonical terminal status written by update_quest on the completion
     transition and excluded by get_active_player_quests' COALESCE('active') filter — both
     must agree on this exact string or a mentor quest-gate never opens."""
-    player_quest = await queries_mod.get_player_quest(player_id, quest_id, conn=conn)
+    player_quest = await quest_queries_mod.get_player_quest(player_id, quest_id, conn=conn)
     return player_quest is not None and player_quest.get("status", "active") == "completed"
 
 
@@ -77,6 +81,8 @@ async def check_mentor_requirements(
     *,
     conn=None,
     queries_mod=db_queries,
+    quest_queries_mod=db_quest_queries,
+    relationship_queries_mod=db_relationship_queries,
     content_mod=db_content_queries,
     variants_mod=ability_variants,
     disposition_mod=disposition,
@@ -105,14 +111,14 @@ async def check_mentor_requirements(
     unmet: list[str] = []
 
     standing = await disposition_mod.resolve_disposition(
-        mentor_id, player_id, conn=conn, queries_mod=queries_mod, content_mod=content_mod
+        mentor_id, player_id, conn=conn, relationship_queries_mod=relationship_queries_mod, content_mod=content_mod
     )
     if DISPOSITIONS.index(standing) < DISPOSITIONS.index(req["disposition"]):
         unmet.append(f"disposition: need {req['disposition']}, have {standing}")
 
     quest_id = req.get("quest")
     if quest_id is not None and not await check_quest_completed(
-        player_id, quest_id, conn=conn, queries_mod=queries_mod
+        player_id, quest_id, conn=conn, quest_queries_mod=quest_queries_mod
     ):
         unmet.append(f"quest: complete '{quest_id}' first")
 

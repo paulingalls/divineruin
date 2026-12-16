@@ -315,7 +315,14 @@ async def test_encounter_end_and_start_refill_only_raw_channeling(world):
     queries.get_player = AsyncMock(return_value={**SAMPLE_PLAYER, "player_id": w.ids[0]})
     queries.get_players_for_update = AsyncMock(return_value={w.ids[1]: {**SAMPLE_PLAYER, "player_id": w.ids[1]}})
     await _start_combat_impl(
-        w.ctx, "goblin_patrol", "A patrol.", mutations=mutations, queries=queries, content=content, db_mod=w.db
+        w.ctx,
+        "goblin_patrol",
+        "A patrol.",
+        mutations=mutations,
+        queries=queries,
+        relationship_queries=queries,
+        content=content,
+        db_mod=w.db,
     )
     assert all(not m.unbound_raw_channeling_used and m.unbound_veil_mastery_used for m in members)
     for member in members:

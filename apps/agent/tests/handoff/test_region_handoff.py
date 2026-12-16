@@ -35,7 +35,14 @@ def _move_mocks(location_map: dict) -> dict:
     mock_queries.get_active_player_quests = AsyncMock(return_value=[])
     mock_queries.get_npcs_at_location = AsyncMock(return_value=[])
     mock_content = fake_location_content(*(dict(row, id=key) for key, row in location_map.items()))
-    return {"db_mod": mock_db, "mutations": mock_mutations, "queries": mock_queries, "content": mock_content}
+    return {
+        "db_mod": mock_db,
+        "mutations": mock_mutations,
+        "queries": mock_queries,
+        "quest_queries": mock_queries,
+        "relationship_queries": mock_queries,
+        "content": mock_content,
+    }
 
 
 def _ctx_with_agent(start_location: str, agent, companion=None):

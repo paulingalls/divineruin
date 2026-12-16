@@ -117,6 +117,7 @@ class TestStartCombatStanceGate:
             encounter_description="A patrol approaches.",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(result, str)  # narration, no combat handoff
@@ -136,6 +137,7 @@ class TestStartCombatStanceGate:
             encounter_description="A patrol blocks the road.",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(result, tuple)  # combat handoff
@@ -152,6 +154,7 @@ class TestStartCombatStanceGate:
             encounter_description="A patrol approaches.",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(result, tuple)
@@ -169,6 +172,7 @@ class TestStartCombatStanceGate:
                 encounter_description="...",
                 mutations=mock_mutations,
                 queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
 
@@ -187,6 +191,7 @@ class TestStartCombatStanceGate:
                 encounter_description="...",
                 mutations=mock_mutations,
                 queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
         mock_content.get_faction.assert_not_called()
@@ -203,6 +208,7 @@ class TestStartCombatStanceGate:
             encounter_description="Goblins ambush!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(result, tuple)
@@ -222,6 +228,7 @@ class TestStartCombat:
             encounter_description="Goblins ambush!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(raw, tuple), "start_combat success should return (CombatAgent, json_str)"
@@ -251,6 +258,7 @@ class TestStartCombat:
             encounter_description="Ambush!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(raw, tuple)
@@ -267,6 +275,7 @@ class TestStartCombat:
             encounter_description="Ambush!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
 
@@ -288,6 +297,7 @@ class TestStartCombat:
             encounter_description="Ambush!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
 
@@ -311,6 +321,7 @@ class TestStartCombat:
             encounter_description="Ambush!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
 
@@ -334,6 +345,7 @@ class TestStartCombat:
             encounter_description="Ambush!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         result = json.loads(json_str)
@@ -356,6 +368,7 @@ class TestStartCombat:
             encounter_description="Ambush!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
 
@@ -374,6 +387,7 @@ class TestStartCombat:
             encounter_description="Ambush!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
 
@@ -463,5 +477,6 @@ class TestStartCombat:
                 encounter_description="x",
                 mutations=mock_mutations,
                 queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )

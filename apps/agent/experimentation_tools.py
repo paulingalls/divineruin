@@ -26,6 +26,7 @@ from livekit.agents.voice import RunContext
 
 import check_skill
 import db
+import db_crafting_queries
 import db_mutations
 import db_queries
 import experimentation
@@ -48,6 +49,7 @@ async def _experiment_with_materials_impl(
     *,
     db_mod=db,
     queries_mod=db_queries,
+    crafting_queries_mod=db_crafting_queries,
     mutations_mod=db_mutations,
     recipes_mod=recipes,
     materials_mod=materials_module,
@@ -76,7 +78,7 @@ async def _experiment_with_materials_impl(
         player = await queries_mod.get_player(player_id, conn=conn, for_update=True)
         if not player:
             raise ToolError(f"Unknown player: {player_id}")
-        known = frozenset(await queries_mod.get_player_known_recipe_ids(player_id, conn=conn))
+        known = frozenset(await crafting_queries_mod.get_player_known_recipe_ids(player_id, conn=conn))
 
         # Prefer an UNKNOWN recipe the player can legitimately discover (so a known recipe
         # sharing the output doesn't shadow a distinct unknown one).
@@ -84,7 +86,7 @@ async def _experiment_with_materials_impl(
             all_recipes, intended_output, materials, catalog, exclude_ids=known
         )
 
-        available = await queries_mod.get_player_materials(
+        available = await crafting_queries_mod.get_player_materials(
             player_id, conn=conn, for_update=True, allow_tainted=bool(match and match["tainted_materials"])
         )
 
@@ -97,7 +99,7 @@ async def _experiment_with_materials_impl(
         if match is not None:
             alloc = validation_mod.allocate_materials(match["materials"], available, catalog)
             if not alloc.satisfied:
-                stolen = await queries_mod.get_player_materials(
+                stolen = await crafting_queries_mod.get_player_materials(
                     player_id, conn=conn, stolen_only=True, allow_tainted=match["tainted_materials"]
                 )
                 reason = alloc.reason
@@ -152,7 +154,7 @@ async def _experiment_with_materials_impl(
                 return json.dumps({"outcome": "already_tried", "learned_recipe": None, "consumed": False})
             short = {mid: qty for mid, qty in materials.items() if available.get(mid, 0) < qty}
             if short:
-                stolen = await queries_mod.get_player_materials(player_id, conn=conn, stolen_only=True)
+                stolen = await crafting_queries_mod.get_player_materials(player_id, conn=conn, stolen_only=True)
                 if any(stolen.get(mid, 0) > 0 for mid in short):
                     raise ToolError("Stolen materials cannot be used for experimentation.")
                 raise ToolError("You don't have the materials you described.")

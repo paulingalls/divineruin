@@ -36,7 +36,7 @@ async def test_unsupported_effect_refuses(effect: str, faction: dict | None) -> 
             [],
             conn=MagicMock(),
             mutations=mutations,
-            queries=MagicMock(),
+            relationship_queries=MagicMock(),
             content=_content(faction),
             reputation_mutations=reputation,
             party_ids=("player_1",),

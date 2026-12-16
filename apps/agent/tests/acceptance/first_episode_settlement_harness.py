@@ -9,6 +9,7 @@ from sample_fixtures import make_context, make_mock_room, published_payloads
 import db
 import db_mutations
 import db_queries
+import db_quest_queries
 import event_types as E
 from companion_profiles import select_companion_for_archetype
 from creation_rules import build_character_data
@@ -48,7 +49,7 @@ async def assert_settled(ctx, *, stage=0):
     player = await db_queries.get_player(pid)
     assert player is not None
     assert player["flags"]["first_episode"] == "complete"
-    quest = await db_queries.get_player_quest(pid, "greyvale_anomaly")
+    quest = await db_quest_queries.get_player_quest(pid, "greyvale_anomaly")
     assert quest is not None
     assert quest.get("status", "active") == "active" and quest["current_stage"] == stage
     pool = await db.get_pool()

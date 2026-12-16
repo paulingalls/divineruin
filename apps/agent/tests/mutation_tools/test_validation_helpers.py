@@ -56,6 +56,7 @@ class TestStringCaps:
     async def test_update_npc_disposition_reason_too_long(self):
         ctx = _make_context()
         with pytest.raises(ToolError):
+            queries = MagicMock()
             await _update_npc_disposition_impl(
                 ctx,
                 "guildmaster_torin",
@@ -63,7 +64,8 @@ class TestStringCaps:
                 "x" * 300,
                 db_mod=MagicMock(),
                 mutations=MagicMock(),
-                queries=MagicMock(),
+                queries=queries,
+                relationship_queries=queries,
                 content=MagicMock(),
                 grievance="none",
             )

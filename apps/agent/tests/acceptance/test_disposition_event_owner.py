@@ -13,7 +13,7 @@ from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import db
 import db_mutations
-import db_queries
+import db_relationship_queries
 from background_process import BackgroundProcess
 from exploration_agent import EXPLORATION_TOOLS
 from party_state import PartyState
@@ -36,7 +36,7 @@ async def test_session_disposition_names_the_present_npc(reset_db_pool: str) -> 
 
     await tool(ctx, npc_id=TORIN, delta=1, reason="Returned the scouts' report", grievance="none")
 
-    assert await db_queries.get_npc_disposition(TORIN, player) == "friendly"
+    assert await db_relationship_queries.get_npc_disposition(TORIN, player) == "friendly"
     assert_named_disposition(
         BackgroundProcess(ctx.session, ctx.userdata),
         bus,
@@ -58,7 +58,7 @@ def test_artifact_choice_names_the_bound_companion(harness) -> None:
         receipt = await command(arc, 7, "show_companion")
 
         assert not receipt.is_error, receipt.output
-        assert await db_queries.get_npc_disposition("companion_sable", arc.player) == "friendly"
+        assert await db_relationship_queries.get_npc_disposition("companion_sable", arc.player) == "friendly"
         assert_named_disposition(
             BackgroundProcess(arc.session, arc.sd),
             bus,
@@ -124,14 +124,14 @@ def test_stage_effect_publishes_the_acting_guests_disposition(harness, target: s
         receipt = await command(arc, 1, actor=guest)
 
         if not companion_present or target == "companion_kael":
-            assert await db_queries.get_npc_disposition(target, arc.player) == "neutral"
-            assert await db_queries.get_npc_disposition(target, guest) == "hostile"
+            assert await db_relationship_queries.get_npc_disposition(target, arc.player) == "neutral"
+            assert await db_relationship_queries.get_npc_disposition(target, guest) == "hostile"
             assert receipt.is_error and f"Unknown NPC '{target}'." in receipt.output
             return
 
         assert not receipt.is_error, receipt.output
-        assert await db_queries.get_npc_disposition(target, arc.player) == "friendly"
-        assert await db_queries.get_npc_disposition(target, guest) == "unfriendly"
+        assert await db_relationship_queries.get_npc_disposition(target, arc.player) == "friendly"
+        assert await db_relationship_queries.get_npc_disposition(target, guest) == "unfriendly"
         assert_named_disposition(
             BackgroundProcess(arc.session, arc.sd),
             bus,

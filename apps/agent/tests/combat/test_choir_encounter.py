@@ -29,7 +29,14 @@ async def start_choir():
     content.load_creature_enemy = load_test_creature
     ctx = make_context()
     _, raw = await combat_init._start_combat_impl(
-        ctx, "hollow_choir", "voices", mutations=mutations, queries=queries, content=content, db_mod=make_db_mod()[0]
+        ctx,
+        "hollow_choir",
+        "voices",
+        mutations=mutations,
+        queries=queries,
+        relationship_queries=queries,
+        content=content,
+        db_mod=make_db_mod()[0],
     )
     return ctx, json.loads(raw), mutations, queries
 
@@ -250,7 +257,13 @@ async def test_named_entry_rejects_unsupported_before_effects(role, mock_combat_
     ctx = make_context()
     with pytest.raises(ToolError, match="unsupported"):
         await combat_init._start_combat_impl(
-            ctx, "unsupported", "test", mutations=mutations, queries=queries, content=content
+            ctx,
+            "unsupported",
+            "test",
+            mutations=mutations,
+            queries=queries,
+            relationship_queries=queries,
+            content=content,
         )
     initiative.assert_not_called()
     mutations.save_combat_state.assert_not_called()

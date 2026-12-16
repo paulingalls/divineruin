@@ -17,7 +17,7 @@ from companion_relationship import (
     tier_name,
     unlocks_up_to,
 )
-from db_queries import get_companion_relationship
+from db_relationship_queries import get_companion_relationship
 from session_data import CompanionState
 
 

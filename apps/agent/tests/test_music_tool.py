@@ -65,6 +65,7 @@ class TestStartCombatDifficulty:
             encounter_description="Goblins jump from the bushes",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         _, json_str = raw
@@ -124,6 +125,7 @@ class TestStartCombatDifficulty:
             encounter_description="A bar fight breaks out",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
 

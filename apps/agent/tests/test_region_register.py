@@ -59,7 +59,7 @@ class TestSystemPromptRegionAgnostic:
             assert moved not in prompt, f"region prose leaked into system prompt: {moved!r}"
 
 
-@patch("db_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
+@patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={})
 class TestWarmLayerRegionRegister:
     async def test_wilderness_location_yields_wilderness_register(self, _disp):
         result = await _warm(_location(REGION_WILDERNESS))

@@ -91,7 +91,15 @@ async def test_end_combat_merges_acquired_cross_encounter_conditions(monkeypatch
 
     session, mutations, queries = _end_combat_mocks()
     await _end_combat_db(
-        session, cs, "victory", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
+        session,
+        cs,
+        "victory",
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        conn=MagicMock(),
+        sink=EventSink(),
     )
 
     assert sorted(c["type"] for c in captured["conditions"]) == ["exhausted", "wounded"]
@@ -115,7 +123,15 @@ async def test_end_combat_keeps_higher_stacks_on_type_conflict(monkeypatch):
 
     session, mutations, queries = _end_combat_mocks()
     await _end_combat_db(
-        session, cs, "victory", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
+        session,
+        cs,
+        "victory",
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        conn=MagicMock(),
+        sink=EventSink(),
     )
 
     stored = captured["conditions"]
@@ -136,7 +152,15 @@ async def test_end_combat_skips_store_when_no_persistent_conditions_acquired(mon
 
     session, mutations, queries = _end_combat_mocks()
     await _end_combat_db(
-        session, cs, "victory", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
+        session,
+        cs,
+        "victory",
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        conn=MagicMock(),
+        sink=EventSink(),
     )
 
     save_spy.assert_not_awaited()  # nothing acquired, no buff change -> reconciled == store -> no write
@@ -166,7 +190,15 @@ async def test_end_combat_drops_ooc_buff_consumed_in_combat(monkeypatch):
 
     session, mutations, queries = _end_combat_mocks()
     await _end_combat_db(
-        session, cs, "victory", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
+        session,
+        cs,
+        "victory",
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        conn=MagicMock(),
+        sink=EventSink(),
     )
 
     assert captured["conditions"] == []  # the spent die no longer rides players.data
@@ -186,7 +218,15 @@ async def test_end_combat_keeps_unconsumed_ooc_buff_without_spurious_write(monke
 
     session, mutations, queries = _end_combat_mocks()
     await _end_combat_db(
-        session, cs, "victory", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
+        session,
+        cs,
+        "victory",
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        conn=MagicMock(),
+        sink=EventSink(),
     )
 
     save_spy.assert_not_awaited()  # store already matches -> no churn
@@ -203,7 +243,15 @@ async def test_end_combat_persists_in_combat_granted_buff(monkeypatch):
 
     session, mutations, queries = _end_combat_mocks()
     await _end_combat_db(
-        session, cs, "victory", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
+        session,
+        cs,
+        "victory",
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        conn=MagicMock(),
+        sink=EventSink(),
     )
 
     assert [c["type"] for c in captured["conditions"]] == ["inspired"]
@@ -222,7 +270,15 @@ async def test_end_combat_drops_consumed_buff_but_keeps_acquired_persistent(monk
 
     session, mutations, queries = _end_combat_mocks()
     await _end_combat_db(
-        session, cs, "victory", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
+        session,
+        cs,
+        "victory",
+        mutations=mutations,
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
+        conn=MagicMock(),
+        sink=EventSink(),
     )
 
     assert sorted(c["type"] for c in captured["conditions"]) == ["wounded"]

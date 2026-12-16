@@ -7,6 +7,7 @@ from acceptance.first_episode_settlement_harness import assert_settled
 from acceptance.first_episode_settlement_harness import fragment_player as fragment_player
 
 import db_queries
+import db_quest_queries
 from combat_end import end_combat
 from mode_tools import enter_mode
 from quest_tools import update_quest
@@ -89,7 +90,7 @@ async def test_unrelated_fight_does_not_start_episode(fragment_player, quest_sta
     _, receipt = await end_combat(ctx, "fled")
     assert json.loads(receipt)["scene_encounters"] == {}
     quest_starts.assert_not_awaited()
-    assert await db_queries.get_player_quest(ctx.userdata.player_id, "greyvale_anomaly") is None
+    assert await db_quest_queries.get_player_quest(ctx.userdata.player_id, "greyvale_anomaly") is None
     inventory = await db_queries.get_player_inventory(ctx.userdata.player_id)
     assert not any(row["id"] == "greyvale_veil_fragment" for row in inventory)
 

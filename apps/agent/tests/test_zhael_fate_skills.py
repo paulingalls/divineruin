@@ -28,6 +28,7 @@ from sample_fixtures import published_payloads
 import db_mutations
 import db_mutations_gathering
 import db_queries
+import db_relationship_queries
 from db_content_queries import get_gathering_nodes_at_location
 from party_state import PartyState
 from patron_gifts import VEYTHAR_INSIGHT
@@ -46,7 +47,7 @@ async def test_ally_social_sway_waits_and_uses_current_standing(world, party, ne
     with world.rolls({20: [1, 20], 4: [1]}):
         offer = (await call(1, "check", roll=SOCIAL))["fate_offer"]
         assert offer["roller_id"] == guest
-        assert await db_queries.get_npc_disposition(npc, guest) == "neutral"
+        assert await db_relationship_queries.get_npc_disposition(npc, guest) == "neutral"
         assert (await row(world))["conditions"] == INSPIRED
         assert not event_types(session)
         if new_standing:
@@ -54,8 +55,8 @@ async def test_ally_social_sway_waits_and_uses_current_standing(world, party, ne
         kept = await keep(call, offer)
     expected = "friendly" if new_standing else "trusted"
     assert (kept["previous_disposition"], kept["new_disposition"]) == (new_standing or "neutral", expected)
-    assert await db_queries.get_npc_disposition(npc, guest) == expected
-    assert await db_queries.get_npc_disposition(npc, host) is None
+    assert await db_relationship_queries.get_npc_disposition(npc, guest) == expected
+    assert await db_relationship_queries.get_npc_disposition(npc, host) is None
     assert (await row(world))["conditions"] == []
     assert (await row(world, 0))["conditions"] == INSPIRED
     dice, changed = published_payloads(session.room)

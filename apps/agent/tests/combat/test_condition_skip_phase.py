@@ -138,7 +138,13 @@ async def test_start_combat_handoff_carries_stored_player_block(mock_combat_agen
     ctx = make_context()
 
     _, payload = await _start_combat_impl(
-        ctx, "goblin_patrol", "Ambush!", mutations=mutations, queries=queries, content=content
+        ctx,
+        "goblin_patrol",
+        "Ambush!",
+        mutations=mutations,
+        queries=queries,
+        relationship_queries=queries,
+        content=content,
     )
 
     roster = {p["id"]: p for p in json.loads(payload)["participants"]}

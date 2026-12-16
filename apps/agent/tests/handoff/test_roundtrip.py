@@ -45,6 +45,7 @@ class TestRoundTrip:
             encounter_description="Wolves!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(raw, tuple)
@@ -124,6 +125,7 @@ class TestRoundTrip:
                 encounter_description="Wolves!",
                 mutations=mock_mutations,
                 queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
             await exploration.on_exit()  # the handoff INTO combat

@@ -9,6 +9,7 @@ import db
 import db_content_queries
 import db_mutations
 import db_queries
+import db_quest_queries
 import event_types as E
 from asset_utils import compute_item_image_url
 from bg_speech import SpeechPriority
@@ -51,7 +52,7 @@ async def enter(session: SessionData) -> None:
         flags = player.get("flags", {})
         if flags.get("onboarding_beat") != ONBOARDING_COMPLETE or "first_episode" in flags:
             return
-        if await db_queries.get_active_player_quests(pid, conn=conn):
+        if await db_quest_queries.get_active_player_quests(pid, conn=conn):
             return
         scene = await db_content_queries.get_scene(SCENE)
         if not scene or not scene.get("instructions", "").strip():
@@ -92,14 +93,14 @@ async def settle(session: SessionData, cs: CombatState, *, conn, sink: EventSink
     pid = session.primary_player_id
     # Different sessions can finish different combat rows for the same saved episode.
     await conn.execute("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", f"first_episode:{pid}")
-    if await db_queries.get_player_flag_value(pid, "first_episode", conn=conn) != "rider":
+    if await db_quest_queries.get_player_flag_value(pid, "first_episode", conn=conn) != "rider":
         return None
     scene = await db_content_queries.get_scene(SCENE)
     if scene is None:
         raise RuntimeError("The first episode rider scene is missing")
     aftermath = scene["aftermath"]
     pending = None
-    if await db_queries.get_player_quest(pid, QUEST, conn=conn) is None:
+    if await db_quest_queries.get_player_quest(pid, QUEST, conn=conn) is None:
         pending = await advance_quest_db(session, QUEST, 0, conn=conn)
         for event_type, payload in pending.events:
             await sink.emit(session.room, event_type, payload, event_bus=session.event_bus)

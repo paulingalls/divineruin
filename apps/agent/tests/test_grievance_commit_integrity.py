@@ -7,6 +7,7 @@ from _unbound_path_fixtures import world as world
 
 import db_mutations
 import db_queries
+import db_relationship_queries
 import session_tools
 
 
@@ -14,7 +15,7 @@ async def test_revocation_during_disposition_rolls_back_both_writes(world):
     w = world
     pid = w.ids[1]
     before = await db_queries.get_player(pid, conn=w.pool)
-    disposition = await db_queries.get_npc_disposition("fixture_guide", pid, conn=w.pool)
+    disposition = await db_relationship_queries.get_npc_disposition("fixture_guide", pid, conn=w.pool)
     live = True
 
     def validate(*_):
@@ -44,4 +45,4 @@ async def test_revocation_during_disposition_rolls_back_both_writes(world):
             )
         published.assert_not_awaited()
     assert await db_queries.get_player(pid, conn=w.pool) == before
-    assert await db_queries.get_npc_disposition("fixture_guide", pid, conn=w.pool) == disposition
+    assert await db_relationship_queries.get_npc_disposition("fixture_guide", pid, conn=w.pool) == disposition

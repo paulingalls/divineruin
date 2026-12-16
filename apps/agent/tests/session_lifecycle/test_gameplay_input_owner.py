@@ -56,7 +56,7 @@ async def test_prologue_start_installs_primary_room_options() -> None:
         patch("agent._make_agent_session", return_value=session),
         patch("agent._setup_reconnection"),
         patch("agent.db_queries.get_player", new_callable=AsyncMock, return_value=None),
-        patch("agent.db_queries.get_last_session_summary", new_callable=AsyncMock, return_value=None),
+        patch("db_quest_queries.get_last_session_summary", new_callable=AsyncMock, return_value=None),
     ):
         await dm_session(ctx)
 

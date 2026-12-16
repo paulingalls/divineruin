@@ -18,6 +18,7 @@ from test_patron_engine_aelora_craft import BLESSING, assert_creation, create, p
 
 import db
 import db_activity_queries
+import db_crafting_queries
 import db_mutations
 import db_queries
 import experimentation
@@ -157,7 +158,7 @@ async def test_experiment(
         "SELECT learned_via FROM player_known_recipes WHERE player_id=$1 AND recipe_id=$2", world.ids[0], RECIPE
     )
     assert learned == ("experimentation" if success else None)
-    assert "oak_wood" not in await db_queries.get_player_materials(world.ids[0])
+    assert "oak_wood" not in await db_crafting_queries.get_player_materials(world.ids[0])
 
 
 async def queue(world: SimpleNamespace, server: dict[str, str], via: str) -> dict:

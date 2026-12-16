@@ -19,6 +19,7 @@ import db
 import db_content_queries
 import db_mutations
 import db_queries
+import db_relationship_queries
 import encounter_registry
 import event_types as E
 import scene_encounter_registry
@@ -52,6 +53,7 @@ async def _start_combat_impl(
     initiated_by: str | None = None,
     mutations=db_mutations,
     queries=db_queries,
+    relationship_queries=db_relationship_queries,
     content=db_content_queries,
     db_mod=db,
 ) -> str | tuple:
@@ -66,6 +68,7 @@ async def _start_combat_impl(
             initiated_by=initiated_by,
             mutations=mutations,
             queries=queries,
+            relationship_queries=relationship_queries,
             content=content,
             db_mod=db_mod,
         )
@@ -81,6 +84,7 @@ async def _start_combat_locked(
     initiated_by: str | None = None,
     mutations=db_mutations,
     queries=db_queries,
+    relationship_queries=db_relationship_queries,
     content=db_content_queries,
     db_mod=db,
 ) -> str | tuple:
@@ -138,7 +142,7 @@ async def _start_combat_locked(
         faction = await content.get_faction(faction_id)
         if faction is None:
             raise ToolError(f"Stance-gate faction '{faction_id}' not found.")
-        reputation = await queries.get_player_faction_reputation(actor_id, faction_id)
+        reputation = await relationship_queries.get_player_faction_reputation(actor_id, faction_id)
         try:
             stance = resolve_encounter_stance(
                 stance_gate,

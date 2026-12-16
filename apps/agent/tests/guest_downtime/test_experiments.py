@@ -52,6 +52,7 @@ async def test_guest_experiment_consumes_own_materials_and_records_result(match)
                 "iron_sword" if match else "unknown_sword",
                 db_mod=make_db_mod()[0],
                 queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=mutations,
                 recipes_mod=module(list_recipes=[recipe]),
                 materials_mod=module(
@@ -108,6 +109,7 @@ async def test_stale_experiment_add_known_recipe():
             "iron_sword" if match else "unknown_sword",
             db_mod=tx_db,
             queries_mod=queries,
+            crafting_queries_mod=queries,
             mutations_mod=mutations,
             recipes_mod=module(list_recipes=[recipe]),
             materials_mod=module(
@@ -159,6 +161,7 @@ async def test_stale_experiment_record_failure():
             "iron_sword" if match else "unknown_sword",
             db_mod=tx_db,
             queries_mod=queries,
+            crafting_queries_mod=queries,
             mutations_mod=mutations,
             recipes_mod=module(list_recipes=[recipe]),
             materials_mod=module(
@@ -210,6 +213,7 @@ async def test_stale_experiment_failed_roll_consume():
             "iron_sword" if match else "unknown_sword",
             db_mod=tx_db,
             queries_mod=queries,
+            crafting_queries_mod=queries,
             mutations_mod=mutations,
             recipes_mod=module(list_recipes=[recipe]),
             materials_mod=module(

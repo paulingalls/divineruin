@@ -10,7 +10,7 @@ from livekit.agents.llm import ToolError
 from sample_fixtures import make_context
 
 import db
-from db_queries import count_player_known_recipes
+from db_crafting_queries import count_player_known_recipes
 from recipe_tools import _learn_recipe_impl, _query_recipe_requirements_impl
 
 # Untrained crafters: cap 3, max recipe tier 'basic' (recipe_slots seed).

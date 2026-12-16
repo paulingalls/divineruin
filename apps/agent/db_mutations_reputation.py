@@ -3,7 +3,7 @@
 Its own module (db_mutations.py sits at the 500-line cap) keeps the reputation writer
 cohesive — same call as db_mutations_veil_ward / db_mutations_resonance. Standing lives in
 the player_reputation table (player_id, faction_id, data JSONB) at data["value"] (int) —
-the exact shape db_queries.get_player_faction_reputation already reads (that reader
+the exact shape db_relationship_queries.get_player_faction_reputation already reads (that reader
 forward-defined the shape with "no writer ships yet"; this is the writer).
 
 Mirrors set_npc_disposition's INSERT ... ON CONFLICT upsert, but ADDITIVE: the delta (from
