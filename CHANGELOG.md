@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.119.1
+
+Split relationship, crafting, and quest reads into their own modules so the weekly acceptance coverage refresh fits the existing representative limit.
+
+Release steps: none.
+
 ## 0.119.0
 
 The combat engine no longer imports any mentor-variant, Lost Scout, first-episode or Draethar module. Ability variants, the Lost Scout and first-episode scenes, and Draethar's Inner Fire reach the core through registered roles. The scene encounter registry is new, and its rows live in each pack's `scene_encounters.json`. A fixture-pack process loads no Lost Scout or first-episode module. Fights, discoveries, settlements, god whispers and Inner Fire play and report as before, with two exceptions.
