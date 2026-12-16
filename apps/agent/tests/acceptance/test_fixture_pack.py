@@ -43,7 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, sys.argv[1])
 from creature_schema import validate_creature_stat_block
-from encounter_family_content import parse_encounter_families, read_creature_rules
+from encounter_family_content import admit_family_content, parse_encounter_families
 
 content = Path(sys.argv[2]).parent
 
@@ -51,9 +51,13 @@ def read(name):
     return json.loads((content / name).read_text())
 
 mapping = parse_encounter_families(read("encounter_families.json"))
-rules = read_creature_rules(mapping)
-assert rules.keys() == mapping.keys() and rules
 rows = read("creatures.json")
+rules, _, _ = admit_family_content(
+    mapping,
+    {row["id"]: row for row in rows},
+    {row["id"]: row for row in read("encounter_templates.json")},
+)
+assert rules.keys() == mapping.keys() and rules
 loot_ids = {row["id"] for row in read("loot_tables.json")}
 region_ids = {row["id"] for row in read("regions.json")}
 assert rows

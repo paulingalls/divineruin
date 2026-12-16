@@ -2,13 +2,7 @@
 
 import db
 import encounter_registry
-from encounter_family_content import (
-    parse_encounter_families,
-    read_creature_rules,
-    resolve_family_owners,
-    resolve_family_templates,
-    validate_executed_actions,
-)
+from encounter_family_content import admit_family_content, parse_encounter_families
 from world_schema import ContentSchemaError
 
 CATALOG_TABLE = "encounter_families"
@@ -22,10 +16,7 @@ def admit_encounter_families(
     mapping_row: object, creatures: dict[str, dict], templates: dict[str, dict]
 ) -> dict[str, encounter_registry.EncounterFamily]:
     mapping = parse_encounter_families(mapping_row)
-    rules = read_creature_rules(mapping)
-    owners = resolve_family_owners(mapping, creatures)
-    validate_executed_actions(rules, owners, creatures)
-    bindings = resolve_family_templates(owners, templates)
+    rules, owners, bindings = admit_family_content(mapping, creatures, templates)
     try:
         return encounter_registry.read_registrations(mapping, owners, bindings, rules)
     except ValueError as exc:

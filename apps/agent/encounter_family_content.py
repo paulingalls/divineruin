@@ -1,6 +1,6 @@
 """Seed and runtime admission for the encounter family selector."""
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from importlib import import_module
 from typing import cast
@@ -105,3 +105,26 @@ def resolve_family_templates(owners: Mapping[str, str], templates: Mapping[str, 
         if len(ids) > 1:
             raise ContentSchemaError(f"encounter family {family!r} has multiple templates: {sorted(ids)!r}")
     return {key: tuple(ids) for key, ids in bindings.items()}
+
+
+def admit_family_content(
+    mapping: Mapping[str, str],
+    creatures: Mapping[str, dict],
+    templates: Mapping[str, dict],
+    *,
+    report: Callable[[ContentSchemaError], None] | None = None,
+) -> tuple[dict[str, CreatureRules], dict[str, str], dict[str, tuple[str, ...]]]:
+    rules: dict[str, CreatureRules] = {}
+    owners: dict[str, str] = {}
+    bindings: dict[str, tuple[str, ...]] = {}
+    try:
+        rules = read_creature_rules(mapping)
+        owners = resolve_family_owners(mapping, creatures)
+        validate_executed_actions(rules, owners, creatures)
+        bindings = resolve_family_templates(owners, templates)
+    except ContentSchemaError as error:
+        if report is None:
+            raise
+        # The checker keeps the facts already admitted to diagnose the rest of the pack.
+        report(error)
+    return rules, owners, bindings

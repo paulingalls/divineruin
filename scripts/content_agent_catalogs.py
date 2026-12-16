@@ -13,13 +13,7 @@ from action_sound_content import SoundCatalogError, parse_sound_catalogs
 from archetypes import parse_archetype_row
 from companion_profiles import parse_companion_row
 from economy_pricing import parse_economy_pricing
-from encounter_family_content import (
-    CreatureRules,
-    read_creature_rules,
-    resolve_family_owners,
-    resolve_family_templates,
-    validate_executed_actions,
-)
+from encounter_family_content import CreatureRules, admit_family_content
 from encounter_references import encounter_reference_errors
 from encounter_scene import validate_scene
 from hollowed_hallucinations import parse_hollowed_hallucination_row
@@ -137,14 +131,12 @@ def catalog_references(
     owners: dict[str, str] = {}
     rules: dict[str, CreatureRules] = {}
     if (families := indexes.get("encounter_families")) and (creatures := indexes.get("creatures")) is not None:
-        try:
-            mapping = families["encounter_families"]
-            rules = read_creature_rules(mapping)
-            owners = resolve_family_owners(mapping, creatures)
-            validate_executed_actions(rules, owners, creatures)
-            resolve_family_templates(owners, indexes.get("encounter_templates") or {})
-        except ContentSchemaError as error:
-            report("encounter_families", "encounter_families", "/", str(error))
+        rules, owners, _ = admit_family_content(
+            families["encounter_families"],
+            creatures,
+            indexes.get("encounter_templates") or {},
+            report=lambda error: report("encounter_families", "encounter_families", "/", str(error)),
+        )
 
     def reference(kind: str, identity: str, field: str, target: str, value: str) -> None:
         if indexes.get(target) is not None and value not in indexes[target]:
