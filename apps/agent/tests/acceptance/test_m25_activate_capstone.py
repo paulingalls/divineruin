@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from acceptance.seeds import _set_race, seed_player_with_pools
+from acceptance.seeds import seed_player_with_pools
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
@@ -21,7 +21,6 @@ from dispatch_agent import DISPATCH_TOOLS
 from exploration_agent import EXPLORATION_TOOLS
 from llm_config import MAX_STRICT_TOOLS
 from onboarding_agent import ONBOARDING_TOOLS
-from session_data import CombatParticipant, CombatState
 
 _FOLDED_NOUNS = frozenset(
     {
@@ -103,43 +102,6 @@ async def test_activate_routes_an_ability_id_and_deducts_stamina(reset_db_pool: 
         assert player is not None
         assert player["stamina"]["current"] == 7
     finally:
-        await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
-
-
-async def test_activate_routes_the_reserved_inner_fire_token(reset_db_pool: str) -> None:
-    import racial_resonance
-
-    pool = await db.get_pool()
-    player_id = "cap_m25_activate_inner_fire"
-    try:
-        await seed_player_with_pools(pool, player_id=player_id, location_id="fixture_quay", focus_current=18)
-        await _set_race(pool, player_id, "draethar")
-        await spells.load_spells()
-        await racial_resonance.load_racial_resonance()
-
-        ctx = make_context(player_id)
-        ctx.userdata.resonance.current = 9  # already at Overreach — no cast needed for this seam
-        ctx.userdata.combat_state = CombatState(
-            combat_id="cap_m25_inner_fire_combat",
-            participants=[
-                CombatParticipant(
-                    id=player_id, name="Pyre", type="player", initiative=14, hp_current=28, hp_max=28, ac=14
-                ),
-                CombatParticipant(
-                    id="hollow_1", name="Hollow", type="enemy", initiative=8, hp_current=9, hp_max=9, ac=12
-                ),
-            ],
-            initiative_order=[player_id, "hollow_1"],
-        )
-
-        fire = json.loads(await _activate_impl(ctx, "draethar_inner_fire"))
-        assert fire["resonance_reduced"] == 3
-        assert 1 <= fire["fire_damage"] <= 6
-
-        persisted = await db_mutations_resonance.read_player_resonance(player_id, conn=pool)
-        assert persisted["current"] == 6
-    finally:
-        await pool.execute("DELETE FROM combat_instances WHERE combat_id = $1", "cap_m25_inner_fire_combat")
         await pool.execute("DELETE FROM players WHERE player_id = $1", player_id)
 
 

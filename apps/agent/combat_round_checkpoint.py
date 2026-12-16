@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 
 RESTORE_KEYS = frozenset({"hp", "temp_hp", "stamina", "focus", "resonance", "concentration", "patron_gifts"})
 RESTORE_FLAGS = frozenset({"shadow_veil", "concealed", "encounter_concealment"})
-ENTRY_RESET_FLAGS = ("weapon_used", "weapon_crit_vs_heavy", "draethar_inner_fire_used", "unbound_raw_channeling_used")
+ENTRY_RESET_FLAGS = ("weapon_used", "weapon_crit_vs_heavy", "unbound_raw_channeling_used")
 MASTERY_FLAG = "unbound_veil_mastery_used"
 SESSION_FLAGS = frozenset((*ENTRY_RESET_FLAGS, MASTERY_FLAG))
 

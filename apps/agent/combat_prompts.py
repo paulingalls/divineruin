@@ -1,9 +1,22 @@
 """Combat-specific instructions shared by the combat agent prompt."""
 
+from ability_registry import installed_registrations
+
 
 def render_combat_guidance(gift_narration: str) -> str:
+    contributions = [
+        registration.combat_activation_prompt
+        for registration in installed_registrations()
+        if registration.combat_activation_prompt
+    ]
+    reaction = "a REACTION at an open Beat-3 window (below)"
+    ward = 'raising or dropping a Veil Ward (activate "veil_ward" / "veil_ward_dismiss")'
+    alternatives = (
+        ", ".join([reaction, *contributions]) + f", and {ward}" if contributions else f"{reaction} and {ward}"
+    )
+    subject = {0: "Two things are", 1: "Three things are"}.get(len(contributions), "These options are")
     return (
-        """\
+        f"""\
 
 ## Combat Mode
 
@@ -105,9 +118,7 @@ Cover the player, every conscious companion, and every enemy that acts this roun
 An actor listed in cannot_act declares nothing; omit them and narrate their helplessness. \
 In combat, an ordinary spell or ability without a declaration recipe is an Ability declaration through \
 declare_phase — never a free \
-cast via activate. Three things are still done through activate, even mid-fight: a REACTION at an \
-open Beat-3 window (below), a Draethar's Inner Fire (activate "draethar_inner_fire"), and raising \
-or dropping a Veil Ward (activate "veil_ward" / "veil_ward_dismiss"). If the player gives no clear \
+cast via activate. {subject} still done through activate, even mid-fight: {alternatives}. If the player gives no clear \
 action when asked, don't stall — narrate "You freeze for a moment—" and declare a \
 defend for them: they brace instead of attacking. Hesitation is a valid \
 outcome.

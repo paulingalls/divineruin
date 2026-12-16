@@ -7,6 +7,8 @@ from test_draethar_inner_fire import _combat_ctx, _hollowed, _mocks, _player
 
 from draethar_inner_fire import _inner_fire_impl
 
+pytestmark = pytest.mark.pack_acceptance
+
 
 @pytest.mark.parametrize(
     "failure,hollowed",
@@ -61,7 +63,7 @@ async def test_failed_inner_fire_restores_live_state_and_allows_one_retry(failur
     assert session.combat_state is original and original.to_dict() == before
     assert session.resonance.current == 9
     assert session.concentration.spell_id == "divine_bless"
-    assert session.party.primary.draethar_inner_fire_used is False
+    assert "draethar_inner_fire" not in original.ability_records
     events.publish_resonance_changed.assert_not_awaited()
     session.room.local_participant.publish_data.assert_not_awaited()
 
@@ -69,6 +71,7 @@ async def test_failed_inner_fire_restores_live_state_and_allows_one_retry(failur
     await _inner_fire_impl(ctx, **deps)
     assert original.to_dict() == before
     assert session.combat_state is not original
-    assert session.resonance.current == 6 and session.party.primary.draethar_inner_fire_used
+    assert session.resonance.current == 6
+    assert session.combat_state.ability_records["draethar_inner_fire"] == {"used_by": ["player_1"]}
     assert hp.save_combat_state.await_args.kwargs["conn"] is conn
     events.publish_resonance_changed.assert_awaited_once()

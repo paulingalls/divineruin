@@ -67,6 +67,7 @@
       "apps/agent/tests/acceptance/test_spell_counterspell\\.py",
       "apps/agent/tests/acceptance/test_spell_reaction_offers(?:_guards)?\\.py",
       "apps/agent/tests/acceptance/test_departed_member_leaves_fight(?:_guards)?\\.py",
+      "apps/agent/tests/acceptance/test_inner_fire_use_capstone\\.py",
       "apps/agent/tests/acceptance/test_valdris_oath_breach\\.py",
       "apps/agent/tests/acceptance/test_valdris_justice_at_stake(?:_saves|_guards)?\\.py",
       "apps/agent/tests/acceptance/test_valdris_party_yield\\.py",

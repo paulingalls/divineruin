@@ -169,7 +169,9 @@ async def test_departure_settles_inner_fire_for_the_right_owner(reset_db_pool, r
         assert offer is not None and offer["roller_id"] == caster, held.output
         burned_hp = (await player_row(caster))["hp"]
         await depart_guest(fight, guest)
-        cursor = (await fight.reload()).ability_records.get(ability)
+        record = (await fight.reload()).ability_records[ability]
+        assert record["used_by"] == [caster]
+        cursor = record.get("continuation")
         query = await fight.command("query_info", {"kind": "combat"})
         if owner_leaves:
             assert cursor is None

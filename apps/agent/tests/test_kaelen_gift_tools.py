@@ -184,7 +184,7 @@ async def test_inner_fire_failure_preserves_combat_and_subsequent_save(failure):
     assert participant.hp_current == 6
     assert participant.conditions == []
     assert not participant.iron_resolve_spent
-    assert not session.party.primary.draethar_inner_fire_used
+    assert "draethar_inner_fire" not in session.combat_state.ability_records
     assert session.resonance.current == 9
     assert hp_mut.save_combat_state.await_count == (1 if failure == "commit" else 0)
     assert after["total"] == clean["total"]

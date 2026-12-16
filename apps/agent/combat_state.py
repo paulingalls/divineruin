@@ -98,7 +98,6 @@ class CombatState:
     wrap_continuation: dict | None = None
     legendary_continuation: dict | None = None
     legendary_sequence: int = 0
-    inner_fire_used_by: list[str] = field(default_factory=list)
     held_sequence: int = 0
     # Enemy declarations HELD for Beat 3 (M29, story-016), initiative-ordered, popped as each
     # resolves. The ally band commits first and the enemy band waits here, so a reload mid-window
@@ -231,7 +230,6 @@ class CombatState:
             wrap_continuation=data.get("wrap_continuation"),
             legendary_continuation=data.get("legendary_continuation"),
             legendary_sequence=data.get("legendary_sequence", 0),
-            inner_fire_used_by=data.get("inner_fire_used_by", []),
             held_sequence=data.get("held_sequence", 0),
             held_actions=held_actions,
             open_window=reaction_windows.upgrade_legacy_window(

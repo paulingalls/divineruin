@@ -71,10 +71,10 @@ def load_runtime_catalog_fixtures() -> None:
         frozenset(row["id"] for row in read("archetypes")),
         parse_engine_implementations(read("engine_implementations")),
     )
+    install_ability_modules(admit_ability_modules(read("ability_modules")))
     install_prompt_world(read("prompt_world"))
     install_sound_catalogs(*parse_sound_catalogs(read("combat_sounds"), read("action_sounds")))
     install_world_clock(read("world_clock"))
-    install_ability_modules(admit_ability_modules(read("ability_modules")))
     install_scene_encounters(admit_scene_encounters(read("scene_encounters")))
     install(admit_encounter_families(read("encounter_families"), index("creatures"), index("encounter_templates")))
     creation_subset.install_creation_offer(

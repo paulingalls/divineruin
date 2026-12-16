@@ -93,18 +93,6 @@ async def test_hold_reload_charm_clears_when_damage_lands(damage):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "source,damage,clears", [("player_1", 4, True), ("player_1", 0, False), ("goblin_1", 4, False)]
-)
-async def test_inner_fire_source_damage_clearance(source, damage, clears):
-    from test_draethar_inner_fire import _combat_ctx, _invoke, _mocks, _player
-
-    ctx = _combat_ctx(player_conditions=[charm(source)])
-    await _invoke(ctx, *_mocks(_player(), roll_total=damage))
-    assert conditions.has_condition(ctx.userdata.combat_state.participants[0].conditions, "charmed") is not clears
-
-
-@pytest.mark.asyncio
 @pytest.mark.parametrize("action_id", ["valid_combined_bite", "valid_half_on_success"])
 @pytest.mark.parametrize("source", ["goblin_scout_1", "player_1"])
 async def test_enemy_damage_producers_share_source_clearance(action_id, source, monkeypatch):
