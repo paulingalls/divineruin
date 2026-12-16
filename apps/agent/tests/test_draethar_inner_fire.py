@@ -5,7 +5,7 @@ import json
 from unittest.mock import ANY, AsyncMock, MagicMock
 
 import pytest
-from combat._helpers import _call, _ctx_at_resolution, _resolve_deps
+from combat._helpers import _call, _ctx_at_resolution, _resolve_deps, charm
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_db_mod, make_mock_room, published_payloads
 
@@ -19,6 +19,8 @@ from combat_sound_content import COMBAT_SOUND_EXPORTS
 from draethar_inner_fire import _inner_fire_impl
 from session_data import CombatParticipant, CombatState
 from warm_prompts import format_combat_hot_line
+
+pytestmark = pytest.mark.pack_acceptance
 
 
 def _hollowed(stage: int) -> list[dict]:
@@ -44,11 +46,10 @@ def _player(race: str = "draethar", hp_current: int = 20) -> dict:
     }
 
 
-def _combat_ctx(*, resonance: int = 9, hp_current: int = 20, used: bool = False, room=None, player_conditions=None):
+def _combat_ctx(*, resonance: int = 9, hp_current: int = 20, room=None, player_conditions=None):
     ctx = make_context(room=room)
     session = ctx.userdata
     session.resonance.current = resonance
-    session.party.primary.draethar_inner_fire_used = used
     session.combat_state = CombatState(
         combat_id="c1",
         participants=[
@@ -111,7 +112,7 @@ async def test_inner_fire_drops_resonance_and_applies_fire_damage():
     res_events.publish_resonance_changed.assert_awaited_once()
     hp_mut.update_player_hp.assert_awaited_once_with("player_1", 16, temp_hp=0, conn=ANY)
     assert session.combat_state.get_participant("player_1").hp_current == 16
-    assert session.party.primary.draethar_inner_fire_used is True
+    assert session.combat_state.ability_records["draethar_inner_fire"] == {"used_by": ["player_1"]}
     assert result["resonance_reduced"] == 3
     assert result["fire_damage"] == 4
     assert result["hp_remaining"] == 16
@@ -310,16 +311,7 @@ async def test_non_draethar_rejected():
         await _invoke(ctx, mock_db, queries, hp_mut, res_mut, res_events, dice_mod)
     res_mut.update_player_resonance.assert_not_awaited()
     hp_mut.update_player_hp.assert_not_awaited()
-    assert session.party.primary.draethar_inner_fire_used is False
-
-
-async def test_already_used_this_encounter_rejected():
-    ctx = _combat_ctx(used=True)
-    mock_db, queries, hp_mut, res_mut, res_events, dice_mod = _mocks(_player())
-    with pytest.raises(ToolError, match="already"):
-        await _invoke(ctx, mock_db, queries, hp_mut, res_mut, res_events, dice_mod)
-    res_mut.update_player_resonance.assert_not_awaited()
-    hp_mut.update_player_hp.assert_not_awaited()
+    assert "draethar_inner_fire" not in session.combat_state.ability_records
 
 
 async def test_no_combat_rejected():
@@ -388,4 +380,14 @@ async def test_inner_fire_serialises_against_the_phase_loop(stub_weapon_catalog)
     burned = ctx.userdata.combat_state.get_participant("player_1")
     assert burned.hp_current == 0, "the phase adopted a copy taken before the burn and healed it away"
     assert burned.is_fallen is True, "story-026's fall went with it — nothing owes this player a death save"
-    assert ctx.userdata.party.primary.draethar_inner_fire_used is True
+    assert ctx.userdata.combat_state.ability_records["draethar_inner_fire"] == {"used_by": ["player_1"]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "source,damage,clears", [("player_1", 4, True), ("player_1", 0, False), ("goblin_1", 4, False)]
+)
+async def test_inner_fire_source_damage_clearance(source, damage, clears):
+    ctx = _combat_ctx(player_conditions=[charm(source)])
+    await _invoke(ctx, *_mocks(_player(), roll_total=damage))
+    assert conditions.has_condition(ctx.userdata.combat_state.participants[0].conditions, "charmed") is not clears

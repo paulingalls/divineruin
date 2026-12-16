@@ -4,6 +4,7 @@ import json
 
 from livekit.agents.llm import ToolError
 
+import ability_combat_registry
 import combat_round_checkpoint
 import combat_spatial
 import still_charm
@@ -74,6 +75,7 @@ def restore(state, record):
             state.participants[index] = previous
             state.spatial["positions"][participant.id] = spatial["positions"][participant.id]
     state.family_records[still_encounter.KEY] = {**old, "illusion": None}
+    ability_combat_registry.restore_scene_records(state, retained)
     state.round_number = retained.round_number
     state.encounter_facts["party_aggressors"] = retained.encounter_facts["party_aggressors"]
     combat_spatial.require_spatial(state)
@@ -198,7 +200,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...]) -> EncounterFamily
         initialize=still_encounter.initialize,
         initialize_priority=20,
         start=start,
-        start_stage="before_lost_scout",
+        start_stage="before_scene",
         start_priority=10,
         end=end,
         end_stage="before_settlement",

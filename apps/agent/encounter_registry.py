@@ -21,7 +21,7 @@ Facts = dict | None
 Receipt = dict[str, Facts]
 SnapshotValidator = Callable[["CombatState"], None]
 EndStage = Literal["before_settlement", "after_settlement"]
-StartStage = Literal["before_lost_scout", "after_lost_scout"]
+StartStage = Literal["before_scene", "after_scene"]
 
 
 class Preflight(Protocol):

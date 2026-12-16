@@ -3,7 +3,7 @@
 Loads role_archetypes.json and populates role_archetypes._role_archetypes
 before each test, so tests see the same catalog as production without running the
 async DB loader (and so agent.py / async_worker.py's guarded load_role_archetypes()
-sees is_loaded() True and skips the DB fetch). Mirrors tests/mentor_variants_config_fixture.py.
+sees is_loaded() True and skips the DB fetch). Mirrors tests/ability_variants_config_fixture.py.
 """
 
 import json

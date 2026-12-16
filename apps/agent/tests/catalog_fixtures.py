@@ -5,11 +5,11 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from ability_variants_config_fixture import setup_ability_variants_config_fixture
 from archetype_abilities_config_fixture import setup_archetype_abilities_config_fixture
 from archetype_milestones_config_fixture import setup_archetype_milestones_config_fixture
 from archetypes_config_fixture import setup_archetypes_config_fixture
 from companion_profiles_config_fixture import setup_companion_profiles_config_fixture
-from mentor_variants_config_fixture import setup_mentor_variants_config_fixture
 from npcs_config_fixture import setup_npcs_config_fixture
 from pack_files import FIXTURE_PACK, pack_file
 from racial_resonance_config_fixture import setup_racial_resonance_config_fixture
@@ -45,6 +45,8 @@ def load_runtime_catalog_fixtures() -> None:
     from encounter_registry import install
     from encounter_registry_catalog import admit_encounter_families
     from prompt_world import install_prompt_world
+    from scene_encounter_registry import admit_scene_encounters
+    from scene_encounter_registry import install as install_scene_encounters
     from unbound_autonomy import install_unbound
     from voices import admit_voices, install_voices
 
@@ -69,10 +71,11 @@ def load_runtime_catalog_fixtures() -> None:
         frozenset(row["id"] for row in read("archetypes")),
         parse_engine_implementations(read("engine_implementations")),
     )
+    install_ability_modules(admit_ability_modules(read("ability_modules")))
     install_prompt_world(read("prompt_world"))
     install_sound_catalogs(*parse_sound_catalogs(read("combat_sounds"), read("action_sounds")))
     install_world_clock(read("world_clock"))
-    install_ability_modules(admit_ability_modules(read("ability_modules")))
+    install_scene_encounters(admit_scene_encounters(read("scene_encounters")))
     install(admit_encounter_families(read("encounter_families"), index("creatures"), index("encounter_templates")))
     creation_subset.install_creation_offer(
         creation_subset.admit_creation_offer(
@@ -90,7 +93,7 @@ def install_test_catalogs() -> None:
     setup_spells_config_fixture()
     setup_archetype_abilities_config_fixture()
     setup_racial_resonance_config_fixture()
-    setup_mentor_variants_config_fixture()
+    setup_ability_variants_config_fixture()
     setup_role_archetypes_config_fixture()
     setup_companion_profiles_config_fixture()
     setup_settlement_templates_config_fixture()

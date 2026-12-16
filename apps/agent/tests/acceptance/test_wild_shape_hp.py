@@ -1,7 +1,5 @@
 """Damage to a Wild Shape through registered encounter tools."""
 
-from copy import deepcopy
-
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
 from acceptance._wild_shape_harness import updates
@@ -10,6 +8,7 @@ from acceptance._wild_shape_hp_helpers import (
     declare_hit,
     declare_round,
     events,
+    failed_landing_rolls_back_pools_and_events,
     land,
     patch_player,
     saved_pools,
@@ -22,9 +21,7 @@ from acceptance.test_guardian_intercept import INTERCEPT, opening, tool_receipt
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import strike
 from acceptance.test_wild_shape import mock_combat_agent_factory as mock_combat_agent_factory
-from livekit.agents.llm import ToolError
 
-import db_mutations
 import db_mutations_concentration
 import db_queries
 import event_types
@@ -276,52 +273,8 @@ async def test_drain_counts_damage_to_beast(fight: MawlingHarness, monkeypatch: 
     assert (receipt["self_healed"], receipt["temp_hp_absorbed"], receipt["beast_hp_absorbed"]) == (7, 0, 7)
 
 
-@pytest.mark.parametrize(
-    ("fight", "verb"), [("phase", "resolve_phase"), ("phase:inner_fire", "activate")], indirect=["fight"]
-)
-async def test_failed_landing_rolls_back_pools_and_events(
-    fight: MawlingHarness, monkeypatch: pytest.MonkeyPatch, verb: str
-) -> None:
-    pid = fight.players[0]
-    actor = participant(await fight.reload(), pid)
-    assert "wild_shape" in actor.ability_states
-    actor.ability_states["wild_shape"]["hp_current"] = 4
-    await fight.persist()
-    if verb == "activate":
-        args = {"id": "draethar_inner_fire"}
-        monkeypatch.setattr("draethar_inner_fire.dice.roll", lambda *_, **__: _damage_die(10))
-    else:
-        args = {}
-        await declare_hit(fight)
-        damage_roll(monkeypatch, 10)
-        await opening(fight)
-    before = await fight.snapshot()
-    published = events(fight)
-    concentration = deepcopy(fight.sd.concentration)
-    original = db_mutations.save_combat_state
-
-    async def fail_after_write(combat_id, data, *, conn=None):
-        await original(combat_id, data, conn=conn)
-        written = await db_mutations.load_combat_state(combat_id, conn=conn)
-        row = await db_queries.get_player(pid, conn=conn)
-        assert written is not None and row is not None
-        saved = participant(written, pid)
-        assert (saved.ability_states.get("wild_shape"), saved.hp_current, row["hp"]["current"]) == (None, 24, 24)
-        raise ToolError("Injected after both HP writes")
-
-    with monkeypatch.context() as fault:
-        fault.setattr(db_mutations, "save_combat_state", fail_after_write)
-        error = await fight.command(verb, args, error=True)
-        assert "Injected after both HP writes" in error
-    assert await fight.snapshot() == before
-    assert events(fight) == published and fight.sd.concentration == concentration
-    if verb == "activate":
-        receipt = await fight.command(verb, args)
-    else:
-        receipt = next(p for p in await fight.drain() if p.get("hit"))
-    assert await saved_pools(fight) == (24, 0, None)
-    assert "form dropped" in receipt["dm_cue"]
-    assert any(event.get("wild_shape_ended") == receipt["wild_shape_ended"] for event in updates(fight))
+async def test_failed_landing_rolls_back_pools_and_events(fight, monkeypatch):
+    await failed_landing_rolls_back_pools_and_events(fight, monkeypatch, "resolve_phase", 24)
 
 
 @pytest.mark.parametrize("fight", ["phase:drain"], indirect=True)

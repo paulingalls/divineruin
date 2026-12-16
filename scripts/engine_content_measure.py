@@ -34,13 +34,16 @@ def main() -> None:
     listing = sys.argv[1:] == ["--list"]
     modules = content_modules()
     keys, terms, abilities = family_vocabulary()
-    paths = sorted([*AGENT.glob("combat_*.py"), *AGENT.glob("creature_*.py")])
-    # A reading of 0 must mean the core was cleaned, not that its sources or the pack's registrations went missing.
-    if not paths or not modules or not keys or not terms or not abilities:
+    combat_paths = list(AGENT.glob("combat_*.py"))
+    creature_paths = list(AGENT.glob("creature_*.py"))
+    # An incomplete source family or pack can hide work still counted by the milestone.
+    if not combat_paths or not creature_paths or not modules or not keys or not terms or not abilities:
         raise SystemExit(
-            f"engine measure inputs missing: engine sources={len(paths)} content modules={len(modules)} "
+            f"engine measure inputs missing: combat sources={len(combat_paths)} "
+            f"creature sources={len(creature_paths)} content modules={len(modules)} "
             f"family keys={len(keys)} family terms={len(terms)} ability keys={len(abilities)}"
         )
+    paths = sorted(combat_paths + creature_paths)
 
     def family_named(text: str) -> bool:
         # The family key leads, as content module names do: "grapple_blocked_still_held" means the English word.

@@ -19,9 +19,9 @@ from livekit.agents import ToolError
 from sample_fixtures import make_context
 
 import abilities
+import ability_variants
 import db
 import db_mutations
-import mentor_variants
 from async_worker_claim import claim_resolving, revert_claim_safe
 from companion_profiles import load_companion_profiles
 from companion_refusal import assigned_companion_id
@@ -69,7 +69,7 @@ async def _begin(player_id: str, kind: str, params: dict, *, location_id: str = 
 async def _mentor_setup(pool: asyncpg.Pool, player_id: str) -> None:
     await seed_mentor_training_gates(pool, player_id, "fixture_mentor")
     await abilities.load_abilities()
-    await mentor_variants.load_mentor_variants()
+    await ability_variants.load_ability_variants()
     await load_training_activity_types()
 
 

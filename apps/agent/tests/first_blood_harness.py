@@ -335,9 +335,7 @@ async def drive_architect_fight(
                     state.beat in ("declaration", "narration")
                     and state.legendary_continuation is None
                     and state.open_window is None
-                    and state.ally_continuation is None
-                    and state.wrap_continuation is None
-                    and state.inner_fire_continuation is None
+                    and not state.continuation_held()
                     and ctx.userdata.fate_offer is None
                     and not owner.is_fallen
                     and not cannot_act(owner.conditions)

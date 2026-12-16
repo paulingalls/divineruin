@@ -24,11 +24,11 @@ import db_mutations
 import db_queries
 import elective_choice_tools
 import elective_choices
-import lost_scout_scene
 import milestone_persistence
 import milestones
 import oath_choice
 import patron_echo_choice
+import scene_encounter_registry
 from companion_refusal import REINVITATION_PREFIX
 from db_errors import db_tool
 from milestones import Milestone
@@ -59,8 +59,8 @@ async def select(
     For a refused companion, use the offered seek or invite action after the named player asks aloud.
     query_info(kind="abilities") recovers attribute increases until the next long rest and elective techniques until chosen.
     Read elective options aloud and wait for a spoken choice. Use the emitted choice_id and option id. For Hollow Echo, offer both descriptions aloud and wait for the
-    player's spoken choice before selecting. For a Lost Scout report, use the report_action from
-    query_info(kind="npc") when the player tells Torin what happened. Level 10/15/20 grants apply automatically."""
+    player's spoken choice before selecting. When query_info(kind="npc") returns a report_action,
+    select it after the player tells that NPC what happened. Level 10/15/20 grants apply automatically."""
     return await _select_impl(
         context, choice_id, option, objective_kind=objective_kind, target_id=target_id, last_round=last_round
     )
@@ -130,10 +130,17 @@ async def _select_impl(
             queries_mod=queries_mod,
         )
 
-    if choice_id == lost_scout_scene.CHOICE:
-        return await lost_scout_scene.report(
-            session, option, db_mod=db_mod, queries=queries_mod, content=db_content_queries, mutations=db_mutations
-        )
+    scene_choice = await scene_encounter_registry.choose(
+        session,
+        choice_id,
+        option,
+        db_mod=db_mod,
+        queries=queries_mod,
+        content=db_content_queries,
+        mutations=db_mutations,
+    )
+    if scene_choice is not None:
+        return scene_choice
 
     if choice_id.startswith(attribute_increases.PREFIX):
         return await attribute_increase_tools.select(session, choice_id, option, db_mod=db_mod, queries_mod=queries_mod)

@@ -413,7 +413,6 @@
   ["apps/agent/tests/test_encounter_facts_renewal_saves.py", "<module>", "apps/agent/tests/combat/test_handle_hp_zero.py", [["_hollowed", null]]],
   ["apps/agent/tests/test_inventory_pools.py", "<module>", "apps/agent/tests/test_sale_pricing.py", [["ROOT", null], ["authored", null], ["catalog_rows", null]]],
   ["apps/agent/tests/test_item_damage_bonus.py", "<module>", "apps/agent/tests/test_sale_pricing.py", [["ROOT", null], ["authored", null]]],
-  ["apps/agent/tests/test_kaelen_gift_tools.py", "<module>", "apps/agent/tests/test_draethar_inner_fire.py", [["_combat_ctx", null], ["_invoke", null], ["_mocks", null], ["_player", null]]],
   ["apps/agent/tests/test_party_aggressors.py", "<module>", "apps/agent/tests/combat/test_handle_hp_zero.py", [["_hollowed", null]]],
   ["apps/agent/tests/test_party_aggressors_producers.py", "<module>", "apps/agent/tests/acceptance/test_catalog_combat_translation.py", [["reload", null]]],
   ["apps/agent/tests/test_party_aggressors_producers.py", "<module>", "apps/agent/tests/acceptance/test_catalog_combat_translation.py", [["runtime", "runtime"]]],

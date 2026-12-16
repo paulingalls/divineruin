@@ -181,7 +181,7 @@ Sprint-002 reconciled this milestone against `game_mechanics_magic.md` (542L) an
 - [x] Incapacitated characters automatically lose concentration
 - [x] Human racial modifier applies -2 decay per round (verified via `apply_resonance_decay`)
 - [x] Korath racial modifier reduces Primal Resonance generation by 1 on earth/stone terrain (Phase 10 M10.2 command acceptance)
-- [x] Draethar can dump Resonance via pressure valve at a defined cost
+- [x] Draethar can dump Resonance via pressure valve at a defined cost. The shipped registration supplies the DM activation prompt and owns the once-per-encounter spend. Recorded spends survive reload and dormant scene reentry, and round rewind restores the checkpoint’s availability.
 - [x] Vaelti receive advance warning before Hollow Echo (integrated with `resolve_hollow_echo` from M3.2)
 - [x] `racial_resonance_bonuses` table is seeded with all 6 racial entries
 - [x] Unit tests cover concentration saves, auto-fail on incapacitation, single-concentration enforcement, and all 6 racial modifiers

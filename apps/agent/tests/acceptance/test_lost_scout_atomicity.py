@@ -1,16 +1,19 @@
-"""A failed phase save must leave the scout's one-time cue available on retry."""
+"""The Scout's scene record rolls back with the operation that changes it."""
 
 import json
 from unittest.mock import patch
 
 import pytest
+from acceptance.lost_scout_harness import ENTRANCE, HALL, INNER
 from acceptance.test_lost_scout import (
     mock_combat_agent_factory as mock_combat_agent_factory,
 )
 from acceptance.test_lost_scout import scout as scout
+from sample_fixtures import published_payloads
 
 import db_mutations
 import db_queries
+import event_types as E
 
 # Exercises the authored scout residue transaction.
 pytestmark = pytest.mark.pack_acceptance
@@ -34,6 +37,30 @@ async def test_phase_save_rolls_back_residue_and_retries(scout):
         await scout.command("resolve_phase", {}, error=True)
     assert writes == [True]
     assert await scout.snapshot() == before
-    assert "Tam" in (await scout.command("resolve_phase", {}))["lost_scout_residue"]
+    assert "Tam" in (await scout.command("resolve_phase", {}))["scene_residue"]["lost_scout"]
     await scout.reload()
-    assert "lost_scout_residue" not in await scout.command("resolve_phase", {})
+    assert "scene_residue" not in await scout.command("resolve_phase", {})
+
+
+async def test_failed_arrival_rolls_back_withdrawal_and_can_retry(scout):
+    await scout.search()
+    await scout.enter(INNER)
+    player_id = scout.players[0]
+    before = await db_queries.get_player(player_id)
+    events_before = len(published_payloads(scout.sd.room))
+    write_location = db_mutations.update_player_location
+
+    async def fail_after_write(member_id, location_id, *, conn):
+        await write_location(member_id, location_id, conn=conn)
+        raise RuntimeError("injected Lost Scout arrival failure")
+
+    with patch("db_mutations.update_player_location", fail_after_write):
+        await scout.command("move_player", {"destination_id": ENTRANCE}, error=True)
+    assert await db_queries.get_player(player_id) == before
+    assert scout.sd.location_id == INNER
+    assert all(event["type"] != E.LOCATION_CHANGED for event in published_payloads(scout.sd.room)[events_before:])
+
+    assert (await scout.enter(ENTRANCE))["moved"] is True
+    await scout.stage_at(HALL)
+    offer = await scout.torin()
+    assert (await scout.command("select", offer["report_action"]))["outcome"] == "withdrew"

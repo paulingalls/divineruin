@@ -3,7 +3,6 @@
 import json
 import logging
 from collections.abc import Collection
-from typing import cast
 
 from aethos_clock import world_clock
 from role_archetypes import DISPOSITIONS
@@ -26,12 +25,6 @@ def _validate_unique_voice_ids(config: dict[str, dict]) -> None:
         if previous is not None:
             raise ValueError(f"duplicate voice_id {voice_id!r} on NPCs {previous!r} and {npc_id!r}")
         owners[voice_id] = npc_id
-
-
-def lost_scout_report_lines(npc_id: str, npc: dict) -> dict[str, str]:
-    lines = npc.get("lost_scout_reports")
-    validate_world_row("npc", "npcs.json", npc_id, lines, definition="lostScoutReports", prefix=("lost_scout_reports",))
-    return cast(dict[str, str], lines)
 
 
 def parse_npc_row(npc_id: str, data: dict, *, day_start_hour: int) -> dict:

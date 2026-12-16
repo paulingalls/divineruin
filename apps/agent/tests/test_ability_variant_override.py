@@ -9,7 +9,7 @@ from sample_fixtures import make_context, make_db_mod
 
 from abilities import Cost, get_ability
 from ability_tools import _request_ability_activation_impl
-from mentor_variants import MentorVariant
+from ability_variants import AbilityVariant
 
 
 def _player(stamina: int = 10, focus: int = 10) -> dict:
@@ -23,8 +23,8 @@ def _player(stamina: int = 10, focus: int = 10) -> dict:
     }
 
 
-def _drathian_variant(ability_id: str = "warrior_cleaving_blow") -> MentorVariant:
-    return MentorVariant(
+def _drathian_variant(ability_id: str = "warrior_cleaving_blow") -> AbilityVariant:
+    return AbilityVariant(
         id="warrior_cleaving_blow_drathian",
         ability_id=ability_id,
         mentor_id="mentor_drathian_warleader",
@@ -35,8 +35,8 @@ def _drathian_variant(ability_id: str = "warrior_cleaving_blow") -> MentorVarian
     )
 
 
-def _keldaran_variant() -> MentorVariant:
-    return MentorVariant(
+def _keldaran_variant() -> AbilityVariant:
+    return AbilityVariant(
         id="warrior_cleaving_blow_keldaran",
         ability_id="warrior_cleaving_blow",
         mentor_id="mentor_keldaran_shieldthane",
@@ -52,7 +52,7 @@ async def _call(
     *,
     variant_id: str | None = None,
     active_variant_id: str | None = None,
-    variant: MentorVariant | None = None,
+    variant: AbilityVariant | None = None,
     stamina: int = 10,
     focus: int = 10,
     context=None,
@@ -109,7 +109,7 @@ class TestExplicitVariantActivation:
             )
 
     async def test_active_variant_with_scaling_surfaces_variant_variable_cost(self):
-        pool_variant = MentorVariant(
+        pool_variant = AbilityVariant(
             id="warrior_cleaving_blow_pool",
             ability_id="warrior_cleaving_blow",
             mentor_id="mentor_drathian_warleader",

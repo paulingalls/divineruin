@@ -5,7 +5,7 @@ from livekit.agents.llm import ToolError
 
 import abilities
 import ability_persistence
-import mentor_variants
+import ability_variants
 from ability_voice_rules import require_ability_delivery
 from communication_voice_rules import DeliveryRefused, can_hear
 from dice import roll
@@ -35,7 +35,7 @@ async def apply_song_of_rest(
         if not abilities.owns_ability(player["class"], player["level"], ability, owns_elective=owns_elective):
             continue
         variant_id = await ability_persistence.get_active_variant(singer, SONG_OF_REST, conn=conn)
-        source = mentor_variants.get_variant(SONG_OF_REST, variant_id) if variant_id is not None else ability
+        source = ability_variants.get_variant(SONG_OF_REST, variant_id) if variant_id is not None else ability
         cost = source.cost.focus
         stamina, focus, hp = recovery[singer]
         if focus is None:

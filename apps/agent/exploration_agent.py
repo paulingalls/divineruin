@@ -19,7 +19,7 @@ from livekit import agents
 
 import db_session_queries
 import event_types as E
-import first_episode
+import scene_encounter_registry
 from activate_tools import activate
 from background_process import BackgroundProcess
 from base_agent import BaseGameAgent
@@ -124,8 +124,7 @@ class ExplorationAgent(BaseGameAgent):
         created = background is None
         if background is None:
             background = sd.background = BackgroundProcess(session=self.session, session_data=sd)
-        # Queue the rider before the loop starts consuming speech.
-        await first_episode.enter(sd)
+        await scene_encounter_registry.arrive(sd)
         if created:
             background.start()
         self._fire_and_forget(self._publish_session_init(sd))

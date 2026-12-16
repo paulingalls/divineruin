@@ -36,6 +36,7 @@ import ability_persistence
 import character_spells
 import combat_spatial
 import event_types as E
+from db_mutations_concentration import update_player_concentration
 from encounter_roles import EncounterRole
 from participant_lifecycle import _setup_party_join
 from session_data import CompanionState
@@ -64,6 +65,76 @@ async def test_fate_hold_and_settled_natural_twenty_block_rewind(fight, rolls) -
     await fight.reload()
     assert fight.session.combat_state.get_participant(actor).death_save_failures == 0
     await assert_refused(fight, "untouched declaration beat")
+
+
+async def test_saved_inner_fire_pause_blocks_another_members_rewind(fight, rolls) -> None:
+    await opening(fight, 0)
+    caster, rewinder = fight.ids
+    await favor(fight, rewinder)
+    await patch_player(fight, caster, race="draethar")
+    await update_player_concentration(caster, "arcane_fly")
+    fight.session.member_state(caster).concentration.spell_id = "arcane_fly"
+    with rolls({20: [5], 6: [4]}):
+        held = await fight.call("activate", id="draethar_inner_fire", actor=caster)
+    assert held["fate_offer"]["roller_id"] == caster
+    await adopt_fresh_context(fight)
+    assert fight.session.fate_offer is None
+    await assert_refused(fight, "Finish held work before using Unravel Fate", actor=rewinder)
+
+
+@pytest.mark.parametrize("burn_before_checkpoint", [False, True], ids=["restore-use", "keep-spent"])
+async def test_rewind_restores_inner_fire_use_and_player_resources(fight, rolls, burn_before_checkpoint) -> None:
+    caster, rewinder = fight.ids
+    await favor(fight, rewinder)
+    await patch_player(fight, caster, race="draethar", resonance={"current": 9})
+    fight.session.member_state(caster).resonance.current = 9
+    await opening(fight, 0)
+    key = "draethar_inner_fire"
+    if not burn_before_checkpoint:
+        await advance_round(fight, 2)
+    with rolls({6: [4]}):
+        receipt = await fight.call("activate", id=key, actor=caster)
+    assert receipt["fire_damage"] == 4
+    await advance_round(fight, 2 if burn_before_checkpoint else 3)
+    if burn_before_checkpoint:
+        await advance_round(fight, 3)
+    checkpoint = (await fight.row())["round_checkpoints"][-2]
+    await adopt_fresh_context(fight)
+    await activate(fight, rewinder)
+    restored = await durable(fight)
+    player = restored["players"][caster]["data"]
+    saved = checkpoint["players"][caster]["data"]
+    assert (player["hp"]["current"], player["resonance"]) == (saved["hp"]["current"], saved["resonance"])
+    record = (await fight.reload())["ability_records"].get(key)
+    if burn_before_checkpoint:
+        assert record == {"used_by": [caster]}
+        with pytest.raises(ToolError, match="Inner Fire is already spent this encounter"):
+            await fight.call("activate", id=key, actor=caster)
+    else:
+        assert record is None
+        with rolls({6: [3]}):
+            receipt = await fight.call("activate", id=key, actor=caster)
+        assert receipt["fire_damage"] == 3
+
+
+async def test_rewind_preserves_departed_inner_fire_spend_without_restoring_player(fight, rolls) -> None:
+    rewinder, caster = fight.ids
+    await patch_player(fight, caster, race="draethar", resonance={"current": 9})
+    fight.session.member_state(caster).resonance.current = 9
+    await opening(fight, 0)
+    key = "draethar_inner_fire"
+    with rolls({6: [4]}):
+        receipt = await fight.call("activate", id=key, actor=caster)
+    assert receipt["fire_damage"] == 4
+    await advance_round(fight, 2)
+    await advance_round(fight, 3)
+    await leave_unravel_guest(fight, caster)
+    before = (await durable(fight))["players"][caster]["data"]
+    await activate(fight, rewinder)
+    restored = await durable(fight)
+    assert restored["players"][caster]["data"] == before
+    assert restored["combat"]["ability_records"][key] == {"used_by": [caster]}
+    assert all(row["id"] != caster for row in restored["combat"]["participants"])
 
 
 async def test_settled_legendary_action_blocks_rewind_after_reload(fight) -> None:

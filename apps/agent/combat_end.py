@@ -22,11 +22,11 @@ import db_queries
 import encounter_registry
 import enemy_pockets
 import event_types as E
-import first_episode
 import oath_timed
 import patron_deeds
 import pricing_queries
 import quest_progress
+import scene_encounter_registry
 from combat_conditions_persist import reconcile_member_conditions
 from combat_durability import _accrue_durability, _find_equipped
 from combat_end_lives import settle_lives
@@ -104,7 +104,7 @@ async def _end_combat_locked(
     # pay the party and delete the combat row with an enemy's turn still queued. Refuse loud and
     # name the next action rather than force-end into a silent data loss (constraint 4). The cost,
     # on the record: end_combat("fled") is unavailable for one beat.
-    if any(cursor is not None for cursor in (cs.ally_continuation, cs.wrap_continuation, cs.inner_fire_continuation)):
+    if cs.continuation_held():
         raise ToolError("A combat roll is still held. Call resolve_phase before ending combat.")
     if cs.held_actions:
         raise ToolError(
@@ -167,7 +167,6 @@ async def _end_combat_db(
 
     ``rng`` seeds the currency rolls (a fresh system Random by default)."""
     import concealment
-    import lost_scout_combat
 
     await enemy_pockets.initialize(cs, conn=conn, queries=queries, content=content)
     cs.order_riders.clear()
@@ -178,7 +177,7 @@ async def _end_combat_db(
     quest_updates = await quest_progress.advance_on_combat_end(
         session, cs, outcome, conn=conn, sink=sink, queries=queries, mutations=mutations, content=content
     )
-    episode = await first_episode.settle(session, cs, conn=conn, sink=sink)
+    scene_settlement = await scene_encounter_registry.settle(session, cs, conn=conn, sink=sink)
     await encounter_registry.end(
         session, cs, outcome, "after_settlement", mutations=mutations, queries=queries, conn=conn
     )
@@ -293,7 +292,9 @@ async def _end_combat_db(
 
     enemies = [p for p in cs.participants if p.type == "enemy"]
     combat_cleared = bool(enemies) and all(p.is_fallen for p in enemies)
-    await lost_scout_combat.end(session, cs, outcome, combat_cleared, mutations=mutations, queries=queries, conn=conn)
+    scene = scene_settlement.registration if scene_settlement is not None else None
+    if scene is not None and scene.end is not None:
+        await scene.end(session, cs, outcome, combat_cleared, mutations=mutations, queries=queries, conn=conn)
     deed = {"fled": "fled_combat", "deescalated": "offered_mercy"}.get(outcome)
     if outcome == "victory" and combat_cleared:
         deed = "won_combat"
@@ -352,7 +353,7 @@ async def _end_combat_db(
 
     return {
         "quest_updates": quest_updates,
-        "episode": episode,
+        "scene_settlement": scene_settlement,
         **await encounter_registry.settlement_facts(cs, rewards.spoils.loot_pool, queries=queries, conn=conn),
         "xp_total": rewards.spoils.xp_total,
         "xp_granted": rewards.xp.xp_granted,

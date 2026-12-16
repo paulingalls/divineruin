@@ -13,12 +13,12 @@ from sample_fixtures import make_context
 
 import abilities
 import ability_persistence
+import ability_variants
 import activate_tools
 import db
 import db_queries
 import mentor_variant_progress
 import mentor_variant_tools
-import mentor_variants
 
 _BASE = "warrior_cleaving_blow"
 _WIDE = "fixture_wide_swing"  # cost {stamina: 5}
@@ -35,8 +35,8 @@ def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:
 async def _load_catalogs() -> None:
     """Load the ability + mentor-variant catalogs from the seeded testcontainer."""
     await abilities.load_abilities()
-    await mentor_variants.load_mentor_variants()
-    assert abilities.is_loaded() and mentor_variants.is_loaded()
+    await ability_variants.load_ability_variants()
+    assert abilities.is_loaded() and ability_variants.is_loaded()
 
 
 # --- message_event surface (Python train -> unlock -> activate path) ---
@@ -78,7 +78,7 @@ async def test_variant_train_unlock_activate_by_variant_id(reset_db_pool: str) -
 
     raw = await activate_tools._activate_impl(make_context(player_id=pid, location_id="fixture_training_yard"), _WIDE)
     result = json.loads(raw)
-    variant = mentor_variants.get_variant(_BASE, _WIDE)
+    variant = ability_variants.get_variant(_BASE, _WIDE)
     assert result["deducted"] == {"stamina": 5, "focus": 0}
     assert result["narration_cue"] == variant.narration_cue
     assert result["cultural_attribution"] == "Spindle quay practice"

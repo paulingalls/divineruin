@@ -66,7 +66,7 @@ class ScoutHarness(MawlingHarness):
 
     async def start_scout(self):
         await self.search()
-        offer = (await self.enter(INNER))["lost_scout"]
+        offer = (await self.enter(INNER))["scene_encounters"]["lost_scout"]
         return await self.command("enter_mode", offer["entry"])
 
     async def declare_scout(self, *actions):

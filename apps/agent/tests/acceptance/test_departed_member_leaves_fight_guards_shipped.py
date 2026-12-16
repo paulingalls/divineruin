@@ -1,5 +1,6 @@
 """Shipped content coverage for departed member leaves fight guards."""
 
+import json
 from copy import deepcopy
 from types import SimpleNamespace
 from typing import cast
@@ -13,7 +14,7 @@ from _zhael_fate_skills_fixtures import SKILL
 from _zhael_unravel_fixtures import activate, declare_solo, opening, patch_player
 from _zhael_unravel_fixtures import unravel as unravel
 from acceptance import test_departed_member_leaves_fight as departure
-from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance._capstone_helpers import _d20
 from acceptance._spell_hostile_condition_helpers import dev_db_pool as dev_db_pool
 from acceptance.defensive_reactions_harness import (
     declare_attacks,
@@ -150,18 +151,37 @@ async def test_later_caster_departure_keeps_the_current_approach_save(reset_db_p
         assert (grasp["actor_id"], grasp["condition_inflicted"], grasp["save"]["roll"]) == (first, "restrained", 4)
 
 
-async def test_departure_preserves_the_survivors_inner_fire_save(reset_db_pool) -> None:
+@pytest.mark.parametrize("owner_leaves", [False, True], ids=["survivor", "owner"])
+async def test_departure_settles_inner_fire_for_the_right_owner(reset_db_pool, rolls, owner_leaves) -> None:
     async with defense_fight("mage", fate=True) as fight:
         host, guest = fight.players
-        await patch_player_record(host, race="draethar")
-        with patch("check_resolution.dice_roll", return_value=_d20(5)), patch("dice.roll", return_value=_damage_die(4)):
-            held = await fight.command("activate", {"id": "draethar_inner_fire"})
-        assert held["fate_offer"]["roller_id"] == host
+        caster = guest if owner_leaves else host
+        if owner_leaves:
+            await update_player_concentration(host, None)
+            await update_player_concentration(guest, "arcane_fly")
+            await reload_session(fight)
+        await patch_player_record(caster, race="draethar")
+        ability = "draethar_inner_fire"
+        with rolls({20: [5], 6: [4]}):
+            held = await tool_receipt(fight, caster, "activate", {"id": ability})
+        assert not held.is_error, held.output
+        offer = json.loads(held.output).get("fate_offer")
+        assert offer is not None and offer["roller_id"] == caster, held.output
+        burned_hp = (await player_row(caster))["hp"]
         await depart_guest(fight, guest)
-        cursor = (await fight.reload()).inner_fire_continuation
-        assert cursor is not None and cursor["player_id"] == host
+        record = (await fight.reload()).ability_records[ability]
+        assert record["used_by"] == [caster]
+        cursor = record.get("continuation")
         query = await fight.command("query_info", {"kind": "combat"})
-        assert query["settled_fate"]["concentration_broken"] == "arcane_fly"
+        if owner_leaves:
+            assert cursor is None
+            assert fight.sd.fate_offer is None and "settled_fate" not in query
+            await fight.command("declare_phase", {"declarations": [defend(host)]})
+            assert (await fight.reload()).beat == "resolution"
+        else:
+            assert cursor is not None and cursor["player_id"] == host
+            assert query["settled_fate"]["concentration_broken"] == "arcane_fly"
+        assert (await player_row(caster))["hp"] == burned_hp
 
 
 async def test_departure_clears_the_leavers_held_ally_attack(reset_db_pool) -> None:

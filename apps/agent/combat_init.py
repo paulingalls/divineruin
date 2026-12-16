@@ -21,7 +21,7 @@ import db_mutations
 import db_queries
 import encounter_registry
 import event_types as E
-import lost_scout_combat
+import scene_encounter_registry
 from combat_entry import generated_encounter, load_party_players, validate_entry_form
 from combat_init_participants import assemble_participants, collect_initiative_awards, finalize_initiative
 from combat_init_participants import class_reaction_ids as class_reaction_ids
@@ -304,15 +304,19 @@ async def start_encounter(
     db_mod,
     content,
 ) -> encounter_registry.Receipt:
-    family = entry.start_hook(state, "before_lost_scout")
-    scout = family is None and lost_scout_combat.owns(state)
-    if family is None and not scout:
-        family = entry.start_hook(state, "after_lost_scout")
+    family = entry.start_hook(state, "before_scene")
+    try:
+        scene = scene_encounter_registry.owner(state)
+    except ValueError as error:
+        raise ToolError(str(error)) from error
+    scene_start = scene.start if family is None and scene is not None else None
+    if family is None and scene_start is None:
+        family = entry.start_hook(state, "after_scene")
 
     started: encounter_registry.Receipt = {}
     async with db_mod.transaction() as conn:
-        if scout:
-            await lost_scout_combat.start(session, mutations=mutations, queries=queries, conn=conn)
+        if scene_start is not None:
+            await scene_start(session, state, mutations=mutations, queries=queries, conn=conn)
         elif family is not None:
             started[family.key] = await family.start(
                 session, state, entry.retained[family], mutations=mutations, queries=queries, conn=conn

@@ -1,18 +1,33 @@
 """A selected engine fixture reaches catalogs and seeded runtime readers."""
 
 import json
+import sys
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
+from acceptance.mawling_harness import MawlingHarness
+from acceptance.seeds import _set_race
 from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from sample_fixtures import make_context
 
+import combat_agent
 import db
+import db_activity_queries
+import db_mutations
+import db_queries
 import prompt_world
+import scene_encounter_registry
+from activate_tools import activate
 from archetypes import get_archetype_chassis
+from check_tools import check
+from choice_tools import select
 from creation_tools import push_creation_cards
 from db_content_queries import get_all_locations, get_location
+from movement_tools import move_player
+from scene_encounter_registry_catalog import load_scene_encounters
 from session_data import CreationState
 from world_cultures import get_starting_location
 from world_regions import region_ids
@@ -54,3 +69,162 @@ async def test_selected_pack_seeds_location_reader(
         assert await get_location("accord_market_square") is None
     finally:
         await db.close_all()
+
+
+async def test_fixture_combat_completes_without_scene_roles(reset_db_pool: str) -> None:
+    assert "lost_scout_registration" not in sys.modules
+    await load_scene_encounters()
+    assert scene_encounter_registry.installed() == {}
+    fight = MawlingHarness()
+    try:
+        await fight.prepare((3,), companion=None, location="fixture_cave")
+        entry = await fight.command("enter_mode", {"mode": "combat", "encounter_id": "fixture_bell_encounter"})
+        state = await fight.reload()
+        await fight.command(
+            "declare_phase",
+            {"declarations": [{"kind": "defend", "actor_id": actor.id, "reshape": []} for actor in state.participants]},
+        )
+        receipts = [entry]
+        for _ in range(4):
+            receipts.append(await fight.command("resolve_phase", {}))
+            if (await fight.reload()).round_number > state.round_number:
+                break
+        assert (await fight.reload()).round_number == state.round_number + 1
+        end = await fight.command("end_combat", {"outcome": "fled"})
+        assert end["scene_encounters"] == {}
+        assert "first_episode" not in end
+        receipts.append(end)
+        assert all("scene_residue" not in receipt for receipt in receipts)
+        assert await db_mutations.load_combat_state(state.combat_id) is None
+        player = await db_queries.get_player(fight.players[0])
+        assert player is not None and "lost_scout" not in player.get("flags", {})
+        assert "lost_scout_registration" not in sys.modules
+    finally:
+        await fight.close()
+
+
+async def test_unregistered_inner_fire_leaves_fixture_combat_loadable(reset_db_pool: str) -> None:
+    fight = MawlingHarness()
+    try:
+        await fight.prepare((3,), companion=None, location="fixture_cave", tools=(activate,))
+        await _set_race(fight.pool, fight.players[0], "draethar")
+        await fight.command("enter_mode", {"mode": "combat", "encounter_id": "fixture_bell_encounter"})
+        before = (await fight.reload()).to_dict()
+        refusal = await fight.command("activate", {"id": "draethar_inner_fire"}, error=True)
+        assert "Inner Fire is unavailable in this game pack." in refusal
+        assert (await fight.reload()).to_dict() == before
+    finally:
+        await fight.close()
+
+
+async def test_fixture_exploration_loads_no_scout_roles(reset_db_pool: str, rolls) -> None:
+    def assert_no_scout_modules() -> None:
+        assert not [name for name in sys.modules if name.startswith("lost_scout_")]
+
+    assert combat_agent.__name__ in sys.modules
+    assert_no_scout_modules()
+    await load_scene_encounters()
+    assert scene_encounter_registry.installed() == {}
+
+    walk = MawlingHarness()
+    try:
+        await walk.prepare((5,), companion=None, location="fixture_quay", tools=(check, select, move_player))
+        with rolls({20: [19]}):
+            discovery = await walk.command(
+                "check",
+                {
+                    "roll": {
+                        "kind": "discover",
+                        "skill": "perception",
+                        "target": "piling",
+                        "synergy_context": "none",
+                        "hearing_only": False,
+                    }
+                },
+            )
+        assert_no_scout_modules()
+        assert discovery["element_id"] == "fixture_tide_notches"
+        assert "guaranteed_discovery" not in discovery
+
+        choice = await walk.command("select", {"choice_id": "warrior_identity", "option": "warrior_battle_master"})
+        assert_no_scout_modules()
+        assert choice["chosen"] == "warrior_battle_master"
+
+        npc = await walk.command("query_info", {"kind": "npc", "target_id": "fixture_guide"})
+        assert_no_scout_modules()
+        assert npc["name"] == "Neri" and npc["knowledge"] == ["The cave bell hums at low tide."]
+        assert "report_action" not in npc
+
+        scene = await walk.command("enter_location", {"location_id": "fixture_quay"})
+        assert_no_scout_modules()
+        assert scene["location"]["id"] == "fixture_quay" and scene["scene_encounters"] == {}
+
+        arrival = await walk.command("move_player", {"destination_id": "fixture_path"})
+        assert_no_scout_modules()
+        assert arrival["location"]["id"] == "fixture_path"
+        player = await db_queries.get_player(walk.players[0])
+        assert player is not None
+        assert player["location_id"] == "fixture_path"
+        assert player["specialization"] == "warrior_battle_master"
+        assert player["flags"]["fixture_tide_notches.discovered"] is True
+        assert "lost_scout" not in player["flags"]
+    finally:
+        await walk.close()
+
+
+@pytest.fixture
+def stub_companion_hydrate_io():
+    yield
+
+
+async def test_fixture_session_and_worker_load_no_episode_roles(
+    reset_db_pool: str, livekit_server: dict[str, str], tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    from acceptance.first_episode_harness import episode, prepare_persisted_player
+    from acceptance.first_episode_whisper_harness import Worker, cleanup, observe, set_favor
+
+    import async_worker
+
+    def assert_no_episode_modules() -> None:
+        assert not [name for name in sys.modules if name.startswith("first_episode")]
+
+    assert combat_agent.__name__ in sys.modules and async_worker.__name__ in sys.modules
+    assert_no_episode_modules()
+
+    async def prepare(player_id: str) -> None:
+        await prepare_persisted_player(player_id, location="fixture_quay", companion="fixture_rook")
+        await db_mutations.set_player_flag(player_id, "first_episode", "complete")
+        await db_mutations.set_player_quest(player_id, "fixture_bell", {"status": "active", "current_stage": 0})
+
+    scene_player = f"fixture-scene-{uuid4()}"
+    favor_player = f"fixture-favor-{uuid4()}"
+    try:
+        await prepare_persisted_player(favor_player, beat=0, location="fixture_quay")
+        await set_favor(favor_player, 25)
+        async with episode(
+            livekit_server,
+            tmp_path,
+            prepare=prepare,
+            initial_agent="ExplorationAgent",
+            player_id=scene_player,
+            preserve=True,
+            world_time="evening",
+        ) as run:
+            sd = run.session.userdata
+            assert sd.location_id == "fixture_quay" and sd.background is not None
+            assert_no_episode_modules()
+            assert await sd.background._rebuild_warm_layer()
+            instructions = run.session.current_agent.instructions
+            assert isinstance(instructions, str) and "REGISTER — The Cave Bell" in instructions
+            assert_no_episode_modules()
+
+        await Worker().poll(caplog)
+        assert_no_episode_modules()
+        await observe(scene_player, [], pending=[], receipt=False, last=0)
+        (whisper,) = await db_activity_queries.get_pending_god_whispers(favor_player)
+        await observe(favor_player, [whisper["id"]], pending=[whisper["id"]], receipt=False, last=25)
+    finally:
+        pool = await db.get_pool()
+        await pool.execute("DELETE FROM player_quests WHERE player_id=$1", scene_player)
+        await cleanup(scene_player)
+        await cleanup(favor_player)

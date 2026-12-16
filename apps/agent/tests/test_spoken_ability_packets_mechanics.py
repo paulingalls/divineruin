@@ -8,14 +8,14 @@ from test_spoken_ability_packets import activate
 from voice_condition_fixtures import participant, spatial_record
 
 import ability_tools
-import mentor_variants
+import ability_variants
 from conditions import apply_condition
 
 
 @pytest.mark.parametrize("ability_id", ["guardian_fortify", "bard_silver_tongue"])
 @pytest.mark.asyncio
 async def test_mentor_form_inherits_guard_and_existing_packet(ability_id):
-    variant = mentor_variants.get_variants_for_ability(ability_id)[0]
+    variant = ability_variants.get_variants_for_ability(ability_id)[0]
     with pytest.raises(ToolError, match=r"silenced|speak"):
         await activate(
             ability_id,

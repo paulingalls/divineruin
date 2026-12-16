@@ -4,9 +4,11 @@ from collections.abc import Callable
 from pathlib import Path
 
 import ability_registry
+import scene_encounter_registry
 import spells
 from _gods_content import admit_gods
 from abilities import parse_ability_row
+from ability_variants import parse_ability_variant_row
 from action_sound_content import SoundCatalogError, parse_sound_catalogs
 from archetypes import parse_archetype_row
 from companion_profiles import parse_companion_row
@@ -18,7 +20,6 @@ from hollowed_hallucinations import parse_hollowed_hallucination_row
 from inventory_pools import bound_inventory_pools, parse_inventory_pools
 from item_effects import parse_item_row
 from materials import parse_material_row
-from mentor_variants import parse_mentor_variant_row
 from milestones import parse_milestone_row
 from quality_outcomes import parse_quality_outcome_row
 from racial_resonance import parse_racial_resonance_row
@@ -37,7 +38,7 @@ PYTHON_CATALOGS = {
     "racial_resonance_bonuses": parse_racial_resonance_row,
     "archetype_abilities": parse_ability_row,
     "archetype_milestones": parse_milestone_row,
-    "mentor_variants": parse_mentor_variant_row,
+    "mentor_variants": parse_ability_variant_row,
     "role_archetypes": parse_role_archetype_row,
     "settlement_templates": parse_settlement_template_row,
     "companions": parse_companion_row,
@@ -65,6 +66,11 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
             parse_sound_catalogs(combat, action, root)
         except SoundCatalogError as error:
             report(error.catalog, "<file>", "data", str(error))
+    if scene_manifest := indexes["scene_encounters"]:
+        try:
+            scene_encounter_registry.admit_scene_encounters(scene_manifest["scene_encounters"])
+        except ContentSchemaError as error:
+            report("scene_encounters", "scene_encounters", "/", str(error))
     parsed_spells = None
     registrations = None
     if manifest := indexes["ability_modules"]:

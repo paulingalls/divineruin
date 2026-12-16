@@ -52,6 +52,7 @@ TABLE_MAP = {
     "events.json": "events",
     "gods.json": "god_agent_state",
     "ability_modules.json": "ability_modules",
+    "scene_encounters.json": "scene_encounters",
     "encounter_families.json": "encounter_families",
     "engine_implementations.json": "engine_implementations",
     "voice_registry.json": "voice_registry",
@@ -82,6 +83,7 @@ UNSEEDED = frozenset({"audio_manifest.json"})
 OBJECT_CATALOGS = frozenset(
     filename for filename, (_, identity) in WORLD_SCHEMAS.items() if filename in TABLE_MAP and identity is None
 )
+EMPTY_OBJECT_CATALOGS = frozenset({"scene_encounters.json"})
 PK_COLUMN = {
     TABLE_MAP[filename]: identity
     for filename, (_, identity) in WORLD_SCHEMAS.items()
@@ -144,7 +146,9 @@ class InvalidContent(Exception):
 def catalog_rows(snapshot: Snapshot, filename: str, table: str) -> list[tuple[str, dict]]:
     entities = snapshot.get(filename)
     if filename in OBJECT_CATALOGS:
-        if not isinstance(entities, dict) or not entities:
+        if not isinstance(entities, dict):
+            raise InvalidContent(f"{filename}: expected an object catalog")
+        if not entities and filename not in EMPTY_OBJECT_CATALOGS:
             raise InvalidContent(f"{filename}: expected a nonempty object catalog")
         return [(Path(filename).stem, entities)]
     if filename not in snapshot:

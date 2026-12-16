@@ -37,10 +37,8 @@ def opening_refusal(
     beat: str,
     open_window: dict | None,
     held_actions: Sequence,
-    ally_continuation: dict | None,
-    wrap_continuation: dict | None,
+    continuation_held: bool,
     legendary_continuation: dict | None,
-    inner_fire_continuation: dict | None,
 ) -> str | None:
     if outcome is not None:
         return NO_FIGHT
@@ -48,13 +46,7 @@ def opening_refusal(
         return _UNTOUCHED
     if open_window is not None:
         return "Close the reaction window before using Unravel Fate."
-    if (
-        held_actions
-        or ally_continuation is not None
-        or wrap_continuation is not None
-        or legendary_continuation is not None
-        or inner_fire_continuation is not None
-    ):
+    if held_actions or continuation_held or legendary_continuation is not None:
         return "Finish held work before using Unravel Fate."
     return None
 

@@ -4,13 +4,13 @@ from typing import TYPE_CHECKING
 
 import abilities
 import ability_participant_registry
+import ability_variants
 import combat_spatial
-import mentor_variants
+from ability_variants import AbilityVariant
 from combat_order_riders import COORDINATED_ASSAULT as COORDINATED_ASSAULT
 from combat_order_riders import DIRECT_STRIKE as DIRECT_STRIKE
 from combat_order_riders import FIELD_MEDIC, SACRIFICE_PLAY
 from communication_voice_rules import can_hear
-from mentor_variants import MentorVariant
 from patron_synergy_heal import INSPIRE, INSPIRE_HEAL
 
 if TYPE_CHECKING:
@@ -67,7 +67,7 @@ MARSHAL_ORDERS = frozenset(
     }
 )
 
-DeclaredAbility = tuple[abilities.Ability, MentorVariant | None]
+DeclaredAbility = tuple[abilities.Ability, AbilityVariant | None]
 
 
 def declared_ability(action: str | None) -> DeclaredAbility | None:
@@ -80,7 +80,7 @@ def declared_ability(action: str | None) -> DeclaredAbility | None:
     except ValueError:
         pass
     try:
-        variant = mentor_variants.get_mentor_variant(action)
+        variant = ability_variants.get_ability_variant(action)
     except ValueError:
         return None
     return abilities.get_ability(variant.ability_id), variant

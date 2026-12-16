@@ -20,7 +20,7 @@ def _content(npc):
 
 def _variants(mentor_id="mentor_x"):
     m = Mock()
-    m.get_mentor_variant = Mock(return_value=types.SimpleNamespace(id="v1", mentor_id=mentor_id, ability_id="a1"))
+    m.get_ability_variant = Mock(return_value=types.SimpleNamespace(id="v1", mentor_id=mentor_id, ability_id="a1"))
     return m
 
 

@@ -7,11 +7,11 @@ from livekit.agents.llm import ToolError
 from sample_fixtures import make_context
 
 import ability_persistence
+import ability_variants
 import combat_turn
 import conditions
 import db_mutations
 import db_queries
-import mentor_variants
 from check_resolution_save import SavingThrowResult
 from combat_ability_gate import declared_ability
 from session_data import CombatParticipant, CombatState
@@ -131,7 +131,7 @@ async def test_active_variant_uses_base_mechanics_variant_cost_and_metadata(dev_
         assert row["focus"]["current"] == 0
         assert packet["action"] == _BASE
         assert packet["variant_id"] == _KELDARAN
-        assert packet["cultural_attribution"] == mentor_variants.get_mentor_variant(_KELDARAN).cultural_attribution
+        assert packet["cultural_attribution"] == ability_variants.get_ability_variant(_KELDARAN).cultural_attribution
     finally:
         await _cleanup(pool, combat_id, player_id)
 

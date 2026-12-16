@@ -1,12 +1,12 @@
 import pytest
 
-from mentor_variants import (
-    MentorVariant,
-    get_mentor_variant,
+from ability_variants import (
+    AbilityVariant,
+    get_ability_variant,
     get_variant,
     get_variants_for_ability,
-    parse_mentor_variant_row,
-    set_mentor_variants,
+    parse_ability_variant_row,
+    set_ability_variants,
 )
 
 _ROW = {
@@ -20,48 +20,48 @@ _ROW = {
 }
 
 
-def _variant(variant_id: str, ability_id: str = "warrior_cleaving_blow") -> MentorVariant:
-    return parse_mentor_variant_row(variant_id, {**_ROW, "ability_id": ability_id})
+def _variant(variant_id: str, ability_id: str = "warrior_cleaving_blow") -> AbilityVariant:
+    return parse_ability_variant_row(variant_id, {**_ROW, "ability_id": ability_id})
 
 
 def test_parse_rejects_missing_cultural_attribution():
     row = {k: v for k, v in _ROW.items() if k != "cultural_attribution"}
     with pytest.raises(ValueError, match="x"):
-        parse_mentor_variant_row("x", row)
+        parse_ability_variant_row("x", row)
 
 
 def test_parse_rejects_missing_ability_id():
     row = {k: v for k, v in _ROW.items() if k != "ability_id"}
     with pytest.raises(ValueError, match="x"):
-        parse_mentor_variant_row("x", row)
+        parse_ability_variant_row("x", row)
 
 
 def test_parse_rejects_non_object_cost():
     with pytest.raises(ValueError, match=r"x: /cost"):
-        parse_mentor_variant_row("x", {**_ROW, "cost": "free"})
+        parse_ability_variant_row("x", {**_ROW, "cost": "free"})
 
 
 def test_parse_rejects_non_int_cost_stamina():
     # bool/float excluded for parity with the TS integer guard.
     with pytest.raises(ValueError, match=r"x: /cost/stamina"):
-        parse_mentor_variant_row("x", {**_ROW, "cost": {"stamina": 2.5, "focus": 0, "scaling": None}})
+        parse_ability_variant_row("x", {**_ROW, "cost": {"stamina": 2.5, "focus": 0, "scaling": None}})
 
 
 def test_parse_rejects_non_string_ability_id():
     # parity with the TS typeof === "string" guard — a non-string field fails loud.
     with pytest.raises(ValueError, match=r"x: /ability_id"):
-        parse_mentor_variant_row("x", {**_ROW, "ability_id": 123})
+        parse_ability_variant_row("x", {**_ROW, "ability_id": 123})
 
 
-def test_get_mentor_variant_round_trips_and_fails_loud():
-    set_mentor_variants({"warrior_cleaving_blow_drathian": _variant("warrior_cleaving_blow_drathian")})
-    assert get_mentor_variant("warrior_cleaving_blow_drathian").mentor_id == "guildmaster_torin"
+def test_get_ability_variant_round_trips_and_fails_loud():
+    set_ability_variants({"warrior_cleaving_blow_drathian": _variant("warrior_cleaving_blow_drathian")})
+    assert get_ability_variant("warrior_cleaving_blow_drathian").mentor_id == "guildmaster_torin"
     with pytest.raises(ValueError, match="no_such_variant"):
-        get_mentor_variant("no_such_variant")
+        get_ability_variant("no_such_variant")
 
 
 def test_get_variant_resolves_pair_and_fails_loud_on_mismatch():
-    set_mentor_variants({"warrior_cleaving_blow_drathian": _variant("warrior_cleaving_blow_drathian")})
+    set_ability_variants({"warrior_cleaving_blow_drathian": _variant("warrior_cleaving_blow_drathian")})
     found = get_variant("warrior_cleaving_blow", "warrior_cleaving_blow_drathian")
     assert found.cultural_attribution == "Drathian Clans technique"
     with pytest.raises(ValueError, match="warrior_cleaving_blow_drathian"):
@@ -69,7 +69,7 @@ def test_get_variant_resolves_pair_and_fails_loud_on_mismatch():
 
 
 def test_get_variants_for_ability_groups_and_empties():
-    set_mentor_variants(
+    set_ability_variants(
         {
             "warrior_cleaving_blow_drathian": _variant("warrior_cleaving_blow_drathian"),
             "warrior_cleaving_blow_keldaran": _variant("warrior_cleaving_blow_keldaran"),

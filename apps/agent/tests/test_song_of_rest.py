@@ -11,10 +11,10 @@ from test_aelora_gift import _live_party
 
 import abilities
 import ability_persistence
+import ability_variants
 import db_mutations
 import db_queries
 import dice
-import mentor_variants
 import song_of_rest
 from activate_tools import activate
 from rest_tools import rest
@@ -107,7 +107,7 @@ async def test_extra_healing_and_recovered_focus(party, variant, cost, maximum):
         source = abilities.get_ability(SONG)
         if variant:
             await ability_persistence.set_active_variant(bard, SONG, variant, conn=walk.pool)
-            source = mentor_variants.get_variant(SONG, variant)
+            source = ability_variants.get_variant(SONG, variant)
         else:
             ordinary = await take_rest(walk, song=False)
             assert "song_of_rest" not in ordinary and rolls == []

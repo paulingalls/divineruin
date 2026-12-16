@@ -361,6 +361,14 @@ without certifying paid speech-recognition accuracy.
   include session start and reconnect hydration, and one case resumes at a
   non-default row (content-contract state-lifecycle F1: resumed sessions ran at
   corruption 0 while the DM was told 2; #901).
+  When a card moves a fact into a content field, the table also lists every other
+  catalog or column that states or constrains the same fact (for errand frames,
+  `errand_templates.blocked_companions`). It names the content-check reference in
+  `scripts/content_agent_catalogs.py` that ties them, and that reference has a
+  committed `test_seed_atomic.py` red. A `pack_acceptance` walk does not count,
+  because it runs on the shipped pack alone (lesson #939, L75: loot
+  `stolen_from` shipped with no validator in fence; errand-frame coverage lived
+  only in a shipped walk in escalating-guidance).
   For each path that takes the value's owner off the clock that
   would clear it, the plan names one case. These paths include settlement exits
   (hesitation, miss, concealment, a fallen target, a second reactor), departure,
@@ -529,6 +537,14 @@ item number, not this section.
   A rule that a checker or build gate shares with a runtime loader or startup
   admission is a product guard. Each silent operand needs a committed red at the
   runtime boundary. A sprint ruling about the gate's own reds does not cover it.
+- **3 — guard fault injection (own diagnostic, 2026-12-15).** In
+  one-owner-activities, `test_craft_blessing_guards`' REST null-tier row
+  asserted only a 500. A later `async_activity` schema produced the same 500, so
+  migration 091's JSON-null arm lost its red, and only the sprint test-vacuity
+  angle caught it (#919, L138). A refusal guard's committed red asserts the
+  guard's own diagnostic, its message or SQLSTATE. A bare status, an absent row
+  or an exception class that another layer can also produce does not count.
+  This is a rule for writing the test, not a new review duty.
 - **2 — tests cost what code costs (ratio, human 2026-11-20).** In sprints
   patron-last-stand and wildmothers-wrath, Dawn's Embrace's and Wildmother's
   Wrath's new tests ran about 3x their new production lines, and each story reviewer asked the lead
@@ -585,6 +601,12 @@ rules, and the roll-source dice-patch ratchet let a new patch through after a
 deletion kept the count within the ceiling. The architect-rolls card already
 used this practice by naming a premature or extra draw that the old patch
 absorbed.
+When the claim names kinds of terms (companions, regions, subtitles, gods), the
+plan lists every kind the claim and the card title name, each mapped to its pack
+source. The ordinary-edit sequence adds one real authored term from each kind
+that the guard's input set lacks. A spelling variant of a term the guard
+already covers does not count (lesson #914: the prompt census passed companion,
+region and subtitle names after story review ran only spelling variants).
 
 **Handback contract** — what a story owes before it is handed back. Sprint 54
 lost review rounds to both halves of this, five times.

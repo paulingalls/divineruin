@@ -154,7 +154,7 @@ def test_parse_skill_requirement_malformed_raises(bad):
 
 async def test_unknown_variant_raises():
     v = Mock()
-    v.get_mentor_variant = Mock(side_effect=ValueError("unknown variant"))
+    v.get_ability_variant = Mock(side_effect=ValueError("unknown variant"))
     with pytest.raises(ValueError):
         await mr.check_mentor_requirements(
             "p1",

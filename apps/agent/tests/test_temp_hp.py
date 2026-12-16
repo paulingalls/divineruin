@@ -7,7 +7,6 @@ from _mortaen_threshold_fixtures import (
     active,
     fight,
     follower,
-    rolls,
 )
 from _spell_heal_fixtures import WOUNDS, heal_die
 from _spell_heal_fixtures import spell_heal_walk as spell_heal_walk
@@ -18,7 +17,6 @@ from test_patron_engine_valdris import reload_state
 
 import db_mutations
 import db_queries
-import event_types as E
 
 
 async def patch_player(world, index=0, **fields):
@@ -99,33 +97,3 @@ async def test_legacy_pool_defaults_to_zero_on_entry_and_reload(world):
         await db_mutations.save_combat_state(snapshot["combat_id"], snapshot, conn=world.pool)
         await reload_state(world)
         assert follower(world).temp_hp == 0
-
-
-async def test_inner_fire_spends_temp_hp(world):
-    await patch_player(world, temp_hp=6)
-    async with fight(
-        world,
-        hp=20,
-        max_hp=30,
-        location="fixture_quay",
-        patron="kaelen",
-        guest="fixture_wickwarden",
-        gifts={},
-        race="draethar",
-    ) as call:
-        observed = []
-
-        async def published(data, **_):
-            event = json.loads(data)
-            if event["type"] == E.COMBAT_UI_UPDATE:
-                target = next(p for p in event["combatants"] if p["id"] == world.ids[0])
-                saved = await saved_target(world, follower(world))
-                observed.append((target["hpCurrent"], (await row(world, 0))["temp_hp"], saved.temp_hp))
-
-        world.ctx.userdata.room.local_participant.publish_data.side_effect = published
-        with rolls(damage=4):
-            receipt = await call("activate", id="draethar_inner_fire")
-        await assert_pools(world, 20, 2)
-        assert observed == [(20, 2, 2)]
-        assert (receipt["fire_damage"], receipt["hp_remaining"], receipt["temp_hp_absorbed"]) == (4, 20, 4)
-        assert "absorbed 4 damage" in receipt["dm_cue"]

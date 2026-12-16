@@ -137,7 +137,11 @@ async def test_ally_discovery_waits_before_granting_and_advances_primary_quest(w
         await place_party(world, "greyvale_ruins_entrance")
     quest_id = "greyvale_anomaly"
     with world.rolls({20: [21 - kept_face, kept_face], 4: [1]}):
-        offer = (await call(1, "check", roll=DISCOVER))["fate_offer"]
+        result = await call(1, "check", roll=DISCOVER)
+        token = result["guaranteed_discovery"]["element_id"]
+        assert token == "ressa_corrow_scout_token"
+        assert (await row(world))["flags"][f"{token}.discovered"] is True
+        offer = result["fate_offer"]
         assert offer["roller_id"] == guest
         assert not (await row(world))["flags"].get(f"{JOURNAL}.discovered")
         assert (await row(world))["conditions"] == INSPIRED

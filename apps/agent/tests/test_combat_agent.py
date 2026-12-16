@@ -214,10 +214,8 @@ class TestCombatBeatContract:
         assert "narration_cue" in teaching
         assert "not a report" in teaching
 
-    def test_combat_only_capabilities_still_use_activate(self):
-        low = prompts().combat.lower()
-        assert "draethar_inner_fire" in low
-        assert "veil_ward" in low
+    def test_veil_ward_still_uses_activate(self):
+        assert "veil_ward" in prompts().combat.lower()
 
     def test_the_never_activate_rule_carves_out_reactions(self):
         """The narration prohibition must apply alongside its explicit carve-out."""

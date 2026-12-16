@@ -13,9 +13,10 @@ if TYPE_CHECKING:
     from asyncpg import Connection
 
     from ability_activation_registry import DirectActivation, RollIntervention, SocialForecast
-    from ability_combat_registry import CombatAbility
+    from ability_combat_registry import AbilityContinuation, CombatAbility
     from ability_participant_registry import AbilityRuntime
     from ability_roll_registry import DamageBonus, PlayerRollFactLoader
+    from combat_state import CombatState
     from session_data import SessionData
     from structure_kind import StructureKind
 
@@ -52,6 +53,9 @@ class AbilityRegistration:
     post_cast: PostCast | None = None
     structure_kind: Callable[[], StructureKind] | None = None
     combat: CombatAbility | None = None
+    continuation: AbilityContinuation | None = None
+    combat_activation_prompt: str = ""
+    restore_scene: Callable[[CombatState, CombatState], None] | None = None
     legacy_combat_keys: Mapping[str, str] = field(default_factory=dict)
 
 

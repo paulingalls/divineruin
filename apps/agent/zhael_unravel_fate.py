@@ -64,10 +64,8 @@ def _require_opening(state: CombatState) -> None:
         beat=state.beat,
         open_window=state.open_window,
         held_actions=state.held_actions,
-        ally_continuation=state.ally_continuation,
-        wrap_continuation=state.wrap_continuation,
+        continuation_held=state.continuation_held(),
         legendary_continuation=state.legendary_continuation,
-        inner_fire_continuation=state.inner_fire_continuation,
     )
     if reason is not None:
         raise ToolError(reason)

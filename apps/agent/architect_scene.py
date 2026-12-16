@@ -4,6 +4,7 @@ import json
 
 from livekit.agents.llm import ToolError
 
+import ability_combat_registry
 import architect_constructs
 import architect_encounter
 import architect_entomb
@@ -103,6 +104,7 @@ def restore(state: CombatState, record: dict) -> None:
         spatial["positions"][actor] = previous_spatial["positions"][actor]
     old.update(reshape_round=0, reshape_count=0, reaction_round=0)
     state.family_records[architect_encounter.KEY] = old
+    ability_combat_registry.restore_scene_records(state, retained)
     state.round_number = retained.round_number
     state.encounter_facts["party_aggressors"] = retained.encounter_facts["party_aggressors"]
     architect_reaction.expire_walls(state)
@@ -243,7 +245,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...]) -> EncounterFamily
         initialize=architect_encounter.initialize,
         initialize_priority=30,
         start=start,
-        start_stage="before_lost_scout",
+        start_stage="before_scene",
         start_priority=20,
         end=end,
         end_stage="before_settlement",

@@ -9,8 +9,8 @@ from livekit.agents.voice import Agent
 
 import concentration_lifetime
 import encounter_registry
-import first_episode
 import quest_progress
+import scene_encounter_registry
 from combat_down import sync_companion_consciousness
 from region_types import REGION_CITY
 from session_data import CombatState, SessionData
@@ -38,7 +38,6 @@ def finish(
     for member in session.party.members:
         member.weapon_used = False
         member.weapon_crit_vs_heavy = False
-        member.draethar_inner_fire_used = False
         member.unbound_raw_channeling_used = False
     sync_companion_consciousness(session, cs)
     concentration_lifetime.adopt(session, end_data.get("concentration_updates", {}))
@@ -67,7 +66,7 @@ def finish(
     if defeated_enemies:
         session.record_companion_memory(f"Fought {', '.join(defeated_enemies)} at {cs.location_id}: {outcome}")
 
-    episode_facts = first_episode.finish(session, end_data.get("episode"))
+    scene_facts, scene_cues = scene_encounter_registry.finish(session, end_data.get("scene_settlement"))
 
     session.session_xp_earned += end_data["summary_xp_granted"]
     for pid, share in end_data["xp_by_player"].items():
@@ -79,7 +78,7 @@ def finish(
     currency_gold = end_data.get("primary_currency_gold", 0)
     family_facts, family_cues = encounter_registry.settlement_response(end_data)
     response = {
-        "first_episode": episode_facts,
+        "scene_encounters": scene_facts,
         **family_facts,
         "outcome": outcome,
         "xp_total": xp_total,
@@ -114,11 +113,10 @@ def finish(
     )
 
     summary_parts = [f"Combat resolved: {outcome}."]
-    if residue := end_data.get("lost_scout_residue"):
-        response["lost_scout_residue"] = residue
-        summary_parts.append(residue)
-    if episode_facts:
-        summary_parts.append(episode_facts["aftermath"])
+    if residue := end_data.get("scene_residue"):
+        response["scene_residue"] = residue
+        summary_parts.extend(residue.values())
+    summary_parts.extend(scene_cues)
     summary_parts.extend(family_cues)
     # The player's OWN share, not the encounter total — in a party the two differ, and narrating
     # the total would promise XP nobody received.

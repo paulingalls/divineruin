@@ -5,9 +5,6 @@ from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_db_mod
 
 from caster_state import ConcentrationState
-from combat_participant import CombatParticipant
-from combat_state import CombatState
-from draethar_inner_fire import _inner_fire_impl
 from spell_casting import _cast_spell_impl
 from veil_anchor_tools import _deploy_veil_anchor_impl
 from veil_ward_tools import _activate_veil_ward_impl
@@ -125,11 +122,11 @@ async def test_guest_ward_charges_guest_and_raises_scope_ward():
     assert ctx.userdata.party.primary.resonance.current == 8
 
 
-async def test_party_member_inner_fire_round_trip():
+async def test_party_member_unbound_flags_round_trip():
     from party_state import PartyState
 
     party = make_context(party_member_ids=["player_2"]).userdata.party
-    fields = ("draethar_inner_fire_used", "unbound_raw_channeling_used", "unbound_veil_mastery_used")
+    fields = ("unbound_raw_channeling_used", "unbound_veil_mastery_used")
     for field in fields:
         setattr(party.members[1], field, True)
     saved = party.to_dict()
@@ -139,137 +136,6 @@ async def test_party_member_inner_fire_round_trip():
         for field in fields:
             member.pop(field)
     assert all(not getattr(m, field) for m in PartyState.from_dict(saved).members for field in fields)
-
-
-def _fire_fixture():
-    ctx = make_context(party_member_ids=["player_2"])
-    host, guest = ctx.userdata.party.members
-    host.resonance.current = 12
-    host.concentration.spell_id = "host_spell"
-    guest.resonance.current = 9
-    guest.concentration.spell_id = "guest_spell"
-    ctx.userdata.combat_state = CombatState(
-        combat_id="c1",
-        participants=[
-            CombatParticipant(id=pid, name=pid, type="player", initiative=10, hp_current=20, hp_max=20, ac=14)
-            for pid in ("player_1", "player_2")
-        ],
-        initiative_order=["player_1", "player_2"],
-    )
-    db_mod, conn = make_db_mod()
-    queries = MagicMock(
-        get_players_for_update=AsyncMock(
-            side_effect=lambda ids, **_: {pid: {"player_id": pid, "race": "draethar"} for pid in ids}
-        )
-    )
-    hp = MagicMock(update_player_hp=AsyncMock(), save_combat_state=AsyncMock())
-    resonance = MagicMock(update_player_resonance=AsyncMock())
-    events = MagicMock(publish_resonance_changed=AsyncMock())
-    dice = MagicMock(roll=MagicMock(return_value=MagicMock(total=4)))
-    concentration = MagicMock(break_concentration_on_damage=AsyncMock(return_value=None))
-    return ctx, db_mod, conn, queries, hp, resonance, events, dice, concentration
-
-
-async def _fire(ctx, db_mod, queries, hp, resonance, events, dice, concentration):
-    return await _inner_fire_impl(
-        ctx,
-        db_mod=db_mod,
-        queries_mod=queries,
-        hp_mutations_mod=hp,
-        resonance_mutations_mod=resonance,
-        resonance_events_mod=events,
-        dice_mod=dice,
-        concentration_break_mod=concentration,
-    )
-
-
-async def test_guest_inner_fire_burns_guest_only_and_host_can_use():
-    ctx, db_mod, conn, queries, hp, resonance, events, dice, concentration = _fire_fixture()
-    session = ctx.userdata
-    with session._bind_authenticated_actor("player_2", 4, lambda *_: None):
-        await _fire(ctx, db_mod, queries, hp, resonance, events, dice, concentration)
-    host, guest = session.party.members
-    resonance.update_player_resonance.assert_awaited_once_with("player_2", 6, conn=conn)
-    hp.update_player_hp.assert_awaited_once_with("player_2", 16, temp_hp=0, conn=conn)
-    events.publish_resonance_changed.assert_awaited_once_with(
-        session, resonance_track=guest.resonance, caster_id="player_2"
-    )
-    assert guest.resonance.current == 6 and guest.draethar_inner_fire_used
-    assert host.resonance.current == 12 and not host.draethar_inner_fire_used
-    assert host.concentration.spell_id == "host_spell"
-    assert session.combat_state.get_participant("player_1").hp_current == 20
-    assert session.combat_state.get_participant("player_2").hp_current == 16
-    concentration.break_concentration_on_damage.assert_awaited_once()
-    assert concentration.break_concentration_on_damage.call_args.kwargs["damaged_player_id"] == "player_2"
-    with session._bind_authenticated_actor("player_2", 4, lambda *_: None):
-        with pytest.raises(ToolError, match="already spent"):
-            await _fire(ctx, db_mod, queries, hp, resonance, events, dice, concentration)
-    with session._bind_authenticated_actor("player_1", 4, lambda *_: None):
-        await _fire(ctx, db_mod, queries, hp, resonance, events, dice, concentration)
-    assert host.draethar_inner_fire_used
-
-
-async def test_inner_fire_revoked_during_resonance_write_leaves_participant_intact():
-    ctx, db_mod, _conn, queries, hp, resonance, events, dice, concentration = _fire_fixture()
-    live = True
-
-    def validate(*_):
-        if not live:
-            raise RuntimeError("stale authenticated actor")
-
-    async def revoke(*_args, **_kwargs):
-        nonlocal live
-        live = False
-
-    resonance.update_player_resonance.side_effect = revoke
-    with ctx.userdata._bind_authenticated_actor("player_2", 4, validate):
-        with pytest.raises(RuntimeError, match="stale"):
-            await _fire(ctx, db_mod, queries, hp, resonance, events, dice, concentration)
-    assert ctx.userdata.combat_state.get_participant("player_2").hp_current == 20
-    assert ctx.userdata.party.members[1].resonance.current == 9
-    assert not ctx.userdata.party.members[1].draethar_inner_fire_used
-    hp.update_player_hp.assert_not_awaited()
-
-
-async def test_combat_start_resets_every_member_after_use():
-    from combat_init import _start_combat_impl
-    from tests.combat.test_start_combat import SAMPLE_PLAYER, _make_start_combat_mocks
-
-    ctx = make_context(party_member_ids=["player_2"])
-    for member in ctx.userdata.party.members:
-        member.draethar_inner_fire_used = True
-    mutations, queries, content = _make_start_combat_mocks()
-    queries.get_players_for_update = AsyncMock(return_value={"player_2": {**SAMPLE_PLAYER, "player_id": "player_2"}})
-    await _start_combat_impl(ctx, "goblin_patrol", "Ambush!", mutations=mutations, queries=queries, content=content)
-    assert all(not m.draethar_inner_fire_used for m in ctx.userdata.party.members)
-
-
-def test_combat_end_resets_every_member_after_use():
-    from combat_end import _end_combat_finish
-
-    ctx = make_context(party_member_ids=["player_2"])
-    session = ctx.userdata
-    for member in session.party.members:
-        member.draethar_inner_fire_used = True
-    cs = CombatState(combat_id="c1", participants=[], initiative_order=[], location_id=session.location_id)
-    session.combat_state = cs
-    end_data = {
-        "quest_updates": [],
-        "xp_total": 0,
-        "xp_granted": 0,
-        "summary_xp_granted": 0,
-        "xp_by_player": {},
-        "item_recipients": [],
-        "defeated_enemies": [],
-        "milestone_grants": [],
-        "attribute_increases": [],
-        "elective_choices": [],
-        "specialization_fork": None,
-        "weapon_durability": [],
-    }
-    with patch("combat_end._build_handoff_agent", return_value=object()):
-        _end_combat_finish(session, cs, "victory", end_data)
-    assert all(not m.draethar_inner_fire_used for m in session.party.members)
 
 
 @pytest.mark.parametrize("revocation", ["lock", "ward", "focus", "resonance"])
@@ -421,31 +287,6 @@ async def test_anchor_revoked_after_lock_refuses_before_ward_or_inventory_write(
         wards.write_ward.assert_not_awaited()
     inventory.transact_inventory.assert_not_awaited()
     assert ctx.userdata.location_ward is None
-
-
-async def test_inner_fire_revoked_after_player_lock_refuses_before_mutation():
-    ctx, db_mod, _conn, queries, hp, resonance, events, dice, concentration = _fire_fixture()
-    live = True
-
-    def validate(*_):
-        if not live:
-            raise RuntimeError("stale authenticated actor")
-
-    read_rows = queries.get_players_for_update.side_effect
-
-    async def lock(ids, **kwargs):
-        nonlocal live
-        live = False
-        return read_rows(ids, **kwargs)
-
-    queries.get_players_for_update.side_effect = lock
-    with ctx.userdata._bind_authenticated_actor("player_2", 4, validate):
-        with pytest.raises(RuntimeError, match="stale"):
-            await _fire(ctx, db_mod, queries, hp, resonance, events, dice, concentration)
-    resonance.update_player_resonance.assert_not_awaited()
-    hp.update_player_hp.assert_not_awaited()
-    assert ctx.userdata.combat_state.get_participant("player_2").hp_current == 20
-    assert not ctx.userdata.party.members[1].draethar_inner_fire_used
 
 
 async def test_in_combat_cast_for_host_on_guest_turn_is_not_speaker_gated():

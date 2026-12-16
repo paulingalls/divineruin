@@ -4,6 +4,7 @@ from livekit.agents.llm import ToolError
 
 import abilities
 import ability_persistence
+import ability_variants
 import check_resolution
 import check_resolution_save
 import combat_melee_approach
@@ -14,7 +15,7 @@ import combat_yield
 import concealment
 import conditions
 import dice
-import mentor_variants
+from ability_variants import AbilityVariant
 from combat_ability_gate import (
     BLADE_FLURRY,
     CLEAVING_BLOW,
@@ -55,7 +56,6 @@ from condition_catalog import CRIPPLED, STUDIED_WEAKNESS
 from condition_sources import require_hostile_targets
 from declarations import Declaration, DeclarationType
 from healing_dice import maximum_healing
-from mentor_variants import MentorVariant
 from session_data import CombatState
 
 
@@ -252,12 +252,12 @@ def main_hand(player: dict, ability_name: str) -> dict:
     return weapon
 
 
-async def active_rider_variant(player_id: str, ability_id: str, *, conn) -> MentorVariant | None:
+async def active_rider_variant(player_id: str, ability_id: str, *, conn) -> AbilityVariant | None:
     variant_id = await ability_persistence.get_active_variant(player_id, ability_id, conn=conn)
-    return mentor_variants.get_variant(ability_id, variant_id) if variant_id is not None else None
+    return ability_variants.get_variant(ability_id, variant_id) if variant_id is not None else None
 
 
-async def pay(player_id: str, resolved: DeclaredAbility, *, queries, conn) -> MentorVariant | None:
+async def pay(player_id: str, resolved: DeclaredAbility, *, queries, conn) -> AbilityVariant | None:
     from combat_ability import _deduct_ability_cost
 
     ability, variant = resolved

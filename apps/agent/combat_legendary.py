@@ -18,17 +18,10 @@ if TYPE_CHECKING:
     from combat_state import CombatState
 
 
-def _other_continuation(state: CombatState) -> bool:
-    return any(
-        cursor is not None
-        for cursor in (state.ally_continuation, state.wrap_continuation, state.inner_fire_continuation)
-    )
-
-
 def require_boundary(state: CombatState, *, authored: bool) -> None:
     if (
         (authored and state.beat not in ("declaration", "narration"))
-        or _other_continuation(state)
+        or state.continuation_held()
         or state.open_window is not None
         or state.legendary_continuation is not None
         or any(head.get("fate_attack") or any(head.get("roll_steps", {}).values()) for head in state.held_actions)
@@ -140,7 +133,7 @@ def validate(state: CombatState) -> None:
         or not all(type(cursor[k]) is int for k in ("cost", "remaining", "round"))
         or cursor["round"] != state.round_number
         or state.beat not in ("declaration", "narration")
-        or _other_continuation(state)
+        or state.continuation_held()
         or len(marked) != 1
         or marked[0] is not state.held_actions[0]
     ):
