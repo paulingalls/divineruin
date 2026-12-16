@@ -12,6 +12,7 @@ from acceptance.test_creature_catalog import seed_content
 from db_reset import reset_db_globals
 from pack_files import scratch_pack
 
+import ability_registry
 import db
 import prompt_world
 from blacksmith_agent import BlacksmithAgent
@@ -56,7 +57,8 @@ async def cold_catalogs(fresh_migrated_db: str, monkeypatch: pytest.MonkeyPatch)
 
 async def test_shipped_pack_preflight_matches_reviewed_render(cold_catalogs) -> None:
     await seed_content.main()
-    await production_preflight("agent")
+    with patch.object(ability_registry, "_installed", None):
+        await production_preflight("agent")
     assert render_prompts() == json.loads(prompt_baseline_path().read_text())
 
 

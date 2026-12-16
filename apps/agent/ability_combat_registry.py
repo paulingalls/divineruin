@@ -120,6 +120,12 @@ async def resume_continuation(
     raise ValueError("No registered combat ability continuation is pending")
 
 
+def restore_scene_records(state: CombatState, retained: CombatState) -> None:
+    for registration in installed_registrations():
+        if registration.restore_scene is not None:
+            registration.restore_scene(state, retained)
+
+
 def load_records(data: dict) -> dict[str, dict]:
     records = data.get("ability_records", {})
     if not isinstance(records, dict):

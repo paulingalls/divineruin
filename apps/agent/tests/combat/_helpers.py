@@ -22,6 +22,10 @@ from session_data import CombatParticipant, CombatState
 _ACTIVATE_LEVEL = 6
 
 
+def charm(source: object = "player_1") -> dict:
+    return {"type": "charmed", "source": source, "duration": 3}
+
+
 def save_result(
     success: bool,
     *,

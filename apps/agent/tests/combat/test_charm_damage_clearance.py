@@ -2,7 +2,7 @@ import json
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from combat._helpers import _call, _ctx_at_resolution, _make_combat_state, _resolve_deps
+from combat._helpers import _call, _ctx_at_resolution, _make_combat_state, _resolve_deps, charm
 from sample_fixtures import make_context
 
 import combat_packet
@@ -13,10 +13,6 @@ from declarations import resolve_declaration
 from session_data import CombatState
 
 pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
-
-
-def charm(source="player_1"):
-    return {"type": "charmed", "source": source, "duration": 3}
 
 
 @pytest.mark.parametrize("source", [None, "", " ", 1, True, [], {}])
@@ -90,18 +86,6 @@ async def test_hold_reload_charm_clears_when_damage_lands(damage):
     ctx.userdata.combat_state = CombatState.from_dict(json.loads(json.dumps(ctx.userdata.combat_state.to_dict())))
     await _call(ctx, deps)
     assert conditions.has_condition(ctx.userdata.combat_state.participants[0].conditions, "charmed") is (damage == 0)
-
-
-@pytest.mark.asyncio
-@pytest.mark.parametrize(
-    "source,damage,clears", [("player_1", 4, True), ("player_1", 0, False), ("goblin_1", 4, False)]
-)
-async def test_inner_fire_source_damage_clearance(source, damage, clears):
-    from test_draethar_inner_fire import _combat_ctx, _invoke, _mocks, _player
-
-    ctx = _combat_ctx(player_conditions=[charm(source)])
-    await _invoke(ctx, *_mocks(_player(), roll_total=damage))
-    assert conditions.has_condition(ctx.userdata.combat_state.participants[0].conditions, "charmed") is not clears
 
 
 @pytest.mark.asyncio

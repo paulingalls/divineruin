@@ -4,9 +4,32 @@ DECLARE
     cursor_record jsonb;
     owners jsonb;
     migrated jsonb;
+    player_image record;
+    session_flags jsonb;
+    spent jsonb;
+    owner_record jsonb;
+    has_use_list boolean;
 BEGIN
     CASE jsonb_typeof(image)
         WHEN 'object' THEN
+            IF image ? 'combat' AND image ? 'players' THEN
+                FOR player_image IN SELECT key, value FROM jsonb_each(image->'players') LOOP
+                    session_flags := player_image.value->'session_flags';
+                    IF session_flags ? 'draethar_inner_fire_used' THEN
+                        IF jsonb_typeof(session_flags->'draethar_inner_fire_used') <> 'boolean' THEN
+                            RAISE EXCEPTION 'invalid draethar_inner_fire_used session flag' USING ERRCODE = '22023';
+                        END IF;
+                        IF session_flags->'draethar_inner_fire_used' = 'true'::jsonb THEN
+                            spent := COALESCE(image #> '{combat,inner_fire_used_by}', '[]'::jsonb);
+                            IF jsonb_typeof(spent) <> 'array' THEN
+                                RAISE EXCEPTION 'invalid inner_fire_used_by list' USING ERRCODE = '22023';
+                            END IF;
+                            image := jsonb_set(image, '{combat,inner_fire_used_by}', spent || to_jsonb(player_image.key));
+                        END IF;
+                        image := image #- ARRAY['players', player_image.key, 'session_flags', 'draethar_inner_fire_used'];
+                    END IF;
+                END LOOP;
+            END IF;
             SELECT COALESCE(jsonb_object_agg(key, pg_temp.inner_fire_combat_keys(value)), '{}'::jsonb)
             INTO migrated FROM jsonb_each(image);
         WHEN 'array' THEN
@@ -18,21 +41,45 @@ BEGIN
             RETURN image;
     END CASE;
 
-    IF migrated ? 'inner_fire_continuation' THEN
-        cursor_record := migrated->'inner_fire_continuation';
-        migrated := migrated - 'inner_fire_continuation';
-        IF cursor_record <> 'null'::jsonb THEN
-            owners := COALESCE(migrated->'ability_records', '{}'::jsonb);
-            IF jsonb_typeof(owners) <> 'object' OR jsonb_typeof(cursor_record) <> 'object' THEN
-                RAISE EXCEPTION 'invalid inner_fire_continuation or ability_records' USING ERRCODE = '22023';
-            END IF;
+    has_use_list := migrated ? 'inner_fire_used_by';
+    spent := COALESCE(migrated->'inner_fire_used_by', '[]'::jsonb);
+    IF has_use_list THEN
+        IF jsonb_typeof(spent) <> 'array' THEN
+            RAISE EXCEPTION 'invalid inner_fire_used_by list' USING ERRCODE = '22023';
+        END IF;
+        IF EXISTS (
+            SELECT FROM jsonb_array_elements(spent) AS ids(value)
+            WHERE jsonb_typeof(value) <> 'string' OR value = '""'::jsonb
+        ) THEN
+            RAISE EXCEPTION 'invalid inner_fire_used_by player id' USING ERRCODE = '22023';
+        END IF;
+    END IF;
+
+    cursor_record := NULLIF(migrated->'inner_fire_continuation', 'null'::jsonb);
+    migrated := migrated - 'inner_fire_continuation' - 'inner_fire_used_by';
+    IF cursor_record IS NOT NULL OR (has_use_list AND spent <> '[]'::jsonb) THEN
+        owners := COALESCE(migrated->'ability_records', '{}'::jsonb);
+        IF jsonb_typeof(owners) <> 'object'
+           OR (cursor_record IS NOT NULL AND jsonb_typeof(cursor_record) <> 'object') THEN
+            RAISE EXCEPTION 'invalid inner_fire_continuation or ability_records' USING ERRCODE = '22023';
+        END IF;
+        owner_record := '{}'::jsonb;
+        IF cursor_record IS NOT NULL THEN
             IF owners ? 'draethar_inner_fire' AND owners->'draethar_inner_fire' <> cursor_record THEN
                 RAISE EXCEPTION 'conflicting inner_fire_continuation and ability_records.draethar_inner_fire'
                     USING ERRCODE = '22023';
             END IF;
-            owners := owners || jsonb_build_object('draethar_inner_fire', cursor_record);
-            migrated := migrated || jsonb_build_object('ability_records', owners);
+            spent := spent || (cursor_record->'player_id');
+            owner_record := jsonb_build_object('continuation', cursor_record);
         END IF;
+        SELECT jsonb_agg(value ORDER BY first_seen) INTO spent FROM (
+            SELECT value, min(ordinal) AS first_seen
+            FROM jsonb_array_elements(spent) WITH ORDINALITY AS ids(value, ordinal)
+            GROUP BY value
+        ) AS unique_ids;
+        owner_record := owner_record || jsonb_build_object('used_by', spent);
+        owners := owners || jsonb_build_object('draethar_inner_fire', owner_record);
+        migrated := migrated || jsonb_build_object('ability_records', owners);
     END IF;
     RETURN migrated;
 END

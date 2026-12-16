@@ -187,7 +187,6 @@ async def test_corrupt_catalog_fails_before_effects(defect, monkeypatch, mock_co
     monkeypatch.setattr(combat_init, "_publish_sounds", sound)
     ctx = make_context()
     ctx.userdata.party.primary.weapon_used = True
-    ctx.userdata.party.primary.draethar_inner_fire_used = True
     before = (list(ctx.userdata.recent_events), ctx.userdata.pre_combat_agent_type, ctx.userdata.party.to_dict())
     with pytest.raises(ToolError):
         await combat_init._start_combat_impl(

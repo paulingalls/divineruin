@@ -175,3 +175,31 @@ async def test_temp_hp_and_ward_roll_back_with_the_damage(world, inner):
         assert result["gift_triggered"] == "Death Ward" and result["temp_hp_absorbed"] == 6
         await assert_pools(world, 1, 0)
         assert committed == [([pid], 0, 0)]
+
+
+async def test_inner_fire_spends_temp_hp(world):
+    await patch_player(world, temp_hp=6)
+    async with fight(
+        world,
+        hp=20,
+        max_hp=30,
+        patron="kaelen",
+        gifts={},
+        race="draethar",
+    ) as call:
+        observed = []
+
+        async def published(data, **_):
+            event = json.loads(data)
+            if event["type"] == E.COMBAT_UI_UPDATE:
+                target = next(p for p in event["combatants"] if p["id"] == world.ids[0])
+                saved = await saved_target(world, follower(world))
+                observed.append((target["hpCurrent"], (await row(world, 0))["temp_hp"], saved.temp_hp))
+
+        world.ctx.userdata.room.local_participant.publish_data.side_effect = published
+        with rolls(damage=4):
+            receipt = await call("activate", id="draethar_inner_fire")
+        await assert_pools(world, 20, 2)
+        assert observed == [(20, 2, 2)]
+        assert (receipt["fire_damage"], receipt["hp_remaining"], receipt["temp_hp_absorbed"]) == (4, 20, 4)
+        assert "absorbed 4 damage" in receipt["dm_cue"]

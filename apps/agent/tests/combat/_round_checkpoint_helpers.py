@@ -23,7 +23,7 @@ from party_state import PartyMember
 
 ORDINARY = "ruins_mawling_pair"
 RESTORE_KEYS = ("hp", "temp_hp", "stamina", "focus", "resonance", "concentration", "patron_gifts")
-RESET_FLAGS = ("weapon_used", "weapon_crit_vs_heavy", "draethar_inner_fire_used", "unbound_raw_channeling_used")
+RESET_FLAGS = ("weapon_used", "weapon_crit_vs_heavy", "unbound_raw_channeling_used")
 
 
 class Fight:

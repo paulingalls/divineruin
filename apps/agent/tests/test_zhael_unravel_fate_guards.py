@@ -82,6 +82,61 @@ async def test_saved_inner_fire_pause_blocks_another_members_rewind(fight, rolls
     await assert_refused(fight, "Finish held work before using Unravel Fate", actor=rewinder)
 
 
+@pytest.mark.parametrize("burn_before_checkpoint", [False, True], ids=["restore-use", "keep-spent"])
+async def test_rewind_restores_inner_fire_use_and_player_resources(fight, rolls, burn_before_checkpoint) -> None:
+    caster, rewinder = fight.ids
+    await favor(fight, rewinder)
+    await patch_player(fight, caster, race="draethar", resonance={"current": 9})
+    fight.session.member_state(caster).resonance.current = 9
+    await opening(fight, 0)
+    key = "draethar_inner_fire"
+    if not burn_before_checkpoint:
+        await advance_round(fight, 2)
+    with rolls({6: [4]}):
+        receipt = await fight.call("activate", id=key, actor=caster)
+    assert receipt["fire_damage"] == 4
+    await advance_round(fight, 2 if burn_before_checkpoint else 3)
+    if burn_before_checkpoint:
+        await advance_round(fight, 3)
+    checkpoint = (await fight.row())["round_checkpoints"][-2]
+    await adopt_fresh_context(fight)
+    await activate(fight, rewinder)
+    restored = await durable(fight)
+    player = restored["players"][caster]["data"]
+    saved = checkpoint["players"][caster]["data"]
+    assert (player["hp"]["current"], player["resonance"]) == (saved["hp"]["current"], saved["resonance"])
+    record = (await fight.reload())["ability_records"].get(key)
+    if burn_before_checkpoint:
+        assert record == {"used_by": [caster]}
+        with pytest.raises(ToolError, match="Inner Fire is already spent this encounter"):
+            await fight.call("activate", id=key, actor=caster)
+    else:
+        assert record is None
+        with rolls({6: [3]}):
+            receipt = await fight.call("activate", id=key, actor=caster)
+        assert receipt["fire_damage"] == 3
+
+
+async def test_rewind_preserves_departed_inner_fire_spend_without_restoring_player(fight, rolls) -> None:
+    rewinder, caster = fight.ids
+    await patch_player(fight, caster, race="draethar", resonance={"current": 9})
+    fight.session.member_state(caster).resonance.current = 9
+    await opening(fight, 0)
+    key = "draethar_inner_fire"
+    with rolls({6: [4]}):
+        receipt = await fight.call("activate", id=key, actor=caster)
+    assert receipt["fire_damage"] == 4
+    await advance_round(fight, 2)
+    await advance_round(fight, 3)
+    await leave_unravel_guest(fight, caster)
+    before = (await durable(fight))["players"][caster]["data"]
+    await activate(fight, rewinder)
+    restored = await durable(fight)
+    assert restored["players"][caster]["data"] == before
+    assert restored["combat"]["ability_records"][key] == {"used_by": [caster]}
+    assert all(row["id"] != caster for row in restored["combat"]["participants"])
+
+
 async def test_settled_legendary_action_blocks_rewind_after_reload(fight) -> None:
     await opening(fight)
     boss = fight.session.combat_state.get_participant("mawling_1")

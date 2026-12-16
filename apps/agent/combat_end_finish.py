@@ -38,7 +38,6 @@ def finish(
     for member in session.party.members:
         member.weapon_used = False
         member.weapon_crit_vs_heavy = False
-        member.draethar_inner_fire_used = False
         member.unbound_raw_channeling_used = False
     sync_companion_consciousness(session, cs)
     concentration_lifetime.adopt(session, end_data.get("concentration_updates", {}))

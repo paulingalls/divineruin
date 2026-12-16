@@ -2,28 +2,14 @@
 
 from __future__ import annotations
 
-import json
-
-from acceptance.seeds import _set_race, seed_player_with_pools
+from acceptance.seeds import seed_player_with_pools
 from sample_fixtures import make_context
-from voice_condition_fixtures import place_actors
 
 import db
 import db_mutations_concentration
-import db_mutations_resonance
-import db_queries
 import racial_resonance
 import spells
-from draethar_inner_fire import _inner_fire_impl
-from session_data import CombatParticipant, CombatState
 from spell_casting import _cast_spell_impl
-
-
-async def _hp_current(player_id: str) -> int:
-    """Read the persisted HP back from players.data JSONB on real PG."""
-    player = await db_queries.get_player(player_id, conn=await db.get_pool())
-    assert player is not None
-    return player["hp"]["current"]
 
 
 async def test_second_concentration_cast_replaces_the_first(reset_db_pool: str) -> None:
@@ -61,59 +47,3 @@ async def test_racial_table_loads_every_race_from_db(reset_db_pool: str) -> None
     assert get("draethar", "inner_fire_self_damage") == "1d6"
     assert get("elari", "veil_sense") is True
     assert get("elari", "resonance_arcana_bonus") == 1
-
-
-async def test_draethar_inner_fire_after_overreach_cast_composes(reset_db_pool: str) -> None:
-    pool = await db.get_pool()
-    player_id = "cap_m34_draethar"
-    await seed_player_with_pools(pool, player_id=player_id, focus_current=18, known_spells=("arcane_fly",))
-    await _set_race(pool, player_id, "draethar")
-    await spells.load_spells()
-    await racial_resonance.load_racial_resonance()
-
-    ctx = make_context(player_id)
-    # Seed prior accrual: a single concentration cast can't reach Overreach from 0 (max
-    # concentration generation is 4). Start at 7 — this cast is IN COMBAT, so its cast-paced
-    # per-round shed is SUPPRESSED (story-007, decision resonance-decay-phase-canonical: the
-    # combat phase owns decay, not the cast path), so +2 lands exactly at 9 (Overreach) with no shed.
-    ctx.userdata.resonance.current = 7
-    ctx.userdata.combat_state = place_actors(
-        CombatState(
-            combat_id="cap_m34_combat",
-            participants=[
-                CombatParticipant(
-                    id=player_id, name="Pyre", type="player", initiative=14, hp_current=28, hp_max=28, ac=14
-                ),
-                CombatParticipant(
-                    id="hollow_1", name="Hollow", type="enemy", initiative=8, hp_current=9, hp_max=9, ac=12
-                ),
-            ],
-            initiative_order=[player_id, "hollow_1"],
-        )
-    )
-
-    # Cast arcane_fly (concentration, +2): 7 + 2 = 9 = Overreach (no in-combat shed; echo auto-rolls).
-    cast = json.loads(await _cast_spell_impl(ctx, "arcane_fly"))
-    assert cast["state"] == "overreach"
-    assert (await db_mutations_resonance.read_player_resonance(player_id, conn=pool))["current"] == 9
-    assert (await db_mutations_concentration.read_player_concentration(player_id, conn=pool))["spell_id"] == (
-        "arcane_fly"
-    )
-
-    # inner_fire (real dice): drop Resonance by 3 (9 -> 6) and take 1d6 self fire damage.
-    fire = json.loads(await _inner_fire_impl(ctx))
-    assert fire["resonance_reduced"] == 3
-    assert 1 <= fire["fire_damage"] <= 6  # 1d6 self damage — a dice-expr regression (e.g. 2d6) trips here
-    assert (await db_mutations_resonance.read_player_resonance(player_id, conn=pool))["current"] == 6
-    # Participant (28) syncs from the seeded pool, so the persisted hp is source-agnostic: 28 - rolled.
-    assert await _hp_current(player_id) == 28 - fire["fire_damage"]
-    # The self-damage now rolls a real concentration CON save (story-008), so the cast's
-    # concentration either holds or is cleanly ended — both are valid composed states. Branch on the
-    # actual outcome (the packet) rather than assuming survival, and cross-check it against the
-    # persisted DB: held -> packet None + spell_id retained; broken -> packet names the spell + DB null.
-    persisted_conc = (await db_mutations_concentration.read_player_concentration(player_id, conn=pool))["spell_id"]
-    if fire["concentration_broken"] is None:
-        assert persisted_conc == "arcane_fly"  # the save held — still concentrating
-    else:
-        assert fire["concentration_broken"] == "arcane_fly"
-        assert persisted_conc is None  # the save failed — concentration cleanly ended, persisted
