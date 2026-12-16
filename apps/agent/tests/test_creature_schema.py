@@ -69,7 +69,7 @@ def test_structured_shared_public_contract_corpus():
 def test_creature_references_admit_an_alternate_pack():
     block = next(row for row in catalog() if row["id"] == "bandit")
     block.update(home_region="frontier", regions=["frontier"], loot_table_id="loot_frontier")
-    assert validate_with_facts(block, loot_ids={"loot_frontier"}, regions_allowed={"frontier"}) == []
+    assert validate_with_facts(block, loot_ids={"loot_frontier"}, regions_allowed={"frontier"}, family_rules={}) == []
 
 
 def test_hollow_exemplar_fixtures_match_catalog() -> None:

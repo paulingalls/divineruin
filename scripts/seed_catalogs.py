@@ -72,7 +72,7 @@ def _validate_python(snapshot: dict) -> None:
     from creation_subset import admit_creation_offer
     from creature_schema import validate_creature_stat_block
     from economy_pricing import parse_economy_pricing
-    from encounter_family_content import parse_encounter_families
+    from encounter_family_content import parse_encounter_families, read_creature_rules
     from inventory_pools import bound_inventory_pools, parse_inventory_pools
     from npcs import admit_npcs
     from role_archetypes import validate_role_pool_binding
@@ -94,7 +94,7 @@ def _validate_python(snapshot: dict) -> None:
 
     clock = parse_world_clock(singleton("world_clock"))
     parse_unbound(singleton("unbound"))
-    parse_encounter_families(singleton("encounter_families"))
+    family_rules = read_creature_rules(parse_encounter_families(singleton("encounter_families")))
     registry = parse_engine_implementations(singleton("engine_implementations"))
     god_rows = snapshot["god_agent_state"]
     admit_gods(
@@ -110,7 +110,12 @@ def _validate_python(snapshot: dict) -> None:
     loot_ids = {row["id"] for row in snapshot["loot_tables"]}
     region_ids = {row["id"] for row in snapshot["regions"]}
     for creature in snapshot["creatures"]:
-        problems = validate_creature_stat_block(creature["data"], loot_ids=loot_ids, regions_allowed=region_ids)
+        problems = validate_creature_stat_block(
+            creature["data"],
+            loot_ids=loot_ids,
+            regions_allowed=region_ids,
+            family_rules=family_rules,
+        )
         if problems:
             raise ValueError(f"creatures[{creature['id']}]: {', '.join(problems)}")
 

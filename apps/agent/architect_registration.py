@@ -4,18 +4,23 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from architect_legendary_bindings import LEGENDARY_ACTIONS
 from encounter_family_content import CreatureRules
 
 if TYPE_CHECKING:
     from encounter_registry import EncounterFamily
 
+ENTOMB = "Entomb"
+
 CREATURE_RULES = CreatureRules(
+    durationless_conditions=((ENTOMB, "restrained"),),
+    legendary_bindings=tuple(LEGENDARY_ACTIONS.items()),
     executed_action_names=(
         "Construct Slam",
         "Architect's Domain",
         "Incorporeal Movement",
         "Geometry Strike",
-        "Entomb",
+        ENTOMB,
         "Cathedral",
         "Summon Constructs",
         "Reshape",

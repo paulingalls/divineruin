@@ -3,7 +3,7 @@
 import logging
 
 import pytest
-from acceptance.test_catalog_runtime_admission import corrupt_row
+from acceptance.catalog_row_corruption import corrupt_row
 
 import prompt_world
 from archetypes import load_archetypes
