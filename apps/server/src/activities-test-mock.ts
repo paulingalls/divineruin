@@ -17,6 +17,10 @@
 // use) keeps the binding ours while the resolution logic + state stay shared here.
 export type QueryStub = { match: string | RegExp; result: unknown[] };
 
+export function spellTierPlayer(classId: string, level: number, tiers: readonly string[] | null) {
+  return { class: classId, level: String(level), unlocked_spell_tiers: JSON.stringify(tiers) };
+}
+
 export const craftNarrator = {
   match: "FROM npcs",
   result: [{ id: "fixture_artisan" }],

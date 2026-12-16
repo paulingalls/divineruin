@@ -5,6 +5,7 @@ import {
   makeRequest,
   resetMockDb,
   setQueryStubs,
+  spellTierPlayer,
   trainingStart,
 } from "./activities-test-mock.ts";
 import {
@@ -22,7 +23,7 @@ const { setupTrainingConfigFixture, setupTrainingSpellCatalogs } =
 const slotClaim = { match: "claim_activity_slot", result: [{ slot: "training" }] };
 const playerMage = {
   match: "FROM players",
-  result: [{ class: "mage", level: "3", unlocked_spell_tiers: '["standard"]' }],
+  result: [spellTierPlayer("mage", 3, ["standard"])],
 };
 const knownEmpty = { match: "FROM character_spells", result: [] };
 
@@ -172,7 +173,7 @@ describe("handleCreateActivity training", () => {
     setQueryStubs([
       {
         match: "FROM players",
-        result: [{ class: "cleric", level: "3", unlocked_spell_tiers: '["standard"]' }],
+        result: [spellTierPlayer("cleric", 3, ["standard"])],
       },
     ]);
     const res = await handleCreateActivity(
@@ -191,7 +192,7 @@ describe("handleCreateActivity training", () => {
     setQueryStubs([
       {
         match: "FROM players",
-        result: [{ class: "unknown", level: "3", unlocked_spell_tiers: '["standard"]' }],
+        result: [spellTierPlayer("unknown", 3, ["standard"])],
       },
     ]);
     const res = await handleCreateActivity(

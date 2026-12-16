@@ -7,6 +7,7 @@ import {
   makeRequest,
   resetMockDb,
   setQueryStubs,
+  spellTierPlayer,
   trainingStart,
 } from "./activities-test-mock.ts";
 import { setupErrandTemplatesFixture } from "./test-fixtures/errand-templates.ts";
@@ -89,7 +90,7 @@ test("an in-flight spell cycle stays visible after its program leaves the catalo
   setQueryStubs([
     {
       match: "FROM players",
-      result: [{ class: "mage", level: "3", unlocked_spell_tiers: '["standard"]' }],
+      result: [spellTierPlayer("mage", 3, ["standard"])],
     },
     { match: "claim_activity_slot", result: [{ slot: "training" }] },
     trainingStart,

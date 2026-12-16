@@ -6,6 +6,7 @@ import {
   makeRequest,
   resetMockDb,
   setQueryStubs as setBaseQueryStubs,
+  spellTierPlayer,
   type QueryStub,
   trainingStart,
 } from "./activities-test-mock.ts";
@@ -27,7 +28,7 @@ void mock.module("./db.ts", dbMockFactory);
 const { handleGetActivityTemplates } = await import("./activity-templates-api.ts");
 const { handleCreateActivity } = await import("./activity_create.ts");
 
-const mage = { class: "mage", level: "3", unlocked_spell_tiers: '["standard"]' };
+const mage = spellTierPlayer("mage", 3, ["standard"]);
 
 beforeEach(async () => {
   resetMockDb();
@@ -107,7 +108,7 @@ test("a martial's spell row is disabled with a reason, so the launcher never pos
   setQueryStubs([
     {
       match: /FROM players/,
-      result: [{ class: "warrior", level: "20", unlocked_spell_tiers: "null" }],
+      result: [spellTierPlayer("warrior", 20, null)],
     },
   ]);
   const item = (await getTrainingItems()).find((candidate) => candidate.id === "arcane_study")!;
