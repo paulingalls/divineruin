@@ -10,13 +10,14 @@ from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_
 from acceptance.defensive_reactions_harness import defense_fight, player_row, reload_session
 from acceptance.seeds import _set_race, seed_player_with_pools
 from acceptance.test_paladin_oath_swear import patch_player
-from sample_fixtures import make_context
+from sample_fixtures import make_context, published_payloads
 from voice_condition_fixtures import place_actors
 
 import db
 import db_mutations_concentration
 import db_mutations_resonance
 import db_queries
+import event_types
 import racial_resonance
 import spells
 from activate_tools import _activate_impl
@@ -107,6 +108,13 @@ async def test_activate_spends_once_per_actor_until_the_next_fight(reset_db_pool
         assert spent["hp"]["current"] == before["hp"]["current"] - 4
         assert spent["resonance"]["current"] == 6
         assert await player_row(host) == host_before
+        assert fight.sd.member_state(guest).resonance.current == 6
+        assert fight.sd.member_state(host).resonance.current == 9
+        event = [
+            event for event in published_payloads(fight.sd.room) if event["type"] == event_types.RESONANCE_CHANGED
+        ][-1]
+        assert event["caster_id"] == guest
+        assert event["state"] == fight.sd.member_state(guest).resonance.state
 
         state = await fight.reload()
         assert state.ability_records[KEY] == {"used_by": [guest]}
