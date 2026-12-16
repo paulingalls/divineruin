@@ -4,9 +4,9 @@ from copy import deepcopy
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
+import choir_encounter
 import combat_spatial
 from action_contracts import validate_action_extensions
-from choir_encounter import KEY, read_record
 from combat_participant import CombatParticipant
 from condition_restrictions import cannot_act, speed_zero
 from conditions import has_condition
@@ -22,20 +22,20 @@ def produce_mark(creature: dict) -> dict:
 
 
 def reaction(actor: CombatParticipant) -> dict | None:
-    return actor.family_marks.get(KEY, {}).get("reaction")
+    return actor.family_marks.get(choir_encounter.KEY, {}).get("reaction")
 
 
 def exposed(actor: CombatParticipant) -> bool:
-    return actor.family_marks.get(KEY, {}).get("silence_exposed", False)
+    return actor.family_marks.get(choir_encounter.KEY, {}).get("silence_exposed", False)
 
 
 def suppressed(actor: CombatParticipant) -> bool:
-    mark = actor.family_marks.get(KEY, {}).get("suppression")
-    return is_family_owner(KEY, actor.creature_id) and mark is not None and mark["active"]
+    mark = actor.family_marks.get(choir_encounter.KEY, {}).get("suppression")
+    return is_family_owner(choir_encounter.KEY, actor.creature_id) and mark is not None and mark["active"]
 
 
 def clear_suppression(actor: CombatParticipant) -> None:
-    mark = actor.family_marks.get(KEY, {})
+    mark = actor.family_marks.get(choir_encounter.KEY, {})
     mark.pop("suppression", None)
     mark.pop("silence_exposed", None)
 
@@ -43,27 +43,27 @@ def clear_suppression(actor: CombatParticipant) -> None:
 def unavailable_reason(actor: CombatParticipant) -> str | None:
     if suppressed(actor):
         return "suppressed"
-    if is_family_owner(KEY, actor.creature_id) and exposed(actor):
+    if is_family_owner(choir_encounter.KEY, actor.creature_id) and exposed(actor):
         return "silenced"
     return None
 
 
 def _set_exposure(actor: CombatParticipant, occupied: bool) -> None:
     if occupied:
-        actor.family_marks.setdefault(KEY, {})["silence_exposed"] = True
+        actor.family_marks.setdefault(choir_encounter.KEY, {})["silence_exposed"] = True
     else:
-        actor.family_marks.get(KEY, {}).pop("silence_exposed", None)
+        actor.family_marks.get(choir_encounter.KEY, {}).pop("silence_exposed", None)
 
 
 def exposure(state: "CombatState") -> None:
     if state.spatial is None:
         return
     for actor in state.participants:
-        if not is_family_owner(KEY, actor.creature_id):
+        if not is_family_owner(choir_encounter.KEY, actor.creature_id):
             continue
         occupied = is_silenced(state, actor.id)
         if occupied and not exposed(actor):
-            actor.family_marks.setdefault(KEY, {})["suppression"] = {
+            actor.family_marks.setdefault(choir_encounter.KEY, {})["suppression"] = {
                 "expires_round": state.round_number + 2,
                 "active": True,
             }
@@ -71,7 +71,7 @@ def exposure(state: "CombatState") -> None:
 
 
 def inflict_silence(state, actor, action, declaration):
-    ledger = state.family_records[KEY]["silences"]
+    ledger = state.family_records[choir_encounter.KEY]["silences"]
     spatial = combat_spatial.require_spatial(state)
     target = declaration.target_id or actor.id
     if state.get_participant(target) is None:
@@ -92,7 +92,7 @@ def inflict_silence(state, actor, action, declaration):
 
 
 def advance_round(state):
-    record = read_record(state)
+    record = choir_encounter.read_record(state)
     ledger = record["silences"] if record is not None else {}
     for zone_id, effect in list(ledger.items()):
         if state.round_number >= effect["expires_round"]:
@@ -101,15 +101,15 @@ def advance_round(state):
             del spatial["locations"][effect["center_id"]]
             del ledger[zone_id]
     for actor in state.participants:
-        suppression = actor.family_marks.get(KEY, {}).get("suppression")
+        suppression = actor.family_marks.get(choir_encounter.KEY, {}).get("suppression")
         if suppression is not None:
             suppression["active"] = state.round_number < suppression["expires_round"]
-        if is_family_owner(KEY, actor.creature_id) and state.spatial is not None:
+        if is_family_owner(choir_encounter.KEY, actor.creature_id) and state.spatial is not None:
             _set_exposure(actor, is_silenced(state, actor.id))
 
 
 def movement_consumed(state: "CombatState", actor: CombatParticipant) -> bool:
-    return actor.family_marks.get(KEY, {}).get("movement_round") == state.round_number
+    return actor.family_marks.get(choir_encounter.KEY, {}).get("movement_round") == state.round_number
 
 
 def melody_charm(actor: CombatParticipant) -> dict | None:
@@ -145,7 +145,7 @@ def approach(state, actor):
     if distance:
         destination = {axis: origin[axis] + (voice[axis] - origin[axis]) * step / distance for axis in origin}
         movement = combat_spatial.force_place(state, actor.id, destination)
-    actor.family_marks.setdefault(KEY, {})["movement_round"] = state.round_number
+    actor.family_marks.setdefault(choir_encounter.KEY, {})["movement_round"] = state.round_number
     moved = movement.pop("distance_ft")
     if "movement_blocked" in movement:
         movement["effect"] = "choir_approach"
@@ -204,7 +204,7 @@ def validate_mark(actor: dict, mark: dict, round_number: int) -> None:
     reaction = mark.get("reaction")
     if reaction is not None:
         if (
-            not is_family_owner(KEY, actor.get("creature_id"))
+            not is_family_owner(choir_encounter.KEY, actor.get("creature_id"))
             or not isinstance(reaction, dict)
             or reaction.get("kind") != "spell_redirect"
         ):
