@@ -40,7 +40,7 @@ from proof_named_file_readers import (
     named_readers,
     select_named,
 )
-from proof_python_units import unit_tasks
+from proof_python_units import standalone_import_task, unit_tasks
 from proof_registration_inputs import add_registration_task_inputs, registration_content_inputs
 from proof_runtime_inputs import (
     CONFIG,
@@ -456,6 +456,7 @@ def main():
             registration_content_inputs(graph, seeded_data),
         )
     )
+    tasks["agent-standalone-imports"] = standalone_import_task(graph)
     tasks["doc-index"] = {
         "run": "python3 scripts/doc_index.py",
         "sets": ["commit", "land", "super"],

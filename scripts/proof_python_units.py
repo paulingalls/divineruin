@@ -1,6 +1,7 @@
-"""Declare homogeneous Python unit batches and their delivery inputs."""
+"""Declare agent Python unit and standalone import tasks."""
 
 import shlex
+from pathlib import Path
 
 from pack_selection import content_path, unit_batches
 from proof_runtime_inputs import agent_environment
@@ -53,3 +54,27 @@ def unit_tasks(restored, shared_key, content):
             ],
         }
     return tasks
+
+
+def standalone_import_task(graph: dict) -> dict:
+    runner = "scripts/agent_standalone_imports.py"
+    sources = {path for path in graph if Path(path).parent == Path("apps/agent")}
+    closure = {dependency for path in sources for dependency in graph[path]["closure"]}
+    return {
+        "run": agent_environment(
+            f"ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= uv run --frozen --project apps/agent python {runner}"
+        ),
+        "sets": ["land", "super"],
+        "links": ["apps/agent/.venv"],
+        "inputs": [
+            runner,
+            "scripts/proof_python_units.py",
+            "apps/agent/**/*.py",
+            "apps/agent/tests/native_transport/session_init_fixture.json",
+            "schema/*.json",
+            "apps/agent/pyproject.toml",
+            "apps/agent/uv.lock",
+            "apps/agent/.python-version",
+        ],
+        "keyed": sorted(sources | closure | {runner, "scripts/proof_python_units.py"}),
+    }
