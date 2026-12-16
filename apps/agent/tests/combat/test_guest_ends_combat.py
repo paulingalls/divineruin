@@ -341,7 +341,7 @@ async def test_combat_commit_failure_records_no_items():
         patch("db_content_queries.get_material_definition", AsyncMock(return_value=None)),
     ):
         with pytest.raises(RuntimeError, match="commit failed"):
-            await _end_combat_impl(ctx, "victory", mutations=mutations, db_mod=db_mod)
+            await _end_combat_impl(ctx, "victory", mutations=mutations, queries=combat_end_queries(), db_mod=db_mod)
     assert published_payloads(ctx.userdata.room) == []
     assert mutations.add_inventory_item.await_count == 2
     assert ctx.userdata.combat_state is cs

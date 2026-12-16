@@ -35,7 +35,10 @@ test("a craft missing its result name fails before the activity insert", async (
     { match: "claim_activity_slot", result: [{ slot: "crafting" }] },
     craftBounds,
     craftNarrator,
-    { match: "LEFT JOIN items", result: [{ inventory_revision: "7", item_id: null }] },
+    {
+      match: "inventory_snapshot",
+      result: [{ snapshot: { player_id: "player_1", inventory_revision: "7", inventory: [] } }],
+    },
     materialsConsumed,
   ]);
 
