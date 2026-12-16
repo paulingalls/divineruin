@@ -40,6 +40,7 @@ async def stamp_player_projections(player_id: str, *, conn: asyncpg.Connection) 
         projections["unlocked_spell_tiers"] = tiers
 
         companion = player.get("companion", {})
+        # The assignment becomes player state. Catalog changes need a migration to reassign existing players.
         if companion.get("assigned_id") is None:
             rows = await conn.fetch("SELECT id, data FROM companions")
             complements = {row["id"]: json.loads(row["data"])["complements"] for row in rows}
