@@ -83,6 +83,7 @@ UNSEEDED = frozenset({"audio_manifest.json"})
 OBJECT_CATALOGS = frozenset(
     filename for filename, (_, identity) in WORLD_SCHEMAS.items() if filename in TABLE_MAP and identity is None
 )
+EMPTY_OBJECT_CATALOGS = frozenset({"scene_encounters.json"})
 PK_COLUMN = {
     TABLE_MAP[filename]: identity
     for filename, (_, identity) in WORLD_SCHEMAS.items()
@@ -147,7 +148,7 @@ def catalog_rows(snapshot: Snapshot, filename: str, table: str) -> list[tuple[st
     if filename in OBJECT_CATALOGS:
         if not isinstance(entities, dict):
             raise InvalidContent(f"{filename}: expected an object catalog")
-        if not entities and table != "scene_encounters":
+        if not entities and filename not in EMPTY_OBJECT_CATALOGS:
             raise InvalidContent(f"{filename}: expected a nonempty object catalog")
         return [(Path(filename).stem, entities)]
     if filename not in snapshot:
