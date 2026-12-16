@@ -13,11 +13,14 @@ CREATURE_RULES = CreatureRules((("grappled", "No Physical Form"), ("restrained",
 
 
 def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: CreatureRules) -> EncounterFamily:
+    # Load the scene first because check_skill imports it during encounter setup.
+    import choir_scene
+
+    # isort: split
     import choir_actions
     import choir_effects
     import choir_encounter
     import choir_reaction
-    import choir_scene
     from encounter_action_registry import EncounterActions, EncounterSearch
     from encounter_effect_registry import EncounterEffects
     from encounter_registry import EncounterFamily

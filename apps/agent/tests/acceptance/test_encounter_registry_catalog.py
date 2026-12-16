@@ -22,7 +22,6 @@ from pack_files import pack_file
 from sample_fixtures import published_payloads
 
 import ability_registry
-import choir_scene
 import db_mutations
 import encounter_registry
 import event_types
@@ -350,7 +349,8 @@ async def test_startup_refuses_two_spell_projection_providers(reset_db_pool, cap
         for key in ("architect", "choir")
     )
     duplicate = replace(choir, actions=replace(choir.actions, spell_projection=architect.actions.spell_projection))
-    monkeypatch.setattr(choir_scene, "register", lambda **kwargs: duplicate)
+    module = json.loads(pack_file("encounter_families.json").read_text())["choir"]
+    monkeypatch.setattr(importlib.import_module(module), "register", lambda **kwargs: duplicate)
 
     with caplog.at_level(logging.INFO, logger="divineruin.preflight"), pytest.raises(SystemExit):
         await production_preflight("agent")
