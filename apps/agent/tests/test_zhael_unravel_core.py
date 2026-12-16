@@ -12,10 +12,8 @@ HELD = "Finish held work before using Unravel Fate."
         ({"beat": "resolution", "open_window": {}}, UNTOUCHED),
         ({"open_window": {}, "held_actions": [{}]}, "Close the reaction window before using Unravel Fate."),
         ({"held_actions": [{}]}, HELD),
-        ({"ally_continuation": {}}, HELD),
-        ({"wrap_continuation": {}}, HELD),
+        ({"continuation_held": True}, HELD),
         ({"legendary_continuation": {}}, HELD),
-        ({"ability_continuation_pending": True}, HELD),
     ],
 )
 def test_opening_refusals(changed: dict, reason: str) -> None:
@@ -24,10 +22,8 @@ def test_opening_refusals(changed: dict, reason: str) -> None:
         "beat": "declaration",
         "open_window": None,
         "held_actions": [],
-        "ally_continuation": None,
-        "wrap_continuation": None,
+        "continuation_held": False,
         "legendary_continuation": None,
-        "ability_continuation_pending": False,
     }
     assert opening_refusal(**(facts | changed)) == reason
 

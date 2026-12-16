@@ -133,6 +133,13 @@ class CombatState:
     def to_dict(self) -> dict:
         return asdict(self)
 
+    def continuation_held(self) -> bool:
+        return (
+            self.ally_continuation is not None
+            or self.wrap_continuation is not None
+            or ability_combat_registry.continuation_pending(self)
+        )
+
     @classmethod
     def from_dict(cls, data: dict) -> CombatState:
         """Rebuild a CombatState from the asdict() shape to_dict() produces (the read-side

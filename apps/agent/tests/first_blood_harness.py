@@ -18,7 +18,6 @@ from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room
 
 import abilities
-import ability_combat_registry
 import character_spells
 import combat_end
 import concealment
@@ -336,9 +335,7 @@ async def drive_architect_fight(
                     state.beat in ("declaration", "narration")
                     and state.legendary_continuation is None
                     and state.open_window is None
-                    and state.ally_continuation is None
-                    and state.wrap_continuation is None
-                    and not ability_combat_registry.continuation_pending(state)
+                    and not state.continuation_held()
                     and ctx.userdata.fate_offer is None
                     and not owner.is_fallen
                     and not cannot_act(owner.conditions)

@@ -4,7 +4,6 @@ from functools import partial
 from typing import TYPE_CHECKING
 from uuid import uuid4
 
-import ability_combat_registry
 import reaction_spend
 from combat_ability import _find_action
 from combat_declaration_validation import validate_declaration
@@ -19,18 +18,10 @@ if TYPE_CHECKING:
     from combat_state import CombatState
 
 
-def _other_continuation(state: CombatState) -> bool:
-    return (
-        state.ally_continuation is not None
-        or state.wrap_continuation is not None
-        or ability_combat_registry.continuation_pending(state)
-    )
-
-
 def require_boundary(state: CombatState, *, authored: bool) -> None:
     if (
         (authored and state.beat not in ("declaration", "narration"))
-        or _other_continuation(state)
+        or state.continuation_held()
         or state.open_window is not None
         or state.legendary_continuation is not None
         or any(head.get("fate_attack") or any(head.get("roll_steps", {}).values()) for head in state.held_actions)
@@ -142,7 +133,7 @@ def validate(state: CombatState) -> None:
         or not all(type(cursor[k]) is int for k in ("cost", "remaining", "round"))
         or cursor["round"] != state.round_number
         or state.beat not in ("declaration", "narration")
-        or _other_continuation(state)
+        or state.continuation_held()
         or len(marked) != 1
         or marked[0] is not state.held_actions[0]
     ):
