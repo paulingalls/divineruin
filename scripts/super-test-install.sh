@@ -18,6 +18,7 @@ done
 TOOL_PATH="$TOOL_PATH:/usr/bin:/bin:/usr/sbin:/sbin"
 env -u GH_TOKEN -u GITHUB_TOKEN -u GH_ENTERPRISE_TOKEN -u GITHUB_ENTERPRISE_TOKEN gh auth status
 mkdir -p "$(dirname "$RUNNER")"
+cp scripts/super-report.sh "$(dirname "$RUNNER")/"
 cp scripts/super-test.sh "$RUNNER"
 # The dedicated clone keeps the host session's repository untouched.
 python3 - "$PLIST" "$LABEL" "$RUNNER" "$REMOTE" "$HOME/.xp/super" "$LOGS" "$TOOL_PATH" <<'PY'
