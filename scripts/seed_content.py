@@ -242,8 +242,7 @@ async def seed(
                 fixtures = catalog_rows(snapshot, "players.json", "players")
                 query = upsert_query("players")
                 for player_id, fixture in fixtures:
-                    authored = {key: value for key, value in fixture.items() if key != "unlocked_spell_tiers"}
-                    await connection.execute(query, player_id, json.dumps(authored))
+                    await connection.execute(query, player_id, json.dumps(fixture))
                 counts["players"] = len(fixtures)
                 print(f"  players: {len(fixtures)} entities")
 
