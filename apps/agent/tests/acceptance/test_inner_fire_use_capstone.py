@@ -3,12 +3,12 @@
 import json
 
 import pytest
+from acceptance._guardian_intercept_fixtures import tool_receipt
 from acceptance._wild_shape_hp_helpers import failed_landing_rolls_back_pools_and_events
 from acceptance._wild_shape_hp_helpers import fight as fight
 from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.defensive_reactions_harness import defense_fight, player_row, reload_session
 from acceptance.seeds import _set_race, seed_player_with_pools
-from acceptance.test_guardian_intercept import tool_receipt
 from acceptance.test_paladin_oath_swear import patch_player
 from sample_fixtures import make_context
 from voice_condition_fixtures import place_actors

@@ -5,8 +5,7 @@ import json
 from unittest.mock import ANY, AsyncMock, MagicMock
 
 import pytest
-from combat._helpers import _call, _ctx_at_resolution, _resolve_deps
-from combat.test_charm_damage_clearance import charm
+from combat._helpers import _call, _ctx_at_resolution, _resolve_deps, charm
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_db_mod, make_mock_room, published_payloads
 

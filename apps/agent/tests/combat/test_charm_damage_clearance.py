@@ -2,7 +2,7 @@ import json
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from combat._helpers import _call, _ctx_at_resolution, _make_combat_state, _resolve_deps
+from combat._helpers import _call, _ctx_at_resolution, _make_combat_state, _resolve_deps, charm
 from sample_fixtures import make_context
 
 import combat_packet
@@ -13,10 +13,6 @@ from declarations import resolve_declaration
 from session_data import CombatState
 
 pytestmark = pytest.mark.usefixtures("stub_weapon_catalog")
-
-
-def charm(source="player_1"):
-    return {"type": "charmed", "source": source, "duration": 3}
 
 
 @pytest.mark.parametrize("source", [None, "", " ", 1, True, [], {}])

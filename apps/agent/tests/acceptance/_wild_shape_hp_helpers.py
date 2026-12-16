@@ -8,11 +8,11 @@ from uuid import uuid4
 
 import pytest
 from acceptance._capstone_helpers import _d20, _damage_die
+from acceptance._guardian_intercept_fixtures import opening
 from acceptance._wild_shape_harness import ABILITY, declare, enter, prepare, updates
 from acceptance.combat_harness_helpers import pos
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.seeds import seed_known_spells
-from acceptance.test_guardian_intercept import opening
 from acceptance.test_opportunity_strike import participant
 from acceptance.test_slippery_restrain import strike
 from acceptance.test_wild_shape_guards import follow_thyra
