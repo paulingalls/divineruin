@@ -80,8 +80,9 @@ async def _resolve_phase_locked(
     legendary = cs.legendary_continuation
     if ability_combat_registry.continuation_pending(cs):
         return json.dumps(
-            await ability_combat_registry.continuation_to_resume(cs)(
+            await ability_combat_registry.resume_continuation(
                 session,
+                cs,
                 db_mod=db_mod,
                 queries=queries,
                 mutations=mutations,

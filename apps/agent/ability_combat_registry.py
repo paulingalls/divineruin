@@ -94,10 +94,29 @@ def clear_continuations(state: CombatState, actor_id: str) -> None:
         role.clear(state, actor_id)
 
 
-def continuation_to_resume(state: CombatState) -> ResumeContinuation:
+async def resume_continuation(
+    session: SessionData,
+    state: CombatState,
+    *,
+    db_mod: ModuleType,
+    queries: ModuleType,
+    mutations: ModuleType,
+    concentration_break_mod: ModuleType,
+    kept: D20CheckCore | None = None,
+) -> dict:
+    # Registry dispatch hides this route from the lock inventory's static walk, so the lock is checked here.
+    if not session.combat_state_lock.locked():
+        raise RuntimeError("A combat ability continuation resumes only under session.combat_state_lock")
     for role in _continuations():
         if role.pending(state, None):
-            return role.resume
+            return await role.resume(
+                session,
+                db_mod=db_mod,
+                queries=queries,
+                mutations=mutations,
+                concentration_break_mod=concentration_break_mod,
+                kept=kept,
+            )
     raise ValueError("No registered combat ability continuation is pending")
 
 
