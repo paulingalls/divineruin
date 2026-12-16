@@ -71,12 +71,14 @@ class TestStartCraftingProject:
         mutations = MagicMock()
         mutations.consume_player_materials = AsyncMock()
         mutations.create_async_activity = AsyncMock(return_value="activity_xyz")
+        queries = _craft_queries()
         result = json.loads(
             await _start_crafting_project_impl(
                 make_context(),
                 "iron_sword",
                 db_mod=db_mod,
-                queries_mod=_craft_queries(),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=mutations,
                 activity_mod=_activity(),
                 recipes_mod=_recipes_mod(_recipe()),
@@ -104,11 +106,13 @@ class TestStartCraftingProject:
     async def test_unknown_recipe_raises(self):
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError, match="Unknown recipe"):
+            queries = _craft_queries()
             await _start_crafting_project_impl(
                 make_context(),
                 "nope",
                 db_mod=db_mod,
-                queries_mod=_craft_queries(),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=MagicMock(),
                 activity_mod=_activity(),
                 recipes_mod=_recipes_mod(None),
@@ -118,11 +122,13 @@ class TestStartCraftingProject:
     async def test_preflight_gate_failure_raises_with_reason(self):
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError, match="not known"):
+            queries = _craft_queries(recipe_known=False)
             await _start_crafting_project_impl(
                 make_context(),
                 "iron_sword",
                 db_mod=db_mod,
-                queries_mod=_craft_queries(recipe_known=False),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=MagicMock(),
                 activity_mod=_activity(),
                 recipes_mod=_recipes_mod(_recipe()),
@@ -135,11 +141,13 @@ class TestStartCraftingProject:
         mutations.consume_player_materials = AsyncMock()
         mutations.create_async_activity = AsyncMock()
         with pytest.raises(ToolError, match="invalid tier configuration"):
+            queries = _craft_queries()
             await _start_crafting_project_impl(
                 make_context(),
                 "iron_sword",
                 db_mod=db_mod,
-                queries_mod=_craft_queries(),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=mutations,
                 activity_mod=_activity(),
                 recipes_mod=_recipes_mod(_recipe(tier="legendary")),
@@ -163,11 +171,13 @@ class TestStartCraftingProject:
         mutations.consume_player_materials = AsyncMock()
         mutations.create_async_activity = AsyncMock()
         with pytest.raises(ToolError):
+            queries = _craft_queries(materials={"iron_ingot": 2, "steel_ingot": 1})
             await _start_crafting_project_impl(
                 make_context(),
                 "iron_sword",
                 db_mod=db_mod,
-                queries_mod=_craft_queries(materials={"iron_ingot": 2, "steel_ingot": 1}),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=mutations,
                 activity_mod=_activity(),
                 recipes_mod=_recipes_mod(recipe),

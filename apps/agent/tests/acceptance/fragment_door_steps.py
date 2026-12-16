@@ -15,6 +15,7 @@ import db_mutations
 import db_mutations_concentration
 import db_mutations_resonance
 import db_queries
+import db_quest_queries
 import event_types as E
 from background_process import BackgroundProcess
 from event_bus import GameEvent
@@ -73,7 +74,7 @@ class FragmentDoorWalk(FirstBloodWalk):
             self.lifecycle._on_disconnected(cast(Any, SimpleNamespace(identity=self.guest)))
             assert not self.lifecycle.is_live(self.guest) and self.sd.party.contains(self.guest)
         self.holding = holding
-        self.marker_before = await db_queries.get_player_quest(self.player, "greyvale_anomaly")
+        self.marker_before = await db_quest_queries.get_player_quest(self.player, "greyvale_anomaly")
         self.before = await self.inventory()
         self.bg = BackgroundProcess(self.session, self.sd)
         return self
@@ -114,7 +115,7 @@ class FragmentDoorWalk(FirstBloodWalk):
             assert raw not in self.warm
             assert raw not in self.result.get("message", "")
         assert await self.inventory() == self.before
-        assert await db_queries.get_player_quest(self.player, "greyvale_anomaly") == self.marker_before
+        assert await db_quest_queries.get_player_quest(self.player, "greyvale_anomaly") == self.marker_before
         assert await db_queries.get_inventory_item(self.player, "veythar_sealed_artifact") is None
         assert not [e for e in self.events if e["type"] in {E.QUEST_UPDATED, E.INVENTORY_UPDATED}]
         if self.holding == "guest_disconnected" and not allowed:

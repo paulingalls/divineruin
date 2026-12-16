@@ -133,6 +133,8 @@ class TestMetricsAccumulation:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert ctx.userdata.session_xp_earned == 50
@@ -145,6 +147,8 @@ class TestMetricsAccumulation:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert ctx.userdata.session_xp_earned == 80
@@ -231,6 +235,8 @@ class TestMetricsAccumulation:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert ctx.userdata.session_quests_progressed == ["greyvale_anomaly"]
@@ -266,6 +272,8 @@ class TestMetricsAccumulation:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
         assert ctx.userdata.session_locations_visited == ["accord_market_square"]
@@ -312,6 +320,8 @@ class TestSessionLifecycleIntegration:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         await _transact_impl(
@@ -332,6 +342,8 @@ class TestSessionLifecycleIntegration:
             db_mod=mock_db,
             mutations=mock_mutations,
             queries=mock_queries,
+            quest_queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
 

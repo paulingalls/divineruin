@@ -23,7 +23,7 @@ async def test_session_init_projects_hp_and_the_stored_pool(monkeypatch, fixture
     for owner, name, result in [
         (db_session_queries.db_queries, "get_player_at_patron_revision", (stored, 0)),
         (db_session_queries.db_queries, "get_inventory_snapshot", {}),
-        (db_session_queries.db_queries, "get_active_player_quests", []),
+        (db_session_queries.db_quest_queries, "get_active_player_quests", []),
         (db_session_queries.db_activity_queries, "get_player_map_progress", {}),
         (db_session_queries.character_spells, "get_known", []),
     ]:

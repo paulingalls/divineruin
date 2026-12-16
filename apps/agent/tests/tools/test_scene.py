@@ -69,7 +69,13 @@ class TestEnterLocation:
         )
         ctx = _make_context()
         result = json.loads(
-            await _enter_location_impl(ctx, location_id="accord_guild_hall", content=mock_content, queries=mock_queries)
+            await _enter_location_impl(
+                ctx,
+                location_id="accord_guild_hall",
+                content=mock_content,
+                queries=mock_queries,
+                relationship_queries=mock_queries,
+            )
         )
 
         assert result["location"]["name"] == "Guild Hall"
@@ -101,7 +107,13 @@ class TestEnterLocation:
         )
         ctx = _make_context()
         result = json.loads(
-            await _enter_location_impl(ctx, location_id="accord_guild_hall", content=mock_content, queries=mock_queries)
+            await _enter_location_impl(
+                ctx,
+                location_id="accord_guild_hall",
+                content=mock_content,
+                queries=mock_queries,
+                relationship_queries=mock_queries,
+            )
         )
 
         assert result["npcs"] == []
@@ -141,7 +153,11 @@ class TestNightConditionsInTools:
         ctx.userdata.world_time = "night"
         result = json.loads(
             await _enter_location_impl(
-                ctx, location_id="accord_market_square", content=mock_content, queries=mock_queries
+                ctx,
+                location_id="accord_market_square",
+                content=mock_content,
+                queries=mock_queries,
+                relationship_queries=mock_queries,
             )
         )
         assert result["location"]["description"] == "Dark empty market"
@@ -159,7 +175,11 @@ class TestNightConditionsInTools:
         ctx.userdata.world_time = "day"
         result = json.loads(
             await _enter_location_impl(
-                ctx, location_id="accord_market_square", content=mock_content, queries=mock_queries
+                ctx,
+                location_id="accord_market_square",
+                content=mock_content,
+                queries=mock_queries,
+                relationship_queries=mock_queries,
             )
         )
         assert result["location"]["description"] == "Sunny market"

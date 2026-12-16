@@ -40,6 +40,8 @@ async def _run_outcome(session, cs, outcome, monkeypatch, *, resurrect_return=No
         outcome,
         mutations=mutations,
         queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
         conn=MagicMock(),
         sink=EventSink(),
         content=MagicMock(),

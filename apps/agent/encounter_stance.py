@@ -8,7 +8,7 @@ below.
 
 combat_init._start_combat_impl is the production caller (story-008): a stance-gated encounter
 spawn reads the gate faction's reputation_tiers (db_content_queries.get_faction) and the
-player's reputation (db_queries.get_player_faction_reputation), resolves the stance here, and
+player's reputation (db_relationship_queries.get_player_faction_reputation), resolves the stance here, and
 stands the encounter down on "allied" (no combat handoff). Reputation has no writer yet
 (debt 6e8c1e79a775), so it defaults to neutral and gated encounters resolve hostile in prod
 until one ships.

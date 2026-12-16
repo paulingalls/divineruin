@@ -9,6 +9,7 @@ from acceptance.first_episode_settlement_harness import fragment_player as fragm
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import db_queries
+import db_quest_queries
 import encounter_registry
 from combat_end import end_combat
 from mode_tools import enter_mode
@@ -31,8 +32,8 @@ async def test_episode_rolls_back_with_combat_and_can_retry(fragment_player):
     with patch("encounter_registry.end", side_effect=abort_after_settlement):
         with pytest.raises(RuntimeError, match="abort after episode writes"):
             await end_combat(ctx, "fled")
-    assert await db_queries.get_player_flag_value(sd.player_id, "first_episode") == "rider"
-    assert await db_queries.get_player_quest(sd.player_id, "greyvale_anomaly") is None
+    assert await db_quest_queries.get_player_flag_value(sd.player_id, "first_episode") == "rider"
+    assert await db_quest_queries.get_player_quest(sd.player_id, "greyvale_anomaly") is None
     assert not any(row["id"] == "greyvale_veil_fragment" for row in await db_queries.get_player_inventory(sd.player_id))
     assert before == (sd.session_quests_progressed, list(sd.recent_events), published_payloads(sd.room))
     assert sd.combat_state is not None

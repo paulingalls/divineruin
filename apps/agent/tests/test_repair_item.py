@@ -57,6 +57,7 @@ def _repair_kwargs(*, item, disposition="neutral", crafting_tier="master", gold=
         {
             "db_mod": db_mod,
             "queries_mod": queries,
+            "relationship_queries_mod": queries,
             "inv_mutations_mod": inv_mutations,
             "content_mod": content,
             "pricing_mod": pricing,

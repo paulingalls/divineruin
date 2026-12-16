@@ -12,7 +12,7 @@ from sample_fixtures import make_mock_room
 
 import db
 import db_mutations
-import db_queries
+import db_relationship_queries
 from combat_init import class_reaction_ids
 from party_state import PartyState
 from session_data import CombatParticipant, CombatState, CreationState, SessionData
@@ -231,5 +231,7 @@ async def prepare_case(case_id: str) -> Scenario:
         )
         before["athletics_uses"] = row["use_counter"] if row else 0
     elif case_id == "exploration.check_social":
-        before["disposition"] = await db_queries.get_npc_disposition("guildmaster_torin", player_id, conn=pool)
+        before["disposition"] = await db_relationship_queries.get_npc_disposition(
+            "guildmaster_torin", player_id, conn=pool
+        )
     return Scenario(sd, before, training_activity_id)

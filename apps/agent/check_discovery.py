@@ -28,6 +28,8 @@ import db_content_queries
 import db_mutations
 import db_mutations_conditions
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import rules_engine
 import scene_encounter_registry
 import still_encounter
@@ -81,6 +83,8 @@ async def _check_discover_impl(
     synergy_context: str = "none",
     content=db_content_queries,
     queries=db_queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     mutations=db_mutations,
     conditions_mutations=db_mutations_conditions,
     db_mod=db,
@@ -173,6 +177,8 @@ async def _check_discover_impl(
         synergy_context=synergy_context,
         content=content,
         queries=queries,
+        quest_queries=quest_queries,
+        relationship_queries=relationship_queries,
         mutations=mutations,
         conditions_mutations=conditions_mutations,
         db_mod=db_mod,
@@ -230,6 +236,8 @@ async def _resolve_discovery(
     synergy_context="none",
     content=db_content_queries,
     queries=db_queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     mutations=db_mutations,
     conditions_mutations=db_mutations_conditions,
     db_mod=db,
@@ -276,6 +284,8 @@ async def _resolve_discovery(
         reroll_dc=reroll_dc,
         content=content,
         queries=queries,
+        quest_queries=quest_queries,
+        relationship_queries=relationship_queries,
         mutations=mutations,
         conditions_mutations=conditions_mutations,
         db_mod=db_mod,
@@ -294,7 +304,7 @@ async def _resolve_discovery(
                 raise ValueError(f"Missing discovery element {element_id}")
         item = await content.get_item(element_id) if kept.success and element_id is not None else None
         locked_quests = (
-            await discovery_quest_ids(party_scope, element_id, conn=write_conn, queries=queries)
+            await discovery_quest_ids(party_scope, element_id, conn=write_conn, quest_queries=quest_queries)
             if item is not None
             else set()
         )
@@ -305,6 +315,7 @@ async def _resolve_discovery(
                 session,
                 conn=write_conn,
                 queries=queries,
+                quest_queries=quest_queries,
                 scope=authorization,
                 quest_ids=locked_quests,
             )
@@ -355,6 +366,8 @@ async def _finish_discovery(
     reroll_dc,
     content,
     queries,
+    quest_queries,
+    relationship_queries,
     mutations,
     conditions_mutations,
     db_mod,
@@ -378,7 +391,9 @@ async def _finish_discovery(
     async with db_mod.transaction() if conn is None and needs_transaction else nullcontext(conn) as write_conn:
         locked_player = player
         if conn is None and item is not None:
-            locked_player = await lock_discovery_rows(session, conn=write_conn, queries=queries)
+            locked_player = await lock_discovery_rows(
+                session, conn=write_conn, queries=queries, quest_queries=quest_queries
+            )
         elif conn is None and can_offer:
             locked_player = await queries.get_player(player_id, conn=write_conn, for_update=True)
             if locked_player is None:
@@ -405,6 +420,8 @@ async def _finish_discovery(
                             element_id,
                             conn=write_conn,
                             queries=queries,
+                            quest_queries=quest_queries,
+                            relationship_queries=relationship_queries,
                             mutations=mutations,
                             content=content,
                             scope=scope,

@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, cast
 import db_activity_queries
 import db_content_queries
 import db_queries
+import db_quest_queries
 import db_training
 import event_types as E
 import scene_encounter_registry as scenes
@@ -361,13 +362,13 @@ class BackgroundProcess:
         craft_members = self._sd.present_member_ids
         try:
             quests, location, npcs_raw, training, scene_contexts, (decisions, resolved) = await asyncio.gather(
-                db_queries.get_active_player_quests(primary),
+                db_quest_queries.get_active_player_quests(primary),
                 db_content_queries.get_location(self._sd.location_id),
                 db_queries.get_npcs_at_location(self._sd.location_id),
                 db_training.get_player_active_training_activities(self._sd.primary_player_id),
-                scenes.warm_contexts(primary, db_queries),
+                scenes.warm_contexts(primary, db_quest_queries),
                 asyncio.gather(
-                    db_queries.get_player_quest_decisions(self._sd.primary_player_id),
+                    db_quest_queries.get_player_quest_decisions(self._sd.primary_player_id),
                     asyncio.gather(
                         *(db_activity_queries.get_player_activities(pid, status="resolved") for pid in craft_members)
                     ),
@@ -459,7 +460,7 @@ class BackgroundProcess:
                     quests, training = host_quests, host_training
                 else:
                     quests, training = await asyncio.gather(
-                        db_queries.get_active_player_quests(pid),
+                        db_quest_queries.get_active_player_quests(pid),
                         db_training.get_player_active_training_activities(pid),
                     )
             except TRANSIENT_IO_ERRORS:

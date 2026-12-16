@@ -14,6 +14,7 @@ import db_content_queries
 import db_mutations_inventory
 import db_mutations_merchant
 import db_queries
+import db_quest_queries
 import event_types as E
 import inventory_pools
 import pricing_queries
@@ -51,7 +52,7 @@ class MerchantVisit:
     ) -> tuple[traveling_merchant.Rumor, ...]:
         if not rumors:
             return ()
-        quests = await db_queries.get_active_player_quests(self.player_id, conn=self.conn)
+        quests = await db_quest_queries.get_active_player_quests(self.player_id, conn=self.conn)
         return traveling_merchant.eligible_rumors(rumors, quests)
 
     async def credit(self, amount: Decimal | float, source: str) -> None:

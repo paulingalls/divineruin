@@ -92,8 +92,8 @@ class TestCompanionPrompt:
         prompt = build_system_prompt("fixture_quay", companion=companion)
         assert "Companion — Rook" not in prompt
 
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_warm_layer_includes_companion(self, mock_loc, mock_npcs, mock_disp, mock_quests):
@@ -123,8 +123,8 @@ class TestCompanionPrompt:
         assert "Relationship tier: trusted" in result
         assert "Traveled to the outer quay" in result
 
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_warm_layer_shows_unconscious(self, mock_loc, mock_npcs, mock_disp, mock_quests):
@@ -145,8 +145,8 @@ class TestCompanionPrompt:
         result = await build_warm_layer("test_loc", "p1", "evening", companion=companion)
         assert "Conscious: no" in result
 
-    @patch("db_queries.get_active_player_quests", new_callable=AsyncMock)
-    @patch("db_queries.get_npc_dispositions", new_callable=AsyncMock)
+    @patch("db_quest_queries.get_active_player_quests", new_callable=AsyncMock)
+    @patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock)
     @patch("db_queries.get_npcs_at_location", new_callable=AsyncMock)
     @patch("db_content_queries.get_location", new_callable=AsyncMock)
     async def test_warm_layer_no_companion_section_when_none(self, mock_loc, mock_npcs, mock_disp, mock_quests):

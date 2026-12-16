@@ -9,7 +9,7 @@ from livekit.agents.llm import ToolError
 import db_content_queries
 import db_mutations
 import db_mutations_reputation
-import db_queries
+import db_relationship_queries
 import event_types as E
 from companion_refusal import get_companion_refusal
 from disposition import build_disposition_changed_payload, resolve_disposition, resolve_disposition_target
@@ -112,7 +112,7 @@ async def _apply_world_effects(
     conn: asyncpg.Connection | asyncpg.Pool | None = None,
     *,
     mutations=db_mutations,
-    queries=db_queries,
+    relationship_queries=db_relationship_queries,
     content=db_content_queries,
     reputation_mutations=db_mutations_reputation,
     party_ids: tuple[str, ...] | None = None,
@@ -151,7 +151,11 @@ async def _apply_world_effects(
             reason = f"world_effect: {effect_str}"
             for pid in party_ids:
                 current = await resolve_disposition(
-                    npc_id, pid, conn=conn, queries_mod=queries, default_disposition=default_disposition
+                    npc_id,
+                    pid,
+                    conn=conn,
+                    relationship_queries_mod=relationship_queries,
+                    default_disposition=default_disposition,
                 )
                 new_disp = shift_disposition(current, delta_str, off_ladder="neutral")
                 await mutations.set_npc_disposition(npc_id, pid, new_disp, reason, conn=conn)

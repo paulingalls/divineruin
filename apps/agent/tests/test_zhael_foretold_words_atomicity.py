@@ -12,7 +12,7 @@ from _zhael_fate_skills_fixtures import party as party
 from sample_fixtures import published_payloads
 from test_zhael_foretold_words import ATTEMPT, CLAUSE, FORETELL, NPC, follower, ledger
 
-import db_queries
+import db_relationship_queries
 import zhael_foretold_words
 
 # Requires the shipped zhael_foretold_words row.
@@ -46,7 +46,7 @@ async def test_settlement_rolls_back_every_write_and_retries(world, party, held)
         ):
             await call(0, tool, **arguments)
         assert await ledger(world) == pending
-        assert await db_queries.get_npc_disposition(NPC, world.ids[0]) == "neutral"
+        assert await db_relationship_queries.get_npc_disposition(NPC, world.ids[0]) == "neutral"
         assert (await row(world, 0))["conditions"] == INSPIRED
         assert not published_payloads(session.room)
 

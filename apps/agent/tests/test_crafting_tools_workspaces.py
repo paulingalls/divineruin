@@ -54,17 +54,26 @@ class TestQueryAvailableWorkspaces:
         pricing = _pricing()
         with pytest.raises(ToolError, match="Invalid npc_id"):
             await _query_available_workspaces_impl(
-                make_context(), "bad npc", queries_mod=queries, pricing_mod=pricing, content_mod=_content()
+                make_context(),
+                "bad npc",
+                queries_mod=queries,
+                crafting_queries_mod=queries,
+                relationship_queries_mod=queries,
+                pricing_mod=pricing,
+                content_mod=_content(),
             )
         queries.read_workspace_access.assert_not_awaited()
         pricing.get_economy_pricing.assert_not_awaited()
 
     async def test_without_target_returns_disposition_prices_and_no_bare_base(self):
         ctx = make_context()
+        queries = _queries(accessible=["field", "forge"])
         result = json.loads(
             await _query_available_workspaces_impl(
                 ctx,
-                queries_mod=_queries(accessible=["field", "forge"]),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
+                relationship_queries_mod=queries,
                 pricing_mod=_pricing(),
                 content_mod=_content(),
             )
@@ -82,9 +91,15 @@ class TestQueryAvailableWorkspaces:
         # not a hand-copied tuple: a tier added above neutral that the table omits puts the
         # DM back to quoting a price that player never pays.
         expected = {tier for tier in DISPOSITIONS if DISPOSITION_INDEX[tier] >= DISPOSITION_INDEX["neutral"]}
+        queries = _queries()
         result = json.loads(
             await _query_available_workspaces_impl(
-                make_context(), queries_mod=_queries(), pricing_mod=_pricing(), content_mod=_content()
+                make_context(),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
+                relationship_queries_mod=queries,
+                pricing_mod=_pricing(),
+                content_mod=_content(),
             )
         )
         assert result["rentable"]
@@ -92,11 +107,14 @@ class TestQueryAvailableWorkspaces:
             assert set(entry["prices_sp_per_day_by_disposition"]) == expected
 
     async def test_target_returns_trusted_players_free_daily_quote(self):
+        queries = _queries(disposition="trusted")
         result = json.loads(
             await _query_available_workspaces_impl(
                 make_context(),
                 "grimjaw",
-                queries_mod=_queries(disposition="trusted"),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
+                relationship_queries_mod=queries,
                 pricing_mod=_pricing(),
                 content_mod=_content(),
             )
@@ -113,17 +131,26 @@ class TestQueryAvailableWorkspaces:
         pricing = _pricing()
         with pytest.raises(ToolError, match="isn't here"):
             await _query_available_workspaces_impl(
-                make_context(), "grimjaw", queries_mod=queries, pricing_mod=pricing, content_mod=_content()
+                make_context(),
+                "grimjaw",
+                queries_mod=queries,
+                crafting_queries_mod=queries,
+                relationship_queries_mod=queries,
+                pricing_mod=pricing,
+                content_mod=_content(),
             )
         queries.get_npc_disposition.assert_not_awaited()
         pricing.get_economy_pricing.assert_not_awaited()
 
     async def test_below_neutral_target_preserves_accessible_and_marks_rentals_unavailable(self):
+        queries = _queries(accessible=["field", "forge"], disposition="hostile")
         result = json.loads(
             await _query_available_workspaces_impl(
                 make_context(),
                 "grimjaw",
-                queries_mod=_queries(accessible=["field", "forge"], disposition="hostile"),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
+                relationship_queries_mod=queries,
                 pricing_mod=_pricing(),
                 content_mod=_content(),
             )
@@ -134,10 +161,13 @@ class TestQueryAvailableWorkspaces:
 
     async def test_off_tier_target_raises_toolerror(self):
         with pytest.raises(ToolError, match="invalid disposition"):
+            queries = _queries(disposition="grumpy")
             await _query_available_workspaces_impl(
                 make_context(),
                 "grimjaw",
-                queries_mod=_queries(disposition="grumpy"),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
+                relationship_queries_mod=queries,
                 pricing_mod=_pricing(),
                 content_mod=_content(),
             )
@@ -153,7 +183,13 @@ class TestQueryAvailableWorkspaces:
         pricing = _pricing()
         quote_result = json.loads(
             await _query_available_workspaces_impl(
-                make_context(), "grimjaw", queries_mod=queries, pricing_mod=pricing, content_mod=_content()
+                make_context(),
+                "grimjaw",
+                queries_mod=queries,
+                crafting_queries_mod=queries,
+                relationship_queries_mod=queries,
+                pricing_mod=pricing,
+                content_mod=_content(),
             )
         )
         daily_quote = next(entry for entry in quote_result["rentable"] if entry["workspace_type"] == "forge")[
@@ -172,6 +208,7 @@ class TestQueryAvailableWorkspaces:
                 days,
                 db_mod=db_mod,
                 queries_mod=queries,
+                relationship_queries_mod=queries,
                 mutations_mod=mutations,
                 inv_mutations_mod=inventory,
                 pricing_mod=pricing,
@@ -201,6 +238,7 @@ class TestRentWorkspace:
                 1,
                 db_mod=db_mod,
                 queries_mod=queries,
+                relationship_queries_mod=queries,
                 mutations_mod=mutations,
                 inv_mutations_mod=inventory,
                 pricing_mod=_pricing(),
@@ -216,6 +254,7 @@ class TestRentWorkspace:
         mutations = MagicMock()
         inventory = MagicMock(debit_player_gold=AsyncMock(return_value={"new_balance": 14.8}))
         mutations.create_workspace_rental = AsyncMock(return_value="rent_x")
+        queries = _queries(disposition="friendly")
         result = json.loads(
             await _rent_workspace_impl(
                 make_context(),
@@ -223,7 +262,8 @@ class TestRentWorkspace:
                 "grimjaw",
                 1,
                 db_mod=db_mod,
-                queries_mod=_queries(disposition="friendly"),
+                queries_mod=queries,
+                relationship_queries_mod=queries,
                 mutations_mod=mutations,
                 inv_mutations_mod=inventory,
                 pricing_mod=_pricing(),
@@ -235,13 +275,15 @@ class TestRentWorkspace:
     async def test_below_neutral_refuses(self):
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError):
+            queries = _queries(disposition="hostile")
             await _rent_workspace_impl(
                 make_context(),
                 "forge",
                 "grimjaw",
                 1,
                 db_mod=db_mod,
-                queries_mod=_queries(disposition="hostile"),
+                queries_mod=queries,
+                relationship_queries_mod=queries,
                 mutations_mod=MagicMock(),
                 pricing_mod=_pricing(),
             )
@@ -252,13 +294,15 @@ class TestRentWorkspace:
         inventory = MagicMock(debit_player_gold=AsyncMock(return_value={"new_balance": 14.8}))
         mutations.create_workspace_rental = AsyncMock()
         with pytest.raises(ToolError):
+            queries = _queries(present_npc_ids=())
             await _rent_workspace_impl(
                 make_context(),
                 "forge",
                 "grimjaw",
                 1,
                 db_mod=db_mod,
-                queries_mod=_queries(present_npc_ids=()),
+                queries_mod=queries,
+                relationship_queries_mod=queries,
                 mutations_mod=mutations,
                 inv_mutations_mod=inventory,
             )
@@ -268,13 +312,15 @@ class TestRentWorkspace:
     async def test_rejects_field_workspace(self):
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError):
+            queries = _queries()
             await _rent_workspace_impl(
                 make_context(),
                 "field",
                 "grimjaw",
                 1,
                 db_mod=db_mod,
-                queries_mod=_queries(),
+                queries_mod=queries,
+                relationship_queries_mod=queries,
                 mutations_mod=MagicMock(),
             )
 
@@ -284,13 +330,15 @@ class TestRentWorkspace:
         # ToolError (ADR 0002), not leak the raw exception.
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError, match="invalid disposition"):
+            queries = _queries(disposition="grumpy")
             await _rent_workspace_impl(
                 make_context(),
                 "forge",
                 "grimjaw",
                 1,
                 db_mod=db_mod,
-                queries_mod=_queries(disposition="grumpy"),
+                queries_mod=queries,
+                relationship_queries_mod=queries,
                 mutations_mod=MagicMock(),
                 pricing_mod=_pricing(),
             )
@@ -298,12 +346,14 @@ class TestRentWorkspace:
     async def test_rejects_zero_days(self):
         db_mod, _ = make_db_mod()
         with pytest.raises(ToolError):
+            queries = _queries()
             await _rent_workspace_impl(
                 make_context(),
                 "forge",
                 "grimjaw",
                 0,
                 db_mod=db_mod,
-                queries_mod=_queries(),
+                queries_mod=queries,
+                relationship_queries_mod=queries,
                 mutations_mod=MagicMock(),
             )

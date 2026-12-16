@@ -8,6 +8,7 @@ from voice_condition_fixtures import place_actors
 
 import db_mutations
 import db_queries
+import db_quest_queries
 from session_data import CombatParticipant, CombatState, SessionData
 
 
@@ -71,14 +72,14 @@ async def test_resolve_phase_victory_persists_exactly_one_grant(dev_db_pool):
     queries = MagicMock(
         get_player_inventory=AsyncMock(return_value=[]), get_inventory_snapshot=snapshot_query([])
     )  # no equipped items -> no durability
-    queries.get_active_player_quests = db_queries.get_active_player_quests
+    queries.get_active_player_quests = db_quest_queries.get_active_player_quests
     queries.get_players_for_update = db_queries.get_players_for_update
     queries.get_player = db_queries.get_player  # the grant needs the REAL row read
     break_mod = MagicMock(break_concentration_on_damage=AsyncMock(return_value=None))
 
     try:
         result = await _resolve_round(
-            ctx, queries=queries, resolver=_damage_resolver(3), concentration_break_mod=break_mod
+            ctx, queries=queries, quest_queries=queries, resolver=_damage_resolver(3), concentration_break_mod=break_mod
         )
         assert json.loads(result[1])["outcome"] == "victory"
 

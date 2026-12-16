@@ -56,16 +56,19 @@ async def wrap(state):
     import combat_wrap
 
     state.beat = "narration"
+    queries = MagicMock(
+        get_player=AsyncMock(return_value={"class": "warrior"}),
+        get_players_for_update=AsyncMock(return_value={p.id: {} for p in state.participants if p.type == "player"}),
+    )
     result = await combat_wrap.wrap_phase(
         make_context().userdata,
         state,
         conn=make_db_mod()[1],
         sink=MagicMock(emit=AsyncMock()),
         mutations=MagicMock(save_combat_state=AsyncMock()),
-        queries=MagicMock(
-            get_player=AsyncMock(return_value={"class": "warrior"}),
-            get_players_for_update=AsyncMock(return_value={p.id: {} for p in state.participants if p.type == "player"}),
-        ),
+        queries=queries,
+        quest_queries=queries,
+        relationship_queries=queries,
         save_resolver=MagicMock(),
         resonance_mutations=MagicMock(update_player_resonance=AsyncMock()),
     )

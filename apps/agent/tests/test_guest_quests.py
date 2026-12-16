@@ -55,6 +55,8 @@ async def advance(case, stage, **extra):
             db_mod=db_mod,
             content=content,
             queries=queries,
+            quest_queries=queries,
+            relationship_queries=queries,
             mutations=mutations,
             **extra,
         )
@@ -203,7 +205,7 @@ async def test_quest_reputation_effects_reach_each_member(speaker):
             events,
             conn=conn,
             content=content,
-            queries=queries,
+            relationship_queries=queries,
             mutations=mutations,
             reputation_mutations=reputation,
         )

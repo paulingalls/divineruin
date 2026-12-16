@@ -286,6 +286,7 @@ async def test_start_combat_emits_combat_ui_update_for_hud_init(_mock_sounds, mo
         encounter_description="Goblins attack.",
         mutations=mutations,
         queries=queries,
+        relationship_queries=queries,
         content=content,
     )
 
@@ -327,6 +328,7 @@ async def test_start_combat_ui_update_fires_after_combat_started(_mock_sounds, m
         encounter_description="Goblins attack.",
         mutations=mutations,
         queries=queries,
+        relationship_queries=queries,
         content=content,
     )
     types = [c[0][1] for c in mock_event.call_args_list]

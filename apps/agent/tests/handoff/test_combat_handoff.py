@@ -39,6 +39,7 @@ class TestStartCombatHandoff:
             encounter_description="Wolves attack!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(raw, tuple)
@@ -72,6 +73,7 @@ class TestStartCombatHandoff:
             encounter_description="Wolves!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
 
@@ -111,6 +113,7 @@ class TestCombatHandoffContext:
             encounter_description="Wolves attack!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         mock_combat_agent_factory.assert_called_once()
@@ -149,6 +152,7 @@ class TestCombatHandoffContext:
             encounter_description="Wolves attack!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         chat_ctx = mock_combat_agent_factory.call_args.kwargs.get("chat_ctx")
@@ -195,6 +199,7 @@ class TestCombatHandoffContext:
             encounter_description="Wolves attack!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         chat_ctx = mock_combat_agent_factory.call_args.kwargs.get("chat_ctx")

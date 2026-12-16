@@ -1,7 +1,9 @@
 import json
 from unittest.mock import AsyncMock, patch
 
+import db_crafting_queries
 import db_queries
+import db_relationship_queries
 
 
 def _pool_with_fetch(rows):
@@ -17,56 +19,56 @@ def _pool_with_fetchrow(row):
 
 
 class TestGetPlayerKnownRecipeIds:
-    @patch("db_queries.db")
+    @patch("db_crafting_queries.db")
     async def test_returns_recipe_id_set(self, mock_db):
         pool = _pool_with_fetch([{"recipe_id": "iron_sword"}, {"recipe_id": "oak_bow"}])
         mock_db.get_pool = AsyncMock(return_value=pool)
-        assert await db_queries.get_player_known_recipe_ids("p1") == {"iron_sword", "oak_bow"}
+        assert await db_crafting_queries.get_player_known_recipe_ids("p1") == {"iron_sword", "oak_bow"}
 
-    @patch("db_queries.db")
+    @patch("db_crafting_queries.db")
     async def test_empty_when_no_known_recipes(self, mock_db):
         mock_db.get_pool = AsyncMock(return_value=_pool_with_fetch([]))
-        assert await db_queries.get_player_known_recipe_ids("p1") == set()
+        assert await db_crafting_queries.get_player_known_recipe_ids("p1") == set()
 
 
 class TestGetPlayerMaterials:
-    @patch("db_queries.db")
+    @patch("db_crafting_queries.db")
     async def test_for_update_appends_lock_clause(self, mock_db):
         pool = _pool_with_fetch([])
         mock_db.get_pool = AsyncMock(return_value=pool)
-        await db_queries.get_player_materials("p1", for_update=True)
+        await db_crafting_queries.get_player_materials("p1", for_update=True)
         sql = pool.fetch.call_args.args[0]
         assert "FOR UPDATE" in sql
 
-    @patch("db_queries.db")
+    @patch("db_crafting_queries.db")
     async def test_no_lock_clause_by_default(self, mock_db):
         pool = _pool_with_fetch([])
         mock_db.get_pool = AsyncMock(return_value=pool)
-        await db_queries.get_player_materials("p1")
+        await db_crafting_queries.get_player_materials("p1")
         assert "FOR UPDATE" not in pool.fetch.call_args.args[0]
 
 
 class TestGetPlayerFactionReputation:
-    @patch("db_queries.db")
+    @patch("db_relationship_queries.db")
     async def test_returns_value_from_data(self, mock_db):
         pool = _pool_with_fetchrow({"data": json.dumps({"value": 12})})
         mock_db.get_pool = AsyncMock(return_value=pool)
-        assert await db_queries.get_player_faction_reputation("p1", "thornwatch") == 12
+        assert await db_relationship_queries.get_player_faction_reputation("p1", "thornwatch") == 12
         assert "player_reputation" in pool.fetchrow.call_args.args[0]
 
-    @patch("db_queries.db")
+    @patch("db_relationship_queries.db")
     async def test_none_when_no_row(self, mock_db):
         mock_db.get_pool = AsyncMock(return_value=_pool_with_fetchrow(None))
-        assert await db_queries.get_player_faction_reputation("p1", "thornwatch") is None
+        assert await db_relationship_queries.get_player_faction_reputation("p1", "thornwatch") is None
 
-    @patch("db_queries.db")
+    @patch("db_relationship_queries.db")
     async def test_none_when_value_absent(self, mock_db):
         mock_db.get_pool = AsyncMock(return_value=_pool_with_fetchrow({"data": json.dumps({})}))
-        assert await db_queries.get_player_faction_reputation("p1", "thornwatch") is None
+        assert await db_relationship_queries.get_player_faction_reputation("p1", "thornwatch") is None
 
     async def test_uses_injected_conn(self):
         conn = _pool_with_fetchrow({"data": json.dumps({"value": -3})})
-        assert await db_queries.get_player_faction_reputation("p1", "thornwatch", conn=conn) == -3
+        assert await db_relationship_queries.get_player_faction_reputation("p1", "thornwatch", conn=conn) == -3
         conn.fetchrow.assert_awaited_once()
 
 

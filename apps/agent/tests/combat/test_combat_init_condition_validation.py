@@ -192,12 +192,24 @@ async def test_combat_entry_calls_public_shape_and_resistance_guards(monkeypatch
     if defect:
         with pytest.raises(ToolError, match=defect):
             await combat_init._start_combat_impl(
-                make_context(), "fixture", "Fixture", mutations=mutations, queries=queries, content=content
+                make_context(),
+                "fixture",
+                "Fixture",
+                mutations=mutations,
+                queries=queries,
+                relationship_queries=queries,
+                content=content,
             )
         mutations.save_combat_state.assert_not_called()
     else:
         await combat_init._start_combat_impl(
-            make_context(), "fixture", "Fixture", mutations=mutations, queries=queries, content=content
+            make_context(),
+            "fixture",
+            "Fixture",
+            mutations=mutations,
+            queries=queries,
+            relationship_queries=queries,
+            content=content,
         )
         resistance.assert_called_once_with([enemy])
         mutations.save_combat_state.assert_called_once()

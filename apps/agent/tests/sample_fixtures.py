@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from pack_files import pack_file, selected_combat_world
 
-import db_queries
+import db_crafting_queries
 import db_training
 import event_types as E
 from caster_state import ConcentrationState, ResonanceTrack
@@ -55,7 +55,7 @@ def craft_bounds_stub(expected_player_id: str = "player_1") -> AsyncMock:
         assert player_id == expected_player_id
         return {"duration_min_seconds": minimum, "duration_max_seconds": maximum}
 
-    return AsyncMock(spec=db_queries.blessed_craft_bounds, side_effect=fetch_bounds)
+    return AsyncMock(spec=db_crafting_queries.blessed_craft_bounds, side_effect=fetch_bounds)
 
 
 def training_start_stub() -> AsyncMock:

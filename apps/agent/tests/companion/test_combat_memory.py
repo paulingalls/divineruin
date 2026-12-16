@@ -74,6 +74,7 @@ class TestCompanionInCombat:
             encounter_description="Fight!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         _, json_str = raw
@@ -113,6 +114,7 @@ class TestCompanionInCombat:
             encounter_description="Fight!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         result = json.loads(json_str)
@@ -142,6 +144,7 @@ class TestCompanionInCombat:
             encounter_description="Fight!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         result = json.loads(json_str)
@@ -255,6 +258,8 @@ class TestCompanionMemoryInTools:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
 

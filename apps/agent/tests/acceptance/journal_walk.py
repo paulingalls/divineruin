@@ -13,6 +13,7 @@ import db
 import db_content_queries
 import db_mutations
 import db_queries
+import db_quest_queries
 import event_types as E
 
 ITEM = "ruins_journal_fragment"
@@ -70,7 +71,7 @@ class JournalWalk(ArcWalk):
         return row["quantity"] if row else 0
 
     async def marker(self, quest=QUEST, *, conn=None):
-        row = await db_queries.get_player_quest(self.player, quest, conn=conn)
+        row = await db_quest_queries.get_player_quest(self.player, quest, conn=conn)
         return row["current_stage"] if row else -1
 
     async def durable(self):

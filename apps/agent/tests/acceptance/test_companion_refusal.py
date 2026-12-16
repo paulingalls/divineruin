@@ -14,6 +14,8 @@ from acceptance.test_guidance_ladder import JOURNAL, NUDGE, POINTER, QUEST, SUGG
 import db_activity_queries
 import db_mutations
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import event_types as E
 from dice import scripted_rolls
 from rules_engine import XP_FOR_LEVEL
@@ -60,7 +62,7 @@ async def test_refusal_survives_reentry(
 
         await start_quest(player_id)
         await db_mutations.set_player_flag(player_id, "refusal_test_marker", True)
-        relationship = await db_queries.get_companion_relationship(player_id, companion_id)
+        relationship = await db_relationship_queries.get_companion_relationship(player_id, companion_id)
         assert (relationship is None) is (prepare is not None)
         initial = len(run.packets(E.SESSION_INIT))
         args = {
@@ -98,7 +100,7 @@ async def test_refusal_survives_reentry(
         await until(lambda: len(run.packets(E.SESSION_INIT)) > initial)
         assert_snapshot(run)
         assert run.session.userdata.companion is None
-        assert await db_queries.get_companion_relationship(player_id, companion_id) == relationship
+        assert await db_relationship_queries.get_companion_relationship(player_id, companion_id) == relationship
 
         activities = await db_activity_queries.get_player_activities(player_id)
         await run.command("enter_mode", {"mode": "dispatch", "encounter_id": ""})
@@ -131,7 +133,7 @@ async def test_refusal_survives_reentry(
             assert_snapshot(fresh)
             restored = await db_queries.get_player(player_id)
             assert restored is not None and restored["flags"]["companion_refusal"] == refusal
-            assert await db_queries.get_companion_relationship(player_id, companion_id) == relationship
+            assert await db_relationship_queries.get_companion_relationship(player_id, companion_id) == relationship
             await until(lambda: fresh.session.current_speech is None and clock.waiting is not None)
             for deadline, expected in ((18, NUDGE), (36, POINTER), (54, JOURNAL)):
                 await step(fresh, clock, deadline, expected)
@@ -208,7 +210,7 @@ async def exercise_artifact_choice(run, clock, companion_id):
     await until(lambda: 'option_id="keep_artifact"' in run.session.current_agent.instructions)
     assert 'option_id="show_companion"' not in run.session.current_agent.instructions
     assert "The Greyvale Anomaly: Decide what to do with the artifact." in run.session.current_agent.instructions
-    disposition = await db_queries.get_npc_disposition(companion_id, run.player_id)
+    disposition = await db_relationship_queries.get_npc_disposition(companion_id, run.player_id)
     args = {"quest_id": QUEST, "new_stage_id": 7}
     reason = await run.command("update_quest", {**args, "option_id": "show_companion"}, error=True)
     assert "declined their companion" in reason
@@ -216,7 +218,7 @@ async def exercise_artifact_choice(run, clock, companion_id):
     await until(lambda: run.session.current_speech is None and clock.waiting is not None)
     for level in ("using this nudge", "Give this direct pointer", JOURNAL):
         assert "companion" not in (await step(run, clock, clock.now() + 18, level)).lower()
-    assert not await db_queries.get_player_flag(run.player_id, "companion_knows_artifact")
-    assert await db_queries.get_npc_disposition(companion_id, run.player_id) == disposition
+    assert not await db_quest_queries.get_player_flag(run.player_id, "companion_knows_artifact")
+    assert await db_relationship_queries.get_npc_disposition(companion_id, run.player_id) == disposition
     assert (await run.command("update_quest", {**args, "option_id": "keep_artifact"}))["new_stage"] == 7
-    assert await db_queries.get_player_flag(run.player_id, "player_has_veythar_artifact")
+    assert await db_quest_queries.get_player_flag(run.player_id, "player_has_veythar_artifact")

@@ -32,9 +32,11 @@ from livekit.agents.voice import RunContext
 import db
 import db_activity_queries
 import db_content_queries
+import db_crafting_queries
 import db_mutations
 import db_mutations_inventory
 import db_queries
+import db_relationship_queries
 import event_types as E
 import materials
 import preflight_pipeline
@@ -65,6 +67,8 @@ async def _query_available_workspaces_impl(
     npc_id: str | None = None,
     *,
     queries_mod=db_queries,
+    crafting_queries_mod=db_crafting_queries,
+    relationship_queries_mod=db_relationship_queries,
     content_mod=db_content_queries,
     workspace_mod=workspace,
     pricing_mod=pricing_queries,
@@ -73,10 +77,12 @@ async def _query_available_workspaces_impl(
     location_id = context.userdata.location_id
     if npc_id is not None:
         _validate_id(npc_id, "npc_id")
-    accessible = await queries_mod.read_workspace_access(player_id, location_id)
+    accessible = await crafting_queries_mod.read_workspace_access(player_id, location_id)
     if npc_id is not None:
         await require_npc_present(location_id, npc_id, queries=queries_mod, suffix=" to quote a workspace rental")
-        disposition = await resolve_disposition(npc_id, player_id, queries_mod=queries_mod, content_mod=content_mod)
+        disposition = await resolve_disposition(
+            npc_id, player_id, relationship_queries_mod=relationship_queries_mod, content_mod=content_mod
+        )
 
     multipliers = (await pricing_mod.get_economy_pricing())["disposition_multipliers"]
     offers = await _offers_hosted_here(location_id, content_mod=content_mod, workspace_mod=workspace_mod)
@@ -128,6 +134,7 @@ async def _rent_workspace_impl(
     *,
     db_mod=db,
     queries_mod=db_queries,
+    relationship_queries_mod=db_relationship_queries,
     mutations_mod=db_mutations,
     inv_mutations_mod=db_mutations_inventory,
     content_mod=db_content_queries,
@@ -162,7 +169,9 @@ async def _rent_workspace_impl(
 
     # Disposition gates the price; resolve_disposition falls back to the NPC's
     # content default_disposition when the player has no recorded standing.
-    disposition = await resolve_disposition(npc_id, player_id, queries_mod=queries_mod, content_mod=content_mod)
+    disposition = await resolve_disposition(
+        npc_id, player_id, relationship_queries_mod=relationship_queries_mod, content_mod=content_mod
+    )
 
     # An off-tier content default_disposition (not a canonical tier) makes
     # compute_rental_price raise ValueError; that's a content bug, so surface it as
@@ -264,6 +273,7 @@ async def _start_crafting_project_impl(
     *,
     db_mod=db,
     queries_mod=db_queries,
+    crafting_queries_mod=db_crafting_queries,
     mutations_mod=db_mutations,
     activity_mod=db_activity_queries,
     recipes_mod=recipes,
@@ -298,10 +308,10 @@ async def _start_crafting_project_impl(
 
             # Gather the five-check pre-flight inputs (materials locked FOR UPDATE so the
             # allocate→consume below can't race a concurrent craft on the same stacks).
-            known = await queries_mod.get_player_known_recipe_ids(player_id, conn=conn)
+            known = await crafting_queries_mod.get_player_known_recipe_ids(player_id, conn=conn)
             crafting_tier = rules_engine._get_skill_tier(player, "crafting")
-            accessible = await queries_mod.read_workspace_access(player_id, location_id, conn=conn)
-            available = await queries_mod.get_player_materials(
+            accessible = await crafting_queries_mod.read_workspace_access(player_id, location_id, conn=conn)
+            available = await crafting_queries_mod.get_player_materials(
                 player_id, conn=conn, for_update=True, allow_tainted=recipe["tainted_materials"]
             )
 
@@ -316,7 +326,7 @@ async def _start_crafting_project_impl(
             if not result.passed:
                 reason = result.reason
                 if result.failed_check == "materials":
-                    stolen = await queries_mod.get_player_materials(
+                    stolen = await crafting_queries_mod.get_player_materials(
                         player_id, conn=conn, stolen_only=True, allow_tainted=recipe["tainted_materials"]
                     )
                     if validation_mod.has_eligible_material(recipe["materials"], stolen, catalog):
@@ -329,7 +339,7 @@ async def _start_crafting_project_impl(
             alloc = validation_mod.allocate_materials(recipe["materials"], available, catalog)
             if not alloc.satisfied:
                 raise ToolError(f"Cannot craft {recipe['name']}: {alloc.reason}")
-            bounds = await queries_mod.blessed_craft_bounds(
+            bounds = await crafting_queries_mod.blessed_craft_bounds(
                 player_id, recipe["duration_min_seconds"], recipe["duration_max_seconds"], conn=conn
             )
             min_seconds = bounds["duration_min_seconds"]

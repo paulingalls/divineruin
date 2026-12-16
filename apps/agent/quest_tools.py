@@ -11,6 +11,8 @@ import db_content_queries
 import db_mutations
 import db_mutations_divine
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import milestones
 from db_errors import db_tool
 from game_events import publish_game_event
@@ -53,6 +55,8 @@ async def _update_quest_impl(
     db_mod=db,
     mutations=db_mutations,
     queries=db_queries,
+    quest_queries=db_quest_queries,
+    relationship_queries=db_relationship_queries,
     content=db_content_queries,
     milestones_mod=milestones,
     activities=db_activity_queries,
@@ -67,6 +71,8 @@ async def _update_quest_impl(
             conn=conn,
             mutations=mutations,
             queries=queries,
+            quest_queries=quest_queries,
+            relationship_queries=relationship_queries,
             content=content,
             milestones_mod=milestones_mod,
             activities=activities,

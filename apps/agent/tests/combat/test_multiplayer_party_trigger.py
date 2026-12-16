@@ -103,6 +103,7 @@ async def test_second_player_joins_then_both_enter_combat_as_participants():
         encounter_description="A goblin patrol.",
         mutations=mock_mutations,
         queries=mock_queries,
+        relationship_queries=mock_queries,
         content=mock_content,
     )
 

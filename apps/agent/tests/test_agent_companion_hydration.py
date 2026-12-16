@@ -39,7 +39,7 @@ async def _run_dm_session(player: dict) -> tuple[MagicMock, AsyncMock, SessionDa
         patch("session_startup.inference.VAD"),
         patch("session_startup.inference.TurnDetector"),
         patch("agent.db_queries.get_player", new_callable=AsyncMock, return_value=player),
-        patch("agent.db_queries.get_last_session_summary", new_callable=AsyncMock, return_value=None),
+        patch("db_quest_queries.get_last_session_summary", new_callable=AsyncMock, return_value=None),
         patch(
             "agent.db_content_queries.get_location",
             new_callable=AsyncMock,

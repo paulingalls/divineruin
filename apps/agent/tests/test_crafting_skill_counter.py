@@ -5,8 +5,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from claim_stack_helpers import patch_claim_stack
 
+import db_crafting_queries
 import db_mutations
-import db_queries
 from async_worker import _resolve_single_activity
 from dialogue_parser import Segment
 
@@ -106,10 +106,10 @@ class TestCounterSqlHelpers:
     async def test_get_returns_counter_value(self):
         conn = MagicMock()
         conn.fetchval = AsyncMock(return_value=3)
-        assert await db_queries.get_crafting_skill_counter("player_1", conn=conn) == 3
+        assert await db_crafting_queries.get_crafting_skill_counter("player_1", conn=conn) == 3
 
     @pytest.mark.asyncio
     async def test_get_defaults_to_zero_when_absent(self):
         conn = MagicMock()
         conn.fetchval = AsyncMock(return_value=None)
-        assert await db_queries.get_crafting_skill_counter("player_1", conn=conn) == 0
+        assert await db_crafting_queries.get_crafting_skill_counter("player_1", conn=conn) == 0

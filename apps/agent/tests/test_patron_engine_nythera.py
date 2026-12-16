@@ -31,6 +31,7 @@ from test_unbound_alone_bonus import check
 import db
 import db_content_queries
 import db_queries
+import db_quest_queries
 import event_types as E
 from combat_agent import CombatAgent
 from dispatch_agent import DispatchAgent
@@ -196,7 +197,7 @@ async def gateway_scenario(world):
     assert [target["id"] for target in result["targets"]] == [
         target["npc_id"] for target in await db_queries.get_targets_at_location(MILL)
     ]
-    quest = await db_queries.get_player_quest(host, "greyvale_anomaly")
+    quest = await db_quest_queries.get_player_quest(host, "greyvale_anomaly")
     assert quest is not None and quest["current_stage"] == 1
     assert len(result["quest_updates"]) == 1
     assert session.recent_events[-1] == f"Opened Beyond the Horizon to {MILL}"

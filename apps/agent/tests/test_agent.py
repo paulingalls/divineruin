@@ -182,12 +182,12 @@ class TestDMSession:
                                         "agent.db_queries.get_player", new_callable=AsyncMock, return_value=mock_player
                                     ):
                                         with patch(
-                                            "agent.db_queries.get_last_session_summary",
+                                            "db_quest_queries.get_last_session_summary",
                                             new_callable=AsyncMock,
                                             return_value=None,
                                         ):
                                             with patch(
-                                                "agent.db_queries.get_player_flag",
+                                                "db_quest_queries.get_player_flag",
                                                 new_callable=AsyncMock,
                                                 return_value=False,
                                             ):
@@ -238,8 +238,8 @@ class TestDMSession:
                 stack.enter_context(patch(target))
             for target, value in (
                 ("agent.db_queries.get_player", mock_player),
-                ("agent.db_queries.get_last_session_summary", None),
-                ("agent.db_queries.get_player_flag", False),
+                ("db_quest_queries.get_last_session_summary", None),
+                ("db_quest_queries.get_player_flag", False),
                 ("agent.db_content_queries.get_location", {"region_type": "city", "corruption_level": 0}),
             ):
                 stack.enter_context(patch(target, new_callable=AsyncMock, return_value=value))
@@ -277,12 +277,12 @@ class TestDMSession:
                                         return_value=mock_player,
                                     ):
                                         with patch(
-                                            "agent.db_queries.get_last_session_summary",
+                                            "db_quest_queries.get_last_session_summary",
                                             new_callable=AsyncMock,
                                             return_value=None,
                                         ):
                                             with patch(
-                                                "agent.db_queries.get_player_flag",
+                                                "db_quest_queries.get_player_flag",
                                                 new_callable=AsyncMock,
                                                 return_value=False,
                                             ):
@@ -326,12 +326,12 @@ class TestDMSession:
                                         "agent.db_queries.get_player", new_callable=AsyncMock, return_value=mock_player
                                     ):
                                         with patch(
-                                            "agent.db_queries.get_last_session_summary",
+                                            "db_quest_queries.get_last_session_summary",
                                             new_callable=AsyncMock,
                                             return_value=None,
                                         ):
                                             with patch(
-                                                "agent.db_queries.get_player_flag",
+                                                "db_quest_queries.get_player_flag",
                                                 new_callable=AsyncMock,
                                                 return_value=False,
                                             ):
@@ -382,12 +382,12 @@ class TestDMSession:
                                         "agent.db_queries.get_player", new_callable=AsyncMock, return_value=mock_player
                                     ):
                                         with patch(
-                                            "agent.db_queries.get_last_session_summary",
+                                            "db_quest_queries.get_last_session_summary",
                                             new_callable=AsyncMock,
                                             return_value=None,
                                         ):
                                             with patch(
-                                                "agent.db_queries.get_player_flag",
+                                                "db_quest_queries.get_player_flag",
                                                 new_callable=AsyncMock,
                                                 return_value=False,
                                             ):

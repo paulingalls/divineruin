@@ -67,7 +67,7 @@ async def test_db_tool_rollback_prevents_partial_state():
         get_npc,
         present,
         patch("db.transaction") as mock_txn,
-        patch("db_queries.get_npc_disposition", new_callable=AsyncMock, return_value="neutral"),
+        patch("db_relationship_queries.get_npc_disposition", new_callable=AsyncMock, return_value="neutral"),
         patch(
             "db_mutations.set_npc_disposition",
             new_callable=AsyncMock,
@@ -97,7 +97,7 @@ async def test_db_tool_succeeds_normally_after_an_error():
         get_npc,
         present,
         patch("db.transaction") as mock_txn,
-        patch("db_queries.get_npc_disposition", new_callable=AsyncMock, return_value="neutral"),
+        patch("db_relationship_queries.get_npc_disposition", new_callable=AsyncMock, return_value="neutral"),
         patch("db_mutations.set_npc_disposition", new_callable=AsyncMock),
         patch("session_tools.publish_game_event", new_callable=AsyncMock),
     ):

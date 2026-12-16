@@ -89,7 +89,7 @@ async def test_start_reference_failures_have_no_side_effects(case, monkeypatch, 
     ctx = make_context()
     with pytest.raises(ToolError, match=case["field"]):
         await combat_init._start_combat_impl(
-            ctx, "fixture", "test", mutations=mutations, queries=queries, content=content
+            ctx, "fixture", "test", mutations=mutations, queries=queries, relationship_queries=queries, content=content
         )
     initiative.assert_not_called()
     mutations.save_combat_state.assert_not_called()
@@ -127,7 +127,9 @@ async def test_roles_are_applied_once(role, hp_factor):
 
     content.load_creature_enemy = load
     ctx = make_context()
-    await combat_init._start_combat_impl(ctx, "fixture", "test", mutations=mutations, queries=queries, content=content)
+    await combat_init._start_combat_impl(
+        ctx, "fixture", "test", mutations=mutations, queries=queries, relationship_queries=queries, content=content
+    )
     enemy = next(p for p in ctx.userdata.combat_state.participants if p.type == "enemy")
     assert enemy.hp_max == (
         max(1, int(row["hp"] * hp_factor)) if role == "minion" else math.ceil(row["hp"] * hp_factor)
@@ -190,7 +192,13 @@ async def test_corrupt_catalog_fails_before_effects(defect, monkeypatch, mock_co
     before = (list(ctx.userdata.recent_events), ctx.userdata.pre_combat_agent_type, ctx.userdata.party.to_dict())
     with pytest.raises(ToolError):
         await combat_init._start_combat_impl(
-            ctx, "fixture", "corrupt", mutations=mutations, queries=queries, content=content
+            ctx,
+            "fixture",
+            "corrupt",
+            mutations=mutations,
+            queries=queries,
+            relationship_queries=queries,
+            content=content,
         )
     for mock in (initiative, event, sound, mutations.save_combat_state, mock_combat_agent_factory):
         mock.assert_not_called()

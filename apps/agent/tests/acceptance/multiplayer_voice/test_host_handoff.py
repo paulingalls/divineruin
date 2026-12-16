@@ -16,7 +16,7 @@ from livekit.agents.testing import fake_job_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
 
 import db
-import db_queries
+import db_quest_queries
 from exploration_agent import ExplorationAgent
 from multiplayer_input import MultiplayerInput
 from multiplayer_transcription import AuthenticatedTranscript
@@ -118,7 +118,7 @@ async def test_host_goodbye_links_p2_and_p2_audio_reaches_dm(livekit_server, res
             assert session.room_io.linked_participant is not None
             assert session.room_io.linked_participant.identity == p2
             assert sd.party.member_ids == [p2, p3]
-            row = await db_queries.get_last_session_summary(host)
+            row = await db_quest_queries.get_last_session_summary(host)
             assert row is not None and row["summary"] == "host recap"
             await multiplayer_input.aclose()
             assert harness.manager is not None

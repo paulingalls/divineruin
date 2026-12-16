@@ -96,6 +96,8 @@ class TestNewPlayerHandoffChain:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
 
@@ -113,6 +115,8 @@ class TestNewPlayerHandoffChain:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
 
@@ -137,6 +141,8 @@ class TestNewPlayerHandoffChain:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
 
@@ -194,6 +200,8 @@ class TestNewPlayerHandoffChain:
                 db_mod=mock_db,
                 mutations=mock_mutations,
                 queries=mock_queries,
+                quest_queries=mock_queries,
+                relationship_queries=mock_queries,
                 content=mock_content,
             )
 
@@ -235,6 +243,7 @@ class TestCombatRoundTrip:
             encounter_description="Wolves!",
             mutations=mock_mutations,
             queries=mock_queries,
+            relationship_queries=mock_queries,
             content=mock_content,
         )
         assert isinstance(raw, tuple)

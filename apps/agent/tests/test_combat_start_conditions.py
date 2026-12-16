@@ -71,6 +71,7 @@ async def _run_start(player):
         encounter_description="Goblins attack.",
         mutations=mutations,
         queries=queries,
+        relationship_queries=queries,
         content=content,
     )
     cs = ctx.userdata.combat_state

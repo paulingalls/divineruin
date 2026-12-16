@@ -3,6 +3,8 @@
 from acceptance.quest_decision_walk import assert_choice, command, decision_walk, snapshot
 from pytest_bdd import given, parsers, then, when
 
+import db_quest_queries
+
 
 @given(parsers.parse("a decision session for {quest} at {stage:d}"))
 def decision_session(harness, quest, stage):
@@ -66,7 +68,6 @@ def party_choice(harness, progress):
         from acceptance.seeds import seed_player
 
         import db_mutations
-        import db_queries
         from party_state import PartyState
 
         arc = harness.state["decision"]
@@ -93,7 +94,7 @@ def party_choice(harness, progress):
             assert json.loads(after[1])["decisions"] == {"earlier": "guest", "artifact_choice": "show_companion"}
             assert json.loads(after[0])["flags"]["companion_knows_artifact"] is True
             assert after[2] == "friendly"
-        host = await db_queries.get_player_quest(arc.player, arc.quest)
+        host = await db_quest_queries.get_player_quest(arc.player, arc.quest)
         assert host is not None
         assert host["decisions"] == {"artifact_choice": "show_companion"}
         host_snapshot, count = await snapshot(arc), len(arc.events)

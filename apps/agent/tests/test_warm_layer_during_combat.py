@@ -33,7 +33,7 @@ from prompt_world import prompts
 from session_data import CombatParticipant, CombatState, SessionData
 
 DB_SEAMS = (
-    "background_process.db_queries.get_active_player_quests",
+    "db_quest_queries.get_active_player_quests",
     "background_process.db_content_queries.get_location",
     "background_process.db_queries.get_npcs_at_location",
     "background_process.db_training.get_player_active_training_activities",
@@ -44,14 +44,14 @@ DB_SEAMS = (
 def _mock_db():
     """Mock the warm-layer reads and the NPC disposition lookup."""
     with (
-        patch("background_process.db_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
+        patch("db_quest_queries.get_player_quest_decisions", new_callable=AsyncMock, return_value={}),
         patch("background_process.db_queries.get_player", new_callable=AsyncMock, return_value=None),
         patch("background_process.db_activity_queries.get_player_activities", new_callable=AsyncMock, return_value=[]),
         patch(DB_SEAMS[0], new_callable=AsyncMock, return_value=[]) as quests,
         patch(DB_SEAMS[1], new_callable=AsyncMock, return_value=SAMPLE_LOCATION) as location,
         patch(DB_SEAMS[2], new_callable=AsyncMock, return_value=[]) as npcs,
         patch(DB_SEAMS[3], new_callable=AsyncMock, return_value=[]) as training,
-        patch("db_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={}),
+        patch("db_relationship_queries.get_npc_dispositions", new_callable=AsyncMock, return_value={}),
     ):
         yield (quests, location, npcs, training)
 

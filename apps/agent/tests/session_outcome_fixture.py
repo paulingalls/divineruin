@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-import db_queries
+import db_quest_queries
 from session_outcome import Predecessor
 
 
@@ -13,7 +13,7 @@ from session_outcome import Predecessor
 def isolated_outcome_startup():
     @asynccontextmanager
     async def startup(_player_id, _room_name):
-        summary = await db_queries.get_last_session_summary(_player_id)
+        summary = await db_quest_queries.get_last_session_summary(_player_id)
         yield "isolated-session", Predecessor(None, summary, summary)
 
     with patch("session_outcome.startup", startup):

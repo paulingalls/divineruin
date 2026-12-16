@@ -17,6 +17,7 @@ import db_content_queries
 import db_mutations
 import db_mutations_divine
 import db_queries
+import db_relationship_queries
 import event_types as E
 from asset_utils import slug_asset_url
 from db_errors import db_tool
@@ -60,6 +61,7 @@ async def _update_npc_disposition_impl(
     db_mod=db,
     mutations=db_mutations,
     queries=db_queries,
+    relationship_queries=db_relationship_queries,
     content=db_content_queries,
 ) -> str:
     logger.info("update_npc_disposition called: npc_id=%s, delta=%d, reason=%s", npc_id, delta, reason)
@@ -90,7 +92,7 @@ async def _update_npc_disposition_impl(
             if player is None:
                 raise ToolError(f"Player '{player_id}' not found")
             combat_wrongdoing.grievance(player, npc_id)
-        current = await queries.get_npc_disposition(npc_id, player_id, conn=conn, for_update=True)
+        current = await relationship_queries.get_npc_disposition(npc_id, player_id, conn=conn, for_update=True)
         if current is None:
             current = npc.get("default_disposition", "neutral")
 

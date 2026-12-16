@@ -12,7 +12,7 @@ from acceptance.fresh_recap_harness import RecapHarness
 
 import db
 import db_mutations
-import db_queries
+import db_quest_queries
 import event_types as E
 import room_admin
 import session_end
@@ -103,7 +103,7 @@ async def test_solo_leave_once(livekit_server, reset_db_pool):
                 assert len(saves) == 1
                 while not queue.empty():
                     assert json.loads(queue.get_nowait()[0])["type"] != "session_end"
-                row = await db_queries.get_last_session_summary(pid)
+                row = await db_quest_queries.get_last_session_summary(pid)
                 assert row is not None and row["summary"] == packet["summary"] == "Fresh bells rang."
                 assert row["session_id"] == sd.session_id
         finally:
@@ -252,7 +252,7 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch, delivery
                                 assert response["status"] == (
                                     202 if primary_leaves or delivery == "takeover" else 404
                                 ), response
-                                row = await db_queries.get_last_session_summary(leaver)
+                                row = await db_quest_queries.get_last_session_summary(leaver)
                                 assert (
                                     row and row["session_id"] == sd.session_id and row["summary"] == packet["summary"]
                                 )
@@ -278,11 +278,11 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch, delivery
                     finally:
                         removal_gate.set()
                 assert packet["player_id"] == leaver
-                row = await db_queries.get_last_session_summary(leaver)
+                row = await db_quest_queries.get_last_session_summary(leaver)
                 assert row and row["summary"] == packet["summary"]
                 if delivery == "recap":
                     assert row == packet
-                assert await db_queries.get_last_session_summary(survivor) is None
+                assert await db_quest_queries.get_last_session_summary(survivor) is None
                 assert sd.primary_player_id == survivor and sd.party.member_ids == [survivor]
                 assert await lifecycle.authorize(leaver) is None
                 assert await lifecycle.authorize(survivor) is not None
@@ -357,14 +357,14 @@ async def test_sender_authorization_survives_handoff(livekit_server, reset_db_po
                 await received.get()
             await asyncio.sleep(0)
             assert sd.session_end_task is None and sd.departure_task is None
-            assert await db_queries.get_last_session_summary(pid) is None
+            assert await db_quest_queries.get_last_session_summary(pid) is None
             lifecycle.mark_departed(pid)
             await send(job.player)
             async with asyncio.timeout(15):
                 await received.get()
             await asyncio.sleep(0)
             assert sd.session_end_task is None and sd.departure_task is None
-            assert await db_queries.get_last_session_summary(pid) is None
+            assert await db_quest_queries.get_last_session_summary(pid) is None
             await aclose_room(job.player)
             job.player = await join(job, pid)
             await wait_until(lambda: lifecycle.current_generation(pid) is not None)
@@ -393,7 +393,7 @@ async def test_failed_recap_still_closes(livekit_server, reset_db_pool):
             assert sd.session_end_task is not None
             with pytest.raises(RuntimeError, match="summary unavailable"):
                 await sd.session_end_task
-            assert await db_queries.get_last_session_summary(pid) is None
+            assert await db_quest_queries.get_last_session_summary(pid) is None
             redis = await db.get_redis()
             raw = await redis.get(f"session_outcome:{pid}")
             assert raw is not None and json.loads(raw)["state"] == "failed"

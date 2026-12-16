@@ -117,6 +117,8 @@ async def test_query_info_workspaces_uses_guest_access_and_quote():
         _query_available_workspaces_impl=partial(
             _query_available_workspaces_impl,
             queries_mod=queries,
+            crafting_queries_mod=queries,
+            relationship_queries_mod=queries,
             content_mod=module(
                 get_location={"id": "accord_guild_hall", "settlement_tier": "city", "tags": ["forge", "laboratory"]},
                 get_npc=None,

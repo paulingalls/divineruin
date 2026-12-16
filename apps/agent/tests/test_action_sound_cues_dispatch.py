@@ -181,13 +181,15 @@ async def test_recipe_learn_cues_after_insert_commit():
         return True
 
     mutations = MagicMock(add_player_known_recipe=AsyncMock(side_effect=insert))
+    queries = _queries()
     raw = await _learn_impl(
         ctx,
         "recipe",
         "iron_sword",
         "discovery",
         db_mod=db,
-        queries_mod=_queries(),
+        queries_mod=queries,
+        crafting_queries_mod=queries,
         mutations_mod=mutations,
         recipes_mod=_recipes(),
         slots_mod=_slots(),
@@ -375,11 +377,13 @@ async def test_real_begin_writes_before_router_cue(kind):
             return "c1"
 
         mutations.create_async_activity = AsyncMock(side_effect=create_crafting)
+        queries = _craft_queries()
         mods["crafting_mod"] = SimpleNamespace(
             _start_crafting_project_impl=partial(
                 crafting_tools._start_crafting_project_impl,
                 db_mod=db,
-                queries_mod=_craft_queries(),
+                queries_mod=queries,
+                crafting_queries_mod=queries,
                 mutations_mod=mutations,
                 activity_mod=_activity(),
                 recipes_mod=_recipes_mod(_recipe()),
@@ -431,11 +435,13 @@ async def test_real_begin_writes_before_router_cue(kind):
             return "rent1"
 
         mutations.create_workspace_rental = AsyncMock(side_effect=create_workspace)
+        queries = _queries()
         mods["crafting_mod"] = SimpleNamespace(
             _rent_workspace_impl=partial(
                 crafting_tools._rent_workspace_impl,
                 db_mod=db,
-                queries_mod=_queries(),
+                queries_mod=queries,
+                relationship_queries_mod=queries,
                 mutations_mod=mutations,
                 inv_mutations_mod=inventory,
                 pricing_mod=_pricing(),

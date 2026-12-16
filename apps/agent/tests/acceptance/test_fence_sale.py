@@ -28,6 +28,7 @@ from sample_fixtures import published_payloads
 import db
 import db_mutations_reputation
 import db_queries
+import db_relationship_queries
 import event_types as E
 from attribute_increase_persistence import patch_player
 from check_tools import check
@@ -304,7 +305,7 @@ async def unnoticed_fence_sale(
         assert sold["status"] == "sold" and live["modifier"] == 2 + bonus
         assert_detection(sold, sale.packets, face, live["modifier"], 0, faction=marks[0])
         assert "unnoticed" in sold["detection"]["narrative_hint"]
-        assert await db_queries.get_player_faction_reputation(pid, marks[0]) is None
+        assert await db_relationship_queries.get_player_faction_reputation(pid, marks[0]) is None
         assert await read_player_conditions(pid) == []
 
 
@@ -341,4 +342,4 @@ async def test_failed_detection_write_rolls_back_fence_sale(
             assert "injected reputation write failure" in caplog.text
             sold = json.loads((await sale.sell(*args)).output)
         assert sold["status"] == "sold" and sold["quantity"] == 2
-        assert await db_queries.get_player_faction_reputation(pid, "fixture_tidemenders_circle") == 2
+        assert await db_relationship_queries.get_player_faction_reputation(pid, "fixture_tidemenders_circle") == 2

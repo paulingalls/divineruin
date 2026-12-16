@@ -102,6 +102,8 @@ async def _move(ctx, m):
             mutations=m.mutations,
             travel_mutations=m.travel_mutations,
             queries=m.queries,
+            quest_queries=m.queries,
+            relationship_queries=m.queries,
             content=m.content,
         )
     assert isinstance(result, str)
@@ -120,6 +122,8 @@ async def _travel(ctx, m, *, mode="scenic", hours=4, forced_march=False, rng=20)
                 hours=hours,
                 forced_march=forced_march,
                 queries=m.queries,
+                quest_queries=m.queries,
+                relationship_queries=m.queries,
                 mutations=m.mutations,
                 travel_mutations=m.travel_mutations,
                 conditions_mutations=m.conditions_mutations,
@@ -251,7 +255,9 @@ async def test_guest_scene_uses_speaking_member():
     m.queries.get_npcs_at_location.return_value = [{"id": "keeper", "name": "Keeper"}]
     m.queries.get_npc_dispositions.side_effect = lambda _, pid: {"keeper": "friendly" if pid == IDS[1] else "hostile"}
     with ctx.userdata._bind_authenticated_actor(IDS[1], 4, lambda *_: None):
-        scene = json.loads(await _enter_location_impl(ctx, DEST, content=m.content, queries=m.queries))
+        scene = json.loads(
+            await _enter_location_impl(ctx, DEST, content=m.content, queries=m.queries, relationship_queries=m.queries)
+        )
         moved = await _move(ctx, m)
     assert scene["player"]["name"] == IDS[1]
     assert moved["player"]["name"] == IDS[1]

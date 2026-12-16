@@ -216,7 +216,15 @@ class TestCombatEndDefeatWiring:
         mutations = combat_end_mutations()
 
         await _end_combat_db(
-            session, cs, "defeat", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
+            session,
+            cs,
+            "defeat",
+            mutations=mutations,
+            queries=queries,
+            quest_queries=queries,
+            relationship_queries=queries,
+            conn=MagicMock(),
+            sink=EventSink(),
         )
         spy.assert_awaited_once()
         assert len(spy.call_args.args[0]) == 1
@@ -272,6 +280,14 @@ class TestCombatEndDefeatWiring:
         mutations = combat_end_mutations()
 
         await _end_combat_db(
-            session, cs, "victory", mutations=mutations, queries=queries, conn=MagicMock(), sink=EventSink()
+            session,
+            cs,
+            "victory",
+            mutations=mutations,
+            queries=queries,
+            quest_queries=queries,
+            relationship_queries=queries,
+            conn=MagicMock(),
+            sink=EventSink(),
         )
         spy.assert_not_awaited()

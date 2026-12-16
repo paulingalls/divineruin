@@ -105,6 +105,7 @@ async def test_master_athletics_from_advancement_prevents_party_member_prone(dev
             "The patrol closes in.",
             mutations=mutations,
             queries=queries,
+            relationship_queries=queries,
             content=content,
         )
         state = ctx.userdata.combat_state

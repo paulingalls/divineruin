@@ -13,6 +13,8 @@ from sample_fixtures import make_mock_room
 import db
 import db_content_queries
 import db_queries
+import db_quest_queries
+import db_relationship_queries
 import event_types as E
 from exploration_agent import EXPLORATION_TOOLS
 from session_data import SessionData
@@ -75,7 +77,7 @@ class ArcWalk:
         return (
             [dict(row) for row in rows],
             player.get("xp", 0),
-            await db_queries.get_npc_disposition("guildmaster_torin", self.player),
+            await db_relationship_queries.get_npc_disposition("guildmaster_torin", self.player),
         )
 
     async def publish(self, raw, **kwargs):
@@ -97,9 +99,12 @@ class ArcWalk:
             if event["type"] == E.XP_AWARDED:
                 assert player["xp"] == event["new_xp"]
             if event["type"] == E.DISPOSITION_CHANGED:
-                assert await db_queries.get_npc_disposition(event["npc_id"], self.player, conn=conn) == event["new"]
+                assert (
+                    await db_relationship_queries.get_npc_disposition(event["npc_id"], self.player, conn=conn)
+                    == event["new"]
+                )
             if event["type"] == E.QUEST_UPDATED:
-                persisted = await db_queries.get_player_quest(self.player, event["quest_id"], conn=conn)
+                persisted = await db_quest_queries.get_player_quest(self.player, event["quest_id"], conn=conn)
                 assert persisted is not None
                 assert persisted["current_stage"] == event["new_stage"]
         self.events.append(event)

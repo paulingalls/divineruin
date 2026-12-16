@@ -19,7 +19,7 @@ from livekit.agents.testing import fake_job_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
 
 import db
-import db_queries
+import db_quest_queries
 from exploration_agent import ExplorationAgent
 from multiplayer_input import MultiplayerInput
 from multiplayer_transcription import AuthenticatedTranscript
@@ -176,9 +176,9 @@ async def test_guest_goodbye_audio_precedes_disconnect_and_host_continues(liveki
             assert sd.party.member_ids == [host]
             assert await lifecycle.authorize(guest) is None
             assert sd.background is not None and sd.background._task is not None and not sd.background._task.done()
-            row = await db_queries.get_last_session_summary(guest)
+            row = await db_quest_queries.get_last_session_summary(guest)
             assert row is not None and row["summary"] == "Guest's journey"
-            assert await db_queries.get_last_session_summary(host) is None
+            assert await db_quest_queries.get_last_session_summary(host) is None
             host_generation = await lifecycle.authorize(host)
             assert host_generation is not None
             await transcripts.queue.put(AuthenticatedTranscript(host, "continue", host_generation))
