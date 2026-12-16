@@ -4,8 +4,9 @@ import re
 from typing import Never
 
 import conditions
-from action_contracts_still import STILL_ACTION_KINDS, validate_still_action
+from action_contracts_still import STILL_ACTION_KINDS, STILL_FIELDS, validate_still_action
 
+REACTION_KINDS = ("spell_redirect",)
 EXECUTABLE_KINDS = (
     "attack",
     "healing",
@@ -13,7 +14,7 @@ EXECUTABLE_KINDS = (
     "summon_constructs",
     "charm",
     "silence",
-    "spell_redirect",
+    *REACTION_KINDS,
     *STILL_ACTION_KINDS,
 )
 STRIKE_FIELDS = ("damage", "damage_type", "applies_condition", "save", "dc", "half_on_success", "escape_dc")
@@ -273,6 +274,7 @@ def validate_resolution(action, path):
 
 
 CHOIR_EFFECT_FIELDS = ("duration_dice", "movement", "radius_ft", "rounds", "trigger", "redirect")
+KIND_REQUIRED_FIELDS = (*STRUCTURED_FIELDS, *CHOIR_EFFECT_FIELDS, *STILL_FIELDS)
 
 
 def validate_choir_effect(action, path):

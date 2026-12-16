@@ -14,6 +14,7 @@ from archetypes import parse_archetype_row
 from companion_profiles import parse_companion_row
 from economy_pricing import parse_economy_pricing
 from encounter_family_content import (
+    CreatureRules,
     read_creature_rules,
     resolve_family_owners,
     resolve_family_templates,
@@ -130,8 +131,11 @@ def check_catalog_parsers(rows: dict, indexes: dict, root: Path, report: Callabl
             report("gods", "<file>", "data", str(error))
 
 
-def catalog_references(indexes: dict, report: Callable[[str, str, str, str], None]) -> frozenset[str]:
+def catalog_references(
+    indexes: dict, report: Callable[[str, str, str, str], None]
+) -> tuple[frozenset[str], dict[str, CreatureRules]]:
     owners: dict[str, str] = {}
+    rules: dict[str, CreatureRules] = {}
     if (families := indexes.get("encounter_families")) and (creatures := indexes.get("creatures")) is not None:
         try:
             mapping = families["encounter_families"]
@@ -184,7 +188,7 @@ def catalog_references(indexes: dict, report: Callable[[str, str, str, str], Non
                     role,
                 )
 
-    return frozenset(owners.values())
+    return frozenset(owners.values()), rules
 
 
 def check_encounter_templates(

@@ -246,10 +246,10 @@
     {
       "call": "asyncio.create_subprocess_exec(sys.executable, '-I', '-c', program, str(Path(__file__).resolve().parents[2]), str(pack_file('encounter_families.json')), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
       "bindings": [
-        "program = '\\nimport json\\nimport sys\\nfrom pathlib import Path\\n\\nsys.path.insert(0, sys.argv[1])\\nfrom encounter_family_content import parse_encounter_families, read_creature_rules\\n\\nmapping = parse_encounter_families(json.loads(Path(sys.argv[2]).read_text()))\\nrules = read_creature_rules(mapping)\\nassert rules.keys() == mapping.keys() and rules\\nloaded = sorted(name for name in sys.modules if name.startswith(\"still_\"))\\nassert not loaded, loaded\\n\\nimport creature_combat\\n\\nassert callable(creature_combat.translate_creature)\\nloaded = sorted(name for name in sys.modules if name.startswith(\"still_\"))\\nassert not loaded, loaded\\n'"
+        "program = '\\nimport json\\nimport sys\\nfrom pathlib import Path\\n\\nsys.path.insert(0, sys.argv[1])\\nfrom creature_schema import validate_creature_stat_block\\nfrom encounter_family_content import parse_encounter_families, read_creature_rules\\n\\ncontent = Path(sys.argv[2]).parent\\n\\ndef read(name):\\n    return json.loads((content / name).read_text())\\n\\nmapping = parse_encounter_families(read(\"encounter_families.json\"))\\nrules = read_creature_rules(mapping)\\nassert rules.keys() == mapping.keys() and rules\\nrows = read(\"creatures.json\")\\nloot_ids = {row[\"id\"] for row in read(\"loot_tables.json\")}\\nregion_ids = {row[\"id\"] for row in read(\"regions.json\")}\\nassert rows\\nfor row in rows:\\n    problems = validate_creature_stat_block(row, loot_ids=loot_ids, regions_allowed=region_ids, family_rules=rules)\\n    assert problems == [], (row[\"id\"], problems)\\n\\nimport creature_combat\\n\\nassert callable(creature_combat.translate_creature)\\nloaded = sorted(name for name in sys.modules if name.startswith(\"still_\"))\\nassert not loaded, loaded\\n'"
       ],
       "roots": [],
-      "reason": "The isolated interpreter reads the fixture mapping and imports the creature rules reader and translator already in the task's Python closure."
+      "reason": "The isolated interpreter reads fixture catalogs and imports the creature rules reader, validator and translator already in the task's Python closure."
     }
   ]
 }

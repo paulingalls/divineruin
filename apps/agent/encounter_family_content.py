@@ -20,6 +20,8 @@ class CreatureRules:
     deferred_kind_descriptions: tuple[tuple[str, str], ...] = ()
     all_effects_executed: bool = False
     hollow_metadata_executed: bool = False
+    durationless_conditions: tuple[tuple[str, str], ...] = ()
+    legendary_bindings: tuple[tuple[str, str], ...] = ()
 
 
 def read_creature_rules(mapping: Mapping[str, str]) -> dict[str, CreatureRules]:

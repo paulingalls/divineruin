@@ -9,6 +9,7 @@ from combat_participant import CombatParticipant
 from creature_combat import translate_creature as translate_with_facts
 from creature_loot_catalog import loot_ids
 from creature_schema import validate_creature_stat_block as validate_with_facts
+from encounter_registry import installed_families
 from world_regions import region_ids
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -39,7 +40,12 @@ ATTRIBUTES = dict(
 
 
 def validate_creature_stat_block(row):
-    return validate_with_facts(row, loot_ids=loot_ids(), regions_allowed=region_ids())
+    return validate_with_facts(
+        row,
+        loot_ids=loot_ids(),
+        regions_allowed=region_ids(),
+        family_rules={family.key: family.creature_rules for family in installed_families()},
+    )
 
 
 def translate_creature(row, **kwargs):

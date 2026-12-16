@@ -8,7 +8,7 @@ from combat_init_validation import validate_enemy_action_shapes
 from creature_combat_effects import deferred_effects
 from creature_schema import normalize_attack_integers, validate_creature_stat_block
 from encounter_actions import action_kind, validate_encounter_actions
-from encounter_registry import creature_rules, produce_participant_marks
+from encounter_registry import creature_rules, installed_families, produce_participant_marks
 from encounter_roles import derive_role_stats
 
 _ATTRIBUTES = dict(
@@ -45,7 +45,12 @@ def _action(source):
 
 
 def _translate(row, encounter_id, enemy_id, role, loot_ids, regions_allowed):
-    problems = validate_creature_stat_block(row, loot_ids=loot_ids, regions_allowed=regions_allowed)
+    problems = validate_creature_stat_block(
+        row,
+        loot_ids=loot_ids,
+        regions_allowed=regions_allowed,
+        family_rules={family.key: family.creature_rules for family in installed_families()},
+    )
     if problems:
         names = [
             a.get("name")

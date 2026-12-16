@@ -1,4 +1,4 @@
-"""Reject content imports outside the remaining combat import sites."""
+"""Reject content imports from generic combat and creature modules outside the approved sites."""
 
 import ast
 import json
@@ -127,9 +127,11 @@ def read_inventory() -> Counter[Site]:
 def main() -> int:
     allowed = read_inventory()
     paths = sorted(AGENT.glob("combat_*.py"))
+    creatures = sorted(AGENT.glob("creature_*.py"))
     modules = content_modules()
-    if not paths or not modules:
-        raise ValueError("Encounter import guard requires combat sources and content modules")
+    if not paths or not creatures or not modules:
+        raise ValueError("Encounter import guard requires combat sources, creature sources and content modules")
+    paths.extend(creatures)
     paths.append(AGENT / "reaction_windows.py")
     observed: Counter[Site] = Counter()
     failed = False
