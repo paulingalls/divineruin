@@ -19,6 +19,9 @@ pytestmark = [pytest.mark.asyncio, pytest.mark.pack_acceptance]
     "case",
     [
         "unknown field",
+        "kindless structured passive",
+        "kindless Choir passive",
+        "kindless Still passive",
         "familyless duration",
         "unrelated family duration",
         "renamed active",
@@ -63,6 +66,14 @@ def _invalid_admission(case: str) -> tuple[dict, dict[str, object], str]:
     )
     if case == "unknown field":
         return wisp, {"/schema_typo": True}, "/schema_typo"
+    kindless_fields = {
+        "kindless structured passive": {"resolution": "save"},
+        "kindless Choir passive": {"rounds": 1},
+        "kindless Still passive": {"auto_hit": True},
+    }
+    if case in kindless_fields:
+        passive = {**family_row("choir")["passives"][0], **kindless_fields[case]}
+        return wisp, {"/passives": [passive]}, "passives[0].kind: required"
     if case in ("familyless duration", "unrelated family duration"):
         source = wisp if case == "familyless duration" else family_row("choir")
         return (
