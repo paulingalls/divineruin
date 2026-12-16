@@ -5,13 +5,13 @@ from copy import deepcopy
 
 import pytest
 from acceptance.combat_harness_helpers import fresh_session
+from acceptance.combat_harness_helpers import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.defensive_reactions_harness import defense_fight, player_row, reload_session
 from acceptance.mawling_harness import MawlingHarness
 from acceptance.test_architect_fight import WORKS
 from acceptance.test_architect_fight import enter as enter_architect
 from acceptance.test_encounter_participant_marks_migration import run_migration
 from acceptance.test_paladin_oath_swear import patch_player
-from acceptance.test_slippery_restrain import mock_combat_agent_factory as mock_combat_agent_factory
 from acceptance.test_still_actions import reveal_and_wake
 from acceptance.test_still_anchors import enter as enter_still
 from livekit.agents.llm import ToolError
