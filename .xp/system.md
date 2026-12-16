@@ -53,6 +53,7 @@ CI uses separate Ubuntu runners; its step timestamps have one-second precision
 | Story land / free-patch Acceptance | Server DB / location / terrain / invite-store | 0.275 / 0.245 / 1.768 / 2.384 land | Proof staged `land` selection; keyed proofs reused |
 | Story land / free-patch Acceptance | Mobile / web | 26.936 / 0.954 land | Proof staged `land` selection; keyed proofs reused |
 | Story land / free-patch Acceptance | Python non-acceptance (`test:python`, eight workers) | 88.571 land | Proof staged `land` selection; keyed proofs reused |
+| Story land / free-patch Acceptance | Standalone agent imports (`agent-standalone-imports`, 573 modules, ten workers) | 51.60 fresh (2026-12-16) | Also in super; keyed on the imported agent closure and its Python pins, so unchanged agent trees reuse the proof. Pytest cannot own it: one process per run masks import-order cycles (#969) |
 | Sprint close / free-patch Acceptance | Deterministic acceptance (Proof `agent-acceptance`) | 657.676 local | Proof `sprint` selection; keyed proofs reused |
 | Sprint close / free-patch Acceptance | Playwright | 160.286 local | Proof `sprint` selection; keyed proofs reused |
 | Scheduled fresh super | `scripts/super-test.sh`: `proof run --fresh --set super` | About 22 min (195 tasks, Mac Mini, 2026-11-24) | All generated tasks on a dedicated clone of develop, paid approvals empty; installer runs it nightly at 00:30 (clear of the legacy super run at 02:00); installed on the Mac Mini |
