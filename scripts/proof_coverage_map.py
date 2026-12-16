@@ -2,9 +2,12 @@
 
 import ast
 import json
+import re
+from collections import Counter
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cache
+from hashlib import sha256
 from pathlib import Path
 
 from proof_source_cache import source_ast
@@ -17,6 +20,45 @@ DEFINED_FUNCTIONS = "<defined-functions>"
 # The measured maximum, 5, preserves full coverage. Only combat_martial.py and
 # db_mutations.py need a fifth combat representative, adding a few seconds when they change.
 COVER_BUDGET = 5
+
+
+def scenario_files(entry):
+    return {
+        (Path(entry).parent / arg.value).as_posix()
+        for call in ast.walk(source_ast(entry))
+        if isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "scenarios"
+        for arg in call.args
+        if isinstance(arg, ast.Constant) and isinstance(arg.value, str)
+    }
+
+
+def measurement_paths(inventory):
+    tests = {task: meta for task, meta in inventory.items() if task.startswith(TASK_PREFIX)}
+    readers = Counter(path for meta in tests.values() for path in meta["preferred"] | {meta["path"]})
+    return {
+        task: {meta["path"]}
+        | scenario_files(meta["path"])
+        | {
+            path
+            for path in meta["preferred"]
+            if path.startswith("apps/agent/tests/")
+            and path.endswith(".py")
+            and Path(path).name not in {"__init__.py", "conftest.py"}
+            and readers[path] <= 3
+        }
+        for task, meta in tests.items()
+    }
+
+
+def measurement_digest(paths, file_digests):
+    pairs = [(path, file_digests[path]) for path in sorted(paths)]
+    return sha256(json.dumps(pairs, separators=(",", ":")).encode()).hexdigest()
+
+
+def measurement_digests(inventory):
+    paths = measurement_paths(inventory)
+    files = {path: sha256(Path(path).read_bytes()).hexdigest() for path in set().union(*paths.values())}
+    return {task: measurement_digest(inputs, files) for task, inputs in paths.items()}
 
 
 def ordinary_agent_source(source):
@@ -70,16 +112,16 @@ def covers(functions, tasks):
 @dataclass
 class CoverageMap:
     generated_at: datetime
-    tasks: set[str]
+    tasks: dict[str, str]
     sources: dict[str, dict[str, set[str]]]
     defined: dict[str, set[str]]
 
     def prune(self, tasks, sources):
-        kept = self.tasks & tasks
+        kept = self.tasks.keys() & tasks
         retained = self.sources.keys() & sources if kept else set()
         return CoverageMap(
             self.generated_at,
-            kept,
+            {task: self.tasks[task] for task in kept},
             {
                 source: {name: readers & kept for name, readers in self.sources[source].items() if readers & kept}
                 for source in retained
@@ -90,7 +132,7 @@ class CoverageMap:
     def write(self, path):
         data = {
             "generated_at": self.generated_at.astimezone(UTC).isoformat(),
-            "tasks": sorted(self.tasks),
+            "tasks": dict(sorted(self.tasks.items())),
             **{
                 source: {
                     DEFINED_FUNCTIONS: sorted(self.defined[source]),
@@ -104,7 +146,7 @@ class CoverageMap:
         temporary.replace(path)
 
     def validate(self, tasks, sources):
-        stale_tasks = self.tasks - tasks
+        stale_tasks = self.tasks.keys() - tasks
         stale_sources = self.sources.keys() - sources
         if stale_tasks or stale_sources:
             raise ValueError(
@@ -125,11 +167,13 @@ class CoverageMap:
         if acceptance and (source not in self.sources or defined_functions(source) - self.defined[source]):
             return {}, set(), acceptance
 
-        mapped = acceptance & self.tasks
+        mapped = {
+            task for task in acceptance & self.tasks.keys() if self.tasks[task] == inventory[task]["measurement_digest"]
+        }
         functions = {
             name: readers & mapped for name, readers in self.sources.get(source, {}).items() if readers & mapped
         }
-        fallbacks = acceptance - self.tasks
+        fallbacks = acceptance - mapped
         if not functions and not required and not fallbacks:
             candidates = ordinary_candidates(inventory, source, reaching)
             fallbacks.add(first_reader(inventory, candidates))
@@ -143,9 +187,7 @@ def load_map(path=MAP):
     generated_at = datetime.fromisoformat(payload["generated_at"])
     if generated_at.utcoffset() is None:
         raise ValueError(f"{path}: generated_at requires a UTC offset")
-    tasks = string_set(payload["tasks"], f"{path}: tasks")
-    if any(not task.startswith(TASK_PREFIX) for task in tasks):
-        raise ValueError(f"{path}: invalid acceptance task roster")
+    tasks = task_digests(payload["tasks"], path)
     sources = payload.keys() - {"generated_at", "tasks"}
     if not tasks and sources:
         raise ValueError(f"{path}: sources require a task roster")
@@ -165,10 +207,22 @@ def load_map(path=MAP):
             if name == DEFINED_FUNCTIONS:
                 continue
             measured = string_set(readers, f"{path}: {source}: {name}")
-            if not name or not measured or not measured <= tasks:
-                raise ValueError(f"{path}: {source}: {name}: invalid readers {sorted(measured - tasks)}")
+            if not name or not measured or not measured <= tasks.keys():
+                raise ValueError(f"{path}: {source}: {name}: invalid readers {sorted(measured - tasks.keys())}")
             result[source][name] = measured
     return CoverageMap(generated_at, tasks, result, defined)
+
+
+def task_digests(value, path):
+    if not isinstance(value, dict):
+        legacy_task = f" ({value[0]!r})" if isinstance(value, list) and value else ""
+        raise TypeError(f"{path}: expected a task digest mapping{legacy_task}")
+    for task, digest in value.items():
+        if not re.fullmatch(rf"{TASK_PREFIX}[\w-]+(?::[\w-]+)?", task):
+            raise ValueError(f"{path}: invalid acceptance task id {task!r}")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+            raise ValueError(f"{path}: {task}: expected a SHA-256 source digest")
+    return value
 
 
 def string_set(value, label):
