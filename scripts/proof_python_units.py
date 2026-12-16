@@ -75,6 +75,7 @@ def standalone_import_task(graph: dict) -> dict:
             "apps/agent/pyproject.toml",
             "apps/agent/uv.lock",
             "apps/agent/.python-version",
+            ".python-version",  # The agent pin links to the repository pin.
         ],
         "keyed": sorted(sources | closure | {runner, "scripts/proof_python_units.py"}),
     }
