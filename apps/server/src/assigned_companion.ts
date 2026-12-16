@@ -8,8 +8,9 @@ export async function resolveAssignedCompanion(
   playerId: string,
   { requireMeeting = false }: { requireMeeting?: boolean } = {},
 ): Promise<AssignedCompanion> {
-  const [player] = await sql<{ class: string | null; companion: unknown; flags: unknown }[]>`
-    SELECT data->>'class' AS class, data->'companion' AS companion, data->'flags' AS flags
+  // Bun decodes JSONB string values, so read JSON text and parse the companion field once.
+  const [player] = await sql<{ class: string | null; companion: string | null; flags: unknown }[]>`
+    SELECT data->>'class' AS class, (data->'companion')::text AS companion, data->'flags' AS flags
     FROM players WHERE player_id = ${playerId}
   `;
   if (!player?.class) {

@@ -57,9 +57,10 @@ async def await_diagnostic(logs: deque[str], player_id: str) -> None:
         ('{"assigned_id":null}', False),
         ('{"assigned_id":""}', False),
         ('{"assigned_id":42}', False),
+        ('"old companion shape"', False),
         (None, True),
     ],
-    ids=["absent", "null", "empty", "number", "refused"],
+    ids=["absent", "null", "empty", "number", "scalar-object", "refused"],
 )
 async def test_classed_bad_stamp_fails_dispatch(assignment_server, reset_db_pool, companion, refused):
     server, _, _ = assignment_server

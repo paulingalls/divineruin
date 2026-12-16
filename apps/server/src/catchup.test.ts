@@ -31,7 +31,7 @@ function withCompanion(
   archetype: string,
   companionId: string,
 ): (unknown[] | Error)[] {
-  return [...four, [{ class: archetype, companion: { assigned_id: companionId } }]];
+  return [...four, [{ class: archetype, companion: JSON.stringify({ assigned_id: companionId }) }]];
 }
 
 beforeEach(() => {
