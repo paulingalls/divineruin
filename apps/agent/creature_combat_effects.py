@@ -2,7 +2,11 @@
 
 from copy import deepcopy
 
+import encounter_registry
 from combat_damage_affinity import DAMAGE_TYPES
+from encounter_family_content import CREATURE_ACTION_GROUPS, CreatureRules
+
+_DEFAULT_RULES = CreatureRules()
 
 _EXECUTED_PASSIVES = {
     ("hollow_knight", "Corrupted Resilience"): None,
@@ -21,28 +25,17 @@ _EXECUTED_PASSIVES = {
 
 
 def deferred_effects(row, *, composite=False):
-    family = row.get("encounter_family")
-    if family == "still":
+    rules = encounter_registry.creature_rules(row["encounter_family"]) if "encounter_family" in row else _DEFAULT_RULES
+    if rules.all_effects_executed:
         return []
     effects = []
-    for group in ("attacks", "actives", "passives", "reactions"):
+    descriptions: dict[str | None, str] = dict(rules.deferred_kind_descriptions)
+    for group in CREATURE_ACTION_GROUPS:
         for source in row[group]:
             key = (row["id"], source["name"])
             if key in (("hollow_knight", "Corrupted Blade"), ("hollow_knight", "Unholy Fortitude")):
                 continue
-            if family == "architect" and source["name"] in {
-                "Construct Slam",
-                "Architect's Domain",
-                "Incorporeal Movement",
-                "Geometry Strike",
-                "Entomb",
-                "Cathedral",
-                "Summon Constructs",
-                "Reshape",
-                "Shift Wall",
-                "Reactive Architecture",
-                "Legendary Resistance",
-            }:
+            if source["name"] in rules.executed_action_names:
                 continue
             if key == ("hollow_knight", "Dissolution Strike"):
                 source = {
@@ -64,16 +57,11 @@ def deferred_effects(row, *, composite=False):
                     continue
                 source = {**source, "description": residual}
             text = source.get("special", source.get("description")) if group == "attacks" else source.get("description")
-            if family == "choir" and source["name"] in {
-                "No Physical Form",
-                "Aura of Lost Voices",
-                "Resonance Core",
-            }:
+            kind = source.get("kind")
+            if kind in rules.executed_action_kinds or (rules.executes_resolution and "resolution" in source):
                 continue
-            if family == "choir" and ("resolution" in source or source.get("kind") in ("silence", "spell_redirect")):
-                continue
-            if family == "choir" and source.get("kind") == "charm":
-                source = {"name": source["name"], "description": "The DM speaks in the stolen voice."}
+            if (description := descriptions.get(kind)) is not None:
+                source = {"name": source["name"], "description": description}
             if "turn_start_damage" in source:
                 continue
             if "durability_rider" in source:
@@ -95,7 +83,7 @@ def deferred_effects(row, *, composite=False):
         if (
             group == "hollow"
             and row["category"] == "hollow"
-            and (row["hollow"]["class"] != "named" or family in {"choir", "architect"})
+            and (row["hollow"]["class"] != "named" or rules.hollow_metadata_executed)
         ):
             source.pop("corruption_aura")
             source.pop("resonance_on_death")

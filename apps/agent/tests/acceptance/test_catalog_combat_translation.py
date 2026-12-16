@@ -1,5 +1,6 @@
 import importlib
 import json
+from dataclasses import replace
 from types import SimpleNamespace
 from unittest.mock import patch
 from uuid import uuid4
@@ -204,13 +205,16 @@ async def test_absorb_heals_actual_damage(runtime):
 
 
 async def test_loader_uses_registered_immunities(reset_db_pool, monkeypatch):
-    from encounter_family_content import CreatureRules
     from encounter_registry_catalog import load_encounter_families
 
     module = json.loads(pack_file("encounter_families.json").read_text())["choir"]
     provider = importlib.import_module(module)
     with monkeypatch.context() as patch:
-        patch.setattr(provider, "CREATURE_RULES", CreatureRules((("prone", "Test immunity"),)))
+        patch.setattr(
+            provider,
+            "CREATURE_RULES",
+            replace(provider.CREATURE_RULES, condition_immunities=(("prone", "Test immunity"),)),
+        )
         try:
             await load_encounter_families()
             enemy = await load_creature_enemy(

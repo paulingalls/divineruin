@@ -9,7 +9,14 @@ from encounter_family_content import CreatureRules
 if TYPE_CHECKING:
     from encounter_registry import EncounterFamily
 
-CREATURE_RULES = CreatureRules((("grappled", "No Physical Form"), ("restrained", "No Physical Form")))
+CREATURE_RULES = CreatureRules(
+    condition_immunities=(("grappled", "No Physical Form"), ("restrained", "No Physical Form")),
+    executed_action_names=("No Physical Form", "Aura of Lost Voices", "Resonance Core"),
+    executed_action_kinds=("silence", "spell_redirect"),
+    executes_resolution=True,
+    deferred_kind_descriptions=(("charm", "The DM speaks in the stolen voice."),),
+    hollow_metadata_executed=True,
+)
 
 
 def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: CreatureRules) -> EncounterFamily:

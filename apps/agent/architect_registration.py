@@ -9,7 +9,22 @@ from encounter_family_content import CreatureRules
 if TYPE_CHECKING:
     from encounter_registry import EncounterFamily
 
-CREATURE_RULES = CreatureRules()
+CREATURE_RULES = CreatureRules(
+    executed_action_names=(
+        "Construct Slam",
+        "Architect's Domain",
+        "Incorporeal Movement",
+        "Geometry Strike",
+        "Entomb",
+        "Cathedral",
+        "Summon Constructs",
+        "Reshape",
+        "Shift Wall",
+        "Reactive Architecture",
+        "Legendary Resistance",
+    ),
+    hollow_metadata_executed=True,
+)
 
 
 def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: CreatureRules) -> EncounterFamily:

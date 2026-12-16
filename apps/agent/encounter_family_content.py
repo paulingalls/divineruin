@@ -8,10 +8,18 @@ from typing import cast
 from condition_catalog import CONDITION_CATALOG
 from world_schema import ContentSchemaError, validate_world_row
 
+CREATURE_ACTION_GROUPS = ("attacks", "actives", "passives", "reactions")
+
 
 @dataclass(frozen=True)
 class CreatureRules:
     condition_immunities: tuple[tuple[str, str], ...] = ()
+    executed_action_names: tuple[str, ...] = ()
+    executed_action_kinds: tuple[str, ...] = ()
+    executes_resolution: bool = False
+    deferred_kind_descriptions: tuple[tuple[str, str], ...] = ()
+    all_effects_executed: bool = False
+    hollow_metadata_executed: bool = False
 
 
 def read_creature_rules(mapping: Mapping[str, str]) -> dict[str, CreatureRules]:
@@ -69,6 +77,19 @@ def resolve_family_owners(mapping: Mapping[str, str], creatures: Mapping[str, di
             raise ContentSchemaError(f"encounter family {family!r} requires one owner, found {sorted(ids)!r}")
         owners[family] = ids[0]
     return owners
+
+
+def validate_executed_actions(
+    rules: Mapping[str, CreatureRules], owners: Mapping[str, str], creatures: Mapping[str, dict]
+) -> None:
+    for family, owner in owners.items():
+        creature = creatures[owner]
+        authored = {action["name"] for group in CREATURE_ACTION_GROUPS for action in creature[group]}
+        for name in rules[family].executed_action_names:
+            if name not in authored:
+                raise ContentSchemaError(
+                    f"encounter family {family!r} owner {owner!r}: executed action {name!r} is not authored"
+                )
 
 
 def resolve_family_templates(owners: Mapping[str, str], templates: Mapping[str, dict]) -> dict[str, tuple[str, ...]]:

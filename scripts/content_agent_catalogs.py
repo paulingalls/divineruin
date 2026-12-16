@@ -17,6 +17,7 @@ from encounter_family_content import (
     read_creature_rules,
     resolve_family_owners,
     resolve_family_templates,
+    validate_executed_actions,
 )
 from encounter_references import encounter_reference_errors
 from encounter_scene import validate_scene
@@ -134,8 +135,9 @@ def catalog_references(indexes: dict, report: Callable[[str, str, str, str], Non
     if (families := indexes.get("encounter_families")) and (creatures := indexes.get("creatures")) is not None:
         try:
             mapping = families["encounter_families"]
-            read_creature_rules(mapping)
+            rules = read_creature_rules(mapping)
             owners = resolve_family_owners(mapping, creatures)
+            validate_executed_actions(rules, owners, creatures)
             resolve_family_templates(owners, indexes.get("encounter_templates") or {})
         except ContentSchemaError as error:
             report("encounter_families", "encounter_families", "/", str(error))
