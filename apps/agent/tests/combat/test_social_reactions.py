@@ -143,6 +143,8 @@ def _packet_deps(resolver):
     deps = _resolve_deps()
     deps.pop("db_mod")
     deps.pop("character_spells_mod")
+    deps.pop("quest_queries")
+    deps.pop("relationship_queries")
     return {**deps, "resolver": resolver, "conn": None}
 
 

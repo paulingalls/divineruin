@@ -123,7 +123,6 @@ async def test_grievance_party_and_outsider(world, grievance):
         "none",
         db_mod=database,
         queries=queries,
-        relationship_queries=queries,
     )
     assert (await cast(world, make_context(player_id=ids[0]), "arcane_haste", npc))["resonance_generated"] == 1
     ctx = make_context(player_id=ids[0])
@@ -348,7 +347,6 @@ async def test_grievance_writer_refuses_unknown_target_before_writes(world):
             "injustice",
             db_mod=database,
             queries=queries,
-            relationship_queries=queries,
         )
     assert await conn.fetchval("SELECT data FROM players WHERE player_id=$1", ids[0]) == before
 
