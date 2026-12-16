@@ -1,6 +1,0 @@
-Bump: minor
-
-The creature engine no longer knows the Architect, the Choir or the Still by name. Each family's registration module (`architect_registration.py`, `choir_registration.py`, `still_registration.py`) now publishes that family's creature rules. These cover condition immunities, which executed actions are exempt from deferred-effect guidance, reaction kinds, Entomb's duration exemption and the Architect's legendary bindings. The translator, the effect guidance and creature admission read those rules from the registry. Both packs' `encounter_families.json` now point at the registration modules. Seed, content check and startup refuse a pack whose family exempts an action its creature does not author, and the refusal names the family, the creature and the action. The encounter import guard now scans `creature_*.py`. No fight plays differently: whole-catalog translations are byte-identical on both packs.
-
-Release steps:
-- Local stacks, after the merge and before starting the agent or worker: reseed both packs. The `encounter_families` rows now name the `*_registration` modules, and a stack seeded before this release still names `*_scene` modules, which no longer register families, so the agent refuses to start. No migration. Not paid; there is no production database yet.
