@@ -17,7 +17,7 @@ from inventory_refresh import inventory_payload
 from onboarding_tools import ONBOARDING_COMPLETE
 from quest_authority import PendingQuest, advance_quest_db
 from quest_completion import finish_quest
-from scene_encounter_registry import SceneWarmContext
+from scene_encounter_registry import SceneFinish, SceneWarmContext
 from session_data import CombatState, SessionData
 from tool_support import build_item_acquired_payload
 
@@ -127,9 +127,12 @@ async def settle(session: SessionData, cs: CombatState, *, conn, sink: EventSink
     return PendingEpisode(pending, aftermath)
 
 
-def finish(session: SessionData, pending: PendingEpisode | None) -> dict | None:
+def finish(session: SessionData, pending: PendingEpisode | None) -> SceneFinish | None:
     if pending is None:
         return None
     quest = finish_quest(session, pending.quest) if pending.quest is not None else None
     session.record_item_found(session.primary_player_id, "Veil Fragment")
-    return {"item_id": FRAGMENT, "quest": quest, "first_episode": "complete", "aftermath": pending.aftermath}
+    return SceneFinish(
+        facts={"item_id": FRAGMENT, "quest": quest, "first_episode": "complete", "aftermath": pending.aftermath},
+        cue=pending.aftermath,
+    )

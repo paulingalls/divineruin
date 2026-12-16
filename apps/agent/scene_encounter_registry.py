@@ -122,6 +122,12 @@ class SceneWarmContext:
 
 
 @dataclass(frozen=True)
+class SceneFinish:
+    facts: dict
+    cue: str | None = None
+
+
+@dataclass(frozen=True)
 class SceneEncounter:
     key: str
     owns: Callable[[CombatState], bool]
@@ -134,7 +140,7 @@ class SceneEncounter:
     npc_facts: SceneNpcFacts | None = None
     scene_facts: SceneFacts | None = None
     settle: SceneSettle | None = None
-    finish: Callable[[SessionData, object], dict | None] | None = None
+    finish: Callable[[SessionData, object], SceneFinish | None] | None = None
     arrival: Callable[[SessionData], Awaitable[None]] | None = None
     warm_context: Callable[[str, ModuleType], Awaitable[SceneWarmContext]] | None = None
     hint: Callable[[dict[str, dict], SceneWarmContext, str], dict | None] | None = None
@@ -203,11 +209,13 @@ async def settle(
     return SceneSettlement(registration, pending)
 
 
-def finish(session: SessionData, settlement: SceneSettlement | None) -> dict[str, dict]:
+def finish(session: SessionData, settlement: SceneSettlement | None) -> tuple[dict[str, dict], list[str]]:
     if settlement is None or settlement.registration.finish is None:
-        return {}
-    facts = settlement.registration.finish(session, settlement.pending)
-    return {} if facts is None else {settlement.registration.key: facts}
+        return {}, []
+    result = settlement.registration.finish(session, settlement.pending)
+    if result is None:
+        return {}, []
+    return {settlement.registration.key: result.facts}, [] if result.cue is None else [result.cue]
 
 
 async def arrive(session: SessionData) -> None:

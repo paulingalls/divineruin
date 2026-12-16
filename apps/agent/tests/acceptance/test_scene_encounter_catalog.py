@@ -27,6 +27,23 @@ from scene_encounter_registry_catalog import load_scene_encounters
 pytestmark = pytest.mark.pack_acceptance
 
 
+async def test_scene_finish_surfaces_facts_and_its_own_cue(fight: MawlingHarness) -> None:
+    cue = "The scene is quiet now."
+    facts = {"resolved": True}
+
+    def finish(session, pending):
+        return scenes.SceneFinish(facts=facts, cue=cue)
+
+    try:
+        scenes.install({"custom": scenes.SceneEncounter("custom", owns=lambda state: True, finish=finish)})
+        receipt = await fight.command("end_combat", {"outcome": "fled"})
+        assert receipt["scene_encounters"] == {"custom": facts}
+        summary = " ".join(message.text_content or "" for message in fight.session.current_agent.chat_ctx.messages())
+        assert cue in summary
+    finally:
+        await load_scene_encounters()
+
+
 async def test_rider_settlement_requires_registration(fragment_player) -> None:
     ctx = await fragment_player()
     player_id = ctx.userdata.player_id

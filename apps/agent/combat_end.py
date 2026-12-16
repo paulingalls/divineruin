@@ -182,7 +182,7 @@ async def _end_combat_db(
     quest_updates = await quest_progress.advance_on_combat_end(
         session, cs, outcome, conn=conn, sink=sink, queries=queries, mutations=mutations, content=content
     )
-    episode = await scene_encounter_registry.settle(session, cs, conn=conn, sink=sink)
+    scene_settlement = await scene_encounter_registry.settle(session, cs, conn=conn, sink=sink)
     await encounter_registry.end(
         session, cs, outcome, "after_settlement", mutations=mutations, queries=queries, conn=conn
     )
@@ -297,7 +297,7 @@ async def _end_combat_db(
 
     enemies = [p for p in cs.participants if p.type == "enemy"]
     combat_cleared = bool(enemies) and all(p.is_fallen for p in enemies)
-    scene = episode.registration if episode is not None else None
+    scene = scene_settlement.registration if scene_settlement is not None else None
     if scene is not None and scene.end is not None:
         await scene.end(session, cs, outcome, combat_cleared, mutations=mutations, queries=queries, conn=conn)
     deed = {"fled": "fled_combat", "deescalated": "offered_mercy"}.get(outcome)
@@ -358,7 +358,7 @@ async def _end_combat_db(
 
     return {
         "quest_updates": quest_updates,
-        "episode": episode,
+        "scene_settlement": scene_settlement,
         **await encounter_registry.settlement_facts(cs, rewards.spoils.loot_pool, queries=queries, conn=conn),
         "xp_total": rewards.spoils.xp_total,
         "xp_granted": rewards.xp.xp_granted,

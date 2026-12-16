@@ -14,7 +14,7 @@ if TYPE_CHECKING:
     from combat_events import EventSink
     from combat_state import CombatState
     from first_episode import PendingEpisode
-    from scene_encounter_registry import SceneWarmContext
+    from scene_encounter_registry import SceneFinish, SceneWarmContext
     from session_data import SessionData
 
 
@@ -46,7 +46,7 @@ async def settle(
     return await first_episode.settle(session, state, conn=conn, sink=sink)
 
 
-def finish(session: SessionData, pending: object) -> dict | None:
+def finish(session: SessionData, pending: object) -> SceneFinish | None:
     import first_episode
 
     return first_episode.finish(session, cast("PendingEpisode | None", pending))
