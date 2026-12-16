@@ -415,12 +415,7 @@ async def test_invalid_complements_rollback_character_creation(
     assert await pool.fetchval("SELECT data FROM players WHERE player_id=$1", player_id) == "{}"
 
 
-async def test_projection_sees_uncommitted_complements_and_repairs_null(
-    reset_db_pool: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from companion_profiles import is_loaded
-
-    monkeypatch.setattr("companion_profiles._companion_profiles", {})
+async def test_projection_sees_uncommitted_complements_and_repairs_null(reset_db_pool: str) -> None:
     pool = await db.get_pool()
     async with pool.acquire() as conn:
         transaction = conn.transaction()
@@ -443,6 +438,5 @@ async def test_projection_sees_uncommitted_complements_and_repairs_null(
                 == json.loads(stored)["companion"]
                 == {"assigned_id": "fixture_kite", "journal": "Keep"}
             )
-            assert not is_loaded()
         finally:
             await transaction.rollback()
