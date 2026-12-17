@@ -10,18 +10,16 @@ export const INVENTORY_POOL_SINK_VALUES = [
   "endgame",
 ] as const;
 
-export const STOCK_SETTLEMENT_VALUES = ["hamlet", "village", "town", "city"] as const;
-type StockSettlement = (typeof STOCK_SETTLEMENT_VALUES)[number];
 type StockRange = [number, number];
 
 export interface InventoryPoolTier2 {
   item_id: string;
-  quantity_by_settlement: Record<StockSettlement, StockRange>;
+  quantity_by_settlement: Record<string, StockRange>;
 }
 
 export interface InventoryPoolTier3 {
   item_id: string;
-  settlements: (StockSettlement | "capital")[];
+  settlements: string[];
   presence_chance: number;
   restock_check: "daily" | "weekly";
   rotation_group?: string;

@@ -29,7 +29,7 @@ Fix these first. When one of them drifts, a player gets a different result throu
 - [x] Effective max HP. Python stores its calculation in `players.data.hp.effective_max`. S/character.ts reads the stored value. 14/6/2.
 - [x] Creature tiers. `apps/agent/creature_tiers.py` owns the player-level bands. The shared TypeScript copy and its duplicate tests were removed.
 - [x] Inventory snapshot. PostgreSQL `inventory_snapshot` owns the complete ordered projection for REST and room packets. The registered voice query builds its DM view from those same items.
-- [ ] Spell source admission: S/activity_create.ts and S/activity-templates-api.ts each retype `magic_source === "cross" || magic_source === spell.source` ↔ A/spell_knowledge.py `validate_spell_source`. Owner: Py, stamped with the tiers or read as the studiable set. Found in sprint one-owner-rules-close review (design F7, 2026-12-16).
+- [x] Spell source admission. Python stamps the sources accepted by `validate_spell_source` alongside unlocked tiers. REST reads the stamp to list and start spell training.
 
 ### Milestone 16.2 — Content loaders and validators (27)
 
@@ -67,13 +67,13 @@ The engine uses one schema per pack file. The checker applies every binding in `
 ### Milestone 16.3 — Shared enums and kind lists (7)
 
 **Acceptance criteria:**
-- [ ] Condition names: A/condition_catalog.py ↔ H/encounter.ts `CONDITION_NAMES`, M/components/hud/condition-display.ts. The 45 names live in 3 places. 55/36/20.
-- [ ] Terrain table: H/terrain.ts ↔ A/terrain.py. 1/2/1.
+- [x] Condition names. `schema/vocabulary.schema.json` owns the names. The Python catalog checks its installed specs against the enum, content validators reference it, and shared TypeScript exposes it to the HUD.
+- [x] Terrain. `apps/agent/terrain.py` owns the enum, property table and accessors. The unused TypeScript table and accessors are deleted. TypeScript location and creature rows carry terrain strings.
 - [x] Region ids: games/divineruin/content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
-- [ ] Settlement sizes and traits: H/location.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
-- [ ] Disposition ladder: H/role_archetype.ts remains alongside A/role_archetypes.py and A/sale_pricing.py. S/dispositions.ts was deleted with the repair quote route.
-- [ ] Resonance states and Hollow Echo bands: M/stores/hud-store.ts, M/audio/game-event-parsing.ts ↔ A/resonance.py, A/hollow_echo.py. The labels differ in case. 20/9/0.
-- [ ] Music states: M/audio/music-registry.ts ↔ A/creation_tools.py `VALID_MUSIC_STATES`.
+- [x] Settlement sizes and traits. Python owns workspace size policy in `workspace.py`, economy admission in `sale_pricing.py`, and population personalities in `settlement_templates.py`. The unused TypeScript settlement and stock lists are deleted. `schema/inventory_pools.schema.json` requires hamlet, village, town and city for tier-2 quantities and also admits capital for tier-3 eligibility. `schema/pricing.schema.json` retains required settlement and personality keys for price coverage, including capital and Keldaran holds for merchant funds and trade hubs for personality modifiers.
+- [x] Disposition ladder. `schema/role_archetypes.schema.json` owns the ordered ladder. Python reads it. The NPC schema references it for defaults and mentor requirements. TypeScript uses a string type. Sale pricing keeps its non-hostile subset.
+- [x] Resonance states and Hollow Echo bands. A shared wire schema owns the ids. Python checks its mechanics tables at import and mobile reads the schema for event admission.
+- [x] Music states. A shared wire schema drives agent publication, mobile event admission and debug buttons. The bundled track registry covers every playable state.
 
 ### Milestone 16.4 — Wire payload contracts (9)
 

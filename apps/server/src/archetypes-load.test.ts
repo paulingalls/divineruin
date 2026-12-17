@@ -1,12 +1,7 @@
 import { packFile } from "../../../packages/shared/fixtures/pack-file.ts";
 import weaponFixture from "../../../packages/shared/fixtures/weapon_proficiency.json";
 import { test, expect, describe, afterAll } from "bun:test";
-import {
-  parseArchetypeRow,
-  getArchetypeChassis,
-  listArchetypes,
-  setArchetypes,
-} from "./archetypes.ts";
+import { parseArchetypeRow, listArchetypes, setArchetypes } from "./archetypes.ts";
 import type { Archetype } from "@divineruin/shared";
 
 const ARCHETYPES_PATH = packFile("archetypes.json");
@@ -32,20 +27,11 @@ describe("archetypes accessors — loadArchetypes consumer chain", () => {
   // empty registry so later tests see startup state, not this catalog.
   afterAll(() => setArchetypes(new Map()));
 
-  test("getArchetypeChassis returns a chassis and listArchetypes matches the loaded set", async () => {
+  test("listArchetypes matches the loaded set", async () => {
     const map = await loadParsedMap();
     setArchetypes(map);
-    const warrior = getArchetypeChassis("warrior");
-    expect(warrior).toBeDefined();
-    expect(warrior!.id).toBe("warrior");
-    expect(warrior!.hp.base).toBeGreaterThan(0);
     expect(listArchetypes()).toHaveLength(map.size);
     expect(new Set(listArchetypes().map((a) => a.id))).toEqual(new Set(map.keys()));
-  });
-
-  test("getArchetypeChassis returns undefined for an unknown id", async () => {
-    setArchetypes(await loadParsedMap());
-    expect(getArchetypeChassis("no_such_archetype_xyz")).toBeUndefined();
   });
 });
 

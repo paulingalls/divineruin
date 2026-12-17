@@ -1,10 +1,45 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context
+from scratch_schema import AGENT_DIR, scratch_agent_with_schemas
 
 import spell_tools
+
+
+def test_cross_caster_projection_includes_a_new_schema_source(tmp_path: Path) -> None:
+    scratch_agent = scratch_agent_with_schemas(tmp_path)
+    schema_path = tmp_path / "schema" / "spells.schema.json"
+    schema = json.loads(schema_path.read_text())
+    sources = schema["properties"]["source"]["enum"]
+    sources.append("scratch_source")
+    schema_path.write_text(json.dumps(schema))
+
+    result = subprocess.check_output(
+        [
+            sys.executable,
+            "-I",
+            "-c",
+            """
+import json
+import sys
+
+sys.path[:0] = sys.argv[1:3]
+from spell_knowledge import admitted_spell_sources
+
+print(json.dumps(admitted_spell_sources("cross")))
+""",
+            str(scratch_agent),
+            str(AGENT_DIR),
+        ],
+        text=True,
+    )
+    assert json.loads(result) == sorted(sources)
 
 
 def _queries(archetype_id: str) -> MagicMock:

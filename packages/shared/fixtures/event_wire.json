@@ -307,15 +307,6 @@
       "type": "companion_cue",
       "voice_id": "COMPANION_SABLE"
     },
-    "resonance_changed": {
-      "type": "resonance_changed",
-      "state": "stable",
-      "caster_id": "player_1"
-    },
-    "hollow_echo_result": {
-      "type": "hollow_echo_result",
-      "band": "whisper"
-    },
     "xp_awarded": {
       "type": "xp_awarded",
       "amount": 450,
@@ -659,15 +650,6 @@
       "patron_revision": 0
     }
   },
-  "hollow_echo_bands": [
-    "nothing",
-    "whisper",
-    "veil_scar",
-    "sympathetic",
-    "hollow_attention",
-    "reality_fracture",
-    "breach"
-  ],
   "spell_row": {
     "spell_id": "arcane_fireball",
     "name": "Fireball",

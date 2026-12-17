@@ -6,7 +6,6 @@ import { getActivityTypeConfig } from "./training_state_machine.ts";
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 import { logError } from "./env.ts";
-import { getArchetypeChassis } from "./archetypes.ts";
 import { readPlayerSpellTiers } from "./player_spell_tiers.ts";
 import { listSpells } from "./spells.ts";
 import {
@@ -146,7 +145,6 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       }
     }
 
-    const chassis = player.archetypeId ? getArchetypeChassis(player.archetypeId) : undefined;
     const knownSpellIds = new Set(knownSpellRows.map((row) => row.spell_id));
 
     const trainingItems: TemplateItem[] = getAllTrainingPrograms().map((p) => {
@@ -157,18 +155,17 @@ export async function handleGetActivityTemplates(playerId: string): Promise<Resp
       };
       if (p.training_activity_type.startsWith("spell_")) {
         const tier = p.training_activity_type.slice("spell_".length);
-        params.studiable_spell_ids =
-          chassis && player.tiers.includes(tier)
-            ? listSpells()
-                .filter(
-                  (spell) =>
-                    spell.spell_tier === tier &&
-                    (chassis.magic_source === "cross" || chassis.magic_source === spell.source) &&
-                    !knownSpellIds.has(spell.id),
-                )
-                .map((spell) => spell.id)
-                .sort()
-            : [];
+        params.studiable_spell_ids = player.tiers.includes(tier)
+          ? listSpells()
+              .filter(
+                (spell) =>
+                  spell.spell_tier === tier &&
+                  player.sources.includes(spell.source) &&
+                  !knownSpellIds.has(spell.id),
+              )
+              .map((spell) => spell.id)
+              .sort()
+          : [];
       }
       return {
         id: p.id,

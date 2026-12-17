@@ -8,10 +8,10 @@ from sample_fixtures import make_context
 
 import spell_tools
 from recipe_tools import _learn_impl
-from spells import Spell, SpellSource, SpellTier
+from spells import Spell, SpellTier
 
 
-def _spell(spell_id="arcane_fireball", *, tier: SpellTier = "standard", source: SpellSource = "arcane"):
+def _spell(spell_id="arcane_fireball", *, tier: SpellTier = "standard", source: str = "arcane"):
     return Spell(
         voice_class="non_area",
         verbal=True,

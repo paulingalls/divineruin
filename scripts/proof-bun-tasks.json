@@ -54,18 +54,9 @@
         "imports-of": "packages/shared/src/entities/location.test.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/terrain.test.ts"
-      },
-      {
         "imports-of": "packages/shared/src/entities/quest.test.ts"
       },
-      "packages/shared/fixtures/**",
-      "apps/agent/terrain.py",
-      "scripts/pyproject.toml",
-      "scripts/uv.lock",
-      "scripts/.python-version",
-      "apps/agent/region_types.py",
-      ".python-version"
+      "packages/shared/fixtures/**"
     ]
   },
   "bun-design-tokens": {
@@ -90,11 +81,13 @@
     "links": ["node_modules", ".env"],
     "inputs": [
       "schema/*.schema.json",
-      "games/divineruin/content/{archetype_abilities.json,archetype_milestones.json,archetypes.json,companions.json,errand_templates.json,inventory_pools.json,items.json,locations.json,materials_catalog.json,mentor_variants.json,npcs.json,pricing.json,prompt_world.json,recipes.json,role_archetypes.json,spells.json,training_activity_types.json,training_programs.json}",
+      "games/divineruin/content/{archetype_abilities.json,archetype_milestones.json,archetypes.json,companions.json,creatures.json,errand_templates.json,inventory_pools.json,items.json,locations.json,materials_catalog.json,mentor_variants.json,npcs.json,pricing.json,prompt_world.json,recipes.json,role_archetypes.json,spells.json,training_activity_types.json,training_programs.json}",
       "$bun-config",
       "apps/server/package.json",
       "apps/server/tsconfig.json",
       "apps/server/bunfig.toml",
+      { "imports-of": "apps/server/src/condition-vocabulary.test.ts" },
+      { "imports-of": "apps/server/src/npc-disposition-schema.test.ts" },
       { "imports-of": "apps/server/src/rate-limit.test.ts" },
       { "imports-of": "apps/server/src/error-line.test.ts" },
       {
@@ -311,7 +304,7 @@
     "needs": ["bun-stack"]
   },
   "bun-mobile": {
-    "run": "bun scripts/bun-pack-test.ts bun test --cwd apps/mobile",
+    "run": "bun scripts/bun-pack-test.ts bun test --cwd apps/mobile --path-ignore-patterns='**/wire-vocabulary.integration.test.ts'",
     "sets": ["commit", "land", "bun"],
     "links": ["node_modules", ".env"],
     "inputs": [
@@ -657,6 +650,32 @@
       ".python-version"
     ],
     "needs": ["bun-stack"]
+  },
+  "mobile-wire-vocabulary": {
+    "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts bun test --cwd apps/mobile src/__tests__/wire-vocabulary.integration.test.ts",
+    "sets": ["land", "bun"],
+    "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "inputs": [
+      "$bun-config",
+      "apps/mobile/package.json",
+      "apps/mobile/tsconfig.json",
+      "apps/mobile/bunfig.toml",
+      "apps/mobile/test-preload.ts",
+      "apps/mobile/pack-preload.ts",
+      {
+        "imports-of": "apps/mobile/src/__tests__/wire-vocabulary.integration.test.ts"
+      },
+      {
+        "imports-of": "apps/agent/tests/wire_vocabulary_packets.py",
+        "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
+      },
+      "games/fixture/content/{ability_modules,action_sounds,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,scene_encounters,unbound,voice_registry,world_clock}.json",
+      "schema/{ability_modules,action_sounds,archetype_abilities,combat_sounds,companions,creation_offer,creatures,culture,encounter_families,engine_implementations,gods,prompt_world,region,scene_encounters,spell_damage,spells,unbound,vocabulary,voice_registry,world_clock}.schema.json",
+      "apps/agent/uv.lock",
+      "apps/agent/pyproject.toml",
+      "apps/agent/.python-version",
+      ".python-version"
+    ]
   },
   "server-purification": {
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun --env-file=../../.env test --cwd apps/server src/purification.integration.test.ts",

@@ -1,3 +1,5 @@
+import { MUSIC_STATES } from "@divineruin/shared";
+
 export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -274,15 +276,10 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <div class="section" id="sec-music">
   <h2>Music</h2>
   <div class="grid">
-    <button class="btn small" onclick="send({type:'set_music_state',music_state:'exploration'})">exploration</button>
-    <button class="btn small" onclick="send({type:'set_music_state',music_state:'tension'})">tension</button>
-    <button class="btn small" onclick="send({type:'set_music_state',music_state:'combat_standard'})">combat_standard</button>
-    <button class="btn small" onclick="send({type:'set_music_state',music_state:'combat_boss'})">combat_boss</button>
-    <button class="btn small" onclick="send({type:'set_music_state',music_state:'wonder'})">wonder</button>
-    <button class="btn small" onclick="send({type:'set_music_state',music_state:'sorrow'})">sorrow</button>
-    <button class="btn small" onclick="send({type:'set_music_state',music_state:'hollow_dissolution'})">hollow_dissolution</button>
-    <button class="btn small" onclick="send({type:'set_music_state',music_state:'silence'})">silence</button>
-    <button class="btn small" onclick="send({type:'set_music_state',music_state:'title'})">title</button>
+    ${MUSIC_STATES.map(
+      (state) =>
+        `<button class="btn small" onclick="send({type:'set_music_state',music_state:${Bun.escapeHTML(JSON.stringify(state))}})">${Bun.escapeHTML(state)}</button>`,
+    ).join("\n    ")}
   </div>
 </div>
 

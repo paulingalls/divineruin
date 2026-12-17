@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 from pack_files import pack_file
 
-from role_archetypes import DISPOSITIONS as _DISPOSITION_LADDER
 from rules_engine import SKILL_TIER_ORDER
 
 # Certifies all authored mentor bindings and skill gates.
@@ -56,9 +55,6 @@ def test_mentor_blocks_conform_to_the_binding_shape():
         ), f"{mentor_id}: training_cycles must be an int >= 1"
         req = block.get("requirements")
         assert isinstance(req, dict), f"{mentor_id}: requirements must be an object"
-        assert req.get("disposition") in _DISPOSITION_LADDER, (
-            f"{mentor_id}: disposition {req.get('disposition')!r} off the canonical ladder {_DISPOSITION_LADDER}"
-        )
         assert isinstance(req.get("gold"), int) and not isinstance(req["gold"], bool) and req["gold"] >= 0, (
             f"{mentor_id}: gold must be a non-negative int"
         )

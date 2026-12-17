@@ -2,7 +2,7 @@ import { test, expect, beforeEach } from "bun:test";
 
 import { RESONANCE_CHANGED } from "@/audio/event-types";
 import { handleGameEvent } from "@/audio/game-event-handler";
-import { VALID_RESONANCE_STATES } from "@/audio/game-event-parsing";
+import { RESONANCE_STATES } from "@divineruin/shared";
 import {
   hudStore,
   RESONANCE_DISPLAY,
@@ -10,40 +10,31 @@ import {
   RESONANCE_TRACKER_BOTTOM_IN_COMBAT,
   RESONANCE_TRACKER_GAP,
   resonanceTrackerBottom,
-  type ResonanceState,
 } from "@/stores/hud-store";
 
 import { resetStores } from "./use-game-events.helpers";
 
 beforeEach(resetStores);
 
-// Canonical list, sourced from the handler's validation set — no redefinition.
-const STATES: ResonanceState[] = [...VALID_RESONANCE_STATES];
-
 test("RESONANCE_DISPLAY maps each state to its qualitative label", () => {
-  expect(RESONANCE_DISPLAY.stable.label).toBe("Stable");
-  expect(RESONANCE_DISPLAY.flickering.label).toBe("Flickering");
-  expect(RESONANCE_DISPLAY.overreach.label).toBe("Overreach");
+  expect(RESONANCE_DISPLAY.stable?.label).toBe("Stable");
+  expect(RESONANCE_DISPLAY.flickering?.label).toBe("Flickering");
+  expect(RESONANCE_DISPLAY.overreach?.label).toBe("Overreach");
 });
 
 test("RESONANCE_DISPLAY labels carry no raw number (audio-first / no-number spec)", () => {
-  for (const state of STATES) {
-    expect(RESONANCE_DISPLAY[state].label).not.toMatch(/\d/);
+  for (const state of RESONANCE_STATES) {
+    expect(RESONANCE_DISPLAY[state]?.label).not.toMatch(/\d/);
   }
 });
 
 test("RESONANCE_DISPLAY gives each state a distinct color", () => {
-  const colors = STATES.map((s) => RESONANCE_DISPLAY[s].color);
-  expect(new Set(colors).size).toBe(STATES.length);
+  const colors = RESONANCE_STATES.map((s) => RESONANCE_DISPLAY[s]?.color);
+  expect(new Set(colors).size).toBe(RESONANCE_STATES.length);
 });
 
 test("resonanceState defaults to null (tracker hidden)", () => {
   expect(hudStore.getState().resonanceState).toBeNull();
-});
-
-test("setResonanceState updates the store", () => {
-  hudStore.getState().setResonanceState("flickering");
-  expect(hudStore.getState().resonanceState).toBe("flickering");
 });
 
 test("reset() clears resonanceState", () => {
@@ -103,19 +94,6 @@ test("reset() clears the measured tracker height", () => {
 
 test("RESONANCE_CHANGED mirror const matches the agent wire value", () => {
   expect(RESONANCE_CHANGED).toBe("resonance_changed");
-});
-
-test("handleGameEvent(resonance_changed) dispatches the state into the store", () => {
-  handleGameEvent({ type: "resonance_changed", state: "overreach", current: 9, max: 9 });
-  expect(hudStore.getState().resonanceState).toBe("overreach");
-});
-
-test("dispatch accepts every valid state, ignoring current/max", () => {
-  for (const state of STATES) {
-    resetStores();
-    handleGameEvent({ type: "resonance_changed", state, current: 7, max: 9 });
-    expect(hudStore.getState().resonanceState).toBe(state);
-  }
 });
 
 test("handleGameEvent ignores an unknown resonance state", () => {

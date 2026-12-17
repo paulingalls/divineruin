@@ -90,7 +90,7 @@ test("an in-flight spell cycle stays visible after its program leaves the catalo
   setQueryStubs([
     {
       match: "FROM players",
-      result: [spellTierPlayer("mage", 3, ["standard"])],
+      result: [spellTierPlayer("mage", 3, ["standard"], ["arcane"])],
     },
     { match: "claim_activity_slot", result: [{ slot: "training" }] },
     trainingStart,

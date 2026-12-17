@@ -17,7 +17,7 @@ HPCategory = Literal["martial", "primal_divine", "arcane_shadow"]
 ResourcePattern = Literal["stamina_only", "focus_only", "focus_primary", "split"]
 # The archetype's magic source binding (M8). Single source for the primary casters,
 # "cross" for Bard; null/absent for pure martials (no magic). "cross" and the spell
-# catalog's SpellSource intentionally differ — only single sources index the catalog.
+# catalog's source enum intentionally differ — only single sources index the catalog.
 MagicSource = Literal["arcane", "divine", "primal", "cross"]
 SpellTier = Literal["cantrip", "minor", "standard", "major", "supreme"]
 

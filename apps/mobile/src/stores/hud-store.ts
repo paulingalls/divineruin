@@ -78,39 +78,26 @@ export interface SpecializationChoiceState {
   options: SpecializationOption[];
 }
 
-// Qualitative Resonance state (M3.1). Mirrors the agent's ResState — the HUD shows
-// only this label, never the underlying number (audio-first / no-number spec).
-export type ResonanceState = "stable" | "flickering" | "overreach";
+export type ResonanceState = string;
 
 // Qualitative display for each Resonance state — label + accent color, never a
 // number. Calm ash for Stable, the Veil teal (hollow) for Flickering, danger ember
 // for Overreach. Lives here (not resonance-tracker.tsx) so it is unit-testable
 // without importing react-native — the bun suite has no JSX renderer and the RN mock
 // omits View/Text, so a .tsx import throws at module load.
-export const RESONANCE_DISPLAY: Record<ResonanceState, { label: string; color: string }> = {
+export const RESONANCE_DISPLAY: Record<string, { label: string; color: string } | undefined> = {
   stable: { label: "Stable", color: BrandColors.ash },
   flickering: { label: "Flickering", color: BrandColors.hollow },
   overreach: { label: "Overreach", color: BrandColors.ember },
 };
 
-// The seven Hollow Echo bands (M3.2). Mirrors the agent's hollow_echo._BANDS ids —
-// when an Overreach cast tears the Veil, story-004 publishes HOLLOW_ECHO_RESULT
-// {band}; the dramatic overlay flashes this band, never the raw d20 (same no-number
-// discipline as Resonance).
-export type HollowEchoBand =
-  | "nothing"
-  | "whisper"
-  | "veil_scar"
-  | "sympathetic"
-  | "hollow_attention"
-  | "reality_fracture"
-  | "breach";
+export type HollowEchoBand = string;
 
 // Qualitative display for each band: a short label + accent color, scaling from calm
 // (a clean "Nothing stirs") through the Veil teal to danger ember as the Veil tears.
 // Lives here (not hollow-echo-overlay.tsx) so the bun suite can assert it without a
 // .tsx import (mobile-bun-tsx convention).
-export const HOLLOW_ECHO_DISPLAY: Record<HollowEchoBand, { label: string; color: string }> = {
+export const HOLLOW_ECHO_DISPLAY: Record<string, { label: string; color: string } | undefined> = {
   nothing: { label: "Nothing Stirs", color: BrandColors.ash },
   whisper: { label: "Whisper", color: BrandColors.ash },
   veil_scar: { label: "Veil Scar", color: BrandColors.hollow },

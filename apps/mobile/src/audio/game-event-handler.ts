@@ -2,7 +2,6 @@ import { handlePatronAbilitiesUpdated } from "./patron-abilities";
 import { playSfx } from "./sfx-player";
 import { hapticDiceRoll, hapticItemAcquired, hapticLevelUp } from "./haptics";
 import { overrideMusicState } from "./music-player";
-import type { MusicState } from "./music-registry";
 import * as E from "./event-types";
 import Constants from "expo-constants";
 import { getApiBase, resolveApiUrl } from "@/utils/base-url";
@@ -15,7 +14,7 @@ import { transcriptStore } from "@/stores/transcript-store";
 import { hudStore } from "@/stores/hud-store";
 import { panelStore } from "@/stores/panel-store";
 import { portraitStore } from "@/stores/portrait-store";
-import type { CreationCard, HollowEchoBand, ResonanceState } from "@/stores/hud-store";
+import type { CreationCard } from "@/stores/hud-store";
 import {
   parseGameEvent,
   VALID_MUSIC_STATES,
@@ -161,8 +160,8 @@ export function handleGameEvent(event: DataChannelEvent): void {
 
     case E.SET_MUSIC_STATE:
       if (typeof event.music_state === "string") {
-        if (VALID_MUSIC_STATES.has(event.music_state as MusicState)) {
-          overrideMusicState(event.music_state as MusicState);
+        if (VALID_MUSIC_STATES.has(event.music_state)) {
+          overrideMusicState(event.music_state);
         } else {
           console.warn("[game-events] Invalid music_state:", event.music_state);
         }
@@ -236,10 +235,11 @@ export function handleGameEvent(event: DataChannelEvent): void {
       // Multi-player (M14 story-004): the agent pushes each party member's own state under a
       // caster_id. The HUD keeps ONE global resonance tracker, so filter to the local player.
       if (
+        typeof event.state === "string" &&
         isEventForLocalPlayer(event.caster_id) &&
-        VALID_RESONANCE_STATES.has(event.state as ResonanceState)
+        VALID_RESONANCE_STATES.has(event.state)
       ) {
-        hudStore.getState().setResonanceState(event.state as ResonanceState);
+        hudStore.getState().setResonanceState(event.state);
       }
       break;
     }
@@ -248,7 +248,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
       // An Overreach cast tore the Veil. Flash the dramatic band overlay; only the
       // qualitative band crosses the wire (raw d20 stays server-side). An unknown
       // band is dropped (fail-safe) rather than rendering a blank overlay.
-      if (VALID_HOLLOW_ECHO_BANDS.has(event.band as HollowEchoBand)) {
+      if (typeof event.band === "string" && VALID_HOLLOW_ECHO_BANDS.has(event.band)) {
         hudStore.getState().pushOverlay("hollow_echo", { band: event.band }, HOLLOW_ECHO_TTL_MS);
       }
       break;

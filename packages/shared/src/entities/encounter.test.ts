@@ -61,6 +61,7 @@ for (const row of contractCorpus.valid.filter((r) =>
   });
 for (const row of contractCorpus.invalid.filter(
   (r) =>
+    r.name === "unknown_condition" ||
     /^(recharge_|advantage_|active_healing_|active_prepare_attack_|mark_|structured_save_)/.test(
       r.name,
     ) ||

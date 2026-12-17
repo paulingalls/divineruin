@@ -7,7 +7,6 @@ from dataclasses import dataclass, field, fields
 from typing import TYPE_CHECKING, Literal, cast
 
 import ability_registry
-import conditions
 from combat_spell_profile import HealProfile, ItemCreationProfile, SaveConditionProfile, damage_profile, recipient_spec
 from creature_schema import CATEGORIES
 from world_schema import ContentSchemaError, schema_enum, validate_world_row
@@ -17,9 +16,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("divineruin.spells")
 
-SpellSource = Literal["arcane", "divine", "primal"]
 SpellTier = Literal["cantrip", "minor", "standard", "major", "supreme"]
 
+SPELL_SOURCES = schema_enum("spells.schema.json", "properties", "source")
 SPELL_SOUND_KEYS = frozenset(schema_enum("spells.schema.json", "properties", "sound_id"))
 
 
@@ -27,7 +26,7 @@ SPELL_SOUND_KEYS = frozenset(schema_enum("spells.schema.json", "properties", "so
 class Spell:
     id: str
     name: str
-    source: SpellSource
+    source: str
     spell_tier: SpellTier
     focus_cost: int
     mechanics: str
@@ -65,14 +64,9 @@ def parse_spell_row(spell_id: str, data: dict) -> Spell:
     if data["id"] != spell_id:
         raise ContentSchemaError(f"spells.json: {spell_id}: /id: does not match the catalog key")
     ctx = f"spell {spell_id!r}"
-    applies_condition = data.get("applies_condition")
-    if applies_condition is not None:
-        conditions.assert_known_condition(applies_condition, ctx)
     save_condition = data.get("save_condition")
     if save_condition is not None:
         save_condition = dict(save_condition)
-        if save_condition["condition"] not in conditions.CONDITION_CATALOG:
-            raise ValueError(f"{ctx} save_condition.condition must name a known condition")
         if "target_category" in save_condition and save_condition["target_category"] not in CATEGORIES:
             raise ValueError(f"{ctx} save_condition.target_category must name a known category")
         if "hp_ceiling" in save_condition:
@@ -108,7 +102,7 @@ def parse_spell_row(spell_id: str, data: dict) -> Spell:
         audio_cue=data["audio_cue"],
         concentration=concentration,
         concentration_duration_seconds=int(data["concentration_duration_seconds"]) if concentration else None,
-        applies_condition=applies_condition,
+        applies_condition=data.get("applies_condition"),
         max_targets=int(max_targets) if max_targets is not None else None,
         sound_id=data["sound_id"],
         combat_damage=damage_profile(data.get("combat_damage")),

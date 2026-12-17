@@ -1,6 +1,7 @@
 from collections.abc import Iterable
 
 import abilities
+from spells import SPELL_SOURCES
 
 
 def validate_spell_source(magic_source: str | None, spell_source: str) -> None:
@@ -9,6 +10,17 @@ def validate_spell_source(magic_source: str | None, spell_source: str) -> None:
 
     holder = f"{magic_source} magic" if magic_source else "an archetype with no magic source"
     raise ValueError(f"{spell_source} spells cannot be held by {holder}")
+
+
+def admitted_spell_sources(magic_source: str | None) -> list[str]:
+    sources: list[str] = []
+    for source in SPELL_SOURCES:
+        try:
+            validate_spell_source(magic_source, source)
+        except ValueError:
+            continue
+        sources.append(source)
+    return sorted(sources)
 
 
 def castable_spell_ids(archetype_id: str | None, library_ids: Iterable[str]) -> frozenset[str]:

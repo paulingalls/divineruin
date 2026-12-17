@@ -1,11 +1,11 @@
 """Pure Resonance generation, state, decay and racial reduction mechanics."""
 
 import math
-from typing import Literal
 
 from terrain import resonance_base
+from world_schema import check_vocabulary_keys
 
-ResState = Literal["stable", "flickering", "overreach"]
+ResState = str
 
 # The post-reveal Veythar multiplier reserves the compromised divine-filter seam.
 RESONANCE_GENERATION_MULTIPLIERS: dict[str, float] = {
@@ -23,6 +23,8 @@ STATE_MODIFIERS: dict[ResState, dict[str, int]] = {
     "flickering": {"damage_dice": 1, "dc": 0},
     "overreach": {"damage_dice": 2, "dc": 2},
 }
+
+check_vocabulary_keys("resonance_state", set(STATE_MODIFIERS))
 
 
 def calculate_resonance_generated(focus_cost: int, source: str, terrain: str | None) -> int:

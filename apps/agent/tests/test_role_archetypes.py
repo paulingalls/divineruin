@@ -1,11 +1,14 @@
 import json
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from pack_files import pack_file
+from scratch_schema import AGENT_DIR, scratch_agent_with_schemas
 
 import role_archetypes
 from role_archetypes import (
-    DISPOSITIONS,
     create_npc_from_archetype,
     get_role_archetype,
     is_loaded,
@@ -149,9 +152,46 @@ class TestShiftDisposition:
         assert shift_disposition("hostile", -3) == "hostile"
         assert shift_disposition("trusted", 5) == "trusted"
 
-    def test_zero_delta_is_identity_for_every_tier(self):
-        for tier in DISPOSITIONS:
-            assert shift_disposition(tier, 0) == tier
+    def test_rank_and_shift_follow_schema_order(self, tmp_path: Path) -> None:
+        scratch_agent = scratch_agent_with_schemas(tmp_path, "role_archetypes")
+        schema_path = tmp_path / "schema" / "role_archetypes.schema.json"
+        schema = json.loads(schema_path.read_text())
+        ladder = schema["$defs"]["disposition"]["enum"]
+        ladder.append("scratch_exalted")
+        schema_path.write_text(json.dumps(schema))
+
+        result = subprocess.check_output(
+            [
+                sys.executable,
+                "-I",
+                "-c",
+                """
+import json
+import sys
+
+sys.path[:0] = sys.argv[1:3]
+from role_archetypes import DISPOSITIONS, disposition_rank, shift_disposition
+
+ladder = json.loads(sys.argv[3])
+print(json.dumps({
+    "ladder": DISPOSITIONS,
+    "ranks": [disposition_rank(tier) for tier in ladder],
+    "zero_shifts": [shift_disposition(tier, 0) for tier in DISPOSITIONS],
+    "last_shift": shift_disposition(ladder[-2], 1),
+}))
+""",
+                str(scratch_agent),
+                str(AGENT_DIR),
+                json.dumps(ladder),
+            ],
+            text=True,
+        )
+        observed = json.loads(result)
+        assert observed["ranks"][-1] == len(ladder) - 1
+        assert observed["last_shift"] == ladder[-1]
+        assert observed["ladder"] == ladder
+        assert observed["ranks"] == list(range(len(ladder)))
+        assert observed["zero_shifts"] == ladder
 
     def test_off_ladder_base_fails_loud(self):
         with pytest.raises(ValueError):

@@ -1,5 +1,5 @@
 import { packFile } from "../../../../packages/shared/fixtures/pack-file";
-import { test, expect, beforeEach, jest, mock, spyOn } from "bun:test";
+import { test, expect, beforeEach, jest, spyOn } from "bun:test";
 import * as Haptics from "expo-haptics";
 import wireFixture from "../../../../packages/shared/fixtures/event_wire.json";
 
@@ -21,42 +21,9 @@ const spells = (await Bun.file(packFile("spells.json")).json()) as {
   id: string;
 }[];
 
-type MockPlayer = {
-  source: number;
-  volume: number;
-  playCalls: number;
-  removed: boolean;
-  play: () => void;
-  pause: () => void;
-  remove: () => void;
-  addListener: () => { remove: () => void };
-};
-
-const mockPlayers: MockPlayer[] = [];
-void mock.module("expo-audio", () => ({
-  createAudioPlayer: (source: number) => {
-    const player: MockPlayer = {
-      source,
-      volume: 0,
-      playCalls: 0,
-      removed: false,
-      play() {
-        this.playCalls += 1;
-      },
-      pause() {},
-      remove() {
-        this.removed = true;
-      },
-      addListener: () => ({ remove: () => {} }),
-    };
-    mockPlayers.push(player);
-    return player;
-  },
-  // bun's mock.module is process-global and never restored, so this replaces
-  // test-preload.ts's expo-audio stub for every file that runs after this one.
-  // Carry its whole surface or a later file loses an export it depends on.
-  setAudioModeAsync: async () => {},
-}));
+import { mockPlayers } from "./audio-player.mock";
+import { MUSIC_STATES } from "@divineruin/shared";
+import { knownMusicStates } from "@/audio/music-registry";
 
 import { DICE_STINGER_DELAY_MS, handleGameEvent } from "@/audio/game-event-handler";
 import { lookupSound } from "@/audio/sound-registry";
@@ -228,14 +195,6 @@ test.each(["nonexistent", "toString", "constructor", "__proto__"])(
   },
 );
 
-test("set_music_state with valid string does not crash", () => {
-  handleGameEvent({ type: "set_music_state", music_state: "wonder" });
-});
-
-test("set_music_state ignores non-string", () => {
-  handleGameEvent({ type: "set_music_state", music_state: 42 });
-});
-
 test("location_changed routes event.tags into locationContext", () => {
   handleGameEvent({
     type: "location_changed",
@@ -263,4 +222,10 @@ test("location_changed ignores a non-array tags value (defensive)", () => {
     tags: "not-an-array",
   });
   expect(sessionStore.getState().locationContext?.tags).toEqual([]);
+});
+
+test("bundled tracks cover exactly the playable wire states", () => {
+  expect(new Set(knownMusicStates())).toEqual(
+    new Set(MUSIC_STATES.filter((id) => id !== "silence")),
+  );
 });

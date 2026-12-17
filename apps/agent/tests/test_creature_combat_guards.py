@@ -21,8 +21,6 @@ def translate(source, **kwargs):
         lambda r: r.update(save_proficiencies=["BAD"]),
         lambda r: r["attacks"][0].update(to_hit="four"),
         lambda r: r["attacks"][0].update(damage="oops"),
-        lambda r: r["attacks"][0].update(properties=["grapple"]),
-        lambda r: r["attacks"][0].update(applies_condition="unknown", save="DEX", dc=12),
         lambda r: r["attacks"][0].update(recharge={"kind": "roll", "die": 6, "threshold": 7}),
     ],
 )
@@ -57,8 +55,14 @@ def test_translation_rejects_named_custom_and_unusable_pool():
         translate(source)
 
 
-@pytest.mark.parametrize("carrier", ["grapple", "condition"])
-def test_invalid_carriers_are_rejected_by_both_contracts(carrier):
+@pytest.mark.parametrize(
+    "carrier, diagnostic",
+    [
+        ("grapple", r"attacks\[0\]"),
+        ("condition", "/attacks/0/applies_condition: 'unknown' is not one of"),
+    ],
+)
+def test_invalid_carriers_are_rejected_by_both_contracts(carrier, diagnostic):
     source = row("bandit")
     action = source["attacks"][0]
     if carrier == "grapple":
@@ -66,7 +70,7 @@ def test_invalid_carriers_are_rejected_by_both_contracts(carrier):
     else:
         action.update(applies_condition="unknown", save="DEX", dc=12)
     assert validate_creature_stat_block(source)
-    with pytest.raises(ValueError, match=r"attacks\[0\]"):
+    with pytest.raises(ValueError, match=diagnostic):
         translate(source)
 
 

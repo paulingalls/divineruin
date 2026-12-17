@@ -3,27 +3,21 @@ import { test, expect, describe } from "bun:test";
 
 import { BrandColors } from "@/constants/theme";
 import {
-  CONDITION_TYPES,
   CONDITION_DISPLAY,
   getConditionDisplay,
   formatConditionLabel,
-  type ConditionType,
 } from "@/components/hud/condition-display";
 
 describe("CONDITION_DISPLAY completeness", () => {
-  test("covers exactly the runtime catalog condition types", () => {
-    // Temporary Hollowed is an engine marker without a dedicated HUD entry.
-    const displayedConditions = CONDITION_NAMES.filter((name) => name !== "temporary_hollowed");
-    expect([...CONDITION_TYPES].sort()).toEqual(displayedConditions.sort());
-  });
-
-  test("every condition type has a non-empty label, icon, and a brand color", () => {
+  test("renders every catalog condition with a label, icon and brand color", () => {
     const palette = new Set<string>(Object.values(BrandColors));
-    for (const type of CONDITION_TYPES) {
-      const display = CONDITION_DISPLAY[type];
+    expect(Object.keys(CONDITION_DISPLAY).sort()).toEqual([...CONDITION_NAMES].sort());
+    for (const name of CONDITION_NAMES) {
+      const display = CONDITION_DISPLAY[name];
       expect(display.label.length).toBeGreaterThan(0);
       expect(display.icon.length).toBeGreaterThan(0);
       expect(palette.has(display.color)).toBe(true);
+      expect(getConditionDisplay(name)).toBe(display);
     }
   });
 
@@ -53,8 +47,12 @@ describe("getConditionDisplay", () => {
     });
   });
 
-  test("returns the mapped entry for a known type", () => {
-    expect(getConditionDisplay("exhausted")).toBe(CONDITION_DISPLAY.exhausted);
+  test("displays Temporary Hollowed with the Hollow accent", () => {
+    expect(getConditionDisplay("temporary_hollowed")).toEqual({
+      label: "Temporary Hollowed",
+      icon: "moon-waning-crescent",
+      color: BrandColors.hollow,
+    });
   });
 
   test.each([
@@ -91,9 +89,6 @@ describe("formatConditionLabel", () => {
     expect(formatConditionLabel("flummoxed", 2)).toBe("Flummoxed ×2");
   });
 });
-
-const _typeGuard: ConditionType = "exhausted";
-void _typeGuard;
 
 test.each([
   ["iron_resolve", "Iron Resolve", "shield-plus"],
