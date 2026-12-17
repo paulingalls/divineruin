@@ -150,12 +150,15 @@ class TestSpecializationTapHandler:
         handler._on_data_received(_make_data_packet(SPEC_TAP, topic="other"))
         session.generate_reply.assert_not_called()
 
-    def test_ignores_wrong_type(self):
+    def test_ignored_tap_does_not_start_cooldown(self) -> None:
         handler, session = _make_spec_handler()
         handler._on_data_received(
             _make_data_packet({"type": "creation_card_tap", "card_id": "elari", "category": "race"})
         )
         session.generate_reply.assert_not_called()
+
+        handler._on_data_received(_make_data_packet(SPEC_TAP))
+        session.generate_reply.assert_called_once()
 
     def test_cooldown_prevents_rapid_taps(self):
         handler, session = _make_spec_handler()
