@@ -87,6 +87,7 @@
       "apps/server/tsconfig.json",
       "apps/server/bunfig.toml",
       { "imports-of": "apps/server/src/condition-vocabulary.test.ts" },
+      { "imports-of": "apps/server/src/npc-disposition-schema.test.ts" },
       { "imports-of": "apps/server/src/rate-limit.test.ts" },
       { "imports-of": "apps/server/src/error-line.test.ts" },
       {

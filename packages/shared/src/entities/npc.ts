@@ -20,7 +20,7 @@ export interface NpcSchedule {
 // NPC; its requirements gate every variant that mentor teaches in mentor_variants.json.
 // effect/narration/culture per variant live in mentor_variants.json — not duplicated here.
 export interface NpcMentorRequirements {
-  disposition: Disposition; // minimum standing on the canonical 5-tier ladder
+  disposition: Disposition; // minimum standing required for training
   quest: string | null; // optional proving-quest id
   gold: number; // training fee
   skill: string | null; // optional "SkillName: Tier" gate, e.g. "Athletics: Trained"
@@ -54,7 +54,7 @@ export interface Npc {
     feature_rotation: { item_id: string; road_story: string }[];
     rumors?: { item_id: string; quest_id: string; stage_id: string; hook: string }[];
   };
-  default_disposition: Disposition; // canonical 5-tier ladder (story-004); see role_archetype.ts
+  default_disposition: Disposition;
   disposition_modifiers?: Record<string, number>;
   inventory_pool: string | null;
   services?: ArchetypeService[]; // per-NPC economy overrides (M6.1)

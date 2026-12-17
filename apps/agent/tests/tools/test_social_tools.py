@@ -9,7 +9,7 @@ from sample_fixtures import FixedRng, published_events
 
 import event_types as E
 from check_tools import VALID_CHECK_MODES, _check_impl
-from role_archetypes import shift_disposition
+from role_archetypes import DISPOSITIONS, shift_disposition
 from social_tools import _check_social_impl
 from tools._helpers import _ctx_with_bus, _social_mocks
 
@@ -36,7 +36,7 @@ class TestCheckSocialHappyPath:
         assert result["outcome"] in ("success", "failure")
         assert result["narrative_cue"]
         assert result["previous_disposition"] == "neutral"
-        assert result["new_disposition"] in ("hostile", "unfriendly", "neutral", "friendly", "trusted")
+        assert result["new_disposition"] in DISPOSITIONS
 
     @pytest.mark.asyncio
     async def test_dc_includes_disposition_modifier(self):

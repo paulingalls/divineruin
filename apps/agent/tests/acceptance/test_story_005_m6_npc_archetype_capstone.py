@@ -12,8 +12,6 @@ import db
 import npcs
 import role_archetypes
 
-_DISPOSITION_LADDER = ("hostile", "unfriendly", "neutral", "friendly", "trusted")
-
 
 @pytest.fixture(scope="module")
 def capstone_server(migrated_db: str) -> Iterator[dict[str, str]]:
@@ -76,7 +74,6 @@ async def test_npc_catalog_refuses_invalid_knowledge_before_publication(reset_db
 
 @pytest.mark.asyncio
 async def test_create_npc_from_archetype_over_real_catalog(reset_db_pool: str) -> None:
-    assert _DISPOSITION_LADDER == role_archetypes.DISPOSITIONS
     await role_archetypes.load_role_archetypes()
 
     npc = role_archetypes.create_npc_from_archetype("fixture_smith", {"id": "npc_cap_smith", "name": "Cap Smith"})
@@ -85,7 +82,7 @@ async def test_create_npc_from_archetype_over_real_catalog(reset_db_pool: str) -
     assert npc["name"] == "Cap Smith"
     # Archetype-sourced fields are present and dict-shaped (asdict, JSON-normalized).
     assert npc["role_archetype"] == "fixture_smith"
-    assert npc["default_disposition"] in _DISPOSITION_LADDER
+    assert npc["default_disposition"] in role_archetypes.DISPOSITIONS
     assert isinstance(npc["services"], list)
     if npc["combat_stats"] is not None:
         assert isinstance(npc["combat_stats"], dict)

@@ -5,15 +5,13 @@ from pack_files import pack_file
 
 from aethos_clock import world_clock
 from npcs import get_npc_sync, parse_npc_row
-from role_archetypes import get_role_archetype
+from role_archetypes import DISPOSITIONS, get_role_archetype
 from tool_support import filter_knowledge
 
 # Certifies authored NPC identities, bindings, personas and disposition remaps.
 pytestmark = pytest.mark.pack_acceptance
 
 _CONTENT_PATH = pack_file("npcs.json")
-
-_CANONICAL_DISPOSITIONS = {"hostile", "unfriendly", "neutral", "friendly", "trusted"}
 
 _DISPOSITION_REMAP = {
     "elder_yanna": ("wary", "unfriendly"),
@@ -54,7 +52,7 @@ def test_every_role_archetype_resolves_in_catalog():
 
 def test_default_disposition_on_canonical_ladder():
     for npc_id, npc in _parsed().items():
-        assert npc["default_disposition"] in _CANONICAL_DISPOSITIONS, (
+        assert npc["default_disposition"] in DISPOSITIONS, (
             f"{npc_id} default_disposition {npc['default_disposition']!r} off the canonical ladder"
         )
 
