@@ -4,10 +4,6 @@ import { validateContentRow } from "./content-schema.ts";
 
 let archetypes: ReadonlyMap<string, Archetype> = new Map();
 
-export function getArchetypeChassis(id: string): Archetype | undefined {
-  return archetypes.get(id);
-}
-
 export function listArchetypes(): Archetype[] {
   return Array.from(archetypes.values());
 }

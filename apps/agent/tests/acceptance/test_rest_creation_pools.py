@@ -94,9 +94,10 @@ def test_created_and_legacy_characters_can_recover_their_declared_pools(harness)
             await db_mutations.create_player(walk.player, None, data)
             await walk.pool.execute(MIGRATION.read_text())
             replayed = await walk.row(walk.player)
-            # The companion and spell-tier stamps have their own acceptance walks.
+            # Companion and spell projections have their own acceptance walks.
             assert replayed.pop("companion")["assigned_id"]
             replayed.pop("unlocked_spell_tiers")
+            replayed.pop("admitted_spell_sources")
             assert replayed == {
                 **data,
                 "hp": {**data["hp"], "effective_max": data["hp"]["max"]},
@@ -239,6 +240,7 @@ async def create_from_choices(race: str, archetype: str, *, player_id: str | Non
     assert saved["divine_favor"].pop("tier") is None
     assert saved.pop("companion")["assigned_id"]
     saved.pop("unlocked_spell_tiers")
+    saved.pop("admitted_spell_sources")
     return {"player": saved, "receipt": receipt, "spells": sorted(learned, key=lambda row: row["spell_id"])}
 
 
@@ -359,16 +361,17 @@ async def test_seeded_pack_controls_creation_offers_and_defaults(
                         for event, _ in run.events[events:]
                         if event["type"] in (E.CREATION_CARD_SELECTED, E.CREATION_CARDS)
                     ]
-                await finish_scratch_creation(run, "paladin", "zhael", "Zhael")
+                await finish_scratch_creation(run, "paladin", "zhael", "Zhael", ["divine"])
                 await until(lambda: run.instructed("deliver Beat 1: the Arrival"))
                 await until(lambda: run.session.current_speech is None)
                 snapshots = len(run.packets(E.SESSION_INIT))
                 await run.reconnect()
                 await until(lambda: len(run.packets(E.SESSION_INIT)) > snapshots)
                 assert_scratch_snapshot(run, "paladin", "zhael")
+                assert run.packets(E.SESSION_INIT)[-1]["character"]["admitted_spell_sources"] == ["divine"]
 
             async with episode(livekit_server, tmp_path) as run:
-                await finish_scratch_creation(run, "mage", "valdris", "Valdris")
+                await finish_scratch_creation(run, "mage", "valdris", "Valdris", ["arcane"])
         finally:
             await db.close_all()
             config.undo()
@@ -376,15 +379,19 @@ async def test_seeded_pack_controls_creation_offers_and_defaults(
             install_test_catalogs()
 
 
-async def finish_scratch_creation(run: Episode, calling: str, patron: str, patron_name: str) -> None:
+async def finish_scratch_creation(
+    run: Episode, calling: str, patron: str, patron_name: str, sources: list[str]
+) -> None:
     await run.command("set_creation_choice", {"category": "class", "value": calling})
     await run.command("set_creation_choice", {"category": "name", "value": "Vale"})
     receipt = await run.command("finalize_character", {})
     assert receipt["character"]["race"] == "Korath"
     assert receipt["character"]["deity"] == patron_name
+    assert receipt["character"]["class"].casefold() == calling
     saved = await db_queries.get_player(run.player_id)
     assert saved is not None
     assert (saved["race"], saved["class"], saved["deity"]) == ("korath", calling, patron)
+    assert saved["admitted_spell_sources"] == sources
     assert saved["divine_favor"]["patron"] == run.session.userdata.patron_id == patron
     await until(lambda: run.packets(E.SESSION_INIT))
     assert_scratch_snapshot(run, calling, patron)
