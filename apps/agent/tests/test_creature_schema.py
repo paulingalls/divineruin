@@ -30,6 +30,10 @@ def test_shared_creature_corpus():
         assert case["block"]["loot_table_id"] in ids
         assert validate_creature_stat_block(case["block"]) == [], case["name"]
     for case in invalid:
+        if "expected_prefix" in case:
+            [problem] = validate_creature_stat_block(case["block"])
+            assert problem.startswith(case["expected_prefix"]), case["name"]
+            continue
         if "field" in case:
             assert all(case["field"] in reason for reason in case["expected"]), case["name"]
         assert validate_creature_stat_block(case["block"]) == case["expected"], case["name"]

@@ -10056,9 +10056,7 @@
           "greyvale"
         ]
       },
-      "expected": [
-        "enemy 'attacks[0]' action 'Corrosive Touch' applies_condition 'sleepy' is not a known condition"
-      ]
+      "expected_prefix": "/attacks/0/applies_condition: 'sleepy' is not one of"
     },
     {
       "name": "half_without_damage",

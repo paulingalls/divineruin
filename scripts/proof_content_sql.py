@@ -149,6 +149,7 @@ def content_check_task(checker, pack, registration_inputs):
         ],
         "keyed": [
             content_path(pack, "*.json"),
+            "schema/vocabulary.schema.json",
             "apps/mobile/assets/sounds/**" if pack == FIXTURE else SOUND_ASSET_KEYS,
             *sources,
             *identity_inputs,
