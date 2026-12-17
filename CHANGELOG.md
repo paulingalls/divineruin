@@ -1,5 +1,54 @@
 # Changelog
 
+## 0.121.5
+
+The DM agent and mobile character sheet now use the same patron snapshot contract for session setup and live updates.
+
+Release steps: none.
+
+HP updates now carry current, maximum, and temporary HP together. Mobile applies the full update after validating it.
+
+Release steps: none.
+
+Inventory refresh, session hydration and activity responses validate the same inventory snapshot. Invalid room updates leave the last valid inventory visible.
+
+Release steps: none.
+
+Session summaries use the same format whether the recap arrives in the room or is recovered after disconnecting. If the generated recap is incomplete, the summary uses recent session events and keeps the earned XP, finds, and quest progress.
+
+Release steps: none.
+
+Creation taps, specialization taps and leave requests use the same wire contract on mobile and in the agent. The agent logs malformed hints and drops them before they consume a valid tap or start a departure.
+
+Release steps: none.
+
+<!--
+Player hint literal census
+
+Protocol values
+- schema/wire/player_hints.schema.json: creation_card_tap (creationTap.type), specialization_choice_tap (specializationTap.type), leave_requested (leaveRequest.type), player_hints (topic).
+- packages/shared/src/wire/generated/player_hints.js: all four values are generated from those definitions.
+- apps/agent/tests/test_card_tap_handler.py: creation_card_tap in wrong topic, outside creation, unknown card, rapid tap, after cooldown and the specialization listener's valid alternate branch. specialization_choice_tap in SPEC_TAP and the malformed semantic ID case.
+- apps/agent/tests/test_guest_social.py: specialization_choice_tap in the guest fork resolution.
+- apps/agent/tests/acceptance/test_leave_summary.py: leave_requested in the shared real-room sender and the authorized extra-field case. player_hints in those two publish calls and the handoff collector.
+- e2e/specs/session-summary.e2e.ts: leave_requested and player_hints in the browser's explicit leave packet.
+- apps/mobile/src/__tests__/specialization-choice.test.ts and apps/mobile/src/__tests__/use-creation-hints.test.ts: no retained literals. The real producers replace the positive and copied expectations.
+- apps/server/src/debug-page.ts and packages/shared/fixtures/event_wire.json: none of the four values.
+
+Other raw player_hints hits identify files or modules
+- apps/agent/card_tap_handler.py and apps/agent/event_types.py: schema filename in the parser and the three schema const reads.
+- apps/agent/tests/test_event_payload_owners.py and apps/agent/tests/acceptance/test_leave_summary.py: schema filename in the declaration check and warning expectation.
+- apps/mobile/src/audio/event-types.ts, apps/mobile/src/audio/player-hints.ts and apps/mobile/src/__tests__/wire-player-hints.integration.test.ts: schema imports, validator imports, diagnostic filename and the integration's Python bridge path.
+- packages/shared/package.json and scripts/proof-bun-tasks.json: validator export, generated file paths and the Python bridge path.
+- schema/wire/player_hints.schema.json and docs/milestones/16_one_owner_per_rule.md: schema ID and milestone link.
+-->
+
+Five data-channel payloads now follow one schema file each under schema/wire/: the patron snapshot, HP updates, inventory snapshots, session summaries and player hints. The agent checks each payload before it sends it, and mobile checks it on arrival with a validator generated from the same file. A malformed packet is refused with a logged diagnostic instead of rendering blank or default values. Inventory views no longer list a stored stack whose quantity is zero.
+
+During the deploy, a recap stored before this release that fails the new summary schema returns an error instead of a partial recap. That exposure lasts at most until the two-hour session outcome key expires.
+
+Release steps: Run `bun run scripts/migrate.ts` in the production deployment environment against the managed PostgreSQL database before the new server and agent take traffic. This applies migration 106, which replaces the `inventory_snapshot` function so it leaves out zero-quantity stacks. It writes the production schema and makes no paid provider calls.
+
 ## 0.121.4
 
 Native microphone verification now records the BlackHole input during playback and reports its peak and loud-frame count to help diagnose failed marker delivery.
