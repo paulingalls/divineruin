@@ -532,7 +532,7 @@
 
     "@oxc-project/types": ["@oxc-project/types@0.154.0", "", {}, "sha512-KYOUGQFlLWR+s4QMV2Q9ko38TZm7EdO87Qm7rvZLqk/webse/cDjtyxKhg/47l0byCbs/k46LT8qc4PKjAikzA=="],
 
-    "@pi-innovations/proof": ["@pi-innovations/proof@github:paulingalls/proof#d9be595", { "hasInstallScript": true, "bin": { "proof": "src/cli.ts" } }, "paulingalls-proof-d9be595", "sha512-qvSXfV1EZLj4ZmYr5MOx16vwnARd0drBwVPgBGeCvgo29RCeXwA/YX5qScxyAULBgBuODyslDNzuHqAaFf5vOg=="],
+    "@pi-innovations/proof": ["@pi-innovations/proof@github:paulingalls/proof#bb4755c", { "hasInstallScript": true, "bin": { "proof": "src/cli.ts" } }, "paulingalls-proof-bb4755c", "sha512-S9o3OUM7CDZqQqSimAjBXImdadGIiPHiPgdcpHZ0fstCFkKB9vniyMfEPNzZnAX6HxFtOACBUko/5OqykGEaWQ=="],
 
     "@protobufjs/aspromise": ["@protobufjs/aspromise@1.1.2", "", {}, "sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ=="],
 
