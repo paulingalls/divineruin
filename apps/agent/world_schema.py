@@ -48,6 +48,11 @@ def check_vocabulary_keys(definition: str, keys: set[str]) -> None:
         )
 
 
+def schema_const(filename: str, *path: str) -> str:
+    """Read a wire name from its schema declaration."""
+    return _schema_node(filename, path)["const"]
+
+
 def schema_pattern(filename: str, *path: str) -> str:
     """Read a schema pattern used by a runtime consumer."""
     return _schema_node(filename, path)["pattern"]

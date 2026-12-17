@@ -19,6 +19,10 @@
       "types": "./src/wire/generated/session_summary.d.ts",
       "default": "./src/wire/generated/session_summary.js"
     },
+    "./wire/player_hints": {
+      "types": "./src/wire/generated/player_hints.d.ts",
+      "default": "./src/wire/generated/player_hints.js"
+    },
     "./wire/patron_snapshot": {
       "types": "./src/wire/generated/patron_snapshot.d.ts",
       "default": "./src/wire/generated/patron_snapshot.js"

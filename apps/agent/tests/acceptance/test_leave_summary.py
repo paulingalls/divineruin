@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 from pathlib import Path
 from typing import Any
 from unittest.mock import patch
@@ -327,7 +328,7 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch, delivery
                     await redis.delete(f"room_owner:{name}", f"room_dispatched:{name}")
 
 
-async def test_sender_authorization_survives_handoff(livekit_server, reset_db_pool):
+async def test_sender_authorization_survives_handoff(livekit_server, reset_db_pool, caplog):
     from acceptance._livekit_client import aclose_room
 
     from exploration_agent import ExplorationAgent
@@ -348,16 +349,29 @@ async def test_sender_authorization_survives_handoff(livekit_server, reset_db_po
             assert sd.multiplayer_owner is not None
             lifecycle = sd.multiplayer_owner.lifecycle
             await wait_until(lambda: "unknown-member" in lifecycle._last_generation)
+            await send(outsider)
             async with asyncio.timeout(15):
-                await outsider.local_participant.publish_data(
-                    json.dumps({"type": "leave_requested", "player_id": pid}).encode(),
-                    reliable=True,
-                    topic="player_hints",
-                )
                 await received.get()
             await asyncio.sleep(0)
             assert sd.session_end_task is None and sd.departure_task is None
             assert await db_quest_queries.get_last_session_summary(pid) is None
+            async with asyncio.timeout(15):
+                await job.player.local_participant.publish_data(
+                    json.dumps({"type": "leave_requested", "unexpected": True}).encode(),
+                    reliable=True,
+                    topic="player_hints",
+                )
+                await received.get()
+            assert sd.session_end_task is None
+            assert sd.departure_task is None
+            assert sd.departing_player_id is None
+            assert any(
+                record.levelno == logging.WARNING
+                and repr(pid) in record.getMessage()
+                and "wire/player_hints.schema.json" in record.getMessage()
+                and "/unexpected: unknown property" in record.getMessage()
+                for record in caplog.records
+            )
             lifecycle.mark_departed(pid)
             await send(job.player)
             async with asyncio.timeout(15):

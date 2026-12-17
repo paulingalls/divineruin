@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStore } from "zustand";
 import { LEAVE_REQUESTED } from "@/audio/event-types";
+import { encodePlayerHint, PLAYER_HINTS_TOPIC } from "@/audio/player-hints";
 import { sessionStore } from "@/stores/session-store";
 
 export interface SessionTransport {
@@ -29,6 +30,7 @@ export function useLeaveRequest(transport: SessionTransport, exit: () => void) {
 
   const requestLeave = useCallback(() => {
     if (requested.current) return;
+    const packet = encodePlayerHint({ type: LEAVE_REQUESTED });
     requested.current = true;
     setWrappingUp(true);
     sessionStore.getState().setPhase("ending");
@@ -36,11 +38,10 @@ export function useLeaveRequest(transport: SessionTransport, exit: () => void) {
       timer.current = null;
       if (sessionStore.getState().phase !== "summary") exit();
     }, 15000);
-    const packet = new TextEncoder().encode(JSON.stringify({ type: LEAVE_REQUESTED }));
     void Promise.allSettled([
       Promise.resolve().then(() => transport.setMicrophoneEnabled(false)),
       Promise.resolve().then(() =>
-        transport.publishData(packet, { reliable: true, topic: "player_hints" }),
+        transport.publishData(packet, { reliable: true, topic: PLAYER_HINTS_TOPIC }),
       ),
     ]).then((results) => {
       for (const result of results) {

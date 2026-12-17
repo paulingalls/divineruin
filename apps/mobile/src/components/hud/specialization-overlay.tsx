@@ -13,8 +13,7 @@ import { hudStore } from "@/stores/hud-store";
 // Rendered as a dedicated OverlayManager branch (like CreationCardRow), NOT a
 // tap-to-dismiss pushOverlay — so the option Pressables aren't swallowed by a
 // full-screen dismiss handler. Audio-first: the DM voices the fork and the
-// player can speak the choice; tapping here is a convenience that publishes a
-// player_hints hint and clears the overlay.
+// player can speak the choice. Tapping sends the same choice to the agent.
 export function SpecializationOverlay() {
   const choice = useStore(hudStore, (s) => s.specializationChoice);
   const room = useMaybeRoomContext();

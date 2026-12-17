@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.divineruin.invalid/wire/player_hints.schema.json",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/creationTap"
+    },
+    {
+      "$ref": "#/$defs/specializationTap"
+    },
+    {
+      "$ref": "#/$defs/leaveRequest"
+    }
+  ],
+  "$defs": {
+    "creationTap": {
+      "type": "object",
+      "required": ["type", "card_id", "category"],
+      "properties": {
+        "type": {
+          "const": "creation_card_tap"
+        },
+        "card_id": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "category": {
+          "$ref": "#/$defs/nonBlank"
+        }
+      },
+      "additionalProperties": false
+    },
+    "specializationTap": {
+      "type": "object",
+      "required": ["type", "milestone_id", "specialization_id"],
+      "properties": {
+        "type": {
+          "const": "specialization_choice_tap"
+        },
+        "milestone_id": {
+          "$ref": "#/$defs/nonBlank"
+        },
+        "specialization_id": {
+          "$ref": "#/$defs/nonBlank"
+        }
+      },
+      "additionalProperties": false
+    },
+    "leaveRequest": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "leave_requested"
+        }
+      },
+      "additionalProperties": false
+    },
+    "topic": {
+      "const": "player_hints"
+    },
+    "nonBlank": {
+      "$comment": "Match the same whitespace in ECMAScript and Python regex engines.",
+      "type": "string",
+      "pattern": "[^\\s\\u001c-\\u001f\\u0085\\ufeff]"
+    }
+  }
+}
