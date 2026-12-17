@@ -111,6 +111,32 @@
       "bunfig.toml",
       "tsconfig.json"
     ],
+    "mobile-wire": [
+      "$bun-config",
+      "apps/mobile/package.json",
+      "apps/mobile/tsconfig.json",
+      "apps/mobile/bunfig.toml",
+      "apps/mobile/test-preload.ts",
+      "apps/mobile/pack-preload.ts",
+      "apps/agent/uv.lock",
+      "apps/agent/pyproject.toml",
+      "apps/agent/.python-version",
+      ".python-version"
+    ],
+    "mobile-wire-schemas": [
+      "$mobile-wire",
+      "apps/mobile/metro.config.js",
+      "schema/**/*.schema.json",
+      "packages/shared/package.json",
+      "packages/shared/src/wire/generated/*.{js,d.ts}"
+    ],
+    "mobile-wire-db": [
+      "$mobile-wire-schemas",
+      "$seeded-data",
+      "$unit-stack",
+      "scripts/proof-db-clone.ts",
+      "scripts/migrations/**"
+    ],
     "content-check": [
       "schema/**",
       "apps/mobile/assets/sounds/**",
