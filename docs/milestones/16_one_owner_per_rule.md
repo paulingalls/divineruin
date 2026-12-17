@@ -81,7 +81,7 @@ Python produces these unless noted. The consumer validates against the producer'
 
 **Acceptance criteria:**
 - [ ] Game event types and payloads: M/audio/event-types.ts, game-event-handler.ts ↔ A/event_types.py. 26/30/17.
-- [ ] Inventory refresh: M/audio/inventory-refresh.ts ↔ A/inventory_refresh.py. 3/2/2.
+- [x] Inventory refresh uses `schema/wire/inventory_snapshot.schema.json` to validate the Postgres projection in the agent, REST adapter and mobile. The real projection reaches the inventory panel through HTTP, room updates, session hydration and activity responses.
 - [ ] Session summary: M/session/session-summary.ts ↔ A/session_summary.py. 1/9/0.
 - [x] HP changed uses `schema/wire/hp_changed.schema.json` at agent publication and mobile receipt. `A/hp_changed_payload.py` builds the payload.
 - [x] Patron snapshot. Python validates against `schema/wire/patron_snapshot.schema.json` before publishing. Mobile validates targeted updates and session-init projections with a generated validator.

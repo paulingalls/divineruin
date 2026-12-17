@@ -76,6 +76,8 @@ test.describe("Session panel interactions", () => {
           effects: [],
           lore: "",
           value_base: 75,
+          tainted: false,
+          stolen_from: null,
           slot_info: { quantity: 1, equipped: false },
         },
         {
@@ -88,6 +90,8 @@ test.describe("Session panel interactions", () => {
           effects: [],
           lore: "",
           value_base: 30,
+          tainted: false,
+          stolen_from: null,
           slot_info: { quantity: 3, equipped: false },
         },
       ],

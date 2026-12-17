@@ -1,7 +1,8 @@
 import { parseMapLocations, parseMapProgress } from "./game-event-map";
 import { acceptPatronSnapshot, rememberPatronSnapshot } from "./patron-abilities";
-import { applyInventorySnapshot } from "./inventory-refresh";
+import { admitRoomInventory, applyValidatedInventory } from "./inventory-refresh";
 import { parseSpellRows } from "@/utils/spell-display";
+import { authStore } from "@/stores/auth-store";
 import { sessionStore } from "@/stores/session-store";
 import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
@@ -13,6 +14,12 @@ import type { DataChannelEvent } from "./game-event-parsing";
 
 export function handleSessionInit(event: DataChannelEvent): void {
   const character = event.character as Record<string, unknown> | null | undefined;
+  const recipient = typeof character?.player_id === "string" ? character.player_id : undefined;
+  const inventory =
+    event.inventory === undefined
+      ? null
+      : admitRoomInventory(event, authStore.getState().playerId ?? recipient, event.type);
+  if (event.inventory !== undefined && !inventory) return;
   const parsedSnapshot =
     event.abilities === undefined
       ? null
@@ -117,7 +124,7 @@ export function handleSessionInit(event: DataChannelEvent): void {
     panelStore.getState().setCharacterDetail(detail);
   }
 
-  if (Array.isArray(event.inventory)) applyInventorySnapshot(event);
+  if (inventory) applyValidatedInventory(inventory);
 
   if (Array.isArray(event.quests)) {
     const quests: QuestView[] = (event.quests as Record<string, unknown>[]).map((raw) => {
@@ -192,6 +199,6 @@ export function handleSessionInit(event: DataChannelEvent): void {
 
   console.log("[game-events] session_init processed", {
     quests: Array.isArray(event.quests) ? (event.quests as unknown[]).length : 0,
-    inventory: Array.isArray(event.inventory) ? (event.inventory as unknown[]).length : 0,
+    inventory: inventory?.inventory.length ?? 0,
   });
 }

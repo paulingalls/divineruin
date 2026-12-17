@@ -32,7 +32,16 @@ if (process.env[CONTRACT_CHILD] === "1") {
     Response.json({
       player_id: "A",
       inventory_revision: "7",
-      inventory: [{ id, name: id, slot_info: { quantity: 2 } }],
+      inventory: [
+        {
+          id,
+          name: id,
+          type: "material",
+          tainted: false,
+          stolen_from: null,
+          slot_info: { quantity: 2 },
+        },
+      ],
     });
   beforeEach(async () => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT =

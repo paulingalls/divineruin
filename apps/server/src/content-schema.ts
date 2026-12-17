@@ -7,7 +7,7 @@ const schemaBase = "https://schemas.divineruin.invalid/";
 let registeredSchemas: Promise<void> | undefined;
 
 async function registerSchemas(): Promise<void> {
-  const files = new Bun.Glob("*.schema.json").scanSync(import.meta.dir + "/../../../schema");
+  const files = new Bun.Glob("**/*.schema.json").scanSync(import.meta.dir + "/../../../schema");
   await Promise.all(
     Array.from(files, async (filename) => {
       const definition = (await Bun.file(new URL(filename, schemaDirectory)).json()) as AnySchema;

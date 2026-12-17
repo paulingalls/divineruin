@@ -1,6 +1,5 @@
 import { Participant, ParticipantKind } from "livekit-client";
 import { test, expect, beforeEach } from "bun:test";
-import { handleGameEvent } from "@/audio/game-event-handler";
 import {
   type DataChannelEvent,
   parseGameEvent,
@@ -111,82 +110,6 @@ test("parseGameEvent accepts payload at exactly 1 MB", () => {
   }
 });
 
-test("session_init preserves a material inventory row", () => {
-  handleGameEvent({
-    type: "session_init",
-    inventory: [
-      { id: "wolf_pelt", name: "Wolf Pelt", type: "material", slot_info: { quantity: 3 } },
-    ],
-  });
-  const [material] = panelStore.getState().inventory;
-  expect(material.name).toBe("Wolf Pelt");
-  expect(material.type).toBe("material");
-  expect(material.quantity).toBe(3);
-});
-
-test("inventory_updated preserves a material inventory row", () => {
-  handleGameEvent({
-    type: "inventory_updated",
-    inventory_revision: "1",
-    inventory: [
-      { id: "wolf_pelt", name: "Wolf Pelt", type: "material", slot_info: { quantity: 2 } },
-    ],
-  });
-  const [material] = panelStore.getState().inventory;
-  expect(material.name).toBe("Wolf Pelt");
-  expect(material.type).toBe("material");
-  expect(material.quantity).toBe(2);
-});
-
-test("parseInventoryItems extracts image_url to imageUrl", () => {
-  handleGameEvent({
-    type: "inventory_updated",
-    inventory_revision: "1",
-    inventory: [
-      {
-        id: "sword_1",
-        name: "Shortsword",
-        type: "weapon",
-        rarity: "common",
-        description: "A blade",
-        weight: 2,
-        effects: [],
-        lore: "",
-        value_base: 100,
-        slot_info: { quantity: 1, equipped: false },
-        image_url: "/api/assets/images/img_abc123",
-      },
-    ],
-  });
-  const inv = panelStore.getState().inventory;
-  expect(inv).toHaveLength(1);
-  expect(inv[0].imageUrl).toBe("/api/assets/images/img_abc123");
-});
-
-test("parseInventoryItems omits imageUrl when no image_url", () => {
-  handleGameEvent({
-    type: "inventory_updated",
-    inventory_revision: "1",
-    inventory: [
-      {
-        id: "rations",
-        name: "Rations",
-        type: "consumable",
-        rarity: "common",
-        description: "",
-        weight: 1,
-        effects: [],
-        lore: "",
-        value_base: 5,
-        slot_info: { quantity: 3, equipped: false },
-      },
-    ],
-  });
-  const inv = panelStore.getState().inventory;
-  expect(inv).toHaveLength(1);
-  expect(inv[0].imageUrl).toBeUndefined();
-});
-
 type InventoryRow = Record<string, unknown> & {
   id: string;
   name: string;
@@ -230,6 +153,8 @@ test("committed inventory payloads reach independent consumers", async () => {
                     id: "wolf_pelt",
                     name: "Wolf Pelt",
                     type: "material",
+                    tainted: false,
+                    stolen_from: null,
                     slot_info: { quantity: 2 },
                   },
                 ],

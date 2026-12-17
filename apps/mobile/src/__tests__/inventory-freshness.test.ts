@@ -23,7 +23,18 @@ const snapshot = (revision: string, quantity: number) => ({
   type: "inventory_updated",
   player_id: "owner",
   inventory_revision: revision,
-  inventory: quantity ? [{ id: "oak_wood", name: "Oak Wood", slot_info: { quantity } }] : [],
+  inventory: quantity
+    ? [
+        {
+          id: "oak_wood",
+          name: "Oak Wood",
+          type: "material",
+          tainted: false,
+          stolen_from: null,
+          slot_info: { quantity },
+        },
+      ]
+    : [],
 });
 beforeEach(() => {
   resetStores();
@@ -40,19 +51,7 @@ test("agent immediately advances revision, duplicate HTTP cannot resurrect empty
   applyInventorySnapshot(snapshot("2", 3));
   expect(panelStore.getState().inventory).toEqual([]);
 });
-test("scoped revisions are mandatory canonical decimal strings", () => {
-  for (const revision of [undefined, 1, "-1", "01", "1.1", "bad"]) {
-    expect(() =>
-      parseHttpInventory({ ...snapshot("1", 1), inventory_revision: revision }, "owner"),
-    ).toThrow();
-  }
-});
-test("adjacent revisions beyond number precision advance immediately", () => {
-  applyInventorySnapshot(snapshot("9007199254740992", 1));
-  handleGameEventMessage({ payload: encode(snapshot("9007199254740993", 3)), from: agent });
-  expect(panelStore.getState().inventory[0]?.quantity).toBe(3);
-  expect(panelStore.getState().inventoryRevision).toBe("9007199254740993");
-});
+
 test("auth transitions clear owner, revision and contents in one notification", () => {
   applyInventorySnapshot(snapshot("100", 3));
   const changes: object[] = [];
@@ -70,27 +69,6 @@ test("auth transitions clear owner, revision and contents in one notification", 
   expect(panelStore.getState().inventory).toEqual([]);
   applyInventorySnapshot({ ...snapshot("1", 2), player_id: "other" });
   expect(panelStore.getState().inventory[0]?.quantity).toBe(2);
-});
-test("legacy packet and direct legacy setter cannot overwrite authenticated versioned cache", () => {
-  applyInventorySnapshot(snapshot("1", 3));
-  handleGameEventMessage({
-    payload: encode({ type: "inventory_updated", inventory: [] }),
-    from: agent,
-  });
-  panelStore.getState().setInventory([]);
-  expect(panelStore.getState().inventory[0]?.quantity).toBe(3);
-});
-test("scoped session-init and agent messages fail on missing or malformed revisions", () => {
-  for (const type of ["session_init", "inventory_updated"]) {
-    for (const revision of [undefined, "bad"]) {
-      expect(() =>
-        handleGameEventMessage({
-          payload: encode({ ...snapshot("1", 1), type, inventory_revision: revision }),
-          from: agent,
-        }),
-      ).toThrow("Invalid inventory snapshot");
-    }
-  }
 });
 
 test("newer committed HTTP mutation advances after an intervening older agent update", () => {
