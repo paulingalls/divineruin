@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.121.3
+
+Dependency changes that leave the upgrade report stale now fail Proof checks before landing.
+
+Release steps: none.
+
 ## 0.121.2
 
 Proof 0.39.10 reports host load and CPU count when a task fails or remains incomplete to help diagnose timeouts. This update also improves diagnostics for Python import shadowing and missing relative modules.
