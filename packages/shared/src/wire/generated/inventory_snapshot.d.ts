@@ -2,3 +2,4 @@
 import type { ValidateFunction } from "ajv";
 declare const validate: ValidateFunction;
 export { validate, validate as default };
+export declare const schemaSource: "wire/inventory_snapshot.schema.json";

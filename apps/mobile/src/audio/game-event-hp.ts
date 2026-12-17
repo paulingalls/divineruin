@@ -1,4 +1,5 @@
-import validate from "@divineruin/shared/wire/hp_changed";
+import validate, { schemaSource } from "@divineruin/shared/wire/hp_changed";
+import { wireIssue } from "@/audio/wire-diagnostic";
 import { characterStore } from "@/stores/character-store";
 import { hudStore, type Combatant } from "@/stores/hud-store";
 import { sessionStore } from "@/stores/session-store";
@@ -6,11 +7,7 @@ import { parseCombatant, type DataChannelEvent } from "./game-event-parsing";
 
 export function handleHpChanged(event: DataChannelEvent): void {
   if (!validate(event)) {
-    const issue = validate.errors?.[0];
-    console.error(
-      "[game-events] Invalid hp_changed:",
-      `wire/hp_changed.schema.json: ${issue?.instancePath || "/"}: ${issue?.message ?? "Invalid HP update"}`,
-    );
+    console.error("[game-events] Invalid hp_changed:", wireIssue(schemaSource, validate));
     return;
   }
   characterStore

@@ -2,6 +2,7 @@
 import type { ValidateFunction } from "ajv";
 declare const validate: ValidateFunction;
 export { validate, validate as default };
+export declare const schemaSource: "wire/patron_snapshot.schema.json";
 export type Tier = "Acknowledged" | "Devoted" | "Exalted";
 export type Recharge = "always" | "short_rest" | "long_rest" | "per_session";
 export type Status = "active" | "pending";

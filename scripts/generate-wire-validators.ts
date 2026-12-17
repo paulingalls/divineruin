@@ -64,11 +64,15 @@ async function render(
       );
     }
   }
+  const source = JSON.stringify(url.slice(schemaBase.length));
   const types = await format(
-    `${header}import type { ValidateFunction } from "ajv";\ndeclare const validate: ValidateFunction;\nexport { validate, validate as default };\n${declarations.join("\n")}`,
+    `${header}import type { ValidateFunction } from "ajv";\ndeclare const validate: ValidateFunction;\nexport { validate, validate as default };\nexport declare const schemaSource: ${source};\n${declarations.join("\n")}`,
     { ...(await resolveConfig(declarationPath)), filepath: declarationPath },
   );
-  return [header + standalone(ajv, validator) + "\n", types];
+  return [
+    `${header}${standalone(ajv, validator)}\nexport const schemaSource = ${source};\n`,
+    types,
+  ];
 }
 
 async function compareOutput(path: string, contents: string, source: string): Promise<boolean> {

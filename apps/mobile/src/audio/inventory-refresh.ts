@@ -1,4 +1,5 @@
-import validate from "@divineruin/shared/wire/inventory_snapshot";
+import validate, { schemaSource } from "@divineruin/shared/wire/inventory_snapshot";
+import { wireIssue } from "@/audio/wire-diagnostic";
 import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
@@ -72,10 +73,7 @@ export function isInventoryRequestCurrent(
 
 function parseInventorySnapshot(value: unknown): InventorySnapshot {
   if (!validate(value)) {
-    const issue = validate.errors?.[0];
-    throw new Error(
-      `wire/inventory_snapshot.schema.json: ${issue?.instancePath || "/"}: ${issue?.message ?? "Invalid inventory snapshot"}`,
-    );
+    throw new Error(wireIssue(schemaSource, validate));
   }
   return value as InventorySnapshot;
 }

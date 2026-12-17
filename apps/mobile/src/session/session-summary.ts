@@ -1,4 +1,5 @@
-import validate from "@divineruin/shared/wire/session_summary";
+import validate, { schemaSource } from "@divineruin/shared/wire/session_summary";
+import { wireIssue } from "@/audio/wire-diagnostic";
 import type { SessionSummary } from "@/stores/session-store";
 
 interface WireSummary {
@@ -13,11 +14,7 @@ interface WireSummary {
 
 export function mapSessionSummary(payload: unknown, lastLocationId: string): SessionSummary | null {
   if (!validate(payload)) {
-    const issue = validate.errors?.[0];
-    console.error(
-      "[session-summary] Invalid session summary:",
-      `wire/session_summary.schema.json: ${issue?.instancePath || "/"}: ${issue?.message ?? "Invalid session summary"}`,
-    );
+    console.error("[session-summary] Invalid session summary:", wireIssue(schemaSource, validate));
     return null;
   }
 

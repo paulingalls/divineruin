@@ -1,9 +1,11 @@
 import validate, {
+  schemaSource,
   type Tier,
   type Recharge,
   type Status,
   type State,
 } from "@divineruin/shared/wire/patron_snapshot";
+import { wireIssue } from "@/audio/wire-diagnostic";
 import type { DataChannelEvent } from "./game-event-parsing";
 import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
@@ -29,10 +31,7 @@ export interface PatronSnapshot {
 }
 export function parsePatronSnapshot(value: unknown): PatronSnapshot {
   if (!validate(value)) {
-    const issue = validate.errors?.[0];
-    throw new Error(
-      `wire/patron_snapshot.schema.json: ${issue?.instancePath || "/"}: ${issue?.message ?? "Invalid snapshot"}`,
-    );
+    throw new Error(wireIssue(schemaSource, validate));
   }
   return value as PatronSnapshot;
 }
