@@ -5,7 +5,6 @@ import logging
 from collections.abc import Collection
 
 from aethos_clock import world_clock
-from role_archetypes import DISPOSITIONS
 from social_resolution import RESISTANCE_TAGS
 from traveling_merchant import itinerary_from_validated_npc
 from world_effect_targets import disposition_aliases
@@ -31,9 +30,6 @@ def parse_npc_row(npc_id: str, data: dict, *, day_start_hour: int) -> dict:
     validate_world_row("npc", "npcs.json", npc_id, data)
     if "itinerary" in data:
         itinerary_from_validated_npc(npc_id, data, day_start_hour=day_start_hour)
-    disposition = data["default_disposition"]
-    if disposition not in DISPOSITIONS:
-        raise ValueError(f"{npc_id}.default_disposition {disposition!r} not in {DISPOSITIONS}")
     for tag in data.get("resistance_tags", ()):
         if tag not in RESISTANCE_TAGS:
             raise ValueError(f"{npc_id}.resistance_tags {tag!r} not in {RESISTANCE_TAGS}")

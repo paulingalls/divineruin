@@ -5,7 +5,6 @@ import logging
 from dataclasses import dataclass
 from typing import Literal
 
-import conditions
 import spells
 from world_schema import schema_enum, validate_world_row
 
@@ -47,7 +46,7 @@ class Ability:
     spell_id: str | None = None
     # M4.8 story-005: the beneficial condition this ability PRODUCES on its target (e.g. "inspired"),
     # or None for an ability that applies no condition. Optional + forward-compatible: existing rows
-    # omit it. When present, parse_ability_row fail-louds an unknown type against CONDITION_CATALOG.
+    # omit it. The content schema validates it against the shared condition vocabulary.
     applies_condition: str | None = None
     save: str | None = None
     dc_attribute: str | None = None
@@ -72,9 +71,6 @@ def authored_cost(data: dict) -> Cost:
 
 def parse_ability_row(ability_id: str, data: dict) -> Ability:
     validate_world_row("archetype_abilities", "archetype_abilities.json", ability_id, data)
-    applies_condition = data.get("applies_condition")
-    if applies_condition is not None:
-        conditions.assert_known_condition(applies_condition, f"ability {ability_id!r}")
     spell_id = data.get("spell_id")
     # A spell grant uses the cast cost from the already-loaded spell catalog.
     cost = (
@@ -94,7 +90,7 @@ def parse_ability_row(ability_id: str, data: dict) -> Ability:
         narration_cue=data["narration_cue"],
         voice_class=data["voice_class"],
         spell_id=spell_id,
-        applies_condition=applies_condition,
+        applies_condition=data.get("applies_condition"),
         save=data.get("save"),
         dc_attribute=data.get("dc_attribute"),
         max_targets=None if max_targets is None else int(max_targets),
