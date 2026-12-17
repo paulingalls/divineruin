@@ -1,7 +1,12 @@
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
-import { HOLLOW_ECHO_BANDS, MUSIC_STATES, RESONANCE_STATES } from "@divineruin/shared";
+import {
+  CONDITION_NAMES,
+  HOLLOW_ECHO_BANDS,
+  MUSIC_STATES,
+  RESONANCE_STATES,
+} from "@divineruin/shared";
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import * as E from "@/audio/event-types";
 import {
@@ -13,6 +18,7 @@ import {
 import { lookupMusic } from "@/audio/music-registry";
 import { authStore } from "@/stores/auth-store";
 import { HOLLOW_ECHO_DISPLAY, hudStore, RESONANCE_DISPLAY } from "@/stores/hud-store";
+import { validateEncounterActionShape } from "../../../../packages/shared/src/entities/encounter";
 import { mockPlayers } from "./audio-player.mock";
 import { encode, resetStores } from "./use-game-events.helpers";
 
@@ -38,7 +44,10 @@ const capture = Bun.spawnSync(
   },
 );
 if (capture.exitCode !== 0) throw new Error(capture.stderr.toString());
-const raw: unknown = JSON.parse(capture.stdout.toString());
+const { packets: raw, conditionNames } = JSON.parse(capture.stdout.toString()) as {
+  packets: unknown;
+  conditionNames: string[];
+};
 if (!Array.isArray(raw) || !raw.length) throw new Error("Agent emitted no wire vocabulary packets");
 
 const packets = raw.map((text: unknown) => {
@@ -75,6 +84,14 @@ function casesFor(type: string, property: string, ids: readonly string[]) {
   expect(cases.map(({ event }) => event[property]).sort()).toEqual([...ids].sort());
   return cases;
 }
+
+test("shared encounter validation accepts every installed Python condition", () => {
+  expect(conditionNames.length).toBeGreaterThan(0);
+  for (const name of conditionNames) {
+    validateEncounterActionShape({ name, applies_condition: name, save: "wisdom", dc: 12 });
+  }
+  expect(conditionNames.toSorted()).toEqual(CONDITION_NAMES.toSorted());
+});
 
 test("agent Resonance packets drive each local HUD state and its qualitative display", () => {
   authStore.setState({ playerId: "wire-player" });

@@ -90,11 +90,12 @@
     "links": ["node_modules", ".env"],
     "inputs": [
       "schema/*.schema.json",
-      "games/divineruin/content/{archetype_abilities.json,archetype_milestones.json,archetypes.json,companions.json,errand_templates.json,inventory_pools.json,items.json,locations.json,materials_catalog.json,mentor_variants.json,npcs.json,pricing.json,prompt_world.json,recipes.json,role_archetypes.json,spells.json,training_activity_types.json,training_programs.json}",
+      "games/divineruin/content/{archetype_abilities.json,archetype_milestones.json,archetypes.json,companions.json,creatures.json,errand_templates.json,inventory_pools.json,items.json,locations.json,materials_catalog.json,mentor_variants.json,npcs.json,pricing.json,prompt_world.json,recipes.json,role_archetypes.json,spells.json,training_activity_types.json,training_programs.json}",
       "$bun-config",
       "apps/server/package.json",
       "apps/server/tsconfig.json",
       "apps/server/bunfig.toml",
+      { "imports-of": "apps/server/src/condition-vocabulary.test.ts" },
       { "imports-of": "apps/server/src/rate-limit.test.ts" },
       { "imports-of": "apps/server/src/error-line.test.ts" },
       {
@@ -676,8 +677,8 @@
         "imports-of": "apps/agent/tests/wire_vocabulary_packets.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
-      "games/fixture/content/{action_sounds,combat_sounds}.json",
-      "schema/{archetype_abilities,companions,creatures,spell_damage,spells,vocabulary}.schema.json",
+      "games/fixture/content/{ability_modules,action_sounds,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,scene_encounters,unbound,voice_registry,world_clock}.json",
+      "schema/{ability_modules,action_sounds,archetype_abilities,combat_sounds,companions,creation_offer,creatures,culture,encounter_families,engine_implementations,gods,prompt_world,region,scene_encounters,spell_damage,spells,unbound,vocabulary,voice_registry,world_clock}.schema.json",
       "apps/agent/uv.lock",
       "apps/agent/pyproject.toml",
       "apps/agent/.python-version",

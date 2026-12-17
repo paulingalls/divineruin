@@ -6,7 +6,6 @@ import pytest
 from creature_combat_helpers import validate_creature_stat_block
 from pack_files import pack_file
 
-from conditions import CONDITION_CATALOG
 from creature_schema import validate_creature_stat_block as validate_with_facts
 from encounter_actions import ACTION_KINDS
 from social_resolution import RESISTANCE_TAGS
@@ -23,10 +22,7 @@ def test_shared_creature_corpus():
     corpus = json.loads(CORPUS.read_text())
     valid, invalid = corpus["valid"], corpus["invalid"]
     assert set(corpus["action_kinds"]) == set(ACTION_KINDS)
-    assert "mark_of_justice" in CONDITION_CATALOG
-    assert set(corpus["condition_names"]) == set(CONDITION_CATALOG)
     assert set(corpus["resistance_tags"]) == set(RESISTANCE_TAGS)
-    assert len(corpus["condition_names"]) == len(CONDITION_CATALOG)
     assert len(corpus["resistance_tags"]) == len(RESISTANCE_TAGS)
     catalog = json.loads(CATALOG.read_text())
     ids = {row["id"] for row in catalog}

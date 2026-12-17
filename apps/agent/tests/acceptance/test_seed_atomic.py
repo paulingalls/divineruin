@@ -17,6 +17,7 @@ from patron_passives import effective_hp
     "kind",
     [
         "creature",
+        "creature_condition",
         "unbound_pack_file",
         "prompt_world",
         "idle_chatter",
@@ -47,6 +48,15 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         rows[0]["level"] = "8"
         path.write_text(json.dumps(rows))
         expected = "hollow_shadeling: /level:"
+    elif kind == "creature_condition":
+        path = pack / "creatures.json"
+        rows = json.loads(path.read_text())
+        creature = next(row for row in rows if row["id"] == "hollow_veilrender")
+        creature["attacks"][1]["applies_condition"] = "unimplemented_condition"
+        path.write_text(json.dumps(rows))
+        expected = (
+            "creatures.json: hollow_veilrender: /attacks/1/applies_condition: 'unimplemented_condition' is not one of"
+        )
     elif kind == "missing_executed_action":
         path = pack / "creatures.json"
         rows = json.loads(path.read_text())
@@ -211,24 +221,39 @@ def test_reseed_rolls_back_on_invalid_persisted_row(
     assert asyncio.run(rows(fresh_migrated_db)) == before
 
 
-def test_reseed_rolls_back_when_typescript_refuses_persisted_pool(fresh_migrated_db, monkeypatch, capfd):
+@pytest.mark.parametrize(
+    "table, source, patch, diagnostic",
+    [
+        ("inventory_pools", "fixture_supply_stock", '{"tier_1_items":false}', "/tier_1_items:"),
+        (
+            "archetype_abilities",
+            "warrior_iron_stance",
+            '{"applies_condition":"unimplemented_condition"}',
+            "/applies_condition: must be equal to one of the allowed values",
+        ),
+    ],
+)
+def test_reseed_rolls_back_when_typescript_refuses_persisted_row(
+    fresh_migrated_db, monkeypatch, capfd, table, source, patch, diagnostic
+):
     monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
     asyncio.run(seed_content.main())
     before = asyncio.run(
         rows(
             fresh_migrated_db,
-            """
-            INSERT INTO inventory_pools (id, data)
-            SELECT 'persisted_pool', data || '{"id":"persisted_pool","tier_1_items":false}'::jsonb
-            FROM inventory_pools WHERE id = 'fixture_supply_stock';
-            UPDATE locations SET data = data || '{"description":"before reseed"}'
+            f"""
+            INSERT INTO {table} (id, data)
+            SELECT 'persisted_orphan', data || '{patch}'::jsonb || '{{"id":"persisted_orphan"}}'
+            FROM {table} WHERE id = '{source}';
+            UPDATE locations SET data = data || '{{"description":"before reseed"}}'
             WHERE id = 'fixture_quay';
             """,
         )
     )
+    assert any(row["id"] == "persisted_orphan" for row in before[table])
     with pytest.raises(ValueError, match="TypeScript runtime catalog validation failed"):
         asyncio.run(seed_content.main())
-    assert "inventory_pools.json: persisted_pool: /tier_1_items:" in capfd.readouterr().err
+    assert f"{table}.json: persisted_orphan: {diagnostic}" in capfd.readouterr().err
     assert asyncio.run(rows(fresh_migrated_db)) == before
 
 
