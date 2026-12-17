@@ -4,6 +4,7 @@ import argparse
 import array
 import json
 import re
+import struct
 import subprocess
 import sys
 import time
@@ -151,6 +152,99 @@ def wait_for_microphone(endpoint, run_id, fetch=None, timeout=20):
     raise TimeoutError("actual native microphone frames never became ready")
 
 
+def capture_statistics(path: Path, device_uid: str) -> dict[str, str | int]:
+    pcm = path.read_bytes()
+    stereo_frame = struct.Struct("<hh")
+    if not pcm or len(pcm) % stereo_frame.size:
+        raise RuntimeError("expected nonempty, frame-aligned stereo PCM16")
+    noise_floor = 500
+    peak = loud_frames = 0
+    for left, right in stereo_frame.iter_unpack(pcm):
+        level = max(abs(left), abs(right))
+        peak = max(peak, level)
+        loud_frames += level > noise_floor
+    return {
+        "device_uid": device_uid,
+        "sample_rate": 48000,
+        "channels": 2,
+        "pcm_bits": 16,
+        "noise_floor_pcm": noise_floor,
+        "peak_pcm": peak,
+        "loud_frames": loud_frames,
+        "frames": len(pcm) // stereo_frame.size,
+    }
+
+
+def play_and_capture(playback: list[str], artifacts: Path, device_uid: str, duration: float) -> dict[str, str | int]:
+    pcm = artifacts / "stimulus-loopback-input.pcm"
+    stderr_path = artifacts / "stimulus-loopback-input.stderr.log"
+    if pcm.exists():
+        raise RuntimeError(f"Native stimulus loopback capture: path already exists: {pcm}")
+    recorder_command = [
+        "ffmpeg",
+        "-nostdin",
+        "-n",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-f",
+        "avfoundation",
+        "-audio_device_id",
+        f"uid:{device_uid}",
+        "-i",
+        ":",
+        # Cover player startup and AudioToolbox drain within the probe window.
+        "-t",
+        str(duration + 2),
+        "-ar",
+        "48000",
+        "-ac",
+        "2",
+        "-c:a",
+        "pcm_s16le",
+        "-f",
+        "s16le",
+        "-flush_packets",
+        "1",
+        str(pcm),
+    ]
+    with stderr_path.open("wb") as stderr:
+        try:
+            deadline = time.monotonic() + 3
+            recorder = subprocess.Popen(recorder_command, stderr=stderr)
+            try:
+                while True:
+                    status = recorder.poll()
+                    if status is not None:
+                        raise RuntimeError(f"recorder exited with status {status} before producing a PCM frame")
+                    if pcm.exists() and pcm.stat().st_size >= 4:
+                        break
+                    if time.monotonic() >= deadline:
+                        raise RuntimeError("recorder produced no PCM frames within 3 seconds")
+                    time.sleep(0.02)
+                subprocess.run(playback, check=True)
+                if recorder.poll() is not None:
+                    raise RuntimeError(f"recorder exited with status {recorder.returncode} before playback finished")
+                status = recorder.wait(timeout=5)
+                if status != 0:
+                    raise RuntimeError(f"recorder exited with status {status}")
+                return capture_statistics(pcm, device_uid)
+            finally:
+                if recorder.poll() is None:
+                    recorder.terminate()
+                    try:
+                        recorder.wait(timeout=1)
+                    except subprocess.TimeoutExpired:
+                        recorder.kill()
+                        recorder.wait()
+        except (OSError, RuntimeError, subprocess.TimeoutExpired) as error:
+            diagnostic = stderr_path.read_text(errors="replace").strip()
+            message = f"Native stimulus loopback capture: {error}"
+            if diagnostic:
+                message += f"\n{diagnostic}"
+            raise RuntimeError(message) from error
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--control", type=Path, required=True)
@@ -221,6 +315,7 @@ def main():
         device,
         "-",
     ]
+    capture = None
     if args.sequence:
 
         def play_wave(path):
@@ -270,21 +365,37 @@ def main():
             time.sleep(0.05)
         else:
             raise TimeoutError("sequenced acoustic encounter never completed")
+    elif args.loopback_uid:
+        waveform_metadata = inspect_waveform(waveform)
+        capture = play_and_capture(
+            command,
+            args.artifacts,
+            args.loopback_uid,
+            waveform_metadata["duration_seconds"],
+        )
+        played = [1]
     else:
         subprocess.run(command, check=True)
-        played = [1] if args.loopback_uid else [1, 2]
+        played = [1, 2]
     playback = args.artifacts / "stimulus-playback.json"
     pending = playback.with_suffix(".tmp")
     receipt = {"run_id": args.run_id, "device": speaker, "played_turns": played}
-    if args.loopback_uid:
+    if capture is not None:
         receipt.update(
             device_uid=args.loopback_uid,
             device_index=int(device),
             playback_count=1,
-            waveform=inspect_waveform(waveform),
+            waveform=waveform_metadata,
+            loopback_capture=capture,
         )
     pending.write_text(json.dumps(receipt) + "\n")
     pending.replace(playback)
+    if capture is not None:
+        print(
+            f"Native stimulus loopback capture: peak={capture['peak_pcm']} "
+            f"loud_frames={capture['loud_frames']} of {capture['frames']}",
+            flush=True,
+        )
 
 
 if __name__ == "__main__":
