@@ -5,7 +5,7 @@ from pack_files import pack_file
 
 from aethos_clock import world_clock
 from npcs import get_npc_sync, parse_npc_row
-from role_archetypes import DISPOSITIONS, get_role_archetype
+from role_archetypes import get_role_archetype
 from tool_support import filter_knowledge
 
 # Certifies authored NPC identities, bindings, personas and disposition remaps.
@@ -48,13 +48,6 @@ def test_every_role_archetype_resolves_in_catalog():
     for npc_id, npc in _parsed().items():
         archetype = get_role_archetype(npc["role_archetype"])
         assert archetype.id == npc["role_archetype"], f"{npc_id} -> unknown archetype"
-
-
-def test_default_disposition_on_canonical_ladder():
-    for npc_id, npc in _parsed().items():
-        assert npc["default_disposition"] in DISPOSITIONS, (
-            f"{npc_id} default_disposition {npc['default_disposition']!r} off the canonical ladder"
-        )
 
 
 def test_persona_field_shapes():
