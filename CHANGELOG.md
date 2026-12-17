@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.121.4
+
+Native microphone verification now records the BlackHole input during playback and reports its peak and loud-frame count to help diagnose failed marker delivery.
+
+Release steps: none.
+
 ## 0.121.3
 
 Dependency changes that leave the upgrade report stale now fail Proof checks before landing.
