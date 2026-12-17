@@ -7,8 +7,15 @@ from pathlib import Path
 
 from _repo_inventory import EXCLUDED, repository_files
 
+from world_schema import schema_const
+
 ROOT = Path(__file__).resolve().parents[1]
 EVENT_TYPES = Path("event_types.py")
+SCHEMA_BACKED = {
+    "CREATION_CARD_TAP": "creationTap",
+    "SPECIALIZATION_CHOICE_TAP": "specializationTap",
+    "LEAVE_REQUESTED": "leaveRequest",
+}
 OWNERS = {
     "HP_CHANGED": ("hp_changed_payload.from_player", "hp_changed_payload.from_participant"),
     "DISPOSITION_CHANGED": ("disposition.build_disposition_changed_payload",),
@@ -36,7 +43,7 @@ UNOWNED = {
     "SET_MUSIC_STATE": "Music state command.",
     "DICE_RESULT": "Client-only dice alias.",
     "SESSION_END": "Session recap contract.",
-    "LEAVE_REQUESTED": "Session departure signal.",
+    "LEAVE_REQUESTED": "Incoming schema-owned departure request.",
     "LOCATION_CHANGED": "Location transition contract.",
     "COMBAT_STARTED": "Combat entry contract.",
     "COMBAT_ENDED": "Combat exit contract.",
@@ -60,8 +67,8 @@ UNOWNED = {
     "CREATION_CARDS": "Character creation card contract.",
     "CREATION_CARD_SELECTED": "Character creation selection contract.",
     "SPECIALIZATION_CHOICE": "Specialization offer contract.",
-    "CREATION_CARD_TAP": "Incoming creation hint.",
-    "SPECIALIZATION_CHOICE_TAP": "Incoming specialization hint.",
+    "CREATION_CARD_TAP": "Incoming schema-owned creation hint.",
+    "SPECIALIZATION_CHOICE_TAP": "Incoming schema-owned specialization hint.",
     "PATRON_ABILITIES_UPDATED": "Separate patron_ability_events snapshot and wire validator.",
 }
 CONSUMER_SETS = {
@@ -276,6 +283,19 @@ def _binding_description(value: Binding) -> str:
     return value if isinstance(value, str) else "<unsupported binding>"
 
 
+def _event_value(name: str, value: ast.expr | None) -> str | None:
+    if name in SCHEMA_BACKED:
+        path = ("wire/player_hints.schema.json", "$defs", SCHEMA_BACKED[name], "properties", "type")
+        match value:
+            case ast.Call(func=ast.Name(id="schema_const"), args=args, keywords=[]):
+                arguments = tuple(arg.value for arg in args if isinstance(arg, ast.Constant))
+                if len(args) == len(path) and arguments == path:
+                    return schema_const(*path)
+    elif isinstance(value, ast.Constant) and isinstance(value.value, str):
+        return value.value
+    return None
+
+
 def _declarations(tree: ast.Module) -> tuple[dict[str, tuple[str, int]], list[str]]:
     events: dict[str, tuple[str, int]] = {}
     failures = []
@@ -289,11 +309,11 @@ def _declarations(tree: ast.Module) -> tuple[dict[str, tuple[str, int]], list[st
         for target in targets:
             if not isinstance(target, ast.Name) or not target.id.isupper():
                 continue
-            value = statement.value
-            if not isinstance(value, ast.Constant) or not isinstance(value.value, str) or target.id in events:
+            value = _event_value(target.id, statement.value)
+            if value is None or target.id in events:
                 failures.append(f"apps/agent/{EVENT_TYPES}:{target.lineno}: invalid event declaration {target.id}")
             else:
-                events[target.id] = (value.value, target.lineno)
+                events[target.id] = (value, target.lineno)
     return events, failures
 
 

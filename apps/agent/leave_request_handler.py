@@ -1,7 +1,6 @@
 """Session-scoped explicit Leave over LiveKit's authenticated data channel."""
 
 import asyncio
-import json
 import logging
 from functools import partial
 
@@ -11,7 +10,7 @@ from livekit.agents import AgentSession
 import event_types as E
 import room_admin
 import session_outcome
-from card_tap_handler import PLAYER_HINTS_TOPIC, authorized_hint_actor
+from card_tap_handler import PLAYER_HINTS_TOPIC, authorized_hint_actor, parse_player_hint
 from session_data import SessionData
 from session_end import ensure_session_end, run_guest_departure
 from task_logging import log_task_failure
@@ -33,13 +32,12 @@ class LeaveRequestHandler:
     def _received(self, packet: rtc.DataPacket) -> None:
         if packet.topic != PLAYER_HINTS_TOPIC:
             return
-        try:
-            payload = json.loads(packet.data)
-        except (ValueError, TypeError):
+        admitted = parse_player_hint(packet)
+        if admitted is None:
             return
-        if not isinstance(payload, dict) or payload.get("type") != E.LEAVE_REQUESTED:
+        payload, sender = admitted
+        if payload["type"] != E.LEAVE_REQUESTED:
             return
-        sender = packet.participant.identity if packet.participant else ""
         if authorized_hint_actor(self.sd, sender) is None:
             return
         if self.sd.session_end_task is not None or self.sd.departing_player_id is not None:

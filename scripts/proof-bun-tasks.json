@@ -435,9 +435,6 @@
         "imports-of": "apps/mobile/src/__tests__/use-activity-actions.test.ts"
       },
       {
-        "imports-of": "apps/mobile/src/__tests__/use-creation-hints.test.ts"
-      },
-      {
         "imports-of": "apps/mobile/src/__tests__/use-game-events.audio.test.ts"
       },
       {
@@ -672,6 +669,34 @@
       },
       "games/fixture/content/{ability_modules,action_sounds,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,scene_encounters,unbound,voice_registry,world_clock}.json",
       "schema/{ability_modules,action_sounds,archetype_abilities,combat_sounds,companions,creation_offer,creatures,culture,encounter_families,engine_implementations,gods,prompt_world,region,scene_encounters,spell_damage,spells,unbound,vocabulary,voice_registry,world_clock}.schema.json",
+      "apps/agent/uv.lock",
+      "apps/agent/pyproject.toml",
+      "apps/agent/.python-version",
+      ".python-version"
+    ]
+  },
+  "mobile-wire-player-hints": {
+    "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts bun test --cwd apps/mobile src/__tests__/wire-player-hints.integration.test.ts",
+    "sets": ["land", "bun"],
+    "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "inputs": [
+      "$bun-config",
+      "apps/mobile/package.json",
+      "apps/mobile/tsconfig.json",
+      "apps/mobile/bunfig.toml",
+      "apps/mobile/test-preload.ts",
+      "apps/mobile/pack-preload.ts",
+      {
+        "imports-of": "apps/mobile/src/__tests__/wire-player-hints.integration.test.ts"
+      },
+      {
+        "imports-of": "apps/agent/tests/wire_player_hints_packets.py",
+        "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
+      },
+      "games/fixture/content/{ability_modules,action_sounds,archetype_abilities,archetype_milestones,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,mentor_variants,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,scene_encounters,settlement_templates,spells,training_activity_types,unbound,voice_registry,world_clock}.json",
+      "schema/**/*.schema.json",
+      "packages/shared/package.json",
+      "packages/shared/src/wire/generated/player_hints.{js,d.ts}",
       "apps/agent/uv.lock",
       "apps/agent/pyproject.toml",
       "apps/agent/.python-version",

@@ -1,4 +1,4 @@
-"""Handlers for client data-channel hints (topic "player_hints").
+"""Handlers for client data-channel hints.
 
 CardTapHandler narrates a tapped creation card during character creation.
 SpecializationTapHandler resolves a tapped L5 specialization during gameplay by
@@ -25,11 +25,29 @@ from creation_deities import get_deities
 from racial_resonance import get_race, is_known_race
 from session_data import SessionData
 from tool_support import _validate_id
+from world_schema import schema_const, schema_row_errors, schema_validator
 
 logger = logging.getLogger("divineruin.card_tap")
 
 HINT_COOLDOWN_S = 2.0
-PLAYER_HINTS_TOPIC = "player_hints"
+_PLAYER_HINTS_SCHEMA = "wire/player_hints.schema.json"
+PLAYER_HINTS_TOPIC = schema_const(_PLAYER_HINTS_SCHEMA, "$defs", "topic")
+
+
+def parse_player_hint(packet: rtc.DataPacket) -> tuple[dict, str] | None:
+    """Admit a packet and preserve the sender verified by LiveKit."""
+    sender = packet.participant.identity if packet.participant else ""
+    try:
+        payload = json.loads(packet.data.decode("utf-8"))
+    except (json.JSONDecodeError, UnicodeDecodeError) as error:
+        logger.warning("Player hint from %r failed %s at /: %s", sender, _PLAYER_HINTS_SCHEMA, error)
+        return None
+
+    errors = schema_row_errors(schema_validator(_PLAYER_HINTS_SCHEMA), payload)
+    if errors:
+        logger.warning("Player hint from %r failed %s: %s", sender, _PLAYER_HINTS_SCHEMA, "; ".join(errors))
+        return None
+    return payload, sender
 
 
 def authorized_hint_actor(userdata: SessionData, sender: str) -> AbstractContextManager[None] | None:
@@ -117,7 +135,7 @@ def build_specialization_instruction(milestone_id: str, specialization_id: str) 
 
 
 class _PlayerHintsListener:
-    """Base: listen on the player_hints data channel; parse + cooldown; dispatch to _handle.
+    """Share the subscription, schema admission and cooldown for tap handlers.
 
     ``_last_hint_time`` advances ONLY when ``_handle`` dispatches a reply (returns
     True), so an ignored payload never starts the cooldown and blocks a following
@@ -141,22 +159,16 @@ class _PlayerHintsListener:
         if data.topic != PLAYER_HINTS_TOPIC:
             return
 
+        admitted = parse_player_hint(data)
+        if admitted is None:
+            return
+
         now = time.time()
         if now - self._last_hint_time < HINT_COOLDOWN_S:
-            logger.debug("player_hints tap ignored (cooldown)")
+            logger.debug("%s tap ignored (cooldown)", PLAYER_HINTS_TOPIC)
             return
 
-        try:
-            payload = json.loads(data.data)
-        except (json.JSONDecodeError, TypeError):
-            logger.warning("Invalid player_hints payload")
-            return
-
-        # DataPacket.participant.identity IS the player_id — participant_lifecycle compares
-        # it directly — so the LiveKit-verified sender needs no mapping to be usable. Empty
-        # when the packet carries no participant; subclasses that need it validate it.
-        sender = data.participant.identity if data.participant else ""
-        if self._handle(payload, sender):
+        if self._handle(*admitted):
             self._last_hint_time = now
 
     def _handle(self, payload: dict, sender: str) -> bool:
@@ -177,11 +189,11 @@ class CardTapHandler(_PlayerHintsListener):
         # to. Only the gameplay L5 fork (below) has an owner worth recording.
         if not self._userdata.in_creation:
             return False
-        if payload.get("type") != E.CREATION_CARD_TAP:
+        if payload["type"] != E.CREATION_CARD_TAP:
             return False
 
-        card_id = payload.get("card_id", "")
-        category = payload.get("category", "")
+        card_id = payload["card_id"]
+        category = payload["category"]
         instruction = build_hint_instruction(card_id, category)
         if instruction is None:
             logger.warning("Unknown card tap: %s/%s", category, card_id)
@@ -214,10 +226,10 @@ class SpecializationTapHandler(_PlayerHintsListener):
     """
 
     def _handle(self, payload: dict, sender: str) -> bool:
-        if payload.get("type") != E.SPECIALIZATION_CHOICE_TAP:
+        if payload["type"] != E.SPECIALIZATION_CHOICE_TAP:
             return False
-        milestone_id = payload.get("milestone_id", "")
-        specialization_id = payload.get("specialization_id", "")
+        milestone_id = payload["milestone_id"]
+        specialization_id = payload["specialization_id"]
         # Validate the untrusted ids with the canonical guard before interpolating them
         # into the LLM instruction (debt 9a6b6e5dc762); select re-validates downstream.
         try:

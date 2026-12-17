@@ -4,6 +4,8 @@ These strings are sent over the LiveKit data channel to the client.
 Keep in sync with apps/mobile/src/audio/event-types.ts.
 """
 
+from world_schema import schema_const
+
 # Audio / music
 PLAY_SOUND = "play_sound"
 SET_MUSIC_STATE = "set_music_state"
@@ -15,7 +17,7 @@ DICE_RESULT = "dice_result"  # client-only alias for DICE_ROLL
 # Session lifecycle
 SESSION_INIT = "session_init"
 SESSION_END = "session_end"
-LEAVE_REQUESTED = "leave_requested"
+LEAVE_REQUESTED = schema_const("wire/player_hints.schema.json", "$defs", "leaveRequest", "properties", "type")
 
 # Location
 LOCATION_CHANGED = "location_changed"
@@ -120,10 +122,12 @@ CREATION_CARD_SELECTED = "creation_card_selected"
 # Archetype milestones (M2.3) — the L5 specialization fork the HUD glances (story-005)
 SPECIALIZATION_CHOICE = "specialization_choice"
 
-# Client → Agent hints (received via data channel, topic "player_hints")
-CREATION_CARD_TAP = "creation_card_tap"
+# Client → Agent hints
+CREATION_CARD_TAP = schema_const("wire/player_hints.schema.json", "$defs", "creationTap", "properties", "type")
 # L5 specialization card tapped on the HUD during gameplay (story-008). Wire value
 # matches apps/mobile/src/audio/event-types.ts SPECIALIZATION_CHOICE_TAP.
-SPECIALIZATION_CHOICE_TAP = "specialization_choice_tap"
+SPECIALIZATION_CHOICE_TAP = schema_const(
+    "wire/player_hints.schema.json", "$defs", "specializationTap", "properties", "type"
+)
 
 PATRON_ABILITIES_UPDATED = "patron_abilities_updated"
