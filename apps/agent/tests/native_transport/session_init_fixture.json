@@ -36,6 +36,8 @@
     "ambient_sounds": "silence"
   },
   "world_state": { "time": "evening" },
+  "player_id": "native-transport-player",
+  "inventory_revision": "0",
   "inventory": [],
   "quests": []
 }

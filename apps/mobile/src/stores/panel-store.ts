@@ -100,7 +100,6 @@ interface PanelState {
   setActiveTab: (tab: PanelTab) => void;
 
   setCharacterDetail: (detail: CharacterDetail) => void;
-  setInventory: (items: InventoryItem[]) => void;
   setQuests: (quests: QuestView[]) => void;
   advanceQuest: (questId: string, newStage: number) => void;
   completeQuest: (questId: string) => void;
@@ -140,12 +139,6 @@ export function createPanelStore() {
 
     setCharacterDetail: (detail) => set({ characterDetail: detail }),
 
-    setInventory: (items) =>
-      set((s) =>
-        s.inventoryOwner !== null || s.inventoryRevision !== null
-          ? s
-          : { inventory: items, inventoryGeneration: s.inventoryGeneration + 1 },
-      ),
     resetInventory: (owner) =>
       set((s) => ({
         inventory: [],

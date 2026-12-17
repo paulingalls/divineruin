@@ -39,6 +39,8 @@ test("handleSessionInit seeds character, location, inventory, and quests", () =>
         type: "weapon",
         rarity: "common",
         slot_info: { quantity: 1, equipped: true },
+        tainted: false,
+        stolen_from: null,
       },
     ],
     quests: [
@@ -82,7 +84,7 @@ test("handleSessionInit seeds character, location, inventory, and quests", () =>
 test("handleSessionInit seeds portrait store from portraits payload", () => {
   handleSessionInit({
     type: "session_init",
-    player_id: "player-1",
+    player_id: "p1",
     inventory_revision: "1",
     character: { player_id: "p1", name: "Test", portrait_url: "/api/assets/player.png" },
     location: null,
@@ -111,7 +113,7 @@ test("handleSessionInit seeds portrait store from portraits payload", () => {
 test("session_init records the companion identity", () => {
   handleSessionInit({
     type: "session_init",
-    player_id: "player-1",
+    player_id: "p1",
     inventory_revision: "1",
     character: { player_id: "p1", name: "Test" },
     location: null,
@@ -134,7 +136,7 @@ test("a null companion portrait clears the store rather than leaving the previou
 
   handleSessionInit({
     type: "session_init",
-    player_id: "player-1",
+    player_id: "p1",
     inventory_revision: "1",
     character: { player_id: "p1", name: "Test" },
     location: null,
@@ -153,7 +155,7 @@ test("a session_init with no companion clears a previously named one", () => {
 
   handleSessionInit({
     type: "session_init",
-    player_id: "player-1",
+    player_id: "p1",
     inventory_revision: "1",
     character: { player_id: "p1", name: "Test" },
     location: null,
@@ -176,7 +178,6 @@ test("handleSessionInit with null character does not crash and leaves character 
       character: null,
       location: null,
       quests: [],
-      inventory: [],
     }),
   ).not.toThrow();
   expect(characterStore.getState().character).toBeNull();

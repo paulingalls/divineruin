@@ -139,6 +139,17 @@ def _paid_call_guard(request: pytest.FixtureRequest):
 
 
 @pytest.fixture(autouse=True)
+async def _fast_lane_pool_guard(request: pytest.FixtureRequest):
+    """A fast-lane test that reaches db.get_pool() outside dev_db_pool leaves the pool on its own
+    event loop. A later test that reaches the pool then reds by xdist ordering alone."""
+    yield
+    if db._pool is None or request.node.get_closest_marker("acceptance"):
+        return
+    await reset_db_globals()
+    pytest.fail("Test reached db.get_pool() without dev_db_pool; patch the call or use the fixture", pytrace=False)
+
+
+@pytest.fixture(autouse=True)
 def mock_connection_deeds():
     import patron_deeds
 

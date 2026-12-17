@@ -744,6 +744,43 @@
     ],
     "needs": ["bun-stack"]
   },
+  "mobile-wire-inventory": {
+    "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun test --cwd apps/mobile src/__tests__/wire-inventory.integration.test.ts",
+    "sets": ["land", "bun"],
+    "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "inputs": [
+      "$bun-config",
+      "$seeded-data",
+      "$stack",
+      "apps/mobile/package.json",
+      "apps/mobile/tsconfig.json",
+      "apps/mobile/bunfig.toml",
+      "apps/mobile/metro.config.js",
+      "apps/mobile/test-preload.ts",
+      "apps/mobile/pack-preload.ts",
+      {
+        "imports-of": "apps/mobile/src/__tests__/wire-inventory.integration.test.ts"
+      },
+      {
+        "imports-of": "apps/agent/tests/wire_inventory_packets.py",
+        "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
+      },
+      { "imports-of": "apps/server/src/index.ts" },
+      "apps/server/package.json",
+      "apps/server/tsconfig.json",
+      "apps/server/bunfig.toml",
+      "schema/**/*.schema.json",
+      "packages/shared/package.json",
+      "packages/shared/src/wire/generated/*.{js,d.ts}",
+      "scripts/proof-db-clone.ts",
+      "scripts/migrations/**",
+      "apps/agent/uv.lock",
+      "apps/agent/pyproject.toml",
+      "apps/agent/.python-version",
+      ".python-version"
+    ],
+    "needs": ["bun-stack"]
+  },
   "server-purification": {
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 bun --env-file=../../.env test --cwd apps/server src/purification.integration.test.ts",
     "sets": ["land", "bun", "bun-server"],
@@ -880,14 +917,8 @@
   },
   "wire-validators-fresh": {
     "run": "bun scripts/generate-wire-validators.ts --check",
-    "sets": [
-      "commit",
-      "land",
-      "super"
-    ],
-    "links": [
-      "node_modules"
-    ],
+    "sets": ["commit", "land", "super"],
+    "links": ["node_modules"],
     "inputs": [
       {
         "imports-of": "scripts/generate-wire-validators.ts"

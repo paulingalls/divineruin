@@ -210,7 +210,7 @@ class TestBreakResolvesAgainstDamagedMember:
         cm.update_player_concentration.assert_awaited_once_with("player_2", None, conn=None)
 
     async def test_primary_break_is_unchanged_by_a_second_member(self):
-        session = _two_pc_session(primary_spell_id="divine_bless", member_spell_id="arcane_fly")
+        session = _two_pc_session(primary_spell_id="arcane_detect_magic", member_spell_id="arcane_fly")
         queries, resolver, cm = _deps(save_total=1)  # fails -> breaks
 
         broken = await break_concentration_on_damage(
@@ -223,7 +223,7 @@ class TestBreakResolvesAgainstDamagedMember:
             concentration_mutations=cm,
         )
 
-        assert broken == "divine_bless"
+        assert broken == "arcane_detect_magic"
         assert session.member_state("player_1").concentration.spell_id is None
         assert session.member_state("player_2").concentration.spell_id == "arcane_fly"
 

@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.divineruin.invalid/wire/inventory_snapshot.schema.json",
+  "type": "object",
+  "required": ["player_id", "inventory_revision", "inventory"],
+  "properties": {
+    "player_id": { "type": "string" },
+    "inventory_revision": { "type": "string", "pattern": "^(0|[1-9][0-9]*)(?![\\s\\S])" },
+    "inventory": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "type", "slot_info", "tainted", "stolen_from"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "type": { "type": "string" },
+          "slot_info": {
+            "type": "object",
+            "properties": {
+              "quantity": { "type": "number", "exclusiveMinimum": 0 },
+              "equipped": { "type": "boolean" }
+            }
+          },
+          "tainted": { "type": "boolean" },
+          "stolen_from": { "type": ["string", "null"] },
+          "image_url": { "type": "string" },
+          "rarity": { "type": "string" },
+          "description": { "$ref": "../items.schema.json#/properties/description" },
+          "weight": { "$ref": "../items.schema.json#/properties/weight" },
+          "effects": { "$ref": "../items.schema.json#/properties/effects" },
+          "lore": { "$ref": "../items.schema.json#/properties/lore" },
+          "value_base": { "$ref": "../items.schema.json#/properties/value_base" }
+        }
+      }
+    }
+  }
+}

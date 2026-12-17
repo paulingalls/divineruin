@@ -130,6 +130,8 @@ export const test = characterTest.extend<{
             effects: [],
             lore: "",
             value_base: 50,
+            tainted: false,
+            stolen_from: null,
             slot_info: { quantity: 2, equipped: false },
           },
           {
@@ -142,6 +144,8 @@ export const test = characterTest.extend<{
             effects: [],
             lore: "",
             value_base: 15,
+            tainted: false,
+            stolen_from: null,
             slot_info: { quantity: 1, equipped: true },
           },
         ],

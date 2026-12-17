@@ -15,6 +15,7 @@ from sample_fixtures import published_payloads
 from db_inventory_snapshot import get_inventory_snapshot, get_player_inventory
 from db_mutations import add_inventory_item
 from inventory_refresh import publish_inventory
+from world_schema import schema_row_errors, schema_validator
 
 
 @pytest.fixture(scope="module")
@@ -46,6 +47,7 @@ async def test_inventory_snapshot_surfaces(inventory_harness, inventory_server) 
     ]:
         await add_inventory_item(owner, item_id, quantity, tainted=tainted, stolen_from=stolen_from)
     snapshot = json.loads(await h.pool.fetchval("SELECT inventory_snapshot($1)", owner))
+    assert schema_row_errors(schema_validator("wire/inventory_snapshot.schema.json"), snapshot) == []
     items = snapshot["inventory"]
     assert snapshot["player_id"] == owner
     assert isinstance(snapshot["inventory_revision"], str)

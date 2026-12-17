@@ -11,6 +11,8 @@ beforeEach(resetStores);
 test("session_init populates character and session stores", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "player-1",
+    inventory_revision: "0",
     character: {
       player_id: "player-1",
       name: "Kael",
@@ -51,6 +53,8 @@ test("session_init populates character and session stores", () => {
 test("session_init with partial payload handles missing fields gracefully", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "p1",
+    inventory_revision: "0",
     character: { player_id: "p1", name: "Test" },
     location: null,
     quests: [],
@@ -73,7 +77,6 @@ test("session_init with null character does not crash", () => {
       character: null,
       location: null,
       quests: [],
-      inventory: [],
     }),
   ).not.toThrow();
   expect(characterStore.getState().character).toBeNull();
@@ -82,6 +85,8 @@ test("session_init with null character does not crash", () => {
 test("session_end for another player leaves this player's session untouched", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "host",
+    inventory_revision: "0",
     character: { player_id: "host", name: "Host" },
     location: null,
     quests: [],
@@ -115,6 +120,8 @@ test("another member's room-wide init cannot replace the authenticated recipient
 test("session_end for the local player shows their summary", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "guest",
+    inventory_revision: "0",
     character: { player_id: "guest", name: "Guest" },
     location: null,
     quests: [],
@@ -129,6 +136,8 @@ test("session_end for the local player shows their summary", () => {
 test("failed guest departure restores the local active session", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "guest",
+    inventory_revision: "0",
     character: { player_id: "guest", name: "Guest" },
     location: null,
     quests: [],
@@ -144,6 +153,8 @@ test("failed guest departure restores the local active session", () => {
 test("session_end with summary populates sessionSummary and sets phase to summary", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "host",
+    inventory_revision: "0",
     character: { player_id: "host", name: "Host" },
     location: null,
     quests: [],
@@ -245,7 +256,7 @@ function twoFights(opts: { endPerFight: boolean }): object[] {
     { type: "combat_ended" },
   ];
   return [
-    { type: "session_init", character: null, location: null, quests: [], inventory: [] },
+    { type: "session_init", character: null, location: null, quests: [] },
     ...fight,
     ...fight,
     SUMMARY_EVENT,
