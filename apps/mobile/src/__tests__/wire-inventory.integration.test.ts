@@ -254,6 +254,21 @@ test.each([
   );
 });
 
+test("GET refuses a null slot instead of displaying the default quantity and equipment state", () => {
+  const invalid = structuredClone(rest);
+  invalid.inventory[0].slot_info = null;
+  expect(() => parseHttpInventory(invalid, owner)).toThrow(
+    `${schema}: /inventory/0/slot_info: must be object`,
+  );
+});
+
+test("GET refuses an absent revision before the first snapshot can bind the cache", () => {
+  const { inventory_revision: _revision, ...invalid } = rest;
+  expect(() => parseHttpInventory(invalid, owner)).toThrow(
+    `${schema}: /: must have required property 'inventory_revision'`,
+  );
+});
+
 test.each([
   ["quantity", "2", "must be number"],
   ["quantity", 0, "must be > 0"],
