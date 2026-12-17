@@ -59,7 +59,7 @@ function recoverDisconnectedRecap(onLeave: () => void) {
       if (payload === "live") {
         retry = setTimeout(() => void recover(), RECAP_RETRY_MS);
       } else if (payload) {
-        const summary = mapSessionSummary(payload, store.locationContext?.locationId ?? "");
+        const summary = mapSessionSummary(payload.data, store.locationContext?.locationId ?? "");
         if (summary) {
           store.setSessionSummary(summary);
           store.setPhase("summary");

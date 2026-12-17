@@ -1,4 +1,4 @@
-import { test, expect, beforeEach } from "bun:test";
+import { test, expect, beforeEach, spyOn } from "bun:test";
 import { handleGameEvent } from "@/audio/game-event-handler";
 import { sessionStore } from "@/stores/session-store";
 import { characterStore } from "@/stores/character-store";
@@ -97,7 +97,13 @@ test("session_end for another player leaves this player's session untouched", ()
   const before = sessionStore.getState();
   const character = characterStore.getState().character;
   const hud = hudStore.getState();
-  handleGameEvent({ type: "session_end", player_id: "guest", summary: "Guest leaves." });
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    handleGameEvent({ type: "session_end", player_id: "guest", summary: "Guest leaves." });
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    error.mockRestore();
+  }
   expect(sessionStore.getState().phase).toBe(before.phase);
   expect(sessionStore.getState().sessionSummary).toBe(before.sessionSummary);
   expect(characterStore.getState().character).toBe(character);
@@ -117,6 +123,21 @@ test("another member's room-wide init cannot replace the authenticated recipient
   authStore.setState({ playerId: null });
 });
 
+const guestSummary = {
+  type: "session_end",
+  player_id: "guest",
+  summary: "Guest leaves.",
+  key_events: [],
+  decisions: [],
+  next_hooks: [],
+  story_moments: [],
+  xp_earned: 0,
+  items_found: [],
+  quest_progress: [],
+  locations_visited: [],
+  duration: 0,
+};
+
 test("session_end for the local player shows their summary", () => {
   handleGameEvent({
     type: "session_init",
@@ -128,7 +149,7 @@ test("session_end for the local player shows their summary", () => {
     inventory: [],
   });
   sessionStore.getState().setPhase("active");
-  handleGameEvent({ type: "session_end", player_id: "guest", summary: "Guest leaves." });
+  handleGameEvent(guestSummary);
   expect(sessionStore.getState().phase).toBe("summary");
   expect(sessionStore.getState().sessionSummary?.summary).toBe("Guest leaves.");
 });
@@ -144,8 +165,14 @@ test("failed guest departure restores the local active session", () => {
     inventory: [],
   });
   sessionStore.getState().setPhase("active");
-  handleGameEvent({ type: "session_end", player_id: "guest", summary: "Guest leaves." });
-  handleGameEvent({ type: "session_end", player_id: "guest", cancelled: true });
+  handleGameEvent(guestSummary);
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    handleGameEvent({ type: "session_end", player_id: "guest", cancelled: true });
+    expect(error).not.toHaveBeenCalled();
+  } finally {
+    error.mockRestore();
+  }
   expect(sessionStore.getState().phase).toBe("active");
   expect(sessionStore.getState().sessionSummary).toBeNull();
 });
@@ -169,6 +196,10 @@ test("session_end with summary populates sessionSummary and sets phase to summar
     quest_progress: ["guild_initiation"],
     duration: 300,
     next_hooks: ["Return to Torin."],
+    story_moments: [],
+    key_events: [],
+    decisions: [],
+    locations_visited: [],
   });
 
   expect(sessionStore.getState().phase).toBe("summary");
@@ -193,6 +224,9 @@ test("session_end with story_moments populates storyMoments in summary", () => {
   handleGameEvent({
     type: "session_end",
     summary: "You fought bravely.",
+    key_events: [],
+    decisions: [],
+    locations_visited: [],
     xp_earned: 100,
     items_found: [],
     quest_progress: [],
@@ -220,15 +254,19 @@ test("session_end with story_moments populates storyMoments in summary", () => {
   expect(s!.storyMoments[1].momentKey).toBe("god_contact");
 });
 
-test("session_end without story_moments has empty storyMoments array", () => {
+test("a quiet session accepts zero metrics and empty lists", () => {
   sessionStore.getState().setPhase("active");
   handleGameEvent({
     type: "session_end",
     summary: "A quiet session.",
+    key_events: [],
+    decisions: [],
+    locations_visited: [],
+    story_moments: [],
     xp_earned: 0,
     items_found: [],
     quest_progress: [],
-    duration: 300,
+    duration: 0,
     next_hooks: [],
   });
 
@@ -240,6 +278,10 @@ test("session_end without story_moments has empty storyMoments array", () => {
 const SUMMARY_EVENT = {
   type: "session_end",
   summary: "You cleared the mill.",
+  key_events: [],
+  decisions: [],
+  locations_visited: [],
+  story_moments: [],
   xp_earned: 100,
   items_found: [],
   quest_progress: [],

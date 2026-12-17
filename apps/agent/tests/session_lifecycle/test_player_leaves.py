@@ -86,10 +86,11 @@ async def test_departure_waits_for_speech_and_keeps_host_playing():
     speech = SpeechHandle.create()
     ctx.speech_handle = speech
     sd.departing_player_id = None
+    summary = {
+        key: value for key, value in WIRE_EVENTS["session_end_guest"].items() if key not in ("type", "player_id")
+    }
     with (
-        patch(
-            "session_end.generate_session_summary", new_callable=AsyncMock, return_value={"summary": "Guest's journey"}
-        ),
+        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value=summary),
         patch("session_end.room_admin.remove_player", new_callable=AsyncMock) as remove,
         patch("session_end.db_mutations.save_session_summary", new_callable=AsyncMock) as save,
     ):
@@ -112,7 +113,6 @@ async def test_departure_waits_for_speech_and_keeps_host_playing():
     assert {"type": event[0].event_type, **event[0].payload} == {
         **WIRE_EVENTS["session_end_guest"],
         "player_id": "guest",
-        "summary": "Guest's journey",
     }
 
 
@@ -167,7 +167,9 @@ async def test_departure_summary_names_the_guest_as_focus():
     sd = _party()
     with (
         patch(
-            "session_summary._call_llm_summary", new_callable=AsyncMock, return_value={"summary": "Guest's journey"}
+            "session_summary._call_llm_summary",
+            new_callable=AsyncMock,
+            return_value={"summary": "Guest's journey", "key_events": [], "decisions": [], "next_hooks": []},
         ) as llm,
         patch("db_activity_queries.get_session_story_moments", new_callable=AsyncMock, return_value=[]),
     ):

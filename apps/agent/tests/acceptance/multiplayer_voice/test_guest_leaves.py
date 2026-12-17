@@ -123,7 +123,9 @@ async def test_guest_goodbye_audio_precedes_disconnect_and_host_continues(liveki
         patch("exploration_agent.ExplorationAgent._publish_session_init", new_callable=AsyncMock),
         patch("exploration_agent.start_specialization_tap"),
         patch(
-            "session_end.generate_session_summary", new_callable=AsyncMock, return_value={"summary": "Guest's journey"}
+            "session_summary._call_llm_summary",
+            new_callable=AsyncMock,
+            return_value={"summary": "Guest's journey", "key_events": [], "decisions": [], "next_hooks": []},
         ),
     ):
         try:
