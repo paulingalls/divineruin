@@ -15,11 +15,18 @@ import type { DataChannelEvent } from "./game-event-parsing";
 export function handleSessionInit(event: DataChannelEvent): void {
   const character = event.character as Record<string, unknown> | null | undefined;
   const recipient = typeof character?.player_id === "string" ? character.player_id : undefined;
+  const localId = authStore.getState().playerId ?? recipient;
   const inventory =
-    event.inventory === undefined
-      ? null
-      : admitRoomInventory(event, authStore.getState().playerId ?? recipient, event.type);
-  if (event.inventory !== undefined && !inventory) return;
+    event.inventory === undefined ? null : admitRoomInventory(event, localId, event.type);
+  if (event.inventory !== undefined && !inventory) {
+    // Unlike INVENTORY_UPDATED, a session init already passed the recipient filter, so an owner
+    // mismatch is a producer defect that discards the whole hydration.
+    if (event.player_id !== localId)
+      console.error(
+        `[game-events] ${event.type} inventory owner ${String(event.player_id)} does not match recipient ${String(localId)}`,
+      );
+    return;
+  }
   const parsedSnapshot =
     event.abilities === undefined
       ? null

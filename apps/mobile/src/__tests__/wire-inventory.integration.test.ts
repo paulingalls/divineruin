@@ -195,7 +195,17 @@ test("SESSION_INIT with a local character and a foreign inventory owner leaves h
   ];
   const event = JSON.parse(hydration) as Envelope;
   event.character!.name = "Rejected character";
-  send(encode({ ...event, player_id: "foreign", inventory_revision: mutation.inventory_revision }));
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    send(
+      encode({ ...event, player_id: "foreign", inventory_revision: mutation.inventory_revision }),
+    );
+    expect(error).toHaveBeenCalledWith(
+      `[game-events] session_init inventory owner foreign does not match recipient ${owner}`,
+    );
+  } finally {
+    error.mockRestore();
+  }
   expect([
     panelStore.getState(),
     characterStore.getState(),
