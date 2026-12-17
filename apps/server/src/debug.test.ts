@@ -66,7 +66,6 @@ describe("handleDebugPage", () => {
       "divine_favor_changed",
       "hollow_corruption_changed",
       "play_narration",
-      "inventory_updated",
       "player_portrait_ready",
       "location_changed",
       "quest_update",
@@ -74,6 +73,14 @@ describe("handleDebugPage", () => {
     for (const eventType of requiredEventTypes) {
       expect(html).toContain(eventType);
     }
+  });
+
+  test("debug session init can hydrate a room without an inventory owner", () => {
+    const button = html.match(
+      /onclick="(send\(\{type:'session_init',[^"]*)"[^>]*>Session Init \(Full\)/,
+    );
+    expect(button?.[1]).toBeDefined();
+    expect(button?.[1]).not.toContain("inventory:");
   });
 
   test("NPC portrait events use voice tags and authored portrait objects", () => {
@@ -112,7 +119,6 @@ describe("handleDebugPage", () => {
       "sec-creation",
       "sec-combat",
       "sec-items",
-      "sec-inventory",
       "sec-quest",
       "sec-location",
       "sec-portraits",
