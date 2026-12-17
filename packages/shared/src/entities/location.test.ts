@@ -16,8 +16,8 @@ test("navigation is an optional string", () => {
   ]);
 });
 
-test("terrain is required and closed", () => {
+test("terrain is a required string", () => {
   const required: Record<never, never> extends Pick<Location, "terrain"> ? false : true = true;
-  const closed: string extends Location["terrain"] ? false : true = true;
-  expect([required, closed]).toEqual([true, true]);
+  const acceptsString: string extends Location["terrain"] ? true : false = true;
+  expect([required, acceptsString]).toEqual([true, true]);
 });

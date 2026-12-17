@@ -1,20 +1,10 @@
-export { SETTLEMENT_PERSONALITY_VALUES, SETTLEMENT_SIZE_VALUES } from "./location";
-
-export type {
-  Location,
-  LocationExit,
-  LocationCondition,
-  HiddenElement,
-  SettlementSize,
-  SettlementPersonality,
-} from "./location";
+export type { Location, LocationExit, LocationCondition, HiddenElement } from "./location";
 
 export type { Npc, NpcKnowledge, NpcQuestKnowledge, NpcSchedule } from "./npc";
 
 export {
   INVENTORY_POOL_SINK_VALUES,
   MERCHANT_KIND_VALUES,
-  STOCK_SETTLEMENT_VALUES,
   type InventoryPool,
   type InventoryPoolTier2,
   type InventoryPoolTier3,
@@ -88,7 +78,6 @@ export type { CreatureStatBlock, Attack, Hollow, Ability as CreatureAbility } fr
 export { CONDITION_NAMES } from "./encounter";
 export type { RegionId } from "./region";
 
-export * from "./terrain";
 export type {
   God,
   GodTier,
