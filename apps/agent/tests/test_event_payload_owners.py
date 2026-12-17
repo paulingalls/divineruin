@@ -11,11 +11,6 @@ from world_schema import schema_const
 
 ROOT = Path(__file__).resolve().parents[1]
 EVENT_TYPES = Path("event_types.py")
-SCHEMA_BACKED = {
-    "CREATION_CARD_TAP": "creationTap",
-    "SPECIALIZATION_CHOICE_TAP": "specializationTap",
-    "LEAVE_REQUESTED": "leaveRequest",
-}
 OWNERS = {
     "HP_CHANGED": ("hp_changed_payload.from_player", "hp_changed_payload.from_participant"),
     "DISPOSITION_CHANGED": ("disposition.build_disposition_changed_payload",),
@@ -283,16 +278,14 @@ def _binding_description(value: Binding) -> str:
     return value if isinstance(value, str) else "<unsupported binding>"
 
 
-def _event_value(name: str, value: ast.expr | None) -> str | None:
-    if name in SCHEMA_BACKED:
-        path = ("wire/player_hints.schema.json", "$defs", SCHEMA_BACKED[name], "properties", "type")
-        match value:
-            case ast.Call(func=ast.Name(id="schema_const"), args=args, keywords=[]):
-                arguments = tuple(arg.value for arg in args if isinstance(arg, ast.Constant))
-                if len(args) == len(path) and arguments == path:
-                    return schema_const(*path)
-    elif isinstance(value, ast.Constant) and isinstance(value.value, str):
-        return value.value
+def _event_value(value: ast.expr | None) -> str | None:
+    match value:
+        case ast.Constant(value=str() as literal):
+            return literal
+        case ast.Call(func=ast.Name(id="schema_const"), args=[_, *_] as args, keywords=[]):
+            arguments = [arg.value for arg in args if isinstance(arg, ast.Constant) and isinstance(arg.value, str)]
+            if len(arguments) == len(args):
+                return schema_const(*arguments)
     return None
 
 
@@ -309,7 +302,7 @@ def _declarations(tree: ast.Module) -> tuple[dict[str, tuple[str, int]], list[st
         for target in targets:
             if not isinstance(target, ast.Name) or not target.id.isupper():
                 continue
-            value = _event_value(target.id, statement.value)
+            value = _event_value(statement.value)
             if value is None or target.id in events:
                 failures.append(f"apps/agent/{EVENT_TYPES}:{target.lineno}: invalid event declaration {target.id}")
             else:
