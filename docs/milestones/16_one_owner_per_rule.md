@@ -85,7 +85,7 @@ Python produces these unless noted. The consumer validates against the producer'
 - [x] Session summary: M/session/session-summary.ts ↔ A/session_summary.py. 1/9/0.
 - [x] HP changed uses `schema/wire/hp_changed.schema.json` at agent publication and mobile receipt. `A/hp_changed_payload.py` builds the payload.
 - [x] Patron snapshot. Python validates against `schema/wire/patron_snapshot.schema.json` before publishing. Mobile validates targeted updates and session-init projections with a generated validator.
-- [ ] Player hints, taps and leave requests (mobile produces these): M/hooks/use-creation-hints.ts, M/audio/specialization-hint.ts, M/session/leave-request.ts ↔ A/card_tap_handler.py, A/leave_request_handler.py. 7/14/4.
+- [x] Player hints. Mobile encodes creation taps, specialization taps and leave requests against `schema/wire/player_hints.schema.json`. The agent admits the same schema before acting on packets.
 - [ ] Session init: M/audio/game-event-session-init.ts, M/utils/spell-display.ts ↔ A/db_session_queries.py, A/session_hydration.py. 8/25/4.
 - [ ] Valkey room and outcome keys (TS sets the room): S/session-rooms.ts ↔ A/session_outcome.py. 1/5/0.
 - [x] Async activity data shape: crafting, companion errands, purification, and idle clips use `schema/async_activity.schema.json`. Training cycles use `schema/training_activity.schema.json`. The REST server and DM agent validate against both contracts.

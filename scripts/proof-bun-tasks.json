@@ -435,9 +435,6 @@
         "imports-of": "apps/mobile/src/__tests__/use-activity-actions.test.ts"
       },
       {
-        "imports-of": "apps/mobile/src/__tests__/use-creation-hints.test.ts"
-      },
-      {
         "imports-of": "apps/mobile/src/__tests__/use-game-events.audio.test.ts"
       },
       {
@@ -696,7 +693,7 @@
         "imports-of": "apps/agent/tests/wire_player_hints_packets.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
-      "games/fixture/content/**",
+      "games/fixture/content/{ability_modules,action_sounds,archetype_abilities,archetype_milestones,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,mentor_variants,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,scene_encounters,settlement_templates,spells,training_activity_types,unbound,voice_registry,world_clock}.json",
       "schema/**/*.schema.json",
       "packages/shared/package.json",
       "packages/shared/src/wire/generated/player_hints.{js,d.ts}",

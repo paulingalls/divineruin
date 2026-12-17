@@ -355,6 +355,7 @@ async def test_sender_authorization_survives_handoff(livekit_server, reset_db_po
             await asyncio.sleep(0)
             assert sd.session_end_task is None and sd.departure_task is None
             assert await db_quest_queries.get_last_session_summary(pid) is None
+            assert await lifecycle.authorize(pid) is not None
             async with asyncio.timeout(15):
                 await job.player.local_participant.publish_data(
                     json.dumps({"type": "leave_requested", "unexpected": True}).encode(),

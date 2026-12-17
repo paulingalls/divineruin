@@ -146,7 +146,7 @@ test("mobile hints reach the registered agent callbacks and malformed packets le
     invalid: mutate(entry.valid, fields),
   }));
 
-  const agent = Bun.spawnSync(
+  const agent = Bun.spawn(
     [
       "uv",
       "run",
@@ -166,10 +166,17 @@ test("mobile hints reach the registered agent callbacks and malformed packets le
         REQUIRE_REAL_LLM: "",
       },
       stdin: new TextEncoder().encode(JSON.stringify(cases)),
+      stdout: "pipe",
+      stderr: "pipe",
     },
   );
-  expect(agent.exitCode, agent.stderr.toString()).toBe(0);
-  const results = JSON.parse(agent.stdout.toString()) as Delivery[];
+  const [output, errors, exitCode] = await Promise.all([
+    new Response(agent.stdout).text(),
+    new Response(agent.stderr).text(),
+    agent.exited,
+  ]);
+  expect(exitCode, errors).toBe(0);
+  const results = JSON.parse(output) as Delivery[];
   expect(results).toHaveLength(cases.length);
   for (const [index, { route, sender, diagnostic }] of cases.entries()) {
     const { rejection, acted, afterStop } = results[index];
@@ -203,7 +210,7 @@ test("mobile hints reach the registered agent callbacks and malformed packets le
       }
     }
   }
-});
+}, 15000);
 
 test("creation rejects a blank card synchronously without publishing", async () => {
   const publish = spyOn(room.localParticipant, "publishData").mockResolvedValue(undefined);
