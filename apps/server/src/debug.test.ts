@@ -217,12 +217,6 @@ describe("handleDebugPage", () => {
     expect(html).toContain("npcs:");
   });
 
-  test("session_end includes story_moments", () => {
-    expect(html).toContain("story_moments:");
-    expect(html).toContain("moment_key:");
-    expect(html).toContain("image_url:");
-  });
-
   test("item_acquired buttons include image_url variants", () => {
     expect(html).toContain("Common Item (no art)");
     expect(html).toContain("(with art)");

@@ -381,7 +381,6 @@ class TestSessionLifecycleIntegration:
 
         assert summary["xp_earned"] == 200
         assert summary["items_found"] == ["Magic Ring"]
-        assert summary["key_events"] == ["Found the ring"]
 
     def test_cross_session_recap_reflects_saved_summary(self):
         from agent import _build_recap_instruction

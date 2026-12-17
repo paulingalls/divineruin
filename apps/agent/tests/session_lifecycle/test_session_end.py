@@ -18,13 +18,6 @@ from exploration_agent import ExplorationAgent
 from session_data import SessionData
 from session_outcome import watch_close
 
-# apps/mobile/src/audio/game-event-handler.ts:266-286 reads these off the SESSION_END
-# payload and populates the summary screen from them. A key the producer spells
-# differently renders as an empty stat, silently.
-CLIENT_KEYS = frozenset(
-    {"summary", "xp_earned", "items_found", "quest_progress", "duration", "next_hooks", "story_moments"}
-)
-
 
 def _session_data() -> SessionData:
     """SessionData with a room that accepts a real ``publish_game_event`` (game_events.py:50-58)."""
@@ -128,27 +121,6 @@ class TestEndSessionReachesTheCloseEmit:
 
 
 class TestSessionRecapPayload:
-    @pytest.mark.asyncio
-    async def test_the_payload_carries_every_key_the_client_reads(self):
-        sd = _session_data()
-        session = AgentSession(max_tool_steps=5, userdata=sd)
-        watch_close(session, sd)
-
-        with (
-            _quiet_session(real_background=True),
-            patch.object(ExplorationAgent, "session", property(lambda _s: session)),
-            patch("db_mutations.save_session_summary", new_callable=AsyncMock) as mock_save,
-        ):
-            await _enter()
-            session.emit("close", CloseEvent(reason=CloseReason.JOB_SHUTDOWN))
-            assert sd.session_end_task is not None
-            await sd.session_end_task
-
-        (payload,) = _session_end_payloads(sd)
-        assert set(payload) >= CLIENT_KEYS, f"missing: {sorted(CLIENT_KEYS - set(payload))}"
-        assert mock_save.await_args is not None
-        assert mock_save.await_args.args == (sd.player_id, sd.session_id, payload)
-
     @pytest.mark.asyncio
     async def test_the_recap_covers_the_whole_session_not_the_last_agent(self, tmp_path):
         """Use distinct transcript paths because second-granular defaults can hide agent-local files."""

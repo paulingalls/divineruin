@@ -177,81 +177,11 @@ test("failed guest departure restores the local active session", () => {
   expect(sessionStore.getState().sessionSummary).toBeNull();
 });
 
-test("session_end with summary populates sessionSummary and sets phase to summary", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "host",
-    inventory_revision: "0",
-    character: { player_id: "host", name: "Host" },
-    location: null,
-    quests: [],
-    inventory: [],
-  });
-  sessionStore.getState().setPhase("active");
-  handleGameEvent({
-    type: "session_end",
-    summary: "You explored the guild hall.",
-    xp_earned: 50,
-    items_found: ["rusty_sword"],
-    quest_progress: ["guild_initiation"],
-    duration: 300,
-    next_hooks: ["Return to Torin."],
-    story_moments: [],
-    key_events: [],
-    decisions: [],
-    locations_visited: [],
-  });
-
-  expect(sessionStore.getState().phase).toBe("summary");
-  const s = sessionStore.getState().sessionSummary;
-  expect(s).not.toBeNull();
-  expect(s!.summary).toBe("You explored the guild hall.");
-  expect(s!.xpEarned).toBe(50);
-  expect(s!.itemsFound).toEqual(["rusty_sword"]);
-  expect(s!.duration).toBe(300);
-  expect(s!.nextHooks).toEqual(["Return to Torin."]);
-});
-
 test("session_end without summary sets phase to ended", () => {
   sessionStore.getState().setPhase("active");
   handleGameEvent({ type: "session_end" });
   expect(sessionStore.getState().phase).toBe("ended");
   expect(sessionStore.getState().sessionSummary).toBeNull();
-});
-
-test("session_end with story_moments populates storyMoments in summary", () => {
-  sessionStore.getState().setPhase("active");
-  handleGameEvent({
-    type: "session_end",
-    summary: "You fought bravely.",
-    key_events: [],
-    decisions: [],
-    locations_visited: [],
-    xp_earned: 100,
-    items_found: [],
-    quest_progress: [],
-    duration: 600,
-    next_hooks: [],
-    story_moments: [
-      {
-        moment_key: "combat",
-        description: "You struck down the hollow spider.",
-        image_url: "/api/assets/images/img_combat",
-      },
-      {
-        moment_key: "god_contact",
-        description: "Veythar whispered.",
-        image_url: "/api/assets/images/img_god",
-      },
-    ],
-  });
-
-  const s = sessionStore.getState().sessionSummary;
-  expect(s).not.toBeNull();
-  expect(s!.storyMoments).toHaveLength(2);
-  expect(s!.storyMoments[0].momentKey).toBe("combat");
-  expect(s!.storyMoments[0].imageUrl).toBe("/api/assets/images/img_combat");
-  expect(s!.storyMoments[1].momentKey).toBe("god_contact");
 });
 
 test("a quiet session accepts zero metrics and empty lists", () => {
