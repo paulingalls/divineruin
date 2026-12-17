@@ -156,6 +156,7 @@ test.each([
   ];
   const event = missingSlot(JSON.parse(packet) as Envelope);
   if (event.character) event.character.name = "Rejected character";
+  else event.inventory_revision = mutation.inventory_revision;
   const error = spyOn(console, "error").mockImplementation(() => {});
   try {
     send(encode(event));
