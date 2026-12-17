@@ -9,6 +9,7 @@ from companion_profiles import select_companion_for_archetype
 from leveling import SPELL_TIERS, is_spell_tier_unlocked
 from patron_favor import get_patron_tier
 from patron_passives import effective_max_hp
+from spell_knowledge import admitted_spell_sources
 
 
 async def stamp_player_projections(player_id: str, *, conn: asyncpg.Connection) -> dict:
@@ -38,6 +39,9 @@ async def stamp_player_projections(player_id: str, *, conn: asyncpg.Connection) 
                 raise ValueError(f"Player {player_id} requires an integer level to stamp unlocked_spell_tiers")
             tiers = sorted(tier for tier in SPELL_TIERS if is_spell_tier_unlocked(chassis, tier, level))
         projections["unlocked_spell_tiers"] = tiers
+        projections["admitted_spell_sources"] = (
+            None if chassis.magic_source is None else admitted_spell_sources(chassis.magic_source)
+        )
 
         companion = player.get("companion", {})
         # The assignment becomes player state. Catalog changes need a migration to reassign existing players.

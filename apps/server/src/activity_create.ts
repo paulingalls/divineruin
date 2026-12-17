@@ -14,7 +14,6 @@ import { displayName } from "@divineruin/shared";
 import { resolveAssignedCompanion } from "./assigned_companion.ts";
 import { readPlayerSpellTiers } from "./player_spell_tiers.ts";
 import { getSpell } from "./spells.ts";
-import { getArchetypeChassis } from "./archetypes.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 
 function randomInt(min: number, max: number): number {
@@ -88,12 +87,8 @@ export async function handleCreateActivity(req: Request, playerId: string): Prom
 
         const player = await readPlayerSpellTiers(playerId);
         if (!player.ok) return Response.json({ error: player.error }, { status: player.status });
-        const { archetypeId, level, tiers } = player;
-        const chassis = archetypeId ? getArchetypeChassis(archetypeId) : undefined;
-        if (
-          !chassis ||
-          (chassis.magic_source !== "cross" && chassis.magic_source !== spell.source)
-        ) {
+        const { archetypeId, level, tiers, sources } = player;
+        if (!sources.includes(spell.source)) {
           return Response.json(
             { error: `${archetypeId ?? "Player"} cannot study ${spellId}` },
             { status: 400 },

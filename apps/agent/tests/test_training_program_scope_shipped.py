@@ -11,6 +11,7 @@ from test_training_program_scope import _dependencies, _spell_programs
 import archetypes
 import spells
 from leveling import SPELL_TIERS, min_level_for_tier
+from spell_knowledge import admitted_spell_sources
 from training_tools import _initiate_training_cycle_impl, _query_training_programs_impl
 
 # Certifies query and start agreement across all authored archetypes, spells and tiers.
@@ -33,16 +34,12 @@ class TestQueryTrainingPrograms:
 
         for raw in load_archetype_rows():
             archetype = archetypes.parse_archetype_row(raw["id"], raw)
+            sources = admitted_spell_sources(archetype.magic_source)
             for tier in SPELL_TIERS:
                 floor = None if archetype.magic_source is None else min_level_for_tier(archetype.id, tier)
                 levels = (1, 20) if floor is None else tuple({max(1, floor - 1), floor})
                 eligible = next(
-                    (
-                        spell
-                        for spell in catalog
-                        if spell.spell_tier == tier
-                        and (archetype.magic_source == "cross" or spell.source == archetype.magic_source)
-                    ),
+                    (spell for spell in catalog if spell.spell_tier == tier and spell.source in sources),
                     None,
                 )
                 known = [] if eligible is None else [{"spell_id": eligible.id}]

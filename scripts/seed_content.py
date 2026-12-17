@@ -114,7 +114,10 @@ def upsert_query(table: str, production: bool = False) -> str:
         data += f" || jsonb_build_object({state})"
     expected = data
     if table == "players":
-        stored += " #- '{hp,effective_max}' #- '{divine_favor,tier}' #- '{unlocked_spell_tiers}'"
+        stored += (
+            " #- '{hp,effective_max}' #- '{divine_favor,tier}'"
+            " #- '{unlocked_spell_tiers}' #- '{admitted_spell_sources}'"
+        )
         stored = (
             f"(({stored}) - 'companion'::text, "
             "COALESCE((players.data->'companion') - 'assigned_id'::text, '{}'::jsonb))"

@@ -159,6 +159,7 @@
       "apps/agent/check_resolution_save.py",
       "apps/agent/check_skill_modifier.py",
       "apps/agent/spells.py",
+      "apps/agent/spell_knowledge.py",
       "apps/agent/wild_shape_profile.py",
       "apps/agent/zhael_fate_core.py",
       "apps/agent/zhael_fate_registration.py",
