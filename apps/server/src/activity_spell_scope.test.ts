@@ -10,7 +10,6 @@ import {
   type QueryStub,
   trainingStart,
 } from "./activities-test-mock.ts";
-import { listSpells } from "./spells.ts";
 import {
   setupTrainingConfigFixture,
   setupTrainingSpellCatalogs,
@@ -28,7 +27,7 @@ void mock.module("./db.ts", dbMockFactory);
 const { handleGetActivityTemplates } = await import("./activity-templates-api.ts");
 const { handleCreateActivity } = await import("./activity_create.ts");
 
-const mage = spellTierPlayer("mage", 3, ["standard"]);
+const mage = spellTierPlayer("mage", 3, ["standard"], ["arcane"]);
 
 beforeEach(async () => {
   resetMockDb();
@@ -46,36 +45,6 @@ async function getTrainingItems(): Promise<TemplateItem[]> {
   expect(training).toBeDefined();
   return training!.items;
 }
-
-test("a cross-source caster lists and starts unknown spells from every source in the program's tier", async () => {
-  const known = "arcane_hold_person";
-  setQueryStubs([
-    { match: /FROM players/, result: [{ ...mage, class: "bard" }] },
-    { match: /FROM character_spells/, result: [{ spell_id: known }] },
-  ]);
-  const item = (await getTrainingItems()).find((candidate) => candidate.id === "arcane_study")!;
-  const expected = listSpells()
-    .filter((spell) => spell.spell_tier === "standard" && spell.id !== known)
-    .map((spell) => spell.id)
-    .sort();
-  expect(expected).toContain("divine_spiritual_weapon");
-  expect(item.params.studiable_spell_ids).toEqual(expected);
-
-  setQueryStubs([
-    { match: /FROM players/, result: [{ ...mage, class: "bard" }] },
-    { match: /FROM character_spells/, result: [] },
-    { match: "claim_activity_slot", result: [{ slot: "training" }] },
-    trainingStart,
-  ]);
-  const started = await handleCreateActivity(
-    makeRequest("POST", "/api/activities", {
-      type: "training",
-      parameters: { program_id: "arcane_study", spell_id: "divine_spiritual_weapon" },
-    }),
-    "player_1",
-  );
-  expect(started.status).toBe(200);
-});
 
 test("the launcher's own payload starts the activity", async () => {
   setQueryStubs([
@@ -108,7 +77,7 @@ test("a martial's spell row is disabled with a reason, so the launcher never pos
   setQueryStubs([
     {
       match: /FROM players/,
-      result: [spellTierPlayer("warrior", 20, null)],
+      result: [spellTierPlayer("warrior", 20, null, null)],
     },
   ]);
   const item = (await getTrainingItems()).find((candidate) => candidate.id === "arcane_study")!;

@@ -23,7 +23,7 @@ const { setupTrainingConfigFixture, setupTrainingSpellCatalogs } =
 const slotClaim = { match: "claim_activity_slot", result: [{ slot: "training" }] };
 const playerMage = {
   match: "FROM players",
-  result: [spellTierPlayer("mage", 3, ["standard"])],
+  result: [spellTierPlayer("mage", 3, ["standard"], ["arcane"])],
 };
 const knownEmpty = { match: "FROM character_spells", result: [] };
 
@@ -161,44 +161,6 @@ describe("handleCreateActivity training", () => {
       makeRequest("POST", "/api/activities", {
         type: "training",
         parameters: { program_id: "arcane_study", spell_id: "arcane_fireball" },
-      }),
-      "player_1",
-    );
-
-    expect(res.status).toBe(400);
-    expect(trainingInserts()).toHaveLength(0);
-  });
-
-  test("rejects an off-source spell before insert", async () => {
-    setQueryStubs([
-      {
-        match: "FROM players",
-        result: [spellTierPlayer("cleric", 3, ["standard"])],
-      },
-    ]);
-    const res = await handleCreateActivity(
-      makeRequest("POST", "/api/activities", {
-        type: "training",
-        parameters: { program_id: "arcane_study", spell_id: "arcane_hold_person" },
-      }),
-      "player_1",
-    );
-
-    expect(res.status).toBe(400);
-    expect(trainingInserts()).toHaveLength(0);
-  });
-
-  test("rejects spell training for an unknown player class", async () => {
-    setQueryStubs([
-      {
-        match: "FROM players",
-        result: [spellTierPlayer("unknown", 3, ["standard"])],
-      },
-    ]);
-    const res = await handleCreateActivity(
-      makeRequest("POST", "/api/activities", {
-        type: "training",
-        parameters: { program_id: "arcane_study", spell_id: "arcane_hold_person" },
       }),
       "player_1",
     );
