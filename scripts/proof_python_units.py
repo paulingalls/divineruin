@@ -72,7 +72,7 @@ def standalone_import_task(graph: dict, runtime_sources: set[str]) -> dict:
             "scripts/proof_python_units.py",
             "apps/agent/**/*.py",
             "apps/agent/tests/native_transport/session_init_fixture.json",
-            "schema/*.json",
+            "schema/**/*.json",
             "apps/agent/pyproject.toml",
             "apps/agent/uv.lock",
             "apps/agent/.python-version",

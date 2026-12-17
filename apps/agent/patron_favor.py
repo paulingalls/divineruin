@@ -1,14 +1,14 @@
 """Derive patron tiers from canonical divine favor data."""
 
-from typing import Literal
+from world_schema import schema_enum
 
-PatronTier = Literal["Acknowledged", "Devoted", "Exalted"]
+TIERS = schema_enum("wire/patron_snapshot.schema.json", "$defs", "tier")
 
 _DEVOTED_PERCENT = 40
 _EXALTED_PERCENT = 75
 
 
-def get_patron_tier(favor: dict) -> PatronTier | None:
+def get_patron_tier(favor: dict) -> str | None:
     """Calculate the canonical tier from the inputs in a ``divine_favor`` row.
 
     Thresholds are fractions of the patron's OWN ``max`` rather than of a fixed 0-100 scale:
@@ -29,7 +29,7 @@ def get_patron_tier(favor: dict) -> PatronTier | None:
     index = tier_index(favor["level"], favor["max"])
     if (favor.get("patron") or "none") == "none":
         return None
-    return ("Acknowledged", "Devoted", "Exalted")[index]
+    return TIERS[index]
 
 
 def tier_index(level: int, max_level: int) -> int:

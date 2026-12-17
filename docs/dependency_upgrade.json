@@ -1264,6 +1264,18 @@
     },
     {
       "project": "packages/shared",
+      "group": "dependencies",
+      "name": "ajv",
+      "requested": "8.20.0",
+      "locked": "8.20.0",
+      "installed": "8.20.0",
+      "candidate": "8.20.0",
+      "registry_latest": "8.20.0",
+      "reason": null,
+      "held_by": null
+    },
+    {
+      "project": "packages/shared",
       "group": "devDependencies",
       "name": "@types/bun",
       "requested": "1.4.4",

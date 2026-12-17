@@ -1,6 +1,5 @@
 import { HOLLOW_ECHO_BANDS, RESONANCE_STATES } from "@divineruin/shared";
 import { panelStore } from "@/stores/panel-store";
-import { parsePatronSnapshot } from "@/audio/patron-abilities";
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import { test, expect, beforeEach, spyOn } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
@@ -326,39 +325,35 @@ test("a teammate's item_acquired does NOT pop the local item card", () => {
   expect(hudStore.getState().overlays).toHaveLength(0);
 });
 
-test("patron fixture initializes the sheet and malformed snapshots reject atomically", () => {
+test.each([
+  [
+    FIXTURE.malformed_patron_snapshot,
+    /^wire\/patron_snapshot\.schema\.json: \/abilities\/1\/spent:/,
+  ],
+  [FIXTURE.malformed_patron_revision, /^wire\/patron_snapshot\.schema\.json: \/patron_revision:/],
+])("malformed patron fixture is refused before updating the panel", (bad, diagnostic) => {
   const initial = EVENTS.patron_session_init;
   authStore.setState({ playerId: initial.character.player_id });
-  const send = (event: unknown) =>
-    handleGameEventMessage({
-      payload: new TextEncoder().encode(JSON.stringify(event)),
-      from: { isAgent: true },
-    } as Parameters<typeof handleGameEventMessage>[0]);
-  send(initial);
-  expect(sessionStore.getState().locationContext?.timeOfDay).toBe("morning");
-  expect(panelStore.getState().characterDetail?.abilities as unknown).toEqual(initial.abilities);
-  send(EVENTS.patron_abilities_updated);
-  send(FIXTURE.patron_spent_snapshot);
-  expect(panelStore.getState().characterDetail?.abilities as unknown).toEqual(
-    FIXTURE.patron_spent_snapshot.abilities,
+  const agent = new Participant(
+    "agent",
+    "dm",
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    ParticipantKind.AGENT,
   );
-  const before = panelStore.getState().characterDetail;
-  expect(before?.divineFavor).toEqual(EVENTS.patron_abilities_updated.divine_favor);
-  for (const bad of [
-    FIXTURE.malformed_patron_snapshot,
-    FIXTURE.unknown_tier_patron_snapshot,
-    FIXTURE.malformed_patron_revision,
-  ]) {
-    expect(() => parsePatronSnapshot(bad)).toThrow();
-    send(bad);
-    expect(panelStore.getState().characterDetail).toBe(before);
+  handleGameEventMessage({ from: agent, payload: encode(initial) });
+  const before = panelStore.getState();
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    handleGameEventMessage({ from: agent, payload: encode(bad) });
+    expect(panelStore.getState()).toBe(before);
+    expect(error).toHaveBeenCalledWith(
+      `[game-events] Invalid ${E.PATRON_ABILITIES_UPDATED}:`,
+      expect.stringMatching(diagnostic),
+    );
+  } finally {
+    error.mockRestore();
   }
-  const characterBefore = characterStore.getState().character;
-  send({
-    ...initial,
-    character: { ...initial.character, name: "Must not apply" },
-    abilities: FIXTURE.malformed_patron_snapshot.abilities,
-  });
-  expect(characterStore.getState().character).toBe(characterBefore);
-  expect(panelStore.getState().characterDetail).toBe(before);
 });

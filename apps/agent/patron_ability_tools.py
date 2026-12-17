@@ -20,12 +20,11 @@ from _gods_content import load_gods
 from combat_state import CombatState
 from combat_ui_update import build_combat_ui_update
 from game_events import publish_game_event
-from patron_favor import get_patron_tier
+from patron_favor import TIERS, get_patron_tier
 
 if TYPE_CHECKING:
     from session_data import SessionData
 
-TIERS = ("Acknowledged", "Devoted", "Exalted")
 WEIGHT_OF_TRUTH = "valdris_weight_of_truth"
 _REST = {"short_rest": "a short rest", "long_rest": "a long rest", "per_session": "a new session"}
 
