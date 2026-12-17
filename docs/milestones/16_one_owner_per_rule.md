@@ -68,9 +68,9 @@ The engine uses one schema per pack file. The checker applies every binding in `
 
 **Acceptance criteria:**
 - [x] Condition names. `schema/vocabulary.schema.json` owns the names. The Python catalog checks its installed specs against the enum, content validators reference it, and shared TypeScript exposes it to the HUD.
-- [ ] Terrain table: H/terrain.ts ↔ A/terrain.py. 1/2/1.
+- [x] Terrain. `apps/agent/terrain.py` owns the enum, property table and accessors. The unused TypeScript table and accessors are deleted. TypeScript location and creature rows carry terrain strings.
 - [x] Region ids: games/divineruin/content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
-- [ ] Settlement sizes and traits: H/location.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
+- [x] Settlement sizes and traits. Python owns workspace size policy in `workspace.py`, economy admission in `sale_pricing.py`, and population personalities in `settlement_templates.py`. The unused TypeScript settlement and stock lists are deleted. `schema/inventory_pools.schema.json` requires hamlet, village, town and city for tier-2 quantities and also admits capital for tier-3 eligibility. `schema/pricing.schema.json` retains required settlement and personality keys for price coverage, including capital and Keldaran holds for merchant funds and trade hubs for personality modifiers.
 - [ ] Disposition ladder: H/role_archetype.ts remains alongside A/role_archetypes.py and A/sale_pricing.py. S/dispositions.ts was deleted with the repair quote route.
 - [x] Resonance states and Hollow Echo bands. A shared wire schema owns the ids. Python checks its mechanics tables at import and mobile reads the schema for event admission.
 - [x] Music states. A shared wire schema drives agent publication, mobile event admission and debug buttons. The bundled track registry covers every playable state.

@@ -54,18 +54,9 @@
         "imports-of": "packages/shared/src/entities/location.test.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/terrain.test.ts"
-      },
-      {
         "imports-of": "packages/shared/src/entities/quest.test.ts"
       },
-      "packages/shared/fixtures/**",
-      "apps/agent/terrain.py",
-      "scripts/pyproject.toml",
-      "scripts/uv.lock",
-      "scripts/.python-version",
-      "apps/agent/region_types.py",
-      ".python-version"
+      "packages/shared/fixtures/**"
     ]
   },
   "bun-design-tokens": {
