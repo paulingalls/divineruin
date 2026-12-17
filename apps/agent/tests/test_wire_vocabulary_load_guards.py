@@ -1,15 +1,12 @@
 """Cold imports refuse missing or stale mechanics rows."""
 
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
-
-_AGENT = Path(__file__).resolve().parents[1]
-_SCHEMA = _AGENT.parents[1] / "schema"
+from scratch_schema import AGENT_DIR, scratch_agent_with_schemas
 
 
 @pytest.mark.parametrize(
@@ -17,13 +14,8 @@ _SCHEMA = _AGENT.parents[1] / "schema"
 )
 @pytest.mark.parametrize("edit", ["untouched", "append", "remove", "replace"])
 def test_import_checks_mechanics_against_schema(tmp_path: Path, module: str, definition: str, edit: str) -> None:
-    scratch_agent = tmp_path / "apps" / "agent"
-    scratch_agent.mkdir(parents=True)
-    shutil.copy2(_AGENT / f"{module}.py", scratch_agent)
-    shutil.copy2(_AGENT / "world_schema.py", scratch_agent)
-    scratch_schema = tmp_path / "schema"
-    shutil.copytree(_SCHEMA, scratch_schema)
-    vocabulary_path = scratch_schema / "vocabulary.schema.json"
+    scratch_agent = scratch_agent_with_schemas(tmp_path, module)
+    vocabulary_path = tmp_path / "schema" / "vocabulary.schema.json"
     vocabulary = json.loads(vocabulary_path.read_text())
     ids = vocabulary["$defs"][definition]["enum"]
     removed_id = ids[0]
@@ -40,7 +32,7 @@ def test_import_checks_mechanics_against_schema(tmp_path: Path, module: str, def
             "-c",
             "import importlib, sys; sys.path[:0] = sys.argv[1:3]; importlib.import_module(sys.argv[3])",
             str(scratch_agent),
-            str(_AGENT),
+            str(AGENT_DIR),
             module,
         ],
         capture_output=True,

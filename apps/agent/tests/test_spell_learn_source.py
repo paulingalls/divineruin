@@ -1,5 +1,4 @@
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -8,18 +7,14 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context
+from scratch_schema import AGENT_DIR, scratch_agent_with_schemas
 
 import spell_tools
 
 
 def test_cross_caster_projection_includes_a_new_schema_source(tmp_path: Path) -> None:
-    agent_dir = Path(spell_tools.__file__).resolve().parent
-    scratch_agent = tmp_path / "apps" / "agent"
-    scratch_agent.mkdir(parents=True)
-    shutil.copy2(agent_dir / "world_schema.py", scratch_agent)
-    scratch_schema = tmp_path / "schema"
-    shutil.copytree(agent_dir.parents[1] / "schema", scratch_schema)
-    schema_path = scratch_schema / "spells.schema.json"
+    scratch_agent = scratch_agent_with_schemas(tmp_path)
+    schema_path = tmp_path / "schema" / "spells.schema.json"
     schema = json.loads(schema_path.read_text())
     sources = schema["properties"]["source"]["enum"]
     sources.append("scratch_source")
@@ -40,7 +35,7 @@ from spell_knowledge import admitted_spell_sources
 print(json.dumps(admitted_spell_sources("cross")))
 """,
             str(scratch_agent),
-            str(agent_dir),
+            str(AGENT_DIR),
         ],
         text=True,
     )
