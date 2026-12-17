@@ -6,14 +6,14 @@ from typing import cast
 import asyncpg
 
 import db
-from world_schema import validate_world_row
+from world_schema import validate_wire
 
 
 async def get_inventory_snapshot(player_id: str, *, conn=None) -> dict:
     connection = conn or await db.get_pool()
     snapshot = await connection.fetchval("SELECT inventory_snapshot($1)", player_id)
     projection = json.loads(cast(str, snapshot))
-    validate_world_row("wire/inventory_snapshot", "wire/inventory_snapshot.schema.json", player_id, projection)
+    validate_wire("wire/inventory_snapshot.schema.json", projection, identity=player_id)
     return projection
 
 

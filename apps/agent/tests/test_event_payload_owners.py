@@ -64,9 +64,10 @@ UNOWNED = {
     "SPECIALIZATION_CHOICE": "Specialization offer contract.",
     "CREATION_CARD_TAP": "Incoming schema-owned creation hint.",
     "SPECIALIZATION_CHOICE_TAP": "Incoming schema-owned specialization hint.",
-    "PATRON_ABILITIES_UPDATED": "Separate patron_ability_events snapshot and wire validator.",
+    "PATRON_ABILITIES_UPDATED": "Separate patron_ability_events snapshot checked at publication.",
 }
 CONSUMER_SETS = {
+    ("HP_CHANGED", "_WIRE_SCHEMAS"): "Outbound schema selection, before delivery.",
     ("DISPOSITION_CHANGED", "REBUILD_EVENT_TYPES"): "Background rebuild routing after disposition changes.",
     ("DIVINE_FAVOR_CHANGED", "REBUILD_EVENT_TYPES"): "Background rebuild routing after favor changes.",
 }
@@ -335,7 +336,9 @@ def _payload(node: ast.expr, parent: ast.AST) -> ast.expr | None:
 
 
 def _consumer_set(node: ast.AST, parent: ast.AST, source: _Source, event: str) -> tuple[str, str] | None:
-    if source.module == "bg_event_handlers" and isinstance(parent, ast.Set) and node in parent.elts:
+    if (source.module == "bg_event_handlers" and isinstance(parent, ast.Set) and node in parent.elts) or (
+        source.module == "game_events" and isinstance(parent, ast.Dict) and node in parent.keys
+    ):
         assignment = source.parents[parent]
         if isinstance(assignment, ast.Assign) and len(assignment.targets) == 1:
             target = assignment.targets[0]

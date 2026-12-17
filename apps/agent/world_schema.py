@@ -1,4 +1,4 @@
-"""Read the engine's JSON Schema contracts for authored world rows."""
+"""Read JSON Schema contracts for authored world rows and wire payloads."""
 
 import json
 from functools import cache
@@ -106,6 +106,13 @@ def schema_row_errors(validator: Draft202012Validator, row: Any, prefix: tuple[s
     return list(
         dict.fromkeys(message for error in validator.iter_errors(row) for message in _diagnostics(error, prefix))
     )
+
+
+def validate_wire(filename: str, payload: object, *, identity: str | None = None) -> None:
+    if errors := schema_row_errors(schema_validator(filename), payload):
+        if identity is None:
+            raise ValueError(f"{filename}: {'; '.join(errors)}")
+        raise ValueError("; ".join(f"{filename}: {identity}: {message}" for message in errors))
 
 
 def validate_world_row(

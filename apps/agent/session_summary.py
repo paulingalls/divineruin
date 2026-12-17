@@ -13,12 +13,11 @@ from llm_config import MODEL as _MODEL
 from llm_config import client as _client
 from llm_config import extract_llm_text
 from session_data import SessionData
-from world_schema import schema_row_errors, schema_validator, validate_world_row
+from world_schema import schema_row_errors, schema_validator, validate_wire
 
 logger = logging.getLogger("divineruin.summary")
 
-_SUMMARY_KIND = "wire/session_summary"
-_SUMMARY_SCHEMA = f"{_SUMMARY_KIND}.schema.json"
+_SUMMARY_SCHEMA = "wire/session_summary.schema.json"
 _NARRATIVE_VALIDATOR = schema_validator(_SUMMARY_SCHEMA, "narrative")
 
 _SUMMARY_PROMPT = """\
@@ -147,7 +146,7 @@ async def generate_session_summary(
         }
 
     summary = {**narrative, "story_moments": story_moments, **metrics}
-    validate_world_row(_SUMMARY_KIND, _SUMMARY_SCHEMA, session_data.session_id, summary)
+    validate_wire(_SUMMARY_SCHEMA, summary, identity=session_data.session_id)
     return summary
 
 
