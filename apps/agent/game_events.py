@@ -56,6 +56,12 @@ async def publish_game_event(
         validate_snapshot(payload)
         if destination_identities != [payload["player_id"]]:
             raise ValueError("Patron snapshot must target its player")
+    if event_type == E.HP_CHANGED:
+        from world_schema import schema_row_errors, schema_validator
+
+        schema = "wire/hp_changed.schema.json"
+        if errors := schema_row_errors(schema_validator(schema), payload):
+            raise ValueError(f"{schema}: {'; '.join(errors)}")
     if event_type == E.SESSION_INIT:
         player_id = (payload.get("character") or {}).get("player_id")
         if player_id and destination_identities != [player_id]:

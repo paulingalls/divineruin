@@ -34,16 +34,14 @@ test("session snapshots replace the pool and legacy snapshots default it to zero
   expectHp(25, 25, 0);
 });
 
-test("directed HP updates replace the pool only when the field is sent", () => {
+test("directed HP updates set, replace and clear the temporary pool", () => {
   characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId });
   send(events.temp_hp_event_set);
   expectHp(18, 20, 5);
   send(events.temp_hp_event_changed);
   expectHp(15, 20, 3);
-  send({ type: "hp_changed", current: 14 });
-  expectHp(14, 20, 3);
-  send(events.temp_hp_event_clear);
-  expectHp(12, 20, 0);
+  send({ ...events.temp_hp_event_clear, current: 0 });
+  expectHp(0, 20, 0);
 });
 
 test("combat snapshots synchronize only the local allied combatant to persistent HP", () => {

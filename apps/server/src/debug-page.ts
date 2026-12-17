@@ -254,9 +254,9 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
     <button class="btn" onclick="send({type:'status_effect',action:'add',effect_id:'blessed_1',name:'Blessed',category:'buff'})">Add Buff (Blessed)</button>
     <button class="btn" onclick="send({type:'status_effect',action:'add',effect_id:'poisoned_1',name:'Poisoned',category:'debuff'})">Add Debuff (Poisoned)</button>
     <button class="btn" onclick="send({type:'status_effect',action:'remove',effect_id:'blessed_1',name:'Blessed',category:'buff'})">Remove Effect (Blessed)</button>
-    <button class="btn" onclick="send({type:'hp_changed',current:15,max:30})">Take Damage (HP 15/30)</button>
-    <button class="btn" onclick="send({type:'hp_changed',current:5,max:30})">Critical HP (HP 5/30)</button>
-    <button class="btn" onclick="send({type:'hp_changed',current:28,max:30})">Heal (HP 28/30)</button>
+    <button class="btn" onclick="send({type:'hp_changed',current:15,max:30,temp_hp:0})">Take Damage (HP 15/30)</button>
+    <button class="btn" onclick="send({type:'hp_changed',current:5,max:30,temp_hp:0})">Critical HP (HP 5/30)</button>
+    <button class="btn" onclick="send({type:'hp_changed',current:28,max:30,temp_hp:0})">Heal (HP 28/30)</button>
   </div>
 </div>
 
