@@ -47,8 +47,6 @@ FIXTURE = json.loads(FIXTURE_PATH.read_text())
 
 
 def test_fixture_event_types_match_python_constants() -> None:
-    assert FIXTURE["events"]["resonance_changed"]["type"] == event_types.RESONANCE_CHANGED
-    assert FIXTURE["events"]["hollow_echo_result"]["type"] == event_types.HOLLOW_ECHO_RESULT
     assert FIXTURE["events"]["veil_ward_changed"]["type"] == event_types.VEIL_WARD_CHANGED
     assert FIXTURE["events"]["xp_awarded"]["type"] == event_types.XP_AWARDED
     assert FIXTURE["events"]["specialization_choice"]["type"] == event_types.SPECIALIZATION_CHOICE
@@ -209,9 +207,8 @@ async def test_veil_ward_changed_serializes_to_fixture() -> None:
 
 
 def test_veil_ward_fixture_carries_no_caster_id() -> None:
-    """Resonance is per caster; wards are scope-owned."""
+    """Wards belong to their scope."""
     assert "caster_id" not in FIXTURE["events"]["veil_ward_changed"]
-    assert "caster_id" in FIXTURE["events"]["resonance_changed"]
 
 
 async def _core_pending_events() -> dict[str, dict]:

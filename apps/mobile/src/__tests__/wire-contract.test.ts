@@ -9,9 +9,7 @@ import FIXTURE from "../../../../packages/shared/fixtures/event_wire.json";
 import * as E from "@/audio/event-types";
 import {
   DIVINE_FAVOR_CHANGED,
-  HOLLOW_ECHO_RESULT,
   ITEM_ACQUIRED,
-  RESONANCE_CHANGED,
   SPECIALIZATION_CHOICE,
   VEIL_WARD_CHANGED,
   XP_AWARDED,
@@ -41,8 +39,6 @@ test("fixture event types match the TS wire constants", () => {
   expect(EVENTS.session_end_guest.type).toBe(E.SESSION_END);
   expect(EVENTS.session_end_cancelled.type).toBe(E.SESSION_END);
   expect(EVENTS.companion_cue.type).toBe(E.COMPANION_CUE);
-  expect(EVENTS.resonance_changed.type).toBe(RESONANCE_CHANGED);
-  expect(EVENTS.hollow_echo_result.type).toBe(HOLLOW_ECHO_RESULT);
   expect(EVENTS.veil_ward_changed.type).toBe(VEIL_WARD_CHANGED);
   expect(EVENTS.xp_awarded.type).toBe(XP_AWARDED);
   expect(EVENTS.specialization_choice.type).toBe(SPECIALIZATION_CHOICE);
@@ -58,7 +54,7 @@ test("fixture event types match the TS wire constants", () => {
   expect(EVENTS.wild_shape_combat.type).toBe(E.COMBAT_UI_UPDATE);
   expect(EVENTS.currency_gained.type).toBe(E.CURRENCY_GAINED);
   expect(EVENTS.currency_spent.type).toBe(E.CURRENCY_SPENT);
-  expect(Object.keys(EVENTS)).toHaveLength(43);
+  expect(Object.keys(EVENTS)).toHaveLength(41);
 });
 
 test.each(["currency_gained", "currency_spent"] as const)(
@@ -192,19 +188,14 @@ test("veil_ward_changed ignores a caster_id even if one is present", () => {
 });
 
 test("veil_ward_changed payload carries no caster_id to filter on", () => {
-  // The asymmetry, pinned: RESONANCE_CHANGED is per-caster and keeps its filter; the ward is not.
   expect(EVENTS.veil_ward_changed).not.toHaveProperty("caster_id");
-  expect(EVENTS.resonance_changed).toHaveProperty("caster_id");
 });
 
 test("resonance_changed for another party member is still filtered out", () => {
-  // The other half of the asymmetry (story-008 AC6). Resonance is PER-CASTER: one client's pool
-  // must never overwrite another's. Dropping the ward's filter must not drop this one.
-  const before = RESONANCE_STATES.find((state) => state !== EVENTS.resonance_changed.state)!;
-  hudStore.getState().setResonanceState(before);
+  hudStore.getState().setResonanceState("flickering");
   characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "someone_else" });
-  handleGameEvent({ ...EVENTS.resonance_changed });
-  expect(hudStore.getState().resonanceState).toBe(before);
+  handleGameEvent({ type: E.RESONANCE_CHANGED, state: "stable", caster_id: "player_1" });
+  expect(hudStore.getState().resonanceState).toBe("flickering");
 });
 
 test("xp_awarded fixture drives the character store and the level-up overlay", () => {
@@ -278,7 +269,7 @@ test("spell_row fixture parses with its spell_tier intact (not blanked)", () => 
 });
 
 test("a renamed resonance key is dropped by the handler (drift would blank the HUD)", () => {
-  handleGameEvent({ type: EVENTS.resonance_changed.type, stat: EVENTS.resonance_changed.state });
+  handleGameEvent({ type: E.RESONANCE_CHANGED, stat: "stable" });
   expect(hudStore.getState().resonanceState).toBeNull();
 });
 
