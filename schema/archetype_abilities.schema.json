@@ -48,7 +48,12 @@
       "pattern": "^[a-z][a-z0-9_]*$"
     },
     "applies_condition": {
-      "type": ["string", "null"]
+      "anyOf": [
+        { "type": "null" },
+        {
+          "$ref": "https://schemas.divineruin.invalid/vocabulary.schema.json#/$defs/condition_name"
+        }
+      ]
     },
     "save": {
       "type": "string",

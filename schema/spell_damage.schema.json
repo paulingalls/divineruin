@@ -265,7 +265,7 @@
           "type": "object",
           "properties": {
             "condition": {
-              "type": "string"
+              "$ref": "https://schemas.divineruin.invalid/vocabulary.schema.json#/$defs/condition_name"
             },
             "expires": {
               "enum": ["target_turn_end", "caster_turn_start"]

@@ -160,6 +160,12 @@ def runtime_inputs(inventory, runtime):
                 ACCEPTANCE + "test_traveling_merchant_seed.py",
             }
             readers.setdefault(path, set()).update(callers if module == "scripts/seed_catalogs.py" else {module})
+    readers.setdefault("schema/vocabulary.schema.json", set()).update(
+        {
+            ACCEPTANCE + "test_catalog_runtime_admission.py",
+            ACCEPTANCE + "test_creature_catalog_admission.py",
+        }
+    )
     for path in (
         "apps/server/src/index.ts",
         "apps/server/src/inventory-api.ts",

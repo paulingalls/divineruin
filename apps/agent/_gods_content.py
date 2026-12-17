@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, cast
 
-from world_schema import ContentSchemaError, validate_world_row
+from world_schema import ContentSchemaError, check_vocabulary_keys, validate_world_row
 
 if TYPE_CHECKING:
     from condition_catalog import ConditionSpec
@@ -110,15 +110,17 @@ def parse_gods(
 def admit_gods(
     entries: object, roster: frozenset[str], registry: dict[str, str], *, row_ids: list[str] | None = None
 ) -> tuple[list[dict], dict[str, DeityData], dict[str, GodWhisperProfile], ConditionSpec]:
-    from condition_catalog import iron_resolve_spec
+    from condition_catalog import CONDITION_CATALOG, iron_resolve_spec
     from creation_deities import parse_deities
     from god_whisper_data import parse_profiles
 
     gods = parse_gods(entries, roster, registry, row_ids=row_ids)
     try:
-        return gods, parse_deities(gods), parse_profiles(gods), iron_resolve_spec(gods)
+        iron_resolve = iron_resolve_spec(gods)
     except StopIteration as error:
         raise ValueError("missing Kaelen in the gods catalog") from error
+    check_vocabulary_keys("condition_name", set(CONDITION_CATALOG) | {"iron_resolve"})
+    return gods, parse_deities(gods), parse_profiles(gods), iron_resolve
 
 
 def install_gods(

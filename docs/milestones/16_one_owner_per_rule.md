@@ -67,7 +67,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 ### Milestone 16.3 — Shared enums and kind lists (7)
 
 **Acceptance criteria:**
-- [ ] Condition names: A/condition_catalog.py ↔ H/encounter.ts `CONDITION_NAMES`, M/components/hud/condition-display.ts. The 45 names live in 3 places. 55/36/20.
+- [x] Condition names. `schema/vocabulary.schema.json` owns the names. The Python catalog checks its installed specs against the enum, content validators reference it, and shared TypeScript exposes it to the HUD.
 - [ ] Terrain table: H/terrain.ts ↔ A/terrain.py. 1/2/1.
 - [x] Region ids: games/divineruin/content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
 - [ ] Settlement sizes and traits: H/location.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.

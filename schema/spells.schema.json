@@ -67,7 +67,7 @@
           "type": "null"
         },
         {
-          "type": "string"
+          "$ref": "https://schemas.divineruin.invalid/vocabulary.schema.json#/$defs/condition_name"
         }
       ]
     },
@@ -324,7 +324,7 @@
           ]
         },
         "condition": {
-          "type": "string"
+          "$ref": "https://schemas.divineruin.invalid/vocabulary.schema.json#/$defs/condition_name"
         },
         "attribute": {
           "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/attribute_name"

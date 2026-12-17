@@ -9,9 +9,11 @@ from _paid_tests import install_paid_call_guard
 async def main() -> None:
     install_paid_call_guard()
 
+    from catalog_fixtures import install_session_catalogs
     from sample_fixtures import make_mock_room
 
     from caster_state import ResonanceTrack
+    from condition_catalog import CONDITION_CATALOG
     from creation_tools import push_creation_music
     from hollow_echo import OVERREACH_THRESHOLD, HollowEchoResult, resolve_hollow_echo
     from hollow_echo_events import publish_hollow_echo
@@ -20,6 +22,7 @@ async def main() -> None:
     from session_data import SessionData
     from world_schema import schema_enum
 
+    install_session_catalogs()
     room = make_mock_room()
     session = SessionData(player_id="wire-player", location_id="wire-location", room=room)
 
@@ -45,7 +48,7 @@ async def main() -> None:
     for call in room.local_participant.publish_data.await_args_list:
         assert call.kwargs == {"reliable": True, "topic": "game_events"}
         packets.append(call.args[0].decode("utf-8"))
-    print(json.dumps(packets))
+    print(json.dumps({"packets": packets, "conditionNames": sorted(CONDITION_CATALOG)}))
 
 
 if __name__ == "__main__":
