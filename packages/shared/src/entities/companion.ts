@@ -9,9 +9,6 @@
 // Python scale_companion_stats_to_player_level (story-002) reads to compute hp/ac/attributes
 // at any player level. Abilities live in typed buckets (attacks/passives/actives/reactions)
 // so combat (story-004) and the DM can branch on them without parsing free text.
-//
-// Value arrays are the single source of truth; each union is derived from its array so adding
-// a value updates both the type and the conformance test (the role_archetype.ts idiom).
 import type { Attributes, Disposition } from "./role_archetype";
 import type { NpcKnowledge } from "./npc";
 

@@ -71,7 +71,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [ ] Terrain table: H/terrain.ts ↔ A/terrain.py. 1/2/1.
 - [x] Region ids: games/divineruin/content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
 - [ ] Settlement sizes and traits: H/location.ts ↔ A/workspace.py `SettlementSize`, A/sale_pricing.py. 9/22/0.
-- [ ] Disposition ladder: H/role_archetype.ts remains alongside A/role_archetypes.py and A/sale_pricing.py. S/dispositions.ts was deleted with the repair quote route.
+- [x] Disposition ladder. `schema/role_archetypes.schema.json` owns the ordered ladder. Python reads it. The NPC schema references it for defaults and mentor requirements. TypeScript uses a string type. Sale pricing keeps its non-hostile subset.
 - [x] Resonance states and Hollow Echo bands. A shared wire schema owns the ids. Python checks its mechanics tables at import and mobile reads the schema for event admission.
 - [x] Music states. A shared wire schema drives agent publication, mobile event admission and debug buttons. The bundled track registry covers every playable state.
 

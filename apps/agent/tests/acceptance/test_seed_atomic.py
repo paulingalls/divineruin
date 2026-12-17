@@ -18,6 +18,7 @@ from patron_passives import effective_hp
     [
         "creature",
         "creature_condition",
+        "npc_default_disposition",
         "unbound_pack_file",
         "prompt_world",
         "idle_chatter",
@@ -57,6 +58,13 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
         expected = (
             "creatures.json: hollow_veilrender: /attacks/1/applies_condition: 'unimplemented_condition' is not one of"
         )
+    elif kind == "npc_default_disposition":
+        path = pack / "npcs.json"
+        rows = json.loads(path.read_text())
+        npc = next(row for row in rows if row["id"] == "fixture_guide")
+        npc["default_disposition"] = "unknown_disposition"
+        path.write_text(json.dumps(rows))
+        expected = "npcs.json: fixture_guide: /default_disposition: 'unknown_disposition' is not one of"
     elif kind == "missing_executed_action":
         path = pack / "creatures.json"
         rows = json.loads(path.read_text())
@@ -186,6 +194,13 @@ def test_invalid_content_rolls_back_every_table(fresh_migrated_db, tmp_path, mon
             '{"exits":{"east":{"destination":"missing_persisted_location"}}}',
             "",
             "exits.east.destination: unknown destination 'missing_persisted_location'",
+        ),
+        (
+            "npcs",
+            "fixture_guide",
+            '{"default_disposition":"unknown_disposition"}',
+            "effect_shorthand",
+            "/default_disposition: 'unknown_disposition' is not one of",
         ),
         (
             "scenes",

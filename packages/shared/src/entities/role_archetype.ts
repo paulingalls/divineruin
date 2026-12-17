@@ -9,17 +9,7 @@
 // they match the untyped combat_stats already present in npcs.json that
 // apps/agent/combat_init.py consumes.
 
-// The 5-tier NPC disposition ladder (also used as RoleArchetype.default_disposition).
-// Value array is the single source of truth; the union is derived from it so adding a
-// tier here updates both the type and the conformance test (which imports the array).
-export const DISPOSITION_VALUES = [
-  "hostile",
-  "unfriendly",
-  "neutral",
-  "friendly",
-  "trusted",
-] as const;
-export type Disposition = (typeof DISPOSITION_VALUES)[number];
+export type Disposition = string;
 
 export type RoleType = "civilian" | "military" | "specialist";
 

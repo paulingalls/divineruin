@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from typing import Literal
 
 from catalog_parse import ATTRIBUTE_KEYS
-from world_schema import validate_world_row
+from world_schema import schema_enum, validate_world_row
 
 logger = logging.getLogger("divineruin.role_archetypes")
 
@@ -73,15 +73,12 @@ class RoleArchetype:
 
 _role_archetypes: dict[str, RoleArchetype] = {}
 
-# Canonical 5-tier disposition ladder — the single Python SSOT (mirrors the TS
-# DISPOSITION_VALUES home in role_archetype.ts). npcs.py and tool_support.py import
-# this (ladder, index, and rank) so a tier or ranking change touches one place, not three.
-DISPOSITIONS = ("hostile", "unfriendly", "neutral", "friendly", "trusted")
+DISPOSITIONS = schema_enum("role_archetypes.schema.json", "$defs", "disposition")
 DISPOSITION_INDEX = {name: i for i, name in enumerate(DISPOSITIONS)}
 
 
 def disposition_rank(disposition: str) -> int:
-    """Rank `disposition` on the ladder (0=hostile … 4=trusted) — the single ranking SSOT.
+    """Rank `disposition` by its zero-based position in the schema ladder.
 
     Lowercases and defaults an off-ladder value to neutral: the shared UNTRUSTED-input
     contract for knowledge-gating (tool_support.filter_knowledge) and disposition mutation
@@ -94,11 +91,6 @@ def disposition_rank(disposition: str) -> int:
 
 def shift_disposition(base: str, delta: int, *, off_ladder: Literal["raise", "neutral"] = "raise") -> str:
     """Move `base` along the DISPOSITIONS ladder by `delta`, clamped to its ends.
-
-    A positive delta is friendlier, negative more hostile; the result never falls off the
-    5-tier ladder (so it stays a valid disposition). The single ladder-clamp SSOT — settlement
-    generation, social resolution, quest world-effects, and session npc mutations all share it
-    instead of copying the arithmetic.
 
     `off_ladder` sets the contract when `base` isn't a canonical disposition (decision
     unknown-disposition-contract — off-ladder handling is deliberately per-boundary, not

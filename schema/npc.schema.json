@@ -38,7 +38,7 @@
       "type": "string"
     },
     "default_disposition": {
-      "type": "string"
+      "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/disposition"
     },
     "portrait": {
       "type": "string"
@@ -130,7 +130,7 @@
           "type": "object",
           "properties": {
             "disposition": {
-              "type": "string"
+              "$ref": "https://schemas.divineruin.invalid/role_archetypes.schema.json#/$defs/disposition"
             },
             "quest": {
               "type": ["string", "null"]
