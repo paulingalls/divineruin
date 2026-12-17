@@ -10,7 +10,6 @@ import type {
   SummonConstructs,
 } from "./action_contracts";
 import type { StillEffect } from "./action_contracts_still";
-import type { TerrainType } from "./terrain";
 import type { RegionId } from "./region";
 import type {
   SignatureAbility,
@@ -40,7 +39,7 @@ export interface CreatureStatBlock {
   tier: 1 | 2 | 3 | 4;
   home_region: RegionId;
   regions: RegionId[];
-  terrains: TerrainType[];
+  terrains: string[];
   description: string;
   level: number;
   hp: number;
