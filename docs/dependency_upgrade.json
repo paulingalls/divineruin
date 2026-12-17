@@ -58,6 +58,16 @@
     {
       "project": "apps/agent",
       "group": "runtime",
+      "name": "jsonschema",
+      "requested": ">=4.26.0",
+      "resolved": "4.26.0",
+      "installed": "4.26.0",
+      "latest_stable": "4.26.0",
+      "held_back_by": null
+    },
+    {
+      "project": "apps/agent",
+      "group": "runtime",
       "name": "livekit-agents",
       "requested": "~=1.8.13",
       "resolved": "1.8.13",
@@ -269,6 +279,16 @@
       "installed": "0.32.0",
       "latest_stable": "0.32.0",
       "held_back_by": null
+    },
+    {
+      "project": "scripts",
+      "group": "runtime",
+      "name": "jsonschema",
+      "requested": ">=4.26.0",
+      "resolved": "4.26.0",
+      "installed": "4.26.0",
+      "latest_stable": "4.26.0",
+      "held_back_by": null
     }
   ],
   "bun_version": "1.4.5",
@@ -298,9 +318,9 @@
       "project": ".",
       "group": "devDependencies",
       "name": "@pi-innovations/proof",
-      "requested": "git+https://github.com/paulingalls/proof.git#v0.38.4",
-      "locked": "github:paulingalls/proof#e721469",
-      "installed": "github:paulingalls/proof#e721469",
+      "requested": "git+https://github.com/paulingalls/proof.git#v0.39.10",
+      "locked": "github:paulingalls/proof#bb4755c",
+      "installed": "github:paulingalls/proof#bb4755c",
       "candidate": "\u2014",
       "registry_latest": "\u2014",
       "reason": "Git source pinned by the manifest and lock",
@@ -1073,6 +1093,18 @@
       "registry_latest": "3.6.1",
       "reason": "The requested range `^2.32.0` excludes 3.6.1.",
       "held_by": "apps/server/package.json"
+    },
+    {
+      "project": "apps/server",
+      "group": "dependencies",
+      "name": "ajv",
+      "requested": "8.20.0",
+      "locked": "8.20.0",
+      "installed": "8.20.0",
+      "candidate": "8.20.0",
+      "registry_latest": "8.20.0",
+      "reason": null,
+      "held_by": null
     },
     {
       "project": "apps/server",

@@ -15,6 +15,7 @@ Execution evidence: `--check --scope all` exited 0 at `ed26195b99cb2bdd673960b0a
 | runtime | anthropic | `>=1.17.0,<2` | 1.17.0 / 1.17.0 | 2.14.0 | `livekit-plugins-anthropic==1.8.13` requires `anthropic<2,>=1.8`. The agent manifest also caps Anthropic below 2. |
 | runtime | asyncpg | `>=0.32.0,<1` | 0.32.0 / 0.32.0 | 0.32.0 | — |
 | runtime | httpx | `>=0.28.1` | 0.28.1 / 0.28.1 | 0.29.0 | `apps/agent/pyproject.toml` sets `exclude-newer = "7 days"`. 0.29.0 was published 2026-11-26T15:58:35.703131Z. |
+| runtime | jsonschema | `>=4.26.0` | 4.26.0 / 4.26.0 | 4.26.0 | — |
 | runtime | livekit-agents | `~=1.8.13` | 1.8.13 / 1.8.13 | 1.9.0 | `apps/agent/pyproject.toml` requests `livekit-agents~=1.8.13`, which excludes 1.9.0. |
 | runtime | livekit-plugins-anthropic | `~=1.8.13` | 1.8.13 / 1.8.13 | 1.9.0 | `apps/agent/pyproject.toml` requests `livekit-plugins-anthropic~=1.8.13`, which excludes 1.9.0. |
 | runtime | livekit-plugins-deepgram | `~=1.8.13` | 1.8.13 / 1.8.13 | 1.9.0 | `apps/agent/pyproject.toml` requests `livekit-plugins-deepgram~=1.8.13`, which excludes 1.9.0. |
@@ -39,6 +40,7 @@ Execution evidence: `--check --scope all` exited 0 at `ed26195b99cb2bdd673960b0a
 | Group | Dependency | Requested | Resolved / installed | Latest stable | Holdback |
 |---|---|---|---|---|---|
 | runtime | asyncpg | `>=0.32.0,<1` | 0.32.0 / 0.32.0 | 0.32.0 | — |
+| runtime | jsonschema | `>=4.26.0` | 4.26.0 / 4.26.0 | 4.26.0 | — |
 
 ## Bun workspace
 
@@ -49,7 +51,7 @@ Candidate is the version selected in the committed graph. Registry columns show 
 | Project | Group | Dependency | Requested | Locked / installed | Candidate | Registry latest | Decision |
 |---|---|---|---|---|---|---|---|
 | . | devDependencies | @eslint/js | `^10.0.1` | 10.0.1 / 10.0.1 | 10.0.1 | 10.0.1 | Current |
-| . | devDependencies | @pi-innovations/proof | `git+https://github.com/paulingalls/proof.git#v0.38.4` | github:paulingalls/proof#e721469 / github:paulingalls/proof#e721469 | — | — | Git source pinned by the manifest and lock |
+| . | devDependencies | @pi-innovations/proof | `git+https://github.com/paulingalls/proof.git#v0.39.10` | github:paulingalls/proof#bb4755c / github:paulingalls/proof#bb4755c | — | — | Git source pinned by the manifest and lock |
 | . | devDependencies | @types/bun | `1.4.4` | 1.4.4 / 1.4.4 | 1.4.4 | 1.4.5 | Held by package.json: The requested range `1.4.4` excludes 1.4.5. |
 | . | devDependencies | eslint | `^10.15.0` | 10.15.0 / 10.15.0 | 10.15.0 | 10.15.0 | Current |
 | . | devDependencies | eslint-config-prettier | `^10.1.8` | 10.1.8 / 10.1.8 | 10.1.8 | 10.1.8 | Current |
@@ -114,6 +116,7 @@ Candidate is the version selected in the committed graph. Registry columns show 
 | apps/mobile | devDependencies | typescript | `6.0.3` | 6.0.3 / 6.0.3 | 6.0.3 | 7.0.2 | Held by typescript-eslint@8.73.0: Its TypeScript peer range is `>=4.8.4 <6.1.0`. `apps/mobile/package.json` requests `6.0.3`. |
 | apps/server | dependencies | @divineruin/shared | `workspace:*` | workspace:packages/shared / workspace:packages/shared | — | — | Workspace source |
 | apps/server | dependencies | @google/genai | `^2.32.0` | 2.32.0 / 2.32.0 | 2.32.0 | 3.6.1 | Held by apps/server/package.json: The requested range `^2.32.0` excludes 3.6.1. |
+| apps/server | dependencies | ajv | `8.20.0` | 8.20.0 / 8.20.0 | 8.20.0 | 8.20.0 | Current |
 | apps/server | dependencies | @livekit/protocol | `^1.54.1` | 1.54.1 / 1.54.1 | 1.54.1 | 1.55.0 | Held by bunfig.toml: The seven-day Bun policy applies to 1.55.0, published 2026-11-25T09:46:41.918Z. |
 | apps/server | dependencies | jose | `^6.2.18` | 6.2.18 / 6.2.18 | 6.2.18 | 6.2.18 | Current |
 | apps/server | dependencies | livekit-server-sdk | `^2.20.1` | 2.20.1 / 2.20.1 | 2.20.1 | 2.20.1 | Current |
