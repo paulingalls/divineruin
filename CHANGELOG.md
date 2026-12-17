@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.121.2
+
+Proof 0.39.10 reports host load and CPU count when a task fails or remains incomplete to help diagnose timeouts. This update also improves diagnostics for Python import shadowing and missing relative modules.
+
+Release steps: none.
+
 ## 0.121.1
 
 The agent and app now use the same vocabulary for Resonance, Hollow Echo and music events. Character creation can publish every music state the app supports, including exploration and silence.
