@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, mock, test } from "bun:test";
+import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { ConnectionState } from "livekit-client";
 import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
@@ -30,6 +30,9 @@ if (process.env[childFlag] !== "1") {
   const onLeave = mock();
   const recap = {
     summary: "Bells rang.",
+    key_events: [],
+    decisions: [],
+    locations_visited: [],
     xp_earned: 12,
     items_found: ["key"],
     quest_progress: ["found door"],
@@ -37,7 +40,7 @@ if (process.env[childFlag] !== "1") {
     next_hooks: ["open door"],
     story_moments: [{ moment_key: "bell", description: "A bell rang.", image_url: null }],
   };
-  const packet = () => handleGameEvent({ type: "session_end", summary: "Packet recap." });
+  const packet = () => handleGameEvent({ ...recap, type: "session_end", summary: "Packet recap." });
   const fetchMock = mock<(url: string, init: RequestInit) => Promise<Response>>();
   const { fetch, setTimeout, clearTimeout } = globalThis;
   const timers = new Map<number, { callback: () => void; at: number }>();
@@ -128,6 +131,34 @@ if (process.env[childFlag] !== "1") {
     await tick(1750);
     expect(onLeave).not.toHaveBeenCalled();
   });
+
+  test.each([
+    ["string XP", { ...recap, xp_earned: "12" }, "/xp_earned: must be integer"],
+    ['the JSON string "live"', "live", "/: must be object"],
+  ])(
+    "a REST recap with %s leaves the session ended until the exit deadline",
+    async (_, payload, diagnostic) => {
+      const error = spyOn(console, "error").mockImplementation(() => {});
+      try {
+        fetchMock.mockResolvedValueOnce(Response.json(payload));
+        await disconnect();
+        expect(sessionStore.getState().sessionSummary).toBeNull();
+        expect(sessionStore.getState().phase).toBe("ended");
+        expect(error).toHaveBeenCalledWith(
+          "[session-summary] Invalid session summary:",
+          `wire/session_summary.schema.json: ${diagnostic}`,
+        );
+        expect(router.replace).not.toHaveBeenCalled();
+        await tick(1999);
+        expect(onLeave).not.toHaveBeenCalled();
+        await tick(1);
+        expect(onLeave).toHaveBeenCalledTimes(1);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      } finally {
+        error.mockRestore();
+      }
+    },
+  );
 
   test.each([404, 500, "offline", "pending", 202])(
     "exits on deadline when recap is %s",

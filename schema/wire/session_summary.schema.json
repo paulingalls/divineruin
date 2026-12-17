@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Session summary",
+  "$ref": "#/$defs/narrative",
+  "required": [
+    "xp_earned",
+    "items_found",
+    "quest_progress",
+    "locations_visited",
+    "duration",
+    "story_moments"
+  ],
+  "properties": {
+    "xp_earned": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "items_found": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "quest_progress": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "locations_visited": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "duration": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "story_moments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["moment_key", "description", "image_url"],
+        "properties": {
+          "moment_key": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "image_url": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "narrative": {
+      "type": "object",
+      "required": ["summary", "key_events", "decisions", "next_hooks"],
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "key_events": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "next_hooks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

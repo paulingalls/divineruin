@@ -15,6 +15,10 @@
       "types": "./src/wire/generated/inventory_snapshot.d.ts",
       "default": "./src/wire/generated/inventory_snapshot.js"
     },
+    "./wire/session_summary": {
+      "types": "./src/wire/generated/session_summary.d.ts",
+      "default": "./src/wire/generated/session_summary.js"
+    },
     "./wire/patron_snapshot": {
       "types": "./src/wire/generated/patron_snapshot.d.ts",
       "default": "./src/wire/generated/patron_snapshot.js"
