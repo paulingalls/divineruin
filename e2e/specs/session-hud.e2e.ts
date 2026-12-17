@@ -199,21 +199,21 @@ test.describe("Session HUD overlays", () => {
     await expect(sessionPage.page.getByText("Dwarf")).toBeVisible();
   });
 
-  test("HP bar updates on hp_changed event", async ({ sessionPage }) => {
+  test("HP updates show the temporary pool in the persistent bar", async ({ sessionPage }) => {
     await sessionPage.injectSessionInit();
 
-    const bar = sessionPage.page.getByTestId("persistent-bar");
-    await expect(bar).toBeVisible();
+    await expect(sessionPage.page.getByTestId("persistent-bar")).toBeVisible();
+    const tempHp = sessionPage.page.getByTestId("persistent-temp-hp");
+    await expect(tempHp).toHaveCount(0);
 
-    // Change HP — the bar element should still be present
     await sessionPage.injectEvent({
       type: "hp_changed",
       current: 10,
       max: 32,
+      temp_hp: 6,
     });
 
-    // HP bar is inside persistent-bar — just verify bar is still visible
-    await expect(bar).toBeVisible();
+    await expect(tempHp).toHaveText("+6 TEMP HP");
   });
 
   test("status effects appear and disappear", async ({ sessionPage }) => {

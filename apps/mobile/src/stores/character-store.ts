@@ -20,7 +20,7 @@ interface CharacterState {
   divineFavorMax: number;
   setCharacter: (character: CharacterSummary) => void;
   updateLocation: (id: string, name: string) => void;
-  updateHp: (current: number, max?: number, tempHp?: number) => void;
+  updateHp: (current: number, max: number, tempHp: number) => void;
   updateXp: (xp: number, level: number) => void;
   updateDivineFavor: (level: number, max: number) => void;
   updatePortraitUrl: (url: string) => void;
@@ -43,8 +43,8 @@ export const characterStore = createStore<CharacterState>((set) => ({
             character: {
               ...s.character,
               hpCurrent: current,
-              hpMax: max ?? s.character.hpMax,
-              tempHp: tempHp ?? s.character.tempHp,
+              hpMax: max,
+              tempHp,
             },
           }
         : s,

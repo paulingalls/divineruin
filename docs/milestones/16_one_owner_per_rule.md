@@ -83,7 +83,7 @@ Python produces these unless noted. The consumer validates against the producer'
 - [ ] Game event types and payloads: M/audio/event-types.ts, game-event-handler.ts ↔ A/event_types.py. 26/30/17.
 - [ ] Inventory refresh: M/audio/inventory-refresh.ts ↔ A/inventory_refresh.py. 3/2/2.
 - [ ] Session summary: M/session/session-summary.ts ↔ A/session_summary.py. 1/9/0.
-- [ ] HP changed: packages/shared/src/hud-hp.ts, M/audio/game-event-hp.ts ↔ A/hp_changed_payload.py. 1/1/0.
+- [x] HP changed uses `schema/wire/hp_changed.schema.json` at agent publication and mobile receipt. `A/hp_changed_payload.py` builds the payload.
 - [x] Patron snapshot. Python validates against `schema/wire/patron_snapshot.schema.json` before publishing. Mobile validates targeted updates and session-init projections with a generated validator.
 - [ ] Player hints, taps and leave requests (mobile produces these): M/hooks/use-creation-hints.ts, M/audio/specialization-hint.ts, M/session/leave-request.ts ↔ A/card_tap_handler.py, A/leave_request_handler.py. 7/14/4.
 - [ ] Session init: M/audio/game-event-session-init.ts, M/utils/spell-display.ts ↔ A/db_session_queries.py, A/session_hydration.py. 8/25/4.

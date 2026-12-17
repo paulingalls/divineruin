@@ -1,4 +1,4 @@
-import { test, expect, beforeEach } from "bun:test";
+import { test, expect, beforeEach, spyOn } from "bun:test";
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import { authStore } from "@/stores/auth-store";
 import { handleGameEvent } from "@/audio/game-event-handler";
@@ -8,7 +8,7 @@ import { characterStore } from "@/stores/character-store";
 import { hudStore } from "@/stores/hud-store";
 import wire from "../../../../packages/shared/fixtures/event_wire.json";
 import favorEvents from "./fixtures/favor-neglect-event.json";
-import { SAMPLE_CHARACTER, resetStores } from "./use-game-events.helpers";
+import { SAMPLE_CHARACTER, encode, resetStores } from "./use-game-events.helpers";
 
 beforeEach(resetStores);
 
@@ -118,26 +118,23 @@ test("xp_awarded with non-number fields is no-op", () => {
   expect(characterStore.getState().character!.xp).toBe(450);
 });
 
-test("hp_changed updates character HP", () => {
+test("hp_changed missing max leaves all HP unchanged", () => {
   characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  handleGameEvent({ type: "hp_changed", current: 15, max: 30 });
-  const char = characterStore.getState().character!;
-  expect(char.hpCurrent).toBe(15);
-  expect(char.hpMax).toBe(30);
-});
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    handleGameEventMessage({
+      payload: encode({ type: "hp_changed", current: 10, temp_hp: 6 }),
+      from: { isAgent: true },
+    } as Parameters<typeof handleGameEventMessage>[0]);
 
-test("hp_changed with only current preserves max", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  handleGameEvent({ type: "hp_changed", current: 10 });
-  const char = characterStore.getState().character!;
-  expect(char.hpCurrent).toBe(10);
-  expect(char.hpMax).toBe(30);
-});
-
-test("hp_changed with non-number current is no-op", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  handleGameEvent({ type: "hp_changed", current: "bad" });
-  expect(characterStore.getState().character!.hpCurrent).toBe(25);
+    expect(characterStore.getState().character).toBe(SAMPLE_CHARACTER);
+    expect(error).toHaveBeenCalledWith(
+      "[game-events] Invalid hp_changed:",
+      "wire/hp_changed.schema.json: /: must have required property 'max'",
+    );
+  } finally {
+    error.mockRestore();
+  }
 });
 
 test("hollow_corruption_changed updates session store corruptionLevel", () => {
