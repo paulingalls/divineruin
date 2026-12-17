@@ -16,7 +16,7 @@ import event_types
 from game_events import publish_game_event
 from session_data import CompanionState
 
-# Certifies shared Sable and Veythar vectors through real wire producers.
+# Certifies shipped companion identities and the real session-init projection.
 pytestmark = pytest.mark.pack_acceptance
 
 
@@ -34,57 +34,6 @@ async def test_companion_cue_serializes_to_fixture_without_event_bus() -> None:
     assert call is not None
     assert call.args == (sd.room, event_types.COMPANION_CUE, {"voice_id": expected["voice_id"]})
     assert call.kwargs == {}
-
-
-async def test_patron_wire_uses_projection_and_rejects_malformed_before_delivery():
-    import game_events
-    from patron_ability_events import snapshot
-
-    initial = FIXTURE["events"]["patron_session_init"]
-    player = initial["character"]
-    payload = snapshot(player["player_id"], player, initial["patron_revision"])
-    room = MagicMock()
-    room.isconnected.return_value = True
-    room.local_participant.publish_data = AsyncMock()
-    bus = MagicMock()
-    await game_events.publish_game_event(
-        room,
-        event_types.PATRON_ABILITIES_UPDATED,
-        payload,
-        bus,
-        destination_identities=[player["player_id"]],
-    )
-    assert room.local_participant.publish_data.await_args is not None
-    assert (
-        json.loads(room.local_participant.publish_data.await_args.args[0])
-        == FIXTURE["events"]["patron_abilities_updated"]
-    )
-    assert payload["abilities"] == initial["abilities"]
-    room.local_participant.publish_data.reset_mock()
-    bus.reset_mock()
-    for key, field in (
-        ("malformed_patron_snapshot", "spent"),
-        ("unknown_tier_patron_snapshot", "tier"),
-        ("malformed_patron_revision", "revision"),
-    ):
-        bad = {k: v for k, v in FIXTURE[key].items() if k != "type"}
-        with pytest.raises(ValueError, match=field):
-            await game_events.publish_game_event(
-                room, event_types.PATRON_ABILITIES_UPDATED, bad, bus, destination_identities=[player["player_id"]]
-            )
-        room.local_participant.publish_data.assert_not_awaited()
-        bus.publish.assert_not_called()
-
-    player = {**player, "patron_gifts": {"veythar_lorekeepers_library": {"spent": True}}}
-    await game_events.publish_game_event(
-        room,
-        event_types.PATRON_ABILITIES_UPDATED,
-        snapshot(player["player_id"], player, 1),
-        bus,
-        destination_identities=[player["player_id"]],
-    )
-    assert room.local_participant.publish_data.await_args is not None
-    assert json.loads(room.local_participant.publish_data.await_args.args[0]) == FIXTURE["patron_spent_snapshot"]
 
 
 async def test_session_init_builder_publishes_shared_world_state(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -16,12 +16,15 @@ export function handleSessionInit(event: DataChannelEvent): void {
   const parsedSnapshot =
     event.abilities === undefined
       ? null
-      : acceptPatronSnapshot({
-          player_id: character?.player_id,
-          patron_revision: event.patron_revision,
-          divine_favor: character?.divine_favor ?? null,
-          abilities: event.abilities,
-        });
+      : acceptPatronSnapshot(
+          {
+            player_id: character?.player_id,
+            patron_revision: event.patron_revision,
+            divine_favor: character?.divine_favor ?? null,
+            abilities: event.abilities,
+          },
+          event.type,
+        );
   if (event.abilities !== undefined && !parsedSnapshot) return;
   const snapshot = parsedSnapshot ? rememberPatronSnapshot(parsedSnapshot) : null;
   if (character && typeof character === "object") {

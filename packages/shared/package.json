@@ -6,7 +6,11 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./test-util": "./src/test-util.ts"
+    "./test-util": "./src/test-util.ts",
+    "./wire/patron_snapshot": {
+      "types": "./src/wire/generated/patron_snapshot.d.ts",
+      "default": "./src/wire/generated/patron_snapshot.js"
+    }
   },
   "scripts": {
     "test": "bun ../../scripts/bun-pack-test.ts bun test",
@@ -17,5 +21,8 @@
   },
   "peerDependencies": {
     "typescript": ">=5.9 <6.1"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
   }
 }

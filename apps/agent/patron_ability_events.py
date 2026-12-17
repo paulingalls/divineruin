@@ -5,12 +5,15 @@ import event_types as E
 from _gods_content import load_gods
 from patron_ability_tools import project_abilities
 from patron_ability_wire import validate_snapshot
+from patron_favor import tier_index
 
 
 def snapshot(player_id: str, player: dict | None, revision: int) -> dict:
     favor = player.get("divine_favor") if player else None
     if favor is None:
-        return {"player_id": player_id, "patron_revision": revision, "divine_favor": None, "abilities": []}
+        result = {"player_id": player_id, "patron_revision": revision, "divine_favor": None, "abilities": []}
+        validate_snapshot(result)
+        return result
     if not isinstance(favor, dict):
         raise ValueError("Malformed divine_favor")
     patron_id = favor.get("patron") or "none"
@@ -23,6 +26,8 @@ def snapshot(player_id: str, player: dict | None, revision: int) -> dict:
         rows = project_abilities(player, patron)
     result = {"patron_revision": revision, "player_id": player_id, "divine_favor": summary, "abilities": rows}
     validate_snapshot(result)
+    if patron_id == "none":
+        tier_index(summary["level"], summary["max"])
     return result
 
 
