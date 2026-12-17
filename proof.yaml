@@ -37,6 +37,36 @@
         "games/divineruin/content/encounter_templates.json"
       ]
     },
+    "dependency-report": {
+      "run": "ALLOW_PAID_TESTS= REQUIRE_REAL_LLM= PYTHONDONTWRITEBYTECODE=1 uv run --frozen --no-sync --project apps/agent python apps/agent/dependency_upgrade_report.py --check --scope all",
+      "sets": ["commit", "land", "super"],
+      "inputs": [
+        {
+          "imports-of": "apps/agent/dependency_upgrade_report.py",
+          "python-path": ["apps/agent"]
+        },
+        "{package.json,**/*.patch}",
+        "{apps,packages}/*/package.json",
+        "bun.lock",
+        "bunfig.toml",
+        "apps/agent/pyproject.toml",
+        "apps/agent/uv.lock",
+        "apps/agent/.python-version",
+        "scripts/pyproject.toml",
+        "scripts/uv.lock",
+        "scripts/.python-version",
+        "e2e/package.json",
+        "e2e/bun.lock",
+        "apps/mobile/app.json",
+        ".github/workflows/ci.yml",
+        ".python-version",
+        "docker-compose.yml",
+        "docs/dependency_upgrade.json",
+        "docs/dependency_upgrade.md"
+      ],
+      "keyed": ["apps/agent/**/*.py", "packages/shared/package.json"],
+      "links": ["node_modules", "e2e/node_modules", "apps/agent/.venv", "scripts/.venv"]
+    },
     "pack-test-import-guard": {
       "run": "python3 scripts/pack_test_import_guard.py",
       "sets": ["land", "super"],
