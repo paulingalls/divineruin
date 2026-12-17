@@ -7,6 +7,8 @@ from pathlib import Path
 
 from _repo_inventory import EXCLUDED, repository_files
 
+from world_schema import schema_const
+
 ROOT = Path(__file__).resolve().parents[1]
 EVENT_TYPES = Path("event_types.py")
 OWNERS = {
@@ -36,7 +38,7 @@ UNOWNED = {
     "SET_MUSIC_STATE": "Music state command.",
     "DICE_RESULT": "Client-only dice alias.",
     "SESSION_END": "Session recap contract.",
-    "LEAVE_REQUESTED": "Session departure signal.",
+    "LEAVE_REQUESTED": "Incoming schema-owned departure request.",
     "LOCATION_CHANGED": "Location transition contract.",
     "COMBAT_STARTED": "Combat entry contract.",
     "COMBAT_ENDED": "Combat exit contract.",
@@ -60,11 +62,12 @@ UNOWNED = {
     "CREATION_CARDS": "Character creation card contract.",
     "CREATION_CARD_SELECTED": "Character creation selection contract.",
     "SPECIALIZATION_CHOICE": "Specialization offer contract.",
-    "CREATION_CARD_TAP": "Incoming creation hint.",
-    "SPECIALIZATION_CHOICE_TAP": "Incoming specialization hint.",
-    "PATRON_ABILITIES_UPDATED": "Separate patron_ability_events snapshot and wire validator.",
+    "CREATION_CARD_TAP": "Incoming schema-owned creation hint.",
+    "SPECIALIZATION_CHOICE_TAP": "Incoming schema-owned specialization hint.",
+    "PATRON_ABILITIES_UPDATED": "Separate patron_ability_events snapshot checked at publication.",
 }
 CONSUMER_SETS = {
+    ("HP_CHANGED", "_WIRE_SCHEMAS"): "Outbound schema selection, before delivery.",
     ("DISPOSITION_CHANGED", "REBUILD_EVENT_TYPES"): "Background rebuild routing after disposition changes.",
     ("DIVINE_FAVOR_CHANGED", "REBUILD_EVENT_TYPES"): "Background rebuild routing after favor changes.",
 }
@@ -276,6 +279,17 @@ def _binding_description(value: Binding) -> str:
     return value if isinstance(value, str) else "<unsupported binding>"
 
 
+def _event_value(value: ast.expr | None) -> str | None:
+    match value:
+        case ast.Constant(value=str() as literal):
+            return literal
+        case ast.Call(func=ast.Name(id="schema_const"), args=[_, *_] as args, keywords=[]):
+            arguments = [arg.value for arg in args if isinstance(arg, ast.Constant) and isinstance(arg.value, str)]
+            if len(arguments) == len(args):
+                return schema_const(*arguments)
+    return None
+
+
 def _declarations(tree: ast.Module) -> tuple[dict[str, tuple[str, int]], list[str]]:
     events: dict[str, tuple[str, int]] = {}
     failures = []
@@ -289,11 +303,11 @@ def _declarations(tree: ast.Module) -> tuple[dict[str, tuple[str, int]], list[st
         for target in targets:
             if not isinstance(target, ast.Name) or not target.id.isupper():
                 continue
-            value = statement.value
-            if not isinstance(value, ast.Constant) or not isinstance(value.value, str) or target.id in events:
+            value = _event_value(statement.value)
+            if value is None or target.id in events:
                 failures.append(f"apps/agent/{EVENT_TYPES}:{target.lineno}: invalid event declaration {target.id}")
             else:
-                events[target.id] = (value.value, target.lineno)
+                events[target.id] = (value, target.lineno)
     return events, failures
 
 
@@ -322,7 +336,9 @@ def _payload(node: ast.expr, parent: ast.AST) -> ast.expr | None:
 
 
 def _consumer_set(node: ast.AST, parent: ast.AST, source: _Source, event: str) -> tuple[str, str] | None:
-    if source.module == "bg_event_handlers" and isinstance(parent, ast.Set) and node in parent.elts:
+    if (source.module == "bg_event_handlers" and isinstance(parent, ast.Set) and node in parent.elts) or (
+        source.module == "game_events" and isinstance(parent, ast.Dict) and node in parent.keys
+    ):
         assignment = source.parents[parent]
         if isinstance(assignment, ast.Assign) and len(assignment.targets) == 1:
             target = assignment.targets[0]

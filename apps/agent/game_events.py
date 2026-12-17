@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from livekit import rtc
 
 import event_types as E
+from world_schema import validate_wire
 
 if TYPE_CHECKING:
     from event_bus import EventBus
@@ -17,6 +18,11 @@ if TYPE_CHECKING:
 logger = logging.getLogger("divineruin.events")
 
 MAX_CONNECT_WAIT_S = 10.0
+
+_WIRE_SCHEMAS = {
+    E.PATRON_ABILITIES_UPDATED: "wire/patron_snapshot.schema.json",
+    E.HP_CHANGED: "wire/hp_changed.schema.json",
+}
 
 
 async def _wait_for_connection(room: rtc.Room) -> None:
@@ -50,12 +56,10 @@ async def publish_game_event(
     disconnected room, then warn and skip the client send. Skip the event bus
     if event_bus is None.
     """
-    if event_type == E.PATRON_ABILITIES_UPDATED:
-        from patron_ability_wire import validate_snapshot
-
-        validate_snapshot(payload)
-        if destination_identities != [payload["player_id"]]:
-            raise ValueError("Patron snapshot must target its player")
+    if schema := _WIRE_SCHEMAS.get(event_type):
+        validate_wire(schema, payload)
+    if event_type == E.PATRON_ABILITIES_UPDATED and destination_identities != [payload["player_id"]]:
+        raise ValueError("Patron snapshot must target its player")
     if event_type == E.SESSION_INIT:
         player_id = (payload.get("character") or {}).get("player_id")
         if player_id and destination_identities != [player_id]:

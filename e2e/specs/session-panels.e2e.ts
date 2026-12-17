@@ -76,6 +76,8 @@ test.describe("Session panel interactions", () => {
           effects: [],
           lore: "",
           value_base: 75,
+          tainted: false,
+          stolen_from: null,
           slot_info: { quantity: 1, equipped: false },
         },
         {
@@ -88,6 +90,8 @@ test.describe("Session panel interactions", () => {
           effects: [],
           lore: "",
           value_base: 30,
+          tainted: false,
+          stolen_from: null,
           slot_info: { quantity: 3, equipped: false },
         },
       ],
@@ -112,14 +116,16 @@ test.describe("Session panel interactions", () => {
     ]) {
       await sessionPage.injectEvent({ type: "inventory_updated", inventory: [], ...scope });
     }
-    await expect(
-      sessionPage.injectEvent({
-        type: "inventory_updated",
-        player_id: testCharacter.playerId,
-        inventory_revision: "invalid",
-        inventory: [],
-      }),
-    ).rejects.toThrow(/Invalid inventory snapshot/);
+    const refusal = sessionPage.page.waitForEvent("console", (message) =>
+      message.text().includes("wire/inventory_snapshot.schema.json: /inventory_revision:"),
+    );
+    await sessionPage.injectEvent({
+      type: "inventory_updated",
+      player_id: testCharacter.playerId,
+      inventory_revision: "invalid",
+      inventory: [],
+    });
+    await refusal;
     expect(
       await sessionPage.page.evaluate(() => window.__DR!.inventory().map((item) => item.id)),
     ).toEqual(["item_silver_dagger", "item_mana_potion"]);

@@ -130,6 +130,7 @@ Candidate is the version selected in the committed graph. Registry columns show 
 | apps/web | devDependencies | @types/react-dom | `~19.3.0` | 19.3.0 / 19.3.0 | 19.3.0 | 19.3.0 | Current |
 | packages/design-tokens | devDependencies | @types/bun | `1.4.4` | 1.4.4 / 1.4.4 | 1.4.4 | 1.4.5 | Held by packages/design-tokens/package.json: The requested range `1.4.4` excludes 1.4.5. |
 | packages/design-tokens | peerDependencies | typescript | `>=5.9 <6.1` | 6.0.3 / 6.0.3 | 6.0.3 | 7.0.2 | Held by typescript-eslint@8.73.0: Its TypeScript peer range is `>=4.8.4 <6.1.0`. `packages/design-tokens/package.json` requests `>=5.9 <6.1`. |
+| packages/shared | dependencies | ajv | `8.20.0` | 8.20.0 / 8.20.0 | 8.20.0 | 8.20.0 | Current |
 | packages/shared | devDependencies | @types/bun | `1.4.4` | 1.4.4 / 1.4.4 | 1.4.4 | 1.4.5 | Held by packages/shared/package.json: The requested range `1.4.4` excludes 1.4.5. |
 | packages/shared | peerDependencies | typescript | `>=5.9 <6.1` | 6.0.3 / 6.0.3 | 6.0.3 | 7.0.2 | Held by typescript-eslint@8.73.0: Its TypeScript peer range is `>=4.8.4 <6.1.0`. `packages/shared/package.json` requests `>=5.9 <6.1`. |
 

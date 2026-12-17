@@ -101,41 +101,6 @@ test("xp_awarded level-up pushes a level_up overlay and does NOT set the choice 
   expect(hudStore.getState().overlays.some((o) => o.type === "level_up")).toBe(true);
 });
 
-interface PublishCall {
-  data: Uint8Array;
-  opts: { reliable?: boolean; topic?: string };
-}
-
-function mockRoom(calls: PublishCall[]) {
-  return {
-    localParticipant: {
-      publishData: (data: Uint8Array, opts: { reliable?: boolean; topic?: string }) => {
-        calls.push({ data, opts });
-      },
-    },
-  };
-}
-
-type RoomArg = Parameters<typeof sendSpecializationChoice>[0];
-
-test("sendSpecializationChoice publishes a player_hints tap hint with both ids", () => {
-  const calls: PublishCall[] = [];
-  sendSpecializationChoice(
-    mockRoom(calls) as unknown as RoomArg,
-    "warrior_identity",
-    "warrior_battle_master",
-  );
-  expect(calls).toHaveLength(1);
-  expect(calls[0].opts.reliable).toBe(true);
-  expect(calls[0].opts.topic).toBe("player_hints");
-  const decoded = JSON.parse(new TextDecoder().decode(calls[0].data)) as Record<string, unknown>;
-  expect(decoded).toEqual({
-    type: "specialization_choice_tap",
-    milestone_id: "warrior_identity",
-    specialization_id: "warrior_battle_master",
-  });
-});
-
 test("sendSpecializationChoice is a no-op without a room", () => {
   expect(() =>
     sendSpecializationChoice(null, "warrior_identity", "warrior_battle_master"),

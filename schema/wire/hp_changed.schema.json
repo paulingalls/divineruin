@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.divineruin.invalid/wire/hp_changed.schema.json",
+  "type": "object",
+  "required": ["current", "max", "temp_hp"],
+  "properties": {
+    "current": { "type": "integer", "minimum": 0 },
+    "max": { "type": "integer" },
+    "temp_hp": { "type": "integer", "minimum": 0 }
+  }
+}

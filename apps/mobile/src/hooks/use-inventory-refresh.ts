@@ -4,7 +4,7 @@ import { authStore } from "@/stores/auth-store";
 import { panelStore } from "@/stores/panel-store";
 import { API_BASE } from "@/utils/api";
 import {
-  applyInventorySnapshot,
+  applyValidatedInventory,
   inventoryRequestContext,
   parseHttpInventory,
 } from "@/audio/inventory-refresh";
@@ -50,7 +50,7 @@ function startRefresh() {
             signal: abort.signal,
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          return parseHttpInventory(await res.json(), context.playerId!);
+          return parseHttpInventory(await res.json(), context.playerId);
         })(),
         new Promise<never>((_, reject) => {
           deadline = setTimeout(() => {
@@ -61,7 +61,7 @@ function startRefresh() {
       ]);
       if (!current()) return;
       const before = panelStore.getState().inventoryGeneration;
-      applyInventorySnapshot(snapshot, context.playerId!);
+      applyValidatedInventory(snapshot);
       if (before !== context.generation && panelStore.getState().inventoryGeneration === before)
         fresh = true;
       panelStore.getState().setInventoryRefreshError(null);

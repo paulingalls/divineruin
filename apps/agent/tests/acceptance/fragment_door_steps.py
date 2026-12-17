@@ -57,7 +57,11 @@ class FragmentDoorWalk(FirstBloodWalk):
             await db_mutations.set_player_flag(self.player, "veythar_seal_mark.discovered", True)
         if holding not in {"neither", "seal"}:
             held = [r for r in await db_queries.get_player_inventory(owner) if r["id"] == FRAGMENT]
-            assert len(held) == 1 and held[0]["slot_info"]["quantity"] == (0 if holding == "guest_zero" else 1)
+            # The snapshot omits a stored zero-quantity stack: the player does not own it.
+            if holding == "guest_zero":
+                assert held == []
+            else:
+                assert len(held) == 1 and held[0]["slot_info"]["quantity"] == 1
         assert self.sd.room is not None
         self.lifecycle = PartyLifecycle(
             self.sd.room,

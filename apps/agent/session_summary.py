@@ -13,8 +13,12 @@ from llm_config import MODEL as _MODEL
 from llm_config import client as _client
 from llm_config import extract_llm_text
 from session_data import SessionData
+from world_schema import schema_row_errors, schema_validator, validate_wire
 
 logger = logging.getLogger("divineruin.summary")
+
+_SUMMARY_SCHEMA = "wire/session_summary.schema.json"
+_NARRATIVE_VALIDATOR = schema_validator(_SUMMARY_SCHEMA, "narrative")
 
 _SUMMARY_PROMPT = """\
 You are summarizing a tabletop RPG session for the Dungeon Master to use as context \
@@ -50,7 +54,7 @@ async def generate_session_summary(
 ) -> dict:
     """Generate a rich session summary using LLM + hard metrics.
 
-    Falls back to a naive summary if the LLM call fails.
+    Falls back to recent events if the external narrative is unavailable or malformed.
     """
     elapsed = time.time() - session_start_time if session_start_time else 0.0
     duration_minutes = round(elapsed / 60, 1)
@@ -58,8 +62,6 @@ async def generate_session_summary(
     metrics = {
         "xp_earned": session_data.session_xp_earned,
         "items_found": session_data.session_items_found,
-        # The wire key the client reads (game-event-handler.ts:279). NOT the field name
-        # or the prompt kwarg below, both of which say quests_progressed.
         "quest_progress": session_data.session_quests_progressed,
         "locations_visited": session_data.session_locations_visited,
         "duration": round(elapsed),
@@ -88,6 +90,11 @@ async def generate_session_summary(
         tail_events = recent[-10:]
         transcript_tail = "\n".join(tail_events) if tail_events else "No transcript available."
 
+    items_found, quests_progressed, locations_visited = (
+        (", ".join(map(str, values)) or "none") if isinstance(values, list) else str(values)
+        for values in (metrics["items_found"], metrics["quest_progress"], metrics["locations_visited"])
+    )
+
     # Run LLM summary and story moments fetch concurrently
     async def _fetch_story_moments() -> list:
         try:
@@ -99,9 +106,9 @@ async def generate_session_summary(
     llm_result, story_moments_raw = await asyncio.gather(
         _call_llm_summary(
             xp_earned=metrics["xp_earned"],
-            items_found=", ".join(metrics["items_found"]) or "none",
-            quests_progressed=", ".join(metrics["quest_progress"]) or "none",
-            locations_visited=", ".join(metrics["locations_visited"]) or "none",
+            items_found=items_found,
+            quests_progressed=quests_progressed,
+            locations_visited=locations_visited,
             duration_minutes=duration_minutes,
             transcript_tail=transcript_tail,
             focus_player_id=player_id,
@@ -118,28 +125,29 @@ async def generate_session_summary(
         for m in story_moments_raw
     ]
 
-    if llm_result is not None:
-        # Merge LLM output with hard metrics
-        return {
-            "summary": llm_result.get("summary", ""),
-            "key_events": llm_result.get("key_events", []),
-            "decisions": llm_result.get("decisions", []),
-            "next_hooks": llm_result.get("next_hooks", []),
-            "story_moments": story_moments,
-            **metrics,
+    if llm_result is not None and (errors := schema_row_errors(_NARRATIVE_VALIDATOR, llm_result)):
+        logger.warning("Invalid external narrative: %s: %s", _SUMMARY_SCHEMA, "; ".join(errors))
+        llm_result = None
+
+    if llm_result is None:
+        fallback_events = recent[-5:]
+        narrative = {
+            "summary": " ".join(fallback_events) if fallback_events else "A brief venture into the world.",
+            "key_events": fallback_events,
+            "decisions": [],
+            "next_hooks": [],
+        }
+    else:
+        narrative = {
+            "summary": llm_result["summary"],
+            "key_events": llm_result["key_events"],
+            "decisions": llm_result["decisions"],
+            "next_hooks": llm_result["next_hooks"],
         }
 
-    # Fallback: naive summary from recent events
-    fallback_events = recent[-5:]
-    summary_text = " ".join(fallback_events) if fallback_events else "A brief venture into the world."
-    return {
-        "summary": summary_text,
-        "key_events": fallback_events,
-        "decisions": [],
-        "next_hooks": [],
-        "story_moments": story_moments,
-        **metrics,
-    }
+    summary = {**narrative, "story_moments": story_moments, **metrics}
+    validate_wire(_SUMMARY_SCHEMA, summary, identity=session_data.session_id)
+    return summary
 
 
 async def _call_llm_summary(

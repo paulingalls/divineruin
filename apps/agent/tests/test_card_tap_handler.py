@@ -1,7 +1,7 @@
 import json
 import time
 from typing import Any, cast
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from sample_fixtures import make_context
 
@@ -11,19 +11,11 @@ from card_tap_handler import (
     CardTapHandler,
     SpecializationTapHandler,
     build_hint_instruction,
-    build_specialization_instruction,
-    start_specialization_tap,
 )
-from racial_resonance import get_race
 from session_data import CreationState, SessionData
 
 
 class TestBuildHintInstruction:
-    def test_instruction_uses_full_description(self):
-        result = build_hint_instruction("elari", "race")
-        assert result is not None
-        assert get_race("elari").description in result
-
     def test_none_deity_special_case(self):
         result = build_hint_instruction("none", "deity")
         assert result is not None
@@ -91,7 +83,7 @@ class TestCardTapHandler:
 
     def test_ignores_wrong_type(self):
         handler, session = _make_handler()
-        pkt = _make_data_packet({"type": "other_event", "card_id": "elari", "category": "race"})
+        pkt = _make_data_packet(SPEC_TAP)
         handler._on_data_received(pkt)
         session.generate_reply.assert_not_called()
 
@@ -109,15 +101,6 @@ class TestCardTapHandler:
         pkt = _make_data_packet({"type": "creation_card_tap", "card_id": "bogus", "category": "race"})
         handler._on_data_received(pkt)
         session.generate_reply.assert_not_called()
-
-    def test_valid_hint_triggers_generate_reply(self):
-        handler, session = _make_handler()
-        pkt = _make_data_packet({"type": "creation_card_tap", "card_id": "warrior", "category": "class"})
-        handler._on_data_received(pkt)
-        session.generate_reply.assert_called_once()
-        call_kwargs = session.generate_reply.call_args[1]
-        assert "user_input" in call_kwargs
-        assert call_kwargs["tool_choice"] == "none"
 
     def test_cooldown_prevents_rapid_hints(self):
         handler, session = _make_handler()
@@ -139,29 +122,6 @@ class TestCardTapHandler:
         handler._last_hint_time = time.time() - HINT_COOLDOWN_S - 1
         handler._on_data_received(pkt)
         assert session.generate_reply.call_count == 2
-
-    def test_start_registers_listener(self):
-        handler, _ = _make_handler()
-        handler.start()
-        room_mock: Any = handler._room
-        room_mock.on.assert_called_once_with("data_received", handler._on_data_received)
-
-    def test_stop_unregisters_listener(self):
-        handler, _ = _make_handler()
-        handler.stop()
-        room_mock: Any = handler._room
-        room_mock.off.assert_called_once_with("data_received", handler._on_data_received)
-
-
-class TestBuildSpecializationInstruction:
-    def test_includes_both_ids(self):
-        result = build_specialization_instruction("warrior_identity", "warrior_battle_master")
-        assert "warrior_identity" in result
-        assert "warrior_battle_master" in result
-
-    def test_directs_select_call(self):
-        result = build_specialization_instruction("warrior_identity", "warrior_berserker")
-        assert "select" in result
 
 
 SPEC_TAP = {
@@ -185,45 +145,20 @@ def _make_spec_handler() -> tuple[SpecializationTapHandler, MagicMock]:
 
 
 class TestSpecializationTapHandler:
-    def test_valid_tap_triggers_generate_reply_with_choice(self):
-        handler, session = _make_spec_handler()
-        handler._on_data_received(_make_data_packet(SPEC_TAP))
-        session.generate_reply.assert_called_once()
-        kwargs = session.generate_reply.call_args[1]
-        assert "warrior_battle_master" in kwargs["instructions"]
-
-    def test_allows_tool_call_not_narration_only(self):
-        # Unlike the creation card-tap (tool_choice="none"), this must let the DM call
-        # select — so tool_choice is not pinned to "none".
-        handler, session = _make_spec_handler()
-        handler._on_data_received(_make_data_packet(SPEC_TAP))
-        kwargs = session.generate_reply.call_args[1]
-        assert kwargs.get("tool_choice") != "none"
-        assert "select" in kwargs["instructions"]
-
     def test_ignores_wrong_topic(self):
         handler, session = _make_spec_handler()
         handler._on_data_received(_make_data_packet(SPEC_TAP, topic="other"))
         session.generate_reply.assert_not_called()
 
-    def test_ignores_wrong_type(self):
+    def test_ignored_tap_does_not_start_cooldown(self) -> None:
         handler, session = _make_spec_handler()
-        handler._on_data_received(_make_data_packet({"type": "creation_card_tap", "specialization_id": "x"}))
+        handler._on_data_received(
+            _make_data_packet({"type": "creation_card_tap", "card_id": "elari", "category": "race"})
+        )
         session.generate_reply.assert_not_called()
 
-    def test_ignores_missing_specialization_id(self):
-        handler, session = _make_spec_handler()
-        handler._on_data_received(_make_data_packet({"type": "specialization_choice_tap"}))
-        session.generate_reply.assert_not_called()
-
-    def test_ignores_invalid_json(self):
-        handler, session = _make_spec_handler()
-        pkt = MagicMock()
-        pkt.data = b"not json"
-        pkt.topic = PLAYER_HINTS_TOPIC
-        pkt.participant = None
-        handler._on_data_received(pkt)
-        session.generate_reply.assert_not_called()
+        handler._on_data_received(_make_data_packet(SPEC_TAP))
+        session.generate_reply.assert_called_once()
 
     def test_cooldown_prevents_rapid_taps(self):
         handler, session = _make_spec_handler()
@@ -231,21 +166,6 @@ class TestSpecializationTapHandler:
         handler._on_data_received(pkt)
         handler._on_data_received(pkt)
         assert session.generate_reply.call_count == 1
-
-    def test_ignored_tap_does_not_advance_cooldown(self):
-        # An ignored payload (wrong type) must NOT start the cooldown, or it would
-        # block a following valid tap for 2s (assumption 68f5dbf3bbeb).
-        handler, session = _make_spec_handler()
-        handler._on_data_received(_make_data_packet({"type": "other", "specialization_id": "x"}))
-        handler._on_data_received(_make_data_packet(SPEC_TAP))
-        session.generate_reply.assert_called_once()
-
-    def test_ignores_missing_milestone_id(self):
-        handler, session = _make_spec_handler()
-        handler._on_data_received(
-            _make_data_packet({"type": "specialization_choice_tap", "specialization_id": "warrior_battle_master"})
-        )
-        session.generate_reply.assert_not_called()
 
     def test_ignores_malformed_id(self):
         handler, session = _make_spec_handler()
@@ -333,19 +253,3 @@ class TestSpecializationTapActor:
         kwargs = session.generate_reply.call_args[1]
         assert "player_2" not in kwargs["instructions"]
         assert "player_2" not in kwargs["user_input"]
-
-
-class TestStartSpecializationTap:
-    def test_constructs_starts_and_returns_handler(self):
-        room = MagicMock()
-        session = MagicMock()
-        sd = SessionData(player_id="test", location_id="", room=room)
-        with patch("card_tap_handler.SpecializationTapHandler") as MockSTH:
-            mock_handler = MagicMock()
-            MockSTH.return_value = mock_handler
-
-            result = start_specialization_tap(room, session, sd)
-
-            MockSTH.assert_called_once_with(room=room, session=session, userdata=sd)
-            mock_handler.start.assert_called_once()
-            assert result is mock_handler

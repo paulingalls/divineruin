@@ -5,6 +5,8 @@
  * Keep in sync with apps/agent/event_types.py.
  */
 
+import schema from "../../../../schema/wire/player_hints.schema.json";
+
 // Audio / music
 export const PLAY_SOUND = "play_sound" as const;
 export const SET_MUSIC_STATE = "set_music_state" as const;
@@ -19,7 +21,7 @@ export const DICE_RESULT = "dice_result" as const;
 // Session lifecycle
 export const SESSION_INIT = "session_init" as const;
 export const SESSION_END = "session_end" as const;
-export const LEAVE_REQUESTED = "leave_requested" as const;
+export const LEAVE_REQUESTED = schema.$defs.leaveRequest.properties.type.const;
 
 // Location
 export const LOCATION_CHANGED = "location_changed" as const;
@@ -106,10 +108,7 @@ export const CREATION_CARD_SELECTED = "creation_card_selected" as const;
 export const SPECIALIZATION_CHOICE = "specialization_choice" as const;
 
 // Client → Agent hints
-export const CREATION_CARD_TAP = "creation_card_tap" as const;
-// M2.3: the player tapped an L5 specialization path on the HUD overlay (M2.3 story-005).
-// Agent-side consumption of this hint is a future wire-up; the DM voice path already
-// resolves via the generic `select` verb (M4 story-004 removed resolve_milestone).
-export const SPECIALIZATION_CHOICE_TAP = "specialization_choice_tap" as const;
+export const CREATION_CARD_TAP = schema.$defs.creationTap.properties.type.const;
+export const SPECIALIZATION_CHOICE_TAP = schema.$defs.specializationTap.properties.type.const;
 
 export const PATRON_ABILITIES_UPDATED = "patron_abilities_updated";

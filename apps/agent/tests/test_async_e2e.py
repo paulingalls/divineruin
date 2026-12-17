@@ -224,6 +224,7 @@ class TestFullPipeline:
             patch("async_worker._resolve_single_activity", new_callable=AsyncMock) as mock_resolve,
             patch("async_worker._backfill_progress_snippets", new_callable=AsyncMock),
             patch("async_worker.generate_world_news", new_callable=AsyncMock),
+            patch("async_worker.reset_stale_resolving", new_callable=AsyncMock),
         ):
             count = await resolve_due_activities()
 

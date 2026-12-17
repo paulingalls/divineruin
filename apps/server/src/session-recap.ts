@@ -1,3 +1,4 @@
+import { validateContentRow } from "./content-schema.ts";
 import { sql } from "./db.ts";
 import { requireEnv } from "./env.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
@@ -31,5 +32,11 @@ export async function handleGetSessionRecap(playerId: string): Promise<Response>
   if (latest?.session_id !== outcome.session_id) {
     return recapResponse({ error: "Recap not found" }, 404);
   }
-  return recapResponse({ ...parseJsonb(latest.data), session_id: latest.session_id }, 200);
+  const summary = await validateContentRow<Record<string, unknown>>(
+    "wire/session_summary",
+    "wire/session_summary.schema.json",
+    playerId,
+    parseJsonb(latest.data),
+  );
+  return recapResponse({ ...summary, session_id: latest.session_id }, 200);
 }

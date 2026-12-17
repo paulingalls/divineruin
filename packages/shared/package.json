@@ -6,7 +6,27 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./test-util": "./src/test-util.ts"
+    "./test-util": "./src/test-util.ts",
+    "./wire/hp_changed": {
+      "types": "./src/wire/generated/hp_changed.d.ts",
+      "default": "./src/wire/generated/hp_changed.js"
+    },
+    "./wire/inventory_snapshot": {
+      "types": "./src/wire/generated/inventory_snapshot.d.ts",
+      "default": "./src/wire/generated/inventory_snapshot.js"
+    },
+    "./wire/session_summary": {
+      "types": "./src/wire/generated/session_summary.d.ts",
+      "default": "./src/wire/generated/session_summary.js"
+    },
+    "./wire/player_hints": {
+      "types": "./src/wire/generated/player_hints.d.ts",
+      "default": "./src/wire/generated/player_hints.js"
+    },
+    "./wire/patron_snapshot": {
+      "types": "./src/wire/generated/patron_snapshot.d.ts",
+      "default": "./src/wire/generated/patron_snapshot.js"
+    }
   },
   "scripts": {
     "test": "bun ../../scripts/bun-pack-test.ts bun test",
@@ -17,5 +37,8 @@
   },
   "peerDependencies": {
     "typescript": ">=5.9 <6.1"
+  },
+  "dependencies": {
+    "ajv": "8.20.0"
   }
 }

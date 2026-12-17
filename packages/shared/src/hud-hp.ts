@@ -9,9 +9,3 @@ export interface HudHp {
   hpMax: number;
   tempHp: number;
 }
-
-export interface HpChangedWire {
-  current: number;
-  max?: number;
-  temp_hp?: number;
-}

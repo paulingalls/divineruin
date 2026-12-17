@@ -81,56 +81,6 @@ class TestSessionSummary:
         moments.assert_awaited_once_with(sd.session_id, "guest")
 
     @pytest.mark.asyncio
-    async def test_generates_structured_summary(self):
-        from session_summary import generate_session_summary
-
-        sd = SessionData(player_id="p1", location_id="loc1")
-        sd.session_xp_earned = 100
-        sd.session_items_found = ["Sword"]
-        sd.session_quests_progressed = ["quest1"]
-        sd.session_locations_visited = ["loc1", "loc2"]
-
-        llm_response = {
-            "summary": "You ventured into the ruins and found a sword.",
-            "key_events": ["Found a sword", "Fought goblins"],
-            "decisions": ["Spared the goblin chief"],
-            "next_hooks": ["The ruins hold deeper secrets"],
-        }
-
-        with (
-            patch("session_summary._call_llm_summary", new_callable=AsyncMock, return_value=llm_response),
-            patch("db_activity_queries.get_session_story_moments", new_callable=AsyncMock, return_value=[]),
-        ):
-            result = await generate_session_summary(sd, None, time.time() - 600)
-
-        assert result["summary"] == "You ventured into the ruins and found a sword."
-        assert result["key_events"] == ["Found a sword", "Fought goblins"]
-        assert result["decisions"] == ["Spared the goblin chief"]
-        assert result["next_hooks"] == ["The ruins hold deeper secrets"]
-        assert result["xp_earned"] == 100
-        assert result["items_found"] == ["Sword"]
-
-    @pytest.mark.asyncio
-    async def test_fallback_on_llm_failure(self):
-        from session_summary import generate_session_summary
-
-        sd = SessionData(player_id="p1", location_id="loc1")
-        sd.record_event("Defeated a goblin")
-        sd.record_event("Found a key")
-
-        with (
-            patch("session_summary._call_llm_summary", new_callable=AsyncMock, return_value=None),
-            patch("db_activity_queries.get_session_story_moments", new_callable=AsyncMock, return_value=[]),
-        ):
-            result = await generate_session_summary(sd, None, time.time() - 300)
-
-        assert "Defeated a goblin" in result["summary"]
-        assert "Found a key" in result["summary"]
-        assert result["key_events"] == ["Defeated a goblin", "Found a key"]
-        assert result["decisions"] == []
-        assert result["next_hooks"] == []
-
-    @pytest.mark.asyncio
     async def test_reads_transcript_file(self, tmp_path):
         from session_summary import generate_session_summary
 

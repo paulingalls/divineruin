@@ -1,17 +1,18 @@
-import type { HpChangedWire } from "@divineruin/shared";
+import validate, { schemaSource } from "@divineruin/shared/wire/hp_changed";
+import { wireIssue } from "@/audio/wire-diagnostic";
 import { characterStore } from "@/stores/character-store";
 import { hudStore, type Combatant } from "@/stores/hud-store";
 import { sessionStore } from "@/stores/session-store";
 import { parseCombatant, type DataChannelEvent } from "./game-event-parsing";
 
 export function handleHpChanged(event: DataChannelEvent): void {
-  if (typeof event.current !== "number") return;
-  const health: HpChangedWire = {
-    current: event.current,
-    max: typeof event.max === "number" ? event.max : undefined,
-    temp_hp: typeof event.temp_hp === "number" ? event.temp_hp : undefined,
-  };
-  characterStore.getState().updateHp(health.current, health.max, health.temp_hp);
+  if (!validate(event)) {
+    console.error("[game-events] Invalid hp_changed:", wireIssue(schemaSource, validate));
+    return;
+  }
+  characterStore
+    .getState()
+    .updateHp(event.current as number, event.max as number, event.temp_hp as number);
 }
 
 export function handleCombatHud(event: DataChannelEvent): void {

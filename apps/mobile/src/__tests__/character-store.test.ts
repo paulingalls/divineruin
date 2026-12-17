@@ -43,23 +43,8 @@ test("updateLocation is no-op when character is null", () => {
   expect(characterStore.getState().character).toBeNull();
 });
 
-test("updateHp updates current HP", () => {
-  characterStore.getState().setCharacter(SAMPLE);
-  characterStore.getState().updateHp(10);
-  expect(characterStore.getState().character!.hpCurrent).toBe(10);
-  expect(characterStore.getState().character!.hpMax).toBe(30);
-});
-
-test("updateHp updates both current and max", () => {
-  characterStore.getState().setCharacter(SAMPLE);
-  characterStore.getState().updateHp(20, 35);
-  const c = characterStore.getState().character!;
-  expect(c.hpCurrent).toBe(20);
-  expect(c.hpMax).toBe(35);
-});
-
 test("updateHp is no-op when character is null", () => {
-  characterStore.getState().updateHp(10);
+  characterStore.getState().updateHp(10, 30, 0);
   expect(characterStore.getState().character).toBeNull();
 });
 

@@ -27,6 +27,7 @@ async def test_finalize_opens_no_http_client_for_the_portrait():
         ),
         patch("creation_tools.db_session_queries.get_session_init_payload", AsyncMock(return_value=payload)),
         patch("httpx.AsyncClient") as client,
+        patch("creation_tools.character_spells.record_learned", new_callable=AsyncMock),
     ):
         await finalize_character._func(ctx)  # type: ignore[attr-defined]
         for _ in range(5):

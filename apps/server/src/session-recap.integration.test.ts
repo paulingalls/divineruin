@@ -8,6 +8,9 @@ const owner = player();
 const other = player();
 const recap = {
   summary: "Bells rang.",
+  key_events: ["Rang a bell"],
+  decisions: [],
+  locations_visited: ["Bell tower"],
   xp_earned: 12,
   items_found: ["a key"],
   quest_progress: ["found the door"],
@@ -20,9 +23,14 @@ const outcomeKey = (id: string) => `session_outcome:${id}`;
 const getRecap = (id: string, query = "") => request(id, `recap${query}`, {});
 const seedOutcome = (id: string, state: string) =>
   Bun.redis.set(outcomeKey(id), JSON.stringify({ session_id: "original", state }), "EX", 60);
-const seedRecap = (id: string, sessionId = "original", created = "2026-01-01") =>
+const seedRecap = (
+  id: string,
+  sessionId = "original",
+  created = "2026-01-01",
+  xp: number | string = recap.xp_earned,
+) =>
   sql`INSERT INTO session_summaries (player_id, session_id, data, created_at)
-      VALUES (${id}, ${sessionId}, ${JSON.stringify(recap)}, ${created})`;
+      VALUES (${id}, ${sessionId}, ${JSON.stringify({ ...recap, xp_earned: xp, player_id: id })}, ${created})`;
 
 beforeEach(async () => {
   await sql`INSERT INTO players (player_id, data) VALUES (${owner}, '{}'), (${other}, '{}')`;
@@ -39,7 +47,7 @@ test("returns the authenticated player's saved recap", async () => {
   await seedOutcome(owner, "saved");
   expect(await getRecap(owner)).toEqual({
     status: 200,
-    body: { ...recap, session_id: "original" },
+    body: { ...recap, player_id: owner, session_id: "original" },
   });
   expect((await getRecap(other, `?player_id=${owner}&session_id=original`)).status).toBe(404);
   await seedOutcome(other, "saved");
@@ -47,6 +55,14 @@ test("returns the authenticated player's saved recap", async () => {
   await Bun.redis.del(outcomeKey(other));
   await seedRecap(other);
   expect((await getRecap(other, `?player_id=${owner}`)).status).toBe(404);
+});
+
+test("refuses malformed stored XP with the recap schema diagnostic", async () => {
+  await seedRecap(owner, "original", "2026-01-01", "12");
+  await seedOutcome(owner, "saved");
+  return expect(getRecap(owner)).rejects.toThrow(
+    `wire/session_summary.schema.json: ${owner}: /xp_earned: must be integer`,
+  );
 });
 
 test.each([undefined, "Bearer invalid"])("requires authentication (%s)", async (authorization) => {

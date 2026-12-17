@@ -1,28 +1,53 @@
+import validate, { schemaSource } from "@divineruin/shared/wire/inventory_snapshot";
+import { wireIssue } from "@/audio/wire-diagnostic";
 import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
-import { parseInventoryItems, type DataChannelEvent } from "./game-event-parsing";
+import { parseInventoryItems } from "./game-event-parsing";
+
+type InventorySnapshot = {
+  player_id: string;
+  inventory_revision: string;
+  inventory: Record<string, unknown>[];
+};
+
+export function applyValidatedInventory(
+  snapshot: InventorySnapshot,
+  store: typeof panelStore = panelStore,
+): void {
+  store
+    .getState()
+    .acceptInventory(
+      snapshot.player_id,
+      snapshot.inventory_revision,
+      parseInventoryItems(snapshot.inventory),
+    );
+}
+
+export function admitRoomInventory(
+  value: unknown,
+  localPlayerId: string | null | undefined,
+  eventType: string,
+): InventorySnapshot | null {
+  try {
+    const snapshot = parseInventorySnapshot(value);
+    return snapshot.player_id === localPlayerId ? snapshot : null;
+  } catch (error) {
+    console.error(
+      `[game-events] Invalid ${eventType}:`,
+      error instanceof Error ? error.message : error,
+    );
+    return null;
+  }
+}
 
 export function applyInventorySnapshot(
-  event: DataChannelEvent,
+  event: unknown,
   localPlayerId = authStore.getState().playerId ?? characterStore.getState().character?.playerId,
   store: typeof panelStore = panelStore,
 ): void {
-  if (!Array.isArray(event.inventory) && event.type !== "inventory_updated") return;
-  const state = store.getState();
-  if (event.player_id === undefined) {
-    if (authStore.getState().phase === "authenticated" || state.inventoryRevision !== null) return;
-    if (Array.isArray(event.inventory))
-      state.setInventory(parseInventoryItems(event.inventory as Record<string, unknown>[]));
-    return;
-  }
-  if (event.player_id !== localPlayerId) return;
-  const snapshot = parseHttpInventory(event, localPlayerId);
-  state.acceptInventory(
-    localPlayerId,
-    snapshot.inventory_revision as string,
-    parseInventoryItems(snapshot.inventory as Record<string, unknown>[]),
-  );
+  const snapshot = admitRoomInventory(event, localPlayerId, "inventory_updated");
+  if (snapshot) applyValidatedInventory(snapshot, store);
 }
 
 let authGeneration = 0;
@@ -46,30 +71,21 @@ export function isInventoryRequestCurrent(
   return context.authGeneration === authGeneration;
 }
 
-export function parseHttpInventory(value: unknown, playerId: string): DataChannelEvent {
-  const data = value as DataChannelEvent | null;
-  if (
-    data?.player_id !== playerId ||
-    !Array.isArray(data.inventory) ||
-    typeof data.inventory_revision !== "string" ||
-    !/^(0|[1-9][0-9]*)$/.test(data.inventory_revision)
-  )
-    throw new Error("Invalid inventory snapshot");
-  for (const entry of data.inventory) {
-    const item = entry as Record<string, unknown> | null;
-    const slot = item?.slot_info as { quantity?: unknown } | undefined;
-    const quantity = slot?.quantity;
-    if (
-      typeof item?.id !== "string" ||
-      typeof item.name !== "string" ||
-      !slot ||
-      typeof slot !== "object" ||
-      Array.isArray(slot) ||
-      (quantity !== undefined && (typeof quantity !== "number" || quantity <= 0))
-    )
-      throw new Error("Invalid inventory item");
+function parseInventorySnapshot(value: unknown): InventorySnapshot {
+  if (!validate(value)) {
+    throw new Error(wireIssue(schemaSource, validate));
   }
-  return data;
+  return value as InventorySnapshot;
+}
+
+export function parseHttpInventory(
+  value: unknown,
+  playerId: string | null | undefined,
+): InventorySnapshot {
+  const snapshot = parseInventorySnapshot(value);
+  if (snapshot.player_id !== playerId)
+    throw new Error("Inventory snapshot owner does not match local player");
+  return snapshot;
 }
 
 export function applyMutationInventory(
@@ -83,9 +99,9 @@ export function applyMutationInventory(
     if (required) throw new Error("Missing committed inventory snapshot");
     return;
   }
-  const snapshot = parseHttpInventory(data, context.playerId!);
+  const snapshot = parseHttpInventory(data, context.playerId);
   const before = panelStore.getState().inventoryGeneration;
-  applyInventorySnapshot(snapshot, context.playerId!);
+  applyValidatedInventory(snapshot);
   if (before !== context.generation && panelStore.getState().inventoryGeneration === before)
     panelStore.getState().requestInventoryRefresh();
   panelStore.getState().setInventoryRefreshError(null);

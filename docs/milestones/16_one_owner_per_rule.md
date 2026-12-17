@@ -81,11 +81,11 @@ Python produces these unless noted. The consumer validates against the producer'
 
 **Acceptance criteria:**
 - [ ] Game event types and payloads: M/audio/event-types.ts, game-event-handler.ts ↔ A/event_types.py. 26/30/17.
-- [ ] Inventory refresh: M/audio/inventory-refresh.ts ↔ A/inventory_refresh.py. 3/2/2.
-- [ ] Session summary: M/session/session-summary.ts ↔ A/session_summary.py. 1/9/0.
-- [ ] HP changed: packages/shared/src/hud-hp.ts, M/audio/game-event-hp.ts ↔ A/hp_changed_payload.py. 1/1/0.
-- [ ] Patron snapshot: M/audio/patron-abilities.ts ↔ A/patron_ability_wire.py. 2/2/2.
-- [ ] Player hints, taps and leave requests (mobile produces these): M/hooks/use-creation-hints.ts, M/audio/specialization-hint.ts, M/session/leave-request.ts ↔ A/card_tap_handler.py, A/leave_request_handler.py. 7/14/4.
+- [x] Inventory refresh uses `schema/wire/inventory_snapshot.schema.json` to validate the Postgres projection in the agent, REST adapter and mobile. The real projection reaches the inventory panel through HTTP, room updates, session hydration and activity responses.
+- [x] Session summary: M/session/session-summary.ts ↔ A/session_summary.py. 1/9/0.
+- [x] HP changed uses `schema/wire/hp_changed.schema.json` at agent publication and mobile receipt. `A/hp_changed_payload.py` builds the payload.
+- [x] Patron snapshot. Python validates against `schema/wire/patron_snapshot.schema.json` before publishing. Mobile validates targeted updates and session-init projections with a generated validator.
+- [x] Player hints. Mobile encodes creation taps, specialization taps and leave requests against `schema/wire/player_hints.schema.json`. The agent admits the same schema before acting on packets.
 - [ ] Session init: M/audio/game-event-session-init.ts, M/utils/spell-display.ts ↔ A/db_session_queries.py, A/session_hydration.py. 8/25/4.
 - [ ] Valkey room and outcome keys (TS sets the room): S/session-rooms.ts ↔ A/session_outcome.py. 1/5/0.
 - [x] Async activity data shape: crafting, companion errands, purification, and idle clips use `schema/async_activity.schema.json`. Training cycles use `schema/training_activity.schema.json`. The REST server and DM agent validate against both contracts.

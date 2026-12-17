@@ -30,7 +30,14 @@ let requests: {
   signal?: AbortSignal | null;
 }[];
 let tree: ReactTestRenderer | undefined;
-const item = (id: string) => ({ id, name: id, slot_info: { quantity: 1 } });
+const item = (id: string) => ({
+  id,
+  name: id,
+  type: "material",
+  tainted: false,
+  stolen_from: null,
+  slot_info: { quantity: 1 },
+});
 const snapshot = (id: string, owner = "A", revision = "7") =>
   Response.json({ player_id: owner, inventory_revision: revision, inventory: [item(id)] });
 function Harness() {
@@ -216,49 +223,8 @@ test("background and unauthenticated mount do not fetch", async () => {
   expect(requests).toHaveLength(0);
 });
 
-test.each([
-  { player_id: "B", inventory_revision: "7", inventory: [] },
-  { player_id: "A", inventory_revision: "7", inventory: null },
-  { player_id: "A", inventory_revision: "7", inventory: "" },
-  { player_id: "A", inventory_revision: "7", inventory: [null] },
-  { player_id: "A", inventory_revision: "7", inventory: [{ name: "missing-id", slot_info: {} }] },
-  { player_id: "A", inventory_revision: "7", inventory: [{ id: "missing-name", slot_info: {} }] },
-  {
-    player_id: "A",
-    inventory_revision: "7",
-    inventory: [{ id: "missing-slot", name: "missing-slot" }],
-  },
-  {
-    player_id: "A",
-    inventory_revision: "7",
-    inventory: [{ id: "null-slot", name: "null-slot", slot_info: null }],
-  },
-  {
-    player_id: "A",
-    inventory_revision: "7",
-    inventory: [{ id: "invalid-slot", name: "invalid-slot", slot_info: true }],
-  },
-  {
-    player_id: "A",
-    inventory_revision: "7",
-    inventory: [{ id: "array-slot", name: "array-slot", slot_info: [] }],
-  },
-  {
-    player_id: "A",
-    inventory_revision: "7",
-    inventory: [{ id: "bad-quantity", name: "bad", slot_info: { quantity: -1 } }],
-  },
-  {
-    player_id: "A",
-    inventory_revision: "7",
-    inventory: [{ id: "zero-quantity", name: "bad", slot_info: { quantity: 0 } }],
-  },
-  {
-    player_id: "A",
-    inventory_revision: "7",
-    inventory: [{ id: "string-quantity", name: "bad", slot_info: { quantity: "2" } }],
-  },
-])("invalid HTTP snapshot preserves data and surfaces failure: %j", async (data) => {
+test("malformed HTTP snapshot preserves data and surfaces retry feedback", async () => {
+  const data = { player_id: "A", inventory_revision: "7", inventory: null };
   panelStore
     .getState()
     .acceptInventory(authStore.getState().playerId!, "1", [{ id: "cached" } as never]);

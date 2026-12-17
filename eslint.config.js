@@ -6,6 +6,7 @@ import eslintConfigPrettier from "eslint-config-prettier";
 export default tseslint.config(
   {
     ignores: [
+      "packages/shared/src/wire/generated/*.js",
       "**/node_modules/",
       "**/dist/",
       "**/.expo/",

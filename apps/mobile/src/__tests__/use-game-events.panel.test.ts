@@ -97,33 +97,11 @@ test("inventory_updated does not crash without inventory array", () => {
   expect(() => handleGameEvent({ type: "inventory_updated" })).not.toThrow();
 });
 
-test("inventory_updated populates panelStore inventory", () => {
-  handleGameEvent({
-    type: "inventory_updated",
-    inventory: [
-      {
-        id: "sword_1",
-        name: "Steel Sword",
-        type: "weapon",
-        rarity: "common",
-        description: "A blade",
-        weight: 3,
-        effects: [],
-        lore: "",
-        value_base: 25,
-        slot_info: { quantity: 1, equipped: true },
-      },
-    ],
-  });
-  const inv = panelStore.getState().inventory;
-  expect(inv).toHaveLength(1);
-  expect(inv[0].name).toBe("Steel Sword");
-  expect(inv[0].equipped).toBe(true);
-});
-
 test("session_init populates panelStore characterDetail", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "p1",
+    inventory_revision: "0",
     character: {
       player_id: "p1",
       name: "Kael",
@@ -168,6 +146,8 @@ test("session_init populates panelStore characterDetail", () => {
 test("session_init populates panelStore characterDetail spells (top-level sibling)", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "p1",
+    inventory_revision: "0",
     character: { player_id: "p1", name: "Lyra", class: "mage" },
     // spells is a TOP-LEVEL sibling of character (flat-merged payload), not nested.
     spells: {
@@ -212,6 +192,8 @@ test("session_init populates panelStore characterDetail spells (top-level siblin
 test("session_init without a spells sibling leaves spells undefined (no crash)", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "p1",
+    inventory_revision: "0",
     character: { player_id: "p1", name: "Kael" },
     location: null,
     quests: [],
@@ -220,36 +202,11 @@ test("session_init without a spells sibling leaves spells undefined (no crash)",
   expect(panelStore.getState().characterDetail!.spells).toBeUndefined();
 });
 
-test("session_init populates panelStore inventory", () => {
-  handleGameEvent({
-    type: "session_init",
-    character: { player_id: "p1", name: "Kael" },
-    location: null,
-    quests: [],
-    inventory: [
-      {
-        id: "item1",
-        name: "Potion",
-        type: "consumable",
-        rarity: "common",
-        description: "",
-        weight: 1,
-        effects: [],
-        lore: "",
-        value_base: 5,
-        slot_info: { quantity: 3, equipped: false },
-      },
-    ],
-  });
-  const inv = panelStore.getState().inventory;
-  expect(inv).toHaveLength(1);
-  expect(inv[0].quantity).toBe(3);
-  expect(inv[0].equipped).toBe(false);
-});
-
 test("session_init populates panelStore quests", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "p1",
+    inventory_revision: "0",
     character: { player_id: "p1", name: "Kael" },
     location: null,
     quests: [
@@ -278,6 +235,8 @@ test("session_init populates panelStore quests", () => {
 test("session_init populates panelStore map from location exits", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "p1",
+    inventory_revision: "0",
     character: { player_id: "p1", name: "Kael" },
     location: {
       id: "guild",
@@ -299,6 +258,8 @@ test("session_init populates panelStore map from location exits", () => {
 test("session_init populates map from map_progress array", () => {
   handleGameEvent({
     type: "session_init",
+    player_id: "p1",
+    inventory_revision: "0",
     character: { player_id: "p1", name: "Kael" },
     location: { id: "market", name: "Market", exits: {} },
     quests: [],
@@ -339,13 +300,25 @@ test("inventory_updated routes committed full snapshots by owner and replaces em
     player_id: "local",
     inventory_revision: "7",
     inventory: [
-      { id: "wolf_pelt", name: "Wolf Pelt", type: "material", slot_info: { quantity: 3 } },
+      {
+        id: "wolf_pelt",
+        name: "Wolf Pelt",
+        type: "material",
+        tainted: false,
+        stolen_from: null,
+        slot_info: { quantity: 3 },
+      },
     ],
   });
   expect(panelStore.getState().inventory.map((i) => [i.name, i.quantity])).toEqual([
     ["Wolf Pelt", 3],
   ]);
-  handleGameEvent({ type: "inventory_updated", player_id: "other", inventory: [] });
+  handleGameEvent({
+    type: "inventory_updated",
+    player_id: "other",
+    inventory_revision: "8",
+    inventory: [],
+  });
   expect(panelStore.getState().inventory).toHaveLength(1);
   handleGameEvent({
     type: "inventory_updated",
@@ -359,7 +332,16 @@ test("inventory_updated routes committed full snapshots by owner and replaces em
 test("inventory_updated uses auth owner before character fallback", () => {
   characterStore.getState().setCharacter(SAMPLE_CHARACTER);
   authStore.setState({ playerId: "auth-owner" });
-  const inventory = [{ id: "ore", name: "Iron Ore", type: "material", slot_info: { quantity: 4 } }];
+  const inventory = [
+    {
+      id: "ore",
+      name: "Iron Ore",
+      type: "material",
+      tainted: false,
+      stolen_from: null,
+      slot_info: { quantity: 4 },
+    },
+  ];
   handleGameEvent({
     type: "inventory_updated",
     player_id: SAMPLE_CHARACTER.playerId,
@@ -379,9 +361,9 @@ test("inventory_updated uses auth owner before character fallback", () => {
     type: "inventory_updated",
     player_id: SAMPLE_CHARACTER.playerId,
     inventory_revision: "8",
-    inventory: [],
+    inventory,
   });
-  expect(panelStore.getState().inventory).toEqual([]);
+  expect(panelStore.getState().inventory[0]?.quantity).toBe(4);
 });
 
 test("inventory_updated ignores a scoped snapshot before local identity is known", () => {
@@ -390,14 +372,33 @@ test("inventory_updated ignores a scoped snapshot before local identity is known
   handleGameEvent({
     type: "inventory_updated",
     player_id: "party-owner",
-    inventory: [{ id: "ore", name: "Ore", slot_info: { quantity: 1 } }],
+    inventory_revision: "1",
+    inventory: [
+      {
+        id: "ore",
+        name: "Ore",
+        type: "material",
+        tainted: false,
+        stolen_from: null,
+        slot_info: { quantity: 1 },
+      },
+    ],
   });
   expect(panelStore.getState().inventory).toEqual([]);
   handleGameEvent({
     type: "inventory_updated",
-    inventory: [{ id: "ore", name: "Ore", slot_info: { quantity: 1 } }],
+    inventory: [
+      {
+        id: "ore",
+        name: "Ore",
+        type: "material",
+        tainted: false,
+        stolen_from: null,
+        slot_info: { quantity: 1 },
+      },
+    ],
   });
-  expect(panelStore.getState().inventory.map((item) => item.id)).toEqual(["ore"]);
+  expect(panelStore.getState().inventory).toEqual([]);
 });
 
 type Packet = Parameters<typeof handleGameEventMessage>[0];

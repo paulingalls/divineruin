@@ -89,12 +89,6 @@ test("setCharacterDetail stores detail", () => {
   expect(panelStore.getState().characterDetail).toEqual(SAMPLE_DETAIL);
 });
 
-test("setInventory stores items", () => {
-  panelStore.getState().setInventory([SAMPLE_ITEM]);
-  expect(panelStore.getState().inventory).toHaveLength(1);
-  expect(panelStore.getState().inventory[0].name).toBe("Steel Sword");
-});
-
 test("setQuests stores quests", () => {
   panelStore.getState().setQuests([SAMPLE_QUEST]);
   expect(panelStore.getState().quests).toHaveLength(1);
@@ -154,7 +148,7 @@ test("advanceQuest ignores non-matching questId", () => {
 test("reset clears all state", () => {
   panelStore.getState().openPanel("map");
   panelStore.getState().setCharacterDetail(SAMPLE_DETAIL);
-  panelStore.getState().setInventory([SAMPLE_ITEM]);
+  panelStore.getState().acceptInventory("owner", "1", [SAMPLE_ITEM]);
   panelStore.getState().setQuests([SAMPLE_QUEST]);
   panelStore.getState().addVisitedLocation("tavern", []);
 
@@ -170,7 +164,7 @@ test("reset clears all state", () => {
 
 test("inventory generation advances for snapshots and reset, never unrelated writes", () => {
   const first = panelStore.getState().inventoryGeneration;
-  panelStore.getState().setInventory([]);
+  panelStore.getState().acceptInventory("owner", "1", []);
   expect(panelStore.getState().inventoryGeneration).toBe(first + 1);
   panelStore.getState().openPanel();
   expect(panelStore.getState().inventoryGeneration).toBe(first + 1);

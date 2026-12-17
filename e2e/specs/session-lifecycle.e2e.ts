@@ -7,6 +7,9 @@ test.describe("Session lifecycle", () => {
     await sessionPage.injectEvent({
       type: "session_end",
       summary: "You explored the ruins and discovered a hidden passage.",
+      key_events: [],
+      decisions: [],
+      locations_visited: [],
       xp_earned: 200,
       items_found: ["Moonstone Amulet"],
       quest_progress: ["The Missing Merchant"],
@@ -29,6 +32,9 @@ test.describe("Session lifecycle", () => {
     await sessionPage.injectEvent({
       type: "session_end",
       summary: "A productive adventure.",
+      key_events: [],
+      decisions: [],
+      locations_visited: [],
       xp_earned: 350,
       items_found: ["Iron Shield", "Health Potion"],
       quest_progress: ["The Missing Merchant", "Hollow Threat"],
