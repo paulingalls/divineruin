@@ -10,7 +10,6 @@ production code.
 import json
 import logging
 from datetime import UTC, datetime
-from typing import get_args
 
 from livekit.agents.llm import ToolError
 from livekit.agents.voice import RunContext
@@ -80,11 +79,7 @@ async def _query_training_programs_impl(
             chassis = _player_chassis(archetype)
         tier = activity_type.removeprefix("spell_")
         studiable_spell_ids = []
-        # spells.SpellSource is the catalog's closed source vocabulary (the loader
-        # fail-loud validates against it): enumerating it here rather than a literal
-        # triple keeps this list equal to what the start wall accepts when a source
-        # is added.
-        for source in get_args(spells_mod.SpellSource):
+        for source in spells.SPELL_SOURCES:
             for spell in spells_mod.get_spells_by_source(source):
                 if spell.spell_tier != tier:
                     continue

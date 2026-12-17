@@ -1,5 +1,4 @@
 import json
-from typing import get_args
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -19,7 +18,7 @@ pytestmark = pytest.mark.pack_acceptance
 
 
 def _all_spells():
-    return [spell for source in get_args(spells.SpellSource) for spell in spells.get_spells_by_source(source)]
+    return [spell for source in spells.SPELL_SOURCES for spell in spells.get_spells_by_source(source)]
 
 
 class TestQueryTrainingPrograms:

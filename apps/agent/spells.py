@@ -17,9 +17,9 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("divineruin.spells")
 
-SpellSource = Literal["arcane", "divine", "primal"]
 SpellTier = Literal["cantrip", "minor", "standard", "major", "supreme"]
 
+SPELL_SOURCES = schema_enum("spells.schema.json", "properties", "source")
 SPELL_SOUND_KEYS = frozenset(schema_enum("spells.schema.json", "properties", "sound_id"))
 
 
@@ -27,7 +27,7 @@ SPELL_SOUND_KEYS = frozenset(schema_enum("spells.schema.json", "properties", "so
 class Spell:
     id: str
     name: str
-    source: SpellSource
+    source: str
     spell_tier: SpellTier
     focus_cost: int
     mechanics: str

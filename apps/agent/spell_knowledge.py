@@ -1,8 +1,7 @@
 from collections.abc import Iterable
-from typing import get_args
 
 import abilities
-from spells import SpellSource
+from spells import SPELL_SOURCES
 
 
 def validate_spell_source(magic_source: str | None, spell_source: str) -> None:
@@ -15,7 +14,7 @@ def validate_spell_source(magic_source: str | None, spell_source: str) -> None:
 
 def admitted_spell_sources(magic_source: str | None) -> list[str]:
     sources: list[str] = []
-    for source in get_args(SpellSource):
+    for source in SPELL_SOURCES:
         try:
             validate_spell_source(magic_source, source)
         except ValueError:
