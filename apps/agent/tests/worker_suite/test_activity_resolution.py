@@ -14,6 +14,7 @@ class TestResolveDueActivities:
         with (
             patch("async_worker.db_activity_queries.get_due_activities", new_callable=AsyncMock, return_value=[]),
             patch("async_worker._backfill_progress_snippets", new_callable=AsyncMock),
+            patch("async_worker.reset_stale_resolving", new_callable=AsyncMock),
         ):
             count = await resolve_due_activities()
 
@@ -29,6 +30,7 @@ class TestResolveDueActivities:
             ),
             patch("async_worker._resolve_single_activity", new_callable=AsyncMock) as mock_resolve,
             patch("async_worker._backfill_progress_snippets", new_callable=AsyncMock),
+            patch("async_worker.reset_stale_resolving", new_callable=AsyncMock),
             patch("async_worker.generate_world_news", new_callable=AsyncMock),
         ):
             count = await resolve_due_activities()

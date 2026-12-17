@@ -88,6 +88,11 @@ _PAYLOAD = {
 
 
 class TestFinalizeAssignsCompanion:
+    @pytest.fixture(autouse=True)
+    def _no_spell_writes(self):
+        with patch("creation_tools.character_spells.record_learned", new_callable=AsyncMock):
+            yield
+
     @patch(
         "creation_tools.db_mutations_companion.insert_companion_relationship_if_absent",
         new_callable=AsyncMock,
