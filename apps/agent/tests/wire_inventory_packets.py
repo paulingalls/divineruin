@@ -45,6 +45,7 @@ async def main() -> None:
             ("shortsword_basic", 3, False, ""),
             ("shortsword_basic", 5, True, None),
             ("crystal_flask", 1, False, None),
+            ("enchanted_stone", 1, False, None),
         ):
             await add_inventory_item(owner, item, quantity, tainted=tainted, stolen_from=provenance)
         async with db.transaction() as conn:

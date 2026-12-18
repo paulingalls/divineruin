@@ -477,9 +477,6 @@
         "imports-of": "apps/mobile/src/__tests__/wire-contract.test.ts"
       },
       {
-        "imports-of": "apps/mobile/src/audio/game-event-parsing.test.ts"
-      },
-      {
         "imports-of": "apps/mobile/src/audio/game-event-session-init.test.ts"
       },
       {

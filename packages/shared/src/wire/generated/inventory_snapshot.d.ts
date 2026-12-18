@@ -44,7 +44,7 @@ export interface InventorySnapshot {
     tainted: boolean;
     stolen_from: string | null;
     image_url?: string;
-    rarity?: string;
+    rarity?: "common" | "uncommon" | "rare" | "legendary";
     description?: string;
     weight?: number;
     effects?: Effects;

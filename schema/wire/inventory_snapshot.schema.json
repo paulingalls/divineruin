@@ -25,7 +25,7 @@
           "tainted": { "type": "boolean" },
           "stolen_from": { "type": ["string", "null"] },
           "image_url": { "type": "string" },
-          "rarity": { "type": "string" },
+          "rarity": { "$ref": "../items.schema.json#/properties/rarity" },
           "description": { "$ref": "../items.schema.json#/properties/description" },
           "weight": { "$ref": "../items.schema.json#/properties/weight" },
           "effects": { "$ref": "../items.schema.json#/properties/effects" },

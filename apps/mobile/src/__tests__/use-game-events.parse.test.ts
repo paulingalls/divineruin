@@ -1,3 +1,4 @@
+import type { InventorySnapshot } from "@divineruin/shared/wire/inventory_snapshot";
 import { Participant, ParticipantKind } from "livekit-client";
 import { test, expect, beforeEach } from "bun:test";
 import {
@@ -36,23 +37,15 @@ test("parseGameEvent accepts payload at exactly 1 MB", () => {
   expect(parseGameEvent(encoded)?.type).toBe("world_event");
 });
 
-type InventoryRow = Record<string, unknown> & {
-  id: string;
-  name: string;
-  type: string;
-  stolen_from?: string | null;
-  slot_info: { quantity: number };
-};
-
 type InventoryFixture = {
   owners: string[];
   initial_revisions: Record<string, string>;
-  initial?: Record<string, InventoryRow[]>;
+  initial?: Record<string, InventorySnapshot["inventory"]>;
   sender?: { sid: string; identity: string; isAgent: boolean; kind: ParticipantKind };
   steps: {
     received: DataChannelEvent[];
     received_bytes?: number[][];
-    expected: Record<string, InventoryRow[]>;
+    expected: Record<string, InventorySnapshot["inventory"]>;
   }[];
 };
 
@@ -92,6 +85,8 @@ test("committed inventory payloads reach independent consumers", async () => {
                   id: "wolf_pelt",
                   name: "Wolf Pelt",
                   type: "material",
+                  tainted: false,
+                  stolen_from: null,
                   slot_info: { quantity: 2 },
                 },
               ],
@@ -118,7 +113,7 @@ test("committed inventory payloads reach independent consumers", async () => {
         parseInventoryItems(fixture.initial?.[consumer.owner] ?? []),
       );
   }
-  const previous: Record<string, Record<string, unknown>[]> = Object.fromEntries(
+  const previous: Record<string, InventorySnapshot["inventory"]> = Object.fromEntries(
     fixture.owners.map((owner: string) => [owner, fixture.initial?.[owner] ?? []]),
   );
   const sender = new Participant(
@@ -161,6 +156,7 @@ test("committed inventory payloads reach independent consumers", async () => {
             item.id,
             item.name,
             item.type,
+            item.rarity,
             item.quantity,
             item.stolen_from,
           ]),
@@ -169,8 +165,9 @@ test("committed inventory payloads reach independent consumers", async () => {
           item.id,
           item.name,
           item.type,
-          item.slot_info.quantity,
-          item.stolen_from ?? null,
+          item.rarity ?? "common",
+          item.slot_info.quantity ?? 1,
+          item.stolen_from,
         ]),
       );
       expect(consumer.store.getState().inventory).toEqual(

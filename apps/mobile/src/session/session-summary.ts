@@ -1,11 +1,14 @@
 import validate, {
   schemaSource,
-  type SessionSummary as WireSummary,
+  type SessionSummary,
 } from "@divineruin/shared/wire/session_summary";
 import { wireIssue } from "@/audio/wire-diagnostic";
-import type { SessionSummary } from "@/stores/session-store";
+import type { SessionSummary as SessionSummaryView } from "@/stores/session-store";
 
-export function mapSessionSummary(payload: unknown, lastLocationId: string): SessionSummary | null {
+export function mapSessionSummary(
+  payload: unknown,
+  lastLocationId: string,
+): SessionSummaryView | null {
   if (!validate(payload)) {
     console.error("[session-summary] Invalid session summary:", wireIssue(schemaSource, validate));
     return null;
@@ -15,9 +18,9 @@ export function mapSessionSummary(payload: unknown, lastLocationId: string): Ses
 }
 
 export function mapAdmittedSessionSummary(
-  payload: WireSummary,
+  payload: SessionSummary,
   lastLocationId: string,
-): SessionSummary {
+): SessionSummaryView {
   return {
     summary: payload.summary,
     xpEarned: payload.xp_earned,

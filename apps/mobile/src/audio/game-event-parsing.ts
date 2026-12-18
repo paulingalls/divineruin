@@ -5,40 +5,30 @@ import validate, {
 } from "@divineruin/shared/wire/game_event";
 import type { ErrorObject } from "ajv";
 import { wireIssue } from "./wire-diagnostic";
-import type { InventoryItem, ItemRarity } from "@/stores/panel-store";
+import type { InventorySnapshot } from "@divineruin/shared/wire/inventory_snapshot";
+import type { InventoryItem } from "@/stores/panel-store";
 
 export type DataChannelEvent = GameEvent;
 
 const decoder = new TextDecoder();
 
-export const VALID_RARITIES = new Set<ItemRarity>(["common", "uncommon", "rare", "legendary"]);
-
-export function parseRarity(value: unknown): ItemRarity {
-  return typeof value === "string" && VALID_RARITIES.has(value as ItemRarity)
-    ? (value as ItemRarity)
-    : "common";
-}
-
-export function parseInventoryItems(rawItems: Record<string, unknown>[]): InventoryItem[] {
-  return rawItems.map((raw) => {
-    const slotInfo = raw.slot_info as Record<string, unknown> | undefined;
-    return {
-      id: typeof raw.id === "string" ? raw.id : "",
-      name: typeof raw.name === "string" ? raw.name : "",
-      type: typeof raw.type === "string" ? raw.type : "",
-      rarity: parseRarity(raw.rarity),
-      description: typeof raw.description === "string" ? raw.description : "",
-      weight: typeof raw.weight === "number" ? raw.weight : 0,
-      effects: Array.isArray(raw.effects) ? (raw.effects as Record<string, unknown>[]) : [],
-      lore: typeof raw.lore === "string" ? raw.lore : "",
-      value_base: typeof raw.value_base === "number" ? raw.value_base : 0,
-      quantity: typeof slotInfo?.quantity === "number" ? slotInfo.quantity : 1,
-      equipped: slotInfo?.equipped === true,
-      tainted: raw.tainted === true,
-      stolen_from: (raw.stolen_from as string | null | undefined) ?? null,
-      ...(typeof raw.image_url === "string" ? { imageUrl: raw.image_url } : {}),
-    };
-  });
+export function parseInventoryItems(rawItems: InventorySnapshot["inventory"]): InventoryItem[] {
+  return rawItems.map((raw) => ({
+    id: raw.id,
+    name: raw.name,
+    type: raw.type,
+    rarity: raw.rarity ?? "common",
+    description: raw.description ?? "",
+    weight: raw.weight ?? 0,
+    effects: raw.effects ?? [],
+    lore: raw.lore ?? "",
+    value_base: raw.value_base ?? 0,
+    quantity: raw.slot_info.quantity ?? 1,
+    equipped: raw.slot_info.equipped ?? false,
+    tainted: raw.tainted,
+    stolen_from: raw.stolen_from,
+    ...(raw.image_url !== undefined ? { imageUrl: raw.image_url } : {}),
+  }));
 }
 
 export function extractExitConnections(exits: Record<string, unknown>): string[] {

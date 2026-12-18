@@ -1,3 +1,4 @@
+import type { ItemAcquired } from "@divineruin/shared/wire/game_event";
 import type { PatronSnapshot } from "@divineruin/shared/wire/patron_snapshot";
 import { createStore } from "zustand/vanilla";
 
@@ -29,7 +30,7 @@ export interface CharacterDetail {
   spells?: { core: SpellRow[]; learned: SpellRow[] };
 }
 
-export type ItemRarity = "common" | "uncommon" | "rare" | "legendary";
+export type ItemRarity = ItemAcquired["rarity"];
 
 export interface InventoryItem {
   id: string;
