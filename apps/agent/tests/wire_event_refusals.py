@@ -25,7 +25,8 @@ async def refusal(packet: dict, *, buffered: bool = False) -> dict:
             await sink.emit(room, event_type, payload, event_bus=bus)
             pending = len(sink.captured)
         else:
-            await publish_game_event(room, event_type, payload, bus)
+            recipient = [payload["player_id"]] if event_type == "patron_abilities_updated" else None
+            await publish_game_event(room, event_type, payload, bus, destination_identities=recipient)
     except ValueError as exc:
         error = str(exc)
         if buffered:

@@ -1,13 +1,7 @@
 import { expect, spyOn, test } from "bun:test";
 import { captured, roomPacket } from "./wire-reward-capture";
 import { hudStore } from "@/stores/hud-store";
-import {
-  expectUnchanged,
-  replay,
-  runPython,
-  snapshotStores,
-  startReplay,
-} from "./wire-reward-replay";
+import { expectUnchanged, replay, runPython, snapshotStores, startReplay } from "./wire-replay";
 
 const allRewards = [...captured.victory, ...captured.quest, captured.purchase];
 const packets = {
@@ -101,7 +95,7 @@ const malformed = cases.map(([branch, path, value]) => {
 });
 
 const results = runPython(
-  "wire_combat_event_packets",
+  "wire_event_refusals",
   JSON.stringify(malformed.map(({ packet }) => packet)),
 ) as {
   direct: { error: string | null; bus: number; room: number; pending: number | null }[];

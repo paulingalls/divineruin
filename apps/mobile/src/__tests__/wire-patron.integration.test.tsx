@@ -1,3 +1,4 @@
+import { checkPacketClosure } from "./wire-replay";
 import type { PatronSnapshot } from "@divineruin/shared/wire/patron_snapshot";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, mock, spyOn, test } from "bun:test";
@@ -195,3 +196,9 @@ test("an invalid session snapshot leaves session, character, panel and portraits
     error.mockRestore();
   }
 });
+
+checkPacketClosure(
+  ["patron_abilities_updated"],
+  [new TextDecoder().decode(update.bytes)],
+  initialEvent.character.player_id,
+);

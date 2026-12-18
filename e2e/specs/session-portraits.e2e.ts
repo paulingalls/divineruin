@@ -17,6 +17,9 @@ test("tagged NPC transcript shows the authored portrait with an absolute image U
   });
   await sessionPage.injectEvent({
     type: "transcript_entry",
+    player_id: null,
+    emotion: null,
+    timestamp: 1,
     speaker: "npc",
     character: "GUILDMASTER_TORIN",
     text: "Welcome, traveler.",
@@ -46,6 +49,9 @@ test("tagged companion transcript shows the assigned companion portrait", async 
   });
   await sessionPage.injectEvent({
     type: "transcript_entry",
+    player_id: null,
+    emotion: null,
+    timestamp: 1,
     speaker: "npc",
     character: "COMPANION_LIRA",
     text: "The road bends ahead.",

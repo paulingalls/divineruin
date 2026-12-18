@@ -1,3 +1,4 @@
+import { checkPacketClosure } from "./wire-replay";
 import { beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { ConnectionState, Participant, ParticipantKind } from "livekit-client";
@@ -237,3 +238,5 @@ test.each(mutations)("local event refuses %s = %j", (path, value, diagnostic) =>
     error.mockRestore();
   }
 });
+
+checkPacketClosure(["session_end"], [captures.LLM.packet], captures.LLM.owner);

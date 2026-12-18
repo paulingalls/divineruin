@@ -10,7 +10,13 @@
         "type": {
           "const": "play_sound"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/playSound"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "setMusicState": {
       "type": "object",
@@ -19,7 +25,13 @@
         "type": {
           "const": "set_music_state"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/setMusicState"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "diceRoll": {
       "type": "object",
@@ -33,7 +45,8 @@
         {
           "$ref": "events/combat.schema.json#/$defs/diceRoll"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "sessionInit": {
       "type": "object",
@@ -87,7 +100,8 @@
             }
           ]
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "locationChanged": {
       "type": "object",
@@ -96,7 +110,13 @@
         "type": {
           "const": "location_changed"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/locationChanged"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "combatStarted": {
       "type": "object",
@@ -110,7 +130,8 @@
         {
           "$ref": "events/combat.schema.json#/$defs/combatStarted"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "combatEnded": {
       "type": "object",
@@ -124,7 +145,8 @@
         {
           "$ref": "events/combat.schema.json#/$defs/combatEnded"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "combatUiUpdate": {
       "type": "object",
@@ -138,7 +160,8 @@
         {
           "$ref": "events/combat.schema.json#/$defs/combatUiUpdate"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "skillTierAdvanced": {
       "type": "object",
@@ -152,7 +175,8 @@
         {
           "$ref": "events/rewards.schema.json#/$defs/skillTierAdvanced"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "xpAwarded": {
       "type": "object",
@@ -166,7 +190,8 @@
         {
           "$ref": "events/rewards.schema.json#/$defs/xpAwarded"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "levelUp": {
       "type": "object",
@@ -180,7 +205,8 @@
         {
           "$ref": "events/rewards.schema.json#/$defs/levelUp"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "hpChanged": {
       "type": "object",
@@ -194,7 +220,8 @@
         {
           "$ref": "hp_changed.schema.json"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "statusEffect": {
       "type": "object",
@@ -208,7 +235,8 @@
         {
           "$ref": "events/combat.schema.json#/$defs/statusEffect"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "divineFavorChanged": {
       "type": "object",
@@ -222,7 +250,8 @@
         {
           "$ref": "events/rewards.schema.json#/$defs/divineFavorChanged"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "playerPortraitReady": {
       "type": "object",
@@ -231,7 +260,13 @@
         "type": {
           "const": "player_portrait_ready"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/playerPortraitReady"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "itemAcquired": {
       "type": "object",
@@ -245,7 +280,8 @@
         {
           "$ref": "events/rewards.schema.json#/$defs/itemAcquired"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "inventoryUpdated": {
       "type": "object",
@@ -259,7 +295,8 @@
         {
           "$ref": "inventory_snapshot.schema.json"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "itemDurabilityHit": {
       "type": "object",
@@ -273,7 +310,8 @@
         {
           "$ref": "events/rewards.schema.json#/$defs/itemDurabilityHit"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "questUpdated": {
       "type": "object",
@@ -287,7 +325,8 @@
         {
           "$ref": "events/rewards.schema.json#/$defs/questUpdated"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "currencyGained": {
       "type": "object",
@@ -301,7 +340,8 @@
         {
           "$ref": "events/rewards.schema.json#/$defs/currencyGained"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "currencySpent": {
       "type": "object",
@@ -315,7 +355,8 @@
         {
           "$ref": "events/rewards.schema.json#/$defs/currencySpent"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "resonanceChanged": {
       "type": "object",
@@ -329,7 +370,8 @@
         {
           "$ref": "events/combat.schema.json#/$defs/resonanceChanged"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "veilWardChanged": {
       "type": "object",
@@ -343,7 +385,8 @@
         {
           "$ref": "events/combat.schema.json#/$defs/veilWardChanged"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "hollowEchoResult": {
       "type": "object",
@@ -357,7 +400,8 @@
         {
           "$ref": "events/combat.schema.json#/$defs/hollowEchoResult"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "vaeltiEchoWarning": {
       "type": "object",
@@ -375,7 +419,13 @@
         "type": {
           "const": "hollow_corruption_changed"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/hollowCorruptionChanged"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "dispositionChanged": {
       "type": "object",
@@ -384,7 +434,13 @@
         "type": {
           "const": "disposition_changed"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/dispositionChanged"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "worldEvent": {
       "type": "object",
@@ -393,7 +449,13 @@
         "type": {
           "const": "world_event"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/worldEvent"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "hiddenRevealed": {
       "type": "object",
@@ -411,7 +473,13 @@
         "type": {
           "const": "transcript_entry"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/transcriptEntry"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "companionCue": {
       "type": "object",
@@ -420,7 +488,13 @@
         "type": {
           "const": "companion_cue"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/companionCue"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "creationCards": {
       "type": "object",
@@ -429,7 +503,13 @@
         "type": {
           "const": "creation_cards"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/creationCards"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "creationCardSelected": {
       "type": "object",
@@ -438,7 +518,13 @@
         "type": {
           "const": "creation_card_selected"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/world.schema.json#/$defs/creationCardSelected"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "specializationChoice": {
       "type": "object",
@@ -452,7 +538,8 @@
         {
           "$ref": "events/rewards.schema.json#/$defs/specializationChoice"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "patronAbilitiesUpdated": {
       "type": "object",
@@ -466,7 +553,8 @@
         {
           "$ref": "patron_snapshot.schema.json"
         }
-      ]
+      ],
+      "unevaluatedProperties": false
     },
     "clientEvent": {
       "type": "object",

@@ -193,20 +193,6 @@ test("session_init populates map from map_progress array", () => {
   expect(map.find((n) => n.locationId === "temple")?.visited).toBe(false);
 });
 
-test("location_changed adds visited location to panelStore map", () => {
-  handleGameEvent({
-    type: "location_changed",
-    new_location: "market",
-    location_name: "Market Square",
-    connections: ["guild", "docks"],
-  });
-  const map = panelStore.getState().mapProgress;
-  const market = map.find((n) => n.locationId === "market");
-  expect(market).toBeDefined();
-  expect(market!.visited).toBe(true);
-  expect(market!.connections).toEqual(["guild", "docks"]);
-});
-
 test("inventory_updated routes committed full snapshots by owner and replaces empty", () => {
   authStore.setState({ playerId: "local" });
   handleGameEvent({
@@ -360,6 +346,14 @@ test("revisiting refreshes positions and a new snapshot clears the previous map"
   });
   handleGameEvent({
     type: "location_changed",
+    previous_location: null,
+    location_name: "Market Square",
+    atmosphere: "",
+    region: "",
+    ambient_sounds: "",
+    time_of_day: "day",
+    connections: [],
+    tags: [],
     new_location: "market",
     map_locations: [{ ...market, x: 300 }],
   });

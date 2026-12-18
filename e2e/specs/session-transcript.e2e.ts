@@ -4,6 +4,10 @@ test.describe("Transcript entries", () => {
   test("DM narration appears in transcript", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
       type: "transcript_entry",
+      player_id: null,
+      character: null,
+      emotion: null,
+      timestamp: 1,
       speaker: "dm",
       text: "The ancient door creaks open before you.",
     });
@@ -18,6 +22,10 @@ test.describe("Transcript entries", () => {
   test("player transcript shows You label", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
       type: "transcript_entry",
+      player_id: null,
+      character: null,
+      emotion: null,
+      timestamp: 1,
       speaker: "player",
       text: "I push open the door.",
     });
@@ -29,6 +37,9 @@ test.describe("Transcript entries", () => {
   test("NPC transcript shows character name", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
       type: "transcript_entry",
+      player_id: null,
+      emotion: null,
+      timestamp: 1,
       speaker: "npc",
       character: "Elder_Mirael",
       text: "Welcome, traveler.",
@@ -42,16 +53,28 @@ test.describe("Transcript entries", () => {
   test("multiple transcript entries accumulate", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
       type: "transcript_entry",
+      player_id: null,
+      character: null,
+      emotion: null,
+      timestamp: 1,
       speaker: "dm",
       text: "The cave is dark and cold.",
     });
     await sessionPage.injectEvent({
       type: "transcript_entry",
+      player_id: null,
+      character: null,
+      emotion: null,
+      timestamp: 1,
       speaker: "player",
       text: "I light a torch.",
     });
     await sessionPage.injectEvent({
       type: "transcript_entry",
+      player_id: null,
+      character: null,
+      emotion: null,
+      timestamp: 1,
       speaker: "dm",
       text: "Warm light fills the passage.",
     });
@@ -64,6 +87,10 @@ test.describe("Transcript entries", () => {
   test("tool transcript shows system text", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
       type: "transcript_entry",
+      player_id: null,
+      character: null,
+      emotion: null,
+      timestamp: 1,
       speaker: "tool",
       text: "Skill check: Athletics DC 14",
     });

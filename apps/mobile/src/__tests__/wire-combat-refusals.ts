@@ -190,7 +190,7 @@ const capture = Bun.spawnSync(
     "--project",
     "apps/agent",
     "python",
-    "apps/agent/tests/wire_combat_event_packets.py",
+    "apps/agent/tests/wire_event_refusals.py",
   ],
   {
     cwd: new URL("../../../..", import.meta.url).pathname,

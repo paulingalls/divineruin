@@ -57,7 +57,18 @@ async def capture_events() -> tuple[list[str], str]:
     representatives = {
         **fixtures,
         E.SET_MUSIC_STATE: {"music_state": "exploration"},
-        E.LOCATION_CHANGED: {"new_location": "wire-location", "location_name": "Bell tower"},
+        E.LOCATION_CHANGED: {
+            "previous_location": None,
+            "new_location": "wire-location",
+            "location_name": "Bell tower",
+            "atmosphere": "",
+            "region": "",
+            "ambient_sounds": "",
+            "time_of_day": "",
+            "connections": [],
+            "tags": [],
+            "map_locations": [],
+        },
         E.COMBAT_STARTED: {
             "combat_id": "wire-combat",
             "encounter_id": "wire-encounter",

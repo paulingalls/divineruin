@@ -132,10 +132,10 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <div class="section" id="sec-creation">
   <h2>Character Creation</h2>
   <div class="grid">
-    <button class="btn" onclick="send({type:'creation_cards',cards:[{id:'race_human',title:'Human',subtitle:'Versatile and ambitious',description:'Humans adapt to any situation. +1 to all attributes.',image_hint:'human_portrait',image_url:'/api/assets/images/placeholder'},{id:'race_elf',title:'Elf',subtitle:'Ancient and perceptive',description:'Elves possess keen senses and a deep connection to nature. +2 Dexterity, +1 Wisdom.',image_hint:'elf_portrait',image_url:'/api/assets/images/placeholder'},{id:'race_dwarf',title:'Dwarf',subtitle:'Stout and resilient',description:'Dwarves are tough and steadfast. +2 Constitution, +1 Strength.',image_hint:'dwarf_portrait',image_url:'/api/assets/images/placeholder'},{id:'race_halfling',title:'Halfling',subtitle:'Lucky and nimble',description:'Halflings are quick on their feet and hard to hit. +2 Dexterity, +1 Charisma.',image_hint:'halfling_portrait',image_url:'/api/assets/images/placeholder'}]})">Race Cards (with art)</button>
-    <button class="btn" onclick="send({type:'creation_cards',cards:[{id:'class_warden',title:'Warden',subtitle:'Guardian of the wild',description:'Wardens blend martial skill with nature magic. Heavy armor, melee focus, healing prayers.',image_url:'/api/assets/images/placeholder'},{id:'class_shadowbind',title:'Shadowbind',subtitle:'Master of stealth',description:'Shadowbinds strike from darkness. Light armor, dual wield, evasion, critical hits.',image_url:'/api/assets/images/placeholder'},{id:'class_faithsworn',title:'Faithsworn',subtitle:'Divine champion',description:'Faithsworn channel their deity. Medium armor, divine spells, turn undead, smite.',image_url:'/api/assets/images/placeholder'}]})">Class Cards (with art)</button>
-    <button class="btn" onclick="send({type:'creation_card_selected',value:'race_human'})">Select Card (Human)</button>
-    <button class="btn" onclick="send({type:'creation_card_selected',value:'class_warden'})">Select Card (Warden)</button>
+    <button class="btn" onclick="send({type:'creation_cards',cards:[{id:'race_human',title:'Human',category:'race',description:'Humans adapt to any situation. +1 to all attributes.',image_url:'/api/assets/images/placeholder'},{id:'race_elf',title:'Elf',category:'race',description:'Elves possess keen senses and a deep connection to nature. +2 Dexterity, +1 Wisdom.',image_url:'/api/assets/images/placeholder'},{id:'race_dwarf',title:'Dwarf',category:'race',description:'Dwarves are tough and steadfast. +2 Constitution, +1 Strength.',image_url:'/api/assets/images/placeholder'},{id:'race_halfling',title:'Halfling',category:'race',description:'Halflings are quick on their feet and hard to hit. +2 Dexterity, +1 Charisma.',image_url:'/api/assets/images/placeholder'}]})">Race Cards (with art)</button>
+    <button class="btn" onclick="send({type:'creation_cards',cards:[{id:'class_warden',title:'Warden',category:'class',description:'Wardens blend martial skill with nature magic. Heavy armor, melee focus, healing prayers.',image_url:'/api/assets/images/placeholder'},{id:'class_shadowbind',title:'Shadowbind',category:'class',description:'Shadowbinds strike from darkness. Light armor, dual wield, evasion, critical hits.',image_url:'/api/assets/images/placeholder'},{id:'class_faithsworn',title:'Faithsworn',category:'class',description:'Faithsworn channel their deity. Medium armor, divine spells, turn undead, smite.',image_url:'/api/assets/images/placeholder'}]})">Class Cards (with art)</button>
+    <button class="btn" onclick="send({type:'creation_card_selected',category:'race',value:'race_human'})">Select Card (Human)</button>
+    <button class="btn" onclick="send({type:'creation_card_selected',category:'class',value:'class_warden'})">Select Card (Warden)</button>
   </div>
 </div>
 
@@ -233,8 +233,8 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
   <div class="grid">
     <button class="btn" onclick="send({type:'session_init',portraits:{companion:{primary:'/api/assets/images/placeholder',alert:'/api/assets/images/placeholder'},npcs:{INNKEEPER_MAREN:{name:'Maren',url:'/api/assets/images/placeholder'},GUILDMASTER_TORIN:{name:'Guildmaster Torin',url:'/api/assets/images/placeholder'},SCHOLAR_EMRIS:{name:'Emris of the Diaspora',url:'/api/assets/images/placeholder'},GRIMJAW_BLACKSMITH:{name:'Grimjaw',url:'/api/assets/images/placeholder'},ELDER_YANNA:{name:'Elder Yanna',url:'/api/assets/images/placeholder'}}}})">Setup NPC Portrait Map</button>
     <button class="btn" onclick="send({type:'player_portrait_ready',url:'/api/assets/images/placeholder'})">Player Portrait Ready</button>
-    <button class="btn" onclick="send({type:'transcript_entry',speaker:'npc',character:'INNKEEPER_MAREN',emotion:'warm',text:'Your usual table is free, traveler.',timestamp:Date.now()/1000})">NPC Transcript (Maren)</button>
-    <button class="btn" onclick="send({type:'transcript_entry',speaker:'npc',character:'GUILDMASTER_TORIN',emotion:'serious',text:'We need to move before nightfall.',timestamp:Date.now()/1000})">NPC Transcript (Torin)</button>
+    <button class="btn" onclick="send({type:'transcript_entry',speaker:'npc',player_id:null,character:'INNKEEPER_MAREN',emotion:'warm',text:'Your usual table is free, traveler.',timestamp:Date.now()/1000})">NPC Transcript (Maren)</button>
+    <button class="btn" onclick="send({type:'transcript_entry',speaker:'npc',player_id:null,character:'GUILDMASTER_TORIN',emotion:'serious',text:'We need to move before nightfall.',timestamp:Date.now()/1000})">NPC Transcript (Torin)</button>
   </div>
 </div>
 
@@ -243,7 +243,7 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
   <div class="grid">
     <button class="btn" onclick="send({type:'status_effect',action:'add',effect_id:'blessed_1',name:'Blessed',category:'buff'})">Add Buff (Blessed)</button>
     <button class="btn" onclick="send({type:'status_effect',action:'add',effect_id:'poisoned_1',name:'Poisoned',category:'debuff'})">Add Debuff (Poisoned)</button>
-    <button class="btn" onclick="send({type:'status_effect',action:'remove',effect_id:'blessed_1',name:'Blessed',category:'buff'})">Remove Effect (Blessed)</button>
+    <button class="btn" onclick="send({type:'status_effect',action:'remove',effect_id:'blessed_1'})">Remove Effect (Blessed)</button>
     <button class="btn" onclick="send({type:'hp_changed',current:15,max:30,temp_hp:0})">Take Damage (HP 15/30)</button>
     <button class="btn" onclick="send({type:'hp_changed',current:5,max:30,temp_hp:0})">Critical HP (HP 5/30)</button>
     <button class="btn" onclick="send({type:'hp_changed',current:28,max:30,temp_hp:0})">Heal (HP 28/30)</button>
@@ -252,14 +252,15 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 
 <div class="section" id="sec-divine">
   <h2>Divine &amp; Corruption</h2>
+  <label>Player ID <input id="corruption-player" type="text"></label>
   <div class="grid">
     <button class="btn" onclick="send({type:'divine_favor_changed',amount:10,patron_id:'solwyn',new_level:22,max:100})">Divine Favor +10 (Solwyn)</button>
     <button class="btn" onclick="send({type:'divine_favor_changed',amount:25,patron_id:'kaelthos',new_level:50,max:100})">Divine Favor +25 (Kaelthos)</button>
     <button class="btn" onclick="send({type:'divine_favor_changed',amount:-5,patron_id:'solwyn',new_level:5,max:100})">Divine Favor -5 (Lost)</button>
-    <button class="btn small" onclick="send({type:'hollow_corruption_changed',level:0})">Corruption 0 (Clean)</button>
-    <button class="btn small" onclick="send({type:'hollow_corruption_changed',level:1})">Corruption 1 (Touched)</button>
-    <button class="btn small" onclick="send({type:'hollow_corruption_changed',level:2})">Corruption 2 (Tainted)</button>
-    <button class="btn small" onclick="send({type:'hollow_corruption_changed',level:3})">Corruption 3 (Consumed)</button>
+    <button class="btn small" onclick="sendCorruption(0)">Corruption 0 (Clean)</button>
+    <button class="btn small" onclick="sendCorruption(1)">Corruption 1 (Touched)</button>
+    <button class="btn small" onclick="sendCorruption(2)">Corruption 2 (Tainted)</button>
+    <button class="btn small" onclick="sendCorruption(3)">Corruption 3 (Consumed)</button>
   </div>
 </div>
 
@@ -302,10 +303,10 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <div class="section" id="sec-transcript">
   <h2>Transcript</h2>
   <div class="grid">
-    <button class="btn" onclick="send({type:'transcript_entry',speaker:'dm',text:'The cobblestones glisten with rain as you step into the market square. The scent of wet wool and roasting meat hangs in the air.',timestamp:Date.now()/1000})">DM Narration</button>
-    <button class="btn" onclick="send({type:'transcript_entry',speaker:'npc',character:'INNKEEPER_MAREN',emotion:'warm',text:'Welcome back, traveler. Your usual table is free — and I have news about that merchant you were asking after.',timestamp:Date.now()/1000})">NPC Dialogue</button>
-    <button class="btn" onclick="send({type:'transcript_entry',speaker:'player',character:'Kael',text:'I want to check the old mill before nightfall.',timestamp:Date.now()/1000})">Player Speech</button>
-    <button class="btn" onclick="send({type:'transcript_entry',speaker:'tool',text:'Perception check: rolled 14 + 3 (modifier) = 17. Success — you notice faint scratch marks on the cellar door.',timestamp:Date.now()/1000})">Tool Result</button>
+    <button class="btn" onclick="send({type:'transcript_entry',speaker:'dm',player_id:null,emotion:null,character:null,text:'The cobblestones glisten with rain as you step into the market square. The scent of wet wool and roasting meat hangs in the air.',timestamp:Date.now()/1000})">DM Narration</button>
+    <button class="btn" onclick="send({type:'transcript_entry',speaker:'npc',player_id:null,character:'INNKEEPER_MAREN',emotion:'warm',text:'Welcome back, traveler. Your usual table is free — and I have news about that merchant you were asking after.',timestamp:Date.now()/1000})">NPC Dialogue</button>
+    <button class="btn" onclick="send({type:'transcript_entry',speaker:'player',player_id:null,emotion:null,character:'Kael',text:'I want to check the old mill before nightfall.',timestamp:Date.now()/1000})">Player Speech</button>
+    <button class="btn" onclick="send({type:'transcript_entry',speaker:'tool',player_id:null,emotion:null,character:null,text:'Perception check: rolled 14 + 3 (modifier) = 17. Success — you notice faint scratch marks on the cellar door.',timestamp:Date.now()/1000})">Tool Result</button>
   </div>
 </div>
 
@@ -348,30 +349,46 @@ function setTimeOfDay(tod) {
 }
 
 function sendLocation(loc) {
+  const previousLocation = lastLocation.id;
   lastLocation = loc;
   send({
     type: 'location_changed',
+    previous_location: previousLocation,
     new_location: loc.id,
     location_name: loc.name,
     atmosphere: loc.atmosphere,
     region: loc.region,
     ambient_sounds: loc.ambient,
     time_of_day: currentTimeOfDay,
-    connections: loc.connections
+    connections: loc.connections,
+    tags: [],
+    map_locations: []
   });
 }
 
 function sendSoundscapeOverride(soundscape) {
   send({
     type: 'location_changed',
+    previous_location: lastLocation.id,
     new_location: lastLocation.id,
     location_name: lastLocation.name,
     atmosphere: lastLocation.atmosphere,
     region: lastLocation.region,
     ambient_sounds: soundscape,
     time_of_day: currentTimeOfDay,
-    connections: lastLocation.connections
+    connections: lastLocation.connections,
+    tags: [],
+    map_locations: []
   });
+}
+
+let previousCorruption = 0;
+
+function sendCorruption(level) {
+  const playerId = document.getElementById('corruption-player').value.trim();
+  if (!playerId) { setStatus('Enter the player ID for corruption events', false); return; }
+  send({type:'hollow_corruption_changed',player_id:playerId,location_id:lastLocation.id,previous:previousCorruption,level:level});
+  previousCorruption = level;
 }
 
 async function refreshRooms() {

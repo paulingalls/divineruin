@@ -40,6 +40,7 @@ def _spell(
         mechanics="Deals force damage to one target.",
         narration_cue="A surge of raw power snaps outward.",
         audio_cue="SFX-001",
+        sound_id="spell_arcane_force",
         resonance_by_source={"arcane": resonance},
         concentration=concentration,
     )

@@ -43,7 +43,15 @@ function standaloneWireStem(url: string): string | undefined {
 
 function reuseWireDeclarations(schema: JSONSchema, url: string): JSONSchema {
   if (schema.$ref && Object.keys(schema).length === 1) {
-    const target = new URL(schema.$ref, url).href;
+    const reference = new URL(schema.$ref, url);
+    const target = reference.href;
+    const fragment = reference.hash;
+    reference.hash = "";
+    const group = eventGroupStem(reference.href);
+    if (group && fragment.startsWith("#/$defs/")) {
+      const part = fragment.slice("#/$defs/".length);
+      return { tsType: `import("./${group}").${typeNameFor(group)}[${JSON.stringify(part)}]` };
+    }
     const stem = target === url ? undefined : standaloneWireStem(target);
     // AJV still compiles the full reference. TypeScript uses the payload's existing declaration.
     if (stem) return { tsType: `import("./${stem}").${typeNameFor(stem)}` };
@@ -131,6 +139,36 @@ async function render(
   ];
 }
 
+function eventGroupStem(url: string): string | undefined {
+  const group = /^wire\/events\/([^/]+)\.schema\.json$/.exec(url.replace(schemaBase, ""))?.[1];
+  return group ? `events_${group}` : undefined;
+}
+
+async function renderEventPayloads(
+  schema: WireSchema,
+  stem: string,
+  declaration: string,
+): Promise<string> {
+  const typeName = typeNameFor(stem);
+  const fields = Object.keys(schema.$defs ?? {});
+  const types = await compile(
+    {
+      ...schema,
+      title: typeName,
+      type: "object",
+      required: fields,
+      additionalProperties: false,
+      properties: Object.fromEntries(fields.map((field) => [field, { $ref: `#/$defs/${field}` }])),
+    },
+    typeName,
+    { cwd: "schema/wire/events/", bannerComment: "", format: false, unknownAny: true },
+  );
+  return await format(header + types, {
+    ...(await resolveConfig(declaration)),
+    filepath: declaration,
+  });
+}
+
 async function compareOutput(path: string, contents: string, source: string): Promise<boolean> {
   const file = Bun.file(path);
   if ((await file.exists()) && (await file.text()) === contents) return true;
@@ -149,6 +187,15 @@ const wireSchemas = Array.from(schemas.keys()).flatMap((url) => {
 });
 const expected = new Set<string>();
 let failed = false;
+for (const [url, schema] of schemas) {
+  const stem = eventGroupStem(url);
+  if (!stem) continue;
+  const declaration = `${outputDirectory}/${stem}.d.ts`;
+  expected.add(declaration);
+  const contents = await renderEventPayloads(schema, stem, declaration);
+  if (!(await compareOutput(declaration, contents, `schema/${url.slice(schemaBase.length)}`)))
+    failed = true;
+}
 for (const { url, stem } of wireSchemas) {
   const source = url.slice(schemaBase.length);
   const runtime = `${outputDirectory}/${stem}.js`;

@@ -5,7 +5,6 @@ import validate, {
   type GameEvent,
 } from "@divineruin/shared/wire/game_event";
 import { wireIssue } from "./wire-diagnostic";
-import { MUSIC_STATES } from "@divineruin/shared";
 import type { InventoryItem, ItemRarity } from "@/stores/panel-store";
 
 export type DataChannelEvent = GameEvent;
@@ -13,8 +12,6 @@ export type DataChannelEvent = GameEvent;
 const decoder = new TextDecoder();
 
 export const VALID_RARITIES = new Set<ItemRarity>(["common", "uncommon", "rare", "legendary"]);
-
-export const VALID_MUSIC_STATES = new Set(MUSIC_STATES);
 
 export function parseRarity(value: unknown): ItemRarity {
   return typeof value === "string" && VALID_RARITIES.has(value as ItemRarity)
@@ -82,6 +79,7 @@ export function parseGameEvent(payload: Uint8Array): DataChannelEvent | null {
   const source =
     (type === types.sessionEnd &&
       ["/player_id", "/cancelled"].includes(issue?.instancePath ?? "")) ||
+    issue?.keyword === "unevaluatedProperties" ||
     (issue?.keyword === "discriminator" && issue.params.tag === "type")
       ? schemaSource
       : ((Object.hasOwn(payloadSources, type) ? payloadSources[type] : undefined) ?? schemaSource);

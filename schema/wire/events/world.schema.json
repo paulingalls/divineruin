@@ -1,0 +1,238 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "playSound": {
+      "type": "object",
+      "required": ["sound_name"],
+      "properties": {
+        "sound_name": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "setMusicState": {
+      "type": "object",
+      "required": ["music_state"],
+      "properties": {
+        "music_state": {
+          "$ref": "../../vocabulary.schema.json#/$defs/music_state"
+        }
+      }
+    },
+    "locationChanged": {
+      "type": "object",
+      "required": [
+        "previous_location",
+        "new_location",
+        "location_name",
+        "atmosphere",
+        "region",
+        "ambient_sounds",
+        "time_of_day",
+        "connections",
+        "tags",
+        "map_locations"
+      ],
+      "properties": {
+        "previous_location": {
+          "type": ["string", "null"]
+        },
+        "new_location": {
+          "type": "string"
+        },
+        "location_name": {
+          "type": "string"
+        },
+        "atmosphere": {
+          "type": "string"
+        },
+        "region": {
+          "type": "string"
+        },
+        "ambient_sounds": {
+          "type": "string"
+        },
+        "time_of_day": {
+          "type": "string"
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "map_locations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mapLocation"
+          }
+        }
+      }
+    },
+    "hollowCorruptionChanged": {
+      "type": "object",
+      "required": ["player_id", "location_id", "level", "previous"],
+      "properties": {
+        "player_id": {
+          "type": "string"
+        },
+        "location_id": {
+          "type": "string"
+        },
+        "level": {
+          "$ref": "../../location.schema.json#/properties/corruption_level"
+        },
+        "previous": {
+          "$ref": "../../location.schema.json#/properties/corruption_level"
+        }
+      }
+    },
+    "dispositionChanged": {
+      "type": "object",
+      "required": ["npc_id", "npc_name", "reason", "previous", "new"],
+      "properties": {
+        "npc_id": {
+          "type": "string"
+        },
+        "npc_name": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "previous": {
+          "$ref": "../../role_archetypes.schema.json#/$defs/disposition"
+        },
+        "new": {
+          "$ref": "../../role_archetypes.schema.json#/$defs/disposition"
+        }
+      }
+    },
+    "worldEvent": {
+      "type": "object",
+      "required": ["event_id"],
+      "properties": {
+        "event_id": {
+          "type": "string"
+        }
+      }
+    },
+    "transcriptEntry": {
+      "type": "object",
+      "required": ["speaker", "character", "emotion", "player_id", "text", "timestamp"],
+      "properties": {
+        "speaker": {
+          "enum": ["player", "dm", "npc", "tool"]
+        },
+        "character": {
+          "type": ["string", "null"]
+        },
+        "emotion": {
+          "type": ["string", "null"]
+        },
+        "player_id": {
+          "type": ["string", "null"]
+        },
+        "text": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "number"
+        }
+      }
+    },
+    "companionCue": {
+      "type": "object",
+      "required": ["voice_id"],
+      "properties": {
+        "voice_id": {
+          "type": "string"
+        }
+      }
+    },
+    "creationCards": {
+      "type": "object",
+      "required": ["cards"],
+      "properties": {
+        "cards": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/creationCard"
+          }
+        }
+      }
+    },
+    "creationCardSelected": {
+      "type": "object",
+      "required": ["category", "value"],
+      "properties": {
+        "category": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        }
+      }
+    },
+    "playerPortraitReady": {
+      "type": "object",
+      "required": ["url"],
+      "properties": {
+        "url": {
+          "type": "string"
+        }
+      }
+    },
+    "mapLocation": {
+      "type": "object",
+      "required": ["location_id", "x", "y", "label", "region"],
+      "properties": {
+        "location_id": {
+          "type": "string"
+        },
+        "x": {
+          "$ref": "../../location.schema.json#/properties/map_position/properties/x"
+        },
+        "y": {
+          "$ref": "../../location.schema.json#/properties/map_position/properties/y"
+        },
+        "label": {
+          "$ref": "../../location.schema.json#/properties/map_position/properties/label"
+        },
+        "region": {
+          "$ref": "../../location.schema.json#/properties/map_position/properties/region"
+        }
+      },
+      "additionalProperties": false
+    },
+    "creationCard": {
+      "type": "object",
+      "required": ["id", "title", "description", "category"],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "image_url": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
