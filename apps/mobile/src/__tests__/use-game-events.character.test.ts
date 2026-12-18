@@ -38,6 +38,8 @@ test("location_changed updates session and character stores", () => {
     process.env.NYTHERA_GATEWAY_EVENT ??
     JSON.stringify({
       type: "location_changed",
+      previous_location: "accord_guild_hall",
+      map_locations: [],
       new_location: "accord_market_square",
       location_name: "Market Square",
       atmosphere: "noisy, chaotic",
@@ -78,21 +80,6 @@ test("location_changed updates session and character stores", () => {
   });
 });
 
-test("location_changed without location_name falls back to id", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  receiveGameEvent({
-    type: "location_changed",
-    new_location: "some_place",
-  });
-  const loc = sessionStore.getState().locationContext!;
-  expect(loc.locationName).toBe("some_place");
-});
-
-test("location_changed without new_location is no-op", () => {
-  receiveGameEvent({ type: "location_changed" });
-  expect(sessionStore.getState().locationContext).toBeNull();
-});
-
 test("hp_changed missing max leaves all HP unchanged", () => {
   characterStore.getState().setCharacter(SAMPLE_CHARACTER);
   const error = spyOn(console, "error").mockImplementation(() => {});
@@ -110,45 +97,6 @@ test("hp_changed missing max leaves all HP unchanged", () => {
   } finally {
     error.mockRestore();
   }
-});
-
-test("hollow_corruption_changed updates session store corruptionLevel", () => {
-  receiveGameEvent({ type: "hollow_corruption_changed", level: 2 });
-  expect(sessionStore.getState().corruptionLevel).toBe(2);
-});
-
-test("hollow_corruption_changed only updates the local player's HUD", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  sessionStore.getState().setCorruptionLevel(1);
-  receiveGameEvent({ type: "hollow_corruption_changed", player_id: "foreign-player", level: 3 });
-  expect(sessionStore.getState().corruptionLevel).toBe(1);
-  receiveGameEvent({
-    type: "hollow_corruption_changed",
-    player_id: SAMPLE_CHARACTER.playerId,
-    level: 2,
-  });
-  expect(sessionStore.getState().corruptionLevel).toBe(2);
-});
-
-test("hollow_corruption_changed ignores non-number level", () => {
-  sessionStore.getState().setCorruptionLevel(1);
-  receiveGameEvent({ type: "hollow_corruption_changed", level: "high" });
-  expect(sessionStore.getState().corruptionLevel).toBe(1);
-});
-
-test("hollow_corruption_changed clamps negative values to 0", () => {
-  receiveGameEvent({ type: "hollow_corruption_changed", level: -5 });
-  expect(sessionStore.getState().corruptionLevel).toBe(0);
-});
-
-test("hollow_corruption_changed clamps values above 3", () => {
-  receiveGameEvent({ type: "hollow_corruption_changed", level: 99 });
-  expect(sessionStore.getState().corruptionLevel).toBe(3);
-});
-
-test("hollow_corruption_changed floors float values", () => {
-  receiveGameEvent({ type: "hollow_corruption_changed", level: 2.7 });
-  expect(sessionStore.getState().corruptionLevel).toBe(2);
 });
 
 test.each(["easy", "moderate", "hard"] as const)(

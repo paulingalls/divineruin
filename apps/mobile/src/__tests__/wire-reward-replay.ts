@@ -1,4 +1,9 @@
-import { expect } from "bun:test";
+import type { GameEvent } from "@divineruin/shared/wire/game_event";
+import envelope from "../../../../schema/wire/game_event.schema.json";
+import { _getMusicState, _getState, _resetForTesting } from "@/audio/music-player";
+import { activePlayerCount, releaseAllPlayers } from "@/audio/sfx-player";
+import { mockPlayers } from "./audio-player.mock";
+import { expect, jest, spyOn, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import { authStore } from "@/stores/auth-store";
@@ -35,6 +40,7 @@ export function replay(raw: string) {
 
 export function startReplay(playerId: string) {
   resetStores();
+  transcriptStore.getState().clear();
   replay(
     JSON.stringify({
       type: "session_init",
@@ -65,4 +71,93 @@ export function runPython(file: string, stdin?: string): unknown {
   );
   if (capture.exitCode !== 0) throw new Error(capture.stderr.toString());
   return JSON.parse(capture.stdout.toString());
+}
+
+export function eventGroup(group: string): string[] {
+  return Object.values(envelope.$defs).flatMap((definition) =>
+    "properties" in definition &&
+    "allOf" in definition &&
+    definition.allOf.some(
+      (rule) => "$ref" in rule && rule.$ref.startsWith(`events/${group}.schema.json#`),
+    )
+      ? [definition.properties.type.const]
+      : [],
+  );
+}
+
+type Refusal = { error: string | null; bus: number; room: number };
+
+export function expectReceiptRefusal(type: string, raw: string, diagnostic: string) {
+  const storesBefore = snapshotStores();
+  const effects = () => ({
+    music: _getMusicState(),
+    musicPlayer: _getState(),
+    sfx: activePlayerCount(),
+    players: mockPlayers.length,
+    timers: jest.getTimerCount(),
+  });
+  const effectsBefore = effects();
+  const error = spyOn(console, "error").mockImplementation(() => {});
+  try {
+    replay(raw);
+    expect(error).toHaveBeenCalledWith(`[game-events] Invalid ${type}:`, diagnostic);
+    expectUnchanged(storesBefore);
+    expect(effects()).toEqual(effectsBefore);
+  } finally {
+    error.mockRestore();
+  }
+}
+
+export function checkPacketClosure(
+  types: string[],
+  captures: string[],
+  playerId: string,
+  otherRefusals: Record<string, unknown>[] = [],
+) {
+  const rows = types.map((type) => {
+    const raw = captures.find((capture) => (JSON.parse(capture) as GameEvent).type === type);
+    if (raw === undefined) throw new Error(`No producer packet for ${type}`);
+    const packet = JSON.parse(raw) as GameEvent;
+    const recipient = packet.player_id ?? packet.caster_id;
+    return {
+      type,
+      raw,
+      recipient: typeof recipient === "string" ? recipient : playerId,
+      edited: { ...packet, wire_extra_probe: true },
+    };
+  });
+  const { direct } = runPython(
+    "wire_combat_event_packets",
+    JSON.stringify([...rows.map(({ edited }) => edited), ...otherRefusals]),
+  ) as {
+    direct: Refusal[];
+  };
+  rows.forEach(({ type, raw, recipient, edited }, index) => {
+    test(`captured ${type} refuses an extra key at publication and receipt`, () => {
+      jest.useFakeTimers();
+      const error = spyOn(console, "error").mockImplementation(() => {});
+      try {
+        startReplay(recipient);
+        replay(raw);
+        expect(error).not.toHaveBeenCalled();
+        expectReceiptRefusal(
+          type,
+          JSON.stringify(edited),
+          "wire/game_event.schema.json: /: must NOT have unevaluated properties",
+        );
+        expect(direct[index]).toMatchObject({
+          error:
+            "wire/game_event.schema.json: /: Unevaluated properties are not allowed ('wire_extra_probe' was unexpected)",
+          bus: 0,
+          room: 0,
+        });
+      } finally {
+        error.mockRestore();
+        _resetForTesting();
+        releaseAllPlayers();
+        jest.useRealTimers();
+      }
+    });
+  });
+  return direct.slice(rows.length);
 }

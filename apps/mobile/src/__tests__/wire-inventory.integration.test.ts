@@ -1,3 +1,4 @@
+import { checkPacketClosure } from "./wire-reward-replay";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
@@ -302,3 +303,5 @@ test.each([
     `${schema}: /inventory_revision: ${message}`,
   );
 });
+
+checkPacketClosure(["inventory_updated"], [update], owner);

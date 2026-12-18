@@ -60,6 +60,9 @@ test("dm transcript carrying a companion tag does not show the portrait", () => 
 
   handleGameEvent({
     type: "transcript_entry",
+    player_id: null,
+    emotion: null,
+    timestamp: 1,
     speaker: "dm",
     character: "COMPANION_SABLE",
     text: "Sable huffs and points down the road.",

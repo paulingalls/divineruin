@@ -34,7 +34,6 @@ from game_events import publish_game_event
 from patron_passives import effective_hp
 from racial_resonance import get_race
 from session_data import SessionData
-from world_schema import schema_enum
 
 logger = logging.getLogger("divineruin.creation")
 
@@ -127,13 +126,8 @@ async def push_cards_to_client(category: str, room, event_bus=None) -> None:
         await publish_game_event(room, E.CREATION_CARDS, {"cards": cards}, event_bus)
 
 
-VALID_MUSIC_STATES = frozenset(schema_enum("vocabulary.schema.json", "$defs", "music_state"))
-
-
 async def push_creation_music(music_state: str, room, event_bus) -> None:
     """Emit the creation mood as a deterministic SET_MUSIC_STATE Resolve (no LLM tool)."""
-    if music_state not in VALID_MUSIC_STATES:
-        raise ValueError(f"Invalid music state: {music_state}. Valid: {', '.join(sorted(VALID_MUSIC_STATES))}")
     await publish_game_event(room, E.SET_MUSIC_STATE, {"music_state": music_state}, event_bus=event_bus)
 
 

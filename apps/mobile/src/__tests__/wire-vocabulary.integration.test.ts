@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
 import {
   CONDITION_NAMES,
@@ -20,7 +20,7 @@ import { authStore } from "@/stores/auth-store";
 import { HOLLOW_ECHO_DISPLAY, hudStore, RESONANCE_DISPLAY } from "@/stores/hud-store";
 import { validateEncounterActionShape } from "../../../../packages/shared/src/entities/encounter";
 import { mockPlayers } from "./audio-player.mock";
-import { encode, resetStores } from "./use-game-events.helpers";
+import { resetStores } from "./use-game-events.helpers";
 
 const capture = Bun.spawnSync(
   [
@@ -156,30 +156,4 @@ test("agent music packets play each bundled track and fade to silence", () => {
   expect(_getMusicState()).toBe("silence");
   expect(_getState()).toBe("idle");
   expect(previousPlayer?.removed).toBe(true);
-});
-
-test("invalid music messages preserve an active track and only unknown strings warn", () => {
-  const playing = packets.find(({ event }) => event.music_state === "exploration");
-  if (!playing) throw new Error("Agent did not publish exploration");
-  handleGameEventMessage({ from: agent, payload: playing.bytes });
-  jest.advanceTimersByTime(100);
-  const player = mockPlayers.at(0);
-  if (!player) throw new Error("Exploration packet did not create a player");
-  expect(player.playCalls).toBe(1);
-  const warn = spyOn(console, "warn").mockImplementation(() => {});
-  try {
-    for (const invalid of [{}, { music_state: 42 }, { music_state: "unknown_wire_music" }]) {
-      handleGameEventMessage({
-        from: agent,
-        payload: encode({ type: E.SET_MUSIC_STATE, ...invalid }),
-      });
-      jest.advanceTimersByTime(100);
-      expect(_getMusicState()).toBe("exploration");
-      expect(mockPlayers).toEqual([player]);
-      expect(player.removed).toBe(false);
-    }
-    expect(warn.mock.calls).toEqual([["[game-events] Invalid music_state:", "unknown_wire_music"]]);
-  } finally {
-    warn.mockRestore();
-  }
 });

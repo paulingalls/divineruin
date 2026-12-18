@@ -14,12 +14,11 @@ import { transcriptStore } from "@/stores/transcript-store";
 import { hudStore } from "@/stores/hud-store";
 import { panelStore } from "@/stores/panel-store";
 import { portraitStore } from "@/stores/portrait-store";
-import type { CreationCard } from "@/stores/hud-store";
-import { parseGameEvent, VALID_MUSIC_STATES } from "./game-event-parsing";
+import { parseGameEvent } from "./game-event-parsing";
 import type { DataChannelEvent } from "./game-event-parsing";
 import { applyInventorySnapshot } from "./inventory-refresh";
 import { handleCombatHud, handleHpChanged } from "./game-event-hp";
-import { parseMapLocations } from "./game-event-map";
+import { mapAdmittedLocations } from "./game-event-map";
 import { handleSessionInit } from "./game-event-session-init";
 import { handleTranscriptPortraits, showCompanionPortrait } from "./transcript-portrait-gate";
 
@@ -63,9 +62,7 @@ function isEventForLocalPlayer(playerId: unknown): boolean {
 export function handleGameEvent(event: DataChannelEvent): void {
   switch (event.type) {
     case E.PLAY_SOUND:
-      if (typeof event.sound_name === "string") {
-        playSfx(event.sound_name);
-      }
+      playSfx(event.sound_name);
       return;
 
     case E.DICE_ROLL:
@@ -106,27 +103,18 @@ export function handleGameEvent(event: DataChannelEvent): void {
       return;
 
     case E.LOCATION_CHANGED:
-      if (typeof event.new_location === "string") {
-        const locationName =
-          typeof event.location_name === "string" ? event.location_name : event.new_location;
-        const atmosphere = typeof event.atmosphere === "string" ? event.atmosphere : "";
-        const region = typeof event.region === "string" ? event.region : "";
-        const ambientSounds = typeof event.ambient_sounds === "string" ? event.ambient_sounds : "";
-        const timeOfDay = typeof event.time_of_day === "string" ? event.time_of_day : "";
-        sessionStore.getState().setLocationContext({
-          locationId: event.new_location,
-          locationName,
-          atmosphere,
-          region,
-          tags: Array.isArray(event.tags) ? (event.tags as string[]) : [],
-          ambientSounds,
-          timeOfDay,
-        });
-        characterStore.getState().updateLocation(event.new_location, locationName);
-        const connections = Array.isArray(event.connections) ? (event.connections as string[]) : [];
-        panelStore.getState().mergeMapLocations(parseMapLocations(event.map_locations));
-        panelStore.getState().addVisitedLocation(event.new_location, connections);
-      }
+      sessionStore.getState().setLocationContext({
+        locationId: event.new_location,
+        locationName: event.location_name,
+        atmosphere: event.atmosphere,
+        region: event.region,
+        tags: event.tags,
+        ambientSounds: event.ambient_sounds,
+        timeOfDay: event.time_of_day,
+      });
+      characterStore.getState().updateLocation(event.new_location, event.location_name);
+      panelStore.getState().mergeMapLocations(mapAdmittedLocations(event.map_locations));
+      panelStore.getState().addVisitedLocation(event.new_location, event.connections);
       return;
 
     case E.COMBAT_STARTED: {
@@ -138,21 +126,13 @@ export function handleGameEvent(event: DataChannelEvent): void {
     }
 
     case E.HOLLOW_CORRUPTION_CHANGED:
-      if (isEventForLocalPlayer(event.player_id) && typeof event.level === "number") {
-        sessionStore
-          .getState()
-          .setCorruptionLevel(Math.max(0, Math.min(3, Math.floor(event.level))));
+      if (targetsLocalPlayer(event.player_id)) {
+        sessionStore.getState().setCorruptionLevel(event.level);
       }
       return;
 
     case E.SET_MUSIC_STATE:
-      if (typeof event.music_state === "string") {
-        if (VALID_MUSIC_STATES.has(event.music_state)) {
-          overrideMusicState(event.music_state);
-        } else {
-          console.warn("[game-events] Invalid music_state:", event.music_state);
-        }
-      }
+      overrideMusicState(event.music_state);
       return;
 
     case E.COMBAT_ENDED:
@@ -233,27 +213,20 @@ export function handleGameEvent(event: DataChannelEvent): void {
       return;
     }
 
-    case E.TRANSCRIPT_ENTRY: {
-      const speaker = (event.speaker as "player" | "dm" | "npc" | "tool" | undefined) ?? "dm";
-      const characterName = (event.character as string | undefined) ?? null;
-
+    case E.TRANSCRIPT_ENTRY:
       transcriptStore.getState().addEntry({
-        speaker,
-        playerId: typeof event.player_id === "string" ? event.player_id : null,
-        character: characterName,
-        emotion: (event.emotion as string | undefined) ?? null,
-        text: typeof event.text === "string" ? event.text : "",
-        timestamp: typeof event.timestamp === "number" ? event.timestamp : Date.now() / 1000,
+        speaker: event.speaker,
+        playerId: event.player_id,
+        character: event.character,
+        emotion: event.emotion,
+        text: event.text,
+        timestamp: event.timestamp,
       });
-
-      handleTranscriptPortraits(speaker, characterName);
+      handleTranscriptPortraits(event.speaker, event.character);
       return;
-    }
 
     case E.COMPANION_CUE:
-      if (typeof event.voice_id === "string") {
-        showCompanionPortrait(event.voice_id);
-      }
+      showCompanionPortrait(event.voice_id);
       return;
 
     case E.ITEM_ACQUIRED:
@@ -317,28 +290,18 @@ export function handleGameEvent(event: DataChannelEvent): void {
       return;
     }
 
-    case E.CREATION_CARDS: {
-      const rawCards = Array.isArray(event.cards) ? (event.cards as Record<string, unknown>[]) : [];
-      const cards: CreationCard[] = rawCards.map((c) => ({
-        id: typeof c.id === "string" ? c.id : "",
-        title: typeof c.title === "string" ? c.title : "",
-        description: typeof c.description === "string" ? c.description : "",
-        category: typeof c.category === "string" ? c.category : "",
-        imageUrl:
-          typeof c.image_url === "string"
-            ? resolveApiUrl(c.image_url, getApiBase(Constants))
-            : undefined,
-      }));
-      hudStore.getState().setCreationCards(cards);
+    case E.CREATION_CARDS:
+      hudStore.getState().setCreationCards(
+        event.cards.map(({ image_url, ...card }) => ({
+          ...card,
+          imageUrl:
+            image_url === undefined ? undefined : resolveApiUrl(image_url, getApiBase(Constants)),
+        })),
+      );
       return;
-    }
 
     case E.CREATION_CARD_SELECTED:
-      if (typeof event.value === "string") {
-        hudStore.getState().setSelectedCreationCard(event.value);
-      } else if (typeof event.card_id === "string") {
-        hudStore.getState().setSelectedCreationCard(event.card_id);
-      }
+      hudStore.getState().setSelectedCreationCard(event.value);
       return;
 
     case E.SPECIALIZATION_CHOICE: {
@@ -366,7 +329,6 @@ export function handleGameEvent(event: DataChannelEvent): void {
 
     case E.PLAYER_PORTRAIT_READY:
       if (
-        typeof event.url === "string" &&
         event.url.length <= 256 &&
         !event.url.includes("..") &&
         SAFE_API_PATH_RE.test(event.url) &&

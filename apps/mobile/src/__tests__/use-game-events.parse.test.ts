@@ -21,16 +21,16 @@ test("parseGameEvent returns null for non-object JSON", () => {
 });
 
 test("parseGameEvent rejects payload over 1 MB", () => {
-  const data = { type: "world_event", padding: "" };
-  data.padding = "x".repeat(MAX_EVENT_PAYLOAD_BYTES + 1 - encode(data).length);
+  const data = { type: "world_event", event_id: "" };
+  data.event_id = "x".repeat(MAX_EVENT_PAYLOAD_BYTES + 1 - encode(data).length);
   const encoded = encode(data);
   expect(encoded.length).toBe(MAX_EVENT_PAYLOAD_BYTES + 1);
   expect(parseGameEvent(encoded)).toBeNull();
 });
 
 test("parseGameEvent accepts payload at exactly 1 MB", () => {
-  const data = { type: "world_event", padding: "" };
-  data.padding = "x".repeat(MAX_EVENT_PAYLOAD_BYTES - encode(data).length);
+  const data = { type: "world_event", event_id: "" };
+  data.event_id = "x".repeat(MAX_EVENT_PAYLOAD_BYTES - encode(data).length);
   const encoded = encode(data);
   expect(encoded.length).toBe(MAX_EVENT_PAYLOAD_BYTES);
   expect(parseGameEvent(encoded)?.type).toBe("world_event");

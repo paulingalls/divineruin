@@ -119,6 +119,11 @@ test.describe("Session HUD overlays", () => {
     // Change location
     await sessionPage.injectEvent({
       type: "location_changed",
+      previous_location: "accord_market_square",
+      connections: [],
+      tags: [],
+      map_locations: [],
+      time_of_day: "day",
       new_location: "ashen_weald_entrance",
       location_name: "Ashen Weald Entrance",
       region: "Ashen Weald",
@@ -302,7 +307,8 @@ test.describe("Session HUD overlays", () => {
 
     await sessionPage.injectEvent({
       type: "creation_card_selected",
-      card_id: "warrior",
+      category: "class",
+      value: "warrior",
     });
 
     // Selected card and its title remain visible
@@ -311,7 +317,10 @@ test.describe("Session HUD overlays", () => {
     await expect(sessionPage.page.getByText("Rogue")).toBeVisible();
   });
 
-  test("corruption overlay appears on hollow_corruption_changed", async ({ sessionPage }) => {
+  test("corruption overlay appears on hollow_corruption_changed", async ({
+    sessionPage,
+    testCharacter,
+  }) => {
     // At level 0, corruption overlay is not rendered
     const overlay = sessionPage.page.getByTestId("corruption-overlay");
     await expect(overlay).not.toBeVisible();
@@ -319,6 +328,9 @@ test.describe("Session HUD overlays", () => {
     // Set corruption to level 2
     await sessionPage.injectEvent({
       type: "hollow_corruption_changed",
+      player_id: testCharacter.playerId,
+      location_id: "accord_market_square",
+      previous: 0,
       level: 2,
     });
 

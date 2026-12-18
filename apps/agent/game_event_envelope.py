@@ -35,6 +35,7 @@ def admit_game_event(event_type: str, payload: dict) -> dict:
         # Prefer the payload's object error over property or union diagnostics.
         errors.reverse()
         errors.sort(key=lambda error: error.validator != "type")
+    errors.sort(key=lambda error: error.validator == "unevaluatedProperties")
     for error in errors:
         # In a failed session-end union, the summary branch explains the refusal.
         if error.validator == "anyOf":

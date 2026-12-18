@@ -4,7 +4,14 @@ import { characterStore } from "@/stores/character-store";
 import { hudStore, type OverlayType } from "@/stores/hud-store";
 import { panelStore } from "@/stores/panel-store";
 import { captured, roomPacket } from "./wire-reward-capture";
-import { expectUnchanged, replay, snapshotStores, startReplay } from "./wire-reward-replay";
+import {
+  expectUnchanged,
+  replay,
+  snapshotStores,
+  startReplay,
+  checkPacketClosure,
+  eventGroup,
+} from "./wire-reward-replay";
 
 function overlay(type: OverlayType) {
   const entry = hudStore.getState().overlays.findLast((row) => row.type === type);
@@ -288,3 +295,9 @@ test("legacy display packets retain optional item art, stats, and quest labels",
     stageName: "Last round",
   });
 });
+
+checkPacketClosure(
+  eventGroup("rewards"),
+  [...captured.victory, ...captured.quest, captured.purchase],
+  captured.hero,
+);

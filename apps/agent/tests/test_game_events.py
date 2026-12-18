@@ -12,7 +12,7 @@ import game_events
 from event_bus import EventBus, GameEvent
 
 EVENT_TYPE = E.WORLD_EVENT
-PAYLOAD = {"location_id": "guild_hall", "count": 2}
+PAYLOAD = {"event_id": "god_whisper:player_patron"}
 
 
 def room(connected: bool = True, send: AsyncMock | None = None) -> rtc.Room:

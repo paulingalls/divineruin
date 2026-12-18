@@ -1,3 +1,6 @@
+import { runInNewContext } from "node:vm";
+import { DEBUG_HTML } from "../../../server/src/debug-page";
+import { checkPacketClosure, eventGroup } from "./wire-reward-replay";
 import { expect, jest, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
 import type {
@@ -128,3 +131,26 @@ test("seeded combat and casting packets drive the local HUD", () => {
     jest.useRealTimers();
   }
 });
+
+const statusButton = DEBUG_HTML.match(/onclick="(send\(\{type:'status_effect'[^"]+)"/)?.[1];
+if (!statusButton) throw new Error("Debug status effect button is missing");
+let statusPacket: string[] = [];
+runInNewContext(statusButton, {
+  send: (packet: object) => {
+    statusPacket = [JSON.stringify(packet)];
+  },
+});
+checkPacketClosure(
+  eventGroup("combat"),
+  [
+    fight.started,
+    fight.ended,
+    fight.tracker,
+    fight.dice,
+    fight.resonance,
+    fight.wardOn,
+    fight.echo,
+    ...statusPacket,
+  ],
+  fight.playerId,
+);

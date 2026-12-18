@@ -80,7 +80,7 @@ The engine uses one schema per pack file. The checker applies every binding in `
 Python produces these unless noted. The consumer validates against the producer's schema file; `packages/shared/fixtures/event_wire.json` is the starting point.
 
 **Acceptance criteria:**
-- [ ] Game event types and payloads. `schema/wire/game_event.schema.json` owns event names and admission at Python publication and mobile receipt. HP, patron, inventory, session end, dice, combat, status effects, Resonance, Veil Ward, and Hollow Echo reference their payload schemas. The remaining client payloads are open.
+- [x] Game event types and payloads. `schema/wire/game_event.schema.json` owns event names and admission at Python publication and mobile receipt. Combat, rewards, sound, music, location, world, transcript, companion, creation, portraits, HP, patron, inventory and session end reference payload schemas and reject undeclared packet fields. Session init is tracked separately below.
 - [x] Inventory refresh uses `schema/wire/inventory_snapshot.schema.json` to validate the Postgres projection in the agent, REST adapter and mobile. The real projection reaches the inventory panel through HTTP, room updates, session hydration and activity responses.
 - [x] Session summary: M/session/session-summary.ts ↔ A/session_summary.py. 1/9/0.
 - [x] HP changed uses `schema/wire/hp_changed.schema.json` at agent publication and mobile receipt. `A/hp_changed_payload.py` builds the payload.
