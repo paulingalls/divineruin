@@ -1,3 +1,4 @@
+import type { InventorySnapshot } from "@divineruin/shared/wire/inventory_snapshot";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import type { Recipe } from "@divineruin/shared";
 import { assertDbRequired } from "@divineruin/shared/test-util";
@@ -12,17 +13,6 @@ const { startServer } = await import("./index.ts");
 import { sql } from "./db.ts";
 import { parseJsonb } from "./parse-jsonb.ts";
 
-type Snapshot = {
-  player_id: string;
-  inventory_revision: string;
-  inventory: {
-    id: string;
-    tainted: boolean;
-    stolen_from: string | null;
-    slot_info: { quantity: number };
-    image_url?: string;
-  }[];
-};
 type StackRow = {
   item_id: string;
   tainted: boolean;
@@ -53,7 +43,7 @@ describe.skipIf(!hasDb)("inventory stacks over real HTTP and Python", () => {
   const snapshot = async () => {
     const res = await request("/api/inventory");
     expect(res.status).toBe(200);
-    return (await res.json()) as Snapshot;
+    return (await res.json()) as InventorySnapshot;
   };
   const agentImports =
     "import asyncio,json,sys; sys.path.insert(0,'../agent'); import db; from db_mutations import add_inventory_item";
@@ -193,7 +183,7 @@ asyncio.run(main())`;
     const [row] = await sql<{ snapshot: unknown }[]>`
       SELECT inventory_snapshot(${pid}) AS snapshot
     `;
-    expect(actual).toEqual(parseJsonb<Snapshot>(row!.snapshot));
+    expect(actual).toEqual(parseJsonb<InventorySnapshot>(row!.snapshot));
     expect(
       actual.inventory.filter((i) => i.stolen_from === null).map((i) => [i.id, i.tainted]),
     ).toEqual([

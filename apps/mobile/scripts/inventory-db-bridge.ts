@@ -1,14 +1,10 @@
+import type { InventorySnapshot } from "@divineruin/shared/wire/inventory_snapshot";
 import assert from "node:assert/strict";
 import { SQL } from "bun";
 import { Participant, ParticipantKind } from "livekit-client";
-type Snapshot = {
-  player_id: string;
-  inventory_revision: string;
-  inventory: Record<string, unknown>[];
-};
 const producerPath = "../../server/src/inventory_snapshot.ts";
 const { inventorySnapshot } = (await import(producerPath)) as {
-  inventorySnapshot: (owner: string, tx: SQL) => Promise<Snapshot>;
+  inventorySnapshot: (owner: string, tx: SQL) => Promise<InventorySnapshot>;
 };
 import { authStore } from "@/stores/auth-store";
 import { panelStore } from "@/stores/panel-store";

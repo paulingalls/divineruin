@@ -1,15 +1,12 @@
-import validate, { schemaSource } from "@divineruin/shared/wire/inventory_snapshot";
+import validate, {
+  schemaSource,
+  type InventorySnapshot,
+} from "@divineruin/shared/wire/inventory_snapshot";
 import { wireIssue } from "@/audio/wire-diagnostic";
 import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
 import { parseInventoryItems } from "./game-event-parsing";
-
-type InventorySnapshot = {
-  player_id: string;
-  inventory_revision: string;
-  inventory: Record<string, unknown>[];
-};
 
 export function applyValidatedInventory(
   snapshot: InventorySnapshot,
@@ -75,7 +72,7 @@ function parseInventorySnapshot(value: unknown): InventorySnapshot {
   if (!validate(value)) {
     throw new Error(wireIssue(schemaSource, validate));
   }
-  return value as InventorySnapshot;
+  return value;
 }
 
 export function parseHttpInventory(

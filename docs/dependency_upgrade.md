@@ -57,6 +57,7 @@ Candidate is the version selected in the committed graph. Registry columns show 
 | . | devDependencies | eslint-config-prettier | `^10.1.8` | 10.1.8 / 10.1.8 | 10.1.8 | 10.1.8 | Current |
 | . | devDependencies | eslint-plugin-react-hooks | `^7.1.1` | 7.1.1 / 7.1.1 | 7.1.1 | 7.1.1 | Current |
 | . | devDependencies | eslint-plugin-react-refresh | `^0.5.8` | 0.5.8 / 0.5.8 | 0.5.8 | 0.5.8 | Current |
+| . | devDependencies | json-schema-to-typescript | `16.0.0` | 16.0.0 / 16.0.0 | 16.0.0 | 16.0.0 | Current |
 | . | devDependencies | prettier | `^3.10.1` | 3.10.1 / 3.10.1 | 3.10.1 | 3.10.1 | Current |
 | . | devDependencies | typescript | `6.0.3` | 6.0.3 / 6.0.3 | 6.0.3 | 7.0.2 | Held by typescript-eslint@8.73.0: Its TypeScript peer range is `>=4.8.4 <6.1.0`. `package.json` requests `6.0.3`. |
 | . | devDependencies | typescript-eslint | `^8.73.0` | 8.73.0 / 8.73.0 | 8.73.0 | 8.74.0 | Held by bunfig.toml: The seven-day Bun policy applies to 8.74.0, published 2026-11-23T17:06:58.945Z. |
