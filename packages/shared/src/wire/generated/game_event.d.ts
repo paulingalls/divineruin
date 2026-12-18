@@ -65,7 +65,7 @@ export type ClientEvent =
   | ItemDurabilityHit
   | QuestUpdated
   | CurrencyGained
-  | CurrencySpent1
+  | CurrencySpent
   | ResonanceChanged
   | VeilWardChanged
   | HollowEchoResult
@@ -78,15 +78,15 @@ export type ClientEvent =
   | CreationCardSelected
   | SpecializationChoice
   | PatronAbilitiesUpdated;
-export type PlaySound = PlaySound1 & {
+export type PlaySound = import("./events_world").EventsWorld["playSound"] & {
   type: "play_sound";
   [k: string]: unknown;
 };
-export type SetMusicState = SetMusicState1 & {
+export type SetMusicState = import("./events_world").EventsWorld["setMusicState"] & {
   type: "set_music_state";
   [k: string]: unknown;
 };
-export type DiceRoll = DiceRoll1 & {
+export type DiceRoll = import("./events_combat").EventsCombat["diceRoll"] & {
   type: "dice_roll";
   [k: string]: unknown;
 };
@@ -107,31 +107,31 @@ export type SessionEnd = {
     type: "session_end";
     [k: string]: unknown;
   };
-export type LocationChanged = LocationChanged1 & {
+export type LocationChanged = import("./events_world").EventsWorld["locationChanged"] & {
   type: "location_changed";
   [k: string]: unknown;
 };
-export type CombatStarted = CombatStarted1 & {
+export type CombatStarted = import("./events_combat").EventsCombat["combatStarted"] & {
   type: "combat_started";
   [k: string]: unknown;
 };
-export type CombatEnded = CombatEnded1 & {
+export type CombatEnded = import("./events_combat").EventsCombat["combatEnded"] & {
   type: "combat_ended";
   [k: string]: unknown;
 };
-export type CombatUiUpdate = CombatUiUpdate1 & {
+export type CombatUiUpdate = import("./events_combat").EventsCombat["combatUiUpdate"] & {
   type: "combat_ui_update";
   [k: string]: unknown;
 };
-export type SkillTierAdvanced = SkillTierAdvanced1 & {
+export type SkillTierAdvanced = import("./events_rewards").EventsRewards["skillTierAdvanced"] & {
   type: "skill_tier_advanced";
   [k: string]: unknown;
 };
-export type XpAwarded = XpAwarded1 & {
+export type XpAwarded = import("./events_rewards").EventsRewards["xpAwarded"] & {
   type: "xp_awarded";
   [k: string]: unknown;
 };
-export type LevelUp = LevelUp1 & {
+export type LevelUp = import("./events_rewards").EventsRewards["levelUp"] & {
   type: "level_up";
   [k: string]: unknown;
 };
@@ -139,32 +139,19 @@ export type HpChanged = import("./hp_changed").HpChanged & {
   type: "hp_changed";
   [k: string]: unknown;
 };
-export type StatusEffect = StatusEffect1 & {
+export type StatusEffect = import("./events_combat").EventsCombat["statusEffect"] & {
   type: "status_effect";
   [k: string]: unknown;
 };
-export type StatusEffect1 =
-  | {
-      action: "add";
-      effect_id: string;
-      name: string;
-      category: "buff" | "debuff";
-      [k: string]: unknown;
-    }
-  | {
-      action: "remove";
-      effect_id: string;
-      [k: string]: unknown;
-    };
-export type DivineFavorChanged = DivineFavorChanged1 & {
+export type DivineFavorChanged = import("./events_rewards").EventsRewards["divineFavorChanged"] & {
   type: "divine_favor_changed";
   [k: string]: unknown;
 };
-export type PlayerPortraitReady = PlayerPortraitReady1 & {
+export type PlayerPortraitReady = import("./events_world").EventsWorld["playerPortraitReady"] & {
   type: "player_portrait_ready";
   [k: string]: unknown;
 };
-export type ItemAcquired = ItemAcquired1 & {
+export type ItemAcquired = import("./events_rewards").EventsRewards["itemAcquired"] & {
   type: "item_acquired";
   [k: string]: unknown;
 };
@@ -172,406 +159,74 @@ export type InventoryUpdated = import("./inventory_snapshot").InventorySnapshot 
   type: "inventory_updated";
   [k: string]: unknown;
 };
-export type ItemDurabilityHit = ItemDurabilityHit1 & {
+export type ItemDurabilityHit = import("./events_rewards").EventsRewards["itemDurabilityHit"] & {
   type: "item_durability_hit";
   [k: string]: unknown;
 };
-export type QuestUpdated = QuestUpdated1 & {
+export type QuestUpdated = import("./events_rewards").EventsRewards["questUpdated"] & {
   type: "quest_updated";
   [k: string]: unknown;
 };
-export type CurrencyGained = CurrencySpent & {
+export type CurrencyGained = import("./events_rewards").EventsRewards["currencyGained"] & {
   type: "currency_gained";
   [k: string]: unknown;
 };
-export type CurrencySpent1 = CurrencySpent & {
+export type CurrencySpent = import("./events_rewards").EventsRewards["currencySpent"] & {
   type: "currency_spent";
   [k: string]: unknown;
 };
-export type ResonanceChanged = ResonanceChanged1 & {
+export type ResonanceChanged = import("./events_combat").EventsCombat["resonanceChanged"] & {
   type: "resonance_changed";
   [k: string]: unknown;
 };
-export type VeilWardChanged = VeilWardChanged1 & {
+export type VeilWardChanged = import("./events_combat").EventsCombat["veilWardChanged"] & {
   type: "veil_ward_changed";
   [k: string]: unknown;
 };
-export type HollowEchoResult = HollowEchoResult1 & {
+export type HollowEchoResult = import("./events_combat").EventsCombat["hollowEchoResult"] & {
   type: "hollow_echo_result";
   [k: string]: unknown;
 };
-export type HollowCorruptionChanged = HollowCorruptionChanged1 & {
-  type: "hollow_corruption_changed";
-  [k: string]: unknown;
-};
-export type DispositionChanged = DispositionChanged1 & {
+export type HollowCorruptionChanged =
+  import("./events_world").EventsWorld["hollowCorruptionChanged"] & {
+    type: "hollow_corruption_changed";
+    [k: string]: unknown;
+  };
+export type DispositionChanged = import("./events_world").EventsWorld["dispositionChanged"] & {
   type: "disposition_changed";
   [k: string]: unknown;
 };
-export type WorldEvent = WorldEvent1 & {
+export type WorldEvent = import("./events_world").EventsWorld["worldEvent"] & {
   type: "world_event";
   [k: string]: unknown;
 };
-export type TranscriptEntry = TranscriptEntry1 & {
+export type TranscriptEntry = import("./events_world").EventsWorld["transcriptEntry"] & {
   type: "transcript_entry";
   [k: string]: unknown;
 };
-export type CompanionCue = CompanionCue1 & {
+export type CompanionCue = import("./events_world").EventsWorld["companionCue"] & {
   type: "companion_cue";
   [k: string]: unknown;
 };
-export type CreationCards = CreationCards1 & {
+export type CreationCards = import("./events_world").EventsWorld["creationCards"] & {
   type: "creation_cards";
   [k: string]: unknown;
 };
-export type CreationCardSelected = CreationCardSelected1 & {
+export type CreationCardSelected = import("./events_world").EventsWorld["creationCardSelected"] & {
   type: "creation_card_selected";
   [k: string]: unknown;
 };
-export type SpecializationChoice = SpecializationChoice1 & {
-  type: "specialization_choice";
-  [k: string]: unknown;
-};
+export type SpecializationChoice =
+  import("./events_rewards").EventsRewards["specializationChoice"] & {
+    type: "specialization_choice";
+    [k: string]: unknown;
+  };
 export type PatronAbilitiesUpdated = import("./patron_snapshot").PatronSnapshot & {
   type: "patron_abilities_updated";
   [k: string]: unknown;
 };
 
-export interface PlaySound1 {
-  sound_name: string;
-  [k: string]: unknown;
-}
-export interface SetMusicState1 {
-  music_state:
-    | "silence"
-    | "exploration"
-    | "tension"
-    | "combat_standard"
-    | "combat_boss"
-    | "wonder"
-    | "sorrow"
-    | "hollow_dissolution"
-    | "title";
-  [k: string]: unknown;
-}
-export interface DiceRoll1 {
-  roll_type: string;
-  roll: number;
-  modifier: number;
-  total: number;
-  success?: boolean;
-  dramatic?: boolean;
-  narrative?: string;
-  actor?: unknown;
-  actor_id?: unknown;
-  attacker?: unknown;
-  bonus?: unknown;
-  combat_id?: unknown;
-  concentration_broken?: unknown;
-  context?: unknown;
-  context_synergy?: unknown;
-  critical?: unknown;
-  critical_failure?: unknown;
-  critical_success?: unknown;
-  cue?: unknown;
-  damage?: unknown;
-  damage_type?: unknown;
-  dc?: unknown;
-  detected?: unknown;
-  ends_combat?: unknown;
-  faction_id?: unknown;
-  gift_name?: unknown;
-  item_id?: unknown;
-  living?: unknown;
-  narrative_hint?: unknown;
-  notation?: unknown;
-  npc_id?: unknown;
-  oath_justice?: unknown;
-  oath_timed?: unknown;
-  player_id?: unknown;
-  rally_bonuses?: unknown;
-  reputation?: unknown;
-  reputation_change?: unknown;
-  round?: unknown;
-  round_number?: unknown;
-  save_type?: unknown;
-  skill?: unknown;
-  sneak_attack_dice?: unknown;
-  sneak_attack_raw_damage?: unknown;
-  success_override?: unknown;
-  surrendered?: unknown;
-  synergy_bonus?: unknown;
-  synergy_clause_id?: unknown;
-  synergy_damage?: unknown;
-  synergy_damage_type?: unknown;
-  total_failures?: unknown;
-  total_successes?: unknown;
-  [k: string]: unknown;
-}
 export interface SessionInit {
   type: "session_init";
   [k: string]: unknown;
-}
-export interface LocationChanged1 {
-  previous_location: string | null;
-  new_location: string;
-  location_name: string;
-  atmosphere: string;
-  region: string;
-  ambient_sounds: string;
-  time_of_day: string;
-  connections: string[];
-  tags: string[];
-  map_locations: MapLocation[];
-  [k: string]: unknown;
-}
-export interface MapLocation {
-  location_id: string;
-  x: number;
-  y: number;
-  label: string;
-  region: string;
-}
-export interface CombatStarted1 {
-  combat_id: string;
-  encounter_id: string;
-  difficulty: "easy" | "moderate" | "hard";
-  initiative_order: {
-    id: string;
-    name: string;
-    roll: number;
-    total: number;
-    [k: string]: unknown;
-  }[];
-  [k: string]: unknown;
-}
-export interface CombatEnded1 {
-  combat_id: string;
-  outcome: string;
-  xp_total: number;
-  wild_shape_ended?: WildShapeEnded[];
-  [k: string]: unknown;
-}
-export interface WildShapeEnded {
-  actor_id: string;
-  form_id: string;
-  reason: string;
-  carryover_damage?: number;
-  [k: string]: unknown;
-}
-export interface CombatUiUpdate1 {
-  round: number;
-  combatants: Combatant[];
-  wild_shape_ended?: WildShapeEnded[];
-  [k: string]: unknown;
-}
-export interface Combatant {
-  id: string;
-  name: string;
-  isAlly: boolean;
-  yielded: boolean;
-  hpCurrent: number;
-  hpMax: number;
-  tempHp: number;
-  conditions: Condition[];
-  isActive: boolean;
-  wildShape?: WildShape;
-  [k: string]: unknown;
-}
-export interface Condition {
-  type: string;
-  stacks: number;
-  source: string;
-  [k: string]: unknown;
-}
-export interface WildShape {
-  formId: string;
-  name: string;
-  hpCurrent: number;
-  hpMax: number;
-  [k: string]: unknown;
-}
-export interface SkillTierAdvanced1 {
-  skill: string;
-  old_tier: string;
-  new_tier: string;
-  [k: string]: unknown;
-}
-export interface XpAwarded1 {
-  amount: number;
-  new_xp: number;
-  new_level: number;
-  leveled_up: boolean;
-  player_id?: string;
-  reason?: string;
-  attribute_points?: number;
-  specialization_fork?: boolean;
-  [k: string]: unknown;
-}
-export interface LevelUp1 {
-  player_id: string;
-  from_level: number;
-  to_level: number;
-  attribute_points: number;
-  new_proficiency_bonus: number;
-  specialization_fork: boolean;
-  proficiency_changed: boolean;
-  milestones: {
-    [k: string]: unknown;
-  }[];
-  elective_choices?: {
-    [k: string]: unknown;
-  }[];
-  hp_gains?: {
-    [k: string]: unknown;
-  }[];
-  [k: string]: unknown;
-}
-export interface DivineFavorChanged1 {
-  new_level: number;
-  max: number;
-  amount: number;
-  patron_id: string;
-  player_id?: string;
-  reason?: string;
-  previous_level?: number;
-  last_whisper_level?: number;
-  requested_amount?: number;
-  [k: string]: unknown;
-}
-export interface PlayerPortraitReady1 {
-  url: string;
-  [k: string]: unknown;
-}
-export interface ItemAcquired1 {
-  name: string;
-  description: string;
-  rarity: "common" | "uncommon" | "rare" | "legendary";
-  item_id?: string;
-  player_id?: string;
-  source?: string;
-  image_url?: string;
-  quantity?: number;
-  stats?: {
-    [k: string]: unknown;
-  };
-  [k: string]: unknown;
-}
-export interface ItemDurabilityHit1 {
-  item_id: string;
-  item_type: string;
-  current_hits: number;
-  broken: boolean;
-  penalty: {
-    [k: string]: unknown;
-  };
-  stolen_from?: string | null;
-  [k: string]: unknown;
-}
-export interface QuestUpdated1 {
-  quest_name: string;
-  objective: string;
-  quest_id?: string;
-  status?: string;
-  stage_name?: string;
-  target_location_id?: string;
-  new_stage?: number;
-  completed?: boolean;
-  [k: string]: unknown;
-}
-export interface CurrencySpent {
-  player_id: string;
-  currency: string;
-  source: string;
-  amount: number;
-  new_balance: number;
-  [k: string]: unknown;
-}
-export interface ResonanceChanged1 {
-  caster_id: string;
-  state: "stable" | "flickering" | "overreach";
-  [k: string]: unknown;
-}
-export interface VeilWardChanged1 {
-  active: boolean;
-  scope_kind: string | null;
-  scope_id: string | null;
-  source: string | null;
-  caster_id?: {
-    [k: string]: unknown;
-  };
-  [k: string]: unknown;
-}
-export interface HollowEchoResult1 {
-  band:
-    | "nothing"
-    | "whisper"
-    | "veil_scar"
-    | "sympathetic"
-    | "hollow_attention"
-    | "reality_fracture"
-    | "breach";
-  [k: string]: unknown;
-}
-export interface HollowCorruptionChanged1 {
-  player_id: string;
-  location_id: string;
-  level: number;
-  previous: number;
-  [k: string]: unknown;
-}
-export interface DispositionChanged1 {
-  npc_id: string;
-  npc_name: string;
-  reason: string;
-  previous: "hostile" | "unfriendly" | "neutral" | "friendly" | "trusted";
-  new: "hostile" | "unfriendly" | "neutral" | "friendly" | "trusted";
-  [k: string]: unknown;
-}
-export interface WorldEvent1 {
-  event_id: string;
-  [k: string]: unknown;
-}
-export interface TranscriptEntry1 {
-  speaker: "player" | "dm" | "npc" | "tool";
-  character: string | null;
-  emotion: string | null;
-  player_id: string | null;
-  text: string;
-  timestamp: number;
-  [k: string]: unknown;
-}
-export interface CompanionCue1 {
-  voice_id: string;
-  [k: string]: unknown;
-}
-export interface CreationCards1 {
-  cards: CreationCard[];
-  [k: string]: unknown;
-}
-export interface CreationCard {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  image_url?: string;
-}
-export interface CreationCardSelected1 {
-  category: string;
-  value: string;
-  [k: string]: unknown;
-}
-export interface SpecializationChoice1 {
-  milestone_id: string;
-  /**
-   * @minItems 1
-   */
-  options: [Items, ...Items[]];
-  player_id: string;
-  [k: string]: unknown;
-}
-export interface Items {
-  id: string;
-  name: string;
-  description: string;
 }

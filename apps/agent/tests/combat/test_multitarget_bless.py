@@ -34,6 +34,7 @@ def _bless3(applies_condition: str | None = "blessed") -> Spell:
         mechanics="Up to three allies gain +1d4.",
         narration_cue="Warmth settling into bones.",
         audio_cue="",
+        sound_id="spell_radiant",
         resonance_by_source={"divine": 0},
         concentration=False,
         applies_condition=applies_condition,
