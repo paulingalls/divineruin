@@ -18,6 +18,7 @@ from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 from caster_state import ConcentrationState
+from game_event_envelope import admit_game_event
 from game_events import publish_game_event
 from patron_ability_events import publish_patron_abilities
 
@@ -48,6 +49,9 @@ def isolated_publish(label: str):
     the ward indicator, the deferred ability events and every member's Resonance push too — none of
     which re-fire, and all of which the mechanic keeps using the real values behind. Each push is
     independent of the others, so each gets its own guard and the rest still land.
+
+    Buffered events are admitted before commit. Acceptance of direct post-commit pushes
+    is pinned at the receiving boundary, since a refusal there must preserve the handoff.
     """
     try:
         yield
@@ -86,6 +90,7 @@ class EventSink:
         destination_identities: list[str] | None = None,
     ) -> None:
         """Same signature as publish_game_event — buffer the event instead of publishing it."""
+        admit_game_event(event_type, payload)
         self.captured.append(BufferedEvent(room, event_type, payload, event_bus, destination_identities))
 
     async def flush(self) -> None:

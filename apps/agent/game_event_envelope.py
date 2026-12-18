@@ -45,5 +45,18 @@ def admit_game_event(event_type: str, payload: dict) -> dict:
                 source = f"wire/{node['$ref']}"
                 break
             node = node[part]
+        if error.validator == "oneOf" and (tag := error.schema.get("discriminator")):
+            property_name = tag["propertyName"]
+            branch = next(
+                (
+                    index
+                    for index, option in enumerate(error.validator_value)
+                    if option["properties"][property_name]["const"] == error.instance.get(property_name)
+                ),
+                None,
+            )
+            if branch is None:
+                raise ValueError(f"{source}: /{property_name}: invalid discriminator")
+            error = next(child for child in error.context if child.schema_path[0] == branch)
         raise ValueError(f"{source}: {'; '.join(schema_diagnostics(error))}")
     return packet

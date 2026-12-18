@@ -1,23 +1,5 @@
 import { test, expect } from "bun:test";
-import { parseCombatant, parseInventoryItems, parseRarity } from "./game-event-parsing";
-
-test("parseCombatant rejects null and malformed input", () => {
-  expect(parseCombatant(null)).toBeNull();
-  expect(parseCombatant({ id: "c1" })).toBeNull(); // missing name
-  expect(parseCombatant("not an object")).toBeNull();
-});
-
-test("parseCombatant fills fail-soft defaults for missing optional fields", () => {
-  const combatant = parseCombatant({ id: "c1", name: "Goblin" });
-  expect(combatant).not.toBeNull();
-  expect(combatant!.id).toBe("c1");
-  expect(combatant!.name).toBe("Goblin");
-  expect(combatant!.isAlly).toBe(false);
-  expect(combatant!.hpCurrent).toBe(0);
-  expect(combatant!.hpMax).toBe(1);
-  expect(combatant!.conditions).toEqual([]);
-  expect(combatant!.isActive).toBe(false);
-});
+import { parseInventoryItems, parseRarity } from "./game-event-parsing";
 
 test("parseInventoryItems shapes raw items with defaults", () => {
   const items = parseInventoryItems([

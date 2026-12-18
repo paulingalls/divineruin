@@ -22,7 +22,7 @@ import zhael_unravel_core as core
 from caster_state import ConcentrationState
 from combat_departure import forget_participant
 from combat_down import sync_companion_consciousness
-from combat_events import isolated_publish
+from combat_events import EventSink, isolated_publish
 from combat_phase import combat_outcome
 from combat_state import CombatState, load_snapshot
 from combat_ui_update import build_combat_ui_update
@@ -106,7 +106,7 @@ async def _apply_player(conn: asyncpg.Connection, pid: str, plan: core.PlayerRes
 
 async def _publish(
     session: SessionData,
-    restored: CombatState,
+    sink: EventSink,
     players: dict[str, dict],
     resonance_ids: set[str],
     patron_ids: set[str],
@@ -125,7 +125,7 @@ async def _publish(
         with isolated_publish("Unravel Fate Resonance"):
             await publish_resonance_changed(session, resonance_track=session.member_state(pid).resonance, caster_id=pid)
     with isolated_publish("Unravel Fate combat UI"):
-        await publish_game_event(session.room, E.COMBAT_UI_UPDATE, build_combat_ui_update(restored), session.event_bus)
+        await sink.flush()
     for pid in sorted(patron_ids):
         with isolated_publish("Unravel Fate patron abilities"):
             await publish_patron_abilities(session.room, pid, session.event_bus)
@@ -148,6 +148,7 @@ async def activate(session: SessionData) -> str:
         history_ids = {pid for checkpoint in live.round_checkpoints for pid in checkpoint["players"]}
         participant_ids = {p.id for p in live.participants if p.type in ("player", "temporary_hollowed")}
         player_ids = sorted(members.keys() | history_ids | participant_ids)
+        sink = EventSink()
         async with db.transaction() as conn:
             current = await db_queries.get_players_for_update(player_ids, conn=conn)
             if missing := members.keys() - current.keys():
@@ -232,6 +233,9 @@ async def activate(session: SessionData) -> str:
                 for pid in sorted(roster | {actor})
             }
             await checkpoints.capture(session, restored, conn=conn, mutations=db_mutations, session_flags=flags)
+            await sink.emit(
+                session.room, E.COMBAT_UI_UPDATE, build_combat_ui_update(restored), event_bus=session.event_bus
+            )
 
         session.combat_state = restored
         for pid, track in tracks.items():
@@ -243,7 +247,7 @@ async def activate(session: SessionData) -> str:
                 for key, value in flags[pid].items():
                     setattr(member, key, value)
         sync_companion_consciousness(session, restored)
-        await _publish(session, restored, restored_players, set(tracks), patron_ids, inventory_ids)
+        await _publish(session, sink, restored_players, set(tracks), patron_ids, inventory_ids)
     return json.dumps(
         patron_ability_tools._activation_response(
             GIFT,

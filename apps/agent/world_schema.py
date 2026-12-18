@@ -31,7 +31,7 @@ def _read_schema(filename: str) -> dict:
 
 def _retrieve_schema(uri: str) -> Resource:
     filename = uri.removeprefix(_SCHEMA_BASE)
-    if filename == uri or not re.fullmatch(r"(?:wire/)?[a-z][a-z0-9_]*\.schema\.json", filename):
+    if filename == uri or not re.fullmatch(r"(?:wire/(?:events/)?)?[a-z][a-z0-9_]*\.schema\.json", filename):
         raise NoSuchResource(ref=uri)
     return DRAFT202012.create_resource(_read_schema(filename))
 

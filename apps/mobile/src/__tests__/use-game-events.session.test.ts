@@ -217,9 +217,15 @@ const SUMMARY_EVENT = {
  *  agent's on_exit published session_end on the handoff INTO each fight. */
 function twoFights(opts: { endPerFight: boolean }): object[] {
   const fight = [
-    { type: "combat_started", difficulty: "standard" },
+    {
+      type: "combat_started",
+      combat_id: "fight",
+      encounter_id: "test",
+      difficulty: "moderate",
+      initiative_order: [],
+    },
     ...(opts.endPerFight ? [SUMMARY_EVENT] : []),
-    { type: "combat_ended" },
+    { type: "combat_ended", combat_id: "fight", outcome: "victory", xp_total: 0 },
   ];
   return [
     { type: "session_init", character: null, location: null, quests: [] },

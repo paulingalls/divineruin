@@ -3,7 +3,6 @@ import { test, expect, beforeEach } from "bun:test";
 import {
   type DataChannelEvent,
   parseGameEvent,
-  parseCombatant,
   MAX_EVENT_PAYLOAD_BYTES,
 } from "@/audio/game-event-parsing";
 import { panelStore, createPanelStore } from "@/stores/panel-store";
@@ -19,69 +18,6 @@ test("parseGameEvent returns null for malformed JSON", () => {
 test("parseGameEvent returns null for non-object JSON", () => {
   const payload = new TextEncoder().encode('"just a string"');
   expect(parseGameEvent(payload)).toBeNull();
-});
-
-test("parseCombatant returns valid combatant from well-formed data", () => {
-  const result = parseCombatant({
-    id: "c1",
-    name: "Kael",
-    isAlly: true,
-    hpCurrent: 20,
-    hpMax: 30,
-    tempHp: 0,
-    conditions: [{ type: "regenerating", stacks: 1, source: "druid" }],
-    isActive: true,
-  });
-  expect(result).not.toBeNull();
-  expect(result!.id).toBe("c1");
-  expect(result!.name).toBe("Kael");
-  expect(result!.isAlly).toBe(true);
-  expect(result!.hpCurrent).toBe(20);
-  expect(result!.conditions).toEqual([{ type: "regenerating", stacks: 1, source: "druid" }]);
-});
-
-test("parseCombatant returns null for null input", () => {
-  expect(parseCombatant(null)).toBeNull();
-});
-
-test("parseCombatant returns null for non-object input", () => {
-  expect(parseCombatant("string")).toBeNull();
-  expect(parseCombatant(42)).toBeNull();
-});
-
-test("parseCombatant returns null for missing id", () => {
-  expect(parseCombatant({ name: "Kael" })).toBeNull();
-});
-
-test("parseCombatant returns null for missing name", () => {
-  expect(parseCombatant({ id: "c1" })).toBeNull();
-});
-
-test("parseCombatant defaults missing optional fields", () => {
-  const result = parseCombatant({ id: "c1", name: "Kael" });
-  expect(result).not.toBeNull();
-  expect(result!.isAlly).toBe(false);
-  expect(result!.hpCurrent).toBe(0);
-  expect(result!.hpMax).toBe(1);
-  expect(result!.conditions).toEqual([]);
-  expect(result!.isActive).toBe(false);
-});
-
-test("parseCombatant drops malformed conditions and defaults stacks/source", () => {
-  const result = parseCombatant({
-    id: "c1",
-    name: "Kael",
-    conditions: [
-      { type: "exhausted", stacks: 3, source: "march" },
-      { type: "poisoned" }, // missing stacks/source -> defaulted
-      { stacks: 2 }, // missing type -> dropped
-      "not-an-object", // -> dropped
-    ],
-  });
-  expect(result!.conditions).toEqual([
-    { type: "exhausted", stacks: 3, source: "march" },
-    { type: "poisoned", stacks: 1, source: "" },
-  ]);
 });
 
 test("parseGameEvent rejects payload over 1 MB", () => {

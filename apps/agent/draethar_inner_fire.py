@@ -29,12 +29,11 @@ import resonance_events
 import roll_interventions
 import temp_hp
 from ability_registry import registration_for_key
-from combat_events import isolated_publish, scratch_guard
+from combat_events import EventSink, isolated_publish, scratch_guard
 from combat_fate_rolls import PacketRolls, PhaseRolls
 from combat_sound_events import publish_combat_sounds as _publish_sounds
 from combat_ui_update import build_combat_ui_update
 from combat_zero_hp import _handle_hp_zero
-from game_events import publish_game_event
 from patron_ability_events import publish_patron_abilities
 from patron_zero_hp import lock_damage_players, trigger_damage_gifts
 from session_data import SessionData
@@ -79,6 +78,7 @@ async def _inner_fire_locked(
         raise ToolError("Call resolve_phase to finish the held Inner Fire roll.")
     state = deepcopy(session.combat_state)
     fate_rolls = PhaseRolls()
+    sink = EventSink()
     async with scratch_guard(session), db_mod.transaction() as conn:
         oath_before = await oath_timed.snapshot(conn, state, session)
         players = await lock_damage_players(session, player_id, queries=queries_mod, conn=conn)
@@ -182,6 +182,13 @@ async def _inner_fire_locked(
         use.record_spend(state, player_id, held=fate_rolls.pending is not None, facts=facts, steps=steps)
         await hp_mutations_mod.save_combat_state(state.combat_id, state.to_dict(), conn=conn)
         oath_changes = await oath_timed.changes(conn, state, session, oath_before)
+        if gift or impact.absorbed or impact.beast_absorbed:
+            await sink.emit(
+                session.room,
+                E.COMBAT_UI_UPDATE,
+                build_combat_ui_update(state, ability_facts=ability_facts),
+                event_bus=session.event_bus,
+            )
 
     if oath_changes:
         facts = {**facts, "oath_changes": oath_changes}
@@ -215,14 +222,8 @@ async def _inner_fire_locked(
     if gift_owner := gift.get("gift_owner"):
         with isolated_publish("Inner Fire patron abilities"):
             await publish_patron_abilities(session.room, gift_owner["id"], session.event_bus)
-    if gift or impact.absorbed or impact.beast_absorbed:
-        with isolated_publish("Inner Fire combat UI"):
-            await publish_game_event(
-                session.room,
-                E.COMBAT_UI_UPDATE,
-                build_combat_ui_update(state, ability_facts=ability_facts),
-                event_bus=session.event_bus,
-            )
+    with isolated_publish("Inner Fire combat UI"):
+        await sink.flush()
     return json.dumps(facts)
 
 

@@ -14,7 +14,7 @@
       "type": "string"
     },
     "difficulty": {
-      "type": "string"
+      "enum": ["easy", "moderate", "hard"]
     },
     "scene_placement": {
       "$ref": "#/$defs/scenePlacement"

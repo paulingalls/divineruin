@@ -202,8 +202,6 @@ def test_conditions_projected_to_type_stacks_source_only():
 
 
 def test_conditions_default_stacks_when_missing():
-    """Hollowed-shaped condition (conditions.py:326) omits 'stacks'; the
-    builder defaults to 1 — mirrors mobile parseCondition's fail-soft."""
     conditions = [{"type": "hollowed", "duration": -1, "source": "death", "stage": 1}]
     state = _state([_participant("p1", conditions=conditions)])
     packet = build_combat_ui_update(state)

@@ -474,9 +474,6 @@
         "imports-of": "apps/mobile/src/__tests__/volume.test.ts"
       },
       {
-        "imports-of": "apps/mobile/src/__tests__/wild-shape-wire-guards.test.ts"
-      },
-      {
         "imports-of": "apps/mobile/src/__tests__/wire-contract.test.ts"
       },
       {
@@ -665,6 +662,23 @@
       "games/fixture/content/{ability_modules,action_sounds,archetypes,combat_sounds,companions,creation_offer,creatures,cultures,encounter_families,encounter_templates,engine_implementations,gods,loot_tables,npcs,prompt_world,racial_resonance_bonuses,regions,role_archetypes,scene_encounters,unbound,voice_registry,world_clock}.json",
       "schema/{ability_modules,action_sounds,archetype_abilities,combat_sounds,companions,creation_offer,creatures,culture,encounter_families,engine_implementations,gods,prompt_world,region,scene_encounters,spell_damage,spells,unbound,vocabulary,voice_registry,world_clock}.schema.json"
     ]
+  },
+  "mobile-wire-combat-events": {
+    "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts --db-clone REQUIRE_DB=1 REQUIRE_REDIS=1 bun test --cwd apps/mobile src/__tests__/wire-combat-events.integration.test.ts",
+    "sets": ["land", "bun"],
+    "links": ["node_modules", ".env", "apps/agent/.venv"],
+    "inputs": [
+      "$mobile-wire-db",
+      {
+        "imports-of": "apps/mobile/src/__tests__/wire-combat-events.integration.test.ts"
+      },
+      {
+        "imports-of": "apps/agent/tests/wire_combat_event_packets.py",
+        "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
+      },
+      "games/fixture/content/*.json"
+    ],
+    "needs": ["bun-stack"]
   },
   "mobile-wire-game-event": {
     "run": "uv sync --project apps/agent --frozen && bun scripts/bun-pack-test.ts bun test --cwd apps/mobile src/__tests__/wire-game-event.integration.test.ts",
