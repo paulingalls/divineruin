@@ -89,18 +89,6 @@ export function parseGameEvent(payload: Uint8Array): DataChannelEvent | null {
     type === types.sessionEnd && source !== schemaSource
       ? "[session-summary] Invalid session summary:"
       : `[game-events] Invalid ${type}:`;
-  if (issue && source.startsWith("wire/events/combat.schema.json#")) {
-    const property: unknown =
-      issue.keyword === "required"
-        ? issue.params.missingProperty
-        : issue.keyword === "discriminator"
-          ? issue.params.tag
-          : undefined;
-    const instancePath =
-      typeof property === "string" ? `${issue.instancePath}/${property}` : issue.instancePath;
-    console.error(label, wireIssue(source, { errors: [{ ...issue, instancePath }] }));
-  } else {
-    console.error(label, wireIssue(source, { errors: issue ? [issue] : [] }));
-  }
+  console.error(label, wireIssue(source, { errors: issue ? [issue] : [] }));
   return null;
 }

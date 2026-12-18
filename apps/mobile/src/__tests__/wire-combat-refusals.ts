@@ -168,7 +168,16 @@ const malformed = cases.map(([key, branch, path, value]) => {
   );
   if (value === undefined) delete parent[field];
   else parent[field] = value;
-  return { packet, branch, path };
+  // AJV places a missing property, and a discriminator tag fault, at the parent object;
+  // Python's schema_diagnostics appends the property to the path.
+  const parentPath = `/${parts.join("/")}`;
+  const mobileIssue =
+    branch === "statusEffect" && field === "action"
+      ? `${parentPath}:`
+      : value === undefined
+        ? `${parentPath}: must have required property '${field}'`
+        : `${path}:`;
+  return { packet, branch, path, mobileIssue };
 });
 
 type Result = { error: string | null; bus: number; room: number; pending: number | null };
@@ -224,19 +233,19 @@ beforeEach(() => {
 
 test.each(malformed.map((row, index) => ({ ...row, result: results.direct[index] })))(
   "refuses combat payload %# before reaching consumers",
-  ({ packet, branch, path, result }) => {
+  ({ packet, branch, path, mobileIssue, result }) => {
     const before = stores.map((store) => store.getState());
     const log = spyOn(console, "error").mockImplementation(() => {});
     try {
       handleGameEventMessage({ from: agent, payload: encode(packet) });
-      const source = `wire/events/combat.schema.json#/$defs/${branch}: ${path}:`;
+      const schema = `wire/events/combat.schema.json#/$defs/${branch}`;
       expect(log).toHaveBeenCalledWith(
         `[game-events] Invalid ${packet.type}:`,
-        expect.stringContaining(source),
+        expect.stringContaining(`${schema}: ${mobileIssue}`),
       );
       stores.forEach((store, index) => expect(store.getState()).toBe(before[index]));
       const { error, ...deliveries } = result;
-      expect(error).toContain(source);
+      expect(error).toContain(`${schema}: ${path}:`);
       expect(deliveries).toEqual({ bus: 0, room: 0, pending: null });
     } finally {
       log.mockRestore();
