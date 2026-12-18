@@ -1,31 +1,5 @@
 import { test, expect } from "bun:test";
-import {
-  parseGameEvent,
-  parseCombatant,
-  parseInventoryItems,
-  parseRarity,
-  MAX_EVENT_PAYLOAD_BYTES,
-} from "./game-event-parsing";
-
-function encode(data: object): Uint8Array {
-  return new TextEncoder().encode(JSON.stringify(data));
-}
-
-test("parseGameEvent rejects an oversize payload", () => {
-  const oversized = new Uint8Array(MAX_EVENT_PAYLOAD_BYTES + 1);
-  expect(parseGameEvent(oversized)).toBeNull();
-});
-
-test("parseGameEvent rejects a payload missing the type field", () => {
-  expect(parseGameEvent(encode({ foo: "bar" }))).toBeNull();
-});
-
-test("parseGameEvent parses a valid payload", () => {
-  const event = parseGameEvent(encode({ type: "dice_roll", roll: 15 }));
-  expect(event).not.toBeNull();
-  expect(event!.type).toBe("dice_roll");
-  expect(event!.roll).toBe(15);
-});
+import { parseCombatant, parseInventoryItems, parseRarity } from "./game-event-parsing";
 
 test("parseCombatant rejects null and malformed input", () => {
   expect(parseCombatant(null)).toBeNull();

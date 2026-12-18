@@ -68,7 +68,9 @@ def test_two_sessions_spend_one_pending_discovery(harness):
         assert await first.quantity() == 1 and await first.marker() == 4
         assert await first.state() == {"spent": True, "pending": None}
         events = first.events + second.events
-        assert sum(e["type"] == E.HIDDEN_REVEALED for e in events) == 1
+        bus = first.sd.event_bus.drain() + second.sd.event_bus.drain()
+        assert sum(event.event_type == E.HIDDEN_REVEALED for event in bus) == 1
+        assert all(event["type"] != E.HIDDEN_REVEALED for event in events)
         assert sum(e["type"] == E.DICE_ROLL for e in events) == 1
 
     harness.run_sync(scenario())

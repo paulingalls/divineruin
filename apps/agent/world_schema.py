@@ -1,6 +1,7 @@
 """Read JSON Schema contracts for authored world rows and wire payloads."""
 
 import json
+import re
 from functools import cache
 from pathlib import Path
 from typing import Any, cast
@@ -30,7 +31,7 @@ def _read_schema(filename: str) -> dict:
 
 def _retrieve_schema(uri: str) -> Resource:
     filename = uri.removeprefix(_SCHEMA_BASE)
-    if filename == uri or "/" in filename or not filename.endswith(".schema.json"):
+    if filename == uri or not re.fullmatch(r"(?:wire/)?[a-z][a-z0-9_]*\.schema\.json", filename):
         raise NoSuchResource(ref=uri)
     return DRAFT202012.create_resource(_read_schema(filename))
 
@@ -46,6 +47,10 @@ def check_vocabulary_keys(definition: str, keys: set[str]) -> None:
         raise ValueError(
             f"{definition} table mismatch: missing={sorted(expected - keys)}, extra={sorted(keys - expected)}"
         )
+
+
+def schema_definitions(filename: str) -> dict:
+    return _read_schema(filename)["$defs"]
 
 
 def schema_const(filename: str, *path: str) -> str:
@@ -80,7 +85,7 @@ def _pointer(parts: list) -> str:
     return "/" + "/".join(str(part).replace("~", "~0").replace("/", "~1") for part in parts)
 
 
-def _diagnostics(error: ValidationError, prefix: tuple[str, ...]) -> list[str]:
+def schema_diagnostics(error: ValidationError, prefix: tuple[str, ...] = ()) -> list[str]:
     path = [*prefix, *error.absolute_path]
     if error.validator == "required":
         instance = cast(dict, error.instance)
@@ -94,7 +99,7 @@ def _diagnostics(error: ValidationError, prefix: tuple[str, ...]) -> list[str]:
         properties = cast(dict, error.schema).get("properties", {})
         return [f"{_pointer([*path, key])}: unknown property" for key in sorted(instance.keys() - properties.keys())]
     if error.context:
-        return [message for leaf in error.context for message in _diagnostics(leaf, prefix)]
+        return [message for leaf in error.context for message in schema_diagnostics(leaf, prefix)]
     return [f"{_pointer(path)}: {error.message}"]
 
 
@@ -104,7 +109,7 @@ def row_errors(kind: str, row: Any, *, definition: str | None = None, prefix: tu
 
 def schema_row_errors(validator: Draft202012Validator, row: Any, prefix: tuple[str, ...] = ()) -> list[str]:
     return list(
-        dict.fromkeys(message for error in validator.iter_errors(row) for message in _diagnostics(error, prefix))
+        dict.fromkeys(message for error in validator.iter_errors(row) for message in schema_diagnostics(error, prefix))
     )
 
 

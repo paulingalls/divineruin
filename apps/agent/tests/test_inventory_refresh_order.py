@@ -1,7 +1,7 @@
 from unittest.mock import AsyncMock
 
 import pytest
-from inventory_snapshot_fixture import snapshot_query
+from inventory_snapshot_fixture import inventory_item, snapshot_query
 from sample_fixtures import make_context, make_mock_room, published_payloads
 
 from tools._gathering_fixtures import _NODE, _WILDERNESS, _gather_mocks, _run
@@ -13,12 +13,9 @@ _GATHERING_LOCATION = {**_WILDERNESS, "id": "fixture_wood", "region": "fixture_i
 @pytest.mark.parametrize("node", [False, True])
 async def test_gather_result_snapshot_sound_order(guest, node):
     context = make_context(room=make_mock_room(), party_member_ids=["guest"])
-    from unittest.mock import MagicMock
-
-    context.userdata.event_bus = MagicMock()
     actor = context.userdata._bind_authenticated_actor("guest" if guest else "player_1", 1, lambda *_: None)
     owner = "guest" if guest else "player_1"
-    inventory = [{"id": "oak_wood", "name": "Oak Wood", "type": "material", "slot_info": {"quantity": 2}}]
+    inventory = [inventory_item("oak_wood", name="Oak Wood", slot_info={"quantity": 2})]
     context.userdata.location_id = _GATHERING_LOCATION["id"]
     nodes = [{**_NODE, "location_id": _GATHERING_LOCATION["id"]}] if node else []
     mocks = _gather_mocks(location=_GATHERING_LOCATION, nodes=nodes)
@@ -29,7 +26,6 @@ async def test_gather_result_snapshot_sound_order(guest, node):
     payloads = published_payloads(context.userdata.room)
     assert [p["type"] for p in payloads] == [
         "dice_roll",
-        *(["hidden_revealed"] if node else []),
         "inventory_updated",
         "play_sound",
     ]
@@ -39,9 +35,15 @@ async def test_gather_result_snapshot_sound_order(guest, node):
         "player_id": owner,
         "inventory": inventory,
     }
+    bus_events = context.userdata.event_bus.drain()
+    assert [event.event_type for event in bus_events] == [
+        "dice_roll",
+        *(["hidden_revealed"] if node else []),
+        "inventory_updated",
+        "play_sound",
+    ]
     assert [
-        {"type": call.args[0].event_type, **call.args[0].payload}
-        for call in context.userdata.event_bus.publish.call_args_list
+        {"type": event.event_type, **event.payload} for event in bus_events if event.event_type != "hidden_revealed"
     ] == payloads
     mocks[0].get_inventory_snapshot.assert_awaited_once_with(owner)
     actor.__exit__(None, None, None)
@@ -133,12 +135,12 @@ async def test_quest_results_before_owner_snapshots():
     )
     case[4].get_item.return_value = {"name": "Relic"}
     case[5].get_player_inventory = AsyncMock(side_effect=lambda pid: [{"id": pid}])
-    case[5].get_inventory_snapshot = snapshot_query(lambda pid: [{"id": pid}])
+    case[5].get_inventory_snapshot = snapshot_query(lambda pid: [inventory_item(pid)])
     await advance(case, 1)
     events = published_payloads(case[0].userdata.room)
     assert [e["type"] for e in events] == ["quest_updated", "inventory_updated", "inventory_updated"]
     assert events[1:] == [
-        {"type": "inventory_updated", "inventory_revision": "1", "player_id": pid, "inventory": [{"id": pid}]}
+        {"type": "inventory_updated", "inventory_revision": "1", "player_id": pid, "inventory": [inventory_item(pid)]}
         for pid in ["player_1", "player_2"]
     ]
 

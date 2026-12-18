@@ -1,0 +1,513 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Game event",
+  "$ref": "#/$defs/clientEvent",
+  "$defs": {
+    "playSound": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "play_sound"
+        }
+      }
+    },
+    "setMusicState": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "set_music_state"
+        }
+      }
+    },
+    "diceRoll": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "dice_roll"
+        }
+      }
+    },
+    "sessionInit": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "session_init"
+        }
+      }
+    },
+    "sessionEnd": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "session_end"
+        }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "player_id": {
+              "type": "string"
+            },
+            "cancelled": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "anyOf": [
+            {
+              "required": ["cancelled"],
+              "properties": {
+                "cancelled": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "properties": {
+                "cancelled": {
+                  "const": false
+                }
+              },
+              "allOf": [
+                {
+                  "$ref": "session_summary.schema.json"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "locationChanged": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "location_changed"
+        }
+      }
+    },
+    "combatStarted": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "combat_started"
+        }
+      }
+    },
+    "combatEnded": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "combat_ended"
+        }
+      }
+    },
+    "combatUiUpdate": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "combat_ui_update"
+        }
+      }
+    },
+    "skillTierAdvanced": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "skill_tier_advanced"
+        }
+      }
+    },
+    "xpAwarded": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "xp_awarded"
+        }
+      }
+    },
+    "levelUp": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "level_up"
+        }
+      }
+    },
+    "hpChanged": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "hp_changed"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "hp_changed.schema.json"
+        }
+      ]
+    },
+    "statusEffect": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "status_effect"
+        }
+      }
+    },
+    "divineFavorChanged": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "divine_favor_changed"
+        }
+      }
+    },
+    "playerPortraitReady": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "player_portrait_ready"
+        }
+      }
+    },
+    "itemAcquired": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "item_acquired"
+        }
+      }
+    },
+    "inventoryUpdated": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "inventory_updated"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "inventory_snapshot.schema.json"
+        }
+      ]
+    },
+    "itemDurabilityHit": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "item_durability_hit"
+        }
+      }
+    },
+    "questUpdated": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "quest_updated"
+        }
+      }
+    },
+    "currencyGained": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "currency_gained"
+        }
+      }
+    },
+    "currencySpent": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "currency_spent"
+        }
+      }
+    },
+    "resonanceChanged": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "resonance_changed"
+        }
+      }
+    },
+    "veilWardChanged": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "veil_ward_changed"
+        }
+      }
+    },
+    "hollowEchoResult": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "hollow_echo_result"
+        }
+      }
+    },
+    "vaeltiEchoWarning": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "vaelti_echo_warning"
+        }
+      }
+    },
+    "hollowCorruptionChanged": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "hollow_corruption_changed"
+        }
+      }
+    },
+    "dispositionChanged": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "disposition_changed"
+        }
+      }
+    },
+    "worldEvent": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "world_event"
+        }
+      }
+    },
+    "hiddenRevealed": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "hidden_revealed"
+        }
+      }
+    },
+    "transcriptEntry": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "transcript_entry"
+        }
+      }
+    },
+    "companionCue": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "companion_cue"
+        }
+      }
+    },
+    "creationCards": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "creation_cards"
+        }
+      }
+    },
+    "creationCardSelected": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "creation_card_selected"
+        }
+      }
+    },
+    "specializationChoice": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "specialization_choice"
+        }
+      }
+    },
+    "patronAbilitiesUpdated": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "const": "patron_abilities_updated"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "patron_snapshot.schema.json"
+        }
+      ]
+    },
+    "clientEvent": {
+      "type": "object",
+      "required": ["type"],
+      "discriminator": {
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/playSound"
+        },
+        {
+          "$ref": "#/$defs/setMusicState"
+        },
+        {
+          "$ref": "#/$defs/diceRoll"
+        },
+        {
+          "$ref": "#/$defs/sessionInit"
+        },
+        {
+          "$ref": "#/$defs/sessionEnd"
+        },
+        {
+          "$ref": "#/$defs/locationChanged"
+        },
+        {
+          "$ref": "#/$defs/combatStarted"
+        },
+        {
+          "$ref": "#/$defs/combatEnded"
+        },
+        {
+          "$ref": "#/$defs/combatUiUpdate"
+        },
+        {
+          "$ref": "#/$defs/skillTierAdvanced"
+        },
+        {
+          "$ref": "#/$defs/xpAwarded"
+        },
+        {
+          "$ref": "#/$defs/levelUp"
+        },
+        {
+          "$ref": "#/$defs/hpChanged"
+        },
+        {
+          "$ref": "#/$defs/statusEffect"
+        },
+        {
+          "$ref": "#/$defs/divineFavorChanged"
+        },
+        {
+          "$ref": "#/$defs/playerPortraitReady"
+        },
+        {
+          "$ref": "#/$defs/itemAcquired"
+        },
+        {
+          "$ref": "#/$defs/inventoryUpdated"
+        },
+        {
+          "$ref": "#/$defs/itemDurabilityHit"
+        },
+        {
+          "$ref": "#/$defs/questUpdated"
+        },
+        {
+          "$ref": "#/$defs/currencyGained"
+        },
+        {
+          "$ref": "#/$defs/currencySpent"
+        },
+        {
+          "$ref": "#/$defs/resonanceChanged"
+        },
+        {
+          "$ref": "#/$defs/veilWardChanged"
+        },
+        {
+          "$ref": "#/$defs/hollowEchoResult"
+        },
+        {
+          "$ref": "#/$defs/hollowCorruptionChanged"
+        },
+        {
+          "$ref": "#/$defs/dispositionChanged"
+        },
+        {
+          "$ref": "#/$defs/worldEvent"
+        },
+        {
+          "$ref": "#/$defs/transcriptEntry"
+        },
+        {
+          "$ref": "#/$defs/companionCue"
+        },
+        {
+          "$ref": "#/$defs/creationCards"
+        },
+        {
+          "$ref": "#/$defs/creationCardSelected"
+        },
+        {
+          "$ref": "#/$defs/specializationChoice"
+        },
+        {
+          "$ref": "#/$defs/patronAbilitiesUpdated"
+        }
+      ]
+    },
+    "serverInternal": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/vaeltiEchoWarning"
+        },
+        {
+          "$ref": "#/$defs/hiddenRevealed"
+        }
+      ]
+    },
+    "publishedEvent": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/clientEvent"
+        },
+        {
+          "$ref": "#/$defs/serverInternal"
+        }
+      ]
+    }
+  }
+}

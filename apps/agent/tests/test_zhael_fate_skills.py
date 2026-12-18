@@ -120,7 +120,8 @@ async def test_ally_gather_waits_and_selects_from_current_nodes(world, party, de
     )
     assert (packet["dramatic"], packet["context"]) == (kept["dramatic"], kept["context"])
     assert event_types(session).count("dice_roll") == 1
-    assert event_types(session).count("hidden_revealed") == int(not depleted)
+    assert [event.event_type for event in session.event_bus.drain()].count("hidden_revealed") == int(not depleted)
+    assert "hidden_revealed" not in event_types(session)
     assert event_types(session).count("inventory_updated") == 1
     assert event_types(session).count("play_sound") == 1
     assert not session.session_items_found
@@ -151,7 +152,10 @@ async def test_ally_discovery_waits_before_granting_and_advances_primary_quest(w
         else:
             session.party.members.extend(PartyState.solo("new_ally").members)
         assert not session.attempted_discoveries
-        assert event_types(session) == ["hidden_revealed"]
+        assert [
+            event.payload["element_id"] for event in session.event_bus.drain() if event.event_type == "hidden_revealed"
+        ] == [token]
+        assert event_types(session) == []
         kept = await keep(call, offer)
     discovered = kept_face == 20
     assert kept["outcome"] == ("discovered" if discovered else "not_found")
@@ -166,7 +170,8 @@ async def test_ally_discovery_waits_before_granting_and_advances_primary_quest(w
     [packet] = [e for e in published_payloads(session.room) if e.get("roll_type") == "skill_check"]
     assert (packet["roll"], packet["modifier"], packet["total"]) == (kept_face, kept["modifier"], kept["total"])
     assert "success" not in packet
-    assert event_types(session).count("hidden_revealed") == 1 + int(discovered)
+    assert [event.event_type for event in session.event_bus.drain()].count("hidden_revealed") == int(discovered)
+    assert "hidden_revealed" not in event_types(session)
     assert event_types(session).count("quest_updated") == int(discovered and party_quest)
 
 

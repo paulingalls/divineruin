@@ -126,7 +126,6 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
   <div class="grid">
     <button class="btn" onclick="send({type:'session_init',character:{name:'Kael',race:'Human',class:'Warden',level:3,xp:450,hp:{current:24,max:30},attributes:{strength:14,dexterity:12,constitution:13,intelligence:10,wisdom:15,charisma:8},ac:16,proficiencies:['athletics','perception','survival'],equipment:{main_hand:{name:'Iron Longsword',damage:'1d8+2'},armor:{name:'Chain Mail',ac:16},shield:null},gold:47,divine_favor:{patron:'Solwyn',level:12,max:100}},location:{id:'accord_market_square',name:'Market Square',atmosphere:'Bustling stalls and the smell of fresh bread.',region:'Accord of Tides',tags:['urban','market','busy'],ambient_sounds:'market_bustle',exits:{north:{destination:'accord_guild_hall'},south:{destination:'accord_dockside'},east:{destination:'accord_temple_row'}}},world_state:{time:'day',day:14,season:'spring'},portraits:{companion:{primary:'/api/assets/images/placeholder',alert:'/api/assets/images/placeholder'},npcs:{INNKEEPER_MAREN:{name:'Maren',url:'/api/assets/images/placeholder'},GUILDMASTER_TORIN:{name:'Guildmaster Torin',url:'/api/assets/images/placeholder'},SCHOLAR_EMRIS:{name:'Emris of the Diaspora',url:'/api/assets/images/placeholder'},GRIMJAW_BLACKSMITH:{name:'Grimjaw',url:'/api/assets/images/placeholder'}}},quests:[{quest_id:'q_greyvale_anomaly',quest_name:'The Greyvale Anomaly',type:'main',current_stage:1,stages:[{id:'s0',name:'Discovery',objective:'Investigate the strange lights near the old mill.'},{id:'s1',name:'The Source',objective:'Find the source of corruption in the mill basement.'},{id:'s2',name:'Confrontation',objective:'Defeat or seal the Hollow rift.'}]}],map_progress:[{location_id:'accord_market_square',connections:['accord_guild_hall','accord_dockside','accord_temple_row']},{location_id:'accord_hearthstone_tavern',connections:['accord_dockside','accord_market_square']}]})">Session Init (Full)</button>
     <button class="btn" onclick="send({type:'session_end',summary:'You defended the market from a goblin raid and discovered a lead on the Hollow rift beneath the old mill. Maren the Innkeeper offered shelter and information.',key_events:['Defended the market','Found a clue at the mill'],decisions:['Accepted Maren’s shelter'],locations_visited:['Market square','Old mill'],xp_earned:175,items_found:['Hollow-Touched Compass','Healing Potion'],quest_progress:['The Greyvale Anomaly: advanced to The Source'],duration:2700,next_hooks:['The mill basement awaits','Maren mentioned a missing merchant'],story_moments:[{moment_key:'goblin_raid_defense',description:'You held the market square against a goblin raid, rallying the merchants to safety.',image_url:'/api/assets/images/placeholder'},{moment_key:'hollow_compass_discovery',description:'In the wreckage, you found a compass whose needle points toward corruption.',image_url:'/api/assets/images/placeholder'},{moment_key:'maren_alliance',description:'Maren the Innkeeper offered shelter and shared what she knows of the missing merchant.',image_url:null}]})">Session End (Summary)</button>
-    <button class="btn" onclick="send({type:'session_end'})">Session End (No Summary)</button>
   </div>
 </div>
 
@@ -143,9 +142,9 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <div class="section" id="sec-combat">
   <h2>Dice &amp; Combat</h2>
   <div class="grid">
-    <button class="btn" onclick="send({type:'dice_result',roll:14,modifier:2,total:16,success:true,roll_type:'skill_check',narrative:'The lock clicks open beneath your nimble fingers.'})">Skill Check Success</button>
-    <button class="btn" onclick="send({type:'dice_result',roll:3,modifier:2,total:5,success:false,roll_type:'skill_check',narrative:'The mechanism jams — your pick snaps inside the lock.'})">Skill Check Failure</button>
-    <button class="btn" onclick="send({type:'dice_result',roll:20,modifier:4,total:24,success:true,roll_type:'attack',narrative:'A devastating blow! The blade finds the gap in its armor.'})">Critical Hit (Nat 20)</button>
+    <button class="btn" onclick="send({type:'dice_roll',roll:14,modifier:2,total:16,success:true,roll_type:'skill_check',narrative:'The lock clicks open beneath your nimble fingers.'})">Skill Check Success</button>
+    <button class="btn" onclick="send({type:'dice_roll',roll:3,modifier:2,total:5,success:false,roll_type:'skill_check',narrative:'The mechanism jams — your pick snaps inside the lock.'})">Skill Check Failure</button>
+    <button class="btn" onclick="send({type:'dice_roll',roll:20,modifier:4,total:24,success:true,roll_type:'attack',narrative:'A devastating blow! The blade finds the gap in its armor.'})">Critical Hit (Nat 20)</button>
     <button class="btn" onclick="send({type:'combat_started',difficulty:'moderate'})">Combat Start (Moderate)</button>
     <button class="btn" onclick="send({type:'combat_started',difficulty:'hard'})">Combat Start (Hard)</button>
     <button class="btn" onclick="send({type:'combat_ui_update',round:2,combatants:[{id:'c1',name:'Kael',isAlly:true,hpCurrent:24,hpMax:30,conditions:[{type:'exhausted',stacks:2,source:'forced_march'}],isActive:true},{id:'c2',name:'Goblin Scout',isAlly:false,hpCurrent:8,hpMax:12,conditions:[],isActive:false},{id:'c3',name:'Goblin Shaman',isAlly:false,hpCurrent:15,hpMax:18,conditions:[{type:'shielded',stacks:1,source:'spell'}],isActive:false}]})">Combat UI Update</button>
@@ -168,9 +167,9 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <div class="section" id="sec-quest">
   <h2>Quest</h2>
   <div class="grid">
-    <button class="btn" onclick="send({type:'quest_update',quest_name:'The Greyvale Anomaly',objective:'Investigate the strange lights near the old mill.',status:'active',stage_name:'Discovery'})">Quest Update</button>
-    <button class="btn" onclick="send({type:'quest_update',quest_name:'The Greyvale Anomaly',quest_id:'q_greyvale_anomaly',objective:'Find the source of corruption in the mill basement.',status:'active',stage_name:'The Source',new_stage:1})">Quest Advance (stage 1)</button>
-    <button class="btn" onclick="send({type:'quest_update',quest_name:'The Greyvale Anomaly',quest_id:'q_greyvale_anomaly',objective:'Defeat or seal the Hollow rift.',status:'active',stage_name:'Confrontation',new_stage:2})">Quest Advance (stage 2)</button>
+    <button class="btn" onclick="send({type:'quest_updated',quest_name:'The Greyvale Anomaly',objective:'Investigate the strange lights near the old mill.',status:'active',stage_name:'Discovery'})">Quest Update</button>
+    <button class="btn" onclick="send({type:'quest_updated',quest_name:'The Greyvale Anomaly',quest_id:'q_greyvale_anomaly',objective:'Find the source of corruption in the mill basement.',status:'active',stage_name:'The Source',new_stage:1})">Quest Advance (stage 1)</button>
+    <button class="btn" onclick="send({type:'quest_updated',quest_name:'The Greyvale Anomaly',quest_id:'q_greyvale_anomaly',objective:'Defeat or seal the Hollow rift.',status:'active',stage_name:'Confrontation',new_stage:2})">Quest Advance (stage 2)</button>
   </div>
 </div>
 
@@ -321,7 +320,7 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
 <div class="section" id="sec-custom">
   <h2>Custom Event</h2>
   <div class="custom-area">
-    <textarea id="custom">{ "type": "dice_result", "roll": 17, "modifier": 3, "total": 20, "success": true, "roll_type": "attack", "narrative": "Your arrow finds its mark." }</textarea>
+    <textarea id="custom">{ "type": "dice_roll", "roll": 17, "modifier": 3, "total": 20, "success": true, "roll_type": "attack", "narrative": "Your arrow finds its mark." }</textarea>
     <button class="btn" onclick="sendCustom()">Send</button>
   </div>
 </div>

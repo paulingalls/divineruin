@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from livekit import rtc
 
 import event_types as E
-from world_schema import validate_wire
+from game_event_envelope import admit_game_event
 
 if TYPE_CHECKING:
     from event_bus import EventBus
@@ -18,11 +18,6 @@ if TYPE_CHECKING:
 logger = logging.getLogger("divineruin.events")
 
 MAX_CONNECT_WAIT_S = 10.0
-
-_WIRE_SCHEMAS = {
-    E.PATRON_ABILITIES_UPDATED: "wire/patron_snapshot.schema.json",
-    E.HP_CHANGED: "wire/hp_changed.schema.json",
-}
 
 
 async def _wait_for_connection(room: rtc.Room) -> None:
@@ -56,8 +51,7 @@ async def publish_game_event(
     disconnected room, then warn and skip the client send. Skip the event bus
     if event_bus is None.
     """
-    if schema := _WIRE_SCHEMAS.get(event_type):
-        validate_wire(schema, payload)
+    packet = admit_game_event(event_type, payload)
     if event_type == E.PATRON_ABILITIES_UPDATED and destination_identities != [payload["player_id"]]:
         raise ValueError("Patron snapshot must target its player")
     if event_type == E.SESSION_INIT:
@@ -82,7 +76,7 @@ async def publish_game_event(
             except RuntimeError:
                 logger.warning("Room disconnected, skipping %s event", event_type)
                 return
-        data = json.dumps({"type": event_type, **payload}).encode("utf-8")
+        data = json.dumps(packet).encode("utf-8")
         if destination_identities is None:
             await room.local_participant.publish_data(data, reliable=True, topic="game_events")
         else:
@@ -101,12 +95,9 @@ async def publish_hidden_revealed(
     skill: str,
     event_bus: EventBus | None = None,
 ) -> None:
-    """Emit E.HIDDEN_REVEALED with the canonical reveal payload. Single source of truth for the
-    4-key wire contract (element_id / attaches_to / description / skill) consumed by
-    bg_event_handlers — both the gather rich-find and the discover check reveal paths route here so
-    the payload shape can't drift between producers."""
+    """Publish the reveal for the background process."""
     await publish_game_event(
-        room,
+        None,
         E.HIDDEN_REVEALED,
         {
             "element_id": element_id,

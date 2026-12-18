@@ -14,7 +14,7 @@ from game_events import publish_game_event
 from patron_ability_events import snapshot
 
 _SCHEMA = "wire/patron_snapshot.schema.json"
-_VALID = FIXTURE["events"]["patron_abilities_updated"]
+_VALID = {key: value for key, value in FIXTURE["events"]["patron_abilities_updated"].items() if key != "type"}
 _MISSING = object()
 
 

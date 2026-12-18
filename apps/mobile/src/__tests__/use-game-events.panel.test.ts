@@ -1,3 +1,4 @@
+import { receiveGameEvent } from "./use-game-events.receipt";
 import { authStore } from "@/stores/auth-store";
 import { test, expect, beforeEach } from "bun:test";
 import { handleGameEvent, handleGameEventMessage } from "@/audio/game-event-handler";
@@ -91,10 +92,6 @@ test("quest_updated completion marks quest completed and clears the HUD objectiv
   expect(quest.stages.every((s) => s.completed)).toBe(true);
   expect(hudStore.getState().activeObjective).toBeNull();
   expect(hudStore.getState().questObjectiveVisible).toBe(false);
-});
-
-test("inventory_updated does not crash without inventory array", () => {
-  expect(() => handleGameEvent({ type: "inventory_updated" })).not.toThrow();
 });
 
 test("session_init populates panelStore characterDetail", () => {
@@ -385,7 +382,7 @@ test("inventory_updated ignores a scoped snapshot before local identity is known
     ],
   });
   expect(panelStore.getState().inventory).toEqual([]);
-  handleGameEvent({
+  receiveGameEvent({
     type: "inventory_updated",
     inventory: [
       {

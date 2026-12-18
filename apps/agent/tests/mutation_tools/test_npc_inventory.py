@@ -4,7 +4,7 @@ import json
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from inventory_snapshot_fixture import snapshot_query
+from inventory_snapshot_fixture import inventory_item, snapshot_query
 from livekit.agents.llm import ToolError
 from sample_fixtures import (
     SAMPLE_ITEM,
@@ -137,7 +137,7 @@ class TestTransactGain:
         mock_mutations.add_inventory_item = AsyncMock()
         mock_queries = MagicMock()
         mock_queries.get_player_inventory = AsyncMock(return_value=[SAMPLE_ITEM])
-        mock_queries.get_inventory_snapshot = snapshot_query([SAMPLE_ITEM])
+        mock_queries.get_inventory_snapshot = snapshot_query([inventory_item(**SAMPLE_ITEM)])
         ctx = _make_context()
         result = json.loads(
             await _transact_impl(
@@ -196,7 +196,7 @@ class TestTransactGain:
         mock_mutations.add_inventory_item = AsyncMock()
         mock_queries = MagicMock()
         mock_queries.get_player_inventory = AsyncMock(return_value=[SAMPLE_ITEM])
-        mock_queries.get_inventory_snapshot = snapshot_query([SAMPLE_ITEM])
+        mock_queries.get_inventory_snapshot = snapshot_query([inventory_item(**SAMPLE_ITEM)])
         room = _make_mock_room()
         ctx = _make_context(room=room)
         await _transact_impl(
@@ -216,7 +216,7 @@ class TestTransactGain:
         second_call = json.loads(room.local_participant.publish_data.call_args_list[1][0][0])
         assert second_call["type"] == E.INVENTORY_UPDATED
         assert second_call["player_id"] == "player_1"
-        assert second_call["inventory"] == [SAMPLE_ITEM]
+        assert second_call["inventory"] == [inventory_item(**SAMPLE_ITEM)]
 
 
 class TestTransactLose:
@@ -232,7 +232,7 @@ class TestTransactLose:
         mock_queries = MagicMock()
         mock_queries.get_inventory_item = AsyncMock(return_value=slot)
         mock_queries.get_player_inventory = AsyncMock(return_value=[SAMPLE_ITEM])
-        mock_queries.get_inventory_snapshot = snapshot_query([SAMPLE_ITEM])
+        mock_queries.get_inventory_snapshot = snapshot_query([inventory_item(**SAMPLE_ITEM)])
         mock_inventory_mutations = MagicMock()
         mock_inventory_mutations.transact_inventory = AsyncMock(return_value=remaining)
         return mock_conn, mock_db, mock_content, mock_queries, mock_inventory_mutations

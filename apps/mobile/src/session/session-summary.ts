@@ -1,4 +1,7 @@
-import validate, { schemaSource } from "@divineruin/shared/wire/session_summary";
+import validate, {
+  schemaSource,
+  type SessionSummary as WireSummary,
+} from "@divineruin/shared/wire/session_summary";
 import { wireIssue } from "@/audio/wire-diagnostic";
 import type { SessionSummary } from "@/stores/session-store";
 
@@ -8,6 +11,13 @@ export function mapSessionSummary(payload: unknown, lastLocationId: string): Ses
     return null;
   }
 
+  return mapAdmittedSessionSummary(payload, lastLocationId);
+}
+
+export function mapAdmittedSessionSummary(
+  payload: WireSummary,
+  lastLocationId: string,
+): SessionSummary {
   return {
     summary: payload.summary,
     xpEarned: payload.xp_earned,

@@ -7,7 +7,7 @@ from _combat_end_fixtures import (  # noqa: F401  (autouse fixtures)
     default_condition_persistence,
     default_player_row,
 )
-from inventory_snapshot_fixture import snapshot_query
+from inventory_snapshot_fixture import inventory_item, snapshot_query
 
 import combat_damage
 import combat_durability
@@ -216,7 +216,7 @@ async def _run_enemy_turn(ctx, inventory, *, shield_reaction=None, hit=True, dam
     mutations = AsyncMock()
     queries = AsyncMock()
     queries.get_player_inventory = AsyncMock(return_value=inventory)
-    queries.get_inventory_snapshot = snapshot_query(inventory)
+    queries.get_inventory_snapshot = snapshot_query([inventory_item(**row) for row in inventory])
     with (
         patch.object(
             combat_support.check_resolution_attack,
@@ -329,7 +329,7 @@ async def _run_end_combat(ctx, inventory, *, outcome="victory"):
     queries.get_players_for_update = AsyncMock(side_effect=lambda ids, **kw: {pid: {"player_id": pid} for pid in ids})
     queries.get_player = AsyncMock(return_value={})
     queries.get_player_inventory = AsyncMock(return_value=inventory)
-    queries.get_inventory_snapshot = snapshot_query(inventory)
+    queries.get_inventory_snapshot = snapshot_query([inventory_item(**row) for row in inventory])
     with patch.object(
         combat_end,
         "_accrue_durability",
