@@ -117,7 +117,6 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
   <a href="#sec-music">Music</a>
   <a href="#sec-sound">Sound</a>
   <a href="#sec-transcript">Transcript</a>
-  <a href="#sec-narration">Narration</a>
   <a href="#sec-custom">Custom</a>
 </nav>
 
@@ -307,14 +306,6 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
     <button class="btn" onclick="send({type:'transcript_entry',speaker:'npc',player_id:null,character:'INNKEEPER_MAREN',emotion:'warm',text:'Welcome back, traveler. Your usual table is free — and I have news about that merchant you were asking after.',timestamp:Date.now()/1000})">NPC Dialogue</button>
     <button class="btn" onclick="send({type:'transcript_entry',speaker:'player',player_id:null,emotion:null,character:'Kael',text:'I want to check the old mill before nightfall.',timestamp:Date.now()/1000})">Player Speech</button>
     <button class="btn" onclick="send({type:'transcript_entry',speaker:'tool',player_id:null,emotion:null,character:null,text:'Perception check: rolled 14 + 3 (modifier) = 17. Success — you notice faint scratch marks on the cellar door.',timestamp:Date.now()/1000})">Tool Result</button>
-  </div>
-</div>
-
-<div class="section" id="sec-narration">
-  <h2>Narration</h2>
-  <div class="grid">
-    <button class="btn" onclick="send({type:'play_narration',url:'/api/audio/narration/sample_001.mp3'})">Play Narration (sample)</button>
-    <button class="btn" onclick="send({type:'play_narration',url:'/api/audio/narration/intro.mp3'})">Play Narration (intro)</button>
   </div>
 </div>
 

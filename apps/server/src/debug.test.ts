@@ -65,7 +65,6 @@ describe("handleDebugPage", () => {
       "creation_card_selected",
       "divine_favor_changed",
       "hollow_corruption_changed",
-      "play_narration",
       "player_portrait_ready",
       "location_changed",
       "quest_updated",
@@ -127,7 +126,6 @@ describe("handleDebugPage", () => {
       "sec-music",
       "sec-sound",
       "sec-transcript",
-      "sec-narration",
       "sec-custom",
     ];
     for (const id of sectionIds) {
