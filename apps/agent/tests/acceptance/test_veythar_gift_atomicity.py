@@ -29,6 +29,8 @@ def test_two_sessions_spend_one_pending_discovery(harness):
         await second.connect(harness)
         assert first.sd.combat_state_lock is not second.sd.combat_state_lock
         first.events.clear()
+        first.sd.event_bus.drain()
+        second.sd.event_bus.drain()
         tasks = []
         with patch("check_resolution.dice_roll", return_value=_d20(20)) as rolls:
             try:
@@ -69,7 +71,7 @@ def test_two_sessions_spend_one_pending_discovery(harness):
         assert await first.state() == {"spent": True, "pending": None}
         events = first.events + second.events
         bus = first.sd.event_bus.drain() + second.sd.event_bus.drain()
-        assert sum(event.event_type == E.HIDDEN_REVEALED for event in bus) == 1
+        assert [event.payload["element_id"] for event in bus if event.event_type == E.HIDDEN_REVEALED] == [ITEM]
         assert all(event["type"] != E.HIDDEN_REVEALED for event in events)
         assert sum(e["type"] == E.DICE_ROLL for e in events) == 1
 
@@ -107,6 +109,7 @@ def test_discovery_spend_rewards_and_session_effects_roll_back(harness):
                 raise ToolError("injected gift rollback")
 
         walk.events.clear()
+        walk.sd.event_bus.drain()
         with patch.object(db_mutations, "set_player_quest", fail_after_rewards):
             # This error occurs after the die, unlike a refusal before rolling.
             with patch("check_resolution.dice_roll", return_value=_d20(20)) as rolls:
@@ -123,6 +126,7 @@ def test_discovery_spend_rewards_and_session_effects_roll_back(harness):
         ) == metrics
         assert walk.sd.combat_state is combat and walk.sd.attempted_discoveries == attempts
         assert walk.events == []
+        assert walk.sd.event_bus.drain() == []
         await walk.rewarded(await walk.use())
 
     harness.run_sync(scenario())
