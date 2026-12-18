@@ -23,7 +23,7 @@ import {
   VALID_HOLLOW_ECHO_BANDS,
 } from "./game-event-parsing";
 import type { DataChannelEvent } from "./game-event-parsing";
-import { applyValidatedInventory } from "./inventory-refresh";
+import { applyInventorySnapshot } from "./inventory-refresh";
 import { handleCombatHud, handleHpChanged } from "./game-event-hp";
 import { parseMapLocations } from "./game-event-map";
 import { handleSessionInit } from "./game-event-session-init";
@@ -459,11 +459,9 @@ export function handleGameEvent(event: DataChannelEvent): void {
       }
       return;
 
-    case E.INVENTORY_UPDATED: {
-      const local = authStore.getState().playerId ?? characterStore.getState().character?.playerId;
-      if (event.player_id === local) applyValidatedInventory(event);
+    case E.INVENTORY_UPDATED:
+      applyInventorySnapshot(event);
       return;
-    }
 
     case E.SKILL_TIER_ADVANCED:
     case E.LEVEL_UP:
