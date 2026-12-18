@@ -99,7 +99,7 @@ const send = (packet: string) =>
   handleGameEventMessage({ from: agent, payload: encoder.encode(packet) });
 const packetType = (packet: string) => (JSON.parse(packet) as { type: string }).type;
 
-test("each client event captured from Python reaches mobile dispatch", () => {
+test("each client event captured from Python is admitted by mobile", () => {
   const expected = schema.$defs.clientEvent.oneOf.map(({ $ref }) => {
     const definition = $ref.slice("#/$defs/".length) as keyof typeof schema.$defs;
     const entry = schema.$defs[definition];
