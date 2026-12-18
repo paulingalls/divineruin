@@ -91,7 +91,7 @@ export type SessionEnd = {
       cancelled: true;
       [k: string]: unknown;
     }
-  | (SessionSummary & {
+  | (import("./session_summary").SessionSummary & {
       cancelled?: false;
       [k: string]: unknown;
     })
@@ -99,20 +99,6 @@ export type SessionEnd = {
     type: "session_end";
     [k: string]: unknown;
   };
-export type SessionSummary = Narrative & {
-  xp_earned: number;
-  items_found: string[];
-  quest_progress: string[];
-  locations_visited: string[];
-  duration: number;
-  story_moments: {
-    moment_key: string;
-    description: string;
-    image_url: string | null;
-    [k: string]: unknown;
-  }[];
-  [k: string]: unknown;
-};
 export type CombatStarted = CombatStarted1 & {
   type: "combat_started";
   [k: string]: unknown;
@@ -137,7 +123,7 @@ export type LevelUp = LevelUp1 & {
   type: "level_up";
   [k: string]: unknown;
 };
-export type HpChanged = HttpsSchemasDivineruinInvalidWireHpChangedSchemaJson & {
+export type HpChanged = import("./hp_changed").HpChanged & {
   type: "hp_changed";
   [k: string]: unknown;
 };
@@ -166,35 +152,10 @@ export type ItemAcquired = ItemAcquired1 & {
   type: "item_acquired";
   [k: string]: unknown;
 };
-export type InventoryUpdated = HttpsSchemasDivineruinInvalidWireInventorySnapshotSchemaJson & {
+export type InventoryUpdated = import("./inventory_snapshot").InventorySnapshot & {
   type: "inventory_updated";
   [k: string]: unknown;
 };
-export type Effects = {
-  type: string;
-  target?: string;
-  amount?: string;
-  trigger?: string;
-  description?: string;
-  bonus_condition?: string;
-  bonus_damage?: string;
-  bonus_damage_type?: string;
-  damage?: string;
-  damage_type?: string;
-  range?: string;
-  save?: string;
-  skill?: string;
-  versatile_damage?: string;
-  value?: number | string;
-  bonus?: number | string;
-  duration_minutes?: number;
-  properties?: string[];
-  quantity?: number;
-  magical?: boolean;
-  condition_immunities?: string[];
-  save_advantages?: string[];
-  advantage_vs?: ("prone" | "push")[];
-}[];
 export type ItemDurabilityHit = ItemDurabilityHit1 & {
   type: "item_durability_hit";
   [k: string]: unknown;
@@ -227,7 +188,7 @@ export type SpecializationChoice = SpecializationChoice1 & {
   type: "specialization_choice";
   [k: string]: unknown;
 };
-export type PatronAbilitiesUpdated = HttpsSchemasDivineruinInvalidWirePatronSnapshotSchemaJson & {
+export type PatronAbilitiesUpdated = import("./patron_snapshot").PatronSnapshot & {
   type: "patron_abilities_updated";
   [k: string]: unknown;
 };
@@ -252,13 +213,6 @@ export interface DiceRoll1 {
 }
 export interface SessionInit {
   type: "session_init";
-  [k: string]: unknown;
-}
-export interface Narrative {
-  summary: string;
-  key_events: string[];
-  decisions: string[];
-  next_hooks: string[];
   [k: string]: unknown;
 }
 export interface LocationChanged {
@@ -360,12 +314,6 @@ export interface LevelUp1 {
   }[];
   [k: string]: unknown;
 }
-export interface HttpsSchemasDivineruinInvalidWireHpChangedSchemaJson {
-  current: number;
-  max: number;
-  temp_hp: number;
-  [k: string]: unknown;
-}
 export interface DivineFavorChanged1 {
   new_level: number;
   max: number;
@@ -394,31 +342,6 @@ export interface ItemAcquired1 {
   stats?: {
     [k: string]: unknown;
   };
-  [k: string]: unknown;
-}
-export interface HttpsSchemasDivineruinInvalidWireInventorySnapshotSchemaJson {
-  player_id: string;
-  inventory_revision: string;
-  inventory: {
-    id: string;
-    name: string;
-    type: string;
-    slot_info: {
-      quantity?: number;
-      equipped?: boolean;
-      [k: string]: unknown;
-    };
-    tainted: boolean;
-    stolen_from: string | null;
-    image_url?: string;
-    rarity?: string;
-    description?: string;
-    weight?: number;
-    effects?: Effects;
-    lore?: string;
-    value_base?: number;
-    [k: string]: unknown;
-  }[];
   [k: string]: unknown;
 }
 export interface ItemDurabilityHit1 {
@@ -518,28 +441,4 @@ export interface Items {
   id: string;
   name: string;
   description: string;
-}
-export interface HttpsSchemasDivineruinInvalidWirePatronSnapshotSchemaJson {
-  player_id: string;
-  patron_revision: number;
-  divine_favor: {
-    patron: string;
-    level: number;
-    max: number;
-    [k: string]: unknown;
-  } | null;
-  abilities: {
-    id: string;
-    name: string;
-    tier: "Acknowledged" | "Devoted" | "Exalted";
-    recharge: "always" | "short_rest" | "long_rest" | "per_session";
-    status: "active" | "pending";
-    eligible: boolean;
-    available: boolean;
-    spent: boolean;
-    reason: string | null;
-    state: "ready" | "spent" | "locked";
-    [k: string]: unknown;
-  }[];
-  [k: string]: unknown;
 }
