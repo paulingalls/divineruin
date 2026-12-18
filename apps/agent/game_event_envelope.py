@@ -32,8 +32,9 @@ def admit_game_event(event_type: str, payload: dict) -> dict:
     validator = schema_validator(SCHEMA, definition)
     errors = list(validator.iter_errors(packet))
     if not isinstance(packet, dict):
-        # Prefer the payload schema's object diagnostic when this event has one.
+        # Prefer the payload's object error over property or union diagnostics.
         errors.reverse()
+        errors.sort(key=lambda error: error.validator != "type")
     for error in errors:
         # In a failed session-end union, the summary branch explains the refusal.
         if error.validator == "anyOf":

@@ -3,6 +3,7 @@
 import asyncio
 import json
 from pathlib import Path
+from typing import cast
 from unittest.mock import AsyncMock, patch
 
 from _paid_tests import install_paid_call_guard
@@ -24,6 +25,7 @@ async def refusals() -> list[dict]:
         (E.PLAY_SOUND, {"type": E.PLAY_SOUND}),
         (E.PLAY_SOUND, {"type": E.DICE_ROLL}),
         (E.PLAY_SOUND, {"type": None}),
+        (E.STATUS_EFFECT, cast(dict, [])),
         (E.INVENTORY_UPDATED, {"player_id": "wire-player", "inventory": []}),
         (E.SESSION_END, {key: value for key, value in GUEST.items() if key not in {"type", "summary"}}),
     ]:

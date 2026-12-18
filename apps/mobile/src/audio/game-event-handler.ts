@@ -49,16 +49,15 @@ export function handleGameEventMessage(msg: ReceivedDataMessage): void {
   }
 }
 
-/**
- * True when a caster-scoped HUD event targets the local player (M14 story-004 / story-006). The
- * agent pushes each party member's own state under a caster_id; the HUD keeps ONE global indicator,
- * so it updates only for the local id. A push with no caster_id, or before the local id is known
- * (pre-SESSION_INIT), is treated as the local player's (single-player back-compat).
- */
-function isEventForLocalPlayer(casterId: unknown): boolean {
+function targetsLocalPlayer(playerId: string): boolean {
   const localPlayerId =
     authStore.getState().playerId ?? characterStore.getState().character?.playerId;
-  return typeof casterId !== "string" || !localPlayerId || casterId === localPlayerId;
+  return !localPlayerId || playerId === localPlayerId;
+}
+
+// Older event payloads may omit the recipient in solo sessions.
+function isEventForLocalPlayer(playerId: unknown): boolean {
+  return typeof playerId !== "string" || targetsLocalPlayer(playerId);
 }
 
 export function handleGameEvent(event: DataChannelEvent): void {
@@ -218,7 +217,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
     }
 
     case E.RESONANCE_CHANGED: {
-      if (isEventForLocalPlayer(event.caster_id)) {
+      if (targetsLocalPlayer(event.caster_id)) {
         hudStore.getState().setResonanceState(event.state);
       }
       return;

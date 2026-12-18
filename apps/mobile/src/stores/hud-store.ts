@@ -1,4 +1,7 @@
-import type { CombatUiUpdate } from "@divineruin/shared/wire/game_event";
+import type {
+  CombatUiUpdate,
+  StatusEffect as StatusEffectEvent,
+} from "@divineruin/shared/wire/game_event";
 import { createStore } from "zustand/vanilla";
 
 import { BrandColors } from "@/constants/theme";
@@ -26,7 +29,7 @@ export interface OverlayEntry {
 export interface StatusEffect {
   id: string;
   name: string;
-  category: "buff" | "debuff";
+  category: Extract<StatusEffectEvent, { action: "add" }>["category"];
 }
 
 export interface ActiveObjective {
