@@ -41,7 +41,9 @@ export declare const types: {
   readonly specializationChoice: "specialization_choice";
   readonly patronAbilitiesUpdated: "patron_abilities_updated";
 };
-export declare const payloadSources: Readonly<Partial<Record<string, string>>>;
+export declare const eventSchemaSources: Readonly<
+  Partial<Record<string, readonly (readonly [string, string])[]>>
+>;
 export type GameEvent = ClientEvent;
 export type ClientEvent =
   | PlaySound

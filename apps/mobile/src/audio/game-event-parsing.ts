@@ -1,9 +1,9 @@
 import validate, {
-  payloadSources,
+  eventSchemaSources,
   schemaSource,
-  types,
   type GameEvent,
 } from "@divineruin/shared/wire/game_event";
+import type { ErrorObject } from "ajv";
 import { wireIssue } from "./wire-diagnostic";
 import type { InventoryItem, ItemRarity } from "@/stores/panel-store";
 
@@ -57,6 +57,19 @@ export function extractExitConnections(exits: Record<string, unknown>): string[]
 /** Maximum payload size for data channel messages (1 MB). */
 export const MAX_EVENT_PAYLOAD_BYTES = 1_048_576;
 
+function diagnosticSource(type: string, issue: ErrorObject): string {
+  if (issue.schemaPath === "#/unevaluatedProperties") return schemaSource;
+  let path = issue.instancePath;
+  if (issue.keyword === "required" && typeof issue.params.missingProperty === "string") {
+    path += `/${issue.params.missingProperty.replaceAll("~", "~0").replaceAll("/", "~1")}`;
+  }
+  const sources = Object.hasOwn(eventSchemaSources, type) ? eventSchemaSources[type] : undefined;
+  return (
+    sources?.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`))?.[1] ??
+    schemaSource
+  );
+}
+
 export function parseGameEvent(payload: Uint8Array): DataChannelEvent | null {
   if (payload.length > MAX_EVENT_PAYLOAD_BYTES) return null;
   let data: unknown;
@@ -74,19 +87,16 @@ export function parseGameEvent(payload: Uint8Array): DataChannelEvent | null {
       ? String(discriminator)
       : JSON.stringify(discriminator);
   const errors = validate.errors ?? [];
-  // The cancellation alternative fails first when a summary is required.
-  const issue = errors.at(-1)?.keyword === "anyOf" ? errors.at(-2) : errors[0];
-  const source =
-    (type === types.sessionEnd &&
-      ["/player_id", "/cancelled"].includes(issue?.instancePath ?? "")) ||
-    issue?.keyword === "unevaluatedProperties" ||
-    (issue?.keyword === "discriminator" && issue.params.tag === "type")
-      ? schemaSource
-      : ((Object.hasOwn(payloadSources, type) ? payloadSources[type] : undefined) ?? schemaSource);
-  const label =
-    type === types.sessionEnd && source !== schemaSource
-      ? "[session-summary] Invalid session summary:"
-      : `[game-events] Invalid ${type}:`;
-  console.error(label, wireIssue(source, { errors: issue ? [issue] : [] }));
+  // A referenced payload explains a failed union more precisely than its envelope alternatives.
+  const issue = errors.some((error) => error.keyword === "anyOf")
+    ? (errors.find(
+        (error) => error.keyword !== "anyOf" && diagnosticSource(type, error) !== schemaSource,
+      ) ?? errors.at(0))
+    : errors.at(0);
+  const source = issue ? diagnosticSource(type, issue) : schemaSource;
+  console.error(
+    `[game-events] Invalid ${type}:`,
+    wireIssue(source, { errors: issue ? [issue] : [] }),
+  );
   return null;
 }

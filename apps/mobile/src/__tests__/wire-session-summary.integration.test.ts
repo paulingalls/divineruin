@@ -231,7 +231,7 @@ test.each(mutations)("local event refuses %s = %j", (path, value, diagnostic) =>
     send(encode(packet));
     expect(sessionStore.getState()).toBe(before);
     expect(error).toHaveBeenCalledWith(
-      "[session-summary] Invalid session summary:",
+      "[game-events] Invalid session_end:",
       `wire/session_summary.schema.json: ${diagnostic}`,
     );
   } finally {

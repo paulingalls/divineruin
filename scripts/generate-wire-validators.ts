@@ -23,11 +23,24 @@ async function readSchemas(): Promise<Map<string, WireSchema>> {
   );
 }
 
-function payloadReference(schema: JSONSchema): string | undefined {
-  if (schema.$ref && !schema.$ref.startsWith("#")) return schema.$ref;
-  return [...(schema.allOf ?? []), ...(schema.anyOf ?? [])]
-    .map(payloadReference)
-    .find((reference) => reference !== undefined);
+function eventSources(schema: JSONSchema, url: string): [string, string][] {
+  const envelope = url.slice(schemaBase.length);
+  const paths = new Map<string, string>();
+
+  function visit(node: JSONSchema, path: string) {
+    if (node.$ref && !node.$ref.startsWith("#")) {
+      paths.set(path, new URL(node.$ref, url).href.slice(schemaBase.length));
+    }
+    for (const [key, property] of Object.entries(node.properties ?? {})) {
+      const pointer = `${path}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`;
+      paths.set(pointer, envelope);
+      if (typeof property === "object") visit(property, pointer);
+    }
+    for (const branch of [...(node.allOf ?? []), ...(node.anyOf ?? [])]) visit(branch, path);
+  }
+
+  visit(schema, "");
+  return [...paths].sort(([left], [right]) => right.length - left.length);
 }
 
 function typeNameFor(stem: string): string {
@@ -114,15 +127,17 @@ async function render(
   const runtimeConstants = constants.length
     ? `export const types = Object.freeze(${JSON.stringify(Object.fromEntries(constants))});\n`
     : "";
-  const payloadSources = eventDefinitions.flatMap(({ type, definition }) => {
-    const reference = payloadReference(definition);
-    return reference ? [[type, new URL(reference, url).href.slice(schemaBase.length)]] : [];
+  const sources = eventDefinitions.flatMap(({ type, definition }) => {
+    const paths = eventSources(definition, url);
+    return paths.some(([, source]) => source !== url.slice(schemaBase.length))
+      ? [[type, paths]]
+      : [];
   });
-  const runtimeSources = payloadSources.length
-    ? `export const payloadSources = Object.freeze(${JSON.stringify(Object.fromEntries(payloadSources))});\n`
+  const runtimeSources = sources.length
+    ? `export const eventSchemaSources = Object.freeze(${JSON.stringify(Object.fromEntries(sources))});\n`
     : "";
-  const declaredSources = payloadSources.length
-    ? "export declare const payloadSources: Readonly<Partial<Record<string, string>>>;\n"
+  const declaredSources = sources.length
+    ? "export declare const eventSchemaSources: Readonly<Partial<Record<string, readonly (readonly [string, string])[]>>>;\n"
     : "";
   const declaredConstants = constants.length
     ? `export declare const types: { ${constants

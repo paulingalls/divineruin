@@ -182,7 +182,7 @@ test("session end with a false cancellation flag still requires a summary", () =
       payload: encode({ type: E.SESSION_END, cancelled: false }),
     });
     expect(error).toHaveBeenCalledWith(
-      "[session-summary] Invalid session summary:",
+      "[game-events] Invalid session_end:",
       "wire/session_summary.schema.json: /: must have required property 'summary'",
     );
     expect(sessionStore.getState()).toBe(before);

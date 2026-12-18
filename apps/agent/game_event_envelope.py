@@ -1,6 +1,9 @@
 """Admit outgoing game events against their selected schema declarations."""
 
 from functools import cache
+from urllib.parse import urljoin
+
+from jsonschema.exceptions import ValidationError
 
 from world_schema import schema_definitions, schema_diagnostics, schema_validator
 
@@ -16,6 +19,15 @@ def _published_definitions() -> dict[str, str]:
             key = reference["$ref"].rsplit("/", 1)[1]
             result[definitions[key]["properties"]["type"]["const"]] = key
     return result
+
+
+def _diagnostic_source(definition: dict, error: ValidationError) -> str:
+    node = definition
+    for part in error.absolute_schema_path:
+        if isinstance(node, dict) and "$ref" in node:
+            return urljoin(SCHEMA, node["$ref"])
+        node = node[part]
+    return SCHEMA
 
 
 def admit_game_event(event_type: str, payload: dict) -> dict:
@@ -36,17 +48,11 @@ def admit_game_event(event_type: str, payload: dict) -> dict:
         errors.reverse()
         errors.sort(key=lambda error: error.validator != "type")
     errors.sort(key=lambda error: error.validator == "unevaluatedProperties")
+    event_schema = schema_definitions(SCHEMA)[definition]
     for error in errors:
-        # In a failed session-end union, the summary branch explains the refusal.
         if error.validator == "anyOf":
-            error = error.context[-1]
-        source = SCHEMA
-        node = schema_definitions(SCHEMA)[definition]
-        for part in error.absolute_schema_path:
-            if isinstance(node, dict) and "$ref" in node:
-                source = f"wire/{node['$ref']}"
-                break
-            node = node[part]
+            error = next((child for child in error.context if _diagnostic_source(event_schema, child) != SCHEMA), error)
+        source = _diagnostic_source(event_schema, error)
         if error.validator == "oneOf" and (tag := error.schema.get("discriminator")):
             property_name = tag["propertyName"]
             branch = next(
