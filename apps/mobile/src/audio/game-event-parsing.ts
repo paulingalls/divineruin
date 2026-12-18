@@ -5,10 +5,8 @@ import validate, {
   type GameEvent,
 } from "@divineruin/shared/wire/game_event";
 import { wireIssue } from "./wire-diagnostic";
-import { HOLLOW_ECHO_BANDS, MUSIC_STATES, RESONANCE_STATES } from "@divineruin/shared";
-import type { Combatant, Condition } from "@/stores/hud-store";
+import { MUSIC_STATES } from "@divineruin/shared";
 import type { InventoryItem, ItemRarity } from "@/stores/panel-store";
-import type { CombatDifficulty } from "@/stores/session-store";
 
 export type DataChannelEvent = GameEvent;
 
@@ -17,12 +15,6 @@ const decoder = new TextDecoder();
 export const VALID_RARITIES = new Set<ItemRarity>(["common", "uncommon", "rare", "legendary"]);
 
 export const VALID_MUSIC_STATES = new Set(MUSIC_STATES);
-
-export const VALID_DIFFICULTIES = new Set<CombatDifficulty>(["moderate", "hard"]);
-
-export const VALID_RESONANCE_STATES = new Set(RESONANCE_STATES);
-
-export const VALID_HOLLOW_ECHO_BANDS = new Set(HOLLOW_ECHO_BANDS);
 
 export function parseRarity(value: unknown): ItemRarity {
   return typeof value === "string" && VALID_RARITIES.has(value as ItemRarity)
@@ -50,52 +42,6 @@ export function parseInventoryItems(rawItems: Record<string, unknown>[]): Invent
       ...(typeof raw.image_url === "string" ? { imageUrl: raw.image_url } : {}),
     };
   });
-}
-
-export function parseCondition(raw: unknown): Condition | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  const c = raw as Record<string, unknown>;
-  if (typeof c.type !== "string") return null;
-  return {
-    type: c.type,
-    stacks: typeof c.stacks === "number" ? c.stacks : 1,
-    source: typeof c.source === "string" ? c.source : "",
-  };
-}
-
-function parseWildShape(raw: unknown): Combatant["wildShape"] {
-  if (typeof raw !== "object" || raw === null) return;
-  const { name, hpCurrent, hpMax } = raw as Record<string, unknown>;
-  if (
-    typeof name !== "string" ||
-    name === "" ||
-    typeof hpCurrent !== "number" ||
-    typeof hpMax !== "number"
-  )
-    return;
-  return { name, hpCurrent, hpMax };
-}
-
-export function parseCombatant(raw: unknown): Combatant | null {
-  if (typeof raw !== "object" || raw === null) return null;
-  const c = raw as Record<string, unknown>;
-  if (typeof c.id !== "string" || typeof c.name !== "string") return null;
-  const conditions = Array.isArray(c.conditions)
-    ? c.conditions.map(parseCondition).filter((x): x is Condition => x !== null)
-    : [];
-  const wildShape = parseWildShape(c.wildShape);
-  return {
-    ...(wildShape && { wildShape }),
-    id: c.id,
-    name: c.name,
-    isAlly: typeof c.isAlly === "boolean" ? c.isAlly : false,
-    yielded: c.yielded === true,
-    hpCurrent: typeof c.hpCurrent === "number" ? c.hpCurrent : 0,
-    hpMax: typeof c.hpMax === "number" ? c.hpMax : 1,
-    tempHp: typeof c.tempHp === "number" ? c.tempHp : 0,
-    conditions,
-    isActive: typeof c.isActive === "boolean" ? c.isActive : false,
-  };
 }
 
 export function extractExitConnections(exits: Record<string, unknown>): string[] {
@@ -136,7 +82,7 @@ export function parseGameEvent(payload: Uint8Array): DataChannelEvent | null {
   const source =
     (type === types.sessionEnd &&
       ["/player_id", "/cancelled"].includes(issue?.instancePath ?? "")) ||
-    issue?.keyword === "discriminator"
+    (issue?.keyword === "discriminator" && issue.params.tag === "type")
       ? schemaSource
       : ((Object.hasOwn(payloadSources, type) ? payloadSources[type] : undefined) ?? schemaSource);
   const label =

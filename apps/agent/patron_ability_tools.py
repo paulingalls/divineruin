@@ -255,6 +255,10 @@ async def _activate_combat_damage(
             if residue:
                 end_data["scene_residue"] = residue
 
+        if outcome is None:
+            await sink.emit(
+                session.room, E.COMBAT_UI_UPDATE, build_combat_ui_update(updated), event_bus=session.event_bus
+            )
         oath_changes = await oath_timed.changes(conn, updated, session, oath_before)
         if oath_changes:
             if end_data is None:
@@ -278,11 +282,6 @@ async def _activate_combat_damage(
             await publish_snapshots(session, end_data["level_up_recipients"])
     with isolated_publish(f"{name} events"):
         await sink.flush()
-    if handoff is None:
-        with isolated_publish(f"{name} combat update"):
-            await publish_game_event(
-                session.room, E.COMBAT_UI_UPDATE, build_combat_ui_update(updated), event_bus=session.event_bus
-            )
     with isolated_publish(f"{name} patron abilities"):
         await publish_patron_abilities(session.room, actor, session.event_bus)
     for member in session.party.members:
@@ -295,11 +294,12 @@ async def _activate_combat_damage(
 async def activate(
     context, ability_id, *, target_id=None, condition: str | None = None, destination: dict | None = None
 ) -> str:
-    from combat_events import isolated_publish
+    from combat_events import EventSink, isolated_publish
     from patron_ability_events import publish_patron_abilities
 
     session = context.userdata
     actor = session.acting_player_id
+    sink = EventSink()
     async with session.combat_state_lock:
         async with db.transaction() as conn:
             ability, updated, response, shield_target_row = await _spend_activation(
@@ -310,11 +310,13 @@ async def activate(
                 if shield_target_row is not None
                 else None
             )
+            if updated is not None:
+                await sink.emit(
+                    session.room, E.COMBAT_UI_UPDATE, build_combat_ui_update(updated), event_bus=session.event_bus
+                )
         if updated is not None:
             session.combat_state = updated
-            await publish_game_event(
-                session.room, E.COMBAT_UI_UPDATE, build_combat_ui_update(updated), event_bus=session.event_bus
-            )
+            await sink.flush()
         if health is not None:
             with isolated_publish("Community Shield HP"):
                 await publish_game_event(

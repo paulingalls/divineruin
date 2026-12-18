@@ -6,7 +6,7 @@ import * as E from "./event-types";
 import Constants from "expo-constants";
 import { getApiBase, resolveApiUrl } from "@/utils/base-url";
 import type { ReceivedDataMessage } from "@/livekit";
-import { sessionStore, type CombatDifficulty } from "@/stores/session-store";
+import { sessionStore } from "@/stores/session-store";
 import { mapAdmittedSessionSummary } from "@/session/session-summary";
 import { characterStore } from "@/stores/character-store";
 import { authStore } from "@/stores/auth-store";
@@ -15,13 +15,7 @@ import { hudStore } from "@/stores/hud-store";
 import { panelStore } from "@/stores/panel-store";
 import { portraitStore } from "@/stores/portrait-store";
 import type { CreationCard } from "@/stores/hud-store";
-import {
-  parseGameEvent,
-  VALID_MUSIC_STATES,
-  VALID_DIFFICULTIES,
-  VALID_RESONANCE_STATES,
-  VALID_HOLLOW_ECHO_BANDS,
-} from "./game-event-parsing";
+import { parseGameEvent, VALID_MUSIC_STATES } from "./game-event-parsing";
 import type { DataChannelEvent } from "./game-event-parsing";
 import { applyInventorySnapshot } from "./inventory-refresh";
 import { handleCombatHud, handleHpChanged } from "./game-event-hp";
@@ -55,16 +49,15 @@ export function handleGameEventMessage(msg: ReceivedDataMessage): void {
   }
 }
 
-/**
- * True when a caster-scoped HUD event targets the local player (M14 story-004 / story-006). The
- * agent pushes each party member's own state under a caster_id; the HUD keeps ONE global indicator,
- * so it updates only for the local id. A push with no caster_id, or before the local id is known
- * (pre-SESSION_INIT), is treated as the local player's (single-player back-compat).
- */
-function isEventForLocalPlayer(casterId: unknown): boolean {
+function targetsLocalPlayer(playerId: string): boolean {
   const localPlayerId =
     authStore.getState().playerId ?? characterStore.getState().character?.playerId;
-  return typeof casterId !== "string" || !localPlayerId || casterId === localPlayerId;
+  return !localPlayerId || playerId === localPlayerId;
+}
+
+// Older event payloads may omit the recipient in solo sessions.
+function isEventForLocalPlayer(playerId: unknown): boolean {
+  return typeof playerId !== "string" || targetsLocalPlayer(playerId);
 }
 
 export function handleGameEvent(event: DataChannelEvent): void {
@@ -95,7 +88,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
       );
       if (_diceStingerTimer) clearTimeout(_diceStingerTimer);
       _diceStingerTimer =
-        typeof event.success === "boolean"
+        event.success !== undefined
           ? setTimeout(() => {
               _diceStingerTimer = null;
               playSfx(event.success ? "success_sting" : "fail_sting");
@@ -138,12 +131,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
 
     case E.COMBAT_STARTED: {
       const ss = sessionStore.getState();
-      if (
-        typeof event.difficulty === "string" &&
-        VALID_DIFFICULTIES.has(event.difficulty as CombatDifficulty)
-      ) {
-        ss.setCombatDifficulty(event.difficulty as CombatDifficulty);
-      }
+      ss.setCombatDifficulty(event.difficulty);
       ss.setCombat(true);
       playSfx("sword_clash");
       return;
@@ -229,44 +217,20 @@ export function handleGameEvent(event: DataChannelEvent): void {
     }
 
     case E.RESONANCE_CHANGED: {
-      // HUD shows the qualitative state only; current/max are ignored. Unknown
-      // states are dropped (fail-safe) rather than corrupting the tracker.
-      // Multi-player (M14 story-004): the agent pushes each party member's own state under a
-      // caster_id. The HUD keeps ONE global resonance tracker, so filter to the local player.
-      if (
-        typeof event.state === "string" &&
-        isEventForLocalPlayer(event.caster_id) &&
-        VALID_RESONANCE_STATES.has(event.state)
-      ) {
+      if (targetsLocalPlayer(event.caster_id)) {
         hudStore.getState().setResonanceState(event.state);
       }
       return;
     }
 
     case E.HOLLOW_ECHO_RESULT:
-      // An Overreach cast tore the Veil. Flash the dramatic band overlay; only the
-      // qualitative band crosses the wire (raw d20 stays server-side). An unknown
-      // band is dropped (fail-safe) rather than rendering a blank overlay.
-      if (typeof event.band === "string" && VALID_HOLLOW_ECHO_BANDS.has(event.band)) {
-        hudStore.getState().pushOverlay("hollow_echo", { band: event.band }, HOLLOW_ECHO_TTL_MS);
-      }
+      hudStore.getState().pushOverlay("hollow_echo", { band: event.band }, HOLLOW_ECHO_TTL_MS);
       return;
 
-    case E.VEIL_WARD_CHANGED: {
-      // Persistent glanceable zone affordance. Only a boolean toggles it; a
-      // malformed payload leaves the ward state untouched (fail-safe).
-      //
-      // NO isEventForLocalPlayer filter, deliberately (story-008, scope_model.md §6). A Veil Ward
-      // belongs to a SCOPE — a fight or a place — and halves every caster in it. Filtering to the
-      // raiser would light one client while the other player's casts are silently halved. The
-      // payload carries {scope_kind, scope_id, source} and no caster_id; there is nothing to filter
-      // on. RESONANCE_CHANGED above keeps its filter because Resonance is per-caster. Do not
-      // "restore consistency" here — that asymmetry is the fix.
-      if (typeof event.active === "boolean") {
-        hudStore.getState().setVeilWardActive(event.active);
-      }
+    case E.VEIL_WARD_CHANGED:
+      // A ward covers every caster in a fight or place, so every client updates its indicator.
+      hudStore.getState().setVeilWardActive(event.active);
       return;
-    }
 
     case E.SESSION_END: {
       if (!isEventForLocalPlayer(event.player_id)) return;
@@ -358,13 +322,13 @@ export function handleGameEvent(event: DataChannelEvent): void {
 
     case E.STATUS_EFFECT: {
       const hud = hudStore.getState();
-      if (event.action === "remove" && typeof event.effect_id === "string") {
+      if (event.action === "remove") {
         hud.removeStatusEffect(event.effect_id);
-      } else if (typeof event.effect_id === "string" && typeof event.name === "string") {
+      } else {
         hud.addStatusEffect({
           id: event.effect_id,
           name: event.name,
-          category: event.category === "debuff" ? "debuff" : "buff",
+          category: event.category,
         });
       }
       return;

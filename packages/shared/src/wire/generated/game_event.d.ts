@@ -78,6 +78,10 @@ export type ClientEvent =
   | CreationCardSelected
   | SpecializationChoice
   | PatronAbilitiesUpdated;
+export type DiceRoll = DiceRoll1 & {
+  type: "dice_roll";
+  [k: string]: unknown;
+};
 export type SessionEnd = {
   player_id?: string;
   cancelled?: boolean;
@@ -109,10 +113,39 @@ export type SessionSummary = Narrative & {
   }[];
   [k: string]: unknown;
 };
+export type CombatStarted = CombatStarted1 & {
+  type: "combat_started";
+  [k: string]: unknown;
+};
+export type CombatEnded = CombatEnded1 & {
+  type: "combat_ended";
+  [k: string]: unknown;
+};
+export type CombatUiUpdate = CombatUiUpdate1 & {
+  type: "combat_ui_update";
+  [k: string]: unknown;
+};
 export type HpChanged = HttpsSchemasDivineruinInvalidWireHpChangedSchemaJson & {
   type: "hp_changed";
   [k: string]: unknown;
 };
+export type StatusEffect = StatusEffect1 & {
+  type: "status_effect";
+  [k: string]: unknown;
+};
+export type StatusEffect1 =
+  | {
+      action: "add";
+      effect_id: string;
+      name: string;
+      category: "buff" | "debuff";
+      [k: string]: unknown;
+    }
+  | {
+      action: "remove";
+      effect_id: string;
+      [k: string]: unknown;
+    };
 export type InventoryUpdated = HttpsSchemasDivineruinInvalidWireInventorySnapshotSchemaJson & {
   type: "inventory_updated";
   [k: string]: unknown;
@@ -142,6 +175,18 @@ export type Effects = {
   save_advantages?: string[];
   advantage_vs?: ("prone" | "push")[];
 }[];
+export type ResonanceChanged = ResonanceChanged1 & {
+  type: "resonance_changed";
+  [k: string]: unknown;
+};
+export type VeilWardChanged = VeilWardChanged1 & {
+  type: "veil_ward_changed";
+  [k: string]: unknown;
+};
+export type HollowEchoResult = HollowEchoResult1 & {
+  type: "hollow_echo_result";
+  [k: string]: unknown;
+};
 export type PatronAbilitiesUpdated = HttpsSchemasDivineruinInvalidWirePatronSnapshotSchemaJson & {
   type: "patron_abilities_updated";
   [k: string]: unknown;
@@ -155,8 +200,14 @@ export interface SetMusicState {
   type: "set_music_state";
   [k: string]: unknown;
 }
-export interface DiceRoll {
-  type: "dice_roll";
+export interface DiceRoll1 {
+  roll_type: string;
+  roll: number;
+  modifier: number;
+  total: number;
+  success?: boolean;
+  dramatic?: boolean;
+  narrative?: string;
   [k: string]: unknown;
 }
 export interface SessionInit {
@@ -174,16 +225,63 @@ export interface LocationChanged {
   type: "location_changed";
   [k: string]: unknown;
 }
-export interface CombatStarted {
-  type: "combat_started";
+export interface CombatStarted1 {
+  combat_id: string;
+  encounter_id: string;
+  difficulty: "easy" | "moderate" | "hard";
+  initiative_order: {
+    id: string;
+    name: string;
+    roll: number;
+    total: number;
+    [k: string]: unknown;
+  }[];
   [k: string]: unknown;
 }
-export interface CombatEnded {
-  type: "combat_ended";
+export interface CombatEnded1 {
+  combat_id: string;
+  outcome: string;
+  xp_total: number;
+  wild_shape_ended?: WildShapeEnded[];
   [k: string]: unknown;
 }
-export interface CombatUiUpdate {
-  type: "combat_ui_update";
+export interface WildShapeEnded {
+  actor_id: string;
+  form_id: string;
+  reason: string;
+  carryover_damage?: number;
+  [k: string]: unknown;
+}
+export interface CombatUiUpdate1 {
+  round: number;
+  combatants: Combatant[];
+  wild_shape_ended?: WildShapeEnded[];
+  [k: string]: unknown;
+}
+export interface Combatant {
+  id: string;
+  name: string;
+  isAlly: boolean;
+  yielded: boolean;
+  hpCurrent: number;
+  hpMax: number;
+  tempHp: number;
+  conditions: Condition[];
+  isActive: boolean;
+  wildShape?: WildShape;
+  [k: string]: unknown;
+}
+export interface Condition {
+  type: string;
+  stacks: number;
+  source: string;
+  [k: string]: unknown;
+}
+export interface WildShape {
+  formId: string;
+  name: string;
+  hpCurrent: number;
+  hpMax: number;
   [k: string]: unknown;
 }
 export interface SkillTierAdvanced {
@@ -202,10 +300,6 @@ export interface HttpsSchemasDivineruinInvalidWireHpChangedSchemaJson {
   current: number;
   max: number;
   temp_hp: number;
-  [k: string]: unknown;
-}
-export interface StatusEffect {
-  type: "status_effect";
   [k: string]: unknown;
 }
 export interface DivineFavorChanged {
@@ -261,16 +355,30 @@ export interface CurrencySpent {
   type: "currency_spent";
   [k: string]: unknown;
 }
-export interface ResonanceChanged {
-  type: "resonance_changed";
+export interface ResonanceChanged1 {
+  caster_id: string;
+  state: "stable" | "flickering" | "overreach";
   [k: string]: unknown;
 }
-export interface VeilWardChanged {
-  type: "veil_ward_changed";
+export interface VeilWardChanged1 {
+  active: boolean;
+  scope_kind: string | null;
+  scope_id: string | null;
+  source: string | null;
+  caster_id?: {
+    [k: string]: unknown;
+  };
   [k: string]: unknown;
 }
-export interface HollowEchoResult {
-  type: "hollow_echo_result";
+export interface HollowEchoResult1 {
+  band:
+    | "nothing"
+    | "whisper"
+    | "veil_scar"
+    | "sympathetic"
+    | "hollow_attention"
+    | "reality_fracture"
+    | "breach";
   [k: string]: unknown;
 }
 export interface HollowCorruptionChanged {

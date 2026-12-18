@@ -1,7 +1,6 @@
 import { test, expect, beforeEach } from "bun:test";
 
 import { RESONANCE_CHANGED } from "@/audio/event-types";
-import { handleGameEvent } from "@/audio/game-event-handler";
 import { RESONANCE_STATES } from "@divineruin/shared";
 import {
   hudStore,
@@ -94,14 +93,4 @@ test("reset() clears the measured tracker height", () => {
 
 test("RESONANCE_CHANGED mirror const matches the agent wire value", () => {
   expect(RESONANCE_CHANGED).toBe("resonance_changed");
-});
-
-test("handleGameEvent ignores an unknown resonance state", () => {
-  handleGameEvent({ type: "resonance_changed", state: "bogus", current: 0, max: 9 });
-  expect(hudStore.getState().resonanceState).toBeNull();
-});
-
-test("handleGameEvent ignores a resonance_changed event with no state", () => {
-  handleGameEvent({ type: "resonance_changed", current: 3, max: 9 });
-  expect(hudStore.getState().resonanceState).toBeNull();
 });

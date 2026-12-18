@@ -1,0 +1,291 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "diceRoll": {
+      "type": "object",
+      "required": ["roll_type", "roll", "modifier", "total"],
+      "properties": {
+        "roll_type": {
+          "type": "string"
+        },
+        "roll": {
+          "type": "number"
+        },
+        "modifier": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "success": {
+          "type": "boolean"
+        },
+        "dramatic": {
+          "type": "boolean"
+        },
+        "narrative": {
+          "type": "string"
+        }
+      }
+    },
+    "combatStarted": {
+      "type": "object",
+      "required": ["combat_id", "encounter_id", "difficulty", "initiative_order"],
+      "properties": {
+        "combat_id": {
+          "type": "string"
+        },
+        "encounter_id": {
+          "type": "string"
+        },
+        "difficulty": {
+          "$ref": "../../encounter_template.schema.json#/properties/difficulty"
+        },
+        "initiative_order": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "roll", "total"],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "roll": {
+                "type": "number"
+              },
+              "total": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    },
+    "combatEnded": {
+      "type": "object",
+      "required": ["combat_id", "outcome", "xp_total"],
+      "properties": {
+        "combat_id": {
+          "type": "string"
+        },
+        "outcome": {
+          "type": "string"
+        },
+        "xp_total": {
+          "type": "number"
+        },
+        "wild_shape_ended": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/wildShapeEnded"
+          }
+        }
+      }
+    },
+    "combatUiUpdate": {
+      "type": "object",
+      "required": ["round", "combatants"],
+      "properties": {
+        "round": {
+          "type": "number"
+        },
+        "combatants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/combatant"
+          }
+        },
+        "wild_shape_ended": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/wildShapeEnded"
+          }
+        }
+      }
+    },
+    "statusEffect": {
+      "type": "object",
+      "discriminator": {
+        "propertyName": "action"
+      },
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["action", "effect_id", "name", "category"],
+          "properties": {
+            "action": {
+              "const": "add"
+            },
+            "effect_id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "category": {
+              "enum": ["buff", "debuff"]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["action", "effect_id"],
+          "properties": {
+            "action": {
+              "const": "remove"
+            },
+            "effect_id": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "resonanceChanged": {
+      "type": "object",
+      "required": ["caster_id", "state"],
+      "properties": {
+        "caster_id": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "../../vocabulary.schema.json#/$defs/resonance_state"
+        }
+      }
+    },
+    "veilWardChanged": {
+      "type": "object",
+      "required": ["active", "scope_kind", "scope_id", "source"],
+      "properties": {
+        "active": {
+          "type": "boolean"
+        },
+        "scope_kind": {
+          "type": ["string", "null"]
+        },
+        "scope_id": {
+          "type": ["string", "null"]
+        },
+        "source": {
+          "type": ["string", "null"]
+        },
+        "caster_id": {
+          "not": {}
+        }
+      }
+    },
+    "hollowEchoResult": {
+      "type": "object",
+      "required": ["band"],
+      "properties": {
+        "band": {
+          "$ref": "../../vocabulary.schema.json#/$defs/hollow_echo_band"
+        }
+      }
+    },
+    "combatant": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "isAlly",
+        "yielded",
+        "hpCurrent",
+        "hpMax",
+        "tempHp",
+        "conditions",
+        "isActive"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "isAlly": {
+          "type": "boolean"
+        },
+        "yielded": {
+          "type": "boolean"
+        },
+        "hpCurrent": {
+          "type": "number"
+        },
+        "hpMax": {
+          "type": "number"
+        },
+        "tempHp": {
+          "type": "number"
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "wildShape": {
+          "$ref": "#/$defs/wildShape"
+        }
+      }
+    },
+    "condition": {
+      "type": "object",
+      "required": ["type", "stacks", "source"],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "stacks": {
+          "type": "integer"
+        },
+        "source": {
+          "type": "string"
+        }
+      }
+    },
+    "wildShape": {
+      "type": "object",
+      "required": ["formId", "name", "hpCurrent", "hpMax"],
+      "properties": {
+        "formId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "hpCurrent": {
+          "type": "number"
+        },
+        "hpMax": {
+          "type": "number"
+        }
+      }
+    },
+    "wildShapeEnded": {
+      "type": "object",
+      "required": ["actor_id", "form_id", "reason"],
+      "properties": {
+        "actor_id": {
+          "type": "string"
+        },
+        "form_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "carryover_damage": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

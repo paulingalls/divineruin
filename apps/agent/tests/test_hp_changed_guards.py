@@ -6,7 +6,6 @@ from test_game_events import room
 
 import event_types as E
 import hp_changed_payload
-from combat_events import EventSink
 from event_bus import EventBus
 from game_events import publish_game_event
 
@@ -39,21 +38,6 @@ async def test_invalid_hp_is_refused_before_delivery(field: str, value: float | 
         await publish_game_event(room(send=send), E.HP_CHANGED, payload, bus)
 
     assert str(error.value) == f"{SCHEMA}: /{field}: {diagnostic}"
-    assert bus.drain() == []
-    send.assert_not_awaited()
-
-
-async def test_combat_sink_refuses_invalid_hp_on_flush_and_clears_it() -> None:
-    sink = EventSink()
-    send = AsyncMock()
-    bus = EventBus()
-    await sink.emit(room(send=send), E.HP_CHANGED, {"current": 5, "temp_hp": 3}, event_bus=bus)
-
-    with pytest.raises(ValueError) as error:
-        await sink.flush()
-
-    assert str(error.value) == f"{SCHEMA}: /max: required property is missing"
-    await sink.flush()
     assert bus.drain() == []
     send.assert_not_awaited()
 

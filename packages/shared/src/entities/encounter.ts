@@ -252,7 +252,7 @@ export interface Encounter {
   description?: string;
   recommended_party_level: number;
   recommended_party_size?: number;
-  difficulty: string; // "easy" | "moderate" | "hard"
+  difficulty: string;
   enemies: EncounterEnemy[];
   vessel?: "aboard_moving" | "boarding";
   witness?: string;

@@ -145,10 +145,10 @@ export const DEBUG_HTML = /* html */ `<!DOCTYPE html>
     <button class="btn" onclick="send({type:'dice_roll',roll:14,modifier:2,total:16,success:true,roll_type:'skill_check',narrative:'The lock clicks open beneath your nimble fingers.'})">Skill Check Success</button>
     <button class="btn" onclick="send({type:'dice_roll',roll:3,modifier:2,total:5,success:false,roll_type:'skill_check',narrative:'The mechanism jams — your pick snaps inside the lock.'})">Skill Check Failure</button>
     <button class="btn" onclick="send({type:'dice_roll',roll:20,modifier:4,total:24,success:true,roll_type:'attack',narrative:'A devastating blow! The blade finds the gap in its armor.'})">Critical Hit (Nat 20)</button>
-    <button class="btn" onclick="send({type:'combat_started',difficulty:'moderate'})">Combat Start (Moderate)</button>
-    <button class="btn" onclick="send({type:'combat_started',difficulty:'hard'})">Combat Start (Hard)</button>
-    <button class="btn" onclick="send({type:'combat_ui_update',round:2,combatants:[{id:'c1',name:'Kael',isAlly:true,hpCurrent:24,hpMax:30,conditions:[{type:'exhausted',stacks:2,source:'forced_march'}],isActive:true},{id:'c2',name:'Goblin Scout',isAlly:false,hpCurrent:8,hpMax:12,conditions:[],isActive:false},{id:'c3',name:'Goblin Shaman',isAlly:false,hpCurrent:15,hpMax:18,conditions:[{type:'shielded',stacks:1,source:'spell'}],isActive:false}]})">Combat UI Update</button>
-    <button class="btn" onclick="send({type:'combat_ended'})">Combat End (Victory)</button>
+    <button class="btn" onclick="send({type:'combat_started',combat_id:'debug-fight',encounter_id:'debug-encounter',initiative_order:[],difficulty:'moderate'})">Combat Start (Moderate)</button>
+    <button class="btn" onclick="send({type:'combat_started',combat_id:'debug-fight',encounter_id:'debug-encounter',initiative_order:[],difficulty:'hard'})">Combat Start (Hard)</button>
+    <button class="btn" onclick="send({type:'combat_ui_update',round:2,combatants:[{id:'c1',name:'Kael',isAlly:true,yielded:false,tempHp:0,hpCurrent:24,hpMax:30,conditions:[{type:'exhausted',stacks:2,source:'forced_march'}],isActive:true},{id:'c2',name:'Goblin Scout',isAlly:false,yielded:false,tempHp:0,hpCurrent:8,hpMax:12,conditions:[],isActive:false},{id:'c3',name:'Goblin Shaman',isAlly:false,yielded:false,tempHp:0,hpCurrent:15,hpMax:18,conditions:[{type:'shielded',stacks:1,source:'spell'}],isActive:false}]})">Combat UI Update</button>
+    <button class="btn" onclick="send({type:'combat_ended',combat_id:'debug-fight',outcome:'victory',xp_total:0})">Combat End (Victory)</button>
   </div>
 </div>
 

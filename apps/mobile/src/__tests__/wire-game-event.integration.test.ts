@@ -55,12 +55,13 @@ const stores = [
 
 beforeEach(resetStores);
 
-test("Python refuses unknown and payload-supplied types before either destination", () => {
+test("Python refuses malformed envelopes and payloads before either destination", () => {
   const diagnostics = [
     "wire/game_event.schema.json: /type: unknown event type 'unregistered_event'",
     "wire/game_event.schema.json: /type: payload must not supply its own type",
     "wire/game_event.schema.json: /type: payload must not supply its own type",
     "wire/game_event.schema.json: /type: payload must not supply its own type",
+    "wire/events/combat.schema.json#/$defs/statusEffect: /: [] is not of type 'object'",
     "wire/inventory_snapshot.schema.json: /inventory_revision: required property is missing",
     "wire/session_summary.schema.json: /summary: required property is missing",
   ];

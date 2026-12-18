@@ -93,17 +93,6 @@ test("location_changed without new_location is no-op", () => {
   expect(sessionStore.getState().locationContext).toBeNull();
 });
 
-test("combat_started sets inCombat true and plays sfx", () => {
-  receiveGameEvent({ type: "combat_started" });
-  expect(sessionStore.getState().inCombat).toBe(true);
-});
-
-test("combat_ended sets inCombat false", () => {
-  sessionStore.getState().setCombat(true);
-  receiveGameEvent({ type: "combat_ended" });
-  expect(sessionStore.getState().inCombat).toBe(false);
-});
-
 test("xp_awarded updates character store", () => {
   characterStore.getState().setCharacter(SAMPLE_CHARACTER);
   receiveGameEvent({ type: "xp_awarded", new_xp: 600, new_level: 4 });
@@ -176,21 +165,21 @@ test("hollow_corruption_changed floors float values", () => {
   expect(sessionStore.getState().corruptionLevel).toBe(2);
 });
 
-test.each(["moderate", "hard"] as const)(
+test.each(["easy", "moderate", "hard"] as const)(
   "combat_started with %s sets combatDifficulty in store",
   (difficulty) => {
     sessionStore.setState({ combatDifficulty: difficulty === "moderate" ? "hard" : "moderate" });
-    receiveGameEvent({ type: "combat_started", difficulty });
+    receiveGameEvent({
+      type: "combat_started",
+      combat_id: "fight",
+      encounter_id: "test",
+      initiative_order: [],
+      difficulty,
+    });
     expect(sessionStore.getState().combatDifficulty).toBe(difficulty);
     expect(sessionStore.getState().inCombat).toBe(true);
   },
 );
-
-test("combat_started without difficulty keeps default", () => {
-  receiveGameEvent({ type: "combat_started" });
-  expect(sessionStore.getState().combatDifficulty).toBe("moderate");
-  expect(sessionStore.getState().inCombat).toBe(true);
-});
 
 test("divine_favor_changed updates character store", () => {
   receiveGameEvent({

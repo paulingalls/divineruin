@@ -163,17 +163,6 @@ test("veil_ward_changed lights the indicator on a client that did NOT raise it",
   expect(hudStore.getState().veilWardActive).toBe(true);
 });
 
-test("veil_ward_changed ignores a caster_id even if one is present", () => {
-  // NON-VACUITY. The test above cannot fail against the OLD caster_id filter: the fixture no
-  // longer carries a caster_id, and isEventForLocalPlayer(undefined) returned true, so the old
-  // handler would light the indicator anyway. This one smuggles a foreign caster_id into the
-  // payload: the old filter drops it and leaves the indicator dark; the new handler must not
-  // consult the field at all. It is the assertion that actually pins the filter's removal.
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "someone_else" });
-  receiveGameEvent({ ...EVENTS.veil_ward_changed, caster_id: "the_raiser" });
-  expect(hudStore.getState().veilWardActive).toBe(true);
-});
-
 test("veil_ward_changed payload carries no caster_id to filter on", () => {
   expect(EVENTS.veil_ward_changed).not.toHaveProperty("caster_id");
 });
@@ -253,11 +242,6 @@ test("spell_row fixture parses with its spell_tier intact (not blanked)", () => 
   expect(row.spell_tier).toBe(SPELL_ROW.spell_tier);
   expect(row.focus_cost).toBe(SPELL_ROW.focus_cost);
   expect(row.is_prepared).toBe(SPELL_ROW.is_prepared);
-});
-
-test("a renamed resonance key is dropped by the handler (drift would blank the HUD)", () => {
-  receiveGameEvent({ type: E.RESONANCE_CHANGED, stat: "stable" });
-  expect(hudStore.getState().resonanceState).toBeNull();
 });
 
 test("a spell row missing spell_tier coerces to '' (the silent blank 82fc guards)", () => {

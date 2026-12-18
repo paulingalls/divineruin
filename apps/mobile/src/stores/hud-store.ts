@@ -1,4 +1,7 @@
-import type { HudHp } from "@divineruin/shared";
+import type {
+  CombatUiUpdate,
+  StatusEffect as StatusEffectEvent,
+} from "@divineruin/shared/wire/game_event";
 import { createStore } from "zustand/vanilla";
 
 import { BrandColors } from "@/constants/theme";
@@ -26,7 +29,7 @@ export interface OverlayEntry {
 export interface StatusEffect {
   id: string;
   name: string;
-  category: "buff" | "debuff";
+  category: Extract<StatusEffectEvent, { action: "add" }>["category"];
 }
 
 export interface ActiveObjective {
@@ -35,29 +38,9 @@ export interface ActiveObjective {
   updatedAt: number;
 }
 
-// A single active status condition on a combatant (M4.3, story-005). Mirrors the server
-// condition packet shaped by story-004: a permissive wire shape — the closed condition
-// vocabulary + icon mapping lives in condition-display.ts, not here.
-export interface Condition {
-  type: string;
-  stacks: number;
-  source: string;
-}
-
-export interface Combatant extends HudHp {
-  id: string;
-  name: string;
-  isAlly: boolean;
-  yielded: boolean;
-  conditions: Condition[];
-  isActive: boolean;
-  wildShape?: { name: string; hpCurrent: number; hpMax: number };
-}
-
-export interface CombatTrackerState {
-  round: number;
-  combatants: Combatant[];
-}
+export type Combatant = CombatUiUpdate["combatants"][number];
+export type Condition = Combatant["conditions"][number];
+export type CombatTrackerState = Pick<CombatUiUpdate, "round" | "combatants">;
 
 export interface CreationCard {
   id: string;

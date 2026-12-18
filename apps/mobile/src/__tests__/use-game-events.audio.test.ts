@@ -93,23 +93,24 @@ test("spell and god whisper content sounds reach the platform player", () => {
   for (const soundName of new Set(godStingers)) expectEventPlays(soundName);
 });
 
-test.each<[string, { success?: unknown }]>([
-  ["absent", {}],
-  ["null", { success: null }],
-  ["string", { success: "false" }],
-  ["number", { success: 0 }],
-])("narrative dice_roll with %s success has no result sting", (_, outcome) => {
+test("narrative dice_roll without success has no result sting", () => {
   jest.useFakeTimers();
   const haptic = spyOn(Haptics, "impactAsync");
   try {
-    handleGameEvent({ type: "dice_roll", roll_type: "narrative", roll: 14, ...outcome });
+    handleGameEvent({
+      type: "dice_roll",
+      roll_type: "narrative",
+      roll: 14,
+      modifier: 0,
+      total: 14,
+    });
     expect(mockPlayers).toHaveLength(1);
     expect(mockPlayers[0].source).toBe(lookupSound("dice_roll") as number);
     expect(mockPlayers[0].playCalls).toBe(1);
     expect(haptic).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
     expect(hudStore.getState().overlays[0]).toMatchObject({
       type: "dice_result",
-      payload: { roll: 14, rollType: "narrative", success: outcome.success },
+      payload: { roll: 14, modifier: 0, total: 14, rollType: "narrative", success: undefined },
     });
     expect(jest.getTimerCount()).toBe(0);
     jest.advanceTimersByTime(DICE_STINGER_DELAY_MS + 1);
@@ -126,7 +127,14 @@ test.each([
 ] as const)("dice_roll success %s plays %s after the delay", (success, sound) => {
   jest.useFakeTimers();
   try {
-    handleGameEvent({ type: "dice_roll", roll_type: "skill_check", roll: 14, success });
+    handleGameEvent({
+      type: "dice_roll",
+      roll_type: "skill_check",
+      roll: 14,
+      modifier: 0,
+      total: 14,
+      success,
+    });
     expect(mockPlayers).toHaveLength(1);
     expect(mockPlayers[0].source).toBe(lookupSound("dice_roll") as number);
     expect(jest.getTimerCount()).toBe(1);
@@ -144,10 +152,23 @@ test.each([
 test("narrative dice_roll cancels an earlier result sting", () => {
   jest.useFakeTimers();
   try {
-    handleGameEvent({ type: "dice_roll", roll_type: "skill_check", roll: 14, success: false });
+    handleGameEvent({
+      type: "dice_roll",
+      roll_type: "skill_check",
+      roll: 14,
+      modifier: 0,
+      total: 14,
+      success: false,
+    });
     expect(jest.getTimerCount()).toBe(1);
     jest.advanceTimersByTime(DICE_STINGER_DELAY_MS - 1);
-    handleGameEvent({ type: "dice_roll", roll_type: "narrative", roll: 15 });
+    handleGameEvent({
+      type: "dice_roll",
+      roll_type: "narrative",
+      roll: 15,
+      modifier: 0,
+      total: 15,
+    });
     expect(jest.getTimerCount()).toBe(0);
     jest.advanceTimersByTime(DICE_STINGER_DELAY_MS + 1);
     expect(mockPlayers).toHaveLength(2);

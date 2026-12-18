@@ -14,16 +14,12 @@ from session_data import CombatParticipant, CombatState
 
 
 def _project_condition(cond: dict) -> dict:
-    """Project a participant condition to the minimal wire shape mobile reads.
-
-    Mobile's parseCondition reads {type, stacks, source} only; `duration` and
-    `stage` stay server-side. `stacks` defaults to 1 (matches mobile's
-    fail-soft) so a Hollowed-shaped condition (no stacks field) is safe.
-    """
+    # Hollowed tracks a stage instead of stacks. A null source means no origin was recorded.
+    source = cond.get("source")
     return {
         "type": cond["type"],
         "stacks": cond.get("stacks", 1),
-        "source": cond.get("source", ""),
+        "source": "" if source is None else source,
     }
 
 

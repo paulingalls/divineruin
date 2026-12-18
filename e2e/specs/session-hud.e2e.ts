@@ -140,7 +140,9 @@ test.describe("Session HUD overlays", () => {
           isAlly: true,
           hpCurrent: 25,
           hpMax: 32,
-          statusEffects: [],
+          yielded: false,
+          tempHp: 0,
+          conditions: [],
           isActive: true,
         },
         {
@@ -149,7 +151,9 @@ test.describe("Session HUD overlays", () => {
           isAlly: false,
           hpCurrent: 8,
           hpMax: 12,
-          statusEffects: [],
+          yielded: false,
+          tempHp: 0,
+          conditions: [],
           isActive: false,
         },
       ],
@@ -162,7 +166,12 @@ test.describe("Session HUD overlays", () => {
     await expect(sessionPage.page.getByText("Goblin Scout")).toBeVisible();
 
     // End combat — tracker disappears
-    await sessionPage.injectEvent({ type: "combat_ended" });
+    await sessionPage.injectEvent({
+      type: "combat_ended",
+      combat_id: "fight",
+      outcome: "victory",
+      xp_total: 0,
+    });
     await expect(tracker).not.toBeVisible();
   });
 
@@ -225,6 +234,7 @@ test.describe("Session HUD overlays", () => {
     // Add a buff status effect
     await sessionPage.injectEvent({
       type: "status_effect",
+      action: "add",
       effect_id: "bless_1",
       name: "Bless",
       category: "buff",
