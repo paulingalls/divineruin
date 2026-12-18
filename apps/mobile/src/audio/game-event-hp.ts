@@ -1,19 +1,14 @@
-import validate, { schemaSource } from "@divineruin/shared/wire/hp_changed";
-import { wireIssue } from "@/audio/wire-diagnostic";
+import type { CombatUiUpdate, HpChanged } from "@divineruin/shared/wire/game_event";
 import { characterStore } from "@/stores/character-store";
 import { hudStore, type Combatant } from "@/stores/hud-store";
 import { sessionStore } from "@/stores/session-store";
-import { parseCombatant, type DataChannelEvent } from "./game-event-parsing";
+import { parseCombatant } from "./game-event-parsing";
 
-export function handleHpChanged(event: DataChannelEvent): void {
-  if (!validate(event)) {
-    console.error("[game-events] Invalid hp_changed:", wireIssue(schemaSource, validate));
-    return;
-  }
+export function handleHpChanged(event: HpChanged): void {
   characterStore.getState().updateHp(event.current, event.max, event.temp_hp);
 }
 
-export function handleCombatHud(event: DataChannelEvent): void {
+export function handleCombatHud(event: CombatUiUpdate): void {
   const rawCombatants = Array.isArray(event.combatants) ? (event.combatants as unknown[]) : [];
   const combatants = rawCombatants
     .map(parseCombatant)

@@ -7,10 +7,11 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from livekit import rtc
 
+import event_types as E
 import game_events
 from event_bus import EventBus, GameEvent
 
-EVENT_TYPE = "world_changed"
+EVENT_TYPE = E.WORLD_EVENT
 PAYLOAD = {"location_id": "guild_hall", "count": 2}
 
 

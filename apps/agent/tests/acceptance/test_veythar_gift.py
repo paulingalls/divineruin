@@ -83,7 +83,8 @@ def test_discovery_reconnect_rewards_original_journal(harness, replacement):
         if replacement == 20:
             assert result["element_id"] == ITEM
             await walk.rewarded(result)
-            assert any(e["type"] == E.HIDDEN_REVEALED for e in walk.events)
+            assert any(event.event_type == E.HIDDEN_REVEALED for event in walk.sd.event_bus.drain())
+            assert all(event["type"] != E.HIDDEN_REVEALED for event in walk.events)
             assert any(e["type"] == E.PLAY_SOUND for e in walk.events)
         else:
             assert result["outcome"] == "not_found" and "element_id" not in result

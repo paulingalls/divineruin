@@ -3,7 +3,6 @@ import validate, {
   type PatronSnapshot,
 } from "@divineruin/shared/wire/patron_snapshot";
 import { wireIssue } from "@/audio/wire-diagnostic";
-import type { DataChannelEvent } from "./game-event-parsing";
 import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
@@ -38,10 +37,9 @@ export function rememberPatronSnapshot(snapshot: PatronSnapshot): PatronSnapshot
   return snapshot;
 }
 
-export function handlePatronAbilitiesUpdated(event: DataChannelEvent): void {
-  const snapshot = acceptPatronSnapshot(event, event.type);
+export function handlePatronAbilitiesUpdated(snapshot: PatronSnapshot): void {
   const local = authStore.getState().playerId ?? characterStore.getState().character?.playerId;
-  if (!snapshot || !local || snapshot.player_id !== local) return;
+  if (!local || snapshot.player_id !== local) return;
   const latest = rememberPatronSnapshot(snapshot);
   const detail = panelStore.getState().characterDetail;
   if (detail)

@@ -1,12 +1,16 @@
+import validate, {
+  payloadSources,
+  schemaSource,
+  types,
+  type GameEvent,
+} from "@divineruin/shared/wire/game_event";
+import { wireIssue } from "./wire-diagnostic";
 import { HOLLOW_ECHO_BANDS, MUSIC_STATES, RESONANCE_STATES } from "@divineruin/shared";
 import type { Combatant, Condition } from "@/stores/hud-store";
 import type { InventoryItem, ItemRarity } from "@/stores/panel-store";
 import type { CombatDifficulty } from "@/stores/session-store";
 
-export interface DataChannelEvent {
-  type: string;
-  [key: string]: unknown;
-}
+export type DataChannelEvent = GameEvent;
 
 const decoder = new TextDecoder();
 
@@ -112,16 +116,33 @@ export const MAX_EVENT_PAYLOAD_BYTES = 1_048_576;
 
 export function parseGameEvent(payload: Uint8Array): DataChannelEvent | null {
   if (payload.length > MAX_EVENT_PAYLOAD_BYTES) return null;
+  let data: unknown;
   try {
-    const text = decoder.decode(payload);
-    const data: unknown = JSON.parse(text);
-    if (data && typeof data === "object" && "type" in data) {
-      return data as DataChannelEvent;
-    }
-    console.warn("[game-events] Missing type field:", data);
-    return null;
+    data = JSON.parse(decoder.decode(payload));
   } catch {
     console.warn("[game-events] Failed to parse message");
     return null;
   }
+  if (validate(data)) return data;
+
+  const discriminator = data && typeof data === "object" && "type" in data ? data.type : undefined;
+  const type =
+    typeof discriminator === "string" || discriminator === undefined
+      ? String(discriminator)
+      : JSON.stringify(discriminator);
+  const errors = validate.errors ?? [];
+  // The cancellation alternative fails first when a summary is required.
+  const issue = errors.at(-1)?.keyword === "anyOf" ? errors.at(-2) : errors[0];
+  const source =
+    (type === types.sessionEnd &&
+      ["/player_id", "/cancelled"].includes(issue?.instancePath ?? "")) ||
+    issue?.keyword === "discriminator"
+      ? schemaSource
+      : ((Object.hasOwn(payloadSources, type) ? payloadSources[type] : undefined) ?? schemaSource);
+  const label =
+    type === types.sessionEnd && source !== schemaSource
+      ? "[session-summary] Invalid session summary:"
+      : `[game-events] Invalid ${type}:`;
+  console.error(label, wireIssue(source, { errors: issue ? [issue] : [] }));
+  return null;
 }

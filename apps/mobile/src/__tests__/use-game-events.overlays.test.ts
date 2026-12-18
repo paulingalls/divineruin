@@ -20,8 +20,8 @@ const sendAgentEvent = (packet: object) =>
     from: { isAgent: true },
   } as Parameters<typeof handleGameEventMessage>[0]);
 
-test("dice_result pushes overlay to hudStore", () => {
-  handleGameEvent({ type: "dice_result", roll: 14, modifier: 2, total: 16, success: true });
+test("dice_roll pushes overlay to hudStore", () => {
+  handleGameEvent({ type: "dice_roll", roll: 14, modifier: 2, total: 16, success: true });
   const overlays = hudStore.getState().overlays;
   expect(overlays).toHaveLength(1);
   expect(overlays[0].type).toBe("dice_result");
@@ -330,9 +330,9 @@ test("item_acquired with no player_id fires the overlay (back-compat: solo / non
   expect(hudStore.getState().overlays).toHaveLength(1);
 });
 
-test("quest_update pushes overlay and sets active objective", () => {
+test("quest_updated pushes overlay and sets active objective", () => {
   handleGameEvent({
-    type: "quest_update",
+    type: "quest_updated",
     quest_name: "Guild Initiation",
     objective: "Find the cartographer",
     status: "active",
@@ -346,19 +346,9 @@ test("quest_update pushes overlay and sets active objective", () => {
   expect(obj!.objective).toBe("Find the cartographer");
 });
 
-test("quest_updated also pushes overlay (backward compat)", () => {
+test("quest_updated passes stageName through to overlay payload", () => {
   handleGameEvent({
     type: "quest_updated",
-    quest_name: "Old Quest",
-    objective: "Do something",
-  });
-  expect(hudStore.getState().overlays).toHaveLength(1);
-  expect(hudStore.getState().overlays[0].type).toBe("quest_update");
-});
-
-test("quest_update passes stageName through to overlay payload", () => {
-  handleGameEvent({
-    type: "quest_update",
     quest_name: "Guild Initiation",
     objective: "Find the cartographer",
     status: "active",
@@ -405,17 +395,17 @@ test("xp_awarded with leveled_up passes className from character store", () => {
   expect(overlay.payload.className).toBe("warrior");
 });
 
-test("dice_result schedules success stinger after delay", () => {
+test("dice_roll schedules success stinger after delay", () => {
   const timers = captureTimers(() =>
-    handleGameEvent({ type: "dice_result", roll: 14, total: 16, success: true }),
+    handleGameEvent({ type: "dice_roll", roll: 14, total: 16, success: true }),
   );
   const stingerTimer = timers.find((t) => t.delay === DICE_STINGER_DELAY_MS);
   expect(stingerTimer).toBeDefined();
 });
 
-test("dice_result schedules fail stinger for failure", () => {
+test("dice_roll schedules fail stinger for failure", () => {
   const timers = captureTimers(() =>
-    handleGameEvent({ type: "dice_result", roll: 3, total: 5, success: false }),
+    handleGameEvent({ type: "dice_roll", roll: 3, total: 5, success: false }),
   );
   const stingerTimer = timers.find((t) => t.delay === DICE_STINGER_DELAY_MS);
   expect(stingerTimer).toBeDefined();
@@ -425,8 +415,8 @@ test("dice roll overlay TTL exceeds stinger delay", () => {
   expect(DICE_ROLL_TTL_MS).toBeGreaterThan(DICE_STINGER_DELAY_MS);
 });
 
-test("dice_result uses DICE_ROLL_TTL_MS", () => {
-  handleGameEvent({ type: "dice_result", roll: 14, total: 16, success: true });
+test("dice_roll uses DICE_ROLL_TTL_MS", () => {
+  handleGameEvent({ type: "dice_roll", roll: 14, total: 16, success: true });
   const overlay = hudStore.getState().overlays[0];
   expect(overlay.ttl).toBe(DICE_ROLL_TTL_MS);
 });

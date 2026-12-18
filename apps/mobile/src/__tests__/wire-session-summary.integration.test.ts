@@ -226,9 +226,9 @@ test.each(mutations)("local event refuses %s = %j", (path, value, diagnostic) =>
   target[key] = value;
   const error = spyOn(console, "error").mockImplementation(() => {});
   try {
+    const before = sessionStore.getState();
     send(encode(packet));
-    expect(sessionStore.getState().sessionSummary).toBeNull();
-    expect(sessionStore.getState().phase).toBe("ended");
+    expect(sessionStore.getState()).toBe(before);
     expect(error).toHaveBeenCalledWith(
       "[session-summary] Invalid session summary:",
       `wire/session_summary.schema.json: ${diagnostic}`,

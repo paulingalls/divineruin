@@ -36,7 +36,6 @@ OWNERS = {
 UNOWNED = {
     "PLAY_SOUND": "Sound playback command.",
     "SET_MUSIC_STATE": "Music state command.",
-    "DICE_RESULT": "Client-only dice alias.",
     "SESSION_END": "Session recap contract.",
     "LEAVE_REQUESTED": "Incoming schema-owned departure request.",
     "LOCATION_CHANGED": "Location transition contract.",
@@ -49,7 +48,6 @@ UNOWNED = {
     "PLAYER_PORTRAIT_READY": "Portrait notification.",
     "ITEM_DURABILITY_HIT": "Durability notification.",
     "QUEST_UPDATED": "Quest progression contract.",
-    "QUEST_UPDATE": "Client-only quest alias.",
     "RESONANCE_CHANGED": "Separate resonance_events publisher.",
     "VEIL_WARD_CHANGED": "Separate veil_ward_events scope packet.",
     "HOLLOW_ECHO_RESULT": "Separate hollow_echo_events band packet.",
@@ -67,7 +65,6 @@ UNOWNED = {
     "PATRON_ABILITIES_UPDATED": "Separate patron_ability_events snapshot checked at publication.",
 }
 CONSUMER_SETS = {
-    ("HP_CHANGED", "_WIRE_SCHEMAS"): "Outbound schema selection, before delivery.",
     ("DISPOSITION_CHANGED", "REBUILD_EVENT_TYPES"): "Background rebuild routing after disposition changes.",
     ("DIVINE_FAVOR_CHANGED", "REBUILD_EVENT_TYPES"): "Background rebuild routing after favor changes.",
 }

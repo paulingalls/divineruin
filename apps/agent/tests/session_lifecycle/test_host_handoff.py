@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from session_lifecycle.test_reconnection import ClosingSession, ManualSleep, Room
+from session_summary_fixture import recap
 
 from session_data import SessionData
 from session_end import run_guest_departure
@@ -53,13 +54,13 @@ async def test_host_departure_saves_host_then_promotes_p2_and_switches_room():
     room_io = MagicMock()
     session = SimpleNamespace(room_io=room_io, generate_reply=MagicMock())
     with (
-        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value={"summary": "host recap"}),
+        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value=recap("host recap")),
         patch("session_end.room_admin.remove_player", new_callable=AsyncMock) as remove,
         patch("session_end.db_mutations.save_session_summary", new_callable=AsyncMock) as save,
     ):
         await run_guest_departure(sd, "host", session)
     remove.assert_awaited_once_with("table", "host")
-    save.assert_awaited_once_with("host", sd.session_id, {"summary": "host recap", "player_id": "host"})
+    save.assert_awaited_once_with("host", sd.session_id, {**recap("host recap"), "player_id": "host"})
     room_io.set_participant.assert_called_once_with("p2")
     assert sd.primary_player_id == "p2"
     assert sd.party.member_ids == ["p2", "p3"]
@@ -84,7 +85,7 @@ async def test_guest_gets_grace_and_timeout_removes_only_guest():
     await asyncio.sleep(0)
     assert len(clock.waiters) == 1
     with (
-        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value={"summary": "p2 recap"}),
+        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value=recap("p2 recap")),
         patch("session_end.room_admin.remove_player", new_callable=AsyncMock),
         patch("session_end.db_mutations.save_session_summary", new_callable=AsyncMock) as save,
     ):
@@ -92,7 +93,7 @@ async def test_guest_gets_grace_and_timeout_removes_only_guest():
         async with asyncio.timeout(1):
             while sd.party.contains("p2") or sd.departing_player_id is not None:
                 await asyncio.sleep(0)
-    save.assert_awaited_once_with("p2", sd.session_id, {"summary": "p2 recap", "player_id": "p2"})
+    save.assert_awaited_once_with("p2", sd.session_id, {**recap("p2 recap"), "player_id": "p2"})
     session.aclose.assert_not_awaited()
     assert sd.party.member_ids == ["host", "p3"]
     await owner.aclose()
@@ -141,7 +142,7 @@ async def test_host_grace_promotes_oldest_survivor():
     room.emit("participant_disconnected", "host")
     await asyncio.sleep(0)
     with (
-        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value={"summary": "host recap"}),
+        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value=recap("host recap")),
         patch("session_end.room_admin.remove_player", new_callable=AsyncMock),
         patch("session_end.db_mutations.save_session_summary", new_callable=AsyncMock) as save,
     ):

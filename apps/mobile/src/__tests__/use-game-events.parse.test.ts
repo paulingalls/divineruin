@@ -11,15 +11,6 @@ import { encode, resetStores } from "./use-game-events.helpers";
 
 beforeEach(resetStores);
 
-test("parseGameEvent decodes valid JSON with type field", () => {
-  const event = parseGameEvent(encode({ type: "play_sound", sound_name: "sword_clash" }));
-  expect(event).toEqual({ type: "play_sound", sound_name: "sword_clash" });
-});
-
-test("parseGameEvent returns null for missing type field", () => {
-  expect(parseGameEvent(encode({ sound_name: "sword_clash" }))).toBeNull();
-});
-
 test("parseGameEvent returns null for malformed JSON", () => {
   const payload = new TextEncoder().encode("not json{{{");
   expect(parseGameEvent(payload)).toBeNull();
@@ -94,20 +85,19 @@ test("parseCombatant drops malformed conditions and defaults stacks/source", () 
 });
 
 test("parseGameEvent rejects payload over 1 MB", () => {
-  const huge = new Uint8Array(MAX_EVENT_PAYLOAD_BYTES + 1);
-  huge.fill(0x20); // spaces
-  expect(parseGameEvent(huge)).toBeNull();
+  const data = { type: "world_event", padding: "" };
+  data.padding = "x".repeat(MAX_EVENT_PAYLOAD_BYTES + 1 - encode(data).length);
+  const encoded = encode(data);
+  expect(encoded.length).toBe(MAX_EVENT_PAYLOAD_BYTES + 1);
+  expect(parseGameEvent(encoded)).toBeNull();
 });
 
 test("parseGameEvent accepts payload at exactly 1 MB", () => {
-  const data = { type: "test", padding: "x".repeat(1_048_500) };
-  const encoded = new TextEncoder().encode(JSON.stringify(data));
-  // This may or may not be under 1MB after JSON encoding, but if it is, it should parse
-  if (encoded.length <= MAX_EVENT_PAYLOAD_BYTES) {
-    const result = parseGameEvent(encoded);
-    expect(result).not.toBeNull();
-    expect(result!.type).toBe("test");
-  }
+  const data = { type: "world_event", padding: "" };
+  data.padding = "x".repeat(MAX_EVENT_PAYLOAD_BYTES - encode(data).length);
+  const encoded = encode(data);
+  expect(encoded.length).toBe(MAX_EVENT_PAYLOAD_BYTES);
+  expect(parseGameEvent(encoded)?.type).toBe("world_event");
 });
 
 type InventoryRow = Record<string, unknown> & {

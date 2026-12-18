@@ -35,7 +35,7 @@ export const test = characterTest.extend<{
     await characterPage.goto("/session-test");
 
     // Wait for window.__DR to be exposed
-    await characterPage.waitForFunction(() => typeof window.__DR?.handleGameEvent === "function");
+    await characterPage.waitForFunction(() => typeof window.__DR?.injectPacket === "function");
 
     const enterFromHome = async () => {
       const enter = await characterPage.evaluateHandle(() => {
@@ -49,13 +49,13 @@ export const test = characterTest.extend<{
         .waitFor();
       await enter.evaluate((navigate) => navigate());
       await enter.dispose();
-      await characterPage.waitForFunction(() => typeof window.__DR?.handleGameEvent === "function");
+      await characterPage.waitForFunction(() => typeof window.__DR?.injectPacket === "function");
     };
 
     const injectEvent = async (event: GameEvent) => {
       await characterPage.evaluate((e) => {
         // Non-null: the fixture's waitForFunction above proves __DR is exposed.
-        window.__DR!.handleGameEvent(e);
+        window.__DR!.injectPacket(Array.from(new TextEncoder().encode(JSON.stringify(e))));
       }, event);
       const character = event.character as { player_id?: unknown } | null | undefined;
       if (

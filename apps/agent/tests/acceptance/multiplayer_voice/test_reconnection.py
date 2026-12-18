@@ -22,6 +22,7 @@ from livekit import rtc
 from livekit.agents import Agent, AgentSession, utils
 from livekit.agents.testing import fake_job_context
 from livekit.plugins import deepgram
+from session_summary_fixture import recap
 
 import db
 from multiplayer_transcription import MultiParticipantTranscriber
@@ -94,7 +95,7 @@ async def test_real_room_reconnect_grace_preserves_remaining_players(
         ("LIVEKIT_API_SECRET", livekit_server["api_secret"]),
     ):
         monkeypatch.setenv(key, value)
-    monkeypatch.setattr("session_end.generate_session_summary", AsyncMock(return_value={"summary": "recap"}))
+    monkeypatch.setattr("session_end.generate_session_summary", AsyncMock(return_value=recap("recap")))
     suffix = uuid.uuid4().hex[:10]
     room_name = f"multiplayer-reconnection-{suffix}"
     primary_id = f"primary-{suffix}"

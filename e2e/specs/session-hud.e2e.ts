@@ -1,9 +1,9 @@
 import { test, expect } from "../fixtures/session.js";
 
 test.describe("Session HUD overlays", () => {
-  test("dice roll overlay shows on dice_result event", async ({ sessionPage }) => {
+  test("dice roll overlay shows on dice_roll event", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
-      type: "dice_result",
+      type: "dice_roll",
       roll: 15,
       modifier: 3,
       total: 18,
@@ -20,7 +20,7 @@ test.describe("Session HUD overlays", () => {
 
   test("dice roll failure shows FAILURE text", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
-      type: "dice_result",
+      type: "dice_roll",
       roll: 3,
       modifier: 1,
       total: 4,
@@ -51,7 +51,7 @@ test.describe("Session HUD overlays", () => {
 
   test("quest update toast shows quest info", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
-      type: "quest_update",
+      type: "quest_updated",
       quest_name: "The Missing Merchant",
       objective: "Follow the trail into the Ashen Weald.",
       status: "updated",

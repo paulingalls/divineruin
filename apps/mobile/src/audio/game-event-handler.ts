@@ -7,7 +7,7 @@ import Constants from "expo-constants";
 import { getApiBase, resolveApiUrl } from "@/utils/base-url";
 import type { ReceivedDataMessage } from "@/livekit";
 import { sessionStore, type CombatDifficulty } from "@/stores/session-store";
-import { mapSessionSummary } from "@/session/session-summary";
+import { mapAdmittedSessionSummary } from "@/session/session-summary";
 import { characterStore } from "@/stores/character-store";
 import { authStore } from "@/stores/auth-store";
 import { transcriptStore } from "@/stores/transcript-store";
@@ -73,10 +73,9 @@ export function handleGameEvent(event: DataChannelEvent): void {
       if (typeof event.sound_name === "string") {
         playSfx(event.sound_name);
       }
-      break;
+      return;
 
     case E.DICE_ROLL:
-    case E.DICE_RESULT:
       playSfx("dice_roll");
       hapticDiceRoll();
       hudStore.getState().pushOverlay(
@@ -102,16 +101,16 @@ export function handleGameEvent(event: DataChannelEvent): void {
               playSfx(event.success ? "success_sting" : "fail_sting");
             }, DICE_STINGER_DELAY_MS)
           : null;
-      break;
+      return;
 
     case E.PATRON_ABILITIES_UPDATED:
       handlePatronAbilitiesUpdated(event);
-      break;
+      return;
     case E.SESSION_INIT:
       if (!isEventForLocalPlayer((event.character as Record<string, unknown> | null)?.player_id))
-        break;
+        return;
       handleSessionInit(event);
-      break;
+      return;
 
     case E.LOCATION_CHANGED:
       if (typeof event.new_location === "string") {
@@ -135,7 +134,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
         panelStore.getState().mergeMapLocations(parseMapLocations(event.map_locations));
         panelStore.getState().addVisitedLocation(event.new_location, connections);
       }
-      break;
+      return;
 
     case E.COMBAT_STARTED: {
       const ss = sessionStore.getState();
@@ -147,7 +146,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
       }
       ss.setCombat(true);
       playSfx("sword_clash");
-      break;
+      return;
     }
 
     case E.HOLLOW_CORRUPTION_CHANGED:
@@ -156,7 +155,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
           .getState()
           .setCorruptionLevel(Math.max(0, Math.min(3, Math.floor(event.level))));
       }
-      break;
+      return;
 
     case E.SET_MUSIC_STATE:
       if (typeof event.music_state === "string") {
@@ -166,16 +165,16 @@ export function handleGameEvent(event: DataChannelEvent): void {
           console.warn("[game-events] Invalid music_state:", event.music_state);
         }
       }
-      break;
+      return;
 
     case E.COMBAT_ENDED:
       sessionStore.getState().setCombat(false);
       hudStore.getState().clearCombatState();
-      break;
+      return;
 
     case E.COMBAT_UI_UPDATE:
       handleCombatHud(event);
-      break;
+      return;
 
     case E.XP_AWARDED:
       // Keys are the PYTHON emitter's: `amount` / `leveled_up`. The handler used to read
@@ -208,11 +207,11 @@ export function handleGameEvent(event: DataChannelEvent): void {
           hudStore.getState().pushOverlay("xp_toast", { xpGained }, 2500);
         }
       }
-      break;
+      return;
 
     case E.HP_CHANGED:
       handleHpChanged(event);
-      break;
+      return;
 
     case E.CURRENCY_GAINED:
     case E.CURRENCY_SPENT: {
@@ -226,7 +225,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
       ) {
         if (characterDetail) setCharacterDetail({ ...characterDetail, gold: event.new_balance });
       }
-      break;
+      return;
     }
 
     case E.RESONANCE_CHANGED: {
@@ -241,7 +240,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
       ) {
         hudStore.getState().setResonanceState(event.state);
       }
-      break;
+      return;
     }
 
     case E.HOLLOW_ECHO_RESULT:
@@ -251,7 +250,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
       if (typeof event.band === "string" && VALID_HOLLOW_ECHO_BANDS.has(event.band)) {
         hudStore.getState().pushOverlay("hollow_echo", { band: event.band }, HOLLOW_ECHO_TTL_MS);
       }
-      break;
+      return;
 
     case E.VEIL_WARD_CHANGED: {
       // Persistent glanceable zone affordance. Only a boolean toggles it; a
@@ -266,26 +265,23 @@ export function handleGameEvent(event: DataChannelEvent): void {
       if (typeof event.active === "boolean") {
         hudStore.getState().setVeilWardActive(event.active);
       }
-      break;
+      return;
     }
 
     case E.SESSION_END: {
-      if (!isEventForLocalPlayer(event.player_id)) break;
+      if (!isEventForLocalPlayer(event.player_id)) return;
       const store = sessionStore.getState();
       if (event.cancelled === true) {
         store.setSessionSummary(null);
         store.setPhase("active");
-        break;
+        return;
       }
-      if (store.phase === "summary") break;
-      const summary = mapSessionSummary(event, store.locationContext?.locationId ?? "");
-      if (summary) {
-        store.setSessionSummary(summary);
-        store.setPhase("summary");
-      } else {
-        store.setPhase("ended");
-      }
-      break;
+      if (store.phase === "summary") return;
+      store.setSessionSummary(
+        mapAdmittedSessionSummary(event, store.locationContext?.locationId ?? ""),
+      );
+      store.setPhase("summary");
+      return;
     }
 
     case E.TRANSCRIPT_ENTRY: {
@@ -302,14 +298,14 @@ export function handleGameEvent(event: DataChannelEvent): void {
       });
 
       handleTranscriptPortraits(speaker, characterName);
-      break;
+      return;
     }
 
     case E.COMPANION_CUE:
       if (typeof event.voice_id === "string") {
         showCompanionPortrait(event.voice_id);
       }
-      break;
+      return;
 
     case E.ITEM_ACQUIRED:
       if (isEventForLocalPlayer(event.player_id)) {
@@ -323,9 +319,8 @@ export function handleGameEvent(event: DataChannelEvent): void {
         playSfx("item_pickup");
         hapticItemAcquired();
       }
-      break;
+      return;
 
-    case E.QUEST_UPDATE:
     case E.QUEST_UPDATED: {
       const questHud = hudStore.getState();
       // Completion transition: the server sends completed:true (not a `status` field) with an
@@ -358,7 +353,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
         }
       }
       playSfx("quest_sting");
-      break;
+      return;
     }
 
     case E.STATUS_EFFECT: {
@@ -372,7 +367,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
           category: event.category === "debuff" ? "debuff" : "buff",
         });
       }
-      break;
+      return;
     }
 
     case E.CREATION_CARDS: {
@@ -388,7 +383,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
             : undefined,
       }));
       hudStore.getState().setCreationCards(cards);
-      break;
+      return;
     }
 
     case E.CREATION_CARD_SELECTED:
@@ -397,7 +392,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
       } else if (typeof event.card_id === "string") {
         hudStore.getState().setSelectedCreationCard(event.card_id);
       }
-      break;
+      return;
 
     case E.SPECIALIZATION_CHOICE: {
       // M2.3: the L5 fork. Set the dedicated specializationChoice state, which
@@ -411,7 +406,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
       // The fork belongs to ONE party member (story-001): without the recipient gate a
       // non-primary's L5 crossing would pop the choice UI on every client, and the tap
       // would resolve a milestone that is not this player's.
-      if (!isEventForLocalPlayer(event.player_id)) break;
+      if (!isEventForLocalPlayer(event.player_id)) return;
       const milestoneId = typeof event.milestone_id === "string" ? event.milestone_id : "";
       const rawOptions = Array.isArray(event.options)
         ? (event.options as Record<string, unknown>[])
@@ -423,16 +418,16 @@ export function handleGameEvent(event: DataChannelEvent): void {
           name: typeof o.name === "string" ? o.name : "",
           description: typeof o.description === "string" ? o.description : "",
         }));
-      if (!milestoneId || options.length === 0) break;
+      if (!milestoneId || options.length === 0) return;
       hudStore.getState().setSpecializationChoice({ milestoneId, options });
-      break;
+      return;
     }
 
     case E.DIVINE_FAVOR_CHANGED:
       // Quest favor is party-wide (story-002), so one stage publishes an event per member.
       // Without this gate a teammate's grant overwrites the local player's bar and pops their
       // patron's toast. A payload with no player_id is treated as local (single-player).
-      if (!isEventForLocalPlayer(event.player_id)) break;
+      if (!isEventForLocalPlayer(event.player_id)) return;
       if (typeof event.new_level === "number") {
         const favorMax = typeof event.max === "number" ? event.max : 100;
         characterStore.getState().updateDivineFavor(event.new_level, favorMax);
@@ -449,7 +444,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
           );
         }
       }
-      break;
+      return;
 
     case E.PLAYER_PORTRAIT_READY:
       if (
@@ -462,13 +457,19 @@ export function handleGameEvent(event: DataChannelEvent): void {
         characterStore.getState().updatePortraitUrl(event.url);
         portraitStore.getState().setPlayerPortraitUrl(event.url);
       }
-      break;
+      return;
 
     case E.INVENTORY_UPDATED:
       applyInventorySnapshot(event);
-      break;
+      return;
 
-    default:
-      console.log("[game-events] Unhandled event type:", event.type);
+    case E.SKILL_TIER_ADVANCED:
+    case E.LEVEL_UP:
+    case E.ITEM_DURABILITY_HIT:
+    case E.DISPOSITION_CHANGED:
+    case E.WORLD_EVENT:
+      return;
   }
+
+  event satisfies never;
 }

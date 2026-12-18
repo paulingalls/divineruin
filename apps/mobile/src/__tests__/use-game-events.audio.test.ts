@@ -1,3 +1,4 @@
+import { receiveGameEvent } from "./use-game-events.receipt";
 import { packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { test, expect, beforeEach, jest, spyOn } from "bun:test";
 import * as Haptics from "expo-haptics";
@@ -67,7 +68,7 @@ test("discover fixture rolls share dice audio and only a reveal plays the cue", 
   try {
     const soundsFor = (...packets: Array<{ type: string; [key: string]: unknown }>) => {
       played.mockClear();
-      for (const packet of packets) handleGameEvent(packet);
+      for (const packet of packets) receiveGameEvent(packet);
       jest.advanceTimersByTime(DICE_STINGER_DELAY_MS + 1);
       return played.mock.calls.map(([sound]) => sound);
     };
@@ -154,10 +155,6 @@ test("narrative dice_roll cancels an earlier result sting", () => {
   } finally {
     jest.useRealTimers();
   }
-});
-
-test("unknown event type does not crash", () => {
-  expect(() => handleGameEvent({ type: "unknown_event" })).not.toThrow();
 });
 
 test("play_sound without sound_name is ignored", () => {

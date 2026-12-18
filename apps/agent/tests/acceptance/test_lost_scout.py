@@ -75,7 +75,10 @@ async def test_token_and_optional_offer(scout, rolls):
         assert await scout.search("scattered rubble by the research station", skill="investigation") == token
     events = published_payloads(scout.sd.room)
     assert all(event["type"] != E.DICE_ROLL for event in events)
-    assert [event["element_id"] for event in events if event["type"] == E.HIDDEN_REVEALED] == [TOKEN]
+    assert all(event["type"] != E.HIDDEN_REVEALED for event in events)
+    assert [
+        event.payload["element_id"] for event in scout.sd.event_bus.drain() if event.event_type == E.HIDDEN_REVEALED
+    ] == [TOKEN]
     with patch("check_resolution.dice_roll", return_value=SimpleNamespace(total=20)):
         journal = await scout.search("research station")
     assert journal["element_id"] == "ruins_journal_fragment"

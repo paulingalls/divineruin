@@ -226,8 +226,8 @@ Server → Client (push):
   LiveKit data channel    → Game state events (JSON payloads)
     ├── combat_ui_update  → Combat tracker overlay
     ├── item_acquired     → Item card popup
-    ├── dice_result       → Dice animation overlay
-    ├── quest_update      → Quest toast + quest log cache
+    ├── dice_roll         → Dice animation overlay
+    ├── quest_updated     → Quest toast + quest log cache
     ├── xp_awarded        → XP toast (+ level-up overlay)
     ├── location_changed  → Map update + ambience crossfade
     ├── status_effect     → Persistent bar icon update

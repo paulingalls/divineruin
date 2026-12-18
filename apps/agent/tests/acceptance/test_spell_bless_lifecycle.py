@@ -18,6 +18,7 @@ from combat.test_spell_damage_lands import saved_player
 from combat.test_spell_damage_lands import spell_fight as spell_fight
 from pack_files import town_location
 from sample_fixtures import make_context, make_mock_room
+from session_summary_fixture import recap
 from test_aelora_gift import _live_party
 from voice_condition_fixtures import participant
 from weapon_fixtures import DAGGER
@@ -98,7 +99,7 @@ async def test_bless_ends_when_its_caster_leaves_the_party(dev_db_pool, caster_i
 async def leave(sd, caster, room_io=None):
     sd.departing_player_id = caster
     with (
-        patch("session_end.generate_session_summary", return_value={"summary": "Farewell"}),
+        patch("session_end.generate_session_summary", return_value=recap("Farewell")),
         patch("session_end.room_admin.remove_player"),
         patch("host_handoff.transfer_room"),
     ):

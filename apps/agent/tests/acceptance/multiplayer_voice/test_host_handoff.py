@@ -14,6 +14,7 @@ from livekit import rtc
 from livekit.agents import AgentSession, stt
 from livekit.agents.testing import fake_job_context
 from livekit.agents.types import DEFAULT_API_CONNECT_OPTIONS
+from session_summary_fixture import recap
 
 import db
 import db_quest_queries
@@ -97,7 +98,7 @@ async def test_host_goodbye_links_p2_and_p2_audio_reaches_dm(livekit_server, res
         patch("exploration_agent.BackgroundProcess._run", background_wait),
         patch("exploration_agent.ExplorationAgent._publish_session_init", new_callable=AsyncMock),
         patch("exploration_agent.start_specialization_tap"),
-        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value={"summary": "host recap"}),
+        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value=recap("host recap")),
         patch("background_process.BackgroundProcess._rebuild_warm_layer", new_callable=AsyncMock),
     ):
         try:

@@ -142,7 +142,10 @@ def audit_launches(modules):
 
 
 def runtime_inputs(inventory, runtime):
-    readers = {}
+    readers = {
+        "schema/wire/game_event.schema.json": {"apps/agent/event_types.py"},
+        "schema/wire/player_hints.schema.json": {"apps/agent/event_types.py"},
+    }
     audit_launches({module for meta in inventory.values() for module in meta["closure"] if module.endswith(".py")})
     for module, roots in LAUNCHES.items():
         paths = set().union(*(set(runtime[root]) for root in roots))

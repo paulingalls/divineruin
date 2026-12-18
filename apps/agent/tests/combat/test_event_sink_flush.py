@@ -5,10 +5,11 @@ from unittest.mock import call, create_autospec
 import pytest
 from livekit import rtc
 
+import event_types as E
 from combat_events import EventSink
 from event_bus import EventBus
 
-EVENTS = [("first", {"value": 1}), ("second", {"value": 2}), ("third", {"value": 3})]
+EVENTS = [(E.WORLD_EVENT, {"event_id": event_id}) for event_id in ("first", "second", "third")]
 
 
 async def buffered_sink(monkeypatch, failures):
