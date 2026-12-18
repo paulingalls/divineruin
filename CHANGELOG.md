@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.122.0
+
+Generate TypeScript wire payload types from the same schemas that validate game events and inventory responses.
+
+Release steps: none.
+
+The game agent and mobile HUD now use the same event contract. Invalid packets are rejected before publication or HUD updates. Discovery reveals stay on the agent’s background event bus.
+
+Release steps: none.
+
+Combat, dice, and magic HUD updates now use a shared packet contract. Easy encounters keep their authored difficulty, and the combat tracker preserves Wild Shape identity and health.
+
+Release steps: none.
+
+The HUD validates XP, level, favor, loot, currency, quest, and specialization updates against the same packet contract as the game master. Malformed updates leave the HUD and character state intact.
+
+Release steps: none.
+
+Validate sound, location, world and onboarding updates against the same game event contract on the server and mobile client.
+
+Release steps: none.
+
+Use one Valkey schema for session room keys and validate session outcome records wherever the server or agent reads or writes them.
+
+Release steps: none.
+
+Every game event the agent sends to the mobile HUD now follows one schema, except the session-start hydration, which stays open until next sprint. The agent checks each event before it reaches the bus or the room, and mobile checks it on arrival with validators and TypeScript types generated from the same files. A malformed event is refused with a logged diagnostic and leaves the HUD unchanged, where mobile used to fill in defaults. This includes a malformed end-of-session summary, which no longer moves the session to ended. The session room and outcome keys in Valkey now come from one schema that the agent and the server both read. Material rarities must come from the item rarity list, so seeding refuses an unknown one.
+
+During the deploy window, a mobile build from this release that talks to an agent from an earlier release refuses packets the earlier agent shaped loosely. So deploy the agent before shipping the mobile build. The Valkey key names are unchanged, so live sessions and stored outcomes carry across the deploy.
+
+Release steps: none.
+
 ## 0.121.5
 
 The DM agent and mobile character sheet now use the same patron snapshot contract for session setup and live updates.
