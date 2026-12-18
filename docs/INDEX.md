@@ -225,19 +225,19 @@ Additional topics: TTS Evaluation: Provider comparison: Inworld, Cartesia, Chatt
 
 ---
 
-## dependency_upgrade.md (260 lines)
+## dependency_upgrade.md (261 lines)
 
 Reproducible inventory of all direct dependencies, lock resolutions, compatibility and release-age decisions, infrastructure holds, and executed validation lanes.
 
 | Section | Lines | What's There |
 |---|---|---|
 | Python environments | 9-44 | Python environment and lockfile inventory. |
-| Bun workspace | 45-136 | Release age policy: 604800 seconds. |
-| Independent browser toolchain | 137-153 | Browser toolchain dependencies and validation. |
-| Mobile SDK 58 baseline | 154-197 | Platform minimums, configured plugins, and the dated Expo release-age exemption. |
-| Root resolution overrides | 198-203 | Exact pins applied across the Bun workspace. |
-| Infrastructure holds | 204-208 | Compose image upgrade decisions. |
-| Historical validation outcomes | 209-260 | Recorded compatibility checks and test results. |
+| Bun workspace | 45-137 | Release age policy: 604800 seconds. |
+| Independent browser toolchain | 138-154 | Browser toolchain dependencies and validation. |
+| Mobile SDK 58 baseline | 155-198 | Platform minimums, configured plugins, and the dated Expo release-age exemption. |
+| Root resolution overrides | 199-204 | Exact pins applied across the Bun workspace. |
+| Infrastructure holds | 205-209 | Compose image upgrade decisions. |
+| Historical validation outcomes | 210-261 | Recorded compatibility checks and test results. |
 
 ---
 

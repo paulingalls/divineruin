@@ -1,3 +1,4 @@
+import type { PatronSnapshot } from "@divineruin/shared/wire/patron_snapshot";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
@@ -9,7 +10,6 @@ import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
 import { portraitStore } from "@/stores/portrait-store";
 import { sessionStore } from "@/stores/session-store";
-import type { PatronSnapshot } from "@/audio/patron-abilities";
 import * as E from "@/audio/event-types";
 import { encode, resetStores } from "./use-game-events.helpers";
 

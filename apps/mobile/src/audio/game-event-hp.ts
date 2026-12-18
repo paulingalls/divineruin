@@ -10,9 +10,7 @@ export function handleHpChanged(event: DataChannelEvent): void {
     console.error("[game-events] Invalid hp_changed:", wireIssue(schemaSource, validate));
     return;
   }
-  characterStore
-    .getState()
-    .updateHp(event.current as number, event.max as number, event.temp_hp as number);
+  characterStore.getState().updateHp(event.current, event.max, event.temp_hp);
 }
 
 export function handleCombatHud(event: DataChannelEvent): void {

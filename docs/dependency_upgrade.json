@@ -389,6 +389,18 @@
     {
       "project": ".",
       "group": "devDependencies",
+      "name": "json-schema-to-typescript",
+      "requested": "16.0.0",
+      "locked": "16.0.0",
+      "installed": "16.0.0",
+      "candidate": "16.0.0",
+      "registry_latest": "16.0.0",
+      "reason": null,
+      "held_by": null
+    },
+    {
+      "project": ".",
+      "group": "devDependencies",
       "name": "prettier",
       "requested": "^3.10.1",
       "locked": "3.10.1",
