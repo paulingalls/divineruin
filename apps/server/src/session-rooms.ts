@@ -1,15 +1,17 @@
 import { ServerError, type AgentDispatchClient, type RoomServiceClient } from "livekit-server-sdk";
+import sessionKeys from "../../../schema/valkey/session_keys.schema.json";
 import { logError, requireEnv } from "./env.ts";
 
 const OWNERSHIP_SECONDS = 7200;
 // Four bounded RPCs include dispatch-failure cleanup after a takeover.
 const LEASE_SECONDS = 60;
 const CONTENTION_MS = 35000;
-const playerKey = (player: string) => `player_room:${player}`;
-const ownerKey = (room: string) => `room_owner:${room}`;
-const markerKey = (room: string) => `room_dispatched:${room}`;
-const playerLock = (player: string) => `session_lock:player:${player}`;
-const roomLock = (room: string) => `session_lock:room:${room}`;
+const prefixes = sessionKeys.$defs;
+const playerKey = (player: string) => prefixes.playerKey.const + player;
+const ownerKey = (room: string) => prefixes.ownerKey.const + room;
+const markerKey = (room: string) => prefixes.markerKey.const + room;
+const playerLock = (player: string) => prefixes.playerLock.const + player;
+const roomLock = (room: string) => prefixes.roomLock.const + room;
 
 async function evalLua(script: string, keys: string[], args: string[] = []): Promise<unknown> {
   requireEnv("REDIS_URL");
@@ -19,7 +21,7 @@ async function evalLua(script: string, keys: string[], args: string[] = []): Pro
 const CLAIM = `
 local old = redis.call('GET', KEYS[1]) or ''
 local locks = {KEYS[3], KEYS[4]}
-if old ~= '' then table.insert(locks, 'session_lock:room:' .. old) end
+if old ~= '' then table.insert(locks, ARGV[4] .. old) end
 for _, key in ipairs(locks) do
   if redis.call('EXISTS', key) == 1 then return {'busy'} end
 end
@@ -50,7 +52,7 @@ async function claim(player: string, room: string) {
     const [status, old = ""] = (await evalLua(
       CLAIM,
       [playerKey(player), ownerKey(room), playerLock(player), roomLock(room)],
-      [player, token, String(LEASE_SECONDS)],
+      [player, token, String(LEASE_SECONDS), prefixes.roomLock.const],
     )) as string[];
     if (status === "foreign")
       throw new TransitionError("This room belongs to another player.", 403);

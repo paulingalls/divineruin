@@ -57,6 +57,13 @@ test("returns the authenticated player's saved recap", async () => {
   expect((await getRecap(other, `?player_id=${owner}`)).status).toBe(404);
 });
 
+test("refuses an invalid outcome state with the outcome schema diagnostic", async () => {
+  await seedOutcome(owner, "done");
+  return expect(getRecap(owner)).rejects.toThrow(
+    `valkey/session_keys.schema.json: ${owner}: /state:`,
+  );
+});
+
 test("refuses malformed stored XP with the recap schema diagnostic", async () => {
   await seedRecap(owner, "original", "2026-01-01", "12");
   await seedOutcome(owner, "saved");
