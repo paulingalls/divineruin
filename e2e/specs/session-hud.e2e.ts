@@ -1,9 +1,9 @@
 import { test, expect } from "../fixtures/session.js";
 
 test.describe("Session HUD overlays", () => {
-  test("dice roll overlay shows on dice_result event", async ({ sessionPage }) => {
+  test("dice roll overlay shows on dice_roll event", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
-      type: "dice_result",
+      type: "dice_roll",
       roll: 15,
       modifier: 3,
       total: 18,
@@ -20,7 +20,7 @@ test.describe("Session HUD overlays", () => {
 
   test("dice roll failure shows FAILURE text", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
-      type: "dice_result",
+      type: "dice_roll",
       roll: 3,
       modifier: 1,
       total: 4,
@@ -51,7 +51,7 @@ test.describe("Session HUD overlays", () => {
 
   test("quest update toast shows quest info", async ({ sessionPage }) => {
     await sessionPage.injectEvent({
-      type: "quest_update",
+      type: "quest_updated",
       quest_name: "The Missing Merchant",
       objective: "Follow the trail into the Ashen Weald.",
       status: "updated",
@@ -119,6 +119,11 @@ test.describe("Session HUD overlays", () => {
     // Change location
     await sessionPage.injectEvent({
       type: "location_changed",
+      previous_location: "accord_market_square",
+      connections: [],
+      tags: [],
+      map_locations: [],
+      time_of_day: "day",
       new_location: "ashen_weald_entrance",
       location_name: "Ashen Weald Entrance",
       region: "Ashen Weald",
@@ -140,7 +145,9 @@ test.describe("Session HUD overlays", () => {
           isAlly: true,
           hpCurrent: 25,
           hpMax: 32,
-          statusEffects: [],
+          yielded: false,
+          tempHp: 0,
+          conditions: [],
           isActive: true,
         },
         {
@@ -149,7 +156,9 @@ test.describe("Session HUD overlays", () => {
           isAlly: false,
           hpCurrent: 8,
           hpMax: 12,
-          statusEffects: [],
+          yielded: false,
+          tempHp: 0,
+          conditions: [],
           isActive: false,
         },
       ],
@@ -162,7 +171,12 @@ test.describe("Session HUD overlays", () => {
     await expect(sessionPage.page.getByText("Goblin Scout")).toBeVisible();
 
     // End combat — tracker disappears
-    await sessionPage.injectEvent({ type: "combat_ended" });
+    await sessionPage.injectEvent({
+      type: "combat_ended",
+      combat_id: "fight",
+      outcome: "victory",
+      xp_total: 0,
+    });
     await expect(tracker).not.toBeVisible();
   });
 
@@ -225,6 +239,7 @@ test.describe("Session HUD overlays", () => {
     // Add a buff status effect
     await sessionPage.injectEvent({
       type: "status_effect",
+      action: "add",
       effect_id: "bless_1",
       name: "Bless",
       category: "buff",
@@ -292,7 +307,8 @@ test.describe("Session HUD overlays", () => {
 
     await sessionPage.injectEvent({
       type: "creation_card_selected",
-      card_id: "warrior",
+      category: "class",
+      value: "warrior",
     });
 
     // Selected card and its title remain visible
@@ -301,7 +317,10 @@ test.describe("Session HUD overlays", () => {
     await expect(sessionPage.page.getByText("Rogue")).toBeVisible();
   });
 
-  test("corruption overlay appears on hollow_corruption_changed", async ({ sessionPage }) => {
+  test("corruption overlay appears on hollow_corruption_changed", async ({
+    sessionPage,
+    testCharacter,
+  }) => {
     // At level 0, corruption overlay is not rendered
     const overlay = sessionPage.page.getByTestId("corruption-overlay");
     await expect(overlay).not.toBeVisible();
@@ -309,6 +328,9 @@ test.describe("Session HUD overlays", () => {
     // Set corruption to level 2
     await sessionPage.injectEvent({
       type: "hollow_corruption_changed",
+      player_id: testCharacter.playerId,
+      location_id: "accord_market_square",
+      previous: 0,
       level: 2,
     });
 

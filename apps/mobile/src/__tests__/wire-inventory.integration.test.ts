@@ -1,5 +1,6 @@
+import { checkPacketClosure, expectReceiptRefusal } from "./wire-replay";
 import { fileURLToPath } from "node:url";
-import { beforeEach, expect, mock, spyOn, test } from "bun:test";
+import { beforeEach, expect, jest, mock, spyOn, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
 import { createElement } from "react";
 import { FlatList } from "react-native";
@@ -99,6 +100,7 @@ test("REST and the real agent update fill the inventory panel with the same stac
     }),
   );
   expect(items.find((item) => item.type === "material")?.imageUrl).toBeUndefined();
+  expect(items.find((item) => item.id === "enchanted_stone")?.rarity).toBe("rare");
   expect(items.find((item) => item.id === "crystal_flask")).toMatchObject({
     quantity: 1,
     equipped: false,
@@ -251,7 +253,7 @@ test.each([
   ["tainted", "true", "boolean"],
   ["stolen_from", 10, "string,null"],
   ["image_url", 10, "string"],
-  ["rarity", 10, "string"],
+  ["rarity", 10, "equal to one of the allowed values"],
   ["description", 10, "string"],
   ["weight", "2", "number"],
   ["effects", {}, "array"],
@@ -301,4 +303,28 @@ test.each([
   expect(() => parseHttpInventory({ ...rest, inventory_revision: revision }, owner)).toThrow(
     `${schema}: /inventory_revision: ${message}`,
   );
+});
+
+const unknownRarity = "outside-item-vocabulary";
+const malformedRarity = JSON.parse(update) as Envelope;
+malformedRarity.inventory[0].rarity = unknownRarity;
+const [rarityRefusal] = checkPacketClosure(["inventory_updated"], [update], owner, [
+  malformedRarity,
+]);
+
+test("an inventory update refuses an unlisted rarity at publish and receipt", () => {
+  expect(rarityRefusal.error).toContain(
+    `${schema}: /inventory/0/rarity: '${unknownRarity}' is not one of`,
+  );
+  expect(rarityRefusal).toMatchObject({ bus: 0, room: 0 });
+  jest.useFakeTimers();
+  try {
+    expectReceiptRefusal(
+      "inventory_updated",
+      JSON.stringify(malformedRarity),
+      `${schema}: /inventory/0/rarity: must be equal to one of the allowed values`,
+    );
+  } finally {
+    jest.useRealTimers();
+  }
 });

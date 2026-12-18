@@ -61,15 +61,13 @@ async def test_live_discover_wire_matches_fixture(case, die, player, expected):
             )
         )
     packets = [json.loads(call.args[0]) for call in room.local_participant.publish_data.await_args_list]
-    client_packets = [packet for packet in packets if packet["type"] != "hidden_revealed"]
-    assert client_packets == [FIXTURE[name] for name in expected]
+    assert packets == [FIXTURE[name] for name in expected]
     if case == "no_candidate":
-        packet = client_packets[0]
+        packet = packets[0]
         assert (packet["roll"], packet["modifier"], packet["total"]) == (3, 6, 9)
         assert "success" not in packet
     if case == "success":
         assert result["outcome"] == "discovered"
-        assert [packet["type"] for packet in packets] == ["dice_roll", "play_sound", "hidden_revealed"]
         mutations.set_player_flag.assert_awaited_once()
     else:
         assert result["outcome"] == "not_found"

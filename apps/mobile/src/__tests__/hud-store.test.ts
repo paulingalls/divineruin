@@ -9,7 +9,6 @@ import {
 } from "@/stores/hud-store";
 import { HUD_ANCHORS } from "@/constants/hud-anchors";
 import { HOLLOW_ECHO_RESULT, VEIL_WARD_CHANGED } from "@/audio/event-types";
-import { handleGameEvent } from "@/audio/game-event-handler";
 beforeEach(() => {
   hudStore.getState().reset();
 });
@@ -42,29 +41,6 @@ test("reset() clears veilWardActive", () => {
 test("HOLLOW_ECHO_RESULT / VEIL_WARD_CHANGED mirror the agent wire values", () => {
   expect(HOLLOW_ECHO_RESULT).toBe("hollow_echo_result");
   expect(VEIL_WARD_CHANGED).toBe("veil_ward_changed");
-});
-
-test("hollow_echo_result with an unknown band is dropped, store uncorrupted (AC3)", () => {
-  handleGameEvent({ type: "hollow_echo_result", band: "cataclysm" });
-  expect(hudStore.getState().overlays).toHaveLength(0);
-});
-
-test("hollow_echo_result with a missing band is dropped (fail-safe)", () => {
-  handleGameEvent({ type: "hollow_echo_result" });
-  expect(hudStore.getState().overlays).toHaveLength(0);
-});
-
-test("veil_ward_changed reflects the active toggle in the store (AC2)", () => {
-  handleGameEvent({ type: "veil_ward_changed", active: true });
-  expect(hudStore.getState().veilWardActive).toBe(true);
-  handleGameEvent({ type: "veil_ward_changed", active: false });
-  expect(hudStore.getState().veilWardActive).toBe(false);
-});
-
-test("veil_ward_changed with a non-boolean active is ignored (fail-safe)", () => {
-  hudStore.getState().setVeilWardActive(true);
-  handleGameEvent({ type: "veil_ward_changed", active: "yes" });
-  expect(hudStore.getState().veilWardActive).toBe(true);
 });
 
 test("pushOverlay adds entry with generated id", () => {

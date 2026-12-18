@@ -8,7 +8,7 @@ import pytest
 from acceptance._capstone_helpers import _resolve_round
 from acceptance.seeds import seed_player
 from combat._helpers import _damage_resolver
-from sample_fixtures import make_context, make_mock_room
+from sample_fixtures import make_context, make_mock_room, published_payloads
 
 import combat_end
 import combat_init
@@ -19,6 +19,7 @@ import db_mutations
 import db_mutations_conditions
 import db_mutations_resonance
 import db_queries
+import event_types as E
 from combat_events import EventSink
 from session_data import CombatParticipant, CombatState
 
@@ -93,9 +94,14 @@ async def test_two_pc_phase_loop_decays_each_resonance_independently(reset_db_po
     post = {m.player_id: m.resonance.current for m in ctx.userdata.party.members}
     assert post[pc1] < bases[pc1] and post[pc2] < bases[pc2]  # each decayed from its own base
     assert post[pc1] != post[pc2]  # independent pools — distinct bases stay distinct
+    expected_packets = []
     for pid in (pc1, pc2):
-        db_res = (await db_mutations_resonance.read_player_resonance(pid, conn=pool))["current"]
-        assert db_res == post[pid]  # persisted per member (own pool)
+        persisted = await db_mutations_resonance.read_player_resonance(pid, conn=pool)
+        assert persisted["current"] == post[pid]
+        expected_packets.append({"type": E.RESONANCE_CHANGED, "caster_id": pid, "state": persisted["state"]})
+    assert [
+        packet for packet in published_payloads(ctx.userdata.room) if packet["type"] == E.RESONANCE_CHANGED
+    ] == expected_packets
 
 
 # --- AC3: party wipe -> per-anchor resurrection ---

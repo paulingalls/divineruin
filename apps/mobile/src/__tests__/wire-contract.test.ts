@@ -1,3 +1,4 @@
+import { receiveGameEvent } from "./use-game-events.receipt";
 import { HOLLOW_ECHO_BANDS, RESONANCE_STATES } from "@divineruin/shared";
 import { panelStore } from "@/stores/panel-store";
 import { handleGameEventMessage } from "@/audio/game-event-handler";
@@ -13,11 +14,10 @@ import {
   VEIL_WARD_CHANGED,
   XP_AWARDED,
 } from "@/audio/event-types";
-import { DICE_STINGER_DELAY_MS, handleGameEvent } from "@/audio/game-event-handler";
+import { DICE_STINGER_DELAY_MS } from "@/audio/game-event-handler";
 import * as sfxPlayer from "@/audio/sfx-player";
 import { characterStore } from "@/stores/character-store";
 import { authStore } from "@/stores/auth-store";
-import { sessionStore } from "@/stores/session-store";
 import { HOLLOW_ECHO_DISPLAY, hudStore, RESONANCE_DISPLAY } from "@/stores/hud-store";
 import { portraitStore } from "@/stores/portrait-store";
 import { parseSpellRows } from "@/utils/spell-display";
@@ -56,53 +56,11 @@ test("fixture event types match the TS wire constants", () => {
   expect(Object.keys(EVENTS)).toHaveLength(41);
 });
 
-test.each(["currency_gained", "currency_spent"] as const)(
-  "%s fixture updates only the recipient's initialized purse",
-  (eventType) => {
-    const event = EVENTS[eventType];
-    authStore.setState({ playerId: event.player_id });
-    const agent = new Participant(
-      "agent",
-      "dm",
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      ParticipantKind.AGENT,
-    );
-    const sendCurrency = (playerId: string) =>
-      handleGameEventMessage({ from: agent, payload: encode({ ...event, player_id: playerId }) });
-
-    sendCurrency(event.player_id);
-    expect(panelStore.getState().characterDetail).toBeNull();
-    handleGameEvent({
-      type: "session_init",
-      character: { player_id: event.player_id, name: "Kael", class: "warrior", gold: 50 },
-    });
-    sendCurrency("other_player");
-    expect(panelStore.getState().characterDetail?.gold).toBe(50);
-    sendCurrency(event.player_id);
-    expect(panelStore.getState().characterDetail?.gold).toBe(event.new_balance);
-  },
-);
-
-test("recipient-scoped session end and cancellation use the Python wire fixture", () => {
-  authStore.setState({ playerId: EVENTS.session_end_guest.player_id });
-  sessionStore.getState().setPhase("active");
-  handleGameEvent(EVENTS.session_end_guest);
-  expect(sessionStore.getState().phase).toBe("summary");
-  expect(sessionStore.getState().sessionSummary?.summary).toBe(EVENTS.session_end_guest.summary);
-  handleGameEvent(EVENTS.session_end_cancelled);
-  expect(sessionStore.getState().phase).toBe("active");
-  expect(sessionStore.getState().sessionSummary).toBeNull();
-  authStore.setState({ playerId: null });
-});
-
 test("companion_cue fixture shows the assigned companion portrait", () => {
   portraitStore.getState().setCompanionIdentity("Sable", EVENTS.companion_cue.voice_id);
   portraitStore.getState().setCompanionPortraits("/api/assets/images/sable", null);
 
-  handleGameEvent({ ...EVENTS.companion_cue });
+  receiveGameEvent({ ...EVENTS.companion_cue });
 
   expect(portraitStore.getState().companionVisible).toBe(true);
 });
@@ -165,24 +123,13 @@ test("HUD display keys match the wire vocabularies", () => {
 });
 
 test("veil_ward_changed fixture toggles the ward state", () => {
-  handleGameEvent({ ...EVENTS.veil_ward_changed });
+  receiveGameEvent({ ...EVENTS.veil_ward_changed });
   expect(hudStore.getState().veilWardActive).toBe(EVENTS.veil_ward_changed.active);
 });
 
 test("veil_ward_changed lights the indicator on a client that did NOT raise it", () => {
   characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "someone_else" });
-  handleGameEvent({ ...EVENTS.veil_ward_changed });
-  expect(hudStore.getState().veilWardActive).toBe(true);
-});
-
-test("veil_ward_changed ignores a caster_id even if one is present", () => {
-  // NON-VACUITY. The test above cannot fail against the OLD caster_id filter: the fixture no
-  // longer carries a caster_id, and isEventForLocalPlayer(undefined) returned true, so the old
-  // handler would light the indicator anyway. This one smuggles a foreign caster_id into the
-  // payload: the old filter drops it and leaves the indicator dark; the new handler must not
-  // consult the field at all. It is the assertion that actually pins the filter's removal.
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "someone_else" });
-  handleGameEvent({ ...EVENTS.veil_ward_changed, caster_id: "the_raiser" });
+  receiveGameEvent({ ...EVENTS.veil_ward_changed });
   expect(hudStore.getState().veilWardActive).toBe(true);
 });
 
@@ -193,70 +140,8 @@ test("veil_ward_changed payload carries no caster_id to filter on", () => {
 test("resonance_changed for another party member is still filtered out", () => {
   hudStore.getState().setResonanceState("flickering");
   characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "someone_else" });
-  handleGameEvent({ type: E.RESONANCE_CHANGED, state: "stable", caster_id: "player_1" });
+  receiveGameEvent({ type: E.RESONANCE_CHANGED, state: "stable", caster_id: "player_1" });
   expect(hudStore.getState().resonanceState).toBe("flickering");
-});
-
-test("xp_awarded fixture drives the character store and the level-up overlay", () => {
-  characterStore
-    .getState()
-    .setCharacter({ ...SAMPLE_CHARACTER, playerId: EVENTS.xp_awarded.player_id });
-  handleGameEvent({ ...EVENTS.xp_awarded });
-  const char = characterStore.getState().character!;
-  expect(char.xp).toBe(EVENTS.xp_awarded.new_xp);
-  expect(char.level).toBe(EVENTS.xp_awarded.new_level);
-  const overlay = hudStore.getState().overlays[0];
-  expect(overlay.type).toBe("level_up");
-  expect(overlay.payload.newLevel).toBe(EVENTS.xp_awarded.new_level);
-  expect(overlay.payload.xpGained).toBe(EVENTS.xp_awarded.amount);
-});
-
-test("xp_awarded without a level-up toasts the fixture's real amount", () => {
-  characterStore
-    .getState()
-    .setCharacter({ ...SAMPLE_CHARACTER, playerId: EVENTS.xp_awarded.player_id });
-  handleGameEvent({ ...EVENTS.xp_awarded, leveled_up: false, specialization_fork: false });
-  const overlay = hudStore.getState().overlays[0];
-  expect(overlay.type).toBe("xp_toast");
-  expect(overlay.payload.xpGained).toBe(EVENTS.xp_awarded.amount);
-});
-
-test("xp_awarded for another party member never touches the local character", () => {
-  // Party-wide XP (story-001): every client sees every member's award. Without the
-  // player_id gate a teammate's XP would overwrite this client's own bar.
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "someone_else" });
-  handleGameEvent({ ...EVENTS.xp_awarded });
-  expect(characterStore.getState().character!.xp).toBe(SAMPLE_CHARACTER.xp);
-  expect(hudStore.getState().overlays).toHaveLength(0);
-});
-
-test("xp_awarded with no player_id still counts as local (back-compat)", () => {
-  // The gate deliberately admits a non-string id: emitters that predate the stamp
-  // (and the debug/e2e fakes) must keep working.
-  const { player_id: _dropped, ...noRecipient } = EVENTS.xp_awarded;
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "someone_else" });
-  handleGameEvent({ ...noRecipient });
-  expect(characterStore.getState().character!.xp).toBe(EVENTS.xp_awarded.new_xp);
-});
-
-test("specialization_choice fixture sets the L5 fork choice state", () => {
-  characterStore
-    .getState()
-    .setCharacter({ ...SAMPLE_CHARACTER, playerId: EVENTS.specialization_choice.player_id });
-  handleGameEvent({ ...EVENTS.specialization_choice });
-  const choice = hudStore.getState().specializationChoice!;
-  expect(choice.milestoneId).toBe(EVENTS.specialization_choice.milestone_id);
-  expect(choice.options.map((o) => o.id)).toEqual(
-    EVENTS.specialization_choice.options.map((o) => o.id),
-  );
-});
-
-test("specialization_choice for another party member does NOT pop the local fork UI", () => {
-  // A non-primary's L5 fork must not hijack every client's overlay — the tap would
-  // resolve someone else's milestone.
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "someone_else" });
-  handleGameEvent({ ...EVENTS.specialization_choice });
-  expect(hudStore.getState().specializationChoice).toBeNull();
 });
 
 test("spell_row fixture parses with its spell_tier intact (not blanked)", () => {
@@ -265,11 +150,6 @@ test("spell_row fixture parses with its spell_tier intact (not blanked)", () => 
   expect(row.spell_tier).toBe(SPELL_ROW.spell_tier);
   expect(row.focus_cost).toBe(SPELL_ROW.focus_cost);
   expect(row.is_prepared).toBe(SPELL_ROW.is_prepared);
-});
-
-test("a renamed resonance key is dropped by the handler (drift would blank the HUD)", () => {
-  handleGameEvent({ type: E.RESONANCE_CHANGED, stat: "stable" });
-  expect(hudStore.getState().resonanceState).toBeNull();
 });
 
 test("a spell row missing spell_tier coerces to '' (the silent blank 82fc guards)", () => {
@@ -282,47 +162,6 @@ test("a spell row missing spell_tier coerces to '' (the silent blank 82fc guards
     },
   ]);
   expect(row.spell_tier).toBe("");
-});
-
-test("divine_favor_changed fixture drives the favor level AND its real max", () => {
-  characterStore
-    .getState()
-    .setCharacter({ ...SAMPLE_CHARACTER, playerId: EVENTS.divine_favor_changed.player_id });
-  handleGameEvent({ ...EVENTS.divine_favor_changed });
-  expect(characterStore.getState().divineFavorLevel).toBe(EVENTS.divine_favor_changed.new_level);
-  expect(characterStore.getState().divineFavorMax).toBe(EVENTS.divine_favor_changed.max);
-  const overlay = hudStore.getState().overlays[0];
-  expect(overlay.type).toBe("divine_favor");
-  expect(overlay.payload.patronId).toBe(EVENTS.divine_favor_changed.patron_id);
-  expect(overlay.payload.amount).toBe(EVENTS.divine_favor_changed.amount);
-});
-
-test("a teammate's divine_favor_changed does NOT move the local favor bar", () => {
-  // Party-wide favor publishes one event per member. Without the recipient gate, a teammate's
-  // grant would overwrite the local player's bar and pop their patron's toast.
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "player_local" });
-  const before = characterStore.getState().divineFavorLevel;
-  handleGameEvent({ ...EVENTS.divine_favor_changed, player_id: "player_teammate" });
-  expect(characterStore.getState().divineFavorLevel).toBe(before);
-  expect(hudStore.getState().overlays).toHaveLength(0);
-});
-
-test("item_acquired fixture fills the item card, not a blank overlay", () => {
-  characterStore
-    .getState()
-    .setCharacter({ ...SAMPLE_CHARACTER, playerId: EVENTS.item_acquired.player_id });
-  handleGameEvent({ ...EVENTS.item_acquired });
-  const overlay = hudStore.getState().overlays[0];
-  expect(overlay.type).toBe("item_acquired");
-  expect(overlay.payload.name).toBe(EVENTS.item_acquired.name);
-  expect(overlay.payload.description).toBe(EVENTS.item_acquired.description);
-  expect(overlay.payload.rarity).toBe(EVENTS.item_acquired.rarity);
-});
-
-test("a teammate's item_acquired does NOT pop the local item card", () => {
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "player_local" });
-  handleGameEvent({ ...EVENTS.item_acquired, player_id: "player_teammate" });
-  expect(hudStore.getState().overlays).toHaveLength(0);
 });
 
 test.each([

@@ -11,7 +11,7 @@ from combat.test_combat_tx_integrity import (
     _no_durability_queries,
     _tx_victory_state,
 )
-from inventory_snapshot_fixture import snapshot_query
+from inventory_snapshot_fixture import inventory_item, snapshot_query
 from livekit.agents.llm import ToolError
 from voice_condition_fixtures import place_actors
 
@@ -103,12 +103,9 @@ def _equipped_weapon_queries(weapon_id: str) -> MagicMock:
     )
     queries.get_inventory_snapshot = snapshot_query(
         [
-            {
-                "id": weapon_id,
-                "type": "weapon",
-                "durability_tier": "standard",
-                "slot_info": {"equipped": True, "current_hits": 10},
-            }
+            inventory_item(
+                weapon_id, type="weapon", durability_tier="standard", slot_info={"equipped": True, "current_hits": 10}
+            )
         ]
     )
     return queries

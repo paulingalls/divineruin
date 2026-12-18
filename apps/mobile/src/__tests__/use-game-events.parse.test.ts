@@ -1,24 +1,15 @@
+import type { InventorySnapshot } from "@divineruin/shared/wire/inventory_snapshot";
 import { Participant, ParticipantKind } from "livekit-client";
 import { test, expect, beforeEach } from "bun:test";
 import {
   type DataChannelEvent,
   parseGameEvent,
-  parseCombatant,
   MAX_EVENT_PAYLOAD_BYTES,
 } from "@/audio/game-event-parsing";
 import { panelStore, createPanelStore } from "@/stores/panel-store";
 import { encode, resetStores } from "./use-game-events.helpers";
 
 beforeEach(resetStores);
-
-test("parseGameEvent decodes valid JSON with type field", () => {
-  const event = parseGameEvent(encode({ type: "play_sound", sound_name: "sword_clash" }));
-  expect(event).toEqual({ type: "play_sound", sound_name: "sword_clash" });
-});
-
-test("parseGameEvent returns null for missing type field", () => {
-  expect(parseGameEvent(encode({ sound_name: "sword_clash" }))).toBeNull();
-});
 
 test("parseGameEvent returns null for malformed JSON", () => {
   const payload = new TextEncoder().encode("not json{{{");
@@ -30,103 +21,31 @@ test("parseGameEvent returns null for non-object JSON", () => {
   expect(parseGameEvent(payload)).toBeNull();
 });
 
-test("parseCombatant returns valid combatant from well-formed data", () => {
-  const result = parseCombatant({
-    id: "c1",
-    name: "Kael",
-    isAlly: true,
-    hpCurrent: 20,
-    hpMax: 30,
-    tempHp: 0,
-    conditions: [{ type: "regenerating", stacks: 1, source: "druid" }],
-    isActive: true,
-  });
-  expect(result).not.toBeNull();
-  expect(result!.id).toBe("c1");
-  expect(result!.name).toBe("Kael");
-  expect(result!.isAlly).toBe(true);
-  expect(result!.hpCurrent).toBe(20);
-  expect(result!.conditions).toEqual([{ type: "regenerating", stacks: 1, source: "druid" }]);
-});
-
-test("parseCombatant returns null for null input", () => {
-  expect(parseCombatant(null)).toBeNull();
-});
-
-test("parseCombatant returns null for non-object input", () => {
-  expect(parseCombatant("string")).toBeNull();
-  expect(parseCombatant(42)).toBeNull();
-});
-
-test("parseCombatant returns null for missing id", () => {
-  expect(parseCombatant({ name: "Kael" })).toBeNull();
-});
-
-test("parseCombatant returns null for missing name", () => {
-  expect(parseCombatant({ id: "c1" })).toBeNull();
-});
-
-test("parseCombatant defaults missing optional fields", () => {
-  const result = parseCombatant({ id: "c1", name: "Kael" });
-  expect(result).not.toBeNull();
-  expect(result!.isAlly).toBe(false);
-  expect(result!.hpCurrent).toBe(0);
-  expect(result!.hpMax).toBe(1);
-  expect(result!.conditions).toEqual([]);
-  expect(result!.isActive).toBe(false);
-});
-
-test("parseCombatant drops malformed conditions and defaults stacks/source", () => {
-  const result = parseCombatant({
-    id: "c1",
-    name: "Kael",
-    conditions: [
-      { type: "exhausted", stacks: 3, source: "march" },
-      { type: "poisoned" }, // missing stacks/source -> defaulted
-      { stacks: 2 }, // missing type -> dropped
-      "not-an-object", // -> dropped
-    ],
-  });
-  expect(result!.conditions).toEqual([
-    { type: "exhausted", stacks: 3, source: "march" },
-    { type: "poisoned", stacks: 1, source: "" },
-  ]);
-});
-
 test("parseGameEvent rejects payload over 1 MB", () => {
-  const huge = new Uint8Array(MAX_EVENT_PAYLOAD_BYTES + 1);
-  huge.fill(0x20); // spaces
-  expect(parseGameEvent(huge)).toBeNull();
+  const data = { type: "world_event", event_id: "" };
+  data.event_id = "x".repeat(MAX_EVENT_PAYLOAD_BYTES + 1 - encode(data).length);
+  const encoded = encode(data);
+  expect(encoded.length).toBe(MAX_EVENT_PAYLOAD_BYTES + 1);
+  expect(parseGameEvent(encoded)).toBeNull();
 });
 
 test("parseGameEvent accepts payload at exactly 1 MB", () => {
-  const data = { type: "test", padding: "x".repeat(1_048_500) };
-  const encoded = new TextEncoder().encode(JSON.stringify(data));
-  // This may or may not be under 1MB after JSON encoding, but if it is, it should parse
-  if (encoded.length <= MAX_EVENT_PAYLOAD_BYTES) {
-    const result = parseGameEvent(encoded);
-    expect(result).not.toBeNull();
-    expect(result!.type).toBe("test");
-  }
+  const data = { type: "world_event", event_id: "" };
+  data.event_id = "x".repeat(MAX_EVENT_PAYLOAD_BYTES - encode(data).length);
+  const encoded = encode(data);
+  expect(encoded.length).toBe(MAX_EVENT_PAYLOAD_BYTES);
+  expect(parseGameEvent(encoded)?.type).toBe("world_event");
 });
-
-type InventoryRow = Record<string, unknown> & {
-  id: string;
-  name: string;
-  type: string;
-  stolen_from?: string | null;
-  slot_info: { quantity: number };
-};
 
 type InventoryFixture = {
   owners: string[];
   initial_revisions: Record<string, string>;
-  initial?: Record<string, InventoryRow[]>;
+  initial?: Record<string, InventorySnapshot["inventory"]>;
   sender?: { sid: string; identity: string; isAgent: boolean; kind: ParticipantKind };
   steps: {
     received: DataChannelEvent[];
     received_bytes?: number[][];
-    expected: Record<string, InventoryRow[]>;
+    expected: Record<string, InventorySnapshot["inventory"]>;
   }[];
 };
 
@@ -166,6 +85,8 @@ test("committed inventory payloads reach independent consumers", async () => {
                   id: "wolf_pelt",
                   name: "Wolf Pelt",
                   type: "material",
+                  tainted: false,
+                  stolen_from: null,
                   slot_info: { quantity: 2 },
                 },
               ],
@@ -192,7 +113,7 @@ test("committed inventory payloads reach independent consumers", async () => {
         parseInventoryItems(fixture.initial?.[consumer.owner] ?? []),
       );
   }
-  const previous: Record<string, Record<string, unknown>[]> = Object.fromEntries(
+  const previous: Record<string, InventorySnapshot["inventory"]> = Object.fromEntries(
     fixture.owners.map((owner: string) => [owner, fixture.initial?.[owner] ?? []]),
   );
   const sender = new Participant(
@@ -235,6 +156,7 @@ test("committed inventory payloads reach independent consumers", async () => {
             item.id,
             item.name,
             item.type,
+            item.rarity,
             item.quantity,
             item.stolen_from,
           ]),
@@ -243,8 +165,9 @@ test("committed inventory payloads reach independent consumers", async () => {
           item.id,
           item.name,
           item.type,
-          item.slot_info.quantity,
-          item.stolen_from ?? null,
+          item.rarity ?? "common",
+          item.slot_info.quantity ?? 1,
+          item.stolen_from,
         ]),
       );
       expect(consumer.store.getState().inventory).toEqual(

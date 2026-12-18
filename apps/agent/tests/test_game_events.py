@@ -7,11 +7,12 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from livekit import rtc
 
+import event_types as E
 import game_events
 from event_bus import EventBus, GameEvent
 
-EVENT_TYPE = "world_changed"
-PAYLOAD = {"location_id": "guild_hall", "count": 2}
+EVENT_TYPE = E.WORLD_EVENT
+PAYLOAD = {"event_id": "god_whisper:player_patron"}
 
 
 def room(connected: bool = True, send: AsyncMock | None = None) -> rtc.Room:

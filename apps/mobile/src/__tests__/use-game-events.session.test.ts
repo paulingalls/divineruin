@@ -1,3 +1,4 @@
+import { receiveGameEvent } from "./use-game-events.receipt";
 import { test, expect, beforeEach, spyOn } from "bun:test";
 import { handleGameEvent } from "@/audio/game-event-handler";
 import { sessionStore } from "@/stores/session-store";
@@ -82,6 +83,21 @@ test("session_init with null character does not crash", () => {
   expect(characterStore.getState().character).toBeNull();
 });
 
+const guestSummary = {
+  type: "session_end" as const,
+  player_id: "guest",
+  summary: "Guest leaves.",
+  key_events: [],
+  decisions: [],
+  next_hooks: [],
+  story_moments: [],
+  xp_earned: 0,
+  items_found: [],
+  quest_progress: [],
+  locations_visited: [],
+  duration: 0,
+};
+
 test("session_end for another player leaves this player's session untouched", () => {
   handleGameEvent({
     type: "session_init",
@@ -99,7 +115,7 @@ test("session_end for another player leaves this player's session untouched", ()
   const hud = hudStore.getState();
   const error = spyOn(console, "error").mockImplementation(() => {});
   try {
-    handleGameEvent({ type: "session_end", player_id: "guest", summary: "Guest leaves." });
+    handleGameEvent(guestSummary);
     expect(error).not.toHaveBeenCalled();
   } finally {
     error.mockRestore();
@@ -117,26 +133,11 @@ test("another member's room-wide init cannot replace the authenticated recipient
   handleGameEvent({ type: "session_init", character: { player_id: "guest", name: "Guest" } });
   expect(characterStore.getState().character?.playerId).toBe("guest");
   handleGameEvent({ type: "session_init", character: { player_id: "host", name: "Host" } });
-  handleGameEvent({ type: "session_end", player_id: "host", summary: "Host leaves." });
+  handleGameEvent({ ...guestSummary, player_id: "host", summary: "Host leaves." });
   expect(characterStore.getState().character?.playerId).toBe("guest");
   expect(sessionStore.getState().phase).not.toBe("summary");
   authStore.setState({ playerId: null });
 });
-
-const guestSummary = {
-  type: "session_end",
-  player_id: "guest",
-  summary: "Guest leaves.",
-  key_events: [],
-  decisions: [],
-  next_hooks: [],
-  story_moments: [],
-  xp_earned: 0,
-  items_found: [],
-  quest_progress: [],
-  locations_visited: [],
-  duration: 0,
-};
 
 test("session_end for the local player shows their summary", () => {
   handleGameEvent({
@@ -174,13 +175,6 @@ test("failed guest departure restores the local active session", () => {
     error.mockRestore();
   }
   expect(sessionStore.getState().phase).toBe("active");
-  expect(sessionStore.getState().sessionSummary).toBeNull();
-});
-
-test("session_end without summary sets phase to ended", () => {
-  sessionStore.getState().setPhase("active");
-  handleGameEvent({ type: "session_end" });
-  expect(sessionStore.getState().phase).toBe("ended");
   expect(sessionStore.getState().sessionSummary).toBeNull();
 });
 
@@ -223,9 +217,15 @@ const SUMMARY_EVENT = {
  *  agent's on_exit published session_end on the handoff INTO each fight. */
 function twoFights(opts: { endPerFight: boolean }): object[] {
   const fight = [
-    { type: "combat_started", difficulty: "standard" },
+    {
+      type: "combat_started",
+      combat_id: "fight",
+      encounter_id: "test",
+      difficulty: "moderate",
+      initiative_order: [],
+    },
     ...(opts.endPerFight ? [SUMMARY_EVENT] : []),
-    { type: "combat_ended" },
+    { type: "combat_ended", combat_id: "fight", outcome: "victory", xp_total: 0 },
   ];
   return [
     { type: "session_init", character: null, location: null, quests: [] },
@@ -240,7 +240,7 @@ function twoFights(opts: { endPerFight: boolean }): object[] {
  *  changes nothing. */
 function phaseAfterEach(events: object[]): string[] {
   return events.map((event) => {
-    handleGameEvent(event as Parameters<typeof handleGameEvent>[0]);
+    receiveGameEvent(event);
     return sessionStore.getState().phase;
   });
 }

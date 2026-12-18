@@ -53,6 +53,9 @@ test("transcript_entry with an NPC voice tag shows the authored portrait", () =>
 
   handleGameEvent({
     type: "transcript_entry",
+    player_id: null,
+    emotion: null,
+    timestamp: 1,
     speaker: "npc",
     character: "GUILDMASTER_TORIN",
     text: "Welcome, traveler.",
@@ -74,12 +77,18 @@ test("a faceless NPC clears the previous NPC portrait", () => {
 
   handleGameEvent({
     type: "transcript_entry",
+    player_id: null,
+    emotion: null,
+    timestamp: 1,
     speaker: "npc",
     character: "GUILDMASTER_TORIN",
     text: "Welcome, traveler.",
   });
   handleGameEvent({
     type: "transcript_entry",
+    player_id: null,
+    emotion: null,
+    timestamp: 1,
     speaker: "npc",
     character: "DRATHIAN_HESSA",
     text: "Hold the line.",
@@ -93,6 +102,10 @@ test("transcript_entry with dm speaker clears NPC portrait", () => {
 
   handleGameEvent({
     type: "transcript_entry",
+    player_id: null,
+    character: null,
+    emotion: null,
+    timestamp: 1,
     speaker: "dm",
     text: "The guildmaster nods.",
   });
@@ -117,6 +130,9 @@ test("companion speech shows the portrait, keyed on the emitted voice tag", () =
 
   handleGameEvent({
     type: "transcript_entry",
+    player_id: null,
+    emotion: null,
+    timestamp: 1,
     speaker: "npc",
     character: "COMPANION_LIRA",
     text: "The road bends ahead.",
@@ -133,6 +149,9 @@ test("a different companion's tag does not show this player's companion", () => 
 
   handleGameEvent({
     type: "transcript_entry",
+    player_id: null,
+    emotion: null,
+    timestamp: 1,
     speaker: "npc",
     character: "COMPANION_KAEL",
     text: "Not your companion.",
@@ -149,24 +168,15 @@ test("a display name does not show the companion — that was the dead gate", ()
 
   handleGameEvent({
     type: "transcript_entry",
+    player_id: null,
+    emotion: null,
+    timestamp: 1,
     speaker: "npc",
     character: "Kael",
     text: "A name the parser never emits.",
   });
 
   expect(portraitStore.getState().companionVisible).toBe(false);
-});
-
-test("player_portrait_ready updates character store", () => {
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER });
-
-  handleGameEvent({
-    type: "player_portrait_ready",
-    url: "/api/assets/images/img_abc123",
-  });
-
-  expect(characterStore.getState().character?.portraitUrl).toBe("/api/assets/images/img_abc123");
-  expect(portraitStore.getState().playerPortraitUrl).toBe("/api/assets/images/img_abc123");
 });
 
 test("player_portrait_ready rejects URLs without /api/assets/ prefix", () => {

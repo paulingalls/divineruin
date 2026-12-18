@@ -10,6 +10,7 @@ import pytest
 from livekit import api, rtc
 from livekit.agents.voice.speech_handle import SpeechHandle
 from session_lifecycle.test_reconnection import ManualSleep, Room
+from session_summary_fixture import recap
 
 import event_types as E
 from participant_lifecycle import RECONNECT_GRACE_S, PartyLifecycle, _setup_reconnection
@@ -264,7 +265,7 @@ async def test_disconnected_host_interrupted_during_farewell_still_departs():
     speech = SpeechHandle.create()
     ctx = MagicMock(userdata=sd, session=session, speech_handle=speech)
     with (
-        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value={"summary": "host recap"}),
+        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value=recap("host recap")),
         patch("session_end.room_admin.remove_player", new_callable=AsyncMock) as remove,
         patch("session_end.db_mutations.save_session_summary", new_callable=AsyncMock) as save,
     ):
@@ -310,7 +311,7 @@ async def test_host_disconnect_landing_mid_departure_leaves_no_stale_absence():
         room.emit("participant_disconnected", "host")
 
     with (
-        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value={"summary": "host recap"}),
+        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value=recap("host recap")),
         patch("session_end.room_admin.remove_player", new_callable=AsyncMock),
         patch("session_end.db_mutations.save_session_summary", side_effect=save_while_host_drops),
     ):
@@ -336,7 +337,7 @@ async def test_failed_departure_of_disconnected_member_retries_after_grace():
     ctx = MagicMock(userdata=sd, session=session, speech_handle=speech)
     remove = AsyncMock(side_effect=[RuntimeError("room down"), None])
     with (
-        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value={"summary": "guest recap"}),
+        patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value=recap("guest recap")),
         patch("session_end.room_admin.remove_player", remove),
         patch("session_end.db_mutations.save_session_summary", new_callable=AsyncMock) as save,
     ):

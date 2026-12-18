@@ -5,6 +5,7 @@ import pytest
 from livekit.agents import AgentSession, llm
 from livekit.agents.voice.events import CloseEvent, CloseReason
 from session_outcome_fixture import isolated_outcome_completion as isolated_outcome_completion
+from session_summary_fixture import recap
 
 import event_types as E
 import session_outcome
@@ -234,7 +235,7 @@ async def test_session_end_recap_survives_host_close_task():
     session = AgentSession(max_tool_steps=5, userdata=sd)
     sd.background = BackgroundProcess(session, sd)
     session_outcome.watch_close(session, sd)
-    summary = {"summary": "Party returned"}
+    summary = recap("Party returned")
     with (
         patch("session_end.generate_session_summary", new_callable=AsyncMock, return_value=summary),
         patch("session_end.db_mutations.save_session_summary", new_callable=AsyncMock) as save,

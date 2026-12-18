@@ -20,7 +20,7 @@
       "type": "string"
     },
     "rarity": {
-      "type": "string"
+      "$ref": "items.schema.json#/properties/rarity"
     },
     "source": {
       "type": "string"

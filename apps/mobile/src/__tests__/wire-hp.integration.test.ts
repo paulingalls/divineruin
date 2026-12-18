@@ -1,3 +1,4 @@
+import { checkPacketClosure } from "./wire-replay";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, spyOn, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
@@ -75,3 +76,5 @@ test("a healing packet missing temp_hp is refused at the schema root", () => {
     error.mockRestore();
   }
 });
+
+checkPacketClosure([E.HP_CHANGED], [heal.packet], heal.playerId);

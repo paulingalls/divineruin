@@ -48,7 +48,7 @@ describe("handleDebugPage", () => {
   test("HTML contains expected elements", () => {
     expect(html).toContain("<!DOCTYPE html>");
     expect(html).toContain("Debug Event Console");
-    expect(html).toContain("dice_result");
+    expect(html).toContain("dice_roll");
     expect(html).toContain("combat_ui_update");
     expect(html).toContain("item_acquired");
     expect(html).toContain("/api/debug/rooms");
@@ -65,10 +65,9 @@ describe("handleDebugPage", () => {
       "creation_card_selected",
       "divine_favor_changed",
       "hollow_corruption_changed",
-      "play_narration",
       "player_portrait_ready",
       "location_changed",
-      "quest_update",
+      "quest_updated",
     ];
     for (const eventType of requiredEventTypes) {
       expect(html).toContain(eventType);
@@ -127,7 +126,6 @@ describe("handleDebugPage", () => {
       "sec-music",
       "sec-sound",
       "sec-transcript",
-      "sec-narration",
       "sec-custom",
     ];
     for (const id of sectionIds) {

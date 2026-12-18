@@ -9,7 +9,7 @@ from _combat_end_fixtures import combat_end_mutations, combat_end_queries
 from combat._helpers import _ctx_at_resolution, _fake_db_mod, _make_combat_state, _resolution_state, _resolve_deps
 from combat.test_combat_init_multiplayer import _add_second_member, _second_member_row
 from combat.test_start_combat import FACTION_ID
-from inventory_snapshot_fixture import snapshot_query
+from inventory_snapshot_fixture import inventory_item, snapshot_query
 from livekit.agents.llm import ToolError
 from sample_fixtures import make_context, make_mock_room, published_payloads
 from session_outcome_fixture import isolated_outcome_completion as isolated_outcome_completion
@@ -26,7 +26,7 @@ from session_summary import generate_session_summary
 def snapshot_queries():
     return combat_end_queries(
         get_player_inventory=AsyncMock(side_effect=lambda pid, **kw: [{"id": pid}]),
-        get_inventory_snapshot=snapshot_query(lambda pid, **kw: [{"id": pid}]),
+        get_inventory_snapshot=snapshot_query(lambda pid, **kw: [inventory_item(pid)]),
     )
 
 
@@ -47,7 +47,7 @@ def assert_owner_snapshots_after_combat(room):
     events = published_payloads(room)
     snapshots = [event for event in events if event["type"] == "inventory_updated"]
     assert snapshots == [
-        {"type": "inventory_updated", "inventory_revision": "1", "player_id": pid, "inventory": [{"id": pid}]}
+        {"type": "inventory_updated", "inventory_revision": "1", "player_id": pid, "inventory": [inventory_item(pid)]}
         for pid in ["player_1", "player_2"]
     ]
     assert [event["type"] for event in events][-4:] == [
@@ -408,6 +408,6 @@ async def test_combat_snapshot_excludes_currency_only_seats():
             "type": "inventory_updated",
             "inventory_revision": "1",
             "player_id": "player_1",
-            "inventory": [{"id": "player_1"}],
+            "inventory": [inventory_item("player_1")],
         }
     ]

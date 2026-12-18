@@ -60,11 +60,6 @@ test("combat snapshots synchronize only the local allied combatant to persistent
 
   send(changed);
   const local = cleared.combatants.find((row) => row.id === playerId)!;
-  const { tempHp: _pool, ...legacy } = local;
-  send({ ...cleared, combatants: [legacy] });
-  expectHp(2, 20, 0);
-
-  send(changed);
   send({ ...cleared, combatants: [{ ...local, isAlly: false }] });
   expect(hudStore.getState().combatState?.combatants).toEqual([{ ...local, isAlly: false }]);
   expectHp(4, 20, 4);

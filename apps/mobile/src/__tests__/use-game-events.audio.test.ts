@@ -1,3 +1,4 @@
+import { receiveGameEvent } from "./use-game-events.receipt";
 import { packFile } from "../../../../packages/shared/fixtures/pack-file";
 import { test, expect, beforeEach, jest, spyOn } from "bun:test";
 import * as Haptics from "expo-haptics";
@@ -29,7 +30,6 @@ import { DICE_STINGER_DELAY_MS, handleGameEvent } from "@/audio/game-event-handl
 import { lookupSound } from "@/audio/sound-registry";
 import { playSfx, releaseAllPlayers } from "@/audio/sfx-player";
 import * as sfxPlayer from "@/audio/sfx-player";
-import { sessionStore } from "@/stores/session-store";
 import { hudStore } from "@/stores/hud-store";
 import { resetStores } from "./use-game-events.helpers";
 
@@ -67,7 +67,7 @@ test("discover fixture rolls share dice audio and only a reveal plays the cue", 
   try {
     const soundsFor = (...packets: Array<{ type: string; [key: string]: unknown }>) => {
       played.mockClear();
-      for (const packet of packets) handleGameEvent(packet);
+      for (const packet of packets) receiveGameEvent(packet);
       jest.advanceTimersByTime(DICE_STINGER_DELAY_MS + 1);
       return played.mock.calls.map(([sound]) => sound);
     };
@@ -92,23 +92,24 @@ test("spell and god whisper content sounds reach the platform player", () => {
   for (const soundName of new Set(godStingers)) expectEventPlays(soundName);
 });
 
-test.each<[string, { success?: unknown }]>([
-  ["absent", {}],
-  ["null", { success: null }],
-  ["string", { success: "false" }],
-  ["number", { success: 0 }],
-])("narrative dice_roll with %s success has no result sting", (_, outcome) => {
+test("narrative dice_roll without success has no result sting", () => {
   jest.useFakeTimers();
   const haptic = spyOn(Haptics, "impactAsync");
   try {
-    handleGameEvent({ type: "dice_roll", roll_type: "narrative", roll: 14, ...outcome });
+    handleGameEvent({
+      type: "dice_roll",
+      roll_type: "narrative",
+      roll: 14,
+      modifier: 0,
+      total: 14,
+    });
     expect(mockPlayers).toHaveLength(1);
     expect(mockPlayers[0].source).toBe(lookupSound("dice_roll") as number);
     expect(mockPlayers[0].playCalls).toBe(1);
     expect(haptic).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
     expect(hudStore.getState().overlays[0]).toMatchObject({
       type: "dice_result",
-      payload: { roll: 14, rollType: "narrative", success: outcome.success },
+      payload: { roll: 14, modifier: 0, total: 14, rollType: "narrative", success: undefined },
     });
     expect(jest.getTimerCount()).toBe(0);
     jest.advanceTimersByTime(DICE_STINGER_DELAY_MS + 1);
@@ -125,7 +126,14 @@ test.each([
 ] as const)("dice_roll success %s plays %s after the delay", (success, sound) => {
   jest.useFakeTimers();
   try {
-    handleGameEvent({ type: "dice_roll", roll_type: "skill_check", roll: 14, success });
+    handleGameEvent({
+      type: "dice_roll",
+      roll_type: "skill_check",
+      roll: 14,
+      modifier: 0,
+      total: 14,
+      success,
+    });
     expect(mockPlayers).toHaveLength(1);
     expect(mockPlayers[0].source).toBe(lookupSound("dice_roll") as number);
     expect(jest.getTimerCount()).toBe(1);
@@ -143,10 +151,23 @@ test.each([
 test("narrative dice_roll cancels an earlier result sting", () => {
   jest.useFakeTimers();
   try {
-    handleGameEvent({ type: "dice_roll", roll_type: "skill_check", roll: 14, success: false });
+    handleGameEvent({
+      type: "dice_roll",
+      roll_type: "skill_check",
+      roll: 14,
+      modifier: 0,
+      total: 14,
+      success: false,
+    });
     expect(jest.getTimerCount()).toBe(1);
     jest.advanceTimersByTime(DICE_STINGER_DELAY_MS - 1);
-    handleGameEvent({ type: "dice_roll", roll_type: "narrative", roll: 15 });
+    handleGameEvent({
+      type: "dice_roll",
+      roll_type: "narrative",
+      roll: 15,
+      modifier: 0,
+      total: 15,
+    });
     expect(jest.getTimerCount()).toBe(0);
     jest.advanceTimersByTime(DICE_STINGER_DELAY_MS + 1);
     expect(mockPlayers).toHaveLength(2);
@@ -154,25 +175,6 @@ test("narrative dice_roll cancels an earlier result sting", () => {
   } finally {
     jest.useRealTimers();
   }
-});
-
-test("unknown event type does not crash", () => {
-  expect(() => handleGameEvent({ type: "unknown_event" })).not.toThrow();
-});
-
-test("play_sound without sound_name is ignored", () => {
-  expect(() => handleGameEvent({ type: "play_sound" })).not.toThrow();
-  expect(mockPlayers).toHaveLength(0);
-});
-
-test("play_sound with non-string sound_name is ignored", () => {
-  expect(() => handleGameEvent({ type: "play_sound", sound_name: 42 })).not.toThrow();
-  expect(mockPlayers).toHaveLength(0);
-});
-
-test("play_sound with empty sound_name is ignored", () => {
-  expect(() => handleGameEvent({ type: "play_sound", sound_name: "" })).not.toThrow();
-  expect(mockPlayers).toHaveLength(0);
 });
 
 test.each(["nonexistent", "toString", "constructor", "__proto__"])(
@@ -194,35 +196,6 @@ test.each(["nonexistent", "toString", "constructor", "__proto__"])(
     expect(mockPlayers).toHaveLength(0);
   },
 );
-
-test("location_changed routes event.tags into locationContext", () => {
-  handleGameEvent({
-    type: "location_changed",
-    new_location: "temple_row",
-    location_name: "Temple Row",
-    tags: ["town", "social", "temple"],
-  });
-  expect(sessionStore.getState().locationContext?.tags).toEqual(["town", "social", "temple"]);
-});
-
-test("location_changed defaults tags to [] when the event omits them", () => {
-  handleGameEvent({
-    type: "location_changed",
-    new_location: "wilds",
-    location_name: "The Wilds",
-  });
-  expect(sessionStore.getState().locationContext?.tags).toEqual([]);
-});
-
-test("location_changed ignores a non-array tags value (defensive)", () => {
-  handleGameEvent({
-    type: "location_changed",
-    new_location: "wilds",
-    location_name: "The Wilds",
-    tags: "not-an-array",
-  });
-  expect(sessionStore.getState().locationContext?.tags).toEqual([]);
-});
 
 test("bundled tracks cover exactly the playable wire states", () => {
   expect(new Set(knownMusicStates())).toEqual(

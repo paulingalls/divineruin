@@ -206,6 +206,38 @@ test("two processes serialize different rooms while unrelated transitions progre
   expect([...recording.live].sort()).toEqual([b, c].sort());
 });
 
+test("the previous room stays leased until its owner's move finishes", async () => {
+  const p = player(),
+    q = player(),
+    a = room(),
+    b = room();
+  await jwt(await first(p, a), p, a);
+  const hold = recording.hold("create", b);
+  const move = first(p, b);
+  await Promise.race([hold.entered.promise, move]);
+  try {
+    expect(recording.calls.at(-1)).toEqual({ operation: "create", room: b });
+    const takeover = second(q, a);
+    await takeover.entered;
+    await Bun.sleep(75);
+    expect(recording.calls.at(-1)).toEqual({ operation: "create", room: b });
+    hold.resume.release();
+    await jwt(await move, p, b);
+    await jwt(await takeover, q, a);
+    await owned(p, b);
+    await owned(q, a);
+    expect(recording.calls.slice(2)).toEqual([
+      { operation: "delete", room: a },
+      { operation: "create", room: b },
+      { operation: "dispatch", room: b, player: p },
+      { operation: "create", room: a },
+      { operation: "dispatch", room: a, player: q },
+    ]);
+  } finally {
+    hold.resume.release();
+  }
+});
+
 test("two players racing for one room give only its owner a token and dispatch", async () => {
   const p = player(),
     q = player(),

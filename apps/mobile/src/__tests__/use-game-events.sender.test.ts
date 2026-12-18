@@ -21,26 +21,19 @@ test("isDmSender is false when there is no sender", () => {
   expect(isDmSender(undefined)).toBe(false);
 });
 
-test("a location_changed packet from the DM updates the session store", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  handleGameEventMessage({
-    payload: encode({
-      type: "location_changed",
-      new_location: "accord_market_square",
-      location_name: "Market Square",
-    }),
-    from: { isAgent: true },
-  } as never);
-  const loc = sessionStore.getState().locationContext;
-  expect(loc).not.toBeNull();
-  expect(loc!.locationId).toBe("accord_market_square");
-});
-
 test("a forged location_changed packet from a non-DM participant is dropped", () => {
   characterStore.getState().setCharacter(SAMPLE_CHARACTER);
   handleGameEventMessage({
     payload: encode({
       type: "location_changed",
+      previous_location: null,
+      atmosphere: "",
+      region: "",
+      ambient_sounds: "",
+      time_of_day: "day",
+      connections: [],
+      tags: [],
+      map_locations: [],
       new_location: "accord_market_square",
       location_name: "Market Square",
     }),
@@ -54,6 +47,14 @@ test("a packet with no sender is dropped", () => {
   handleGameEventMessage({
     payload: encode({
       type: "location_changed",
+      previous_location: null,
+      atmosphere: "",
+      region: "",
+      ambient_sounds: "",
+      time_of_day: "day",
+      connections: [],
+      tags: [],
+      map_locations: [],
       new_location: "accord_market_square",
       location_name: "Market Square",
     }),

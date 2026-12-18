@@ -8,7 +8,7 @@ import { useInventoryRefresh } from "@/hooks/use-inventory-refresh";
 /**
  * Test-only session route — renders the HUD component tree without LiveKit.
  *
- * Exposes `window.__DR.handleGameEvent` so Playwright can inject game events
+ * Exposes `window.__DR.injectPacket` so Playwright can inject game events
  * directly, bypassing voice/data channels. Guarded by __DEV__ — never ships.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -53,7 +53,7 @@ export default function SessionTestScreen() {
   const exit = useSessionExit(release);
   useSessionLifecycle(ConnectionState.Connected, exit);
 
-  // Expose handleGameEvent and helpers for Playwright injection; cleanup on unmount
+  // Expose the receipt boundary and session controls to Playwright.
   useEffect(() => {
     if (!__DEV__ || Platform.OS !== "web") return;
     window.__DR = {
@@ -67,7 +67,6 @@ export default function SessionTestScreen() {
       startActivity,
       submitDecision,
       inventory: () => panelStore.getState().inventory,
-      handleGameEvent,
       openPanel: (tab: PanelTab) => panelStore.getState().openPanel(tab),
       closePanel: () => panelStore.getState().closePanel(),
     };

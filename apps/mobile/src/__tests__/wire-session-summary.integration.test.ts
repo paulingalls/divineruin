@@ -1,3 +1,4 @@
+import { checkPacketClosure } from "./wire-replay";
 import { beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { fileURLToPath } from "node:url";
 import { ConnectionState, Participant, ParticipantKind } from "livekit-client";
@@ -226,14 +227,16 @@ test.each(mutations)("local event refuses %s = %j", (path, value, diagnostic) =>
   target[key] = value;
   const error = spyOn(console, "error").mockImplementation(() => {});
   try {
+    const before = sessionStore.getState();
     send(encode(packet));
-    expect(sessionStore.getState().sessionSummary).toBeNull();
-    expect(sessionStore.getState().phase).toBe("ended");
+    expect(sessionStore.getState()).toBe(before);
     expect(error).toHaveBeenCalledWith(
-      "[session-summary] Invalid session summary:",
+      "[game-events] Invalid session_end:",
       `wire/session_summary.schema.json: ${diagnostic}`,
     );
   } finally {
     error.mockRestore();
   }
 });
+
+checkPacketClosure(["session_end"], [captures.LLM.packet], captures.LLM.owner);

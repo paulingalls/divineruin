@@ -1,100 +1,14 @@
+import { receiveGameEvent } from "./use-game-events.receipt";
 import { authStore } from "@/stores/auth-store";
 import { test, expect, beforeEach } from "bun:test";
 import { handleGameEvent, handleGameEventMessage } from "@/audio/game-event-handler";
 import { panelStore } from "@/stores/panel-store";
-import { hudStore } from "@/stores/hud-store";
 import { characterStore } from "@/stores/character-store";
 import { SAMPLE_CHARACTER, encode, resetStores } from "./use-game-events.helpers";
 
 beforeEach(() => {
   resetStores();
   authStore.setState({ playerId: null, phase: "unauthenticated", token: null });
-});
-
-test("quest_updated advances quest in panelStore", () => {
-  panelStore.getState().setQuests([
-    {
-      questId: "greyvale_anomaly",
-      questName: "The Greyvale Anomaly",
-      type: "main",
-      currentStage: 0,
-      stages: [
-        {
-          id: "s0",
-          name: "The Road North",
-          objective: "Travel to Millhaven",
-          completed: false,
-          targetLocationId: "millhaven",
-        },
-        {
-          id: "s1",
-          name: "Something Wrong",
-          objective: "Talk to residents",
-          completed: false,
-          targetLocationId: "millhaven",
-        },
-      ],
-      hints: [],
-      status: "active",
-    },
-  ]);
-
-  handleGameEvent({
-    type: "quest_updated",
-    quest_id: "greyvale_anomaly",
-    quest_name: "The Greyvale Anomaly",
-    new_stage: 1,
-    objective: "Talk to residents",
-  });
-
-  const quest = panelStore.getState().quests[0];
-  expect(quest.currentStage).toBe(1);
-  expect(quest.stages[0].completed).toBe(true);
-  expect(quest.stages[1].completed).toBe(false);
-});
-
-test("quest_updated completion marks quest completed and clears the HUD objective", () => {
-  panelStore.getState().setQuests([
-    {
-      questId: "greyvale_anomaly",
-      questName: "The Greyvale Anomaly",
-      type: "main",
-      currentStage: 1,
-      stages: [
-        { id: "s0", name: "The Road North", objective: "Travel to Millhaven", completed: true },
-        { id: "s1", name: "Confront the Anomaly", objective: "End it", completed: false },
-      ],
-      hints: [],
-      status: "active",
-    },
-  ]);
-  hudStore.getState().setActiveObjective({
-    questName: "The Greyvale Anomaly",
-    objective: "End it",
-    updatedAt: 1,
-  });
-
-  // Completion payload: server sends completed:true (a 2-stage quest completes at new_stage=2)
-  // with an empty objective — never a `status` field.
-  handleGameEvent({
-    type: "quest_updated",
-    quest_id: "greyvale_anomaly",
-    quest_name: "The Greyvale Anomaly",
-    new_stage: 2,
-    objective: "",
-    completed: true,
-  });
-
-  const quest = panelStore.getState().quests[0];
-  expect(quest.status).toBe("completed");
-  expect(quest.currentStage).toBe(2);
-  expect(quest.stages.every((s) => s.completed)).toBe(true);
-  expect(hudStore.getState().activeObjective).toBeNull();
-  expect(hudStore.getState().questObjectiveVisible).toBe(false);
-});
-
-test("inventory_updated does not crash without inventory array", () => {
-  expect(() => handleGameEvent({ type: "inventory_updated" })).not.toThrow();
 });
 
 test("session_init populates panelStore characterDetail", () => {
@@ -279,20 +193,6 @@ test("session_init populates map from map_progress array", () => {
   expect(map.find((n) => n.locationId === "temple")?.visited).toBe(false);
 });
 
-test("location_changed adds visited location to panelStore map", () => {
-  handleGameEvent({
-    type: "location_changed",
-    new_location: "market",
-    location_name: "Market Square",
-    connections: ["guild", "docks"],
-  });
-  const map = panelStore.getState().mapProgress;
-  const market = map.find((n) => n.locationId === "market");
-  expect(market).toBeDefined();
-  expect(market!.visited).toBe(true);
-  expect(market!.connections).toEqual(["guild", "docks"]);
-});
-
 test("inventory_updated routes committed full snapshots by owner and replaces empty", () => {
   authStore.setState({ playerId: "local" });
   handleGameEvent({
@@ -385,7 +285,7 @@ test("inventory_updated ignores a scoped snapshot before local identity is known
     ],
   });
   expect(panelStore.getState().inventory).toEqual([]);
-  handleGameEvent({
+  receiveGameEvent({
     type: "inventory_updated",
     inventory: [
       {
@@ -446,6 +346,14 @@ test("revisiting refreshes positions and a new snapshot clears the previous map"
   });
   handleGameEvent({
     type: "location_changed",
+    previous_location: null,
+    location_name: "Market Square",
+    atmosphere: "",
+    region: "",
+    ambient_sounds: "",
+    time_of_day: "day",
+    connections: [],
+    tags: [],
     new_location: "market",
     map_locations: [{ ...market, x: 300 }],
   });

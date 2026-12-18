@@ -135,7 +135,10 @@ async def hidden_knowledge(world: SimpleNamespace, archetype: str) -> None:
     assert result["context_synergy"] == RECEIPT
     events = published_payloads(session.room)[event_start:]
     assert [e["total"] for e in events if e["type"] == E.DICE_ROLL] == [15]
-    assert [e["element_id"] for e in events if e["type"] == E.HIDDEN_REVEALED] == [ELEMENT]
+    assert all(event["type"] != E.HIDDEN_REVEALED for event in events)
+    assert [
+        event.payload["element_id"] for event in session.event_bus.drain() if event.event_type == E.HIDDEN_REVEALED
+    ] == [ELEMENT]
     profile = await game_tools(session, query_info)("query_info", kind="patron")
     assert profile["synergy"]["name"] == "Hidden Knowledge"
     assert profile["synergy"]["clauses"] == [CLAUSE]

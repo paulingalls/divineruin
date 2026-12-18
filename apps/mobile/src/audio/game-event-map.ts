@@ -1,3 +1,4 @@
+import type { LocationChanged } from "@divineruin/shared/wire/game_event";
 import type { MapNode, MapPosition } from "@/stores/panel-store";
 
 export function parseMapLocations(raw: unknown): Map<string, MapPosition> {
@@ -37,4 +38,12 @@ export function parseMapProgress(raw: unknown): MapNode[] {
     }
   }
   return [...nodes.values()];
+}
+
+export function mapAdmittedLocations(
+  rows: LocationChanged["map_locations"],
+): Map<string, MapPosition> {
+  return new Map(
+    rows.map(({ location_id, x, y, label, region }) => [location_id, { x, y, label, region }]),
+  );
 }

@@ -1,39 +1,17 @@
 import validate, {
   schemaSource,
-  type Tier,
-  type Recharge,
-  type Status,
-  type State,
+  type PatronSnapshot,
 } from "@divineruin/shared/wire/patron_snapshot";
 import { wireIssue } from "@/audio/wire-diagnostic";
-import type { DataChannelEvent } from "./game-event-parsing";
 import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
 
-export interface PatronAbility {
-  id: string;
-  name: string;
-  tier: Tier;
-  recharge: Recharge;
-  status: Status;
-  eligible: boolean;
-  available: boolean;
-  spent: boolean;
-  reason: string | null;
-  state: State;
-}
-export interface PatronSnapshot {
-  patron_revision: number;
-  player_id: string;
-  divine_favor: { patron: string; level: number; max: number } | null;
-  abilities: PatronAbility[];
-}
 export function parsePatronSnapshot(value: unknown): PatronSnapshot {
   if (!validate(value)) {
     throw new Error(wireIssue(schemaSource, validate));
   }
-  return value as PatronSnapshot;
+  return value;
 }
 
 export function acceptPatronSnapshot(value: unknown, eventType: string): PatronSnapshot | null {
@@ -59,10 +37,9 @@ export function rememberPatronSnapshot(snapshot: PatronSnapshot): PatronSnapshot
   return snapshot;
 }
 
-export function handlePatronAbilitiesUpdated(event: DataChannelEvent): void {
-  const snapshot = acceptPatronSnapshot(event, event.type);
+export function handlePatronAbilitiesUpdated(snapshot: PatronSnapshot): void {
   const local = authStore.getState().playerId ?? characterStore.getState().character?.playerId;
-  if (!snapshot || !local || snapshot.player_id !== local) return;
+  if (!local || snapshot.player_id !== local) return;
   const latest = rememberPatronSnapshot(snapshot);
   const detail = panelStore.getState().characterDetail;
   if (detail)

@@ -1,6 +1,7 @@
 from unittest.mock import AsyncMock
 
 import combat_events
+import event_types as E
 from combat_events import BufferedEvent, EventSink, _CombatScratchSnapshot
 from session_data import CompanionState, SessionData
 
@@ -11,18 +12,18 @@ class TestEventSink:
         monkeypatch.setattr(combat_events, "publish_game_event", spy)
         sink = EventSink()
 
-        await sink.emit(None, "DICE_ROLL", {"n": 1})
-        await sink.emit(None, "PLAY_SOUND", {"sound_name": "hit"})
+        await sink.emit(None, E.DICE_ROLL, {"roll_type": "narrative", "roll": 1, "modifier": 0, "total": 1})
+        await sink.emit(None, E.PLAY_SOUND, {"sound_name": "hit"})
 
         assert sink.captured == [
-            BufferedEvent(None, "DICE_ROLL", {"n": 1}, None),
-            BufferedEvent(None, "PLAY_SOUND", {"sound_name": "hit"}, None),
+            BufferedEvent(None, E.DICE_ROLL, {"roll_type": "narrative", "roll": 1, "modifier": 0, "total": 1}, None),
+            BufferedEvent(None, E.PLAY_SOUND, {"sound_name": "hit"}, None),
         ]
         spy.assert_not_called()
 
         await sink.flush()
 
-        assert [c.args[1] for c in spy.await_args_list] == ["DICE_ROLL", "PLAY_SOUND"]
+        assert [c.args[1] for c in spy.await_args_list] == [E.DICE_ROLL, E.PLAY_SOUND]
         assert sink.captured == []
 
     async def test_event_sink_never_flushed_publishes_nothing(self, monkeypatch) -> None:
@@ -30,7 +31,7 @@ class TestEventSink:
         monkeypatch.setattr(combat_events, "publish_game_event", spy)
         sink = EventSink()
 
-        await sink.emit(None, "COMBAT_ENDED", {"outcome": "victory"})
+        await sink.emit(None, E.COMBAT_ENDED, {"combat_id": "fight", "outcome": "victory", "xp_total": 0})
 
         spy.assert_not_called()
         assert len(sink.captured) == 1

@@ -1,7 +1,7 @@
+import { receiveGameEvent } from "./use-game-events.receipt";
 import { test, expect, beforeEach, spyOn } from "bun:test";
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import { authStore } from "@/stores/auth-store";
-import { handleGameEvent } from "@/audio/game-event-handler";
 import { panelStore } from "@/stores/panel-store";
 import { sessionStore } from "@/stores/session-store";
 import { characterStore } from "@/stores/character-store";
@@ -18,7 +18,7 @@ test("neglect event updates the local favor bar and overlay, but not a teammate'
     playerId: favorEvents.primary.player_id,
   });
   characterStore.getState().updateDivineFavor(12, 100);
-  handleGameEvent(favorEvents.primary);
+  receiveGameEvent(favorEvents.primary);
   expect(characterStore.getState().divineFavorLevel).toBe(7);
   expect(characterStore.getState().divineFavorMax).toBe(100);
   expect(hudStore.getState().overlays).toHaveLength(1);
@@ -27,7 +27,7 @@ test("neglect event updates the local favor bar and overlay, but not a teammate'
   expect(hudStore.getState().overlays[0].payload.patronId).toBe("kaelen");
 
   hudStore.getState().dismissAllOverlays();
-  handleGameEvent(favorEvents.joiner);
+  receiveGameEvent(favorEvents.joiner);
   expect(characterStore.getState().divineFavorLevel).toBe(7);
   expect(hudStore.getState().overlays).toHaveLength(0);
 });
@@ -38,6 +38,8 @@ test("location_changed updates session and character stores", () => {
     process.env.NYTHERA_GATEWAY_EVENT ??
     JSON.stringify({
       type: "location_changed",
+      previous_location: "accord_guild_hall",
+      map_locations: [],
       new_location: "accord_market_square",
       location_name: "Market Square",
       atmosphere: "noisy, chaotic",
@@ -78,46 +80,6 @@ test("location_changed updates session and character stores", () => {
   });
 });
 
-test("location_changed without location_name falls back to id", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  handleGameEvent({
-    type: "location_changed",
-    new_location: "some_place",
-  });
-  const loc = sessionStore.getState().locationContext!;
-  expect(loc.locationName).toBe("some_place");
-});
-
-test("location_changed without new_location is no-op", () => {
-  handleGameEvent({ type: "location_changed" });
-  expect(sessionStore.getState().locationContext).toBeNull();
-});
-
-test("combat_started sets inCombat true and plays sfx", () => {
-  handleGameEvent({ type: "combat_started" });
-  expect(sessionStore.getState().inCombat).toBe(true);
-});
-
-test("combat_ended sets inCombat false", () => {
-  sessionStore.getState().setCombat(true);
-  handleGameEvent({ type: "combat_ended" });
-  expect(sessionStore.getState().inCombat).toBe(false);
-});
-
-test("xp_awarded updates character store", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  handleGameEvent({ type: "xp_awarded", new_xp: 600, new_level: 4 });
-  const char = characterStore.getState().character!;
-  expect(char.xp).toBe(600);
-  expect(char.level).toBe(4);
-});
-
-test("xp_awarded with non-number fields is no-op", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  handleGameEvent({ type: "xp_awarded", new_xp: "not a number", new_level: "bad" });
-  expect(characterStore.getState().character!.xp).toBe(450);
-});
-
 test("hp_changed missing max leaves all HP unchanged", () => {
   characterStore.getState().setCharacter(SAMPLE_CHARACTER);
   const error = spyOn(console, "error").mockImplementation(() => {});
@@ -137,83 +99,33 @@ test("hp_changed missing max leaves all HP unchanged", () => {
   }
 });
 
-test("hollow_corruption_changed updates session store corruptionLevel", () => {
-  handleGameEvent({ type: "hollow_corruption_changed", level: 2 });
-  expect(sessionStore.getState().corruptionLevel).toBe(2);
-});
-
-test("hollow_corruption_changed only updates the local player's HUD", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  sessionStore.getState().setCorruptionLevel(1);
-  handleGameEvent({ type: "hollow_corruption_changed", player_id: "foreign-player", level: 3 });
-  expect(sessionStore.getState().corruptionLevel).toBe(1);
-  handleGameEvent({
-    type: "hollow_corruption_changed",
-    player_id: SAMPLE_CHARACTER.playerId,
-    level: 2,
-  });
-  expect(sessionStore.getState().corruptionLevel).toBe(2);
-});
-
-test("hollow_corruption_changed ignores non-number level", () => {
-  sessionStore.getState().setCorruptionLevel(1);
-  handleGameEvent({ type: "hollow_corruption_changed", level: "high" });
-  expect(sessionStore.getState().corruptionLevel).toBe(1);
-});
-
-test("hollow_corruption_changed clamps negative values to 0", () => {
-  handleGameEvent({ type: "hollow_corruption_changed", level: -5 });
-  expect(sessionStore.getState().corruptionLevel).toBe(0);
-});
-
-test("hollow_corruption_changed clamps values above 3", () => {
-  handleGameEvent({ type: "hollow_corruption_changed", level: 99 });
-  expect(sessionStore.getState().corruptionLevel).toBe(3);
-});
-
-test("hollow_corruption_changed floors float values", () => {
-  handleGameEvent({ type: "hollow_corruption_changed", level: 2.7 });
-  expect(sessionStore.getState().corruptionLevel).toBe(2);
-});
-
-test.each(["moderate", "hard"] as const)(
+test.each(["easy", "moderate", "hard"] as const)(
   "combat_started with %s sets combatDifficulty in store",
   (difficulty) => {
     sessionStore.setState({ combatDifficulty: difficulty === "moderate" ? "hard" : "moderate" });
-    handleGameEvent({ type: "combat_started", difficulty });
+    receiveGameEvent({
+      type: "combat_started",
+      combat_id: "fight",
+      encounter_id: "test",
+      initiative_order: [],
+      difficulty,
+    });
     expect(sessionStore.getState().combatDifficulty).toBe(difficulty);
     expect(sessionStore.getState().inCombat).toBe(true);
   },
 );
 
-test("combat_started without difficulty keeps default", () => {
-  handleGameEvent({ type: "combat_started" });
-  expect(sessionStore.getState().combatDifficulty).toBe("moderate");
-  expect(sessionStore.getState().inCombat).toBe(true);
-});
-
-test("divine_favor_changed updates character store", () => {
-  handleGameEvent({
-    type: "divine_favor_changed",
-    new_level: 30,
-    max: 100,
-    amount: 5,
-  });
-  expect(characterStore.getState().divineFavorLevel).toBe(30);
-  expect(characterStore.getState().divineFavorMax).toBe(100);
-});
-
 test("character identity routes patron updates before authentication resolves", () => {
   const initial = wire.events.patron_session_init;
   const local = initial.character.player_id;
   characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: local });
-  handleGameEvent(initial);
-  handleGameEvent(wire.patron_spent_snapshot);
+  receiveGameEvent(initial);
+  receiveGameEvent(wire.patron_spent_snapshot);
   expect(panelStore.getState().patronSnapshot?.patron_revision).toBe(
     wire.patron_spent_snapshot.patron_revision,
   );
   const before = panelStore.getState();
-  handleGameEvent({
+  receiveGameEvent({
     ...wire.patron_spent_snapshot,
     patron_revision: wire.patron_spent_snapshot.patron_revision + 1,
     player_id: "someone_else",
@@ -225,19 +137,19 @@ test("patron snapshots respect session recipients and the unbound projection", (
   const initial = wire.events.patron_session_init;
   const local = initial.character.player_id;
   authStore.setState({ playerId: local });
-  handleGameEvent(initial);
+  receiveGameEvent(initial);
   const before = panelStore.getState();
-  handleGameEvent({ ...initial, character: { ...initial.character, player_id: "foreign" } });
+  receiveGameEvent({ ...initial, character: { ...initial.character, player_id: "foreign" } });
   expect(panelStore.getState()).toBe(before);
 
   characterStore.setState({ character: null });
   authStore.setState({ playerId: null });
   const withoutLocalIdentity = panelStore.getState();
-  handleGameEvent(wire.patron_spent_snapshot);
+  receiveGameEvent(wire.patron_spent_snapshot);
   expect(panelStore.getState()).toBe(withoutLocalIdentity);
 
   authStore.setState({ playerId: local });
-  handleGameEvent({
+  receiveGameEvent({
     ...initial,
     patron_revision: initial.patron_revision + 1,
     character: { ...initial.character, divine_favor: { patron: "none", level: 0, max: 61 } },

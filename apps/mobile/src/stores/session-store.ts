@@ -1,7 +1,8 @@
+import type { CombatStarted } from "@divineruin/shared/wire/game_event";
 import { createStore } from "zustand/vanilla";
 
 export type SessionPhase = "idle" | "connecting" | "active" | "ending" | "ended" | "summary";
-export type CombatDifficulty = "moderate" | "hard";
+export type CombatDifficulty = CombatStarted["difficulty"];
 
 export interface LocationContext {
   locationId: string;

@@ -218,7 +218,7 @@ See `audit/phase-4-combat.md` for the full 65-item coverage matrix.
 
 **Goal:** Implement a scarcity-based dramatic dice system that selectively triggers animated d20 overlays for high-stakes rolls, with DM narration pauses for reaction windows.
 
-**Inputs:** M4.1 (combat phases for narration pauses), M4.4 (death saves as always-dramatic), existing dice_result event system.
+**Inputs:** M4.1 (combat phases for narration pauses), M4.4 (death saves as always-dramatic), existing dice_roll event system.
 
 **Deliverables:**
 - Always dramatic: death saves, Natural 20, Natural 1, boss attacks, counterspells
@@ -226,7 +226,7 @@ See `audit/phase-4-combat.md` for the full 65-item coverage matrix.
 - Never dramatic: minor damage, NPC initiative, routine exploration checks
 - Pure function: `evaluate_dramatic_context(roll_type, game_state)` → `bool`
 - Dramatic flag added to all roll result packets: `{dramatic: bool, context: dict}`
-- Updated existing `dice_result` events to include dramatic flag
+- Updated existing `dice_roll` events to include dramatic flag
 - Client component: animated d20 overlay triggered only for dramatic rolls
 - DM narration pauses: Beat 3 reaction windows timed to dramatic roll reveals
 
@@ -235,7 +235,7 @@ See `audit/phase-4-combat.md` for the full 65-item coverage matrix.
 - [x] `evaluate_dramatic_context` returns `True` for contextually dramatic scenarios when conditions met
 - [x] `evaluate_dramatic_context` returns `False` for never-dramatic scenarios
 - [x] All roll result packets include `dramatic` flag and `context` dict
-- [x] Existing dice_result events updated to include dramatic flag without breaking consumers
+- [x] Existing dice_roll events updated to include dramatic flag without breaking consumers
 - [x] Client animated d20 overlay fires only when `dramatic: True`
 - [x] DM pauses narration during Beat 3 for dramatic roll reveals
 - [x] `evaluate_dramatic_context` is a pure function with no side effects

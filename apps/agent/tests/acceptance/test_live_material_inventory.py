@@ -124,7 +124,8 @@ async def live_capture(reset_db_pool, material_rooms, tmp_path):
         # Combat end pushes HP to each player's own identity, which this client is not.
         settled = [e.payload for e in sent if e.event_type == E.HP_CHANGED]
         assert len(settled) == (2 if phase == "combat_distributed" else 0)
-        sent = [e for e in sent if e.event_type != E.HP_CHANGED]
+        # Discovery reveals stay on the background bus.
+        sent = [e for e in sent if e.event_type not in (E.HP_CHANGED, E.HIDDEN_REVEALED)]
         received = []
         received_bytes = []
         for _ in sent:

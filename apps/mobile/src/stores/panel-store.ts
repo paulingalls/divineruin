@@ -1,13 +1,13 @@
+import type { ItemAcquired } from "@divineruin/shared/wire/game_event";
+import type { PatronSnapshot } from "@divineruin/shared/wire/patron_snapshot";
 import { createStore } from "zustand/vanilla";
 
 import type { SpellRow } from "@/utils/spell-display";
 
 export type PanelTab = "character" | "inventory" | "quests" | "map";
 
-import type { PatronAbility, PatronSnapshot } from "@/audio/patron-abilities";
-
 export interface CharacterDetail {
-  abilities?: PatronAbility[];
+  abilities?: PatronSnapshot["abilities"];
   race: string;
   attributes: {
     strength: number;
@@ -26,11 +26,11 @@ export interface CharacterDetail {
     shield: Record<string, unknown> | null;
   };
   gold: number;
-  divineFavor: { patron: string; level: number; max: number } | null;
+  divineFavor: PatronSnapshot["divine_favor"];
   spells?: { core: SpellRow[]; learned: SpellRow[] };
 }
 
-export type ItemRarity = "common" | "uncommon" | "rare" | "legendary";
+export type ItemRarity = ItemAcquired["rarity"];
 
 export interface InventoryItem {
   id: string;

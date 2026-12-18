@@ -46,6 +46,7 @@ def _bless_spell(applies_condition: str | None = "blessed", *, focus_cost: int =
         mechanics="An ally gains +1d4 on attacks and saves.",
         narration_cue="Warmth settling into bones.",
         audio_cue="",
+        sound_id="spell_radiant",
         resonance_by_source={"divine": 0},
         concentration=False,
         applies_condition=applies_condition,

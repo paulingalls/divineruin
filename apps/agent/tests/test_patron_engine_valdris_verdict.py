@@ -234,6 +234,8 @@ async def test_downed_foes_are_never_stunned(world, outcome) -> None:
             assert await db_mutations.load_combat_state(state.combat_id, conn=world.pool) is None
             events = published_payloads(world.ctx.userdata.room)
             assert [e["outcome"] for e in events if e["type"] == E.COMBAT_ENDED] == ["victory"]
+            types = [event["type"] for event in events]
+            assert E.COMBAT_UI_UPDATE not in types[types.index(E.COMBAT_ENDED) :]
         else:
             landed = participant(await saved(world), foe.id)
             assert (landed.hp_current, landed.is_fallen, landed.is_dead) == (0, True, outcome == "hollow_death")

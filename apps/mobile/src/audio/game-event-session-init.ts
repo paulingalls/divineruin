@@ -10,9 +10,9 @@ import { portraitStore } from "@/stores/portrait-store";
 import type { NpcPortrait } from "@/stores/portrait-store";
 import type { QuestView, QuestStage, CharacterDetail } from "@/stores/panel-store";
 import { extractExitConnections } from "./game-event-parsing";
-import type { DataChannelEvent } from "./game-event-parsing";
+import type { SessionInit } from "@divineruin/shared/wire/game_event";
 
-export function handleSessionInit(event: DataChannelEvent): void {
+export function handleSessionInit(event: SessionInit): void {
   const character = event.character as Record<string, unknown> | null | undefined;
   const recipient = typeof character?.player_id === "string" ? character.player_id : undefined;
   const localId = authStore.getState().playerId ?? recipient;
