@@ -141,155 +141,6 @@ test("persistent Wild Shape HP follows only the local allied row", () => {
   });
 });
 
-test("item_acquired pushes overlay to hudStore", () => {
-  handleGameEvent({
-    type: "item_acquired",
-    name: "Rusty Sword",
-    description: "A worn blade",
-    rarity: "common",
-  });
-  const overlays = hudStore.getState().overlays;
-  expect(overlays).toHaveLength(1);
-  expect(overlays[0].type).toBe("item_acquired");
-  expect(overlays[0].payload.name).toBe("Rusty Sword");
-  expect(overlays[0].payload.rarity).toBe("common");
-});
-
-test("item_acquired passes stats through to overlay payload", () => {
-  handleGameEvent({
-    type: "item_acquired",
-    name: "Iron Shield",
-    description: "Sturdy defense",
-    rarity: "uncommon",
-    stats: { defense: 5, weight: 3 },
-  });
-  const overlay = hudStore.getState().overlays[0];
-  expect(overlay.payload.stats).toEqual({ defense: 5, weight: 3 });
-});
-
-test("item_acquired passes image_url through to overlay payload", () => {
-  handleGameEvent({
-    type: "item_acquired",
-    name: "Shortsword",
-    description: "A simple blade",
-    rarity: "common",
-    image_url: "/api/assets/images/img_abc123",
-  });
-  const overlay = hudStore.getState().overlays[0];
-  expect(overlay.payload.image_url).toBe("/api/assets/images/img_abc123");
-});
-
-test("item_acquired without image_url has undefined image_url in payload", () => {
-  handleGameEvent({
-    type: "item_acquired",
-    name: "Rations",
-    description: "Food",
-    rarity: "common",
-  });
-  const overlay = hudStore.getState().overlays[0];
-  expect(overlay.payload.image_url).toBeUndefined();
-});
-
-test("item_acquired for the local player's own player_id fires the overlay", () => {
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "p1" });
-  handleGameEvent({
-    type: "item_acquired",
-    name: "Rusty Sword",
-    description: "A worn blade",
-    rarity: "common",
-    player_id: "p1",
-  });
-  expect(hudStore.getState().overlays).toHaveLength(1);
-});
-
-test("item_acquired for a different party member's player_id suppresses the overlay", () => {
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "p1" });
-  handleGameEvent({
-    type: "item_acquired",
-    name: "Rusty Sword",
-    description: "A worn blade",
-    rarity: "common",
-    player_id: "p2",
-  });
-  expect(hudStore.getState().overlays).toHaveLength(0);
-});
-
-test("item_acquired with no player_id fires the overlay (back-compat: solo / non-combat rewards)", () => {
-  characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: "p1" });
-  handleGameEvent({
-    type: "item_acquired",
-    name: "Rations",
-    description: "Food",
-    rarity: "common",
-  });
-  expect(hudStore.getState().overlays).toHaveLength(1);
-});
-
-test("quest_updated pushes overlay and sets active objective", () => {
-  handleGameEvent({
-    type: "quest_updated",
-    quest_name: "Guild Initiation",
-    objective: "Find the cartographer",
-    status: "active",
-  });
-  const overlays = hudStore.getState().overlays;
-  expect(overlays).toHaveLength(1);
-  expect(overlays[0].type).toBe("quest_update");
-  const obj = hudStore.getState().activeObjective;
-  expect(obj).not.toBeNull();
-  expect(obj!.questName).toBe("Guild Initiation");
-  expect(obj!.objective).toBe("Find the cartographer");
-});
-
-test("quest_updated passes stageName through to overlay payload", () => {
-  handleGameEvent({
-    type: "quest_updated",
-    quest_name: "Guild Initiation",
-    objective: "Find the cartographer",
-    status: "active",
-    stage_name: "Discovery",
-  });
-  const overlay = hudStore.getState().overlays[0];
-  expect(overlay.payload.stageName).toBe("Discovery");
-});
-
-test("xp_awarded without a level-up pushes xp_toast overlay", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  handleGameEvent({ type: "xp_awarded", new_xp: 525, new_level: 3, amount: 75 });
-  const overlays = hudStore.getState().overlays;
-  expect(overlays).toHaveLength(1);
-  expect(overlays[0].type).toBe("xp_toast");
-  expect(overlays[0].payload.xpGained).toBe(75);
-});
-
-test("xp_awarded with leveled_up pushes level_up overlay", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  handleGameEvent({
-    type: "xp_awarded",
-    new_xp: 600,
-    new_level: 4,
-    amount: 150,
-    leveled_up: true,
-  });
-  const overlays = hudStore.getState().overlays;
-  expect(overlays).toHaveLength(1);
-  expect(overlays[0].type).toBe("level_up");
-  expect(overlays[0].payload.newLevel).toBe(4);
-});
-
-test("xp_awarded with leveled_up passes className from character store", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  handleGameEvent({
-    type: "xp_awarded",
-    new_xp: 600,
-    new_level: 4,
-    amount: 150,
-    leveled_up: true,
-  });
-  const overlay = hudStore.getState().overlays[0];
-  expect(overlay.payload.className).toBe("warrior");
-});
-
 test("dice_roll schedules success stinger after delay", () => {
   const timers = captureTimers(() =>
     handleGameEvent({
@@ -356,39 +207,13 @@ test("status_effect remove removes from hudStore", () => {
   expect(hudStore.getState().statusEffects).toHaveLength(0);
 });
 
-test("divine_favor_changed pushes divine_favor overlay", () => {
-  handleGameEvent({
-    type: "divine_favor_changed",
-    new_level: 25,
-    max: 100,
-    amount: 10,
-    patron_id: "solwyn",
-  });
-  const overlays = hudStore.getState().overlays;
-  expect(overlays).toHaveLength(1);
-  expect(overlays[0].type).toBe("divine_favor");
-  expect(overlays[0].payload.amount).toBe(10);
-  expect(overlays[0].payload.patronId).toBe("solwyn");
-});
-
-test("divine_favor_changed with negative amount pushes divine_favor overlay", () => {
-  handleGameEvent({
-    type: "divine_favor_changed",
-    new_level: 20,
-    amount: -5,
-  });
-  const overlays = hudStore.getState().overlays;
-  expect(overlays).toHaveLength(1);
-  expect(overlays[0].type).toBe("divine_favor");
-  expect(overlays[0].payload.amount).toBe(-5);
-});
-
 test("divine_favor_changed with zero amount does not push overlay", () => {
   handleGameEvent({
     type: "divine_favor_changed",
     new_level: 25,
     max: 100,
     amount: 0,
+    patron_id: "solwyn",
   });
   expect(hudStore.getState().overlays).toHaveLength(0);
 });

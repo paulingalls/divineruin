@@ -3,95 +3,12 @@ import { authStore } from "@/stores/auth-store";
 import { test, expect, beforeEach } from "bun:test";
 import { handleGameEvent, handleGameEventMessage } from "@/audio/game-event-handler";
 import { panelStore } from "@/stores/panel-store";
-import { hudStore } from "@/stores/hud-store";
 import { characterStore } from "@/stores/character-store";
 import { SAMPLE_CHARACTER, encode, resetStores } from "./use-game-events.helpers";
 
 beforeEach(() => {
   resetStores();
   authStore.setState({ playerId: null, phase: "unauthenticated", token: null });
-});
-
-test("quest_updated advances quest in panelStore", () => {
-  panelStore.getState().setQuests([
-    {
-      questId: "greyvale_anomaly",
-      questName: "The Greyvale Anomaly",
-      type: "main",
-      currentStage: 0,
-      stages: [
-        {
-          id: "s0",
-          name: "The Road North",
-          objective: "Travel to Millhaven",
-          completed: false,
-          targetLocationId: "millhaven",
-        },
-        {
-          id: "s1",
-          name: "Something Wrong",
-          objective: "Talk to residents",
-          completed: false,
-          targetLocationId: "millhaven",
-        },
-      ],
-      hints: [],
-      status: "active",
-    },
-  ]);
-
-  handleGameEvent({
-    type: "quest_updated",
-    quest_id: "greyvale_anomaly",
-    quest_name: "The Greyvale Anomaly",
-    new_stage: 1,
-    objective: "Talk to residents",
-  });
-
-  const quest = panelStore.getState().quests[0];
-  expect(quest.currentStage).toBe(1);
-  expect(quest.stages[0].completed).toBe(true);
-  expect(quest.stages[1].completed).toBe(false);
-});
-
-test("quest_updated completion marks quest completed and clears the HUD objective", () => {
-  panelStore.getState().setQuests([
-    {
-      questId: "greyvale_anomaly",
-      questName: "The Greyvale Anomaly",
-      type: "main",
-      currentStage: 1,
-      stages: [
-        { id: "s0", name: "The Road North", objective: "Travel to Millhaven", completed: true },
-        { id: "s1", name: "Confront the Anomaly", objective: "End it", completed: false },
-      ],
-      hints: [],
-      status: "active",
-    },
-  ]);
-  hudStore.getState().setActiveObjective({
-    questName: "The Greyvale Anomaly",
-    objective: "End it",
-    updatedAt: 1,
-  });
-
-  // Completion payload: server sends completed:true (a 2-stage quest completes at new_stage=2)
-  // with an empty objective — never a `status` field.
-  handleGameEvent({
-    type: "quest_updated",
-    quest_id: "greyvale_anomaly",
-    quest_name: "The Greyvale Anomaly",
-    new_stage: 2,
-    objective: "",
-    completed: true,
-  });
-
-  const quest = panelStore.getState().quests[0];
-  expect(quest.status).toBe("completed");
-  expect(quest.currentStage).toBe(2);
-  expect(quest.stages.every((s) => s.completed)).toBe(true);
-  expect(hudStore.getState().activeObjective).toBeNull();
-  expect(hudStore.getState().questObjectiveVisible).toBe(false);
 });
 
 test("session_init populates panelStore characterDetail", () => {

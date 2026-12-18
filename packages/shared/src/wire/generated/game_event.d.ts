@@ -65,7 +65,7 @@ export type ClientEvent =
   | ItemDurabilityHit
   | QuestUpdated
   | CurrencyGained
-  | CurrencySpent
+  | CurrencySpent1
   | ResonanceChanged
   | VeilWardChanged
   | HollowEchoResult
@@ -125,6 +125,18 @@ export type CombatUiUpdate = CombatUiUpdate1 & {
   type: "combat_ui_update";
   [k: string]: unknown;
 };
+export type SkillTierAdvanced = SkillTierAdvanced1 & {
+  type: "skill_tier_advanced";
+  [k: string]: unknown;
+};
+export type XpAwarded = XpAwarded1 & {
+  type: "xp_awarded";
+  [k: string]: unknown;
+};
+export type LevelUp = LevelUp1 & {
+  type: "level_up";
+  [k: string]: unknown;
+};
 export type HpChanged = HttpsSchemasDivineruinInvalidWireHpChangedSchemaJson & {
   type: "hp_changed";
   [k: string]: unknown;
@@ -146,6 +158,14 @@ export type StatusEffect1 =
       effect_id: string;
       [k: string]: unknown;
     };
+export type DivineFavorChanged = DivineFavorChanged1 & {
+  type: "divine_favor_changed";
+  [k: string]: unknown;
+};
+export type ItemAcquired = ItemAcquired1 & {
+  type: "item_acquired";
+  [k: string]: unknown;
+};
 export type InventoryUpdated = HttpsSchemasDivineruinInvalidWireInventorySnapshotSchemaJson & {
   type: "inventory_updated";
   [k: string]: unknown;
@@ -175,6 +195,22 @@ export type Effects = {
   save_advantages?: string[];
   advantage_vs?: ("prone" | "push")[];
 }[];
+export type ItemDurabilityHit = ItemDurabilityHit1 & {
+  type: "item_durability_hit";
+  [k: string]: unknown;
+};
+export type QuestUpdated = QuestUpdated1 & {
+  type: "quest_updated";
+  [k: string]: unknown;
+};
+export type CurrencyGained = CurrencySpent & {
+  type: "currency_gained";
+  [k: string]: unknown;
+};
+export type CurrencySpent1 = CurrencySpent & {
+  type: "currency_spent";
+  [k: string]: unknown;
+};
 export type ResonanceChanged = ResonanceChanged1 & {
   type: "resonance_changed";
   [k: string]: unknown;
@@ -185,6 +221,10 @@ export type VeilWardChanged = VeilWardChanged1 & {
 };
 export type HollowEchoResult = HollowEchoResult1 & {
   type: "hollow_echo_result";
+  [k: string]: unknown;
+};
+export type SpecializationChoice = SpecializationChoice1 & {
+  type: "specialization_choice";
   [k: string]: unknown;
 };
 export type PatronAbilitiesUpdated = HttpsSchemasDivineruinInvalidWirePatronSnapshotSchemaJson & {
@@ -284,16 +324,40 @@ export interface WildShape {
   hpMax: number;
   [k: string]: unknown;
 }
-export interface SkillTierAdvanced {
-  type: "skill_tier_advanced";
+export interface SkillTierAdvanced1 {
+  skill: string;
+  old_tier: string;
+  new_tier: string;
   [k: string]: unknown;
 }
-export interface XpAwarded {
-  type: "xp_awarded";
+export interface XpAwarded1 {
+  amount: number;
+  new_xp: number;
+  new_level: number;
+  leveled_up: boolean;
+  player_id?: string;
+  reason?: string;
+  attribute_points?: number;
+  specialization_fork?: boolean;
   [k: string]: unknown;
 }
-export interface LevelUp {
-  type: "level_up";
+export interface LevelUp1 {
+  player_id: string;
+  from_level: number;
+  to_level: number;
+  attribute_points: number;
+  new_proficiency_bonus: number;
+  specialization_fork: boolean;
+  proficiency_changed: boolean;
+  milestones: {
+    [k: string]: unknown;
+  }[];
+  elective_choices?: {
+    [k: string]: unknown;
+  }[];
+  hp_gains?: {
+    [k: string]: unknown;
+  }[];
   [k: string]: unknown;
 }
 export interface HttpsSchemasDivineruinInvalidWireHpChangedSchemaJson {
@@ -302,16 +366,34 @@ export interface HttpsSchemasDivineruinInvalidWireHpChangedSchemaJson {
   temp_hp: number;
   [k: string]: unknown;
 }
-export interface DivineFavorChanged {
-  type: "divine_favor_changed";
+export interface DivineFavorChanged1 {
+  new_level: number;
+  max: number;
+  amount: number;
+  patron_id: string;
+  player_id?: string;
+  reason?: string;
+  previous_level?: number;
+  last_whisper_level?: number;
+  requested_amount?: number;
   [k: string]: unknown;
 }
 export interface PlayerPortraitReady {
   type: "player_portrait_ready";
   [k: string]: unknown;
 }
-export interface ItemAcquired {
-  type: "item_acquired";
+export interface ItemAcquired1 {
+  name: string;
+  description: string;
+  rarity: "common" | "uncommon" | "rare" | "legendary";
+  item_id?: string;
+  player_id?: string;
+  source?: string;
+  image_url?: string;
+  quantity?: number;
+  stats?: {
+    [k: string]: unknown;
+  };
   [k: string]: unknown;
 }
 export interface HttpsSchemasDivineruinInvalidWireInventorySnapshotSchemaJson {
@@ -339,20 +421,34 @@ export interface HttpsSchemasDivineruinInvalidWireInventorySnapshotSchemaJson {
   }[];
   [k: string]: unknown;
 }
-export interface ItemDurabilityHit {
-  type: "item_durability_hit";
+export interface ItemDurabilityHit1 {
+  item_id: string;
+  item_type: string;
+  current_hits: number;
+  broken: boolean;
+  penalty: {
+    [k: string]: unknown;
+  };
+  stolen_from?: string | null;
   [k: string]: unknown;
 }
-export interface QuestUpdated {
-  type: "quest_updated";
-  [k: string]: unknown;
-}
-export interface CurrencyGained {
-  type: "currency_gained";
+export interface QuestUpdated1 {
+  quest_name: string;
+  objective: string;
+  quest_id?: string;
+  status?: string;
+  stage_name?: string;
+  target_location_id?: string;
+  new_stage?: number;
+  completed?: boolean;
   [k: string]: unknown;
 }
 export interface CurrencySpent {
-  type: "currency_spent";
+  player_id: string;
+  currency: string;
+  source: string;
+  amount: number;
+  new_balance: number;
   [k: string]: unknown;
 }
 export interface ResonanceChanged1 {
@@ -409,9 +505,19 @@ export interface CreationCardSelected {
   type: "creation_card_selected";
   [k: string]: unknown;
 }
-export interface SpecializationChoice {
-  type: "specialization_choice";
+export interface SpecializationChoice1 {
+  milestone_id: string;
+  /**
+   * @minItems 1
+   */
+  options: [Items, ...Items[]];
+  player_id: string;
   [k: string]: unknown;
+}
+export interface Items {
+  id: string;
+  name: string;
+  description: string;
 }
 export interface HttpsSchemasDivineruinInvalidWirePatronSnapshotSchemaJson {
   player_id: string;
