@@ -1,5 +1,5 @@
 import type { GameEvent } from "@divineruin/shared/wire/game_event";
-import { runPython } from "./wire-reward-replay";
+import { runPython } from "./wire-replay";
 
 export const captured = runPython("wire_reward_event_packets") as {
   hero: string;

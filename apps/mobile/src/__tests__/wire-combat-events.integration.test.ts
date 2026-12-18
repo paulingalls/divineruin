@@ -1,6 +1,6 @@
 import { runInNewContext } from "node:vm";
 import { DEBUG_HTML } from "../../../server/src/debug-page";
-import { checkPacketClosure, eventGroup } from "./wire-reward-replay";
+import { checkPacketClosure, eventGroup } from "./wire-replay";
 import { expect, jest, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
 import type {
@@ -24,7 +24,7 @@ const capture = Bun.spawnSync(
     "--project",
     "apps/agent",
     "python",
-    "apps/agent/tests/wire_combat_event_packets.py",
+    "apps/agent/tests/wire_event_refusals.py",
     "--fight",
   ],
   {

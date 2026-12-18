@@ -673,7 +673,7 @@
         "imports-of": "apps/mobile/src/__tests__/wire-combat-events.integration.test.ts"
       },
       {
-        "imports-of": "apps/agent/tests/wire_combat_event_packets.py",
+        "imports-of": "apps/agent/tests/wire_event_refusals.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
       "games/fixture/content/*.json"
@@ -690,7 +690,7 @@
         "imports-of": "apps/mobile/src/__tests__/wire-reward-events.integration.test.ts"
       },
       {
-        "imports-of": "apps/agent/tests/wire_combat_event_packets.py",
+        "imports-of": "apps/agent/tests/wire_event_refusals.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
       {
@@ -711,7 +711,7 @@
         "imports-of": "apps/mobile/src/__tests__/wire-world-events.integration.test.ts"
       },
       {
-        "imports-of": "apps/agent/tests/wire_combat_event_packets.py",
+        "imports-of": "apps/agent/tests/wire_event_refusals.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
       {
@@ -763,7 +763,7 @@
     "inputs": [
       "$mobile-wire-db",
       {
-        "imports-of": "apps/agent/tests/wire_combat_event_packets.py",
+        "imports-of": "apps/agent/tests/wire_event_refusals.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
       {
@@ -783,7 +783,7 @@
     "inputs": [
       "$mobile-wire-db",
       {
-        "imports-of": "apps/agent/tests/wire_combat_event_packets.py",
+        "imports-of": "apps/agent/tests/wire_event_refusals.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
       {
@@ -803,7 +803,7 @@
     "inputs": [
       "$mobile-wire-db",
       {
-        "imports-of": "apps/agent/tests/wire_combat_event_packets.py",
+        "imports-of": "apps/agent/tests/wire_event_refusals.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
       {
@@ -827,7 +827,7 @@
     "inputs": [
       "$mobile-wire-db",
       {
-        "imports-of": "apps/agent/tests/wire_combat_event_packets.py",
+        "imports-of": "apps/agent/tests/wire_event_refusals.py",
         "python-path": ["apps/agent", "apps/agent/tests", "scripts"]
       },
       {

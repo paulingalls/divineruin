@@ -127,7 +127,7 @@ export function checkPacketClosure(
     };
   });
   const { direct } = runPython(
-    "wire_combat_event_packets",
+    "wire_event_refusals",
     JSON.stringify([...rows.map(({ edited }) => edited), ...otherRefusals]),
   ) as {
     direct: Refusal[];

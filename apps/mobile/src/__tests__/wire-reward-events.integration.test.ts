@@ -11,7 +11,7 @@ import {
   startReplay,
   checkPacketClosure,
   eventGroup,
-} from "./wire-reward-replay";
+} from "./wire-replay";
 
 function overlay(type: OverlayType) {
   const entry = hudStore.getState().overlays.findLast((row) => row.type === type);

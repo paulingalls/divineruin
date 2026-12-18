@@ -1,4 +1,4 @@
-import { checkPacketClosure } from "./wire-reward-replay";
+import { checkPacketClosure } from "./wire-replay";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, spyOn, test } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";

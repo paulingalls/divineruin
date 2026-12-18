@@ -19,7 +19,7 @@ import {
   replay,
   runPython,
   startReplay,
-} from "./wire-reward-replay";
+} from "./wire-replay";
 
 const world = runPython("wire_world_event_packets") as {
   playerId: string;

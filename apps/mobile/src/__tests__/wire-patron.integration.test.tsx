@@ -1,4 +1,4 @@
-import { checkPacketClosure } from "./wire-reward-replay";
+import { checkPacketClosure } from "./wire-replay";
 import type { PatronSnapshot } from "@divineruin/shared/wire/patron_snapshot";
 import { fileURLToPath } from "node:url";
 import { beforeEach, expect, mock, spyOn, test } from "bun:test";
