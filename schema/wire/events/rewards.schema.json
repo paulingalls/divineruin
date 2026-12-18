@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "xpAwarded": {
+      "type": "object",
+      "required": ["amount", "new_xp", "new_level", "leveled_up"],
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "new_xp": {
+          "type": "number"
+        },
+        "new_level": {
+          "type": "number"
+        },
+        "leveled_up": {
+          "type": "boolean"
+        },
+        "player_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "attribute_points": {
+          "type": "number"
+        },
+        "specialization_fork": {
+          "type": "boolean"
+        }
+      }
+    },
+    "levelUp": {
+      "type": "object",
+      "required": [
+        "player_id",
+        "from_level",
+        "to_level",
+        "attribute_points",
+        "new_proficiency_bonus",
+        "specialization_fork",
+        "proficiency_changed",
+        "milestones"
+      ],
+      "properties": {
+        "player_id": {
+          "type": "string"
+        },
+        "from_level": {
+          "type": "number"
+        },
+        "to_level": {
+          "type": "number"
+        },
+        "attribute_points": {
+          "type": "number"
+        },
+        "new_proficiency_bonus": {
+          "type": "number"
+        },
+        "specialization_fork": {
+          "type": "boolean"
+        },
+        "proficiency_changed": {
+          "type": "boolean"
+        },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "elective_choices": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "hp_gains": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "skillTierAdvanced": {
+      "type": "object",
+      "required": ["skill", "old_tier", "new_tier"],
+      "properties": {
+        "skill": {
+          "type": "string"
+        },
+        "old_tier": {
+          "type": "string"
+        },
+        "new_tier": {
+          "type": "string"
+        }
+      }
+    },
+    "divineFavorChanged": {
+      "type": "object",
+      "required": ["new_level", "max", "amount", "patron_id"],
+      "properties": {
+        "new_level": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "patron_id": {
+          "type": "string"
+        },
+        "player_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "previous_level": {
+          "type": "number"
+        },
+        "last_whisper_level": {
+          "type": "number"
+        },
+        "requested_amount": {
+          "type": "number"
+        }
+      }
+    },
+    "specializationChoice": {
+      "type": "object",
+      "required": ["milestone_id", "options", "player_id"],
+      "properties": {
+        "milestone_id": {
+          "$ref": "../../archetype_milestones.schema.json#/properties/id"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "../../archetype_milestones.schema.json#/properties/specialization_options/items"
+          }
+        },
+        "player_id": {
+          "type": "string"
+        }
+      }
+    },
+    "itemAcquired": {
+      "type": "object",
+      "required": ["name", "description", "rarity"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "rarity": {
+          "$ref": "../../items.schema.json#/properties/rarity"
+        },
+        "item_id": {
+          "type": "string"
+        },
+        "player_id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "image_url": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "stats": {
+          "type": "object"
+        }
+      }
+    },
+    "itemDurabilityHit": {
+      "type": "object",
+      "required": ["item_id", "item_type", "current_hits", "broken", "penalty"],
+      "properties": {
+        "item_id": {
+          "type": "string"
+        },
+        "item_type": {
+          "type": "string"
+        },
+        "current_hits": {
+          "type": "number"
+        },
+        "broken": {
+          "type": "boolean"
+        },
+        "penalty": {
+          "type": "object"
+        },
+        "stolen_from": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "currencyGained": {
+      "$ref": "#/$defs/currencySettlement"
+    },
+    "currencySpent": {
+      "$ref": "#/$defs/currencySettlement"
+    },
+    "currencySettlement": {
+      "type": "object",
+      "required": ["player_id", "currency", "source", "amount", "new_balance"],
+      "properties": {
+        "player_id": {
+          "type": "string"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "number"
+        },
+        "new_balance": {
+          "type": "number"
+        }
+      }
+    },
+    "questUpdated": {
+      "type": "object",
+      "required": ["quest_name", "objective"],
+      "properties": {
+        "quest_name": {
+          "type": "string"
+        },
+        "objective": {
+          "type": "string"
+        },
+        "quest_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "stage_name": {
+          "type": "string"
+        },
+        "target_location_id": {
+          "type": "string"
+        },
+        "new_stage": {
+          "type": "number"
+        },
+        "completed": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

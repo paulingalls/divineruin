@@ -165,20 +165,9 @@ export function handleGameEvent(event: DataChannelEvent): void {
       return;
 
     case E.XP_AWARDED:
-      // Keys are the PYTHON emitter's: `amount` / `leveled_up`. The handler used to read
-      // `xp_gained` / `level_up`, which no publisher has ever sent — so a real award toasted
-      // "+0 XP" and the level-up overlay never fired (story-001). packages/shared/fixtures/
-      // event_wire.json pins the shape in both lanes now.
-      //
-      // Party-wide XP: every member's award reaches every client, so filter to the local
-      // player or a teammate's grant would overwrite this client's own bar.
-      if (
-        isEventForLocalPlayer(event.player_id) &&
-        typeof event.new_xp === "number" &&
-        typeof event.new_level === "number"
-      ) {
+      if (isEventForLocalPlayer(event.player_id)) {
         characterStore.getState().updateXp(event.new_xp, event.new_level);
-        const xpGained = typeof event.amount === "number" ? event.amount : 0;
+        const xpGained = event.amount;
         if (event.leveled_up) {
           hudStore.getState().pushOverlay(
             "level_up",
@@ -206,12 +195,8 @@ export function handleGameEvent(event: DataChannelEvent): void {
       const localPlayerId =
         authStore.getState().playerId ?? characterStore.getState().character?.playerId;
       const { characterDetail, setCharacterDetail } = panelStore.getState();
-      if (
-        localPlayerId &&
-        event.player_id === localPlayerId &&
-        typeof event.new_balance === "number"
-      ) {
-        if (characterDetail) setCharacterDetail({ ...characterDetail, gold: event.new_balance });
+      if (localPlayerId && event.player_id === localPlayerId && characterDetail) {
+        setCharacterDetail({ ...characterDetail, gold: event.new_balance });
       }
       return;
     }
@@ -278,7 +263,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
           description: event.description,
           rarity: event.rarity,
           stats: event.stats,
-          image_url: typeof event.image_url === "string" ? event.image_url : undefined,
+          image_url: event.image_url,
         });
         playSfx("item_pickup");
         hapticItemAcquired();
@@ -300,19 +285,17 @@ export function handleGameEvent(event: DataChannelEvent): void {
       });
       if (isCompleted) {
         questHud.clearActiveObjective();
-        if (typeof event.quest_id === "string") {
+        if (event.quest_id !== undefined) {
           panelStore.getState().completeQuest(event.quest_id);
         }
       } else {
-        if (typeof event.quest_name === "string" && typeof event.objective === "string") {
-          questHud.setActiveObjective({
-            questName: event.quest_name,
-            objective: event.objective,
-            updatedAt: Date.now(),
-          });
-        }
+        questHud.setActiveObjective({
+          questName: event.quest_name,
+          objective: event.objective,
+          updatedAt: Date.now(),
+        });
         // Advance the quest in the panel store so the map target updates
-        if (typeof event.quest_id === "string" && typeof event.new_stage === "number") {
+        if (event.quest_id !== undefined && event.new_stage !== undefined) {
           panelStore.getState().advanceQuest(event.quest_id, event.new_stage);
         }
       }
@@ -359,54 +342,25 @@ export function handleGameEvent(event: DataChannelEvent): void {
       return;
 
     case E.SPECIALIZATION_CHOICE: {
-      // M2.3: the L5 fork. Set the dedicated specializationChoice state, which
-      // OverlayManager renders as an interactive glanceable overlay (a supplement
-      // to the DM voicing the fork). Each option must carry a non-empty string id
-      // — it is the React key and the tap's published specialization_id. Options
-      // without one are dropped; an event with no usable options is a no-op.
-      // The milestoneId is the choice_id the tap echoes back to the agent's select
-      // verb; without it every tap would be silently dropped agent-side, so a
-      // choice missing it is a no-op (fail at the boundary, not on the tap).
-      // The fork belongs to ONE party member (story-001): without the recipient gate a
-      // non-primary's L5 crossing would pop the choice UI on every client, and the tap
-      // would resolve a milestone that is not this player's.
-      if (!isEventForLocalPlayer(event.player_id)) return;
-      const milestoneId = typeof event.milestone_id === "string" ? event.milestone_id : "";
-      const rawOptions = Array.isArray(event.options)
-        ? (event.options as Record<string, unknown>[])
-        : [];
-      const options = rawOptions
-        .filter((o) => typeof o.id === "string" && o.id.length > 0)
-        .map((o) => ({
-          id: o.id as string,
-          name: typeof o.name === "string" ? o.name : "",
-          description: typeof o.description === "string" ? o.description : "",
-        }));
-      if (!milestoneId || options.length === 0) return;
-      hudStore.getState().setSpecializationChoice({ milestoneId, options });
+      if (!targetsLocalPlayer(event.player_id)) return;
+      hudStore.getState().setSpecializationChoice({
+        milestoneId: event.milestone_id,
+        options: event.options.map(({ id, name, description }) => ({ id, name, description })),
+      });
       return;
     }
 
     case E.DIVINE_FAVOR_CHANGED:
-      // Quest favor is party-wide (story-002), so one stage publishes an event per member.
-      // Without this gate a teammate's grant overwrites the local player's bar and pops their
-      // patron's toast. A payload with no player_id is treated as local (single-player).
       if (!isEventForLocalPlayer(event.player_id)) return;
-      if (typeof event.new_level === "number") {
-        const favorMax = typeof event.max === "number" ? event.max : 100;
-        characterStore.getState().updateDivineFavor(event.new_level, favorMax);
-        const favorAmount = typeof event.amount === "number" ? event.amount : 0;
-        if (favorAmount !== 0) {
-          hudStore.getState().pushOverlay(
+      characterStore.getState().updateDivineFavor(event.new_level, event.max);
+      if (event.amount !== 0) {
+        hudStore
+          .getState()
+          .pushOverlay(
             "divine_favor",
-            {
-              amount: favorAmount,
-              patronId: typeof event.patron_id === "string" ? event.patron_id : "",
-              newLevel: event.new_level,
-            },
+            { amount: event.amount, patronId: event.patron_id, newLevel: event.new_level },
             2000,
           );
-        }
       }
       return;
 

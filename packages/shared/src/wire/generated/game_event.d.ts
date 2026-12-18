@@ -65,7 +65,7 @@ export type ClientEvent =
   | ItemDurabilityHit
   | QuestUpdated
   | CurrencyGained
-  | CurrencySpent
+  | CurrencySpent1
   | ResonanceChanged
   | VeilWardChanged
   | HollowEchoResult
@@ -91,7 +91,7 @@ export type SessionEnd = {
       cancelled: true;
       [k: string]: unknown;
     }
-  | (SessionSummary & {
+  | (import("./session_summary").SessionSummary & {
       cancelled?: false;
       [k: string]: unknown;
     })
@@ -99,20 +99,6 @@ export type SessionEnd = {
     type: "session_end";
     [k: string]: unknown;
   };
-export type SessionSummary = Narrative & {
-  xp_earned: number;
-  items_found: string[];
-  quest_progress: string[];
-  locations_visited: string[];
-  duration: number;
-  story_moments: {
-    moment_key: string;
-    description: string;
-    image_url: string | null;
-    [k: string]: unknown;
-  }[];
-  [k: string]: unknown;
-};
 export type CombatStarted = CombatStarted1 & {
   type: "combat_started";
   [k: string]: unknown;
@@ -125,7 +111,19 @@ export type CombatUiUpdate = CombatUiUpdate1 & {
   type: "combat_ui_update";
   [k: string]: unknown;
 };
-export type HpChanged = HttpsSchemasDivineruinInvalidWireHpChangedSchemaJson & {
+export type SkillTierAdvanced = SkillTierAdvanced1 & {
+  type: "skill_tier_advanced";
+  [k: string]: unknown;
+};
+export type XpAwarded = XpAwarded1 & {
+  type: "xp_awarded";
+  [k: string]: unknown;
+};
+export type LevelUp = LevelUp1 & {
+  type: "level_up";
+  [k: string]: unknown;
+};
+export type HpChanged = import("./hp_changed").HpChanged & {
   type: "hp_changed";
   [k: string]: unknown;
 };
@@ -146,35 +144,34 @@ export type StatusEffect1 =
       effect_id: string;
       [k: string]: unknown;
     };
-export type InventoryUpdated = HttpsSchemasDivineruinInvalidWireInventorySnapshotSchemaJson & {
+export type DivineFavorChanged = DivineFavorChanged1 & {
+  type: "divine_favor_changed";
+  [k: string]: unknown;
+};
+export type ItemAcquired = ItemAcquired1 & {
+  type: "item_acquired";
+  [k: string]: unknown;
+};
+export type InventoryUpdated = import("./inventory_snapshot").InventorySnapshot & {
   type: "inventory_updated";
   [k: string]: unknown;
 };
-export type Effects = {
-  type: string;
-  target?: string;
-  amount?: string;
-  trigger?: string;
-  description?: string;
-  bonus_condition?: string;
-  bonus_damage?: string;
-  bonus_damage_type?: string;
-  damage?: string;
-  damage_type?: string;
-  range?: string;
-  save?: string;
-  skill?: string;
-  versatile_damage?: string;
-  value?: number | string;
-  bonus?: number | string;
-  duration_minutes?: number;
-  properties?: string[];
-  quantity?: number;
-  magical?: boolean;
-  condition_immunities?: string[];
-  save_advantages?: string[];
-  advantage_vs?: ("prone" | "push")[];
-}[];
+export type ItemDurabilityHit = ItemDurabilityHit1 & {
+  type: "item_durability_hit";
+  [k: string]: unknown;
+};
+export type QuestUpdated = QuestUpdated1 & {
+  type: "quest_updated";
+  [k: string]: unknown;
+};
+export type CurrencyGained = CurrencySpent & {
+  type: "currency_gained";
+  [k: string]: unknown;
+};
+export type CurrencySpent1 = CurrencySpent & {
+  type: "currency_spent";
+  [k: string]: unknown;
+};
 export type ResonanceChanged = ResonanceChanged1 & {
   type: "resonance_changed";
   [k: string]: unknown;
@@ -187,7 +184,11 @@ export type HollowEchoResult = HollowEchoResult1 & {
   type: "hollow_echo_result";
   [k: string]: unknown;
 };
-export type PatronAbilitiesUpdated = HttpsSchemasDivineruinInvalidWirePatronSnapshotSchemaJson & {
+export type SpecializationChoice = SpecializationChoice1 & {
+  type: "specialization_choice";
+  [k: string]: unknown;
+};
+export type PatronAbilitiesUpdated = import("./patron_snapshot").PatronSnapshot & {
   type: "patron_abilities_updated";
   [k: string]: unknown;
 };
@@ -212,13 +213,6 @@ export interface DiceRoll1 {
 }
 export interface SessionInit {
   type: "session_init";
-  [k: string]: unknown;
-}
-export interface Narrative {
-  summary: string;
-  key_events: string[];
-  decisions: string[];
-  next_hooks: string[];
   [k: string]: unknown;
 }
 export interface LocationChanged {
@@ -284,75 +278,100 @@ export interface WildShape {
   hpMax: number;
   [k: string]: unknown;
 }
-export interface SkillTierAdvanced {
-  type: "skill_tier_advanced";
+export interface SkillTierAdvanced1 {
+  skill: string;
+  old_tier: string;
+  new_tier: string;
   [k: string]: unknown;
 }
-export interface XpAwarded {
-  type: "xp_awarded";
+export interface XpAwarded1 {
+  amount: number;
+  new_xp: number;
+  new_level: number;
+  leveled_up: boolean;
+  player_id?: string;
+  reason?: string;
+  attribute_points?: number;
+  specialization_fork?: boolean;
   [k: string]: unknown;
 }
-export interface LevelUp {
-  type: "level_up";
+export interface LevelUp1 {
+  player_id: string;
+  from_level: number;
+  to_level: number;
+  attribute_points: number;
+  new_proficiency_bonus: number;
+  specialization_fork: boolean;
+  proficiency_changed: boolean;
+  milestones: {
+    [k: string]: unknown;
+  }[];
+  elective_choices?: {
+    [k: string]: unknown;
+  }[];
+  hp_gains?: {
+    [k: string]: unknown;
+  }[];
   [k: string]: unknown;
 }
-export interface HttpsSchemasDivineruinInvalidWireHpChangedSchemaJson {
-  current: number;
+export interface DivineFavorChanged1 {
+  new_level: number;
   max: number;
-  temp_hp: number;
-  [k: string]: unknown;
-}
-export interface DivineFavorChanged {
-  type: "divine_favor_changed";
+  amount: number;
+  patron_id: string;
+  player_id?: string;
+  reason?: string;
+  previous_level?: number;
+  last_whisper_level?: number;
+  requested_amount?: number;
   [k: string]: unknown;
 }
 export interface PlayerPortraitReady {
   type: "player_portrait_ready";
   [k: string]: unknown;
 }
-export interface ItemAcquired {
-  type: "item_acquired";
-  [k: string]: unknown;
-}
-export interface HttpsSchemasDivineruinInvalidWireInventorySnapshotSchemaJson {
-  player_id: string;
-  inventory_revision: string;
-  inventory: {
-    id: string;
-    name: string;
-    type: string;
-    slot_info: {
-      quantity?: number;
-      equipped?: boolean;
-      [k: string]: unknown;
-    };
-    tainted: boolean;
-    stolen_from: string | null;
-    image_url?: string;
-    rarity?: string;
-    description?: string;
-    weight?: number;
-    effects?: Effects;
-    lore?: string;
-    value_base?: number;
+export interface ItemAcquired1 {
+  name: string;
+  description: string;
+  rarity: "common" | "uncommon" | "rare" | "legendary";
+  item_id?: string;
+  player_id?: string;
+  source?: string;
+  image_url?: string;
+  quantity?: number;
+  stats?: {
     [k: string]: unknown;
-  }[];
+  };
   [k: string]: unknown;
 }
-export interface ItemDurabilityHit {
-  type: "item_durability_hit";
+export interface ItemDurabilityHit1 {
+  item_id: string;
+  item_type: string;
+  current_hits: number;
+  broken: boolean;
+  penalty: {
+    [k: string]: unknown;
+  };
+  stolen_from?: string | null;
   [k: string]: unknown;
 }
-export interface QuestUpdated {
-  type: "quest_updated";
-  [k: string]: unknown;
-}
-export interface CurrencyGained {
-  type: "currency_gained";
+export interface QuestUpdated1 {
+  quest_name: string;
+  objective: string;
+  quest_id?: string;
+  status?: string;
+  stage_name?: string;
+  target_location_id?: string;
+  new_stage?: number;
+  completed?: boolean;
   [k: string]: unknown;
 }
 export interface CurrencySpent {
-  type: "currency_spent";
+  player_id: string;
+  currency: string;
+  source: string;
+  amount: number;
+  new_balance: number;
   [k: string]: unknown;
 }
 export interface ResonanceChanged1 {
@@ -409,31 +428,17 @@ export interface CreationCardSelected {
   type: "creation_card_selected";
   [k: string]: unknown;
 }
-export interface SpecializationChoice {
-  type: "specialization_choice";
+export interface SpecializationChoice1 {
+  milestone_id: string;
+  /**
+   * @minItems 1
+   */
+  options: [Items, ...Items[]];
+  player_id: string;
   [k: string]: unknown;
 }
-export interface HttpsSchemasDivineruinInvalidWirePatronSnapshotSchemaJson {
-  player_id: string;
-  patron_revision: number;
-  divine_favor: {
-    patron: string;
-    level: number;
-    max: number;
-    [k: string]: unknown;
-  } | null;
-  abilities: {
-    id: string;
-    name: string;
-    tier: "Acknowledged" | "Devoted" | "Exalted";
-    recharge: "always" | "short_rest" | "long_rest" | "per_session";
-    status: "active" | "pending";
-    eligible: boolean;
-    available: boolean;
-    spent: boolean;
-    reason: string | null;
-    state: "ready" | "spent" | "locked";
-    [k: string]: unknown;
-  }[];
-  [k: string]: unknown;
+export interface Items {
+  id: string;
+  name: string;
+  description: string;
 }

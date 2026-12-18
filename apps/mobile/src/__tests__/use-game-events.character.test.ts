@@ -93,20 +93,6 @@ test("location_changed without new_location is no-op", () => {
   expect(sessionStore.getState().locationContext).toBeNull();
 });
 
-test("xp_awarded updates character store", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  receiveGameEvent({ type: "xp_awarded", new_xp: 600, new_level: 4 });
-  const char = characterStore.getState().character!;
-  expect(char.xp).toBe(600);
-  expect(char.level).toBe(4);
-});
-
-test("xp_awarded with non-number fields is no-op", () => {
-  characterStore.getState().setCharacter(SAMPLE_CHARACTER);
-  receiveGameEvent({ type: "xp_awarded", new_xp: "not a number", new_level: "bad" });
-  expect(characterStore.getState().character!.xp).toBe(450);
-});
-
 test("hp_changed missing max leaves all HP unchanged", () => {
   characterStore.getState().setCharacter(SAMPLE_CHARACTER);
   const error = spyOn(console, "error").mockImplementation(() => {});
@@ -180,17 +166,6 @@ test.each(["easy", "moderate", "hard"] as const)(
     expect(sessionStore.getState().inCombat).toBe(true);
   },
 );
-
-test("divine_favor_changed updates character store", () => {
-  receiveGameEvent({
-    type: "divine_favor_changed",
-    new_level: 30,
-    max: 100,
-    amount: 5,
-  });
-  expect(characterStore.getState().divineFavorLevel).toBe(30);
-  expect(characterStore.getState().divineFavorMax).toBe(100);
-});
 
 test("character identity routes patron updates before authentication resolves", () => {
   const initial = wire.events.patron_session_init;

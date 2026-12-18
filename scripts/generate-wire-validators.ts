@@ -30,6 +30,35 @@ function payloadReference(schema: JSONSchema): string | undefined {
     .find((reference) => reference !== undefined);
 }
 
+function typeNameFor(stem: string): string {
+  return stem
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join("");
+}
+
+function standaloneWireStem(url: string): string | undefined {
+  return /^wire\/([^/]+)\.schema\.json$/.exec(url.replace(schemaBase, ""))?.[1];
+}
+
+function reuseWireDeclarations(schema: JSONSchema, url: string): JSONSchema {
+  if (schema.$ref && Object.keys(schema).length === 1) {
+    const target = new URL(schema.$ref, url).href;
+    const stem = target === url ? undefined : standaloneWireStem(target);
+    // AJV still compiles the full reference. TypeScript uses the payload's existing declaration.
+    if (stem) return { tsType: `import("./${stem}").${typeNameFor(stem)}` };
+  }
+  return {
+    ...schema,
+    ...(schema.allOf && {
+      allOf: schema.allOf.map((branch) => reuseWireDeclarations(branch, url)),
+    }),
+    ...(schema.anyOf && {
+      anyOf: schema.anyOf.map((branch) => reuseWireDeclarations(branch, url)),
+    }),
+  };
+}
+
 async function render(
   schemas: Map<string, WireSchema>,
   url: string,
@@ -46,19 +75,26 @@ async function render(
   const schema = schemas.get(url);
   if (!validator || !schema) throw new Error(`Missing schema ${url}`);
 
-  const typeName = stem
-    .split("_")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join("");
-  const { $ref, ...typeSchema } = schema;
+  const typeName = typeNameFor(stem);
+  const { $ref, $defs, ...typeSchema } = schema;
   // The compiler drops sibling constraints when a $ref sits at the root.
   if ($ref) typeSchema.allOf = [{ $ref }, ...(typeSchema.allOf ?? [])];
-  const declarations = await compile({ ...typeSchema, title: typeName }, typeName, {
-    cwd: "schema/wire/",
-    bannerComment: "",
-    format: false,
-    unknownAny: true,
-  });
+  const definitions = Object.fromEntries(
+    Object.entries($defs ?? {}).map(([name, definition]) => [
+      name,
+      typeof definition === "object" ? reuseWireDeclarations(definition, url) : definition,
+    ]),
+  );
+  const declarations = await compile(
+    { ...reuseWireDeclarations(typeSchema, url), $defs: definitions, title: typeName },
+    typeName,
+    {
+      cwd: "schema/wire/",
+      bannerComment: "",
+      format: false,
+      unknownAny: true,
+    },
+  );
   const source = JSON.stringify(url.slice(schemaBase.length));
   const eventDefinitions = Object.entries(schema.$defs ?? {}).flatMap(([key, definition]) => {
     const type: unknown = typeof definition === "object" && definition.properties?.type?.const;
@@ -107,14 +143,14 @@ async function compareOutput(path: string, contents: string, source: string): Pr
 }
 
 const schemas = await readSchemas();
-const wireSchemas = Array.from(schemas.keys()).filter((url) =>
-  /^wire\/[^/]+\.schema\.json$/.test(url.slice(schemaBase.length)),
-);
+const wireSchemas = Array.from(schemas.keys()).flatMap((url) => {
+  const stem = standaloneWireStem(url);
+  return stem ? [{ url, stem }] : [];
+});
 const expected = new Set<string>();
 let failed = false;
-for (const url of wireSchemas) {
+for (const { url, stem } of wireSchemas) {
   const source = url.slice(schemaBase.length);
-  const stem = source.slice("wire/".length, -schemaSuffix.length);
   const runtime = `${outputDirectory}/${stem}.js`;
   const declaration = `${outputDirectory}/${stem}.d.ts`;
   const [js, types] = await render(schemas, url, stem, declaration);

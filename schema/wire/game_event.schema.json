@@ -147,7 +147,12 @@
         "type": {
           "const": "skill_tier_advanced"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/rewards.schema.json#/$defs/skillTierAdvanced"
+        }
+      ]
     },
     "xpAwarded": {
       "type": "object",
@@ -156,7 +161,12 @@
         "type": {
           "const": "xp_awarded"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/rewards.schema.json#/$defs/xpAwarded"
+        }
+      ]
     },
     "levelUp": {
       "type": "object",
@@ -165,7 +175,12 @@
         "type": {
           "const": "level_up"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/rewards.schema.json#/$defs/levelUp"
+        }
+      ]
     },
     "hpChanged": {
       "type": "object",
@@ -202,7 +217,12 @@
         "type": {
           "const": "divine_favor_changed"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/rewards.schema.json#/$defs/divineFavorChanged"
+        }
+      ]
     },
     "playerPortraitReady": {
       "type": "object",
@@ -220,7 +240,12 @@
         "type": {
           "const": "item_acquired"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/rewards.schema.json#/$defs/itemAcquired"
+        }
+      ]
     },
     "inventoryUpdated": {
       "type": "object",
@@ -243,7 +268,12 @@
         "type": {
           "const": "item_durability_hit"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/rewards.schema.json#/$defs/itemDurabilityHit"
+        }
+      ]
     },
     "questUpdated": {
       "type": "object",
@@ -252,7 +282,12 @@
         "type": {
           "const": "quest_updated"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/rewards.schema.json#/$defs/questUpdated"
+        }
+      ]
     },
     "currencyGained": {
       "type": "object",
@@ -261,7 +296,12 @@
         "type": {
           "const": "currency_gained"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/rewards.schema.json#/$defs/currencyGained"
+        }
+      ]
     },
     "currencySpent": {
       "type": "object",
@@ -270,7 +310,12 @@
         "type": {
           "const": "currency_spent"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/rewards.schema.json#/$defs/currencySpent"
+        }
+      ]
     },
     "resonanceChanged": {
       "type": "object",
@@ -402,7 +447,12 @@
         "type": {
           "const": "specialization_choice"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/rewards.schema.json#/$defs/specializationChoice"
+        }
+      ]
     },
     "patronAbilitiesUpdated": {
       "type": "object",

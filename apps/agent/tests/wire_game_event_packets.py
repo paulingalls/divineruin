@@ -45,6 +45,7 @@ async def refusals() -> list[dict]:
 async def capture_events() -> tuple[list[str], str]:
     from caster_state import ResonanceTrack
     from hollow_echo import OVERREACH_THRESHOLD, resolve_hollow_echo
+    from leveling import build_level_up_payload, get_level_up_rewards
 
     room = make_mock_room()
     bus = EventBus()
@@ -65,11 +66,20 @@ async def capture_events() -> tuple[list[str], str]:
         },
         E.COMBAT_ENDED: {"combat_id": "wire-combat", "outcome": "victory", "xp_total": 0},
         E.SKILL_TIER_ADVANCED: {"skill": "perception", "old_tier": "untrained", "new_tier": "trained"},
-        E.LEVEL_UP: {"player_id": "wire-player", "new_level": 2},
+        E.LEVEL_UP: {
+            "player_id": "wire-player",
+            **build_level_up_payload(1, get_level_up_rewards(1, 2)),
+        },
         E.STATUS_EFFECT: {"action": "add", "effect_id": "blessed_1", "name": "Blessed", "category": "buff"},
         E.PLAYER_PORTRAIT_READY: {"url": "/api/assets/images/wire-portrait"},
         E.INVENTORY_UPDATED: {"player_id": "wire-player", "inventory_revision": "1", "inventory": []},
-        E.ITEM_DURABILITY_HIT: {"item_id": "wire-sword", "item_type": "weapon", "current_hits": 1},
+        E.ITEM_DURABILITY_HIT: {
+            "item_id": "wire-sword",
+            "item_type": "weapon",
+            "current_hits": 1,
+            "broken": False,
+            "penalty": {},
+        },
         E.QUEST_UPDATED: {
             "quest_id": "wire-quest",
             "quest_name": "Follow the bells",
