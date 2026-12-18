@@ -223,6 +223,9 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch, delivery
                 with (
                     patch("session_end.publish_game_event", side_effect=publish_with_loss),
                     patch("room_admin.remove_player", side_effect=controlled_removal),
+                    patch.object(
+                        job.episode.session, "generate_reply", wraps=job.episode.session.generate_reply
+                    ) as reply,
                 ):
                     try:
                         async with asyncio.timeout(15):
@@ -245,6 +248,9 @@ async def test_party_leaves(livekit_server, reset_db_pool, monkeypatch, delivery
                                 with pytest.raises(RuntimeError, match="room removal rejected"):
                                     await sd.departure_task
                                 cancelled = await end_packet(queue, seen)
+                                reply.assert_any_call(
+                                    instructions="Tell the party briefly that the departure failed and they can try again."
+                                )
                                 assert cancelled == {**CANCELLED, "player_id": leaver}
                                 assert departing_room.isconnected() and not disconnected.is_set()
                                 assert sd.primary_player_id == host and sd.party.member_ids == [host, guest]

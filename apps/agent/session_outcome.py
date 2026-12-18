@@ -5,11 +5,14 @@ import json
 import logging
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, cast
 from uuid import uuid4
+
+from redis.asyncio import Redis
 
 import db
 import db_quest_queries
+from world_schema import schema_const, validate_wire
 
 logger = logging.getLogger("divineruin.session_outcome")
 
@@ -17,45 +20,38 @@ TTL_S = 7200
 WAIT_S = 15
 State = Literal["saved", "failed"]
 
-# KEYS[2] is the server's player_room:<player_id> (apps/server/src/session-rooms.ts), set to the
-# new room before its DM is dispatched. A dispatch whose room it no longer names was taken over.
-_REGISTER = """
-local room = redis.call('GET', KEYS[2])
-if room and room ~= ARGV[4] then return -1 end
+_SCHEMA = "valkey/session_keys.schema.json"
+_OUTCOME_PREFIX = schema_const(_SCHEMA, "$defs", "outcomeKey")
+_PLAYER_PREFIX = schema_const(_SCHEMA, "$defs", "playerKey")
+
+# Preserve absence in the comparison so KEEPTTL cannot recreate an expired record.
+_COMPARE_OBSERVED = """
 local current = redis.call('GET', KEYS[1])
-if (current or '') ~= ARGV[1] then return 0 end
-redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+if current ~= (ARGV[1] == 'present' and ARGV[2]) then return 0 end
+"""
+# A newer dispatch can take over the player while startup waits on the predecessor.
+_REGISTER = (
+    """
+local room = redis.call('GET', KEYS[2])
+if room and room ~= ARGV[5] then return -1 end
+"""
+    + _COMPARE_OBSERVED
+    + """
+redis.call('SET', KEYS[1], ARGV[3], 'EX', ARGV[4])
 return 1
 """
-_COMPLETE = """
-local raw = redis.call('GET', KEYS[1])
-if raw then
-    local current = cjson.decode(raw)
-    if current.state == 'live' then
-        if current.session_id ~= ARGV[1] then return 0 end
-        redis.call('SET', KEYS[1], ARGV[2], 'KEEPTTL')
-        return 1
-    end
+)
+_COMPARE_WRITE = (
+    _COMPARE_OBSERVED
+    + """
+if ARGV[4] == '' then
+    redis.call('SET', KEYS[1], ARGV[3], 'KEEPTTL')
+else
+    redis.call('SET', KEYS[1], ARGV[3], 'EX', ARGV[4])
 end
-if ARGV[3] == 'guest' then
-    redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[4])
-    return 1
-end
-return 0
+return 1
 """
-
-_INVALIDATE_DEPARTURE = """
-local raw = redis.call('GET', KEYS[1])
-if not raw then return end
-local current = cjson.decode(raw)
-if type(current) ~= 'table' or type(current.session_id) ~= 'string' or current.session_id == '' or
-    (current.state ~= 'live' and current.state ~= 'saved' and current.state ~= 'failed') then
-    error('Invalid session outcome record')
-end
-if current.session_id ~= ARGV[1] then return end
-current.state = ARGV[2]
-redis.call('SET', KEYS[1], cjson.encode(current), 'KEEPTTL')
-"""
+)
 
 
 @dataclass
@@ -67,35 +63,44 @@ class Predecessor:
     session_id: str = ""
 
 
-def _decode(raw: bytes | str | None) -> dict | None:
-    if raw is None:
-        return None
-    record = json.loads(raw)
-    if (
-        not isinstance(record, dict)
-        or not isinstance(record.get("session_id"), str)
-        or not record["session_id"]
-        or record.get("state") not in ("live", "saved", "failed")
-    ):
-        raise ValueError("Invalid session outcome record")
-    return record
+def _validated(player_id: str, record: object) -> dict[str, str]:
+    validate_wire(_SCHEMA, record, identity=player_id)
+    return cast(dict[str, str], record)
+
+
+def _decode(player_id: str, raw: bytes | str | None) -> dict[str, str] | None:
+    return None if raw is None else _validated(player_id, json.loads(raw))
+
+
+def _encode(player_id: str, session_id: str, state: str) -> str:
+    return json.dumps(_validated(player_id, {"session_id": session_id, "state": state}))
+
+
+def _observation(raw: bytes | str | None) -> tuple[str, bytes | str]:
+    return ("absent", "") if raw is None else ("present", raw)
+
+
+async def _compare_write(
+    redis: Redis, key: str, raw: bytes | str | None, replacement: str, ttl: int | None = None
+) -> bool:
+    return bool(await redis.eval(_COMPARE_WRITE, 1, key, *_observation(raw), replacement, "" if ttl is None else ttl))
 
 
 async def resolve_predecessor(player_id: str) -> Predecessor:
     redis = await db.get_redis()
-    key = f"session_outcome:{player_id}"
+    key = _OUTCOME_PREFIX + player_id
     reason = ""
     predecessor_id = ""
     async with asyncio.timeout(WAIT_S) as deadline:
         raw = await redis.get(key)
-        record = _decode(raw)
+        record = _decode(player_id, raw)
         if record is not None:
             predecessor_id = record["session_id"]
         try:
             while record is not None and record["state"] == "live":
                 await asyncio.sleep(0.05)
                 next_raw = await redis.get(key)
-                next_record = _decode(next_raw)
+                next_record = _decode(player_id, next_raw)
                 if next_record is not None and next_record["session_id"] != predecessor_id:
                     raise RuntimeError(f"Session outcome owner changed during startup for {player_id}")
                 raw, record = next_raw, next_record
@@ -116,31 +121,39 @@ async def resolve_predecessor(player_id: str) -> Predecessor:
 
 async def complete(player_id: str, session_id: str, state: State, *, guest_completion: bool = False) -> None:
     redis = await db.get_redis()
-    await redis.eval(
-        _COMPLETE,
-        1,
-        f"session_outcome:{player_id}",
-        session_id,
-        json.dumps({"session_id": session_id, "state": state}),
-        "guest" if guest_completion else "owner",
-        TTL_S,
-    )
+    key = _OUTCOME_PREFIX + player_id
+    while True:
+        raw = await redis.get(key)
+        record = _decode(player_id, raw)
+        if record is not None and record["state"] == "live":
+            if record["session_id"] != session_id:
+                return
+            ttl = None
+        elif guest_completion:
+            ttl = TTL_S
+        else:
+            return
+        replacement = _encode(player_id, session_id, state)
+        if await _compare_write(redis, key, raw, replacement, ttl):
+            return
 
 
 async def invalidate_departure(player_id: str, session_id: str, *, guest_completion: bool) -> None:
     redis = await db.get_redis()
-    await redis.eval(
-        _INVALIDATE_DEPARTURE,
-        1,
-        f"session_outcome:{player_id}",
-        session_id,
-        "failed" if guest_completion else "live",
-    )
+    key = _OUTCOME_PREFIX + player_id
+    while True:
+        raw = await redis.get(key)
+        record = _decode(player_id, raw)
+        if record is None or record["session_id"] != session_id:
+            return
+        replacement = _encode(player_id, session_id, "failed" if guest_completion else "live")
+        if await _compare_write(redis, key, raw, replacement):
+            return
 
 
 async def _taken_over(player_id: str, room_name: str) -> bool:
     redis = await db.get_redis()
-    room = await redis.get(f"player_room:{player_id}")
+    room = await redis.get(_PLAYER_PREFIX + player_id)
     if isinstance(room, bytes):
         room = room.decode()
     return room is not None and room != room_name
@@ -162,10 +175,10 @@ async def startup(player_id: str, room_name: str):
     registered = await redis.eval(
         _REGISTER,
         2,
-        f"session_outcome:{player_id}",
-        f"player_room:{player_id}",
-        predecessor.observed or "",
-        json.dumps({"session_id": session_id, "state": "live"}),
+        _OUTCOME_PREFIX + player_id,
+        _PLAYER_PREFIX + player_id,
+        *_observation(predecessor.observed),
+        _encode(player_id, session_id, "live"),
         TTL_S,
         room_name,
     )

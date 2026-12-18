@@ -3,6 +3,14 @@
 import asyncio
 
 import db
+from world_schema import schema_const
+
+_SCHEMA = "valkey/session_keys.schema.json"
+_PLAYER_PREFIX = schema_const(_SCHEMA, "$defs", "playerKey")
+_OWNER_PREFIX = schema_const(_SCHEMA, "$defs", "ownerKey")
+_MARKER_PREFIX = schema_const(_SCHEMA, "$defs", "markerKey")
+_PLAYER_LOCK_PREFIX = schema_const(_SCHEMA, "$defs", "playerLock")
+_ROOM_LOCK_PREFIX = schema_const(_SCHEMA, "$defs", "roomLock")
 
 OWNERSHIP_SECONDS = 7200
 
@@ -31,13 +39,13 @@ return 1
 async def transfer_room(room: str, departed: str, successor: str) -> None:
     redis = await db.get_redis()
     keys = [
-        f"player_room:{departed}",
-        f"player_room:{successor}",
-        f"room_owner:{room}",
-        f"room_dispatched:{room}",
-        f"session_lock:player:{departed}",
-        f"session_lock:player:{successor}",
-        f"session_lock:room:{room}",
+        _PLAYER_PREFIX + departed,
+        _PLAYER_PREFIX + successor,
+        _OWNER_PREFIX + room,
+        _MARKER_PREFIX + room,
+        _PLAYER_LOCK_PREFIX + departed,
+        _PLAYER_LOCK_PREFIX + successor,
+        _ROOM_LOCK_PREFIX + room,
     ]
     async with asyncio.timeout(35):
         while True:

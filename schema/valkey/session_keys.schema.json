@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.divineruin.invalid/valkey/session_keys.schema.json",
+  "type": "object",
+  "required": ["session_id", "state"],
+  "properties": {
+    "session_id": {
+      "$ref": "../wire/player_hints.schema.json#/$defs/nonBlank"
+    },
+    "state": {
+      "enum": ["live", "saved", "failed"]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "outcomeKey": { "const": "session_outcome:" },
+    "playerKey": { "const": "player_room:" },
+    "ownerKey": { "const": "room_owner:" },
+    "markerKey": { "const": "room_dispatched:" },
+    "playerLock": { "const": "session_lock:player:" },
+    "roomLock": { "const": "session_lock:room:" }
+  }
+}

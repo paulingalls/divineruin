@@ -87,7 +87,7 @@ Python produces these unless noted. The consumer validates against the producer'
 - [x] Patron snapshot. Python validates against `schema/wire/patron_snapshot.schema.json` before publishing. Mobile validates targeted updates and session-init projections with a generated validator.
 - [x] Player hints. Mobile encodes creation taps, specialization taps and leave requests against `schema/wire/player_hints.schema.json`. The agent admits the same schema before acting on packets.
 - [ ] Session init: M/audio/game-event-session-init.ts, M/utils/spell-display.ts ↔ A/db_session_queries.py, A/session_hydration.py. 8/25/4.
-- [ ] Valkey room and outcome keys (TS sets the room): S/session-rooms.ts ↔ A/session_outcome.py. 1/5/0.
+- [x] Valkey room and outcome keys. The server and agent share `schema/valkey/session_keys.schema.json` for key prefixes and session outcome validation.
 - [x] Async activity data shape: crafting, companion errands, purification, and idle clips use `schema/async_activity.schema.json`. Training cycles use `schema/training_activity.schema.json`. The REST server and DM agent validate against both contracts.
 
 **Out of scope:** infra pairs with no game knowledge (db, error_line, media_dir, push) and test-harness probes.

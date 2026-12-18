@@ -1,3 +1,4 @@
+import sessionKeys from "../../../schema/valkey/session_keys.schema.json";
 import { validateContentRow } from "./content-schema.ts";
 import { sql } from "./db.ts";
 import { requireEnv } from "./env.ts";
@@ -9,17 +10,15 @@ function recapResponse(body: Record<string, unknown>, status: number): Response 
 
 export async function handleGetSessionRecap(playerId: string): Promise<Response> {
   requireEnv("REDIS_URL");
-  const raw = await Bun.redis.get(`session_outcome:${playerId}`);
+  const raw = await Bun.redis.get(sessionKeys.$defs.outcomeKey.const + playerId);
   if (raw === null) return recapResponse({ error: "Recap not found" }, 404);
 
-  const outcome = JSON.parse(raw) as { session_id?: unknown; state?: unknown } | null;
-  if (
-    typeof outcome?.session_id !== "string" ||
-    !outcome.session_id ||
-    (outcome.state !== "live" && outcome.state !== "saved" && outcome.state !== "failed")
-  ) {
-    throw new Error("Invalid session outcome record");
-  }
+  const outcome = await validateContentRow<Record<string, unknown>>(
+    "valkey/session_keys",
+    "valkey/session_keys.schema.json",
+    playerId,
+    JSON.parse(raw),
+  );
   if (outcome.state === "live") return recapResponse({ state: "live" }, 202);
   if (outcome.state === "failed") return recapResponse({ error: "Recap not found" }, 404);
 
@@ -29,7 +28,7 @@ export async function handleGetSessionRecap(playerId: string): Promise<Response>
     ORDER BY created_at DESC
     LIMIT 1
   `;
-  if (latest?.session_id !== outcome.session_id) {
+  if (!latest || latest.session_id !== outcome.session_id) {
     return recapResponse({ error: "Recap not found" }, 404);
   }
   const summary = await validateContentRow<Record<string, unknown>>(
