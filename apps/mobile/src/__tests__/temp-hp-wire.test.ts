@@ -21,17 +21,13 @@ function expectHp(hpCurrent: number, hpMax: number, tempHp: number) {
 
 beforeEach(resetStores);
 
-test("session snapshots replace the pool and legacy snapshots default it to zero", () => {
+test("session snapshots replace and clear the temporary pool", () => {
   send(events.temp_hp_session_set);
   expectHp(25, 25, 7);
   send(events.temp_hp_session_changed);
   expectHp(22, 25, 3);
   send(events.temp_hp_session_clear);
   expectHp(19, 25, 0);
-  send(events.temp_hp_session_changed);
-  const { temp_hp: _pool, ...character } = events.temp_hp_session_set.character;
-  send({ ...events.temp_hp_session_set, character });
-  expectHp(25, 25, 0);
 });
 
 test("directed HP updates set, replace and clear the temporary pool", () => {

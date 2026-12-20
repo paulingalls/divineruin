@@ -1,0 +1,72 @@
+"""Session hydration admission through the real producer and publisher."""
+
+import json
+from copy import deepcopy
+
+import pytest
+from sample_fixtures import make_mock_room
+from wire_session_init_packets import capture, seeded_session_inits
+
+import event_types as E
+from event_bus import EventBus
+from game_events import publish_game_event
+
+
+async def test_seeded_session_init_publication(dev_db_pool) -> None:
+    async with seeded_session_inits() as payloads:
+        caster = json.loads(await capture(payloads["caster"]))
+        wanderer = json.loads(await capture(payloads["wanderer"]))
+    assert caster["location"]["id"] == caster["character"]["location_id"]
+    assert caster["companion"]["voice_id"]
+    assert caster["portraits"]["companion"]["primary"]
+    assert caster["character"]["hp"] == {"current": 28, "max": 33}
+    assert caster["character"]["temp_hp"] == 4
+    assert caster["character"]["gold"] == 0.1
+    assert caster["character"]["divine_favor"] == {"patron": "kaelen", "level": 25, "max": 61}
+    assert caster["patron_revision"] > 0
+    assert caster["inventory"][0]["id"] == "shortsword_basic"
+    assert caster["quests"][0]["quest_id"] == "fixture_bell"
+    assert caster["map_progress"] == [{"location_id": caster["location"]["id"], "connections": []}]
+    assert wanderer["location"] is None
+    assert wanderer["companion"] is None
+    core, learned = caster["spells"]["core"], caster["spells"]["learned"]
+    assert {
+        "spell_id": "arcane_bolt",
+        "name": "Arcane Bolt",
+        "spell_tier": "cantrip",
+        "focus_cost": 0,
+        "is_prepared": True,
+    } in core
+    assert learned == [
+        {
+            "spell_id": "arcane_fireball",
+            "name": "Fireball",
+            "spell_tier": "major",
+            "focus_cost": 5,
+            "is_prepared": False,
+        }
+    ]
+
+
+async def test_session_init_schema_refuses_before_delivery(dev_db_pool) -> None:
+    async with seeded_session_inits() as payloads:
+        valid = payloads["caster"]
+        await capture(valid)
+        extra = deepcopy(valid)
+        extra["character"]["wire_extra_probe"] = True
+        tier = deepcopy(valid)
+        tier["spells"]["core"][0]["spell_tier"] = "unknown"
+        time = deepcopy(valid)
+        del time["world_state"]["time"]
+        for payload, diagnostic in (
+            (extra, "/character/wire_extra_probe: unknown property"),
+            (tier, "/spells/core/0/spell_tier:"),
+            (time, "/world_state/time: required property is missing"),
+        ):
+            room = make_mock_room()
+            bus = EventBus()
+            owner = payload["character"]["player_id"]
+            with pytest.raises(ValueError, match=f"session.schema.json.*{diagnostic}"):
+                await publish_game_event(room, E.SESSION_INIT, payload, bus, destination_identities=[owner])
+            assert bus.drain() == []
+            room.local_participant.publish_data.assert_not_called()

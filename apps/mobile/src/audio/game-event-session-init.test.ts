@@ -1,3 +1,4 @@
+import { sessionInitFixture, sessionLocation } from "../__tests__/session-init-fixture";
 import { test, expect, beforeEach } from "bun:test";
 import { handleSessionInit } from "./game-event-session-init";
 import { sessionStore } from "@/stores/session-store";
@@ -9,53 +10,61 @@ import { resetStores } from "../__tests__/use-game-events.helpers";
 beforeEach(resetStores);
 
 test("handleSessionInit seeds character, location, inventory, and quests", () => {
-  handleSessionInit({
-    type: "session_init",
-    player_id: "player-1",
-    inventory_revision: "1",
-    character: {
-      player_id: "player-1",
-      name: "Kael",
-      race: "human",
-      class: "warrior",
-      level: 3,
-      xp: 450,
-      location_id: "fixture_quay",
-      location_name: "Spindle Quay",
-      hp: { current: 25, max: 30 },
-    },
-    location: {
-      id: "fixture_quay",
-      name: "Spindle Quay",
-      atmosphere: "windworn",
-      region: "fixture_isle",
-      tags: ["settlement", "starting_area"],
-      ambient_sounds: "harbor_quiet",
-    },
-    inventory: [
+  handleSessionInit(
+    sessionInitFixture(
       {
-        id: "item-1",
-        name: "Rusty Sword",
-        type: "weapon",
-        rarity: "common",
-        slot_info: { quantity: 1, equipped: true },
-        tainted: false,
-        stolen_from: null,
+        player_id: "player-1",
+        name: "Kael",
+        race: "human",
+        class: "warrior",
+        level: 3,
+        xp: 450,
+        location_id: "fixture_quay",
+        location_name: "Spindle Quay",
+        hp: { current: 25, max: 30 },
       },
-    ],
-    quests: [
       {
-        quest_id: "fixture_bell",
-        quest_name: "The Tide Bell",
-        type: "main",
-        current_stage: 1,
-        stages: [
-          { id: "fixture_find_bell", name: "Follow the Note", objective: "Reach Bell Cave." },
+        inventory_revision: "1",
+        location: sessionLocation({
+          id: "fixture_quay",
+          name: "Spindle Quay",
+          atmosphere: "windworn",
+          region: "fixture_isle",
+          tags: ["settlement", "starting_area"],
+          ambient_sounds: "harbor_quiet",
+        }),
+        inventory: [
+          {
+            id: "item-1",
+            name: "Rusty Sword",
+            type: "weapon",
+            rarity: "common",
+            slot_info: { quantity: 1, equipped: true },
+            tainted: false,
+            stolen_from: null,
+          },
         ],
-        hints: ["The note comes from below."],
+        quests: [
+          {
+            quest_id: "fixture_bell",
+            quest_name: "The Tide Bell",
+            scene_graph: [],
+            current_stage: 1,
+            stages: [
+              {
+                id: "fixture_find_bell",
+                name: "Follow the Note",
+                objective: "Reach Bell Cave.",
+                completion_conditions: { type: "information" },
+                on_complete: {},
+              },
+            ],
+            hints: ["The note comes from below."],
+          },
+        ],
       },
-    ],
-  });
+    ),
+  );
 
   const char = characterStore.getState().character;
   expect(char).not.toBeNull();
@@ -82,25 +91,30 @@ test("handleSessionInit seeds character, location, inventory, and quests", () =>
 });
 
 test("handleSessionInit seeds portrait store from portraits payload", () => {
-  handleSessionInit({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "1",
-    character: { player_id: "p1", name: "Test", portrait_url: "/api/assets/player.png" },
-    location: null,
-    quests: [],
-    inventory: [],
-    companion: { id: "fixture_rook", name: "Rook", voice_id: "FIXTURE_ROOK" },
-    portraits: {
-      companion: { primary: "/api/assets/companion.png", alert: "/api/assets/companion_alert.png" },
-      npcs: {
-        FIXTURE_GUIDE: {
-          name: "Neri",
-          url: "/api/assets/neri.png",
+  handleSessionInit(
+    sessionInitFixture(
+      { player_id: "p1", name: "Test", portrait_url: "/api/assets/player.png" },
+      {
+        inventory_revision: "1",
+        location: null,
+        quests: [],
+        inventory: [],
+        companion: { id: "fixture_rook", name: "Rook", voice_id: "FIXTURE_ROOK" },
+        portraits: {
+          companion: {
+            primary: "/api/assets/companion.png",
+            alert: "/api/assets/companion_alert.png",
+          },
+          npcs: {
+            FIXTURE_GUIDE: {
+              name: "Neri",
+              url: "/api/assets/neri.png",
+            },
+          },
         },
       },
-    },
-  });
+    ),
+  );
 
   expect(portraitStore.getState().companionPrimaryUrl).toBe("/api/assets/companion.png");
   expect(portraitStore.getState().npcPortraitMap.FIXTURE_GUIDE).toEqual({
@@ -111,17 +125,19 @@ test("handleSessionInit seeds portrait store from portraits payload", () => {
 });
 
 test("session_init records the companion identity", () => {
-  handleSessionInit({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "1",
-    character: { player_id: "p1", name: "Test" },
-    location: null,
-    quests: [],
-    inventory: [],
-    companion: { id: "fixture_kite", name: "Kite", voice_id: "FIXTURE_KITE" },
-    portraits: { companion: null, npcs: {} },
-  });
+  handleSessionInit(
+    sessionInitFixture(
+      { player_id: "p1", name: "Test" },
+      {
+        inventory_revision: "1",
+        location: null,
+        quests: [],
+        inventory: [],
+        companion: { id: "fixture_kite", name: "Kite", voice_id: "FIXTURE_KITE" },
+        portraits: { companion: null, npcs: {} },
+      },
+    ),
+  );
 
   expect(portraitStore.getState().companionName).toBe("Kite");
   expect(portraitStore.getState().companionVoiceId).toBe("FIXTURE_KITE");
@@ -134,17 +150,19 @@ test("a null companion portrait clears the store rather than leaving the previou
     .getState()
     .setCompanionPortraits("/api/assets/stale.png", "/api/assets/stale_alert.png");
 
-  handleSessionInit({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "1",
-    character: { player_id: "p1", name: "Test" },
-    location: null,
-    quests: [],
-    inventory: [],
-    companion: { id: "fixture_kite", name: "Kite", voice_id: "FIXTURE_KITE" },
-    portraits: { companion: null, npcs: {} },
-  });
+  handleSessionInit(
+    sessionInitFixture(
+      { player_id: "p1", name: "Test" },
+      {
+        inventory_revision: "1",
+        location: null,
+        quests: [],
+        inventory: [],
+        companion: { id: "fixture_kite", name: "Kite", voice_id: "FIXTURE_KITE" },
+        portraits: { companion: null, npcs: {} },
+      },
+    ),
+  );
 
   expect(portraitStore.getState().companionPrimaryUrl).toBeNull();
   expect(portraitStore.getState().companionAlertUrl).toBeNull();
@@ -153,32 +171,20 @@ test("a null companion portrait clears the store rather than leaving the previou
 test("a session_init with no companion clears a previously named one", () => {
   portraitStore.getState().setCompanionIdentity("Rook", "FIXTURE_ROOK");
 
-  handleSessionInit({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "1",
-    character: { player_id: "p1", name: "Test" },
-    location: null,
-    quests: [],
-    inventory: [],
-    companion: null,
-    portraits: { companion: null, npcs: {} },
-  });
+  handleSessionInit(
+    sessionInitFixture(
+      { player_id: "p1", name: "Test" },
+      {
+        inventory_revision: "1",
+        location: null,
+        quests: [],
+        inventory: [],
+        companion: null,
+        portraits: { companion: null, npcs: {} },
+      },
+    ),
+  );
 
   expect(portraitStore.getState().companionName).toBeNull();
   expect(portraitStore.getState().companionVoiceId).toBeNull();
-});
-
-test("handleSessionInit with null character does not crash and leaves character unset", () => {
-  expect(() =>
-    handleSessionInit({
-      type: "session_init",
-      player_id: "player-1",
-      inventory_revision: "1",
-      character: null,
-      location: null,
-      quests: [],
-    }),
-  ).not.toThrow();
-  expect(characterStore.getState().character).toBeNull();
 });

@@ -39,7 +39,7 @@ async def test_companion_cue_serializes_to_fixture_without_event_bus() -> None:
 async def test_session_init_builder_publishes_shared_world_state(monkeypatch: pytest.MonkeyPatch) -> None:
 
     expected = FIXTURE["events"]["patron_session_init"]
-    player = {**expected["character"], "class": "warrior"}
+    player = {**expected["character"], "class": "warrior", "companion": {"assigned_id": "companion_sable"}}
     player_id = player["player_id"]
     locations = fake_location_content(expected["location"])
     expected_location = locations.get_all_locations.return_value[expected["location"]["id"]]
@@ -47,9 +47,13 @@ async def test_session_init_builder_publishes_shared_world_state(monkeypatch: py
     monkeypatch.setattr(db_session_queries.db_content_queries, "get_all_locations", locations.get_all_locations)
     for owner, name, result in (
         (db_session_queries.db_queries, "get_player_at_patron_revision", (player, expected["patron_revision"])),
-        (db_session_queries.db_queries, "get_inventory_snapshot", {}),
+        (
+            db_session_queries.db_queries,
+            "get_inventory_snapshot",
+            {key: expected[key] for key in ("player_id", "inventory_revision", "inventory")},
+        ),
         (db_session_queries.db_quest_queries, "get_active_player_quests", []),
-        (db_session_queries.db_activity_queries, "get_player_map_progress", {}),
+        (db_session_queries.db_activity_queries, "get_player_map_progress", []),
         (db_session_queries.character_spells, "get_known", []),
     ):
         monkeypatch.setattr(owner, name, AsyncMock(return_value=result))

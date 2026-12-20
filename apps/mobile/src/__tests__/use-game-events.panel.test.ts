@@ -1,3 +1,4 @@
+import { sessionInitFixture, sessionLocation } from "./session-init-fixture";
 import { receiveGameEvent } from "./use-game-events.receipt";
 import { authStore } from "@/stores/auth-store";
 import { test, expect, beforeEach } from "bun:test";
@@ -12,42 +13,48 @@ beforeEach(() => {
 });
 
 test("session_init populates panelStore characterDetail", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "0",
-    character: {
-      player_id: "p1",
-      name: "Kael",
-      race: "Human",
-      class: "warrior",
-      level: 3,
-      xp: 450,
-      location_id: "guild",
-      location_name: "Guild Hall",
-      hp: { current: 25, max: 30 },
-      attributes: {
-        strength: 16,
-        dexterity: 12,
-        constitution: 14,
-        intelligence: 10,
-        wisdom: 11,
-        charisma: 8,
+  handleGameEvent(
+    sessionInitFixture(
+      {
+        player_id: "p1",
+        name: "Kael",
+        race: "Human",
+        class: "warrior",
+        level: 3,
+        xp: 450,
+        location_id: "guild",
+        location_name: "Guild Hall",
+        hp: { current: 25, max: 30 },
+        attributes: {
+          strength: 16,
+          dexterity: 12,
+          constitution: 14,
+          intelligence: 10,
+          wisdom: 11,
+          charisma: 8,
+        },
+        ac: 18,
+        proficiencies: ["athletics"],
+        saving_throw_proficiencies: ["strength"],
+        equipment: {
+          main_hand: { name: "Sword" },
+          armor: { name: "Chain Mail" },
+          shield: null,
+        },
+        gold: 50,
       },
-      ac: 18,
-      proficiencies: ["athletics"],
-      saving_throw_proficiencies: ["strength"],
-      equipment: {
-        main_hand: { name: "Sword" },
-        armor: { name: "Chain Mail" },
-        shield: null,
+      {
+        inventory_revision: "0",
+        location: sessionLocation({
+          id: "guild",
+          name: "Guild Hall",
+          exits: { south: { destination: "market" } },
+        }),
+        quests: [],
+        inventory: [],
       },
-      gold: 50,
-    },
-    location: { id: "guild", name: "Guild Hall", exits: { south: { destination: "market" } } },
-    quests: [],
-    inventory: [],
-  });
+    ),
+  );
   const detail = panelStore.getState().characterDetail;
   expect(detail).not.toBeNull();
   expect(detail!.race).toBe("Human");
@@ -58,36 +65,38 @@ test("session_init populates panelStore characterDetail", () => {
 });
 
 test("session_init populates panelStore characterDetail spells (top-level sibling)", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "0",
-    character: { player_id: "p1", name: "Lyra", class: "mage" },
-    // spells is a TOP-LEVEL sibling of character (flat-merged payload), not nested.
-    spells: {
-      core: [
-        {
-          spell_id: "arcane_bolt",
-          name: "Arcane Bolt",
-          spell_tier: "cantrip",
-          focus_cost: 0,
-          is_prepared: true,
+  handleGameEvent(
+    sessionInitFixture(
+      { player_id: "p1", name: "Lyra", class: "mage" },
+      {
+        inventory_revision: "0",
+        // spells is a TOP-LEVEL sibling of character (flat-merged payload), not nested.
+        spells: {
+          core: [
+            {
+              spell_id: "arcane_bolt",
+              name: "Arcane Bolt",
+              spell_tier: "cantrip",
+              focus_cost: 0,
+              is_prepared: true,
+            },
+          ],
+          learned: [
+            {
+              spell_id: "arcane_fireball",
+              name: "Fireball",
+              spell_tier: "major",
+              focus_cost: 5,
+              is_prepared: false,
+            },
+          ],
         },
-      ],
-      learned: [
-        {
-          spell_id: "arcane_fireball",
-          name: "Fireball",
-          spell_tier: "major",
-          focus_cost: 5,
-          is_prepared: false,
-        },
-      ],
-    },
-    location: null,
-    quests: [],
-    inventory: [],
-  });
+        location: null,
+        quests: [],
+        inventory: [],
+      },
+    ),
+  );
   const detail = panelStore.getState().characterDetail;
   expect(detail).not.toBeNull();
   expect(detail!.spells?.core).toEqual([
@@ -103,41 +112,42 @@ test("session_init populates panelStore characterDetail spells (top-level siblin
   expect(detail!.spells?.learned[0].is_prepared).toBe(false);
 });
 
-test("session_init without a spells sibling leaves spells undefined (no crash)", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "0",
-    character: { player_id: "p1", name: "Kael" },
-    location: null,
-    quests: [],
-    inventory: [],
-  });
-  expect(panelStore.getState().characterDetail!.spells).toBeUndefined();
-});
-
 test("session_init populates panelStore quests", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "0",
-    character: { player_id: "p1", name: "Kael" },
-    location: null,
-    quests: [
+  handleGameEvent(
+    sessionInitFixture(
+      { player_id: "p1", name: "Kael" },
       {
-        quest_id: "q1",
-        quest_name: "Guild Initiation",
-        type: "main",
-        current_stage: 1,
-        stages: [
-          { id: "s0", name: "Intro", objective: "Talk to NPC" },
-          { id: "s1", name: "Discovery", objective: "Find item" },
+        inventory_revision: "0",
+        location: null,
+        quests: [
+          {
+            quest_id: "q1",
+            quest_name: "Guild Initiation",
+            scene_graph: [],
+            current_stage: 1,
+            stages: [
+              {
+                id: "s0",
+                name: "Intro",
+                objective: "Talk to NPC",
+                completion_conditions: { type: "information" },
+                on_complete: {},
+              },
+              {
+                id: "s1",
+                name: "Discovery",
+                objective: "Find item",
+                completion_conditions: { type: "information" },
+                on_complete: {},
+              },
+            ],
+            hints: ["Check the market", "Ask the barkeep"],
+          },
         ],
-        hints: ["Check the market", "Ask the barkeep"],
+        inventory: [],
       },
-    ],
-    inventory: [],
-  });
+    ),
+  );
   const quests = panelStore.getState().quests;
   expect(quests).toHaveLength(1);
   expect(quests[0].questName).toBe("Guild Initiation");
@@ -147,20 +157,22 @@ test("session_init populates panelStore quests", () => {
 });
 
 test("session_init populates panelStore map from location exits", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "0",
-    character: { player_id: "p1", name: "Kael" },
-    location: {
-      id: "guild",
-      name: "Guild Hall",
-      exits: { south: { destination: "market" }, east: { destination: "temple" } },
-    },
-    quests: [],
-    inventory: [],
-    map_progress: [],
-  });
+  handleGameEvent(
+    sessionInitFixture(
+      { player_id: "p1", name: "Kael" },
+      {
+        inventory_revision: "0",
+        location: sessionLocation({
+          id: "guild",
+          name: "Guild Hall",
+          exits: { south: { destination: "market" }, east: { destination: "temple" } },
+        }),
+        quests: [],
+        inventory: [],
+        map_progress: [],
+      },
+    ),
+  );
   const map = panelStore.getState().mapProgress;
   const guild = map.find((n) => n.locationId === "guild");
   expect(guild).toBeDefined();
@@ -170,19 +182,21 @@ test("session_init populates panelStore map from location exits", () => {
 });
 
 test("session_init populates map from map_progress array", () => {
-  handleGameEvent({
-    type: "session_init",
-    player_id: "p1",
-    inventory_revision: "0",
-    character: { player_id: "p1", name: "Kael" },
-    location: { id: "market", name: "Market", exits: {} },
-    quests: [],
-    inventory: [],
-    map_progress: [
-      { location_id: "guild", connections: ["market"] },
-      { location_id: "market", connections: ["guild", "temple"] },
-    ],
-  });
+  handleGameEvent(
+    sessionInitFixture(
+      { player_id: "p1", name: "Kael" },
+      {
+        inventory_revision: "0",
+        location: sessionLocation({ id: "market", name: "Market", exits: {} }),
+        quests: [],
+        inventory: [],
+        map_progress: [
+          { location_id: "guild", connections: ["market"] },
+          { location_id: "market", connections: ["guild", "temple"] },
+        ],
+      },
+    ),
+  );
   const map = panelStore.getState().mapProgress;
   expect(map.find((n) => n.locationId === "guild")?.visited).toBe(true);
   expect(map.find((n) => n.locationId === "market")).toEqual({
@@ -339,11 +353,15 @@ if (seededMapPackets !== undefined)
 test("revisiting refreshes positions and a new snapshot clears the previous map", () => {
   const market = { location_id: "market", x: 100, y: 100, label: "Market", region: "Accord" };
   const guild = { location_id: "guild", x: 200, y: 200, label: "Guild", region: "Accord" };
-  handleGameEvent({
-    type: "session_init",
-    map_progress: [{ location_id: "market", connections: [] }],
-    map_locations: [market, guild],
-  });
+  handleGameEvent(
+    sessionInitFixture(
+      {},
+      {
+        map_progress: [{ location_id: "market", connections: [] }],
+        map_locations: [market, guild],
+      },
+    ),
+  );
   handleGameEvent({
     type: "location_changed",
     previous_location: null,
@@ -359,7 +377,7 @@ test("revisiting refreshes positions and a new snapshot clears the previous map"
   });
   expect(panelStore.getState().mapLocations.get("market")?.x).toBe(300);
   expect(panelStore.getState().mapLocations.get("guild")?.x).toBe(200);
-  handleGameEvent({ type: "session_init", map_progress: [], map_locations: [] });
+  handleGameEvent(sessionInitFixture());
   expect(panelStore.getState().mapProgress).toEqual([]);
   expect(panelStore.getState().mapLocations.size).toBe(0);
 });

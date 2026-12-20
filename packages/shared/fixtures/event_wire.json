@@ -25,13 +25,60 @@
         "race": "human",
         "class": "warrior",
         "level": 5,
+        "xp": 450,
         "location_id": "accord",
+        "location_name": "Upgrade Test Room",
         "hp": {
           "current": 25,
           "max": 25
         },
-        "temp_hp": 7
-      }
+        "attributes": {
+          "strength": 14,
+          "dexterity": 12,
+          "constitution": 14,
+          "intelligence": 10,
+          "wisdom": 13,
+          "charisma": 8
+        },
+        "ac": 16,
+        "gold": 35,
+        "proficiencies": ["Athletics", "Survival"],
+        "saving_throw_proficiencies": ["Strength", "Constitution"],
+        "equipment": {
+          "main_hand": {
+            "name": "Iron Longsword"
+          },
+          "armor": {
+            "name": "Chain Mail"
+          },
+          "shield": null
+        },
+        "temp_hp": 7,
+        "deity": null,
+        "portrait_url": null,
+        "divine_favor": null
+      },
+      "location": null,
+      "player_id": "player_1",
+      "world_state": {
+        "time": "evening"
+      },
+      "inventory_revision": "0",
+      "inventory": [],
+      "quests": [],
+      "abilities": [],
+      "patron_revision": 0,
+      "map_progress": [],
+      "map_locations": [],
+      "portraits": {
+        "companion": null,
+        "npcs": {}
+      },
+      "spells": {
+        "core": [],
+        "learned": []
+      },
+      "companion": null
     },
     "temp_hp_session_changed": {
       "type": "session_init",
@@ -41,13 +88,60 @@
         "race": "human",
         "class": "warrior",
         "level": 5,
+        "xp": 450,
         "location_id": "accord",
+        "location_name": "Upgrade Test Room",
         "hp": {
           "current": 22,
           "max": 25
         },
-        "temp_hp": 3
-      }
+        "attributes": {
+          "strength": 14,
+          "dexterity": 12,
+          "constitution": 14,
+          "intelligence": 10,
+          "wisdom": 13,
+          "charisma": 8
+        },
+        "ac": 16,
+        "gold": 35,
+        "proficiencies": ["Athletics", "Survival"],
+        "saving_throw_proficiencies": ["Strength", "Constitution"],
+        "equipment": {
+          "main_hand": {
+            "name": "Iron Longsword"
+          },
+          "armor": {
+            "name": "Chain Mail"
+          },
+          "shield": null
+        },
+        "temp_hp": 3,
+        "deity": null,
+        "portrait_url": null,
+        "divine_favor": null
+      },
+      "location": null,
+      "player_id": "player_1",
+      "world_state": {
+        "time": "evening"
+      },
+      "inventory_revision": "0",
+      "inventory": [],
+      "quests": [],
+      "abilities": [],
+      "patron_revision": 0,
+      "map_progress": [],
+      "map_locations": [],
+      "portraits": {
+        "companion": null,
+        "npcs": {}
+      },
+      "spells": {
+        "core": [],
+        "learned": []
+      },
+      "companion": null
     },
     "temp_hp_session_clear": {
       "type": "session_init",
@@ -57,13 +151,60 @@
         "race": "human",
         "class": "warrior",
         "level": 5,
+        "xp": 450,
         "location_id": "accord",
+        "location_name": "Upgrade Test Room",
         "hp": {
           "current": 19,
           "max": 25
         },
-        "temp_hp": 0
-      }
+        "attributes": {
+          "strength": 14,
+          "dexterity": 12,
+          "constitution": 14,
+          "intelligence": 10,
+          "wisdom": 13,
+          "charisma": 8
+        },
+        "ac": 16,
+        "gold": 35,
+        "proficiencies": ["Athletics", "Survival"],
+        "saving_throw_proficiencies": ["Strength", "Constitution"],
+        "equipment": {
+          "main_hand": {
+            "name": "Iron Longsword"
+          },
+          "armor": {
+            "name": "Chain Mail"
+          },
+          "shield": null
+        },
+        "temp_hp": 0,
+        "deity": null,
+        "portrait_url": null,
+        "divine_favor": null
+      },
+      "location": null,
+      "player_id": "player_1",
+      "world_state": {
+        "time": "evening"
+      },
+      "inventory_revision": "0",
+      "inventory": [],
+      "quests": [],
+      "abilities": [],
+      "patron_revision": 0,
+      "map_progress": [],
+      "map_locations": [],
+      "portraits": {
+        "companion": null,
+        "npcs": {}
+      },
+      "spells": {
+        "core": [],
+        "learned": []
+      },
+      "companion": null
     },
     "temp_hp_event_set": {
       "type": "hp_changed",
@@ -557,19 +698,70 @@
       "type": "session_init",
       "character": {
         "player_id": "wire_patron",
+        "name": "Upgrade Test Hero",
+        "race": "human",
+        "class": "warrior",
+        "level": 3,
+        "xp": 450,
         "location_id": "accord_market_square",
+        "location_name": "Upgrade Test Room",
+        "hp": {
+          "current": 25,
+          "max": 30
+        },
+        "attributes": {
+          "strength": 14,
+          "dexterity": 12,
+          "constitution": 14,
+          "intelligence": 10,
+          "wisdom": 13,
+          "charisma": 8
+        },
+        "ac": 16,
+        "gold": 35,
+        "proficiencies": ["Athletics", "Survival"],
+        "saving_throw_proficiencies": ["Strength", "Constitution"],
+        "equipment": {
+          "main_hand": {
+            "name": "Iron Longsword"
+          },
+          "armor": {
+            "name": "Chain Mail"
+          },
+          "shield": null
+        },
+        "temp_hp": 0,
+        "deity": null,
+        "portrait_url": null,
         "divine_favor": {
           "patron": "veythar",
           "level": 40,
           "max": 61
-        },
-        "patron_gifts": {}
+        }
       },
       "location": {
         "id": "accord_market_square",
-        "name": "Accord Market Square"
+        "name": "Accord Market Square",
+        "atmosphere": "controlled native transport fixture",
+        "region": "Acceptance",
+        "tags": ["test", "safe"],
+        "ambient_sounds": "silence",
+        "tier": 1,
+        "district": "transport",
+        "region_type": "city",
+        "terrain": "urban",
+        "exits": {},
+        "corruption_level": 0,
+        "map_position": {
+          "x": 0,
+          "y": 0,
+          "label": "Upgrade Test Room",
+          "region": "Acceptance"
+        }
       },
-      "world_state": { "time": "morning" },
+      "world_state": {
+        "time": "morning"
+      },
       "abilities": [
         {
           "id": "veythar_scholars_ward",
@@ -608,7 +800,22 @@
           "state": "locked"
         }
       ],
-      "patron_revision": 0
+      "patron_revision": 0,
+      "player_id": "wire_patron",
+      "inventory_revision": "0",
+      "inventory": [],
+      "quests": [],
+      "map_progress": [],
+      "map_locations": [],
+      "portraits": {
+        "companion": null,
+        "npcs": {}
+      },
+      "spells": {
+        "core": [],
+        "learned": []
+      },
+      "companion": null
     },
     "patron_abilities_updated": {
       "type": "patron_abilities_updated",

@@ -69,8 +69,8 @@ CONSUMER_SETS = {
     ("DIVINE_FAVOR_CHANGED", "REBUILD_EVENT_TYPES"): "Background rebuild routing after favor changes.",
 }
 FIXTURE_PUBLISHERS = {
-    ("native_transport_probe", "run_probe"): "Sends patched SESSION_INIT_FIXTURE to exercise native transport.",
-    ("choir_capstone_probe", "receive_commands"): "Sends patched SESSION_INIT_FIXTURE for the native Choir journey.",
+    ("native_transport_probe", "run_probe"): "Sends session_init_hydration to exercise native transport.",
+    ("choir_capstone_probe", "receive_commands"): "Sends session_init_hydration for the native Choir journey.",
 }
 INVENTORY_INJECTION = {
     ("crafting_tools", "_rent_workspace_impl"),

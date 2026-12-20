@@ -15,6 +15,7 @@ from livekit.agents.voice.events import CloseEvent, CloseReason
 import event_types as E
 from background_process import BackgroundProcess
 from exploration_agent import ExplorationAgent
+from native_transport_probe import session_init_hydration
 from session_data import SessionData
 from session_outcome import watch_close
 
@@ -44,7 +45,7 @@ def _quiet_session(*, real_background: bool):
         patch(
             "exploration_agent.db_session_queries.get_session_init_payload",
             new_callable=AsyncMock,
-            return_value={},
+            side_effect=lambda player_id, *, world_time: session_init_hydration(player_id),
         ),
         patch("session_summary._call_llm_summary", new_callable=AsyncMock, return_value=None) as mock_llm,
         patch("db_activity_queries.get_session_story_moments", new_callable=AsyncMock, return_value=[]),

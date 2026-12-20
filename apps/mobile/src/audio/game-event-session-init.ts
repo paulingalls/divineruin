@@ -13,33 +13,34 @@ import { extractExitConnections } from "./game-event-parsing";
 import type { SessionInit } from "@divineruin/shared/wire/game_event";
 
 export function handleSessionInit(event: SessionInit): void {
-  const character = event.character as Record<string, unknown> | null | undefined;
+  const packet: Record<string, unknown> = event;
+  const character = packet.character as Record<string, unknown> | null | undefined;
   const recipient = typeof character?.player_id === "string" ? character.player_id : undefined;
   const localId = authStore.getState().playerId ?? recipient;
   const inventory =
-    event.inventory === undefined ? null : admitRoomInventory(event, localId, event.type);
-  if (event.inventory !== undefined && !inventory) {
+    packet.inventory === undefined ? null : admitRoomInventory(event, localId, event.type);
+  if (packet.inventory !== undefined && !inventory) {
     // Unlike INVENTORY_UPDATED, a session init already passed the recipient filter, so an owner
     // mismatch is a producer defect that discards the whole hydration.
-    if (event.player_id !== localId)
+    if (packet.player_id !== localId)
       console.error(
-        `[game-events] ${event.type} inventory owner ${String(event.player_id)} does not match recipient ${String(localId)}`,
+        `[game-events] ${event.type} inventory owner ${String(packet.player_id)} does not match recipient ${String(localId)}`,
       );
     return;
   }
   const parsedSnapshot =
-    event.abilities === undefined
+    packet.abilities === undefined
       ? null
       : acceptPatronSnapshot(
           {
             player_id: character?.player_id,
-            patron_revision: event.patron_revision,
+            patron_revision: packet.patron_revision,
             divine_favor: character?.divine_favor ?? null,
-            abilities: event.abilities,
+            abilities: packet.abilities,
           },
           event.type,
         );
-  if (event.abilities !== undefined && !parsedSnapshot) return;
+  if (packet.abilities !== undefined && !parsedSnapshot) return;
   const snapshot = parsedSnapshot ? rememberPatronSnapshot(parsedSnapshot) : null;
   if (character && typeof character === "object") {
     characterStore.getState().setCharacter({
@@ -65,8 +66,8 @@ export function handleSessionInit(event: SessionInit): void {
     });
   }
 
-  const location = event.location as Record<string, unknown> | null | undefined;
-  const worldState = event.world_state as Record<string, unknown> | undefined;
+  const location = packet.location as Record<string, unknown> | null | undefined;
+  const worldState = packet.world_state as Record<string, unknown> | undefined;
   const initTimeOfDay = worldState && typeof worldState.time === "string" ? worldState.time : "";
   if (location && typeof location === "object") {
     sessionStore.getState().setLocationContext({
@@ -119,9 +120,9 @@ export function handleSessionInit(event: SessionInit): void {
             }
           : null,
     };
-    // Spells are a top-level session_init sibling (event.spells), not nested under
+    // Spells are a top-level session_init sibling (packet.spells), not nested under
     // character — publish_game_event flat-merges the payload. (story-007)
-    const spellsPayload = event.spells as Record<string, unknown> | undefined;
+    const spellsPayload = packet.spells as Record<string, unknown> | undefined;
     if (spellsPayload && typeof spellsPayload === "object") {
       detail.spells = {
         core: parseSpellRows(spellsPayload.core),
@@ -133,8 +134,8 @@ export function handleSessionInit(event: SessionInit): void {
 
   if (inventory) applyValidatedInventory(inventory);
 
-  if (Array.isArray(event.quests)) {
-    const quests: QuestView[] = (event.quests as Record<string, unknown>[]).map((raw) => {
+  if (Array.isArray(packet.quests)) {
+    const quests: QuestView[] = (packet.quests as Record<string, unknown>[]).map((raw) => {
       const currentStage = typeof raw.current_stage === "number" ? raw.current_stage : 0;
       const rawStages = Array.isArray(raw.stages) ? (raw.stages as Record<string, unknown>[]) : [];
       const stages: QuestStage[] = rawStages.map((s, i) => ({
@@ -159,8 +160,8 @@ export function handleSessionInit(event: SessionInit): void {
     panelStore.getState().setQuests(quests);
   }
 
-  panelStore.getState().setMapLocations(parseMapLocations(event.map_locations));
-  panelStore.getState().setMapProgress(parseMapProgress(event.map_progress));
+  panelStore.getState().setMapLocations(parseMapLocations(packet.map_locations));
+  panelStore.getState().setMapProgress(parseMapProgress(packet.map_progress));
   // Also ensure current location from session_init location data is visited
   if (location && typeof location === "object" && typeof location.id === "string") {
     const locExits = location.exits as Record<string, unknown> | undefined;
@@ -170,7 +171,7 @@ export function handleSessionInit(event: SessionInit): void {
   }
 
   // --- Companion identity: the name the HUD shows and the voice tag its portrait gate matches ---
-  const companionIdentity = event.companion as Record<string, unknown> | null | undefined;
+  const companionIdentity = packet.companion as Record<string, unknown> | null | undefined;
   portraitStore
     .getState()
     .setCompanionIdentity(
@@ -179,7 +180,7 @@ export function handleSessionInit(event: SessionInit): void {
     );
 
   // --- Populate portrait store ---
-  const portraits = event.portraits as Record<string, unknown> | undefined;
+  const portraits = packet.portraits as Record<string, unknown> | undefined;
   if (portraits && typeof portraits === "object") {
     // An explicit branch, not a typeof guard that falls through: a companion with no generated
     // asset set arrives as null, and falling through leaves the PREVIOUS companion's face in
@@ -205,7 +206,7 @@ export function handleSessionInit(event: SessionInit): void {
   }
 
   console.log("[game-events] session_init processed", {
-    quests: Array.isArray(event.quests) ? (event.quests as unknown[]).length : 0,
+    quests: Array.isArray(packet.quests) ? (packet.quests as unknown[]).length : 0,
     inventory: inventory?.inventory.length ?? 0,
   });
 }

@@ -99,6 +99,48 @@ async def _build_player_spells(player_id: str, player: dict | None) -> dict:
     return {"core": core, "learned": learned}
 
 
+def _character_projection(player_id: str, player: dict, favor: dict | None) -> dict:
+    hp = effective_hp(player) if "hp" in player else {}
+    character = {
+        "player_id": player_id,
+        "name": player.get("name", ""),
+        "race": player.get("race", ""),
+        "class": player.get("class", "Adventurer"),
+        "level": player.get("level", 1),
+        "xp": player.get("xp", 0),
+        "location_id": player.get("location_id", ""),
+        "location_name": player.get("location_name", ""),
+        "hp": {"current": hp.get("current", 0), "max": hp.get("max", 0)},
+        "temp_hp": temp_hp.from_player(player),
+        "deity": player.get("deity"),
+        "portrait_url": player.get("portrait_url"),
+        "attributes": {
+            attribute: player.get("attributes", {}).get(attribute, 10)
+            for attribute in ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
+        },
+        "ac": player.get("ac", 10),
+        "proficiencies": player.get("proficiencies", []),
+        "saving_throw_proficiencies": player.get("saving_throw_proficiencies", []),
+        "equipment": player.get("equipment", {}),
+        "gold": player.get("gold", 0),
+        "divine_favor": favor,
+    }
+    for key in ("stamina", "focus", "skill_tiers", "admitted_spell_sources", "conditions"):
+        if key in player:
+            character[key] = player[key]
+    flags = player.get("flags", {})
+    if "onboarding_beat" in flags:
+        character["flags"] = {"onboarding_beat": flags["onboarding_beat"]}
+
+    if (
+        rules_engine._get_skill_tier(player, "arcana") == "trained"
+        and rules_engine._get_earned_skill_tier(player, "arcana") == "untrained"
+    ):
+        character["skill_tiers"] = {**player.get("skill_tiers", {}), "arcana": "trained"}
+        character["proficiencies"] = [*character["proficiencies"], "arcana"]
+    return character
+
+
 async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     """Build the full session_init payload for a player."""
     # Fetch player first (need location_id), then parallelize the rest
@@ -106,16 +148,6 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     from patron_ability_events import snapshot
 
     patron_snapshot = snapshot(player_id, player, revision)
-    if player is not None:
-        player = {**player, "player_id": player_id, "temp_hp": temp_hp.from_player(player)}
-        if "hp" in player:
-            player["hp"] = effective_hp(player)
-        if player.get("divine_favor") is not None:
-            player["divine_favor"] = {**player["divine_favor"], **patron_snapshot["divine_favor"]}
-        arcana_tier = rules_engine._get_skill_tier(player, "arcana")
-        if arcana_tier == "trained" and rules_engine._get_earned_skill_tier(player, "arcana") == "untrained":
-            player["skill_tiers"] = {**player.get("skill_tiers", {}), "arcana": arcana_tier}
-            player["proficiencies"] = [*player.get("proficiencies", []), "arcana"]
     location_id = player.get("location_id", "") if player else ""
 
     location, inventory, quests, map_progress, locations = await asyncio.gather(
@@ -151,7 +183,9 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     spell_list = await _build_player_spells(player_id, player)
 
     return {
-        "character": player,
+        "character": _character_projection(player_id, player, patron_snapshot["divine_favor"])
+        if player is not None
+        else None,
         "abilities": patron_snapshot["abilities"],
         "patron_revision": patron_snapshot["patron_revision"],
         "location": location if location_id else None,

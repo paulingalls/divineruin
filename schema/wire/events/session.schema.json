@@ -1,0 +1,443 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.divineruin.invalid/wire/events/session.schema.json",
+  "$defs": {
+    "sessionInit": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "../inventory_snapshot.schema.json"
+        }
+      ],
+      "required": [
+        "character",
+        "abilities",
+        "patron_revision",
+        "location",
+        "quests",
+        "map_progress",
+        "map_locations",
+        "world_state",
+        "portraits",
+        "spells",
+        "companion"
+      ],
+      "properties": {
+        "character": {
+          "$ref": "#/$defs/character"
+        },
+        "abilities": {
+          "$ref": "../patron_snapshot.schema.json#/properties/abilities"
+        },
+        "patron_revision": {
+          "$ref": "../patron_snapshot.schema.json#/properties/patron_revision"
+        },
+        "location": {
+          "anyOf": [
+            {
+              "$ref": "../../location.schema.json",
+              "unevaluatedProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/quest"
+          }
+        },
+        "map_progress": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mapProgress"
+          }
+        },
+        "map_locations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mapLocation"
+          }
+        },
+        "world_state": {
+          "type": "object",
+          "properties": {
+            "time": {
+              "type": "string"
+            }
+          },
+          "required": ["time"],
+          "additionalProperties": false
+        },
+        "portraits": {
+          "$ref": "#/$defs/portraits"
+        },
+        "spells": {
+          "type": "object",
+          "properties": {
+            "core": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/spell"
+              }
+            },
+            "learned": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/spell"
+              }
+            }
+          },
+          "required": ["core", "learned"],
+          "additionalProperties": false
+        },
+        "companion": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "voice_id": {
+                  "type": "string"
+                }
+              },
+              "required": ["id", "name", "voice_id"],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "character": {
+      "type": "object",
+      "properties": {
+        "player_id": {
+          "$ref": "../../players.schema.json#/properties/player_id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "race": {
+          "type": "string"
+        },
+        "class": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer"
+        },
+        "xp": {
+          "type": "integer"
+        },
+        "location_id": {
+          "type": "string"
+        },
+        "location_name": {
+          "type": "string"
+        },
+        "hp": {
+          "$ref": "#/$defs/pool"
+        },
+        "temp_hp": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deity": {
+          "type": ["string", "null"]
+        },
+        "portrait_url": {
+          "type": ["string", "null"]
+        },
+        "attributes": {
+          "$ref": "../../players.schema.json#/properties/attributes",
+          "unevaluatedProperties": false
+        },
+        "ac": {
+          "type": "integer"
+        },
+        "proficiencies": {
+          "$ref": "../../players.schema.json#/properties/proficiencies"
+        },
+        "saving_throw_proficiencies": {
+          "$ref": "../../players.schema.json#/properties/saving_throw_proficiencies"
+        },
+        "equipment": {
+          "$ref": "../../player_equipment.schema.json"
+        },
+        "gold": {
+          "type": "number"
+        },
+        "divine_favor": {
+          "$ref": "../patron_snapshot.schema.json#/properties/divine_favor",
+          "unevaluatedProperties": false
+        },
+        "stamina": {
+          "$ref": "#/$defs/pool"
+        },
+        "focus": {
+          "$ref": "#/$defs/pool"
+        },
+        "skill_tiers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "admitted_spell_sources": {
+          "type": ["array", "null"],
+          "items": {
+            "type": "string"
+          }
+        },
+        "conditions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/condition"
+          }
+        },
+        "flags": {
+          "type": "object",
+          "properties": {
+            "onboarding_beat": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "enum": ["complete"]
+                }
+              ]
+            }
+          },
+          "required": ["onboarding_beat"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "player_id",
+        "name",
+        "race",
+        "class",
+        "level",
+        "xp",
+        "location_id",
+        "location_name",
+        "hp",
+        "temp_hp",
+        "deity",
+        "portrait_url",
+        "attributes",
+        "ac",
+        "proficiencies",
+        "saving_throw_proficiencies",
+        "equipment",
+        "gold",
+        "divine_favor"
+      ],
+      "additionalProperties": false
+    },
+    "pool": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        }
+      },
+      "required": ["current", "max"],
+      "additionalProperties": false
+    },
+    "condition": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "duration": {
+          "type": ["integer", "null"]
+        },
+        "source": {
+          "type": ["string", "null"]
+        },
+        "stacks": {
+          "type": "integer"
+        },
+        "stage": {
+          "type": "integer"
+        },
+        "inspire_attack_upgrade": {
+          "type": "boolean"
+        },
+        "originating_participant_id": {
+          "type": "string"
+        },
+        "sustaining_caster_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tick_save": {
+          "type": "string"
+        },
+        "choir_melody": {
+          "type": "boolean"
+        },
+        "turn_undead": {
+          "type": "object",
+          "properties": {
+            "fled_round": {
+              "type": "integer"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "quest": {
+      "type": "object",
+      "properties": {
+        "quest_id": {
+          "type": "string"
+        },
+        "quest_name": {
+          "type": "string"
+        },
+        "current_stage": {
+          "type": "integer"
+        },
+        "stages": {
+          "$ref": "../../quest.schema.json#/properties/stages"
+        },
+        "scene_graph": {
+          "$ref": "../../quest.schema.json#/properties/scene_graph"
+        },
+        "hints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["quest_id", "quest_name", "current_stage", "stages", "scene_graph", "hints"],
+      "additionalProperties": false
+    },
+    "mapProgress": {
+      "type": "object",
+      "properties": {
+        "location_id": {
+          "type": "string"
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["location_id", "connections"],
+      "additionalProperties": false
+    },
+    "mapLocation": {
+      "type": "object",
+      "properties": {
+        "location_id": {
+          "type": "string"
+        },
+        "x": {
+          "$ref": "../../location.schema.json#/properties/map_position/properties/x"
+        },
+        "y": {
+          "$ref": "../../location.schema.json#/properties/map_position/properties/y"
+        },
+        "label": {
+          "$ref": "../../location.schema.json#/properties/map_position/properties/label"
+        },
+        "region": {
+          "$ref": "../../location.schema.json#/properties/map_position/properties/region"
+        }
+      },
+      "required": ["location_id", "x", "y", "label", "region"],
+      "additionalProperties": false
+    },
+    "portraits": {
+      "type": "object",
+      "properties": {
+        "companion": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "primary": {
+                  "type": "string"
+                },
+                "alert": {
+                  "type": "string"
+                }
+              },
+              "required": ["primary", "alert"],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "npcs": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": ["name", "url"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["companion", "npcs"],
+      "additionalProperties": false
+    },
+    "spell": {
+      "type": "object",
+      "properties": {
+        "spell_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "spell_tier": {
+          "$ref": "../../spells.schema.json#/properties/spell_tier"
+        },
+        "focus_cost": {
+          "$ref": "../../spells.schema.json#/properties/focus_cost"
+        },
+        "is_prepared": {
+          "type": "boolean"
+        }
+      },
+      "required": ["spell_id", "name", "spell_tier", "focus_cost", "is_prepared"],
+      "additionalProperties": false
+    }
+  }
+}

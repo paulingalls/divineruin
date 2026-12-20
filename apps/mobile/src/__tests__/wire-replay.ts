@@ -1,3 +1,4 @@
+import { sessionInitFixture } from "./session-init-fixture";
 import type { GameEvent } from "@divineruin/shared/wire/game_event";
 import envelope from "../../../../schema/wire/game_event.schema.json";
 import { _getMusicState, _getState, _resetForTesting } from "@/audio/music-player";
@@ -41,12 +42,7 @@ export function replay(raw: string) {
 export function startReplay(playerId: string) {
   resetStores();
   transcriptStore.getState().clear();
-  replay(
-    JSON.stringify({
-      type: "session_init",
-      character: { player_id: playerId, name: "Kael", class: "warrior", gold: 50 },
-    }),
-  );
+  replay(JSON.stringify(sessionInitFixture({ player_id: playerId, name: "Kael", gold: 50 })));
   characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId });
   characterStore.getState().updateDivineFavor(7, 70);
   authStore.setState({ playerId });

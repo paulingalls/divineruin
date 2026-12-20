@@ -122,8 +122,6 @@ async def capture_events() -> tuple[list[str], str]:
             recipient = None
             if event_type == E.PATRON_ABILITIES_UPDATED:
                 recipient = payload["player_id"]
-            elif event_type == E.SESSION_INIT:
-                recipient = payload["character"]["player_id"]
             await publish_game_event(
                 room, event_type, payload, bus, destination_identities=[recipient] if recipient else None
             )
