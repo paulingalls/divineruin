@@ -209,6 +209,41 @@ async def test_arrival_saves_and_party_departure(paradise, verb, navigation, mon
     assert all(row["location_id"] == origin for row, _ in await row_snapshot(walk))
 
 
+async def test_same_location_move_does_not_repeat_still_save(paradise, rolls) -> None:
+    walk, _, zone = paradise
+    await walk.pool.execute(
+        "UPDATE locations SET data = jsonb_set(data, '{exits,loop}', $2::jsonb) WHERE id = $1",
+        zone,
+        json.dumps({"destination": zone}),
+    )
+    with rolls({20: 17}):
+        assert (await command(walk, "move_player", zone))["moved"]
+    before = [row.get("flags", {}) for row, _ in await row_snapshot(walk)]
+    assert f"still_charm:{zone}" in before[1] and f"still_dwell:{zone}" in before[1]
+
+    with rolls({}):
+        result = await command(walk, "move_player", zone)
+        assert isinstance(result, dict) and result["moved"], result
+    assert [row.get("flags", {}) for row, _ in await row_snapshot(walk)] == before
+
+
+async def test_registered_still_arrival_only_reads_scene(paradise, rolls) -> None:
+    walk, _, zone = paradise
+    location = await db_content_queries.get_location(zone)
+    assert location is not None
+    family = next(family for family in encounter_registry.installed_families() if family.key == "still")
+    assert family.arrival is not None
+    before = await row_snapshot(walk)
+
+    with rolls({}):
+        result = await family.arrival(walk.sd, queries=db_queries, location_id=zone, location=location)
+    encounter_id = encounter_registry.scene_template_id("still")
+    assert result == {
+        "still": {"encounter_id": encounter_id, "entry": f'enter_mode(mode="combat", encounter_id="{encounter_id}")'},
+    }
+    assert await row_snapshot(walk) == before
+
+
 async def test_failed_navigation_has_no_arrival_facts(paradise, rolls) -> None:
     walk, origin, zone = paradise
     await walk.pool.execute(

@@ -14,11 +14,10 @@ import db_mutations_travel
 import db_queries
 import db_quest_queries
 import db_relationship_queries
+import encounter_registry
 import event_types as E
 import quest_progress
 import scene_encounter_registry
-import still_charm
-import still_scene
 import ward_resolution
 from action_sound_content import publish_action_sound
 from db_errors import db_tool
@@ -97,7 +96,7 @@ async def move_player(
 
 async def require_party_departure(member_ids: Sequence[str], destination_id: str, *, queries, conn) -> dict[str, dict]:
     players = await lock_players(member_ids, queries=queries, conn=conn)
-    still_charm.require_departure(players, destination_id)
+    encounter_registry.require_departure(players, destination_id)
     return players
 
 
@@ -169,15 +168,16 @@ async def write_arrival(
         session, previous_location_id, destination_id, member_ids, queries=queries, mutations=mutations, conn=conn
     )
 
-    if (
-        destination_id != previous_location_id
-        and destination_location
-        and "still" in destination_location.get("tags", [])
-    ):
-        players = await lock_players(member_ids, queries=queries, conn=conn)
-        scene = still_scene.read(players[session.primary_player_id], destination_id)
-        if scene is None or scene["status"] != "destroyed":
-            await still_charm.save_on_arrival(players, destination_id, mutations=mutations, conn=conn)
+    await encounter_registry.enter(
+        session,
+        previous_location_id,
+        destination_id,
+        destination_location,
+        member_ids,
+        queries=queries,
+        mutations=mutations,
+        conn=conn,
+    )
 
     for member_id in member_ids:
         await mutations.update_player_location(member_id, destination_id, conn=conn)

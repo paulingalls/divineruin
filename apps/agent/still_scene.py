@@ -150,6 +150,26 @@ async def facts(session, *, queries, location_id, location):
     return details or None
 
 
+async def enter_location(
+    session,
+    previous_location_id: str,
+    destination_id: str,
+    destination_location: dict,
+    member_ids: tuple[str, ...],
+    *,
+    queries,
+    mutations,
+    conn,
+) -> None:
+    if destination_id == previous_location_id or still_encounter.KEY not in destination_location.get("tags", []):
+        return
+
+    players = await lock_players(member_ids, queries=queries, conn=conn)
+    scene = read(players[session.primary_player_id], destination_id)
+    if scene is None or scene["status"] != "destroyed":
+        await still_charm.save_on_arrival(players, destination_id, mutations=mutations, conn=conn)
+
+
 async def arrival(session, *, queries, location_id: str, location: dict) -> dict[str, dict | None]:
     if still_encounter.KEY not in location.get("tags", []):
         return {}
