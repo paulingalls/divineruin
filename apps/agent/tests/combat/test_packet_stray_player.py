@@ -34,6 +34,7 @@ def _mutations():
 
 
 @pytest.mark.asyncio
+@pytest.mark.usefixtures("stub_weapon_catalog")
 async def test_a_swing_by_a_player_with_no_party_member_resolves_instead_of_raising():
     session = make_context().userdata
     state = _make_combat_state()

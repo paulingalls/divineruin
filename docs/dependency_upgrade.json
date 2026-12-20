@@ -8,7 +8,7 @@
   },
   "registry_snapshot_date": "2026-11-26",
   "python_version": "3.14.7",
-  "uv_version": "0.13.12",
+  "uv_version": "0.14.0",
   "projects": [
     "apps/agent",
     "scripts"
@@ -291,7 +291,7 @@
       "held_back_by": null
     }
   ],
-  "bun_version": "1.4.5",
+  "bun_version": "1.5.0",
   "minimum_release_age": 604800,
   "workspace_projects": [
     ".",
