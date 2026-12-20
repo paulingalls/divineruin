@@ -30,7 +30,6 @@ from session_data import SessionData
 
 @asynccontextmanager
 async def seeded_session_inits() -> AsyncIterator[dict[str, dict]]:
-    install_session_catalogs()
     pool = await db.get_pool()
     caster = f"wire-caster-{uuid4()}"
     wanderer = f"wire-wanderer-{uuid4()}"
@@ -84,6 +83,7 @@ async def capture(payload: dict) -> str:
 
 async def main() -> None:
     install_paid_call_guard()
+    install_session_catalogs()
     install_test_catalogs()
     try:
         async with seeded_session_inits() as payloads:

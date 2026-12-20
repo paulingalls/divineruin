@@ -182,10 +182,10 @@
           "unevaluatedProperties": false
         },
         "stamina": {
-          "$ref": "#/$defs/pool"
+          "$ref": "#/$defs/resourcePool"
         },
         "focus": {
-          "$ref": "#/$defs/pool"
+          "$ref": "#/$defs/resourcePool"
         },
         "skill_tiers": {
           "type": "object",
@@ -200,7 +200,7 @@
           }
         },
         "conditions": {
-          "type": "array",
+          "type": ["array", "null"],
           "items": {
             "$ref": "#/$defs/condition"
           }
@@ -303,6 +303,9 @@
             }
           },
           "additionalProperties": false
+        },
+        "wis_drained": {
+          "type": "integer"
         }
       },
       "required": ["type"],
@@ -437,6 +440,19 @@
         }
       },
       "required": ["spell_id", "name", "spell_tier", "focus_cost", "is_prepared"],
+      "additionalProperties": false
+    },
+    "resourcePool": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        }
+      },
+      "required": ["current"],
       "additionalProperties": false
     }
   }

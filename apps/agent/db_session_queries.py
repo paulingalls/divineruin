@@ -36,10 +36,7 @@ async def _enrich_quests_with_scene_hints(quests: list[dict]) -> list[dict]:
             sid = entry.get("scene_id")
             if sid and sid not in scene_ids:
                 scene_ids.append(sid)
-    if not scene_ids:
-        return quests
-
-    scene_cache = await db_content_queries.get_scenes_batch(scene_ids)
+    scene_cache = await db_content_queries.get_scenes_batch(scene_ids) if scene_ids else {}
     for q in quests:
         scene = _resolve_scene_from_graph(scene_cache, q, q.get("current_stage", 0))
         hints: list[str] = []

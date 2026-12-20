@@ -88,6 +88,7 @@ export interface EventsSession {
   mapLocation: MapLocation;
   portraits: Portraits;
   spell: Spell;
+  resourcePool: ResourcePool;
 }
 export interface HttpsSchemasDivineruinInvalidWireInventorySnapshotSchemaJson {
   player_id: string;
@@ -134,13 +135,13 @@ export interface Character {
   equipment: HttpsSchemasDivineruinInvalidPlayerEquipmentSchemaJson;
   gold: number;
   divine_favor: DivineFavor;
-  stamina?: Pool;
-  focus?: Pool;
+  stamina?: ResourcePool;
+  focus?: ResourcePool;
   skill_tiers?: {
     [k: string]: string;
   };
   admitted_spell_sources?: string[] | null;
-  conditions?: Condition[];
+  conditions?: Condition[] | null;
   flags?: {
     onboarding_beat: number | "complete";
   };
@@ -170,12 +171,21 @@ export interface Weapon {
   damage_type?: string;
   properties?: string[];
   ranged?: boolean;
+  weapon_category?: string;
+  weapon_kind?: string;
+  weapon_range?: string;
+  governing_attribute?:
+    "strength" | "dexterity" | "constitution" | "intelligence" | "wisdom" | "charisma";
 }
 export interface Armor {
   id?: string;
   name: string;
   ac_bonus?: number;
   weight_class?: string;
+}
+export interface ResourcePool {
+  current: number;
+  max?: number;
 }
 export interface Condition {
   type: string;
@@ -191,6 +201,7 @@ export interface Condition {
   turn_undead?: {
     fled_round?: number;
   };
+  wis_drained?: number;
 }
 export interface LocationSchema {
   id: string;

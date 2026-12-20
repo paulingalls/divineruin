@@ -59,6 +59,18 @@
         },
         "ranged": {
           "type": "boolean"
+        },
+        "weapon_category": {
+          "$ref": "items.schema.json#/properties/weapon_category"
+        },
+        "weapon_kind": {
+          "$ref": "items.schema.json#/properties/weapon_kind"
+        },
+        "weapon_range": {
+          "$ref": "items.schema.json#/properties/weapon_range"
+        },
+        "governing_attribute": {
+          "$ref": "role_archetypes.schema.json#/$defs/attribute_name"
         }
       },
       "required": ["name"],
