@@ -23,6 +23,7 @@ import ward_resolution
 from action_sound_content import publish_action_sound
 from db_errors import db_tool
 from game_events import publish_game_event
+from player_rows import lock_players
 from region_types import REGION_CITY
 from session_data import SessionData
 from session_map import map_locations
@@ -95,7 +96,7 @@ async def move_player(
 
 
 async def require_party_departure(member_ids: Sequence[str], destination_id: str, *, queries, conn) -> dict[str, dict]:
-    players = await still_charm.lock_players(member_ids, queries=queries, conn=conn)
+    players = await lock_players(member_ids, queries=queries, conn=conn)
     still_charm.require_departure(players, destination_id)
     return players
 
@@ -173,7 +174,7 @@ async def write_arrival(
         and destination_location
         and "still" in destination_location.get("tags", [])
     ):
-        players = await still_charm.lock_players(member_ids, queries=queries, conn=conn)
+        players = await lock_players(member_ids, queries=queries, conn=conn)
         scene = still_scene.read(players[session.primary_player_id], destination_id)
         if scene is None or scene["status"] != "destroyed":
             await still_charm.save_on_arrival(players, destination_id, mutations=mutations, conn=conn)

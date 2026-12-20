@@ -9,6 +9,7 @@ from livekit.agents.llm import ToolError
 
 import check_resolution_save
 import conditions
+from player_rows import lock_players
 
 CharmKind = Literal["paradise_trap", "serenitys_touch", "final_stillness"]
 PARADISE_TRAP: CharmKind = "paradise_trap"
@@ -89,14 +90,6 @@ def read(player: dict, player_id: str, location_id: str) -> Charm | None:
     elif hours is not None:
         raise ToolError(error)
     return Charm(location_id=location_id, kind=record["kind"], remaining_zone_hours=hours)
-
-
-async def lock_players(player_ids, *, queries, conn) -> dict[str, dict]:
-    players = await queries.get_players_for_update(list(player_ids), conn=conn)
-    for player_id in player_ids:
-        if player_id not in players:
-            raise ToolError(f"Player '{player_id}' is no longer available.")
-    return players
 
 
 def unwilling(player: dict, player_id: str) -> str:

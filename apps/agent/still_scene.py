@@ -11,6 +11,7 @@ import still_charm
 import still_encounter
 from combat_state import load_snapshot
 from encounter_registry import scene_template_id
+from player_rows import lock_players
 
 
 def key(location_id):
@@ -84,7 +85,7 @@ def restore(state, record):
 
 async def start(session, state, retained, *, mutations, queries, conn) -> None:
     player_ids = {session.primary_player_id, *(p.id for p in state.participants if p.type == "player")}
-    players = await still_charm.lock_players(sorted(player_ids), queries=queries, conn=conn)
+    players = await lock_players(sorted(player_ids), queries=queries, conn=conn)
     if read(players[session.primary_player_id], state.location_id) != retained:
         raise ToolError("The Still changed during entry. Reload the scene.")
     if retained is not None:
