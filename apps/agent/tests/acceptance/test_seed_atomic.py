@@ -246,6 +246,12 @@ def test_reseed_rolls_back_on_invalid_persisted_row(
 @pytest.mark.parametrize(
     "table, source, patch, diagnostic",
     [
+        (
+            "errand_templates",
+            "fixture_fetch_cord",
+            '{"duration_min_seconds":false}',
+            "/duration_min_seconds: must be number",
+        ),
         ("inventory_pools", "fixture_supply_stock", '{"tier_1_items":false}', "/tier_1_items:"),
         (
             "archetype_abilities",
@@ -277,6 +283,21 @@ def test_reseed_rolls_back_when_typescript_refuses_persisted_row(
         asyncio.run(seed_content.main())
     assert f"{table}.json: persisted_orphan: {diagnostic}" in capfd.readouterr().err
     assert asyncio.run(rows(fresh_migrated_db)) == before
+
+
+def test_seed_refuses_empty_required_runtime_table(fresh_migrated_db, monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", fresh_migrated_db)
+    seed = seed_content.seed
+
+    async def empty_prompt_world(connection: asyncpg.Connection, **kwargs) -> dict[str, int]:
+        counts = await seed(connection, **kwargs)
+        await connection.execute("DELETE FROM prompt_world")
+        return counts
+
+    monkeypatch.setattr(seed_content, "seed", empty_prompt_world)
+    with pytest.raises(ValueError, match=r"^prompt_world produced no rows$"):
+        asyncio.run(seed_content.main())
+    assert not any(asyncio.run(row_counts(fresh_migrated_db)).values())
 
 
 def test_valid_seed_commits_creatures_and_map(fresh_migrated_db, monkeypatch, capsys):

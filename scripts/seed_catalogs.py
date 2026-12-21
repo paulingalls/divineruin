@@ -10,55 +10,15 @@ from content_agent_catalogs import (
     validate_pricing_pool_ids,
 )
 
-SERVER_TABLES = (
-    "locations",
-    "npcs",
-    "spells",
-    "training_activity_types",
-    "training_programs",
-    "errand_templates",
-    "recipes",
-    "items",
-    "archetypes",
-    "god_agent_state",
-    "archetype_abilities",
-    "mentor_variants",
-    "role_archetypes",
-    "archetype_milestones",
-    "pricing",
-    "inventory_pools",
-)
 
-
-async def validate_runtime_catalogs(conn, pk_columns: dict[str, str]) -> None:
-    tables = (
-        set(SERVER_TABLES)
-        | set(PYTHON_CATALOGS)
-        | {
-            "regions",
-            "cultures",
-            "creation_offer",
-            "world_clock",
-            "unbound",
-            "ability_modules",
-            "scene_encounters",
-            "encounter_families",
-            "encounter_templates",
-            "engine_implementations",
-            "creatures",
-            "action_sounds",
-            "combat_sounds",
-            "loot_tables",
-            "voice_registry",
-        }
-    )
+async def validate_runtime_catalogs(conn, tables: set[str], pk_columns: dict[str, str]) -> None:
     snapshot = {}
     for table in sorted(tables):
         rows = await conn.fetch(f"SELECT {pk_columns.get(table, 'id')} AS id, data FROM {table}")
         if not rows:
             raise ValueError(f"{table} produced no rows")
         snapshot[table] = [{"id": row["id"], "data": json.loads(row["data"])} for row in rows]
-    await _validate_typescript({table: snapshot[table] for table in SERVER_TABLES})
+    await _validate_typescript(snapshot)
     _validate_python(snapshot)
 
 
