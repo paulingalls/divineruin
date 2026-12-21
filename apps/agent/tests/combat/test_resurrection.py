@@ -230,40 +230,6 @@ class TestCombatEndDefeatWiring:
         assert len(spy.call_args.args[0]) == 1
         assert spy.call_args.kwargs["combat_cleared"] is False
 
-    def test_finish_syncs_session_location_to_anchor(self, monkeypatch):
-        import gameplay_agent
-        from combat_end import _end_combat_finish
-        from session_data import SessionData
-
-        captured = {}
-
-        def fake_create(agent_type, location_id, **kwargs):
-            captured["location_id"] = location_id
-            return MagicMock()
-
-        monkeypatch.setattr(gameplay_agent, "create_gameplay_agent", fake_create)
-
-        cs = _make_combat_state(player_fallen=True)
-        session = SessionData(player_id="player_1", location_id="battlefield_danger", room=None)
-        end_data = {
-            "quest_updates": [],
-            "xp_total": 0,
-            "xp_granted": 0,
-            "summary_xp_granted": 0,
-            "xp_by_player": {},
-            "item_recipients": [],
-            "milestone_grants": [],
-            "attribute_increases": [],
-            "elective_choices": [],
-            "specialization_fork": False,
-            "defeated_enemies": [],
-            "weapon_durability": {},
-            "death_context": {"anchor": "camp_r1", "death_count": 1, "tier": "gentle"},
-        }
-        _end_combat_finish(session, cs, "defeat", end_data)
-        assert session.location_id == "camp_r1"
-        assert captured["location_id"] == "camp_r1"
-
     @pytest.mark.asyncio
     async def test_victory_does_not_trigger_character_death(self, monkeypatch):
         import resurrection

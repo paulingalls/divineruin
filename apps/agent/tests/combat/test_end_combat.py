@@ -208,7 +208,9 @@ class TestEndCombat:
         monkeypatch.setattr(
             resurrection,
             "resurrect_on_defeat",
-            AsyncMock(return_value={"anchor": "accord_guild_hall", "revive_hp": 20}),
+            AsyncMock(
+                return_value={"anchor": "accord_guild_hall", "revive_hp": 20, "death_count": 1, "tier": "gentle"}
+            ),
         )
         mock_mutations = _make_end_combat_mocks()
         ctx = make_context()

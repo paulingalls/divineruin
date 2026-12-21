@@ -49,10 +49,7 @@ def finish(
     if end_data.get("ward_light_synced"):
         session.location_ward = end_data["resolved_location_ward"]
 
-    # When the primary died (any outcome — the dead-life collector or the standing-primary defeat
-    # fallback set death_context), it was revived AT its anchor (players.data.location_id = anchor).
-    # Sync the live session so the post-death handoff agent is built at the anchor, not the stale
-    # death site — the character returns at the anchor. death_context is None on a clean survival.
+    # The exploration handoff follows the primary even when guests return to their own anchors.
     death_context = end_data.get("death_context")
     if death_context is not None:
         session.location_id = death_context["anchor"]
@@ -77,10 +74,12 @@ def finish(
     loot = end_data.get("primary_loot", [])
     currency_gold = end_data.get("primary_currency_gold", 0)
     family_facts, family_cues = encounter_registry.settlement_response(end_data)
+    death_contexts = end_data.get("death_contexts", [])
     response = {
         "scene_encounters": scene_facts,
         **family_facts,
         "outcome": outcome,
+        "death_contexts": death_contexts,
         "xp_total": xp_total,
         # The XP is already GRANTED (M28 story-001) — there is no follow-up award call to cue.
         # The DM narrates the level-up beats from this response, not from the event bus:
@@ -135,6 +134,14 @@ def finish(
         summary_parts.append(f"Currency: {currency_gold:.1f} gold.")
 
     quest_progress.finish_combat_quests(session, end_data, response, summary_parts)
+    for revival in death_contexts:
+        player_id = revival["player_id"]
+        participant = cs.get_participant(player_id)
+        identity = f"{participant.name} ({player_id})" if participant is not None else player_id
+        summary_parts.append(
+            f"{identity} died. Mortaen returned them at {revival['anchor']} with {revival['revive_hp']} HP. "
+            f"Death count {revival['death_count']}. Cost tier {revival['tier']}."
+        )
     summary_ctx = ChatContext()
     summary_ctx.add_message(role="system", content=" ".join(summary_parts))
 
