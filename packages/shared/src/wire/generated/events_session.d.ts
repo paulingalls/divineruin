@@ -265,7 +265,13 @@ export interface Stage {
   objective: string;
   target_location_id?: string;
   completion_conditions: {
-    type: string;
+    type:
+      | "location_reached"
+      | "knowledge_acquired"
+      | "combat_completed"
+      | "item_discovered"
+      | "npc_interaction"
+      | "decision_made";
     location?: string;
     encounter?: string;
     outcome?: string;

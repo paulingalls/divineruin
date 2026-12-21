@@ -107,33 +107,41 @@
           "required": ["type"],
           "allOf": [
             {
-              "if": {"properties": {"type": {"const": "location_reached"}}},
-              "then": {"required": ["location"]}
+              "if": { "properties": { "type": { "const": "location_reached" } } },
+              "then": { "required": ["location"] }
             },
             {
-              "if": {"properties": {"type": {"const": "knowledge_acquired"}}},
-              "then": {"required": ["required_info", "sources"]}
+              "if": { "properties": { "type": { "const": "knowledge_acquired" } } },
+              "then": { "required": ["required_info", "sources"] }
             },
             {
-              "if": {"properties": {"type": {"const": "combat_completed"}}},
-              "then": {"required": ["encounter", "outcome"]}
+              "if": { "properties": { "type": { "const": "combat_completed" } } },
+              "then": { "required": ["encounter", "outcome"] }
             },
             {
-              "if": {"properties": {"type": {"const": "item_discovered"}}},
-              "then": {"required": ["items", "location"]}
+              "if": { "properties": { "type": { "const": "item_discovered" } } },
+              "then": { "required": ["items", "location"] }
             },
             {
-              "if": {"properties": {"type": {"const": "npc_interaction"}}},
-              "then": {"required": ["npc", "topic"]}
+              "if": { "properties": { "type": { "const": "npc_interaction" } } },
+              "then": { "required": ["npc", "topic"] }
             },
             {
-              "if": {"properties": {"type": {"const": "decision_made"}}},
-              "then": {"required": ["decision", "options"]}
+              "if": { "properties": { "type": { "const": "decision_made" } } },
+              "then": { "required": ["decision", "options"] }
             }
           ],
           "properties": {
             "type": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "location_reached",
+                "knowledge_acquired",
+                "combat_completed",
+                "item_discovered",
+                "npc_interaction",
+                "decision_made"
+              ]
             },
             "location": {
               "type": "string"

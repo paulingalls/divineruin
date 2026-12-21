@@ -63,12 +63,25 @@ def test_quest_rows_commit_and_schema_refusals_roll_back(
     quest["global_hints"] = hints
     first_stage = quest["stages"][0]
     conditions = first_stage["completion_conditions"]
+    content_check = importlib.import_module("content_check")
+    kind = conditions["type"]
+    conditions["type"] = "location_reched"
+    quest_file.write_text(json.dumps(authored))
+    unknown_kind = "quests.json: fixture_bell: /stages/0/completion_conditions/type: 'location_reched' is not one of"
+    assert content_check.main() == 1
+    assert unknown_kind in capfd.readouterr().out
+    with pytest.raises(SystemExit) as refusal:
+        asyncio.run(seed_content.main())
+    assert refusal.value.code == 1
+    assert unknown_kind in capfd.readouterr().out
+    assert asyncio.run(rows(fresh_migrated_db))["quests"] == before
+
+    conditions["type"] = kind
     location = conditions.pop("location")
     quest_file.write_text(json.dumps(authored))
     missing_location = (
         "quests.json: fixture_bell: /stages/0/completion_conditions/location: required property is missing"
     )
-    content_check = importlib.import_module("content_check")
     assert content_check.main() == 1
     assert missing_location in capfd.readouterr().out
     with pytest.raises(SystemExit) as refusal:
