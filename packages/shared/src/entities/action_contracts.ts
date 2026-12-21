@@ -1,5 +1,4 @@
 import type { Attack } from "./creature";
-import type { DamageType } from "./creature_damage_affinity";
 
 export type Recharge =
   { kind: "roll"; die: 6; threshold: number } | { kind: "encounter" | "round"; uses: number };
@@ -9,8 +8,8 @@ export type DurabilityRider = {
   dice: string;
   target: "selected_player_held_item";
 };
-export type DamageRider = { dice: string; damage_type: DamageType };
-export type PreparedDamage = { damage: string; damage_type: DamageType; ignores_resistance: true };
+export type DamageRider = { dice: string; damage_type: string };
+export type PreparedDamage = { damage: string; damage_type: string; ignores_resistance: true };
 export type CriticalSave = {
   save: "STR" | "DEX" | "CON" | "INT" | "WIS" | "CHA";
   dc: number;

@@ -48,8 +48,8 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [x] Economy pricing row. The pricing schema serves the checker and both readers. Python owns basis-point precision, composed-rate admission and military pool references.
 - [x] Training activity types. The training-type schema serves the checker, server startup and worker preflight. Python checks duration ordering.
 - [x] Creature stat blocks. `schema/creatures.schema.json` owns the row shape. The checker and Python catalog readers validate it, and Python owns executable legality. TypeScript retains the interface.
-- [ ] Creature turn traits: H/creature_turn_traits.ts ↔ A/creature_turn_traits.py. 1/1/1.
-- [ ] Damage types and affinity: H/creature_damage_affinity.ts ↔ A/combat_damage_affinity.py. Python reads the damage type vocabulary from `schema/spell_damage.schema.json`. 2/12/2.
+- [x] Creature turn traits: `apps/agent/creature_turn_traits.py` owns admission. The reader search across packages/shared, apps, scripts and e2e finds no reference to the deleted TypeScript validator.
+- [x] Damage types and affinity: `apps/agent/combat_damage_affinity.py` owns admission and reads the damage type vocabulary from `schema/spell_damage.schema.json`. The reader search across packages/shared, apps, scripts and e2e finds no reference to the deleted TypeScript validator or list.
 - [x] Legendary block. Python validates authored legendary bindings and resolves combat spends. TypeScript retains the data type. Alternate-owner acceptance exercises the seeded Architect’s legendary terrain action.
 - [x] Action extensions: `apps/agent/action_contracts.py` owns executable legality. The reader search finds no reference to the deleted TypeScript validators.
 - [x] Still actions: `apps/agent/action_contracts_still.py` owns executable legality. The reader search finds no reference to the deleted TypeScript validator or kind list.
