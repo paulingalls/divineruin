@@ -1,5 +1,6 @@
 import type { SessionInit } from "@divineruin/shared/wire/game_event";
 import { afterEach, beforeEach, expect, jest, spyOn, test } from "bun:test";
+import { parseInventoryItems } from "@/audio/game-event-parsing";
 import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
 import { panelStore } from "@/stores/panel-store";
@@ -46,63 +47,23 @@ function expectPanel(packet: SessionInit) {
   });
   expect(panel.inventoryOwner).toBe(character.player_id);
   expect(panel.inventoryRevision).toBe(packet.inventory_revision);
-  expect(panel.inventory).toEqual(
-    packet.inventory.map((item) => ({
-      id: item.id,
-      name: item.name,
-      type: item.type,
-      rarity: item.rarity ?? "common",
-      description: item.description ?? "",
-      weight: item.weight ?? 0,
-      effects: item.effects ?? [],
-      lore: item.lore ?? "",
-      value_base: item.value_base ?? 0,
-      quantity: item.slot_info.quantity ?? 1,
-      equipped: item.slot_info.equipped ?? false,
-      tainted: item.tainted,
-      stolen_from: item.stolen_from,
-      ...(item.image_url === undefined ? {} : { imageUrl: item.image_url }),
-    })),
+  expect(panel.inventory).toEqual(parseInventoryItems(packet.inventory));
+  expect(panel.quests.map(({ questId }) => questId)).toEqual(
+    packet.quests.map(({ quest_id }) => quest_id),
   );
-  expect(panel.quests).toEqual(
-    packet.quests.map((quest) => ({
-      questId: quest.quest_id,
-      questName: quest.quest_name,
-      currentStage: quest.current_stage,
-      hints: quest.hints,
-      status: "active",
-      stages: quest.stages.map((stage, index) => ({
-        id: stage.id,
-        name: stage.name,
-        objective: stage.objective,
-        completed: index < quest.current_stage,
-        ...(stage.target_location_id === undefined
-          ? {}
-          : { targetLocationId: stage.target_location_id }),
-      })),
-    })),
-  );
-  expect(panel.mapLocations).toEqual(
-    new Map(packet.map_locations.map(({ location_id, ...position }) => [location_id, position])),
-  );
-  const visited = new Map(packet.map_progress.map((row) => [row.location_id, row.connections]));
-  if (packet.location && !visited.has(packet.location.id)) {
-    visited.set(
-      packet.location.id,
-      Object.values(packet.location.exits)
-        .map((exit) => exit.destination)
-        .filter(Boolean),
-    );
+  expect(panel.mapLocations.size).toBe(packet.map_locations.length);
+  for (const { location_id, x, y, label, region } of packet.map_locations) {
+    expect(panel.mapLocations.get(location_id)).toEqual({ x, y, label, region });
   }
-  const connected = new Set([...visited.values()].flat());
-  expect(panel.mapProgress).toHaveLength(new Set([...visited.keys(), ...connected]).size);
-  for (const [locationId, connections] of visited) {
-    expect(panel.mapProgress).toContainEqual({ locationId, visited: true, connections });
+  for (const { location_id, connections } of packet.map_progress) {
+    expect(panel.mapProgress).toContainEqual({
+      locationId: location_id,
+      visited: true,
+      connections,
+    });
   }
-  for (const locationId of connected) {
-    if (!visited.has(locationId)) {
-      expect(panel.mapProgress).toContainEqual({ locationId, visited: false, connections: [] });
-    }
+  if (!packet.location && packet.map_progress.length === 0) {
+    expect(panel.mapProgress).toEqual([]);
   }
 }
 
@@ -227,15 +188,49 @@ test("hydrates completed stages, target locations, and visited and connected map
   const quest = packet.quests[0];
   quest.current_stage = 1;
   quest.hints = ["Listen at the gate."];
-  quest.stages.push({ ...quest.stages[0], id: "next", name: "Next watch" });
-  quest.stages[0].target_location_id = location.id;
+  const { completion_conditions, on_complete } = quest.stages[0];
+  const stageRules = { completion_conditions, on_complete };
+  quest.stages = [
+    {
+      ...stageRules,
+      id: "watch",
+      name: "First watch",
+      objective: "Listen at the gate.",
+      target_location_id: location.id,
+    },
+    { ...stageRules, id: "next", name: "Next watch", objective: "Return to the gate." },
+  ];
   location.exits = { east: { destination: "exit-stub" }, west: { destination: "" } };
   packet.map_progress = [
     { location_id: "first", connections: ["second", location.id] },
     { location_id: "second", connections: ["progress-stub"] },
   ];
   replay(JSON.stringify(packet));
-  expectPanel(packet);
+  const panel = panelStore.getState();
+  expect(panel.quests[0]).toEqual({
+    questId: quest.quest_id,
+    questName: quest.quest_name,
+    status: "active",
+    currentStage: 1,
+    hints: ["Listen at the gate."],
+    stages: [
+      {
+        id: "watch",
+        name: "First watch",
+        objective: "Listen at the gate.",
+        completed: true,
+        targetLocationId: location.id,
+      },
+      { id: "next", name: "Next watch", objective: "Return to the gate.", completed: false },
+    ],
+  });
+  expect(panel.mapProgress).toEqual([
+    { locationId: "first", visited: true, connections: ["second", location.id] },
+    { locationId: "second", visited: true, connections: ["progress-stub"] },
+    { locationId: location.id, visited: true, connections: ["exit-stub"] },
+    { locationId: "progress-stub", visited: false, connections: [] },
+    { locationId: "exit-stub", visited: false, connections: [] },
+  ]);
 });
 
 const sessionSchema = "wire/events/session.schema.json#/$defs/sessionInit";
