@@ -24,6 +24,7 @@ import { TranscriptView } from "@/components/transcript-view";
 import { CorruptionOverlay } from "@/components/corruption-overlay";
 import { AtmosphericBackground } from "@/components/atmospheric-background";
 import { handleGameEvent, handleGameEventMessage } from "@/audio/game-event-handler";
+import { authStore } from "@/stores/auth-store";
 import { characterStore } from "@/stores/character-store";
 import { transcriptStore } from "@/stores/transcript-store";
 import { hudStore } from "@/stores/hud-store";
@@ -90,8 +91,13 @@ export default function SessionTestScreen() {
 
   useEffect(() => {
     if (gestureFixture) {
+      const fixture = eventWire.events.temp_hp_session_clear;
+      // The Maestro flow signs in first; a session_init addressed to anyone else is dropped.
+      const recipient = authStore.getState().playerId ?? fixture.player_id;
       handleGameEvent({
-        ...eventWire.events.temp_hp_session_clear,
+        ...fixture,
+        player_id: recipient,
+        character: { ...fixture.character, player_id: recipient },
         type: "session_init",
         location: null,
         map_progress: [{ location_id: "accord_market_square", connections: [] }],

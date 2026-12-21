@@ -8,6 +8,20 @@ from unittest.mock import patch
 
 from acceptance.first_episode_harness import until
 from acceptance.fresh_recap_harness import Job, RecapHarness
+from livekit.agents.voice.speech_handle import SpeechHandle
+
+
+def _await_chain(awaitable: object) -> str:
+    """Follow suspended await links because Task.get_stack only exposes the outer frame."""
+    chain = []
+    while awaitable is not None:
+        frame = getattr(awaitable, "cr_frame", None) or getattr(awaitable, "gi_frame", None)
+        if frame is None:
+            chain.append(f"<{type(awaitable).__name__}>")
+            break
+        chain.append(f"{frame.f_code.co_name} ({Path(frame.f_code.co_filename).name}:{frame.f_lineno})")
+        awaitable = getattr(awaitable, "cr_await", None) or getattr(awaitable, "gi_yieldfrom", None)
+    return " -> ".join(chain)
 
 
 class ManualClock:
@@ -104,10 +118,27 @@ class LimitsHarness(RecapHarness):
 
         sd = job.episode.session.userdata
         await wait_until(lambda: sd.session_end_task is not None)
-        async with asyncio.timeout(20):
-            await asyncio.shield(sd.session_end_task)
+        task = sd.session_end_task
+        assert task is not None
+
+        def closing_handles() -> list[tuple[int, SpeechHandle]]:
+            return [(i, h) for i, (r, h) in enumerate(self.handles) if "closing line" in r.get("instructions", "")]
+
+        deadline = asyncio.timeout(20)
+        try:
+            async with deadline:
+                await asyncio.shield(task)
+        except TimeoutError as exc:
+            if not deadline.expired():
+                raise
+            awaiting = "<completed>" if task.done() else _await_chain(task.get_coro())
+            closing = [f"#{i} done={h.done()} interrupted={h.interrupted}" for i, h in closing_handles()]
+            raise TimeoutError(
+                f"session end timed out after 20s: {task.get_name()} (done={task.done()}); "
+                f"await stack: {awaiting or '<empty>'}; closing handles={closing}"
+            ) from exc
         assert sd.limits.closed
         await sd.limits.aclose()
         assert sd.limits.task.done()
-        closing = [h for r, h in self.handles if "closing line" in r.get("instructions", "")]
+        closing = [h for _, h in closing_handles()]
         assert len(closing) == 1 and closing[0].done() and not closing[0].interrupted
