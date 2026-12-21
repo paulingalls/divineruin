@@ -55,6 +55,7 @@ async def test_session_init_schema_refuses_before_delivery(dev_db_pool) -> None:
         await capture(valid)
         extra = deepcopy(valid)
         extra["character"]["wire_extra_probe"] = True
+        envelope_extra = {**valid, "wire_extra_probe": True}
         tier = deepcopy(valid)
         tier["spells"]["core"][0]["spell_tier"] = "unknown"
         time = deepcopy(valid)
@@ -62,16 +63,17 @@ async def test_session_init_schema_refuses_before_delivery(dev_db_pool) -> None:
         player_id = valid["character"]["player_id"]
         await dev_db_pool.execute("UPDATE players SET data = data - 'hp' WHERE player_id = $1", player_id)
         missing_hp = await get_session_init_payload(player_id, world_time="evening")
-        for payload, diagnostic in (
-            (extra, "/character/wire_extra_probe: unknown property"),
-            (tier, "/spells/core/0/spell_tier:"),
-            (time, "/world_state/time: required property is missing"),
-            (missing_hp, "/character/hp: required property is missing"),
+        for payload, schema, diagnostic in (
+            (extra, "session", "/character/wire_extra_probe: unknown property"),
+            (tier, "session", "/spells/core/0/spell_tier:"),
+            (time, "session", "/world_state/time: required property is missing"),
+            (missing_hp, "session", "/character/hp: required property is missing"),
+            (envelope_extra, "game_event", "/: Unevaluated properties are not allowed.*wire_extra_probe"),
         ):
             room = make_mock_room()
             bus = EventBus()
             owner = payload["character"]["player_id"]
-            with pytest.raises(ValueError, match=f"session.schema.json.*{diagnostic}"):
+            with pytest.raises(ValueError, match=rf"{schema}\.schema\.json.*{diagnostic}"):
                 await publish_game_event(room, E.SESSION_INIT, payload, bus, destination_identities=[owner])
             assert bus.drain() == []
             room.local_participant.publish_data.assert_not_called()
