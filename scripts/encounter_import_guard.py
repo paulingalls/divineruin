@@ -79,7 +79,11 @@ def dynamic_module(node: ast.Call) -> str | None:
 
 
 def import_sites(
-    path: str, node: ast.AST, modules: set[str] | None = None, *, scope: tuple[str, ...] = ()
+    path: str,
+    node: ast.AST,
+    modules: set[str] | None = None,
+    *,
+    scope: tuple[str, ...] = (),
 ) -> Iterator[tuple[Site, int]]:
     if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
         scope = (*scope, node.name)
@@ -92,11 +96,17 @@ def import_sites(
             name = alias.name if form == "from" else None
             binding = alias.asname or name or top
             if modules is None or top in modules:
-                yield (path, ".".join(scope) or "<module>", form, module, name, binding), node.lineno
+                yield (
+                    (path, ".".join(scope) or "<module>", form, module, name, binding),
+                    node.lineno,
+                )
     elif isinstance(node, ast.Call) and (module := dynamic_module(node)) is not None:
         top = module.split(".")[0]
         if modules is None or top in modules:
-            yield (path, ".".join(scope) or "<module>", "dynamic", module, None, top), node.lineno
+            yield (
+                (path, ".".join(scope) or "<module>", "dynamic", module, None, top),
+                node.lineno,
+            )
     for child in ast.iter_child_nodes(node):
         yield from import_sites(path, child, modules, scope=scope)
 
@@ -135,6 +145,7 @@ def main() -> int:
     def is_family(module: str) -> bool:
         return module == "action_contracts_still" or module.startswith(family_prefixes)
 
+    family_modules = {path.stem for path in AGENT.glob("*.py") if is_family(path.stem)}
     observed: Counter[Site] = Counter()
     failed = False
     for path in sorted(set(AGENT.glob("*.py")) | generic_sources):
@@ -145,11 +156,13 @@ def main() -> int:
         relative = path.relative_to(ROOT).as_posix()
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=relative)
 
+        family_import_lines: set[int] = set()
         for site, lineno in import_sites(relative, tree):
             _, scope, form, module, name, binding = site
             target = module.split(".")[0]
             description = f"in {scope}: {form} {module} {name or ''} binds {binding}"
             if not family_source and is_family(target):
+                family_import_lines.add(lineno)
                 print(f"{relative}:{lineno}: family import {description}")
                 failed = True
                 continue
@@ -159,6 +172,16 @@ def main() -> int:
             if observed[site] > allowed[site]:
                 print(f"{relative}:{lineno}: unlisted content import {description}")
                 failed = True
+        if not family_source:
+            for node in ast.walk(tree):
+                module = constant_string(node)
+                if (
+                    module is not None
+                    and module.split(".")[0] in family_modules
+                    and node.lineno not in family_import_lines
+                ):
+                    print(f"{relative}:{node.lineno}: family import name {module!r}")
+                    failed = True
     for site, count in sorted((allowed - observed).items()):
         print(f"{INVENTORY.name}: remove {count} stale occurrence(s) of {site}")
         failed = True
