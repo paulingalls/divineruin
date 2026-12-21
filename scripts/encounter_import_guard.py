@@ -136,14 +136,15 @@ def main() -> int:
     if not combat or not creatures or not modules:
         raise ValueError("Encounter import guard requires combat sources, creature sources and content modules")
     generic_sources = combat | creatures | {AGENT / "reaction_windows.py"}
+    manifests = sorted((ROOT / "games").glob("*/content/encounter_families.json"))
+    if not manifests:
+        raise ValueError("Encounter import guard requires encounter family manifests")
     family_prefixes = tuple(
-        f"{key}_"
-        for pack in ("divineruin", "fixture")
-        for key in json.loads((ROOT / "games" / pack / "content/encounter_families.json").read_text(encoding="utf-8"))
+        f"{key}_" for manifest in manifests for key in json.loads(manifest.read_text(encoding="utf-8"))
     )
 
     def is_family(module: str) -> bool:
-        return module == "action_contracts_still" or module.startswith(family_prefixes)
+        return module.startswith(family_prefixes)
 
     family_modules = {path.stem for path in AGENT.glob("*.py") if is_family(path.stem)}
     observed: Counter[Site] = Counter()

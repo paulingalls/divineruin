@@ -19602,7 +19602,7 @@
       "agent-acceptance:test_zhael_promised_hour_transitions"
     ]
   },
-  "apps/agent/action_contracts_still.py": {
+  "apps/agent/still_action_contracts.py": {
     "<defined-functions>": [
       "validate_still_action"
     ],

@@ -169,7 +169,7 @@ def runtime_inputs(inventory, runtime):
             ACCEPTANCE + "test_fixture_pack.py",
         }
     )
-    for path in ("apps/agent/still_registration.py", "apps/agent/action_contracts_still.py"):
+    for path in ("apps/agent/still_registration.py", "apps/agent/still_action_contracts.py"):
         readers.setdefault(path, set()).add(ACCEPTANCE + "test_fixture_pack.py")
     readers.setdefault("schema/vocabulary.schema.json", set()).update(
         {

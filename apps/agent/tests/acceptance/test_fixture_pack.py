@@ -73,7 +73,6 @@ import creature_combat
 assert callable(creature_combat.translate_creature)
 loaded = sorted(name for name in sys.modules if name.startswith("still_"))
 assert not loaded, loaded
-assert "action_contracts_still" not in sys.modules, "action_contracts_still loaded"
 
 from world_schema import row_errors
 
@@ -159,7 +158,7 @@ async def check_startup():
         assert {"architect_registration", "choir_registration"} <= sys.modules.keys()
         assert "fixture_isle" in region_ids() and "greyvale" not in region_ids()
 
-        loaded = sorted(name for name in sys.modules if name.startswith("still_") or name == "action_contracts_still")
+        loaded = sorted(name for name in sys.modules if name.startswith("still_"))
         assert not loaded, loaded
     finally:
         await db.close_all()

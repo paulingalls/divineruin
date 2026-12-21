@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from action_contracts_still import STILL_ACTION_CONTRACT, STILL_ZONE_KINDS
 from encounter_family_content import CreatureRules
+from still_action_contracts import STILL_ACTION_CONTRACT, STILL_ZONE_KINDS
 
 if TYPE_CHECKING:
     from encounter_registry import EncounterFamily

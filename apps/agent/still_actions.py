@@ -13,7 +13,6 @@ import dice
 import encounter_facts
 import still_charm
 import still_encounter
-from action_contracts_still import STILL_ZONE_KINDS
 from combat_action_availability import begin_execution
 from combat_condition_landing import _land_condition_on_one
 from combat_damage import apply_attack_result
@@ -21,6 +20,7 @@ from combat_damage_results import AutomaticDamageResult
 from combat_fate_rolls import packet_save
 from combat_legendary_resistance import finalize_save
 from encounter_action_registry import SpecialActionDeps
+from still_action_contracts import STILL_ZONE_KINDS
 from still_encounter import in_zone, is_owner, zone_radius
 
 if TYPE_CHECKING:
