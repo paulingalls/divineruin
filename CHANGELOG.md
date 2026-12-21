@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.124.1
+
+Seeding now validates every catalog table the seeder writes. The seed gate takes its table list from the seeder's own table map instead of a hand-kept copy, and it passes the whole snapshot to the server's TypeScript parsers, which pick their own tables. A reader-required table such as `prompt_world` can no longer seed empty. Quest completion conditions must now carry the fields their type needs, for example a `location` for `location_reached`. The content checker and seed refuse a condition that lacks one, and mobile's generated session validator follows the same quest schema. The shared TypeScript package's unread creature, encounter and quest type trees are deleted, along with the two compile tests that restated the content schemas. Every content rule now has one owner, which closes the one-owner-per-rule milestone.
+
+Release steps: none.
+
 ## 0.124.0
 
 Each encounter family now reaches the game engine only through its own registration. Travel, Nythera's gateway, charm cleansing, resurrection, discovery, skill checks, scene narration, the cathedral save bonus and the patron strikes all ask the registered families. None of them imports Architect, Choir or Still code any more. A game pack that doesn't register the Still no longer loads any Still code, including its action rules. Play in the shipped pack is unchanged: refusals, narration facts and creature diagnostics stay the same. The land-time import check now refuses any engine import of a family module.
