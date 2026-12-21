@@ -14,16 +14,6 @@ export type { Item, ItemEffect, ItemArtTemplate, ItemAttunement } from "./item";
 
 export type { Recipe, MaterialReq, QualityBand } from "./recipe";
 
-export type {
-  Quest,
-  QuestStage,
-  QuestDecisionOption,
-  QuestCompletionCondition,
-  QuestReward,
-  QuestStageComplete,
-  QuestFailureCondition,
-} from "./quest";
-
 export type { Faction, ReputationTier } from "./faction";
 
 export type {
@@ -74,9 +64,7 @@ export type {
   Grant,
 } from "./milestone";
 
-export type { CreatureStatBlock, Attack, Hollow, Ability as CreatureAbility } from "./creature";
-export { CONDITION_NAMES } from "./encounter";
-export type { RegionId } from "./region";
+export { CONDITION_NAMES } from "../vocabulary";
 
 export type {
   God,

@@ -374,7 +374,7 @@
         "imports-of": "apps/server/src/session-room-process.fixture.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/encounter.ts"
+        "imports-of": "packages/shared/src/vocabulary.ts"
       },
       {
         "imports-of": "scripts/migrate.ts"
