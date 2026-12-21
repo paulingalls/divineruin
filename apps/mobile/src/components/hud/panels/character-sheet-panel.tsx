@@ -172,25 +172,13 @@ export function CharacterSheetPanel() {
           <View style={styles.section}>
             <ThemedText style={styles.sectionLabel}>EQUIPMENT</ThemedText>
             {detail.equipment.main_hand && (
-              <ThemedText style={styles.equipItem}>
-                {typeof detail.equipment.main_hand.name === "string"
-                  ? detail.equipment.main_hand.name
-                  : "Unknown"}
-              </ThemedText>
+              <ThemedText style={styles.equipItem}>{detail.equipment.main_hand.name}</ThemedText>
             )}
             {detail.equipment.armor && (
-              <ThemedText style={styles.equipItem}>
-                {typeof detail.equipment.armor.name === "string"
-                  ? detail.equipment.armor.name
-                  : "Unknown"}
-              </ThemedText>
+              <ThemedText style={styles.equipItem}>{detail.equipment.armor.name}</ThemedText>
             )}
             {detail.equipment.shield && (
-              <ThemedText style={styles.equipItem}>
-                {typeof detail.equipment.shield.name === "string"
-                  ? detail.equipment.shield.name
-                  : "Unknown"}
-              </ThemedText>
+              <ThemedText style={styles.equipItem}>{detail.equipment.shield.name}</ThemedText>
             )}
           </View>
 

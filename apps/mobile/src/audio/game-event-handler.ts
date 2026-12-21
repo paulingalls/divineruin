@@ -97,7 +97,7 @@ export function handleGameEvent(event: DataChannelEvent): void {
       handlePatronAbilitiesUpdated(event);
       return;
     case E.SESSION_INIT:
-      if (!isEventForLocalPlayer(event.character.player_id)) return;
+      if (!targetsLocalPlayer(event.character.player_id)) return;
       handleSessionInit(event);
       return;
 

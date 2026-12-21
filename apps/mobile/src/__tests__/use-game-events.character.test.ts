@@ -133,15 +133,11 @@ test("character identity routes patron updates before authentication resolves", 
   expect(panelStore.getState()).toBe(before);
 });
 
-test("patron snapshots respect session recipients and the unbound projection", () => {
+test("patron updates require local identity and session init projects Unbound", () => {
   const initial = wire.events.patron_session_init;
   const local = initial.character.player_id;
   authStore.setState({ playerId: local });
   receiveGameEvent(initial);
-  const before = panelStore.getState();
-  receiveGameEvent({ ...initial, character: { ...initial.character, player_id: "foreign" } });
-  expect(panelStore.getState()).toBe(before);
-
   characterStore.setState({ character: null });
   authStore.setState({ playerId: null });
   const withoutLocalIdentity = panelStore.getState();

@@ -51,7 +51,6 @@ const SAMPLE_ITEM: InventoryItem = {
 const SAMPLE_QUEST: QuestView = {
   questId: "guild_initiation",
   questName: "Guild Initiation",
-  type: "main",
   currentStage: 1,
   stages: [
     { id: "stage_0", name: "Introduction", objective: "Speak to Torin", completed: true },
@@ -107,7 +106,6 @@ test("advanceQuest updates currentStage and marks prior stages completed", () =>
   const quest: QuestView = {
     questId: "main_quest",
     questName: "The Anomaly",
-    type: "main",
     currentStage: 0,
     stages: [
       {
