@@ -85,6 +85,7 @@ test.each(["caster", "wanderer", "native", "choir"])(
     const packet = capture(name);
     const { character, location } = packet;
     if (name === "caster") {
+      expect(location?.name).toBeTruthy();
       expect(packet.inventory.length).toBeGreaterThan(0);
       expect(packet.quests[0]?.stages.length).toBeGreaterThan(0);
       expect(packet.map_locations.length).toBeGreaterThan(0);
@@ -110,7 +111,7 @@ test.each(["caster", "wanderer", "native", "choir"])(
         level: character.level,
         xp: character.xp,
         locationId: character.location_id,
-        locationName: character.location_name,
+        locationName: location?.name ?? "",
         hpCurrent: character.hp.current,
         hpMax: character.hp.max,
         tempHp: character.temp_hp,

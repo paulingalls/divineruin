@@ -96,14 +96,14 @@ async def _build_player_spells(player_id: str, player: dict | None) -> dict:
     return {"core": core, "learned": learned}
 
 
-def _character_projection(player_id: str, player: dict, favor: dict | None) -> dict:
+def _character_projection(player_id: str, player: dict, favor: dict | None, location_name: str) -> dict:
     # A field every player writer stores is copied only when present, so a corrupt row fails at
     # publish with the schema's /character path instead of reaching the HUD as invented stats.
     # Only display fields legacy rows legitimately omit get a default.
     character = {
         "player_id": player_id,
         "race": player.get("race", ""),
-        "location_name": player.get("location_name", ""),
+        "location_name": location_name,
         "temp_hp": temp_hp.from_player(player),
         "deity": player.get("deity"),
         "portrait_url": player.get("portrait_url"),
@@ -186,7 +186,9 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     spell_list = await _build_player_spells(player_id, player)
 
     return {
-        "character": _character_projection(player_id, player, patron_snapshot["divine_favor"])
+        "character": _character_projection(
+            player_id, player, patron_snapshot["divine_favor"], location["name"] if location is not None else ""
+        )
         if player is not None
         else None,
         "abilities": patron_snapshot["abilities"],
