@@ -10,12 +10,13 @@ from game_events import publish_game_event
 from native_transport_probe import session_init_hydration
 
 
-async def test_player_session_init_rejects_broadcast_before_delivery():
+@pytest.mark.parametrize("recipients", [None, ["other"]], ids=["broadcast", "wrong-recipient"])
+async def test_player_session_init_rejects_wrong_delivery_target(recipients: list[str] | None) -> None:
     room = make_mock_room()
     bus = EventBus()
     payload = session_init_hydration("private")
     admit_game_event(E.SESSION_INIT, payload)
     with pytest.raises(ValueError, match="Session initialization must target its player"):
-        await publish_game_event(room, E.SESSION_INIT, payload, bus)
+        await publish_game_event(room, E.SESSION_INIT, payload, bus, destination_identities=recipients)
     room.local_participant.publish_data.assert_not_called()
     assert bus.drain() == []
