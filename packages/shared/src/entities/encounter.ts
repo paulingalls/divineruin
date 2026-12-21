@@ -1,51 +1,7 @@
-import { CONDITION_NAMES } from "../vocabulary";
-import {
-  validateActionExtensions,
-  type ActionExtensions,
-  type Recharge,
-  type DurabilityRider,
-  type ChoirEffect,
-  type SummonConstructs,
-} from "./action_contracts";
+import type { Recharge, DurabilityRider } from "./action_contracts";
 
-import { STILL_ACTION_KINDS, type StillEffect } from "./action_contracts_still";
-
-// The 5 encounter roles. Value array is the single source of truth; the union is derived from it,
-// so adding a role here updates both the type and the conformance test (which imports the array).
-export const ENCOUNTER_ROLE_VALUES = ["minion", "standard", "elite", "boss", "named"] as const;
-export type EncounterRole = (typeof ENCOUNTER_ROLE_VALUES)[number];
-
-// The kinds an enemy action resolves as, mirrored from apps/agent/encounter_actions.py (constraint 7).
-// An absent `kind` is "attack"; social mark actions never roll or carry strike fields.
-export const ENCOUNTER_ACTION_KIND_VALUES = [
-  "attack",
-  "command",
-  "accusation",
-  "healing",
-  "prepare_attack",
-  "summon_constructs",
-  "charm",
-  "silence",
-  "spell_redirect",
-  ...STILL_ACTION_KINDS,
-] as const;
-export type EncounterActionKind = (typeof ENCOUNTER_ACTION_KIND_VALUES)[number];
-const pythonRepr = (value: unknown): string => {
-  if (value === undefined || value === null) return "None";
-  if (typeof value === "string") return `'${value}'`;
-  if (typeof value === "number" || typeof value === "boolean") return String(value);
-  return JSON.stringify(value);
-};
 export { CONDITION_NAMES } from "../vocabulary";
-export const RESISTANCE_TAG_VALUES = [
-  "pragmatic",
-  "emotional",
-  "suspicious",
-  "cowardly",
-  "devout",
-  "greedy",
-  "honorable",
-] as const;
+export type EncounterRole = string;
 
 // Runtime actions translated from the creature catalog.
 interface EncounterActionBase {
@@ -86,14 +42,6 @@ export interface EncounterAttackAction extends EncounterActionBase {
   recharge?: Recharge;
 }
 
-export interface EncounterCommandAction extends EncounterActionBase {
-  kind: "command";
-}
-
-export interface EncounterAccusationAction extends EncounterActionBase {
-  kind: "accusation";
-}
-
 export interface EncounterHealingAction extends EncounterActionBase {
   kind: "healing";
   reach: number;
@@ -108,121 +56,6 @@ export interface EncounterPrepareAttackAction extends EncounterActionBase {
   on_hit:
     { applies_condition: string; duration: number } | import("./action_contracts").PreparedDamage;
   recharge?: Recharge;
-}
-
-export type EncounterAction =
-  | EncounterAttackAction
-  | EncounterCommandAction
-  | EncounterAccusationAction
-  | EncounterHealingAction
-  | EncounterPrepareAttackAction
-  | (EncounterActionBase & (ChoirEffect | StillEffect | SummonConstructs));
-
-export function encounterActionKind(action: {
-  name?: unknown;
-  kind?: unknown;
-}): EncounterActionKind {
-  const kind = action.kind === undefined ? "attack" : action.kind;
-  if (!(ENCOUNTER_ACTION_KIND_VALUES as readonly unknown[]).includes(kind)) {
-    throw new Error(
-      `action ${pythonRepr(action.name)} has unknown kind ${pythonRepr(kind)}; expected one of ('${ENCOUNTER_ACTION_KIND_VALUES.join("', '")}')`,
-    );
-  }
-  return kind as EncounterActionKind;
-}
-
-const SAVE_KEYS = new Set([
-  "strength",
-  "dexterity",
-  "constitution",
-  "intelligence",
-  "wisdom",
-  "charisma",
-  "str",
-  "dex",
-  "con",
-  "int",
-  "wis",
-  "cha",
-]);
-
-// Mirrors combat_init_validation.validate_enemy_action_shapes; `enemy` is its `enemy 'id'` prefix.
-export function validateEncounterActionShape(
-  action: ActionExtensions & {
-    name?: unknown;
-    damage?: unknown;
-    applies_condition?: unknown;
-    save?: unknown;
-    dc?: unknown;
-    half_on_success?: unknown;
-    properties?: unknown;
-    escape_dc?: unknown;
-  },
-  enemy?: string,
-): void {
-  const label =
-    enemy === undefined
-      ? `action ${String(action.name)}`
-      : `${enemy} action ${pythonRepr(action.name)}`;
-  validateActionExtensions(action, enemy?.replace(/^enemy '(.*)'$/, "$1") ?? "action");
-  if (
-    Array.isArray(action.properties) &&
-    action.properties.includes("grapple") &&
-    !Number.isInteger(action.escape_dc)
-  )
-    throw new Error(
-      `${label} grapple action needs an int 'escape_dc', got ${pythonRepr(action.escape_dc)}`,
-    );
-  const condition = action.applies_condition ?? undefined;
-  if (condition !== undefined && !(CONDITION_NAMES as readonly unknown[]).includes(condition))
-    throw new Error(`${label} applies_condition ${pythonRepr(condition)} is not a known condition`);
-  const halfOnSuccess = action.half_on_success === true;
-  if (condition !== undefined || halfOnSuccess) {
-    const save = typeof action.save === "string" ? action.save.toLowerCase() : "";
-    if (!SAVE_KEYS.has(save)) {
-      throw new Error(
-        `${label} condition/save damage needs a valid 'save' attribute, got ${pythonRepr(action.save)}`,
-      );
-    }
-    if (!Number.isInteger(action.dc)) {
-      throw new Error(
-        `${label} condition/save damage needs an int 'dc', got ${pythonRepr(action.dc)}`,
-      );
-    }
-  }
-  if (
-    halfOnSuccess &&
-    (action.damage === undefined ||
-      action.damage === "" ||
-      action.damage === "0" ||
-      action.damage === 0)
-  ) {
-    throw new Error(`${label} half_on_success needs non-zero 'damage'`);
-  }
-}
-
-const MARK_FORBIDDEN_FIELDS = ["damage", "damage_type", "applies_condition"] as const;
-
-// Mirrors encounter_actions.validate_encounter_actions.
-export function validateEncounterActionKind(
-  action: ActionExtensions & { name?: unknown; kind?: unknown; spell_focus_cost?: unknown },
-  enemy: string,
-): void {
-  const kind = encounterActionKind(action);
-  validateActionExtensions(action, enemy.replace(/^enemy '(.*)'$/, "$1"));
-  if ("spell_focus_cost" in action) {
-    const cost = action.spell_focus_cost;
-    if (typeof cost !== "number" || !Number.isInteger(cost) || cost < 0)
-      throw new Error(
-        `${enemy} ${pythonRepr(action.name)}.spell_focus_cost: expected a nonnegative integer`,
-      );
-  }
-  if (kind !== "command" && kind !== "accusation") return;
-  const carried = MARK_FORBIDDEN_FIELDS.filter((key) => key in action);
-  if (carried.length)
-    throw new Error(
-      `${enemy} ${kind} ${pythonRepr(action.name)} must not carry ['${carried.join("', '")}']: a mark action never rolls`,
-    );
 }
 
 // A Boss's unique signature ability (authored content, not generated). derive_role_stats attaches

@@ -10,26 +10,48 @@ from combat_state import CombatState
 
 
 @pytest.mark.parametrize(
-    "key,field,value",
+    "key,field,value,diagnostic",
     [
-        ("corruption_field", "dc", True),
-        ("corruption_field", "save", "bogus"),
-        ("corruption_field", "damage", "garbage"),
-        ("corruption_field", "damage_type", "bogus"),
-        ("corruption_field", "extra", 1),
-        ("regeneration", "hp", True),
-        ("regeneration", "hp", 0),
-        ("regeneration", "narration_cue", ""),
-        ("regeneration", "suppressed_cue", " "),
-        ("regeneration", "resumed_cue", None),
-        ("regeneration", "extra", 1),
+        ("corruption_field", "dc", True, "corruption_field.dc: invalid"),
+        ("corruption_field", "save", "bogus", "corruption_field.save: invalid"),
+        ("corruption_field", "damage", "garbage", "corruption_field.damage: invalid"),
+        ("corruption_field", "damage_type", "bogus", "corruption_field.damage_type: invalid"),
+        (
+            "corruption_field",
+            "extra",
+            1,
+            "corruption_field: expected exact fields ['damage', 'damage_type', 'dc', 'save']",
+        ),
+        ("regeneration", "hp", True, "regeneration.hp: invalid"),
+        ("regeneration", "hp", 0, "regeneration.hp: invalid"),
+        ("regeneration", "narration_cue", "", "regeneration.narration_cue: invalid"),
+        ("regeneration", "suppressed_cue", " ", "regeneration.suppressed_cue: invalid"),
+        ("regeneration", "resumed_cue", None, "regeneration.resumed_cue: invalid"),
+        (
+            "regeneration",
+            "extra",
+            1,
+            "regeneration: expected exact fields ['hp', 'narration_cue', 'resumed_cue', 'suppressed_cue']",
+        ),
     ],
 )
-def test_catalog_traits_fail_loud(key, field, value):
+def test_catalog_traits_fail_loud(key, field, value, diagnostic):
     _, _, row = boss_state()
     assert validate_creature_stat_block(row) == []
     row[key][field] = value
-    assert validate_creature_stat_block(row)
+    assert validate_creature_stat_block(row) == [diagnostic]
+
+
+def test_turn_traits_require_veilrender_owner():
+    _, _, row = boss_state()
+    row["id"] = "other_creature"
+    assert validate_creature_stat_block(row) == ["turn traits: require Veilrender catalog owner"]
+
+
+def test_corruption_field_requires_positive_aura():
+    _, _, row = boss_state()
+    row["hollow"]["corruption_aura"] = 0
+    assert validate_creature_stat_block(row) == ["corruption_field: requires positive hollow.corruption_aura"]
 
 
 @pytest.mark.parametrize(
@@ -69,7 +91,7 @@ def test_missing_nested_fields():
         for field in row[key]:
             broken = deepcopy(row)
             del broken[key][field]
-            assert validate_creature_stat_block(broken)
+            assert validate_creature_stat_block(broken) == [f"{key}: expected exact fields {sorted(row[key])}"]
 
 
 @pytest.mark.parametrize("stage", [None, True, 0, 2, 3])

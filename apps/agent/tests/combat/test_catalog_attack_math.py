@@ -70,13 +70,31 @@ def test_catalog_advantage_and_disadvantage_cancel():
 
 
 @pytest.mark.parametrize(
-    "field,value", [("attack_source", "unknown"), ("to_hit", True), ("to_hit", None), ("self_heal", "raw_damage")]
+    "change, diagnostic",
+    [
+        pytest.param({}, None, id="authored-bite"),
+        pytest.param({"attack_source": "unknown"}, "attack_source", id="unknown-source"),
+        pytest.param({"to_hit": True}, "to_hit", id="boolean-bonus"),
+        pytest.param({"to_hit": None}, "to_hit", id="null-bonus"),
+        pytest.param(None, "to_hit", id="omitted-bonus"),
+        pytest.param({"self_heal": "raw_damage"}, "self_heal", id="unknown-self-heal"),
+    ],
 )
-def test_catalog_extensions_rejected_at_real_load_boundary(field, value):
+def test_catalog_extensions_at_real_load_boundary(change, diagnostic):
     from combat_init_validation import validate_enemy_action_shapes
 
-    with pytest.raises(ValueError, match=field):
-        validate_enemy_action_shapes([{"id": "catalog", "action_pool": [{**CATALOG, field: value}]}])
+    action = {**CATALOG, "damage_type": "piercing", "properties": []}
+    if change is None:
+        del action["to_hit"]
+    else:
+        action.update(change)
+    enemies = [{"id": "catalog", "action_pool": [action]}]
+    if diagnostic is None:
+        validate_enemy_action_shapes(enemies)
+    else:
+        with pytest.raises(ValueError) as error:
+            validate_enemy_action_shapes(enemies)
+        assert str(error.value) == f"catalog.{diagnostic}: invalid"
 
 
 @pytest.mark.parametrize("held", [False, True])
@@ -221,5 +239,6 @@ def test_catalog_critical_keeps_authored_damage_without_attribute():
 def test_catalog_extensions_reject_contradictory_shapes(action, field):
     from combat_init_validation import validate_enemy_action_shapes
 
-    with pytest.raises(ValueError, match=field):
+    with pytest.raises(ValueError) as error:
         validate_enemy_action_shapes([{"id": "catalog", "action_pool": [action]}])
+    assert str(error.value) == f"catalog.{field}: invalid"
