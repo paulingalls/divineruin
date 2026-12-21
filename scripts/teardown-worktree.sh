@@ -7,6 +7,7 @@ source "$REPO_ROOT/scripts/worktree-common.sh"
 
 sweep() {
   local candidates kind resource checkout overlap count=0
+  wt_load_sweep_helper || return 1
   candidates="$(wt_sweep_candidates)" || return 1
   while IFS=$'\t' read -r kind resource checkout overlap; do
     [ -n "$kind" ] || continue
