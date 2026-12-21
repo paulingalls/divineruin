@@ -256,19 +256,24 @@ def python_graph():
     paths = tracked("apps/agent", "scripts", suffix=".py")
     python_helpers = {path for helpers in E2E_PYTHON.values() for path in helpers}
     paths.extend(sorted(python_helpers))
+    launches = sorted({root for roots in LAUNCHES.values() for root in roots})
     result = subprocess.run(
         ["bun", "scripts/proof-python-closure.ts"],
         input=json.dumps(
             {
                 "paths": paths,
-                "launches": sorted({r for roots in LAUNCHES.values() for r in roots}),
+                "launches": [root for root in launches if not root.endswith(".py")],
             }
         ),
         text=True,
         capture_output=True,
         check=True,
     )
-    return paths, python_helpers, json.loads(result.stdout)
+    resolved = json.loads(result.stdout)
+    for root in launches:
+        if root.endswith(".py"):
+            resolved["runtime"][root] = resolved["graph"][root]["closure"]
+    return paths, python_helpers, resolved
 
 
 def main():

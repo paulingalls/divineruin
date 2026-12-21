@@ -106,6 +106,80 @@ assert problems == ["actives[0].dc: invalid"], problems
     assert child.returncode == 0, output.decode()
 
 
+async def test_fixture_agent_startup_loads_only_registered_families(reset_db_pool: str) -> None:
+    startup_program = """
+import ast
+import asyncio
+import importlib
+import json
+import os
+import sys
+from pathlib import Path
+
+source = Path(sys.argv[1])
+fixture = source.parents[1] / "games/fixture"
+assert Path(os.environ["GAME_PACK_DIR"]).resolve() == fixture
+sys.path.insert(0, str(source))
+
+import agent
+import db
+from encounter_registry import installed_families
+from production_preflight import load_catalogs
+from world_regions import region_ids
+
+async def check_startup():
+    try:
+        await load_catalogs("agent")
+
+        # The room entrypoint and tool bodies defer imports until a session uses them.
+        entrypoint = ast.parse(Path(agent.__file__).read_text())
+        imports = {
+            alias.name.split(".")[0]
+            for node in ast.walk(entrypoint) if isinstance(node, ast.Import)
+            for alias in node.names
+        } | {
+            node.module.split(".")[0]
+            for node in ast.walk(entrypoint)
+            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module
+        }
+        for name in sorted(imports):
+            if (source / f"{name}.py").is_file():
+                importlib.import_module(name)
+        tool_agents = [importlib.import_module(path.stem) for path in sorted(source.glob("*_agent.py"))]
+        for collection in (
+            "EXPLORATION_TOOLS", "COMBAT_AGENT_TOOLS", "DISPATCH_TOOLS",
+            "ONBOARDING_TOOLS", "BLACKSMITH_TOOLS", "MERCHANT_TOOLS", "CREATION_TOOLS",
+        ):
+            assert any(getattr(module, collection, ()) for module in tool_agents), collection
+
+        registered = {family.key for family in installed_families()}
+        manifest = json.loads((fixture / "content/encounter_families.json").read_text())
+        assert registered == manifest.keys(), registered
+        assert {"architect", "choir"} <= registered, registered
+        assert {"architect_registration", "choir_registration"} <= sys.modules.keys()
+        assert "fixture_isle" in region_ids() and "greyvale" not in region_ids()
+
+        loaded = sorted(name for name in sys.modules if name.startswith("still_") or name == "action_contracts_still")
+        assert not loaded, loaded
+    finally:
+        await db.close_all()
+
+asyncio.run(check_startup())
+"""
+    child = await asyncio.create_subprocess_exec(
+        sys.executable,
+        "-I",
+        "-c",
+        startup_program,
+        str(Path(__file__).resolve().parents[2]),
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.STDOUT,
+    )
+    output, _ = await child.communicate()
+    if child.returncode != 0:
+        pytest.fail(output.decode().replace(reset_db_pool, "<database URL>"), pytrace=False)
+
+
 async def test_selected_pack_reaches_runtime_catalogs(fixture_pack: object) -> None:
     context = make_context()
     context.userdata.creation_state = CreationState()

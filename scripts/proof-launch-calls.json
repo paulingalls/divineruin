@@ -261,6 +261,17 @@
       ],
       "roots": [],
       "reason": "The isolated interpreter reads fixture catalogs, then explicitly loads the Still registration as a positive control."
+    },
+    {
+      "call": "asyncio.create_subprocess_exec(sys.executable, '-I', '-c', startup_program, str(Path(__file__).resolve().parents[2]), stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)",
+      "bindings": [
+        "startup_program = '\\nimport ast\\nimport asyncio\\nimport importlib\\nimport json\\nimport os\\nimport sys\\nfrom pathlib import Path\\n\\nsource = Path(sys.argv[1])\\nfixture = source.parents[1] / \"games/fixture\"\\nassert Path(os.environ[\"GAME_PACK_DIR\"]).resolve() == fixture\\nsys.path.insert(0, str(source))\\n\\nimport agent\\nimport db\\nfrom encounter_registry import installed_families\\nfrom production_preflight import load_catalogs\\nfrom world_regions import region_ids\\n\\nasync def check_startup():\\n    try:\\n        await load_catalogs(\"agent\")\\n\\n        # The room entrypoint and tool bodies defer imports until a session uses them.\\n        entrypoint = ast.parse(Path(agent.__file__).read_text())\\n        imports = {\\n            alias.name.split(\".\")[0]\\n            for node in ast.walk(entrypoint) if isinstance(node, ast.Import)\\n            for alias in node.names\\n        } | {\\n            node.module.split(\".\")[0]\\n            for node in ast.walk(entrypoint)\\n            if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module\\n        }\\n        for name in sorted(imports):\\n            if (source / f\"{name}.py\").is_file():\\n                importlib.import_module(name)\\n        tool_agents = [importlib.import_module(path.stem) for path in sorted(source.glob(\"*_agent.py\"))]\\n        for collection in (\\n            \"EXPLORATION_TOOLS\", \"COMBAT_AGENT_TOOLS\", \"DISPATCH_TOOLS\",\\n            \"ONBOARDING_TOOLS\", \"BLACKSMITH_TOOLS\", \"MERCHANT_TOOLS\", \"CREATION_TOOLS\",\\n        ):\\n            assert any(getattr(module, collection, ()) for module in tool_agents), collection\\n\\n        registered = {family.key for family in installed_families()}\\n        manifest = json.loads((fixture / \"content/encounter_families.json\").read_text())\\n        assert registered == manifest.keys(), registered\\n        assert {\"architect\", \"choir\"} <= registered, registered\\n        assert {\"architect_registration\", \"choir_registration\"} <= sys.modules.keys()\\n        assert \"fixture_isle\" in region_ids() and \"greyvale\" not in region_ids()\\n\\n        loaded = sorted(name for name in sys.modules if name.startswith(\"still_\") or name == \"action_contracts_still\")\\n        assert not loaded, loaded\\n    finally:\\n        await db.close_all()\\n\\nasyncio.run(check_startup())\\n'"
+      ],
+      "roots": [
+        "apps/agent/agent.py",
+        "apps/agent/production_preflight.py"
+      ],
+      "reason": "The isolated fixture interpreter runs the agent startup catalogs and imports its tool composition."
     }
   ]
 }
