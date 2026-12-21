@@ -116,7 +116,7 @@
       }
     },
     "gold": {
-      "type": "integer"
+      "type": "number"
     },
     "speed": {
       "type": "integer"

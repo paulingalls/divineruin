@@ -125,22 +125,22 @@
           "$ref": "../../players.schema.json#/properties/player_id"
         },
         "name": {
-          "type": "string"
+          "$ref": "../../players.schema.json#/properties/name"
         },
         "race": {
           "type": "string"
         },
         "class": {
-          "type": "string"
+          "$ref": "../../players.schema.json#/properties/class"
         },
         "level": {
-          "type": "integer"
+          "$ref": "../../players.schema.json#/properties/level"
         },
         "xp": {
-          "type": "integer"
+          "$ref": "../../players.schema.json#/properties/xp"
         },
         "location_id": {
-          "type": "string"
+          "$ref": "../../players.schema.json#/properties/location_id"
         },
         "location_name": {
           "type": "string"
@@ -163,7 +163,7 @@
           "unevaluatedProperties": false
         },
         "ac": {
-          "type": "integer"
+          "$ref": "../../players.schema.json#/properties/ac"
         },
         "proficiencies": {
           "$ref": "../../players.schema.json#/properties/proficiencies"
@@ -175,7 +175,7 @@
           "$ref": "../../players.schema.json#/properties/equipment"
         },
         "gold": {
-          "type": "number"
+          "$ref": "../../players.schema.json#/properties/gold"
         },
         "divine_favor": {
           "$ref": "../patron_snapshot.schema.json#/properties/divine_favor",
