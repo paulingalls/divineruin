@@ -78,7 +78,9 @@ def dynamic_module(node: ast.Call) -> str | None:
     return None
 
 
-def import_sites(path: str, node: ast.AST, scope: tuple[str, ...] = ()) -> Iterator[tuple[Site, int]]:
+def import_sites(
+    path: str, node: ast.AST, modules: set[str] | None = None, *, scope: tuple[str, ...] = ()
+) -> Iterator[tuple[Site, int]]:
     if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
         scope = (*scope, node.name)
     if isinstance(node, ast.Import) or (isinstance(node, ast.ImportFrom) and node.level == 0 and node.module):
@@ -89,12 +91,14 @@ def import_sites(path: str, node: ast.AST, scope: tuple[str, ...] = ()) -> Itera
             top = module.split(".")[0]
             name = alias.name if form == "from" else None
             binding = alias.asname or name or top
-            yield (path, ".".join(scope) or "<module>", form, module, name, binding), node.lineno
+            if modules is None or top in modules:
+                yield (path, ".".join(scope) or "<module>", form, module, name, binding), node.lineno
     elif isinstance(node, ast.Call) and (module := dynamic_module(node)) is not None:
         top = module.split(".")[0]
-        yield (path, ".".join(scope) or "<module>", "dynamic", module, None, top), node.lineno
+        if modules is None or top in modules:
+            yield (path, ".".join(scope) or "<module>", "dynamic", module, None, top), node.lineno
     for child in ast.iter_child_nodes(node):
-        yield from import_sites(path, child, scope)
+        yield from import_sites(path, child, modules, scope=scope)
 
 
 def read_inventory() -> Counter[Site]:
