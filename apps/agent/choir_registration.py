@@ -20,15 +20,12 @@ CREATURE_RULES = CreatureRules(
 
 
 def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: CreatureRules) -> EncounterFamily:
-    # Load the scene first because check_skill imports it during encounter setup.
-    import choir_scene
-
-    # isort: split
     import choir_actions
     import choir_effects
     import choir_encounter
     import choir_reaction
-    from encounter_action_registry import EncounterActions, EncounterSearch
+    import choir_scene
+    from encounter_action_registry import EncounterActions, EncounterDiscovery, EncounterSearch
     from encounter_effect_registry import EncounterEffects
     from encounter_registry import EncounterFamily
     from encounter_turn_registry import EncounterTurns
@@ -64,6 +61,10 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
             search=EncounterSearch(
                 tuple(choir_encounter.SEARCH_ACTIONS), choir_encounter.SEARCH_TARGET, choir_encounter.resolve_search
             ),
+            discovery=EncounterDiscovery(
+                choir_scene.discovery_targets,
+                "Choir discovery requires a declared Interact search action.",
+            ),
             automatic_reaction=choir_reaction.automatic_reaction,
             spell_redirect=choir_reaction.effective_declaration,
             unavailable=choir_effects.unavailable_reason,
@@ -81,6 +82,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         },
         participant_mark=choir_effects.produce_mark,
         validate_participant_mark=choir_effects.validate_mark,
+        check_data=choir_scene.check_data,
         preflight=choir_scene.preflight,
         initialize=choir_scene.initialize,
         initialize_priority=10,

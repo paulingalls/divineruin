@@ -100,8 +100,33 @@ def _is_session_lock(node: ast.AST) -> bool:
     )
 
 
+def _registered_investigators(trees):
+    for module_name, tree in trees.items():
+        if not module_name.endswith("_registration.py"):
+            continue
+        for register in tree.body:
+            if not isinstance(register, ast.FunctionDef) or register.name != "register":
+                continue
+            modules = {
+                alias.asname or alias.name: alias.name + ".py"
+                for node in register.body
+                if isinstance(node, ast.Import)
+                for alias in node.names
+            }
+            for node in ast.walk(register):
+                if (
+                    isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Name)
+                    and node.func.id == "DiscoveryInvestigation"
+                ):
+                    callback = node.args[1]
+                    assert isinstance(callback, ast.Attribute) and isinstance(callback.value, ast.Name)
+                    yield modules[callback.value.id], callback.attr
+
+
 def _name_references(trees=None):
     trees = trees or {path.name: ast.parse(path.read_text()) for path in sorted(_AGENT_ROOT.glob("*.py"))}
+    investigators = tuple(_registered_investigators(trees))
     refs = {}
     for module_name, tree in trees.items():
         modules = {
@@ -139,6 +164,15 @@ def _name_references(trees=None):
                 target = (modules[node.value.id], node.attr)
             if target is not None:
                 refs.setdefault(target, set()).add((owner, under_lock))
+            if (
+                isinstance(node, ast.Attribute)
+                and node.attr == "run"
+                and isinstance(node.value, ast.Name)
+                and node.value.id == "investigation"
+            ):
+                # Attribute the callback to its dispatch site, where the caller's lock matters.
+                for investigator in investigators:
+                    refs.setdefault(investigator, set()).add((owner, under_lock))
             for child in ast.iter_child_nodes(node):
                 visit(child, owner, under_lock)
 

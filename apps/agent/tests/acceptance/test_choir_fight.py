@@ -408,3 +408,22 @@ async def test_melody_cannot_expand_repositions_fifteen_foot_limit(fight: ChoirF
     [receipt] = [p for p in result["packets"] if p.get("action") == "marshal_reposition"]
     assert receipt["resolved"]
     assert combat_spatial.position((await fight.reload()).spatial, recipient) == pos(55)
+
+
+async def test_discover_requires_declared_choir_search(fight: ChoirFight) -> None:
+    entry = await fight.enter()
+    for target in (entry["choir"]["search_target_id"], fight.owner_id, f"{fight.owner_id}_core"):
+        refusal = await fight.command(
+            "check",
+            {
+                "roll": {
+                    "kind": "discover",
+                    "skill": "perception",
+                    "target": target,
+                    "synergy_context": "none",
+                    "hearing_only": False,
+                }
+            },
+            error=True,
+        )
+        assert refusal == "Choir discovery requires a declared Interact search action.", target

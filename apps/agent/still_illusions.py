@@ -11,6 +11,7 @@ import combat_recharge
 import condition_voice_rules
 import conditions
 import still_encounter
+from combat_state import CombatState
 from still_encounter import in_zone
 
 ID_PREFIX = "still_illusion_"
@@ -89,6 +90,13 @@ def validate(state, illusion):
         }
     ):
         raise ValueError("Invalid Still illusion")
+
+
+def discovery_targets(state: CombatState | None) -> tuple[str, ...] | None:
+    record = still_encounter.read_record(state)
+    if record is None:
+        return None
+    return record["owner_id"], *record["anchor_ids"]
 
 
 async def investigate(
