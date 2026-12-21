@@ -2,6 +2,7 @@ import type { SessionInit } from "@divineruin/shared/wire/game_event";
 
 import { BrandColors } from "@/constants/theme";
 
+// The Bun React Native mock omits View and Text, so the display tests load this formatter outside the sheet component.
 export interface SpellDisplayRow {
   name: string;
   tierLabel: string;
