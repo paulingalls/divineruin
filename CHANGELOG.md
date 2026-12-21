@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.124.5
+
+Claude Code sessions in this repo now refuse a detached long run (shell `&`, `nohup`, `disown`) and require the tracked background flag for xp story, free and sprint commands, git push, and the super, free-acceptance and e2e scripts.
+
+Release steps: none.
+
 ## 0.124.4
 
 Worktree sweep cleans up orphaned Proof stacks in registered checkouts and preserves stacks whose Proof runs are still active.
