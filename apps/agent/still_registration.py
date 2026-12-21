@@ -14,6 +14,7 @@ CREATURE_RULES = CreatureRules(all_effects_executed=True)
 
 def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: CreatureRules) -> EncounterFamily:
     import still_actions
+    import still_charm
     import still_encounter
     import still_illusions
     import still_scene
@@ -67,6 +68,8 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
         end_stage="before_settlement",
         facts=still_encounter.facts,
         arrival=still_scene.arrival,
+        departure_guard=still_charm.require_departure,
+        entry=still_scene.enter_location,
         settlement_facts=still_encounter.settlement_facts,
         settlement_cue_required=True,
         declare_facts=True,

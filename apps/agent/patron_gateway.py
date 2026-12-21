@@ -9,7 +9,8 @@ import db_activity_queries
 import db_content_queries
 import db_mutations_resonance
 import db_queries
-import still_charm
+import encounter_registry
+from player_rows import lock_players
 from region_types import REGION_CITY
 from resonance_events import publish_resonance_changed
 from session_data import SessionData
@@ -50,7 +51,7 @@ async def activate_locked(context: RunContext[SessionData], actor: str, *, targe
     party_ids = tuple(sorted(session.party.member_ids))
     async with db.transaction() as conn:
         session.validate_acting_player(actor)
-        players = await still_charm.lock_players(party_ids, queries=db_queries, conn=conn)
+        players = await lock_players(party_ids, queries=db_queries, conn=conn)
         ability = await _locked_ability(conn, actor, GATEWAY)
         if session.in_combat:
             raise ToolError("Beyond the Horizon cannot open during combat.")
@@ -66,7 +67,7 @@ async def activate_locked(context: RunContext[SessionData], actor: str, *, targe
         origin = await db_content_queries.get_location(origin_id, conn=conn)
         if origin is None:
             raise ToolError(f"Current location '{origin_id}' not found.")
-        still_charm.require_departure(players, target_id)
+        encounter_registry.require_departure(players, target_id)
         await _write_spend(conn, session, actor, GATEWAY)
         apply = await movement_tools.write_arrival(session, target_id, destination, origin_id, party_ids, conn=conn)
         resonance = await db_mutations_resonance.read_player_resonance(actor, conn=conn)

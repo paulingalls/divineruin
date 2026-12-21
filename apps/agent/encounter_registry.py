@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 
 Facts = dict | None
 Receipt = dict[str, Facts]
+DepartureGuard = Callable[[dict[str, dict], str], None]
 SnapshotValidator = Callable[["CombatState"], None]
 EndStage = Literal["before_settlement", "after_settlement"]
 StartStage = Literal["before_scene", "after_scene"]
@@ -45,6 +46,21 @@ class SceneFacts(Protocol):
 
 class Arrival(Protocol):
     def __call__(self, session, *, queries, location_id: str, location: dict) -> Awaitable[Receipt]: ...
+
+
+class Entry(Protocol):
+    def __call__(
+        self,
+        session,
+        previous_location_id: str,
+        destination_id: str,
+        destination_location: dict,
+        member_ids: tuple[str, ...],
+        *,
+        queries,
+        mutations,
+        conn,
+    ) -> Awaitable[None]: ...
 
 
 @dataclass(frozen=True)
@@ -77,6 +93,8 @@ class EncounterFamily:
     facts: Callable[[CombatState], Facts] | None = None
     scene_facts: SceneFacts | None = None
     arrival: Arrival | None = None
+    departure_guard: DepartureGuard | None = None
+    entry: Entry | None = None
     settlement_facts: Callable[[CombatState, list[dict]], Facts] | None = None
     settlement_cue_required: bool = False
     declare_facts: bool = False
@@ -138,6 +156,37 @@ def _installed() -> dict[str, EncounterFamily]:
 
 def installed_families() -> list[EncounterFamily]:
     return list(_installed().values())
+
+
+def require_departure(players: dict[str, dict], destination_id: str) -> None:
+    for family in _installed().values():
+        if family.departure_guard is not None:
+            family.departure_guard(players, destination_id)
+
+
+async def enter(
+    session,
+    previous_location_id: str,
+    destination_id: str,
+    destination_location: dict,
+    member_ids: tuple[str, ...],
+    *,
+    queries,
+    mutations,
+    conn,
+) -> None:
+    for family in _installed().values():
+        if family.entry is not None:
+            await family.entry(
+                session,
+                previous_location_id,
+                destination_id,
+                destination_location,
+                member_ids,
+                queries=queries,
+                mutations=mutations,
+                conn=conn,
+            )
 
 
 def family_creature_rules() -> dict[str, CreatureRules]:

@@ -1,9 +1,11 @@
 import asyncio
+import json
 from unittest.mock import patch
 
 import pytest
-from _patron_gateway_fixtures import GIFT, MARKET, MILL, charm, cross, party_rows, prepare, snapshot
+from _patron_gateway_fixtures import GIFT, MARKET, MILL, charm, cross, party_rows, prepare, snapshot, visit
 from _unbound_path_fixtures import world as world
+from acceptance._encounter_registry_helpers import replace_family
 from livekit.agents.llm import ToolError
 
 import db_mutations_resonance
@@ -13,9 +15,17 @@ import db_queries
 pytestmark = pytest.mark.pack_acceptance
 
 
-async def test_gateway_rolls_back_spend_party_arrival_and_resonance(world):
+async def test_gateway_rolls_back_spend_party_arrival_and_resonance(world, monkeypatch, rolls) -> None:
     agent = await prepare(world)
     follower = world.ids[1]
+    flag = "architect_entry_probe"
+
+    async def record_entry(
+        session, previous_location_id, destination_id, destination_location, member_ids, *, queries, mutations, conn
+    ) -> None:
+        await mutations.set_player_flag(follower, flag, destination_id, conn=conn)
+
+    replace_family(monkeypatch, "architect", entry=record_entry)
     before = await snapshot(world, agent)
     revisions = [await db_queries.get_player_at_patron_revision(pid) for pid in world.ids]
     update = db_mutations_resonance.update_player_resonance
@@ -25,6 +35,7 @@ async def test_gateway_rolls_back_spend_party_arrival_and_resonance(world):
         await update(player_id, current, conn=conn)
         rows = await party_rows(world, conn=conn)
         assert {row["location_id"] for row in rows.values()} == {MILL}
+        assert rows[follower]["flags"][flag] == MILL
         assert rows[follower]["patron_gifts"][GIFT]["spent"] and rows[follower]["resonance"]["current"] == 14
         raise ToolError("Injected failure after all gateway writes")
 
@@ -36,7 +47,49 @@ async def test_gateway_rolls_back_spend_party_arrival_and_resonance(world):
     injected.assert_awaited_once()
     assert await snapshot(world, agent) == before
     assert [await db_queries.get_player_at_patron_revision(pid) for pid in world.ids] == revisions
-    assert (await cross(world, agent))["location"]["id"] == MILL
+    with rolls({}):
+        assert (await cross(world, agent))["location"]["id"] == MILL
+    assert (await party_rows(world))[follower]["flags"][flag] == MILL
+
+
+async def test_gateway_respects_other_registered_departure_guard(world, monkeypatch) -> None:
+    agent = await prepare(world)
+    before = await snapshot(world, agent)
+
+    def refuse_departure(players: dict[str, dict], destination_id: str) -> None:
+        raise ToolError("The Architect has sealed the passage.")
+
+    replace_family(monkeypatch, "architect", departure_guard=refuse_departure)
+    with pytest.raises(ToolError, match="The Architect has sealed the passage"):
+        await cross(world, agent)
+    assert await snapshot(world, agent) == before
+
+
+async def test_gateway_saves_each_party_member_on_still_entry(world, rolls) -> None:
+    agent = await prepare(world)
+    host, follower = world.ids
+    zone = "ashmark_still"
+    await visit(world, follower, zone)
+
+    charm_flag = f"still_charm:{zone}"
+    dwell_flag = f"still_dwell:{zone}"
+    saves = {host: 20, follower: 1}
+    with rolls({20: [saves[player_id] for player_id in sorted(world.ids)]}):
+        result = await cross(world, agent, zone)
+        assert result["location"]["id"] == zone
+        rows = await party_rows(world)
+        assert charm_flag in rows[follower].get("flags", {})
+    assert {charm_flag, dwell_flag}.isdisjoint(rows[host].get("flags", {}))
+    assert json.loads(rows[follower]["flags"][charm_flag]) == {
+        "location_id": zone,
+        "kind": "paradise_trap",
+        "remaining_zone_hours": None,
+    }
+    dwell = json.loads(rows[follower]["flags"][dwell_flag])
+    assert dwell["elapsed"] == dwell["saves"] == 0
+    assert result["still"]["charmed_players"] == [
+        {"player_id": follower, "cue": "Follower does not want to leave the Still."},
+    ]
 
 
 async def test_gateway_locks_earlier_party_member_before_follower(world):

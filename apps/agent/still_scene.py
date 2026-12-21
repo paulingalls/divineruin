@@ -11,6 +11,7 @@ import still_charm
 import still_encounter
 from combat_state import load_snapshot
 from encounter_registry import scene_template_id
+from player_rows import lock_players
 
 
 def key(location_id):
@@ -84,7 +85,7 @@ def restore(state, record):
 
 async def start(session, state, retained, *, mutations, queries, conn) -> None:
     player_ids = {session.primary_player_id, *(p.id for p in state.participants if p.type == "player")}
-    players = await still_charm.lock_players(sorted(player_ids), queries=queries, conn=conn)
+    players = await lock_players(sorted(player_ids), queries=queries, conn=conn)
     if read(players[session.primary_player_id], state.location_id) != retained:
         raise ToolError("The Still changed during entry. Reload the scene.")
     if retained is not None:
@@ -147,6 +148,26 @@ async def facts(session, *, queries, location_id, location):
     if charmed:
         details["charmed_players"] = charmed
     return details or None
+
+
+async def enter_location(
+    session,
+    previous_location_id: str,
+    destination_id: str,
+    destination_location: dict,
+    member_ids: tuple[str, ...],
+    *,
+    queries,
+    mutations,
+    conn,
+) -> None:
+    if destination_id == previous_location_id or still_encounter.KEY not in destination_location.get("tags", []):
+        return
+
+    players = await lock_players(member_ids, queries=queries, conn=conn)
+    scene = read(players[session.primary_player_id], destination_id)
+    if scene is None or scene["status"] != "destroyed":
+        await still_charm.save_on_arrival(players, destination_id, mutations=mutations, conn=conn)
 
 
 async def arrival(session, *, queries, location_id: str, location: dict) -> dict[str, dict | None]:
