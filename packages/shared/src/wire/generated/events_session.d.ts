@@ -85,7 +85,6 @@ export interface EventsSession {
   condition: Condition;
   quest: Quest;
   mapProgress: MapProgress;
-  mapLocation: MapLocation;
   portraits: Portraits;
   spell: Spell;
   resourcePool: ResourcePool;

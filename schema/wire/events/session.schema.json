@@ -58,7 +58,7 @@
         "map_locations": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/mapLocation"
+            "$ref": "world.schema.json#/$defs/mapLocation"
           }
         },
         "world_state": {
@@ -353,28 +353,6 @@
         }
       },
       "required": ["location_id", "connections"],
-      "additionalProperties": false
-    },
-    "mapLocation": {
-      "type": "object",
-      "properties": {
-        "location_id": {
-          "type": "string"
-        },
-        "x": {
-          "$ref": "../../location.schema.json#/properties/map_position/properties/x"
-        },
-        "y": {
-          "$ref": "../../location.schema.json#/properties/map_position/properties/y"
-        },
-        "label": {
-          "$ref": "../../location.schema.json#/properties/map_position/properties/label"
-        },
-        "region": {
-          "$ref": "../../location.schema.json#/properties/map_position/properties/region"
-        }
-      },
-      "required": ["location_id", "x", "y", "label", "region"],
       "additionalProperties": false
     },
     "portraits": {
