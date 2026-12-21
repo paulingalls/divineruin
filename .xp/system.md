@@ -370,6 +370,15 @@ without certifying paid speech-recognition accuracy.
   because it runs on the shipped pack alone (lesson #939, L75: loot
   `stolen_from` shipped with no validator in fence; errand-frame coverage lived
   only in a shipped walk in escalating-guidance).
+  When a card adds a schema that refuses stored-row state at read or publish
+  time, the writer column also lists every test site that writes that table.
+  Find them by grepping every write to the table under `apps/agent/tests`:
+  `INSERT INTO <table>`, `UPDATE <table>`, `data = data ||` and `jsonb_set` on
+  it. A search for the event constant or the shared helpers is not enough. The
+  card's Acceptance names each acceptance file's task the grep finds (lessons
+  #982 and #984, L141 and L35; session-init: test_m44_death_system_capstone's own
+  `INSERT INTO players` seeded a partial row that no other inventory found, and
+  only the sprint hook caught it).
   For each path that takes the value's owner off the clock that
   would clear it, the plan names one case. These paths include settlement exits
   (hesitation, miss, concealment, a fallen target, a second reactor), departure,
