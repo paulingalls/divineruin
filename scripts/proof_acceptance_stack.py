@@ -289,8 +289,17 @@ def main(action):
                 if any(container.labels.get(k) != v for k, v in saved["labels"].items()):
                     raise RuntimeError("proof stack ownership changed; refusing removal")
                 owned.append(container)
+            failures: list[Exception] = []
             for container in owned:
-                container.remove(force=True, v=True)
+                try:
+                    container.remove(force=True, v=True)
+                except Exception as error:
+                    # Finish the other removals and surface every failure together.
+                    failures.append(error)
+            if len(failures) == 1:
+                raise failures[0]
+            if failures:
+                raise ExceptionGroup("proof stack container removals failed", failures)
             state.unlink()
     else:
         raise ValueError(action)

@@ -369,9 +369,34 @@ wt_destroy_candidate() {
   wt_identity || { wt_die "cannot identify this Git clone."; return 1; }
   case "$kind" in
     compose)
+      local ids resource_kind id
       wt_validate_resources "$resource" "$WT_CLONE_ID" "$checkout" "" || return 1
       DR_CLONE_ID="$WT_CLONE_ID" DR_CHECKOUT_ID="$checkout" \
         COMPOSE_PROJECT_NAME="$resource" docker compose -f "$WT_ROOT/docker-compose.yml" -p "$resource" down -v || return 1
+
+      # Proof stacks have project labels but no service labels for Compose to match.
+      present="$(wt_resource_ids "$resource")" || return 1
+      [ -n "$present" ] || return 0
+      wt_validate_resources "$resource" "$WT_CLONE_ID" "$checkout" "" || return 1
+      for resource_kind in container volume network; do
+        ids="$(wt_resource_ids_for_kind "$resource_kind" \
+          --filter "label=com.docker.compose.project=$resource" \
+          --filter "label=com.divineruin.clone=$WT_CLONE_ID" \
+          --filter "label=com.divineruin.checkout=$checkout")" || return 1
+        while IFS= read -r id; do
+          [ -n "$id" ] || continue
+          case "$resource_kind" in
+            container) docker rm -f -v "$id" || return 1 ;;
+            volume) docker volume rm "$id" || return 1 ;;
+            network) docker network rm "$id" || return 1 ;;
+          esac
+        done <<< "$ids"
+      done
+      present="$(wt_resource_ids "$resource")" || return 1
+      if [ -n "$present" ]; then
+        wt_die "compose candidate $resource still has resources after removal"
+        return 1
+      fi
       ;;
     livekit)
       if [ "$overlap" = 1 ]; then
