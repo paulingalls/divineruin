@@ -171,10 +171,18 @@ async def test_guest_goodbye_audio_precedes_disconnect_and_host_continues(liveki
                     f"history={[type(item).__name__ for item in session.history.items]}, input={multiplayer_input._task!r}"
                 ) from exc
             assert audio_at_disconnect is not None and audio_at_disconnect >= 0.5
+            # The guest's data callback can run after its disconnect callback, so a packet
+            # delivered before removal may still be queued late. A packet never delivered
+            # stays red and lists what did arrive.
             events = []
-            while not guest_events.empty():
-                events.append(json.loads((await guest_events.get())[0]))
-            assert any(e.get("type") == "session_end" and e.get("player_id") == guest for e in events)
+            try:
+                async with asyncio.timeout(5):
+                    while not any(e.get("type") == "session_end" and e.get("player_id") == guest for e in events):
+                        events.append(json.loads((await guest_events.get())[0]))
+            except TimeoutError:
+                raise AssertionError(
+                    f"guest never received session_end; got {[e.get('type') for e in events]}"
+                ) from None
             assert sd.party.member_ids == [host]
             assert await lifecycle.authorize(guest) is None
             assert sd.background is not None and sd.background._task is not None and not sd.background._task.done()
