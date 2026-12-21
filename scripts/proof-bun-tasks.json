@@ -36,13 +36,7 @@
         "imports-of": "packages/shared/src/entities/archetype.test.ts"
       },
       {
-        "imports-of": "packages/shared/src/entities/creature.test.ts"
-      },
-      {
         "imports-of": "packages/shared/src/entities/encounter-references.test.ts"
-      },
-      {
-        "imports-of": "packages/shared/src/entities/encounter.test.ts"
       },
       {
         "imports-of": "packages/shared/src/entities/god_synergy_clauses.test.ts"

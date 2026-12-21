@@ -37881,29 +37881,6 @@
       ]
     }
   ],
-  "resistance_tags": [
-    "pragmatic",
-    "emotional",
-    "suspicious",
-    "cowardly",
-    "devout",
-    "greedy",
-    "honorable"
-  ],
-  "action_kinds": [
-    "attack",
-    "command",
-    "accusation",
-    "healing",
-    "prepare_attack",
-    "summon_constructs",
-    "charm",
-    "silence",
-    "spell_redirect",
-    "rejection",
-    "final_stillness",
-    "illusion"
-  ],
   "contract_cases": [
     "recharge_roll_kind_0",
     "recharge_roll_kind_1",
