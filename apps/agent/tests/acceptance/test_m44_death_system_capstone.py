@@ -47,7 +47,14 @@ async def seed_player(pool, player_id: str, **overrides) -> None:
     await seed_off_catalog_wilds(pool)
     data = {
         "player_id": player_id,
+        "name": "Capstone Tester",
         "class": "warrior",
+        "xp": 0,
+        "ac": 14,
+        "proficiencies": [],
+        "saving_throw_proficiencies": [],
+        "equipment": {},
+        "gold": 0,
         "speed": 30,
         "level": 5,
         "attributes": dict(_ATTRS),
