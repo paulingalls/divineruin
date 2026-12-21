@@ -1,7 +1,8 @@
 import type { SessionInit } from "@divineruin/shared/wire/game_event";
-import eventWire from "../../../../packages/shared/fixtures/event_wire.json";
+import { composeWireEvents } from "../../../../packages/shared/fixtures/event-wire";
 
-const fixture = eventWire.events.temp_hp_session_clear;
+const events = composeWireEvents();
+const fixture = events.temp_hp_session_clear;
 
 export function sessionInitFixture(
   character: Partial<SessionInit["character"]> = {},
@@ -22,5 +23,7 @@ export function sessionLocation(
   fields: Pick<NonNullable<SessionInit["location"]>, "id" | "name"> &
     Partial<NonNullable<SessionInit["location"]>>,
 ): NonNullable<SessionInit["location"]> {
-  return { ...eventWire.events.patron_session_init.location, tier: 1, ...fields };
+  const location = events.patron_session_init.location;
+  if (!location) throw new Error("The patron session fixture requires a location");
+  return { ...location, tier: 1, ...fields };
 }
