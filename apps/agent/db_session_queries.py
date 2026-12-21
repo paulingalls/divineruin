@@ -127,7 +127,7 @@ def _character_projection(player_id: str, player: dict, favor: dict | None) -> d
     if "hp" in player:
         hp = effective_hp(player)
         character["hp"] = {"current": hp["current"], "max": hp["max"]}
-    for key in ("stamina", "focus", "skill_tiers", "admitted_spell_sources", "conditions"):
+    for key in ("stamina", "focus", "skill_tiers", "admitted_spell_sources"):
         if key in player:
             character[key] = player[key]
     flags = player.get("flags", {})

@@ -82,7 +82,6 @@ export interface EventsSession {
   sessionInit: SessionInit;
   character: Character;
   pool: Pool;
-  condition: Condition;
   quest: Quest;
   mapProgress: MapProgress;
   portraits: Portraits;
@@ -140,7 +139,6 @@ export interface Character {
     [k: string]: string;
   };
   admitted_spell_sources?: string[] | null;
-  conditions?: Condition[] | null;
   flags?: {
     onboarding_beat: number | "complete";
   };
@@ -186,22 +184,6 @@ export interface ResourcePool {
   current: number;
   max?: number;
 }
-export interface Condition {
-  type: string;
-  duration?: number | null;
-  source?: string | null;
-  stacks?: number;
-  stage?: number;
-  inspire_attack_upgrade?: boolean;
-  originating_participant_id?: string;
-  sustaining_caster_ids?: string[];
-  tick_save?: string;
-  choir_melody?: boolean;
-  turn_undead?: {
-    fled_round?: number;
-  };
-  wis_drained?: number;
-}
 export interface LocationSchema {
   id: string;
   name: string;
@@ -225,7 +207,7 @@ export interface LocationSchema {
   };
   hidden_elements?: HiddenElement[];
   conditions?: {
-    [k: string]: Condition1;
+    [k: string]: Condition;
   };
   danger_level?: number;
   recommended_level?: number;
@@ -257,7 +239,7 @@ export interface HiddenElement {
   dc: number;
   [k: string]: unknown;
 }
-export interface Condition1 {
+export interface Condition {
   description_override?: string;
   atmosphere?: string;
   atmosphere_add?: string;

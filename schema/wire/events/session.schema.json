@@ -199,12 +199,6 @@
             "type": "string"
           }
         },
-        "conditions": {
-          "type": ["array", "null"],
-          "items": {
-            "$ref": "#/$defs/condition"
-          }
-        },
         "flags": {
           "type": "object",
           "properties": {
@@ -257,58 +251,6 @@
         }
       },
       "required": ["current", "max"],
-      "additionalProperties": false
-    },
-    "condition": {
-      "type": "object",
-      "properties": {
-        "type": {
-          "type": "string"
-        },
-        "duration": {
-          "type": ["integer", "null"]
-        },
-        "source": {
-          "type": ["string", "null"]
-        },
-        "stacks": {
-          "type": "integer"
-        },
-        "stage": {
-          "type": "integer"
-        },
-        "inspire_attack_upgrade": {
-          "type": "boolean"
-        },
-        "originating_participant_id": {
-          "type": "string"
-        },
-        "sustaining_caster_ids": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        "tick_save": {
-          "type": "string"
-        },
-        "choir_melody": {
-          "type": "boolean"
-        },
-        "turn_undead": {
-          "type": "object",
-          "properties": {
-            "fled_round": {
-              "type": "integer"
-            }
-          },
-          "additionalProperties": false
-        },
-        "wis_drained": {
-          "type": "integer"
-        }
-      },
-      "required": ["type"],
       "additionalProperties": false
     },
     "quest": {
