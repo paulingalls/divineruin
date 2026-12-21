@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.122.2
+
+When Mortaen returns someone after combat, the DM learns who died, where they returned, and what the revival cost. This includes guests who return to their own anchor while the primary player stays at the combat site.
+
+Release steps: none.
+
 ## 0.122.1
 
 Pin Bun 1.5.0 and uv 0.14.0 for development, CI, and deployment images. Supply the stray-player combat test with the fixture-pack weapon catalog so it passes with an empty Valkey item cache.
