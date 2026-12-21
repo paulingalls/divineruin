@@ -51,7 +51,7 @@ async def _run_outcome(session, cs, outcome, monkeypatch, *, resurrect_return=No
     return end_data, mutations, party, on_def
 
 
-async def test_multi_swing_held_action_drains_and_flee_succeeds(caplog):
+async def test_multi_swing_held_action_drains_and_flee_succeeds(caplog, stub_weapon_catalog):
     ctx = _ctx_at_resolution(enemy_hp=20)
     ctx.userdata.combat_state.reactions_available = {}
     deps = _resolve_deps(damage=3)
