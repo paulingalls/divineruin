@@ -45,11 +45,91 @@ except (ValueError,TypeError,KeyError) as error:
 ' "$mode"
 }
 
+wt_proof_run_state() {
+  local project="$1" containers="$2" id metadata present records=""
+  [ -n "$containers" ] || { echo ordinary; return 0; }
+  while IFS= read -r id; do
+    [ -n "$id" ] || continue
+    if ! metadata="$(docker inspect --type container --format '{"labels":{{json .Config.Labels}},"created":{{json .Created}}}' "$id")"; then
+      present="$(wt_resource_ids_for_kind container --filter "label=com.docker.compose.project=$project")" || return 1
+      if ! printf '%s\n' "$present" | grep -qxF "$id"; then continue; fi
+      wt_die "cannot inspect Proof run metadata for container $id in project $project."
+      return 1
+    fi
+    records+="$metadata"$'\n'
+  done <<< "$containers"
+  [ -n "$records" ] || { echo vanished; return 0; }
+
+  printf '%s' "$records" | python3 -c '
+import datetime as dt
+import json
+import os
+import re
+import subprocess
+import sys
+
+
+def process_started(run_pid):
+    try:
+        snapshot = subprocess.check_output(
+            ["ps", "-axo", "pid=,lstart="], text=True, env=dict(os.environ, LC_ALL="C")
+        )
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise ValueError(f"cannot enumerate processes: {error}") from error
+    rows = snapshot.splitlines()
+    if not rows:
+        raise ValueError("process snapshot produced nothing usable")
+    started = None
+    for row in rows:
+        fields = row.split(maxsplit=1)
+        if len(fields) != 2 or not re.fullmatch(r"[1-9][0-9]*|0", fields[0]):
+            raise ValueError("invalid process snapshot row")
+        pid, stamp = fields
+        if pid == run_pid:
+            try:
+                started = dt.datetime.strptime(stamp.strip(), "%a %b %d %H:%M:%S %Y").timestamp()
+            except ValueError as error:
+                raise ValueError(f"invalid process start time for PID {pid}") from error
+    return started
+
+
+def container_created(record):
+    try:
+        stamp = dt.datetime.fromisoformat(record["created"].replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            raise ValueError("missing timezone")
+        return stamp.replace(microsecond=0).timestamp()
+    except (AttributeError, KeyError, ValueError) as error:
+        raise ValueError("invalid container creation time") from error
+
+
+def classify(records):
+    missing = object()
+    pids = [record["labels"].get("divineruin.proof.run", missing) for record in records]
+    if all(pid is missing for pid in pids):
+        return "ordinary"
+    if any(pid is not missing and (not isinstance(pid, str) or not re.fullmatch(r"[1-9][0-9]*", pid)) for pid in pids):
+        raise ValueError("invalid Proof run PID")
+    if any(pid != pids[0] for pid in pids):
+        raise ValueError("inconsistent Proof run PIDs")
+    created = min(container_created(record) for record in records)
+    started = process_started(pids[0])
+    # ps reports whole seconds. Preserve ambiguous starts in the creation second.
+    return "dead" if started is None or started > created else "live"
+
+
+try:
+    print(classify([json.loads(line) for line in sys.stdin]))
+except (AttributeError, KeyError, TypeError, ValueError) as error:
+    sys.exit(f"worktree ownership: Proof run metadata for project {sys.argv[1]}: {error}")
+' "$project"
+}
+
 wt_sweep_candidates() {
   wt_identity || { wt_die "cannot identify this Git clone."; return 1; }
   [ -n "$WT_CLONE_ID" ] || { wt_die "cannot identify this Git clone."; return 1; }
   local projects containers live project resources kind id owner status first clone checkout
-  local candidates="" project_containers="" current_containers owned=0 overlap
+  local candidates="" project_containers="" active_proof_containers="" current_containers owned=0 overlap proof_state
   local clone_filter="label=com.divineruin.clone=$WT_CLONE_ID"
   projects="$(wt_clone_compose_projects)" || return 1
   containers="$(wt_resource_ids_for_kind container --filter "$clone_filter" --filter 'label=divineruin.acceptance=1')" \
@@ -75,7 +155,14 @@ wt_sweep_candidates() {
     IFS=$'\t' read -r clone checkout <<< "$first"
     [ "$clone" = "$WT_CLONE_ID" ] || continue
     owned=$((owned + 1))
-    printf '%s\n' "$live" | grep -qxF "$checkout" && continue
+    proof_state="$(wt_proof_run_state "$project" "$current_containers")" || return 1
+    case "$proof_state" in
+      vanished) continue ;;
+      live) active_proof_containers+="$current_containers"; continue ;;
+      ordinary) printf '%s\n' "$live" | grep -qxF "$checkout" && continue ;;
+      dead) ;;
+      *) wt_die "unknown Proof run state for project $project: $proof_state"; return 1 ;;
+    esac
     candidates+="compose"$'\t'"$project"$'\t'"$checkout"$'\t0\n'
     project_containers+="$current_containers"
   done <<< "$projects"
@@ -89,6 +176,7 @@ wt_sweep_candidates() {
     [ "$clone" = "$WT_CLONE_ID" ] || continue
     owned=$((owned + 1))
     printf '%s\n' "$live" | grep -qxF "$checkout" && continue
+    printf '%s\n' "$active_proof_containers" | grep -qxF "$id" && continue
     overlap=0
     if printf '%s' "$project_containers" | grep -qxF "$id"; then overlap=1; fi
     candidates+="livekit"$'\t'"$id"$'\t'"$checkout"$'\t'"$overlap"$'\n'
