@@ -3,23 +3,32 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+import pytest
 from acceptance.seeds import seed_off_catalog_wilds
 from pack_files import selected_combat_world
 from sample_fixtures import make_context, make_mock_room
 
+import ability_combat_registry
 import combat_end
 import combat_init
 import combat_phase
 import combat_support
+import combat_turn
 import conditions
 import db
 import db_mutations
+import db_mutations_concentration
+import db_mutations_resonance
 import db_queries
+from aelora_hearthfire_registration import GIFT as HEARTHFIRE
 from check_resolution_attack import AttackResult
 from combat_events import EventSink
+from participant_lifecycle import PartyLifecycle
 from session_data import CombatParticipant, CombatState
+from session_hydration import hydrate_session_state
 
 STARTER_LOCATION = selected_combat_world("fixture_quay", "accord_market_square")
 
@@ -97,10 +106,104 @@ def overkill_resolver(target: CombatParticipant):
     return resolver
 
 
+@pytest.fixture
+def handoff_factory(monkeypatch: pytest.MonkeyPatch) -> MagicMock:
+    import gameplay_agent
+
+    factory = MagicMock()
+    monkeypatch.setattr(gameplay_agent, "create_gameplay_agent", factory)
+    return factory
+
+
+async def test_guest_returns_at_own_anchor(reset_db_pool: str, handoff_factory: MagicMock) -> None:
+    pool = await db.get_pool()
+    host_id, guest_id = "cap_m44_host", "cap_m44_guest"
+    await seed_player(pool, host_id, hp={"current": 40, "max": 40})
+    await seed_player(
+        pool,
+        guest_id,
+        name="Bren",
+        hp={"current": 40, "max": 40},
+        death_history={"count": 1, "costs": []},
+        last_rested_settlement_id="fixture_inn",
+    )
+    room = make_mock_room()
+    room.remote_participants = {pid: SimpleNamespace(identity=pid) for pid in (host_id, guest_id)}
+    ctx = make_context(host_id, location_id="off_catalog_wilds", room=room)
+    session = ctx.userdata
+    host = await db_queries.get_player(host_id, conn=pool)
+    assert host is not None
+    await hydrate_session_state(session, host)
+    lifecycle = PartyLifecycle(
+        room,
+        session,
+        queries=db_queries,
+        resonance_mod=db_mutations_resonance,
+        concentration_mod=db_mutations_concentration,
+    )
+    try:
+        assert await lifecycle.authorize(guest_id) is not None
+        assert isinstance(await combat_init._start_combat_impl(ctx, "hollow_wisp", "A wisp coalesces."), tuple)
+        cs = session.combat_state
+        assert cs is not None
+        guest = cs.get_participant(guest_id)
+        assert guest is not None and not guest.is_dead
+        enemy = next(p for p in cs.participants if p.type == "enemy")
+        async with pool.acquire() as conn, conn.transaction():
+            await combat_support._resolve_attack_packet(
+                session,
+                enemy,
+                enemy.action_pool[0],
+                guest,
+                mutations=db_mutations,
+                queries=db_queries,
+                resolver=overkill_resolver(guest),
+                combat_state=cs,
+                conn=conn,
+                sink=EventSink(),
+            )
+        assert guest.is_dead
+
+        result = await combat_end.end_combat(ctx, "fled")
+        assert isinstance(result, tuple)
+        summary = handoff_factory.call_args.kwargs["chat_ctx"].messages()[0].text_content
+        response = json.loads(result[1])
+        revived = await db_queries.get_player(guest_id, conn=pool)
+        assert revived is not None
+        assert revived["location_id"] == "fixture_inn"
+        assert revived["hp"]["current"] == 40
+        assert revived["death_history"]["count"] == 2
+        assert revived["attributes"]["charisma"] == 7
+        host = await db_queries.get_player(host_id, conn=pool)
+        assert host is not None and host["death_history"]["count"] == 0
+        assert session.location_id == host["location_id"] == "off_catalog_wilds"
+        assert handoff_factory.call_args.args[1] == "off_catalog_wilds"
+        assert (response.get("death_contexts"), summary) == (
+            [
+                {
+                    "player_id": guest_id,
+                    "anchor": "fixture_inn",
+                    "revive_hp": 40,
+                    "death_count": 2,
+                    "tier": "moderate",
+                    "attribute": "charisma",
+                    "attribute_delta": -1,
+                    "maxhp_override_delta": 0,
+                    "hollow_killed": False,
+                    "hollowed_cleared": False,
+                }
+            ],
+            "Combat resolved: fled. Bren (cap_m44_guest) died. Mortaen returned them at fixture_inn with 40 HP. "
+            "Death count 2. Cost tier moderate.",
+        )
+    finally:
+        await lifecycle.aclose()
+
+
 # --- Scenario A: death -> tiered cost -> Mortaen anchor -> persisted history (AC1) ---
 
 
-async def test_defeat_applies_tiered_cost_and_revives_at_anchor(reset_db_pool: str) -> None:
+async def test_defeat_applies_tiered_cost_and_revives_at_anchor(reset_db_pool: str, handoff_factory: MagicMock) -> None:
     pool = await db.get_pool()
     player_id = "cap_m44_a"
     await seed_player(pool, player_id, death_history={"count": 1, "costs": []})  # next death = #2 (moderate)
@@ -132,11 +235,18 @@ async def test_defeat_applies_tiered_cost_and_revives_at_anchor(reset_db_pool: s
     await db_mutations.save_combat_state(cs.combat_id, cs.to_dict(), conn=pool)
     ctx.userdata.combat_state = cs
 
-    async with pool.acquire() as conn, conn.transaction():
-        end_data = await combat_end._end_combat_db(
-            ctx.userdata, cs, "defeat", mutations=db_mutations, queries=db_queries, conn=conn, sink=EventSink()
-        )
-    dc = end_data["death_context"]
+    result = await combat_end._end_combat_impl(ctx, "defeat")
+    assert isinstance(result, tuple)
+    summary = handoff_factory.call_args.kwargs["chat_ctx"].messages()[0].text_content
+    contexts = json.loads(result[1]).get("death_contexts")
+    assert (bool(contexts), summary) == (
+        True,
+        f"Combat resolved: defeat. Kael ({player_id}) died. Mortaen returned them at {_STARTER_ZONE} with 40 HP. "
+        "Death count 2. Cost tier moderate.",
+    )
+    (dc,) = contexts
+    assert dc["player_id"] == player_id
+    assert ctx.userdata.location_id == handoff_factory.call_args.args[1] == _STARTER_ZONE
     assert dc["tier"] == "moderate" and dc["death_count"] == 2
     assert dc["attribute_delta"] == -1 and dc["attribute"] is not None
 
@@ -219,7 +329,9 @@ async def test_overkill_instant_death_and_companion_auto_stabilizes(reset_db_poo
 # --- Scenario D: pre-combat Exhausted loads at combat start + survives the death lifecycle (AC4) ---
 
 
-async def test_precombat_exhausted_loads_then_survives_death(reset_db_pool: str) -> None:
+async def test_precombat_exhausted_loads_then_survives_death(
+    reset_db_pool: str, handoff_factory: MagicMock, monkeypatch: pytest.MonkeyPatch
+) -> None:
     pool = await db.get_pool()
     player_id = "cap_m44_d"
     exhausted = conditions.apply_condition([], "exhausted", source="forced_march")  # 1 stack
@@ -234,19 +346,35 @@ async def test_precombat_exhausted_loads_then_survives_death(reset_db_pool: str)
     loaded = cs.get_participant(player_id)
     assert loaded is not None and any(c["type"] == "exhausted" for c in loaded.conditions)
 
-    # The player falls; the defeat router persists the death AND the Exhausted survives it.
+    loaded.hp_current = 0
     loaded.is_fallen = True
     loaded.is_dead = True
-    async with pool.acquire() as conn, conn.transaction():
-        end_data = await combat_end._end_combat_db(
-            ctx.userdata, cs, "defeat", mutations=db_mutations, queries=db_queries, conn=conn, sink=EventSink()
-        )
-    assert end_data["death_context"]["death_count"] == 1  # first death recorded
+    cs.beat = "narration"
+
+    # A terminal ability result makes WRAP rebuild the handoff payload.
+    terminal_effects = {HEARTHFIRE: {"zones": [], "heals": []}}
+    real_facts = ability_combat_registry.facts
+
+    def with_terminal_effects(state: CombatState, effects: dict, *, terminal: bool = False) -> dict:
+        if terminal:
+            return terminal_effects
+        return real_facts(state, effects)
+
+    monkeypatch.setattr(ability_combat_registry, "facts", with_terminal_effects)
+    result = await combat_turn._resolve_phase_impl(ctx)
+    assert isinstance(result, tuple)
+    response = json.loads(result[1])
+    assert response["ability_effects"] == terminal_effects
+    (death,) = response["death_contexts"]
+    assert death["player_id"] == player_id
+    assert death["death_count"] == 1
+    assert death["anchor"] == _STARTER_ZONE
+    summary = handoff_factory.call_args.kwargs["chat_ctx"].messages()[0].text_content
+    assert f"died. Mortaen returned them at {_STARTER_ZONE}" in summary
 
     revived = await db_queries.get_player(player_id, conn=pool)
     assert revived is not None
-    assert end_data["death_context"]["anchor"] == _STARTER_ZONE  # off-catalog death -> tier-4
-    assert revived["location_id"] == end_data["death_context"]["anchor"]  # resurrected at anchor
+    assert revived["location_id"] == _STARTER_ZONE
     assert any(c["type"] == "exhausted" for c in (revived.get("conditions") or []))  # Exhausted survived
 
 

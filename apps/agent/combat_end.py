@@ -326,7 +326,7 @@ async def _end_combat_db(
             await patron_deeds.record_deed(player_id, deed, conn=conn)
             if deed == "won_combat" and not session.ally_present_for(player_id):
                 await patron_deeds.record_deed(player_id, "won_alone", conn=conn)
-    death_context, settled_hp = await settle_lives(
+    death_context, death_contexts, settled_hp = await settle_lives(
         cs, outcome, primary_id, combat_cleared, queries, mutations, conn, primary_regenerated=primary_id in regenerated
     )
 
@@ -390,6 +390,7 @@ async def _end_combat_db(
         "defeated_enemies": rewards.spoils.defeated_enemies,
         "weapon_durability": weapon_durability,
         "death_context": death_context,
+        "death_contexts": death_contexts,
         "primary_loot": rewards.primary_loot,
         "item_recipients": rewards.item_recipients,
         "primary_currency_gold": rewards.primary_currency_gold,
