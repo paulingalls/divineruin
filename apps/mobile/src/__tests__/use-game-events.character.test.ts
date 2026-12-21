@@ -7,6 +7,7 @@ import { sessionStore } from "@/stores/session-store";
 import { characterStore } from "@/stores/character-store";
 import { hudStore } from "@/stores/hud-store";
 import wire from "../../../../packages/shared/fixtures/event_wire.json";
+import { composeWireEvents } from "../../../../packages/shared/fixtures/event-wire";
 import favorEvents from "./fixtures/favor-neglect-event.json";
 import { SAMPLE_CHARACTER, encode, resetStores } from "./use-game-events.helpers";
 
@@ -116,7 +117,7 @@ test.each(["easy", "moderate", "hard"] as const)(
 );
 
 test("character identity routes patron updates before authentication resolves", () => {
-  const initial = wire.events.patron_session_init;
+  const initial = composeWireEvents().patron_session_init;
   const local = initial.character.player_id;
   characterStore.getState().setCharacter({ ...SAMPLE_CHARACTER, playerId: local });
   receiveGameEvent(initial);
@@ -134,7 +135,7 @@ test("character identity routes patron updates before authentication resolves", 
 });
 
 test("patron updates require local identity and session init projects Unbound", () => {
-  const initial = wire.events.patron_session_init;
+  const initial = composeWireEvents().patron_session_init;
   const local = initial.character.player_id;
   authStore.setState({ playerId: local });
   receiveGameEvent(initial);

@@ -16,7 +16,7 @@ cheapest feedback), One owner per rule M16.1, Engine stands apart from content,
 Testable design, SessionData split by actor, Narrated-only mechanics, Archetype
 synergies, Core residuals, Test helpers stand apart from the pack, Prompt caching
 on every LLM path, Each LLM use runs on a model chosen by eval, Every provider call is costed,
-Catalog admission from one registry, Packs load only the families they register.
+Catalog admission from one registry, Packs load only the families they register, Session init samples derive from one base.
 
 - **Stage A. Content is a release.** Outcome: a fixture region goes live on a
   running stack with no code change. Live world M17.1 (with One owner M16.2),
@@ -261,6 +261,13 @@ Goal: the duplication between Python and TypeScript ends (human 2026-11-28: "i t
 Measure: python3 -c 'import re; print("distance=%d" % len(re.findall(r"^- \[ \] ",open("docs/milestones/16_one_owner_per_rule.md").read(),re.M)))'
 `distance` is the number of unchecked pairs: 18 game rules computed twice, 27 content loaders, 7 enum lists and 9 wire contracts. The inventory came from a read-only sweep at 5a15cd1b (names, shared literals, content parsers, payloads, co-change). A pair found later is added as a box. Reading at creation (2026-11-28): distance=61.
 Candidates: M16.1 first, because a drifted rule gives a player a different result through REST than through voice. Image asset id (#879) has already drifted, then sale pricing, repair quote, the slot model and effective max HP. Several TS twins have no production caller (aethos_clock, creature_tiers, inventory_pools, traveling_merchant, the creature validators) and only need deleting. M16.2 shares the schema step of "Engine stands apart from content": the content schema files under `content/schema/` are where new content kinds get declared.
+
+## Session init samples derive from one base
+
+Goal: every full session_init payload written by hand in tests, fixtures and dev tools derives from one wire base, so a field the session_init schema adds is edited in one place (human 2026-12-21, accepting lesson #993 as the next milestone). Hand-built copies redded e2e:chromium on 12-20 (the quest condition kind) and native session-gestures on 12-21 (a fixture addressed to `player_1`).
+Measure: python3 -c 'import json,os; ev=json.load(open("packages/shared/fixtures/event_wire.json"))["events"]; e=sum(isinstance(v,dict) and v.get("type")=="session_init" for v in ev.values()); n=os.path.exists("apps/agent/tests/native_transport/session_init_fixture.json"); t="type: \"session_init\"" in open("e2e/fixtures/session.ts").read(); d="type:\x27session_init\x27" in open("apps/server/src/debug-page.ts").read(); print("distance=%d wire=%d native=%d e2e=%d debug=%d" % (abs(e-1)+n+t+d,e,n,t,d))'
+`distance` counts the hand-written full session_init payloads beyond one base: each extra session_init event in event_wire.json (or a missing base), the native transport JSON fixture, e2e's literal and the debug page's literals. Blind spot: a new hand-written copy at an unnamed site is not counted; slate and story reviews look for one. Reading at creation (develop a82be683b, v0.124.6, 2026-12-21): distance=6 wire=4 native=1 e2e=1 debug=1.
+Candidates: sprint session-init-base (wire base and deltas, native fixture, e2e and debug page).
 
 ## Catalog admission from one registry
 

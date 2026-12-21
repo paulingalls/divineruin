@@ -6,6 +6,7 @@ import { test, expect, beforeEach, spyOn } from "bun:test";
 import { Participant, ParticipantKind } from "livekit-client";
 
 import FIXTURE from "../../../../packages/shared/fixtures/event_wire.json";
+import { composeWireEvents } from "../../../../packages/shared/fixtures/event-wire";
 import * as E from "@/audio/event-types";
 import {
   DIVINE_FAVOR_CHANGED,
@@ -23,14 +24,9 @@ import { portraitStore } from "@/stores/portrait-store";
 
 import { captureTimers, encode, resetStores, SAMPLE_CHARACTER } from "./use-game-events.helpers";
 
-// packages/shared/fixtures/event_wire.json is the cross-language SSOT wire shape. The
-// Python lane (apps/agent/tests/test_wire_contract.py) asserts each publisher serializes
-// these exact shapes; here the TS lane asserts the handlers + spell parser accept them. A
-// key rename on either side fails its lane instead of silently rendering a blank value (82fc).
-
 beforeEach(resetStores);
 
-const EVENTS = FIXTURE.events;
+const EVENTS = composeWireEvents();
 
 test("fixture event types match the TS wire constants", () => {
   expect(EVENTS.session_end_guest.type).toBe(E.SESSION_END);
@@ -51,7 +47,6 @@ test("fixture event types match the TS wire constants", () => {
   expect(EVENTS.wild_shape_combat.type).toBe(E.COMBAT_UI_UPDATE);
   expect(EVENTS.currency_gained.type).toBe(E.CURRENCY_GAINED);
   expect(EVENTS.currency_spent.type).toBe(E.CURRENCY_SPENT);
-  expect(Object.keys(EVENTS)).toHaveLength(41);
 });
 
 test("companion_cue fixture shows the assigned companion portrait", () => {

@@ -24,19 +24,19 @@ roles:               # harness/model[/effort]; a card's Executor: line overrides
   # Effort buys back judgment where a miss is silent: planner and angle-reviewer at high.
   # Medium elsewhere; low effort on executor/fixer cuts corners that surface only at land.
   # Terra loses on long multi-step coding (needs xhigh to near Sol, then costs more).
-  lead: claude/claude-opus-5-5
+  lead: claude/claude-opus-5-6
   planner: codex/gpt-6.1-sol/high
   executor: codex/gpt-6.2-sol/medium
   # claude, so the story diff review is the cross-family look at a codex executor.
-  reviewer: claude/claude-opus-5-5/medium
+  reviewer: claude/claude-opus-5-6/medium
   # /high: a plan review is cheap relative to a story built on a plan nobody argued with.
-  plan-reviewer: claude/claude-opus-5-5/high
+  plan-reviewer: claude/claude-opus-5-6/high
   # codex: the lead authors the slate on claude.
   slate-reviewer: codex/gpt-6.2-sol/medium
   # claude: in the patron-combat-edges side-by-side (same range), Opus found 5 real issues and
   # GPT 6.1 found 1, with no overlap (human 2026-11-18). The code it reviews is written by codex,
   # so it stays cross-family. It reads the whole sprint diff; the fixer reads the findings.
-  angle-reviewer: claude/claude-opus-5-5/high
+  angle-reviewer: claude/claude-opus-5-6/high
   fixer: codex/gpt-6.2-sol/medium
   # Security angle only (sprint.py runs it when angle.stem == "security"). An exact CLEAR
   # skips the security angle-reviewer, so read its reasons before trusting them: Haiku

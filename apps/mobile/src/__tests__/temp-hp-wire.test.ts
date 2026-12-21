@@ -2,10 +2,10 @@ import { beforeEach, expect, test } from "bun:test";
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import { characterStore } from "@/stores/character-store";
 import { hudStore } from "@/stores/hud-store";
-import FIXTURE from "../../../../packages/shared/fixtures/event_wire.json";
+import { composeWireEvents } from "../../../../packages/shared/fixtures/event-wire";
 import { encode, resetStores, SAMPLE_CHARACTER } from "./use-game-events.helpers";
 
-const events = FIXTURE.events;
+const events = composeWireEvents();
 const playerId = events.temp_hp_session_set.character.player_id;
 
 function send(event: object) {

@@ -1,4 +1,4 @@
-import eventWire from "../../../../packages/shared/fixtures/event_wire.json";
+import { composeWireEvents } from "../../../../packages/shared/fixtures/event-wire";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ConnectionState } from "livekit-client";
 import { SwipeUpTrigger } from "@/session/swipe-up-trigger";
@@ -91,7 +91,7 @@ export default function SessionTestScreen() {
 
   useEffect(() => {
     if (gestureFixture) {
-      const fixture = eventWire.events.temp_hp_session_clear;
+      const fixture = composeWireEvents().temp_hp_session_clear;
       // The Maestro flow signs in first; a session_init addressed to anyone else is dropped.
       const recipient = authStore.getState().playerId ?? fixture.player_id;
       handleGameEvent({

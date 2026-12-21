@@ -2,19 +2,18 @@
 
 import asyncio
 import json
-from pathlib import Path
 from typing import cast
 from unittest.mock import AsyncMock, patch
 
 from _paid_tests import install_paid_call_guard
+from event_wire_fixture import compose_wire_events
 from sample_fixtures import make_mock_room
 
 import event_types as E
 from event_bus import EventBus
 from game_events import publish_game_event, publish_hidden_revealed
 
-FIXTURE_PATH = Path(__file__).resolve().parents[3] / "packages/shared/fixtures/event_wire.json"
-EVENTS = json.loads(FIXTURE_PATH.read_text())["events"]
+EVENTS = compose_wire_events()
 GUEST = EVENTS["session_end_guest"]
 
 
@@ -42,7 +41,7 @@ async def refusals() -> list[dict]:
     return results
 
 
-async def capture_events() -> tuple[list[str], str]:
+async def capture_events() -> tuple[list[str], str, dict[str, str]]:
     from caster_state import ResonanceTrack
     from hollow_echo import OVERREACH_THRESHOLD, resolve_hollow_echo
     from leveling import build_level_up_payload, get_level_up_rewards
@@ -131,7 +130,15 @@ async def capture_events() -> tuple[list[str], str]:
     cancelled = {key: value for key, value in EVENTS["session_end_cancelled"].items() if key != "type"}
     await publish_game_event(room, E.SESSION_END, cancelled, bus)
     cancellation = room.local_participant.publish_data.await_args.args[0].decode()
-    return packets, cancellation
+    session_packets = {}
+    for name, packet in EVENTS.items():
+        if packet["type"] == E.SESSION_INIT:
+            payload = {key: value for key, value in packet.items() if key != "type"}
+            await publish_game_event(
+                room, E.SESSION_INIT, payload, bus, destination_identities=[payload["character"]["player_id"]]
+            )
+            session_packets[name] = room.local_participant.publish_data.await_args.args[0].decode()
+    return packets, cancellation, session_packets
 
 
 async def reveal() -> dict:
@@ -161,10 +168,16 @@ async def reveal() -> dict:
 
 async def main() -> None:
     install_paid_call_guard()
-    packets, cancellation = await capture_events()
+    packets, cancellation, session_packets = await capture_events()
     print(
         json.dumps(
-            {"refusals": await refusals(), "packets": packets, "cancellation": cancellation, "reveal": await reveal()}
+            {
+                "refusals": await refusals(),
+                "packets": packets,
+                "cancellation": cancellation,
+                "session_packets": session_packets,
+                "reveal": await reveal(),
+            }
         )
     )
 

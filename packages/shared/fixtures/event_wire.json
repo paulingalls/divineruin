@@ -1,5 +1,5 @@
 {
-  "_doc": "Canonical wire-shape fixture (story-007). The single source of truth both lanes assert against: the Python agent publishers must serialize these exact shapes, and the TS mobile handlers/parsers must accept them. A key rename on either side fails its lane's wire-contract test instead of silently rendering a blank value (concern 82fc). Each event is the full top-level wire object {type, ...payload} as flat-merged by game_events.publish_game_event.",
+  "_doc": "Shared Python and TypeScript wire samples. Events are flat wire objects. Overlay each named session_init_deltas entry on events.temp_hp_session_clear, merging objects and replacing arrays and scalar values.",
   "events": {
     "currency_gained": {
       "type": "currency_gained",
@@ -16,132 +16,6 @@
       "currency": "gold",
       "source": "repair",
       "new_balance": 0
-    },
-    "temp_hp_session_set": {
-      "type": "session_init",
-      "character": {
-        "player_id": "player_1",
-        "name": "Kael",
-        "race": "human",
-        "class": "warrior",
-        "level": 5,
-        "xp": 450,
-        "location_id": "accord",
-        "location_name": "Upgrade Test Room",
-        "hp": {
-          "current": 25,
-          "max": 25
-        },
-        "attributes": {
-          "strength": 14,
-          "dexterity": 12,
-          "constitution": 14,
-          "intelligence": 10,
-          "wisdom": 13,
-          "charisma": 8
-        },
-        "ac": 16,
-        "gold": 35,
-        "proficiencies": ["Athletics", "Survival"],
-        "saving_throw_proficiencies": ["Strength", "Constitution"],
-        "equipment": {
-          "main_hand": {
-            "name": "Iron Longsword"
-          },
-          "armor": {
-            "name": "Chain Mail"
-          },
-          "shield": null
-        },
-        "temp_hp": 7,
-        "deity": null,
-        "portrait_url": null,
-        "divine_favor": null
-      },
-      "location": null,
-      "player_id": "player_1",
-      "world_state": {
-        "time": "evening"
-      },
-      "inventory_revision": "0",
-      "inventory": [],
-      "quests": [],
-      "abilities": [],
-      "patron_revision": 0,
-      "map_progress": [],
-      "map_locations": [],
-      "portraits": {
-        "companion": null,
-        "npcs": {}
-      },
-      "spells": {
-        "core": [],
-        "learned": []
-      },
-      "companion": null
-    },
-    "temp_hp_session_changed": {
-      "type": "session_init",
-      "character": {
-        "player_id": "player_1",
-        "name": "Kael",
-        "race": "human",
-        "class": "warrior",
-        "level": 5,
-        "xp": 450,
-        "location_id": "accord",
-        "location_name": "Upgrade Test Room",
-        "hp": {
-          "current": 22,
-          "max": 25
-        },
-        "attributes": {
-          "strength": 14,
-          "dexterity": 12,
-          "constitution": 14,
-          "intelligence": 10,
-          "wisdom": 13,
-          "charisma": 8
-        },
-        "ac": 16,
-        "gold": 35,
-        "proficiencies": ["Athletics", "Survival"],
-        "saving_throw_proficiencies": ["Strength", "Constitution"],
-        "equipment": {
-          "main_hand": {
-            "name": "Iron Longsword"
-          },
-          "armor": {
-            "name": "Chain Mail"
-          },
-          "shield": null
-        },
-        "temp_hp": 3,
-        "deity": null,
-        "portrait_url": null,
-        "divine_favor": null
-      },
-      "location": null,
-      "player_id": "player_1",
-      "world_state": {
-        "time": "evening"
-      },
-      "inventory_revision": "0",
-      "inventory": [],
-      "quests": [],
-      "abilities": [],
-      "patron_revision": 0,
-      "map_progress": [],
-      "map_locations": [],
-      "portraits": {
-        "companion": null,
-        "npcs": {}
-      },
-      "spells": {
-        "core": [],
-        "learned": []
-      },
-      "companion": null
     },
     "temp_hp_session_clear": {
       "type": "session_init",
@@ -184,7 +58,26 @@
         "portrait_url": null,
         "divine_favor": null
       },
-      "location": null,
+      "location": {
+        "id": "accord",
+        "name": "Upgrade Test Room",
+        "atmosphere": "controlled native transport fixture",
+        "region": "Acceptance",
+        "tags": ["test", "safe"],
+        "ambient_sounds": "silence",
+        "tier": 1,
+        "district": "transport",
+        "region_type": "city",
+        "terrain": "urban",
+        "exits": {},
+        "corruption_level": 0,
+        "map_position": {
+          "x": 0,
+          "y": 0,
+          "label": "Upgrade Test Room",
+          "region": "Acceptance"
+        }
+      },
       "player_id": "player_1",
       "world_state": {
         "time": "evening"
@@ -694,129 +587,6 @@
       "type": "play_sound",
       "sound_name": "action_discover_reveal"
     },
-    "patron_session_init": {
-      "type": "session_init",
-      "character": {
-        "player_id": "wire_patron",
-        "name": "Upgrade Test Hero",
-        "race": "human",
-        "class": "warrior",
-        "level": 3,
-        "xp": 450,
-        "location_id": "accord_market_square",
-        "location_name": "Upgrade Test Room",
-        "hp": {
-          "current": 25,
-          "max": 30
-        },
-        "attributes": {
-          "strength": 14,
-          "dexterity": 12,
-          "constitution": 14,
-          "intelligence": 10,
-          "wisdom": 13,
-          "charisma": 8
-        },
-        "ac": 16,
-        "gold": 35,
-        "proficiencies": ["Athletics", "Survival"],
-        "saving_throw_proficiencies": ["Strength", "Constitution"],
-        "equipment": {
-          "main_hand": {
-            "name": "Iron Longsword"
-          },
-          "armor": {
-            "name": "Chain Mail"
-          },
-          "shield": null
-        },
-        "temp_hp": 0,
-        "deity": null,
-        "portrait_url": null,
-        "divine_favor": {
-          "patron": "veythar",
-          "level": 40,
-          "max": 61
-        }
-      },
-      "location": {
-        "id": "accord_market_square",
-        "name": "Accord Market Square",
-        "atmosphere": "controlled native transport fixture",
-        "region": "Acceptance",
-        "tags": ["test", "safe"],
-        "ambient_sounds": "silence",
-        "tier": 1,
-        "district": "transport",
-        "region_type": "city",
-        "terrain": "urban",
-        "exits": {},
-        "corruption_level": 0,
-        "map_position": {
-          "x": 0,
-          "y": 0,
-          "label": "Upgrade Test Room",
-          "region": "Acceptance"
-        }
-      },
-      "world_state": {
-        "time": "morning"
-      },
-      "abilities": [
-        {
-          "id": "veythar_scholars_ward",
-          "name": "Scholar's Ward",
-          "recharge": "always",
-          "status": "active",
-          "tier": "Acknowledged",
-          "eligible": true,
-          "spent": false,
-          "available": false,
-          "reason": "This ability is always-on; it cannot be activated.",
-          "state": "locked"
-        },
-        {
-          "id": "veythar_lorekeepers_library",
-          "name": "Lorekeeper's Library",
-          "recharge": "long_rest",
-          "status": "active",
-          "tier": "Devoted",
-          "eligible": true,
-          "spent": false,
-          "available": true,
-          "reason": null,
-          "state": "ready"
-        },
-        {
-          "id": "veythar_wellspring_echo",
-          "name": "Wellspring Echo",
-          "recharge": "per_session",
-          "status": "active",
-          "tier": "Exalted",
-          "eligible": false,
-          "spent": false,
-          "available": false,
-          "reason": "Requires Exalted tier.",
-          "state": "locked"
-        }
-      ],
-      "patron_revision": 0,
-      "player_id": "wire_patron",
-      "inventory_revision": "0",
-      "inventory": [],
-      "quests": [],
-      "map_progress": [],
-      "map_locations": [],
-      "portraits": {
-        "companion": null,
-        "npcs": {}
-      },
-      "spells": {
-        "core": [],
-        "learned": []
-      },
-      "companion": null
-    },
     "patron_abilities_updated": {
       "type": "patron_abilities_updated",
       "player_id": "wire_patron",
@@ -864,6 +634,98 @@
         }
       ],
       "patron_revision": 0
+    }
+  },
+  "session_init_deltas": {
+    "native_transport_session_init": {
+      "character": {
+        "player_id": "native-transport-player",
+        "name": "Upgrade Test Hero",
+        "location_id": "upgrade_test_room"
+      },
+      "location": {
+        "id": "upgrade_test_room"
+      },
+      "player_id": "native-transport-player"
+    },
+    "temp_hp_session_set": {
+      "character": {
+        "hp": {
+          "current": 25
+        },
+        "temp_hp": 7
+      }
+    },
+    "temp_hp_session_changed": {
+      "character": {
+        "hp": {
+          "current": 22
+        },
+        "temp_hp": 3
+      }
+    },
+    "patron_session_init": {
+      "character": {
+        "player_id": "wire_patron",
+        "name": "Upgrade Test Hero",
+        "level": 3,
+        "location_id": "accord_market_square",
+        "hp": {
+          "current": 25,
+          "max": 30
+        },
+        "divine_favor": {
+          "patron": "veythar",
+          "level": 40,
+          "max": 61
+        }
+      },
+      "location": {
+        "id": "accord_market_square",
+        "name": "Accord Market Square"
+      },
+      "world_state": {
+        "time": "morning"
+      },
+      "abilities": [
+        {
+          "id": "veythar_scholars_ward",
+          "name": "Scholar's Ward",
+          "recharge": "always",
+          "status": "active",
+          "tier": "Acknowledged",
+          "eligible": true,
+          "spent": false,
+          "available": false,
+          "reason": "This ability is always-on; it cannot be activated.",
+          "state": "locked"
+        },
+        {
+          "id": "veythar_lorekeepers_library",
+          "name": "Lorekeeper's Library",
+          "recharge": "long_rest",
+          "status": "active",
+          "tier": "Devoted",
+          "eligible": true,
+          "spent": false,
+          "available": true,
+          "reason": null,
+          "state": "ready"
+        },
+        {
+          "id": "veythar_wellspring_echo",
+          "name": "Wellspring Echo",
+          "recharge": "per_session",
+          "status": "active",
+          "tier": "Exalted",
+          "eligible": false,
+          "spent": false,
+          "available": false,
+          "reason": "Requires Exalted tier.",
+          "state": "locked"
+        }
+      ],
+      "player_id": "wire_patron"
     }
   },
   "spell_row": {

@@ -1,14 +1,14 @@
 from unittest.mock import AsyncMock
 
 import pytest
+from event_wire_fixture import compose_wire_events
 from sample_fixtures import fake_location_content
-from test_wire_contract import FIXTURE
 
 import db_session_queries
 from combat_ui_update import build_combat_ui_update
 from session_data import CombatParticipant, CombatState
 
-EVENTS = FIXTURE["events"]
+EVENTS = compose_wire_events()
 
 
 @pytest.mark.parametrize("fixture_name,legacy", [("set", False), ("changed", False), ("clear", False), ("clear", True)])

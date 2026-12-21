@@ -1,7 +1,7 @@
 import type { SessionInit } from "@divineruin/shared/wire/game_event";
-import eventWire from "../../../../packages/shared/fixtures/event_wire.json";
+import { composeWireEvents } from "../../../../packages/shared/fixtures/event-wire";
 
-const fixture = eventWire.events.temp_hp_session_clear;
+const fixture = composeWireEvents().temp_hp_session_clear;
 
 export function sessionInitFixture(
   character: Partial<SessionInit["character"]> = {},
@@ -22,5 +22,5 @@ export function sessionLocation(
   fields: Pick<NonNullable<SessionInit["location"]>, "id" | "name"> &
     Partial<NonNullable<SessionInit["location"]>>,
 ): NonNullable<SessionInit["location"]> {
-  return { ...eventWire.events.patron_session_init.location, tier: 1, ...fields };
+  return { ...fixture.location, tier: 1, ...fields };
 }

@@ -1,10 +1,11 @@
 import { beforeEach, expect, test } from "bun:test";
 import FIXTURE from "../../../../packages/shared/fixtures/event_wire.json";
+import { composeWireEvents } from "../../../../packages/shared/fixtures/event-wire";
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import { authStore } from "@/stores/auth-store";
 import { panelStore } from "@/stores/panel-store";
 import { characterStore } from "@/stores/character-store";
-const EVENTS = FIXTURE.events;
+const EVENTS = composeWireEvents();
 beforeEach(() => {
   panelStore.getState().reset();
   characterStore.getState().clear();
