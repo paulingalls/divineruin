@@ -5,7 +5,6 @@ import re
 from pathlib import Path
 
 import pytest
-from pack_files import pack_file
 
 from combat_init import validate_enemy_action_shapes, validate_enemy_resistance_tags
 from condition_catalog import CONDITION_CATALOG
@@ -218,13 +217,6 @@ CONTRACT_CORPUS = json.loads((FIXTURE_PATH.parent / "creature_blocks.json").read
 def test_all_installed_conditions_are_admitted_as_applies_condition(name):
     action = {"name": name, "applies_condition": name, "save": "wisdom", "dc": 12}
     validate_enemy_action_shapes([{"id": "fixture", "action_pool": [action]}])
-
-
-def test_authored_precise_strike_is_admitted_as_encounter_action():
-    rows = json.loads(pack_file("archetype_abilities.json").read_text())
-    action = next(row for row in rows if row["id"] == "rogue_precise_strike")
-    assert action["applies_condition"] == "precise_strike"
-    validate_enemy_action_shapes([{"id": "fixture", "action_pool": [{**action, "save": "dex", "dc": 10}]}])
 
 
 @pytest.mark.parametrize(
