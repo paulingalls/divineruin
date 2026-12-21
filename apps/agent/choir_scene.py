@@ -137,6 +137,14 @@ async def end(session, state, outcome, *, mutations, queries, conn):
     await mutations.set_player_flag(session.primary_player_id, key(state.location_id), json.dumps(result), conn=conn)
 
 
+def discovery_targets(state: CombatState | None) -> tuple[str, ...] | None:
+    if choir_encounter.read_record(state) is None:
+        return None
+    source = choir_encounter.owner(state)
+    assert source is not None
+    return source.id, f"{source.id}_core"
+
+
 async def check_data(session, player, *, queries=db_queries):
     if session.in_combat:
         return player

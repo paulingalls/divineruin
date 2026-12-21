@@ -20,7 +20,7 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
     import still_illusions
     import still_scene
     from action_contracts_still import STILL_ZONE_KINDS
-    from encounter_action_registry import EncounterActions, EncounterSearch
+    from encounter_action_registry import DiscoveryInvestigation, EncounterActions, EncounterDiscovery, EncounterSearch
     from encounter_effect_registry import EncounterEffects
     from encounter_registry import EncounterFamily
     from encounter_state_registry import MAINTENANCE_INTERVAL, EncounterMaintenance, PersistedCondition
@@ -52,6 +52,11 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
             special=still_actions.resolve_special,
             search=EncounterSearch(
                 tuple(still_encounter.SEARCH_ACTIONS), still_encounter.SEARCH_TARGET, still_encounter.resolve_search
+            ),
+            discovery=EncounterDiscovery(
+                still_illusions.discovery_targets,
+                "Still discovery requires a declared Interact search action.",
+                DiscoveryInvestigation(still_illusions.ID_PREFIX, still_illusions.investigate),
             ),
             range_check=still_actions.owner_range_refusal,
         ),

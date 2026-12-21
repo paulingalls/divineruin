@@ -199,17 +199,20 @@ async def test_final_anchor_write_failure_rolls_back_before_retry(still, monkeyp
 
 
 async def test_discover_check_cannot_reveal_still_anchors(still):
-    await enter(still)
+    entry, state = await enter(still)
+    record = state.family_records["still"]
     events = published_payloads(still.sd.room)
-    roll = {
-        "kind": "discover",
-        "synergy_context": "none",
-        "skill": "perception",
-        "target": "still_anchors",
-        "hearing_only": False,
-    }
-    refusal = await still.command("check", {"roll": roll}, error=True)
-    assert "Still discovery requires a declared Interact search action" in refusal
+    search_target = entry["still"]["search_actions"][0]["target_id"]
+    for target in (search_target, record["owner_id"], *record["anchor_ids"]):
+        roll = {
+            "kind": "discover",
+            "synergy_context": "none",
+            "skill": "perception",
+            "target": target,
+            "hearing_only": False,
+        }
+        refusal = await still.command("check", {"roll": roll}, error=True)
+        assert refusal == "Still discovery requires a declared Interact search action.", target
     assert (await still.reload()).family_records["still"]["revealed_ids"] == []
     assert published_payloads(still.sd.room) == events
 
