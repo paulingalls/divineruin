@@ -55,7 +55,13 @@
         "type": {
           "const": "session_init"
         }
-      }
+      },
+      "allOf": [
+        {
+          "$ref": "events/session.schema.json#/$defs/sessionInit"
+        }
+      ],
+      "unevaluatedProperties": false
     },
     "sessionEnd": {
       "type": "object",

@@ -5,7 +5,7 @@ import uuid
 from contextlib import AsyncExitStack
 from unittest.mock import AsyncMock, patch
 
-from acceptance.seeds import seed_player_with_pools
+from acceptance.seeds import neutral_attributes, seed_player_with_pools
 from acceptance.voice_condition_harness import ScenarioModel
 from livekit.agents import Agent, AgentSession
 from pack_files import inn_location, selected_combat_world
@@ -52,6 +52,8 @@ class AbilityWalk:
         self.stack.push_async_callback(self.session.aclose)
 
     async def patch(self, **data):
+        if "attributes" in data:
+            data["attributes"] = neutral_attributes(**data["attributes"])
         await self.pool.execute(
             "UPDATE players SET data=data || $2::jsonb WHERE player_id=$1", self.player, json.dumps(data)
         )

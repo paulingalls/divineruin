@@ -24,7 +24,7 @@ from game_events import publish_game_event
 from multiplayer_transcription import MultiParticipantTranscriber
 from native_transport.choir_turns import ChoirProbeTurns
 from native_transport.lifecycle import run_cancellable
-from native_transport_probe import SESSION_INIT_FIXTURE, ProbeState, run_probe
+from native_transport_probe import ProbeState, run_probe, session_init_hydration
 
 
 async def receive_commands(
@@ -158,8 +158,7 @@ async def receive_commands(
             native_monitor = asyncio.create_task(observe_native())
             player = await db_queries.get_player(identity)
             assert player is not None
-            hydration = json.loads(json.dumps(SESSION_INIT_FIXTURE))
-            hydration["character"].update(player_id=identity, hp=player["hp"], xp=player["xp"], level=player["level"])
+            hydration = session_init_hydration(identity, hp=player["hp"], xp=player["xp"], level=player["level"])
             await publish_game_event(room, "session_init", hydration, destination_identities=[identity])
             if probe_turns:
                 await asyncio.wait_for(monitor, timeout=20)

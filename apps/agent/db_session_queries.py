@@ -36,10 +36,7 @@ async def _enrich_quests_with_scene_hints(quests: list[dict]) -> list[dict]:
             sid = entry.get("scene_id")
             if sid and sid not in scene_ids:
                 scene_ids.append(sid)
-    if not scene_ids:
-        return quests
-
-    scene_cache = await db_content_queries.get_scenes_batch(scene_ids)
+    scene_cache = await db_content_queries.get_scenes_batch(scene_ids) if scene_ids else {}
     for q in quests:
         scene = _resolve_scene_from_graph(scene_cache, q, q.get("current_stage", 0))
         hints: list[str] = []
@@ -99,6 +96,54 @@ async def _build_player_spells(player_id: str, player: dict | None) -> dict:
     return {"core": core, "learned": learned}
 
 
+def _character_projection(player_id: str, player: dict, favor: dict | None) -> dict:
+    # A field every player writer stores is copied only when present, so a corrupt row fails at
+    # publish with the schema's /character path instead of reaching the HUD as invented stats.
+    # Only display fields legacy rows legitimately omit get a default.
+    character = {
+        "player_id": player_id,
+        "race": player.get("race", ""),
+        "location_name": player.get("location_name", ""),
+        "temp_hp": temp_hp.from_player(player),
+        "deity": player.get("deity"),
+        "portrait_url": player.get("portrait_url"),
+        "divine_favor": favor,
+    }
+    for key in (
+        "name",
+        "class",
+        "level",
+        "xp",
+        "location_id",
+        "attributes",
+        "ac",
+        "proficiencies",
+        "saving_throw_proficiencies",
+        "equipment",
+        "gold",
+    ):
+        if key in player:
+            character[key] = player[key]
+    if "hp" in player:
+        hp = effective_hp(player)
+        character["hp"] = {"current": hp["current"], "max": hp["max"]}
+    for key in ("stamina", "focus", "skill_tiers", "admitted_spell_sources", "conditions"):
+        if key in player:
+            character[key] = player[key]
+    flags = player.get("flags", {})
+    if "onboarding_beat" in flags:
+        character["flags"] = {"onboarding_beat": flags["onboarding_beat"]}
+
+    if (
+        rules_engine._get_skill_tier(player, "arcana") == "trained"
+        and rules_engine._get_earned_skill_tier(player, "arcana") == "untrained"
+    ):
+        character["skill_tiers"] = {**player.get("skill_tiers", {}), "arcana": "trained"}
+        if "proficiencies" in character:
+            character["proficiencies"] = [*character["proficiencies"], "arcana"]
+    return character
+
+
 async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     """Build the full session_init payload for a player."""
     # Fetch player first (need location_id), then parallelize the rest
@@ -106,16 +151,6 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     from patron_ability_events import snapshot
 
     patron_snapshot = snapshot(player_id, player, revision)
-    if player is not None:
-        player = {**player, "player_id": player_id, "temp_hp": temp_hp.from_player(player)}
-        if "hp" in player:
-            player["hp"] = effective_hp(player)
-        if player.get("divine_favor") is not None:
-            player["divine_favor"] = {**player["divine_favor"], **patron_snapshot["divine_favor"]}
-        arcana_tier = rules_engine._get_skill_tier(player, "arcana")
-        if arcana_tier == "trained" and rules_engine._get_earned_skill_tier(player, "arcana") == "untrained":
-            player["skill_tiers"] = {**player.get("skill_tiers", {}), "arcana": arcana_tier}
-            player["proficiencies"] = [*player.get("proficiencies", []), "arcana"]
     location_id = player.get("location_id", "") if player else ""
 
     location, inventory, quests, map_progress, locations = await asyncio.gather(
@@ -151,7 +186,9 @@ async def get_session_init_payload(player_id: str, *, world_time: str) -> dict:
     spell_list = await _build_player_spells(player_id, player)
 
     return {
-        "character": player,
+        "character": _character_projection(player_id, player, patron_snapshot["divine_favor"])
+        if player is not None
+        else None,
         "abilities": patron_snapshot["abilities"],
         "patron_revision": patron_snapshot["patron_revision"],
         "location": location if location_id else None,

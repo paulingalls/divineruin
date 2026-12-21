@@ -11,6 +11,7 @@ import sys
 import threading
 import time
 from collections.abc import Awaitable, Callable
+from copy import deepcopy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
@@ -44,6 +45,13 @@ from game_events import publish_game_event
 from native_transport.evidence import reject_credentials
 from native_transport.lifecycle import run_cancellable
 from native_transport.microphone import receive_marker
+
+
+def session_init_hydration(identity: str, **character: Any) -> dict:
+    payload = deepcopy(SESSION_INIT_FIXTURE)
+    payload["player_id"] = identity
+    payload["character"].update(character, player_id=identity)
+    return payload
 
 
 def build_tone_frames() -> list[rtc.AudioFrame]:
@@ -272,10 +280,7 @@ async def run_probe(
         if fault != "withhold-audio":
             audio_source, _track, _publication = await publish_audio_frames(room, build_tone_frames())
         if fault != "withhold-event":
-            hydration = {
-                **SESSION_INIT_FIXTURE,
-                "character": {**SESSION_INIT_FIXTURE["character"], "player_id": mobile_identity},
-            }
+            hydration = session_init_hydration(mobile_identity)
             await publish_game_event(
                 room,
                 E.SESSION_INIT,
