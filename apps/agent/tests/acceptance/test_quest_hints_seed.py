@@ -1,4 +1,5 @@
 import asyncio
+import importlib
 import json
 import re
 import uuid
@@ -10,7 +11,7 @@ from acceptance.test_creature_catalog import seed_content
 from pack_files import scratch_pack
 
 
-def test_quest_hints_commit_and_invalid_maps_roll_back(
+def test_quest_rows_commit_and_schema_refusals_roll_back(
     fresh_migrated_db: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> None:
     pack = scratch_pack(tmp_path, monkeypatch)
@@ -58,3 +59,44 @@ def test_quest_hints_commit_and_invalid_maps_roll_back(
         assert refusal.value.code == 1
         assert asyncio.run(rows(fresh_migrated_db))["quests"] == before
         assert f"quests.json: fixture_bell: {diagnostic}" in capfd.readouterr().out
+
+    quest["global_hints"] = hints
+    first_stage = quest["stages"][0]
+    conditions = first_stage["completion_conditions"]
+    content_check = importlib.import_module("content_check")
+    kind = conditions["type"]
+    conditions["type"] = "location_reched"
+    quest_file.write_text(json.dumps(authored))
+    unknown_kind = "quests.json: fixture_bell: /stages/0/completion_conditions/type: 'location_reched' is not one of"
+    assert content_check.main() == 1
+    assert unknown_kind in capfd.readouterr().out
+    with pytest.raises(SystemExit) as refusal:
+        asyncio.run(seed_content.main())
+    assert refusal.value.code == 1
+    assert unknown_kind in capfd.readouterr().out
+    assert asyncio.run(rows(fresh_migrated_db))["quests"] == before
+
+    conditions["type"] = kind
+    location = conditions.pop("location")
+    quest_file.write_text(json.dumps(authored))
+    missing_location = (
+        "quests.json: fixture_bell: /stages/0/completion_conditions/location: required property is missing"
+    )
+    assert content_check.main() == 1
+    assert missing_location in capfd.readouterr().out
+    with pytest.raises(SystemExit) as refusal:
+        asyncio.run(seed_content.main())
+    assert refusal.value.code == 1
+    assert missing_location in capfd.readouterr().out
+    assert asyncio.run(rows(fresh_migrated_db))["quests"] == before
+
+    conditions["location"] = location
+    first_stage["on_complete"]["xp"] = "10"
+    quest_file.write_text(json.dumps(authored))
+    with pytest.raises(SystemExit) as refusal:
+        asyncio.run(seed_content.main())
+    assert refusal.value.code == 1
+    assert (
+        "quests.json: fixture_bell: /stages/0/on_complete/xp: '10' is not of type 'integer'" in capfd.readouterr().out
+    )
+    assert asyncio.run(rows(fresh_migrated_db))["quests"] == before

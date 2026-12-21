@@ -176,14 +176,21 @@ export const test = characterTest.extend<{
               {
                 id: "stage_0",
                 name: "Investigate",
-                completion_conditions: { type: "information" },
+                completion_conditions: {
+                  type: "npc_interaction",
+                  npc: "tavern_keeper",
+                  topic: "missing_merchant",
+                },
                 on_complete: {},
                 objective: "Ask around the tavern about the missing merchant.",
               },
               {
                 id: "stage_1",
                 name: "Search",
-                completion_conditions: { type: "information" },
+                completion_conditions: {
+                  type: "location_reached",
+                  location: "ashen_weald_entrance",
+                },
                 on_complete: {},
                 objective: "Follow the trail into the Ashen Weald.",
                 target_location_id: "ashen_weald_entrance",

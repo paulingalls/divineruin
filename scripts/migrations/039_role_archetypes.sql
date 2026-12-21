@@ -1,7 +1,7 @@
 -- Role archetypes catalog (Phase 6 / M6.1 — story-001).
 -- Seeded from content/role_archetypes.json — the single source of truth for the
--- NPC role-archetype templates: per-archetype combat stats (inlined; no
--- CreatureStatBlock until Phase 7 Bestiary), services, inventory pool, knowledge
+-- NPC role-archetype templates: per-archetype combat stats, services,
+-- inventory pool, knowledge
 -- domains, and disposition baseline. Keyed by a globally unique archetype id
 -- (e.g. guard, merchant_alchemist); the full template lives in the JSONB data
 -- column. Both Python (apps/agent/role_archetypes.py, story-002) and TS

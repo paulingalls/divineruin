@@ -154,6 +154,7 @@ def runtime_inputs(inventory, runtime):
             callers = {
                 ACCEPTANCE + "test_quest_hints_seed.py",
                 ACCEPTANCE + "test_seed_atomic.py",
+                ACCEPTANCE + "test_seed_reseed_rollback.py",
                 ACCEPTANCE + "test_seed_production_atomic.py",
                 ACCEPTANCE + "test_seed_voice_replacement.py",
                 ACCEPTANCE + "test_pack_voice_session.py",

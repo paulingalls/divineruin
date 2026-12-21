@@ -47,10 +47,10 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [x] Traveling merchant itinerary. `schema/npc.schema.json` owns itinerary shape. The Python catalog and seed checker enforce calendar, stock and quest references.
 - [x] Economy pricing row. The pricing schema serves the checker and both readers. Python owns basis-point precision, composed-rate admission and military pool references.
 - [x] Training activity types. The training-type schema serves the checker, server startup and worker preflight. Python checks duration ordering.
-- [x] Creature stat blocks. `schema/creatures.schema.json` owns the row shape. The checker and Python catalog readers validate it, and Python owns executable legality. TypeScript retains the interface.
+- [x] Creature stat blocks. `schema/creatures.schema.json` owns the row shape. The checker and Python catalog readers validate it, and Python owns executable legality.
 - [x] Creature turn traits: `apps/agent/creature_turn_traits.py` owns admission. The reader search across packages/shared, apps, scripts and e2e finds no reference to the deleted TypeScript validator.
 - [x] Damage types and affinity: `apps/agent/combat_damage_affinity.py` owns admission and reads the damage type vocabulary from `schema/spell_damage.schema.json`. The reader search across packages/shared, apps, scripts and e2e finds no reference to the deleted TypeScript validator or list.
-- [x] Legendary block. Python validates authored legendary bindings and resolves combat spends. TypeScript retains the data type. Alternate-owner acceptance exercises the seeded Architect’s legendary terrain action.
+- [x] Legendary block. Python validates authored legendary bindings and resolves combat spends. Alternate-owner acceptance exercises the seeded Architect’s legendary terrain action.
 - [x] Action extensions: `apps/agent/action_contracts.py` owns executable legality. The reader search finds no reference to the deleted TypeScript validators.
 - [x] Still actions: `apps/agent/action_contracts_still.py` owns executable legality. The reader search finds no reference to the deleted TypeScript validator or kind list.
 - [x] Encounter references. `schema/encounter_template.schema.json` owns reference shape. Python combat entry and the seed checker enforce referenced identities and Named solitude.
@@ -61,15 +61,15 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [x] Locations and the exit grammar. `schema/location.schema.json` serves the seed checker, the agent’s cached and cold reads, and Ajv at server startup. Python owns exit evaluation and reference checks.
 - [x] Items. The item schema serves server startup and Python database and inventory reads. Python owns weapon token membership and heal and protective effect policy.
 - [x] Sound catalogs. The checker, agent preflight and mobile Ajv test use the combat and action sound schemas. Python owns catalog collisions. Metro resolves each sound through its bundled asset map.
-- [ ] Seeding: scripts/seed_catalogs.ts ↔ scripts/seed_catalogs.py, which each run their side's full parser set. 10/12/9. Sprint escalating-guidance added the quest `global_hints` shape rule (keyed by stage id, three non-blank lines) to both validators, plus a tuple type in packages/shared/src/entities/quest.ts. Its only runtime reader is A/guidance_ladder.py.
+- [x] Seeding. `TABLE_MAP` in `scripts/seed_content.py` owns catalog snapshot membership, with mutable tables excluded. `PYTHON_CATALOGS` dispatches Python parsers, and `scripts/seed_catalogs.ts` selects the snapshot tables its startup parsers read. `schema/quest.schema.json` owns the three non-blank hint lines and the required fields for each completion condition kind. The Python content checker verifies hint stage keys.
 - [x] Activity templates. Shared schemas admit training programs and errand templates for the checker, server startup and Python readers. Python checks program references.
 
 ### Milestone 16.3 — Shared enums and kind lists (7)
 
 **Acceptance criteria:**
 - [x] Condition names. `schema/vocabulary.schema.json` owns the names. The Python catalog checks its installed specs against the enum, content validators reference it, and shared TypeScript exposes it to the HUD.
-- [x] Terrain. `apps/agent/terrain.py` owns the enum, property table and accessors. The unused TypeScript table and accessors are deleted. TypeScript location and creature rows carry terrain strings.
-- [x] Region ids: games/divineruin/content/regions.json owns the ids. TS creature validation takes region ids from its caller and Python reads the seeded regions catalog.
+- [x] Terrain. `apps/agent/terrain.py` owns the enum, property table and accessors. The unused TypeScript table and accessors are deleted. TypeScript location rows carry terrain strings.
+- [x] Region ids: games/divineruin/content/regions.json owns the ids. Python reads the seeded regions catalog.
 - [x] Settlement sizes and traits. Python owns workspace size policy in `workspace.py`, economy admission in `sale_pricing.py`, and population personalities in `settlement_templates.py`. The unused TypeScript settlement and stock lists are deleted. `schema/inventory_pools.schema.json` requires hamlet, village, town and city for tier-2 quantities and also admits capital for tier-3 eligibility. `schema/pricing.schema.json` retains required settlement and personality keys for price coverage, including capital and Keldaran holds for merchant funds and trade hubs for personality modifiers.
 - [x] Disposition ladder. `schema/role_archetypes.schema.json` owns the ordered ladder. Python reads it. The NPC schema references it for defaults and mentor requirements. TypeScript uses a string type. Sale pricing keeps its non-hostile subset.
 - [x] Resonance states and Hollow Echo bands. A shared wire schema owns the ids. Python checks its mechanics tables at import and mobile reads the schema for event admission.
