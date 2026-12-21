@@ -365,9 +365,11 @@ def test_wave_cone_extension_rejects_malformed_catalog_and_encounter_actions(cha
     from encounter_actions import validate_encounter_actions
 
     row = deepcopy(next(r for r in catalog() if r["id"] == "hollow_veilrender"))
-    action = next(a for a in row["attacks"] if a["name"] == "Corruption Wave")
+    index, action = next((i, a) for i, a in enumerate(row["attacks"]) if a["name"] == "Corruption Wave")
     assert action["shape"] == "cone" and not validate_creature_stat_block(row)
+    validate_encounter_actions([{"id": "wave", "action_pool": [{**action, "properties": []}]}])
     action.update(change)
-    assert any("shape" in error for error in validate_creature_stat_block(row))
-    with pytest.raises(ValueError, match="shape"):
-        validate_encounter_actions([{"id": "wave", "action_pool": [action]}])
+    with pytest.raises(ValueError) as error:
+        validate_encounter_actions([{"id": "wave", "action_pool": [{**action, "properties": []}]}])
+    assert str(error.value) == "wave.shape: invalid"
+    assert f"attacks[{index}].shape: invalid" in validate_creature_stat_block(row)

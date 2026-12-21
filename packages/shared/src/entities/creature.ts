@@ -13,7 +13,6 @@ import type { StillEffect } from "./action_contracts_still";
 import type { RegionId } from "./region";
 import type {
   SignatureAbility,
-  RESISTANCE_TAG_VALUES,
   EncounterAttackAction,
   EncounterHealingAction,
   EncounterPrepareAttackAction,
@@ -59,7 +58,7 @@ export interface CreatureStatBlock {
   actives: ActiveAbility[];
   legendary?: Legendary;
   signature_ability?: CatalogSignatureAbility;
-  resistance_tags?: (typeof RESISTANCE_TAG_VALUES)[number][];
+  resistance_tags?: string[];
   reactions: (Ability | (Omit<Ability, "kind"> & ChoirEffect))[];
   hollow: Hollow | null;
   behavior: { tactics: string; morale: string; group_size: string; environment: string[] };

@@ -51,10 +51,10 @@ The engine uses one schema per pack file. The checker applies every binding in `
 - [ ] Creature turn traits: H/creature_turn_traits.ts ↔ A/creature_turn_traits.py. 1/1/1.
 - [ ] Damage types and affinity: H/creature_damage_affinity.ts ↔ A/combat_damage_affinity.py. Python reads the damage type vocabulary from `schema/spell_damage.schema.json`. 2/12/2.
 - [x] Legendary block. Python validates authored legendary bindings and resolves combat spends. TypeScript retains the data type. Alternate-owner acceptance exercises the seeded Architect’s legendary terrain action.
-- [ ] Action extensions: H/action_contracts.ts ↔ A/action_contracts.py. 14/14/14.
-- [ ] Still actions: H/action_contracts_still.ts ↔ A/action_contracts_still.py. 2/1/1.
+- [x] Action extensions: `apps/agent/action_contracts.py` owns executable legality. The reader search finds no reference to the deleted TypeScript validators.
+- [x] Still actions: `apps/agent/action_contracts_still.py` owns executable legality. The reader search finds no reference to the deleted TypeScript validator or kind list.
 - [x] Encounter references. `schema/encounter_template.schema.json` owns reference shape. Python combat entry and the seed checker enforce referenced identities and Named solitude.
-- [ ] Encounter actions, roles and resistance tags: H/encounter.ts ↔ A/encounter_actions.py, A/combat_init_validation.py, A/encounter_roles.py. 52/12/9.
+- [x] Encounter actions, roles and resistance tags: `apps/agent/encounter_actions.py` and `apps/agent/combat_init_validation.py` own action admission. Python reads roles from `schema/encounter_template.schema.json` and validates resistance tags against `social_resolution.RESISTANCE_TAGS`. The reader search finds no reference to the deleted TypeScript validators or lists.
 - [x] Weapon proficiency. `apps/agent/weapon_proficiency.py` owns token membership. TypeScript projects the row shape. The archetype and item catalog tests cover their respective readers.
 - [x] Gods and synergy clauses. The checker, agent loader and server startup validate against `schema/gods.schema.json`. Python owns archetype and engine references and patron ability identities. `god-synergy-context-rows.ts` supplies authored fidelity pins.
 - [x] Companions. `schema/companions.schema.json` owns row admission.

@@ -1,11 +1,15 @@
 """Encounter templates have no strict loader, so malformed conditions must fail at combat start."""
 
 import json
+import re
 from pathlib import Path
 
 import pytest
+from pack_files import pack_file
 
 from combat_init import validate_enemy_action_shapes, validate_enemy_resistance_tags
+from condition_catalog import CONDITION_CATALOG
+from encounter_actions import validate_encounter_actions
 
 FIXTURE_PATH = Path(__file__).resolve().parents[4] / "packages" / "shared" / "fixtures" / "enemy_action_shapes.json"
 ACTION_SHAPES = json.loads(FIXTURE_PATH.read_text())
@@ -13,27 +17,13 @@ ACTION_SHAPES = json.loads(FIXTURE_PATH.read_text())
 
 class TestValidateEnemyActionConditions:
     def test_unknown_condition_raises(self):
-        enemies = [
-            {
-                "id": "bad_enemy",
-                "action_pool": [
-                    {"name": "Bad Howl", "applies_condition": "not_a_condition"},
-                ],
-            }
-        ]
-        with pytest.raises(ValueError, match="not_a_condition"):
-            validate_enemy_action_shapes(enemies)
-
-    def test_known_hostile_condition_with_save_and_dc_does_not_raise(self):
-        enemies = [
-            {
-                "id": "hollow_rend_1",
-                "action_pool": [
-                    {"name": "Hollow Shriek", "applies_condition": "frightened", "save": "wisdom", "dc": 12},
-                ],
-            }
-        ]
-        validate_enemy_action_shapes(enemies)  # no raise
+        case = next(row for row in CONTRACT_CORPUS["invalid"] if row["name"] == "unknown_condition")
+        with pytest.raises(ValueError) as error:
+            validate_enemy_action_shapes([{"id": "fixture", "action_pool": case["block"]["attacks"]}])
+        assert (
+            str(error.value)
+            == "enemy 'fixture' action 'Corrosive Touch' applies_condition 'sleepy' is not a known condition"
+        )
 
     def test_missing_save_raises_at_load(self):
         # The resolver hard-reads action["save"]; a missing save must fail loud HERE (combat start),
@@ -85,16 +75,21 @@ class TestValidateEnemyActionConditions:
 
     def test_half_on_success_without_save_is_refused(self):
         enemies = [{"id": "fixture_enemy", "action_pool": [ACTION_SHAPES["invalid_half_without_save"]]}]
-        with pytest.raises(ValueError, match="save"):
+        with pytest.raises(ValueError) as error:
             validate_enemy_action_shapes(enemies)
+        assert (
+            str(error.value)
+            == "enemy 'fixture_enemy' action 'Malformed Wave' condition/save damage needs a valid 'save' attribute, got None"
+        )
 
     def test_half_on_success_without_damage_is_refused(self):
         # half_on_success halves action["damage"]; a "0"-damage row would resolve as a save that
         # deals nothing, so the load gate refuses it. The row carries a valid save/dc, so only the
         # damage check can raise here.
         enemies = [{"id": "fixture_enemy", "action_pool": [ACTION_SHAPES["invalid_half_without_damage"]]}]
-        with pytest.raises(ValueError, match="non-zero"):
+        with pytest.raises(ValueError) as error:
             validate_enemy_action_shapes(enemies)
+        assert str(error.value) == "enemy 'fixture_enemy' action 'Hollow Wave' half_on_success needs non-zero 'damage'"
 
     def test_zero_damage_condition_action_does_not_raise(self):
         enemies = [
@@ -219,14 +214,25 @@ async def test_combat_entry_calls_public_shape_and_resistance_guards(monkeypatch
 CONTRACT_CORPUS = json.loads((FIXTURE_PATH.parent / "creature_blocks.json").read_text())
 
 
+@pytest.mark.parametrize("name", sorted(CONDITION_CATALOG))
+def test_all_installed_conditions_are_admitted_as_applies_condition(name):
+    action = {"name": name, "applies_condition": name, "save": "wisdom", "dc": 12}
+    validate_enemy_action_shapes([{"id": "fixture", "action_pool": [action]}])
+
+
+def test_authored_precise_strike_is_admitted_as_encounter_action():
+    rows = json.loads(pack_file("archetype_abilities.json").read_text())
+    action = next(row for row in rows if row["id"] == "rogue_precise_strike")
+    assert action["applies_condition"] == "precise_strike"
+    validate_enemy_action_shapes([{"id": "fixture", "action_pool": [{**action, "save": "dex", "dc": 10}]}])
+
+
 @pytest.mark.parametrize(
     "case",
     [r for r in CONTRACT_CORPUS["valid"] if r["name"].startswith(("recharge_", "advantage_", "active_"))],
     ids=lambda r: r["name"],
 )
 def test_structured_recharge_action_advantage_active_contract(case):
-    from encounter_actions import validate_encounter_actions
-
     block = case["block"]
     actions = block["actives"] or block["attacks"]
     enemy = {"id": "fixture", "action_pool": actions}
@@ -245,15 +251,13 @@ def test_structured_recharge_action_advantage_active_contract(case):
     ids=lambda r: r["name"],
 )
 def test_structured_recharge_action_advantage_active_contract_rejection(case):
-    from encounter_actions import validate_encounter_actions
-
     block = case["block"]
     actions = block["actives"] or block["attacks"]
     enemy = {"id": "fixture", "action_pool": actions}
-    field = case.get("field", "")
-    with pytest.raises(ValueError, match=field):
-        validate_enemy_action_shapes([enemy])
+    expected = re.sub(r"(attacks|actives|reactions)\[\d+\]", "fixture", case["expected"][0])
+    with pytest.raises(ValueError) as error:
         validate_encounter_actions([enemy])
+    assert str(error.value) == expected
 
 
 @pytest.mark.parametrize("expression", ["1d8", "2d6+0", "3d4+2"])
