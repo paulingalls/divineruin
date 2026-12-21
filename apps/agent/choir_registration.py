@@ -26,7 +26,8 @@ def register(*, owner_id: str, template_ids: tuple[str, ...], creature_rules: Cr
     import choir_patron_strikes
     import choir_reaction
     import choir_scene
-    from encounter_action_registry import EncounterActions, EncounterDiscovery, EncounterSearch
+    from encounter_action_registry import EncounterActions, EncounterSearch
+    from encounter_check_registry import EncounterDiscovery
     from encounter_effect_registry import EncounterEffects
     from encounter_registry import EncounterFamily
     from encounter_turn_registry import EncounterTurns

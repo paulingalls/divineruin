@@ -1,7 +1,10 @@
 """Free round-wrap illusions and their public Investigation check."""
 
+from __future__ import annotations
+
 import json
 from copy import deepcopy
+from typing import TYPE_CHECKING, Unpack
 
 from livekit.agents.llm import ToolError
 
@@ -13,6 +16,10 @@ import conditions
 import still_encounter
 from combat_state import CombatState
 from still_encounter import in_zone
+
+if TYPE_CHECKING:
+    from encounter_check_registry import DiscoveryDeps
+    from session_data import SessionData
 
 ID_PREFIX = "still_illusion_"
 
@@ -99,12 +106,10 @@ def discovery_targets(state: CombatState | None) -> tuple[str, ...] | None:
     return record["owner_id"], *record["anchor_ids"]
 
 
-async def investigate(
-    session, skill, target, *, synergy_context="none", queries, mutations, conditions_mutations, db_mod, publish_roll
-):
+async def investigate(session: SessionData, skill: str, target: str, /, **deps: Unpack[DiscoveryDeps]) -> str:
     state = session.combat_state
     record = still_encounter.read_record(state)
-    assert record is not None
+    assert state is not None and record is not None
     illusion = record.get("illusion")
     if illusion is None or target != illusion["id"]:
         raise ToolError("That Still illusion is no longer present.")
@@ -112,6 +117,7 @@ async def investigate(
         raise ToolError("Use Investigation to see through the Still's illusion.")
     target_id = illusion["target_id"]
     actor = state.get_participant(target_id)
+    assert actor is not None
     player_id = session.acting_player_id
     companion = actor.type == "companion" and player_id == session.primary_player_id
     if player_id != target_id and not companion:
@@ -120,11 +126,11 @@ async def investigate(
         return json.dumps({"target": target, "dc": illusion["dc"], "seen_through": True})
 
     working = deepcopy(state)
-    async with db_mod.transaction() as conn:
+    async with deps["db_mod"].transaction() as conn:
         if companion:
             player = {"attributes": actor.attributes, "level": actor.level}
         else:
-            player = await queries.get_player(player_id, conn=conn, for_update=True)
+            player = await deps["queries"].get_player(player_id, conn=conn, for_update=True)
             if player is None:
                 raise ToolError(f"Player {player_id!r} not found.")
         result = check_resolution.resolve_skill_check_dc(
@@ -132,7 +138,7 @@ async def investigate(
             skill,
             illusion["dc"],
             discovery=True,
-            synergy_context=synergy_context if not companion else "none",
+            synergy_context=deps["synergy_context"] if not companion else "none",
             player_id=player_id,
             in_combat=True,
             ally_present=session.allies_present_for(player_id),
@@ -145,13 +151,16 @@ async def investigate(
         assert working_record is not None
         working_record["illusion"]["seen_through"] = result.success
         if result.consumed_conditions and not companion:
-            await conditions_mutations.remove_player_conditions(player_id, result.consumed_conditions, conn=conn)
+            await deps["conditions_mutations"].remove_player_conditions(
+                player_id, result.consumed_conditions, conn=conn
+            )
         actor = working.get_participant(target_id)
+        assert actor is not None
         actor.conditions = conditions.remove_conditions(actor.conditions, result.consumed_conditions)
-        await mutations.save_combat_state(working.combat_id, working.to_dict(), conn=conn)
+        await deps["mutations"].save_combat_state(working.combat_id, working.to_dict(), conn=conn)
     session.combat_state = working
     if not result.auto_fail:
-        await publish_roll(session, result)
+        await deps["publish_roll"](session, result)
     return json.dumps(
         {
             "target": target,

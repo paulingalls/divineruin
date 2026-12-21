@@ -15,7 +15,7 @@ import check_resolution
 import concealment
 import condition_voice_rules
 import db_content_queries
-import encounter_registry
+import encounter_check_registry
 import event_types as E
 import patron_deeds
 import rules_engine
@@ -112,7 +112,7 @@ async def _check_skill_run(
     # Validate the stored conditions at this read boundary (M4.4 story-008): a corrupt row otherwise
     # reaches get_condition_effects and raises a raw KeyError instead of a DM-narratable ToolError.
     validated_player_conditions(player, player_id)
-    player = await encounter_registry.check_data(session, player, queries=queries)
+    player = await encounter_check_registry.check_data(session, player, queries=queries)
 
     resolver = check_resolution.resolve_skill_check if reroll_dc is None else check_resolution.resolve_skill_check_dc
     result = resolver(

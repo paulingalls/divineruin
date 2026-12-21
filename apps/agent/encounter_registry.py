@@ -6,14 +6,15 @@ import json
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from importlib import import_module
-from typing import TYPE_CHECKING, Literal, Protocol, Unpack
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from participant_state_validation import ParticipantMap, validate_participant_maps
 
 if TYPE_CHECKING:
     from combat_participant import CombatParticipant
     from combat_state import CombatState
-    from encounter_action_registry import DiscoveryDeps, EncounterActions
+    from encounter_action_registry import EncounterActions
+    from encounter_check_registry import CheckData
     from encounter_effect_registry import EncounterEffects
     from encounter_family_content import CreatureRules
     from encounter_state_registry import EncounterMaintenance, PersistedCondition
@@ -26,10 +27,6 @@ DepartureGuard = Callable[[dict[str, dict], str], None]
 SnapshotValidator = Callable[["CombatState"], None]
 EndStage = Literal["before_settlement", "after_settlement"]
 StartStage = Literal["before_scene", "after_scene"]
-
-
-class CheckData(Protocol):
-    def __call__(self, session: SessionData, player: dict, *, queries) -> Awaitable[dict]: ...
 
 
 class Preflight(Protocol):
@@ -256,33 +253,6 @@ def action_families() -> list[EncounterFamily]:
 
 def action_registrations() -> tuple[EncounterActions, ...]:
     return tuple(family.actions for family in action_families())
-
-
-async def discover(session: SessionData, skill: str, target: str, **deps: Unpack[DiscoveryDeps]) -> str | None:
-    for family in action_families():
-        role = family.actions.discovery
-        if role is None:
-            continue
-        reserved = role.reserved_targets(session.combat_state)
-        if reserved is None:
-            continue
-        investigation = role.investigation
-        if investigation is not None and target.startswith(investigation.prefix):
-            return await investigation.run(session, skill, target, **deps)
-        search = family.actions.search
-        assert search is not None
-        if target in reserved or target == search.target:
-            from livekit.agents.llm import ToolError
-
-            raise ToolError(role.refusal)
-    return None
-
-
-async def check_data(session: SessionData, player: dict, *, queries) -> dict:
-    for family in installed_families():
-        if family.check_data is not None:
-            player = await family.check_data(session, player, queries=queries)
-    return player
 
 
 def turn_registrations() -> tuple[EncounterTurns, ...]:

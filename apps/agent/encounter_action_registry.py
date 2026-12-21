@@ -10,12 +10,12 @@ from encounter_actions import action_kind
 from encounter_registry import action_families, action_registrations
 
 if TYPE_CHECKING:
-    from check_resolution import SkillCheckResult
     from combat_fate_rolls import PacketRolls
     from combat_participant import CombatParticipant
     from combat_phase import ResolutionPacket
     from combat_state import CombatState
     from declarations import Declaration
+    from encounter_check_registry import EncounterDiscovery
     from session_data import SessionData
     from spells import Spell
 
@@ -64,45 +64,6 @@ class Search(Protocol):
         conn: Any,
         progress: PacketRolls | None,
     ) -> Awaitable[dict]: ...
-
-
-class DiscoveryDeps(TypedDict):
-    synergy_context: str
-    queries: Any
-    mutations: Any
-    conditions_mutations: Any
-    db_mod: Any
-    publish_roll: Callable[[SessionData, SkillCheckResult], Awaitable[None]]
-
-
-class Investigate(Protocol):
-    def __call__(
-        self,
-        session: SessionData,
-        skill: str,
-        target: str,
-        /,
-        *,
-        synergy_context: str,
-        queries: Any,
-        mutations: Any,
-        conditions_mutations: Any,
-        db_mod: Any,
-        publish_roll: Callable[[SessionData, SkillCheckResult], Awaitable[None]],
-    ) -> Awaitable[str]: ...
-
-
-@dataclass(frozen=True)
-class DiscoveryInvestigation:
-    prefix: str
-    run: Investigate
-
-
-@dataclass(frozen=True)
-class EncounterDiscovery:
-    reserved_targets: Callable[[CombatState | None], tuple[str, ...] | None]
-    refusal: str
-    investigation: DiscoveryInvestigation | None = None
 
 
 class SpellRedirect(Protocol):

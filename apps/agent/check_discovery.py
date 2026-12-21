@@ -28,7 +28,7 @@ import db_mutations_conditions
 import db_queries
 import db_quest_queries
 import db_relationship_queries
-import encounter_registry
+import encounter_check_registry
 import rules_engine
 import scene_encounter_registry
 from action_sound_content import ACTION_SOUND_EXPORTS, publish_action_sound
@@ -94,7 +94,7 @@ async def _check_discover_impl(
     _cap_str(target, 128, "target")
     session: SessionData = context.userdata
     skill_lower = skill.lower()
-    receipt = await encounter_registry.discover(
+    receipt = await encounter_check_registry.discover(
         session,
         skill_lower,
         target,
@@ -105,6 +105,8 @@ async def _check_discover_impl(
         db_mod=db_mod,
         publish_roll=publish_roll,
     )
+    if isinstance(receipt, encounter_check_registry.DiscoveryRefusal):
+        raise ToolError(receipt.reason)
     if receipt is not None:
         return receipt
     if skill_lower not in VALID_SKILLS:
@@ -119,7 +121,7 @@ async def _check_discover_impl(
     if player is None:
         raise ToolError(f"Player '{player_id}' not found.")
     validated_player_conditions(player, player_id)
-    player = await encounter_registry.check_data(session, player, queries=queries)
+    player = await encounter_check_registry.check_data(session, player, queries=queries)
 
     target_norm = target.strip().lower()
     discovery = await scene_encounter_registry.discover(
@@ -198,7 +200,7 @@ async def reroll_discovery(context, player, pending, *, conn):
         if player.get("flags", {}).get(f"{element_id}.discovered"):
             raise ToolError("That discovery has already been revealed; Lorekeeper's Insight cannot reroll it.")
     validated_player_conditions(player, session.acting_player_id)
-    player = await encounter_registry.check_data(session, player, queries=db_queries)
+    player = await encounter_check_registry.check_data(session, player, queries=db_queries)
     return await _resolve_discovery(
         context,
         player,
