@@ -5,6 +5,8 @@ import math
 import struct
 
 FREQUENCIES = (900, 1500, 2100, 2700, 3300)
+# An out-of-band tone absorbs capture onset attenuation before the delimiter (#994).
+PRIMING_FREQUENCY = 600
 
 
 def marker_symbols(run_id, turn):
@@ -20,8 +22,8 @@ def marker_symbols(run_id, turn):
 
 def marker_pcm(run_id, turn, sample_rate=48000):
     samples = []
-    for symbol in marker_symbols(run_id, turn):
-        frequency = FREQUENCIES[symbol]
+    frequencies = [PRIMING_FREQUENCY, *(FREQUENCIES[symbol] for symbol in marker_symbols(run_id, turn))]
+    for frequency in frequencies:
         count = int(sample_rate * 0.3)
         samples.extend(round(12000 * math.sin(2 * math.pi * frequency * n / sample_rate)) for n in range(count))
         samples.extend([0] * int(sample_rate * 0.04))
