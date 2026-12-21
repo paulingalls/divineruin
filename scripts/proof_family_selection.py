@@ -238,6 +238,9 @@ def task_inventory(acceptance, e2e, graph, families, packs):
         helpers = {p for p in modules - entries if p.startswith("apps/agent/tests/")}
         direct_content = set().union(*(literals(root, pack) | read_sql(root, pack) for root in entries))
         direct_content.update(content_path(pack, filename) for filename in E2E_CONTENT.get(task, ()))
+        named_roots = E2E_PYTHON.get(task, ())
+        if task == "e2e:chromium":
+            named_roots = (*named_roots, *paths, *map(str, sorted(Path("e2e/fixtures").glob("*.ts"))))
         inventory[task] = {
             "pack": pack,
             "content_closure": modules,
@@ -245,10 +248,7 @@ def task_inventory(acceptance, e2e, graph, families, packs):
             "content_helper_reads": set().union(*(literals(p, pack) | read_sql(p, pack) for p in helpers)),
             "content_literals": set().union(*(literals(p, pack) for p in modules)),
             "path": entry,
-            "named_roots": (
-                *E2E_PYTHON.get(task, ()),
-                *(("e2e/fixtures/crafted-sale.ts", "e2e/fixtures/session.ts") if task == "e2e:chromium" else ()),
-            ),
+            "named_roots": named_roots,
             "family": memberships.pop(),
             "preferred": preferred,
             "direct": set().union(*((set(graph[root]["direct"]) - {root}) | load_roots(root) for root in entries)),
