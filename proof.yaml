@@ -22,6 +22,7 @@
         "games/divineruin/content/gods.json",
         "games/divineruin/content/racial_resonance_bonuses.json",
         "games/divineruin/content/encounter_families.json",
+        "games/fixture/content/encounter_families.json",
         "games/divineruin/content/encounter_templates.json"
       ],
       "keyed": [
@@ -34,6 +35,7 @@
         "games/divineruin/content/gods.json",
         "games/divineruin/content/racial_resonance_bonuses.json",
         "games/divineruin/content/encounter_families.json",
+        "games/fixture/content/encounter_families.json",
         "games/divineruin/content/encounter_templates.json"
       ]
     },
