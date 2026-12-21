@@ -7,6 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
 
 import pytest
+from acceptance.seeds import neutral_attributes, player_seed_data
+from pack_files import town_location
 from patron_ability_walk import AbilityWalk
 from sample_fixtures import make_context, make_mock_room
 
@@ -25,15 +27,19 @@ async def world(dev_db_pool, rolls, request: pytest.FixtureRequest):
             "INSERT INTO players (player_id, data) VALUES ($1, $2::jsonb)",
             pid,
             json.dumps(
-                {
-                    "class": "mage",
-                    "unbound_autonomy": {"level": 75, "max": 100, "tier": "Sovereign"},
-                    "level": 5,
-                    "race": "human",
-                    "focus": {"current": 100},
-                    "resonance": {"current": 9},
-                    "divine_favor": {"patron": "none", "level": 0, "max": 100},
-                }
+                player_seed_data(
+                    "mage",
+                    town_location(),
+                    unbound_autonomy={"level": 75, "max": 100, "tier": "Sovereign"},
+                    level=5,
+                    race="human",
+                    focus={"current": 100},
+                    resonance={"current": 9},
+                    divine_favor={"patron": "none", "level": 0, "max": 100},
+                    attributes=neutral_attributes(),
+                    proficiencies=[],
+                    saving_throw_proficiencies=[],
+                )
             ),
         )
 

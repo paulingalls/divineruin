@@ -8,6 +8,7 @@ from sample_fixtures import make_mock_room
 from wire_session_init_packets import capture, seeded_session_inits
 
 import event_types as E
+from db_session_queries import get_session_init_payload
 from event_bus import EventBus
 from game_events import publish_game_event
 
@@ -58,10 +59,14 @@ async def test_session_init_schema_refuses_before_delivery(dev_db_pool) -> None:
         tier["spells"]["core"][0]["spell_tier"] = "unknown"
         time = deepcopy(valid)
         del time["world_state"]["time"]
+        player_id = valid["character"]["player_id"]
+        await dev_db_pool.execute("UPDATE players SET data = data - 'hp' WHERE player_id = $1", player_id)
+        missing_hp = await get_session_init_payload(player_id, world_time="evening")
         for payload, diagnostic in (
             (extra, "/character/wire_extra_probe: unknown property"),
             (tier, "/spells/core/0/spell_tier:"),
             (time, "/world_state/time: required property is missing"),
+            (missing_hp, "/character/hp: required property is missing"),
         ):
             room = make_mock_room()
             bus = EventBus()

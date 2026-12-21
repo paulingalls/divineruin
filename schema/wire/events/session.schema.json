@@ -172,7 +172,7 @@
           "$ref": "../../players.schema.json#/properties/saving_throw_proficiencies"
         },
         "equipment": {
-          "$ref": "../../player_equipment.schema.json"
+          "$ref": "../../players.schema.json#/properties/equipment"
         },
         "gold": {
           "type": "number"

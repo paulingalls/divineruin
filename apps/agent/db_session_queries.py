@@ -97,31 +97,36 @@ async def _build_player_spells(player_id: str, player: dict | None) -> dict:
 
 
 def _character_projection(player_id: str, player: dict, favor: dict | None) -> dict:
-    hp = effective_hp(player) if "hp" in player else {}
+    # A field every player writer stores is copied only when present, so a corrupt row fails at
+    # publish with the schema's /character path instead of reaching the HUD as invented stats.
+    # Only display fields legacy rows legitimately omit get a default.
     character = {
         "player_id": player_id,
-        "name": player.get("name", ""),
         "race": player.get("race", ""),
-        "class": player.get("class", "Adventurer"),
-        "level": player.get("level", 1),
-        "xp": player.get("xp", 0),
-        "location_id": player.get("location_id", ""),
         "location_name": player.get("location_name", ""),
-        "hp": {"current": hp.get("current", 0), "max": hp.get("max", 0)},
         "temp_hp": temp_hp.from_player(player),
         "deity": player.get("deity"),
         "portrait_url": player.get("portrait_url"),
-        "attributes": {
-            attribute: player.get("attributes", {}).get(attribute, 10)
-            for attribute in ("strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma")
-        },
-        "ac": player.get("ac", 10),
-        "proficiencies": player.get("proficiencies", []),
-        "saving_throw_proficiencies": player.get("saving_throw_proficiencies", []),
-        "equipment": player.get("equipment", {}),
-        "gold": player.get("gold", 0),
         "divine_favor": favor,
     }
+    for key in (
+        "name",
+        "class",
+        "level",
+        "xp",
+        "location_id",
+        "attributes",
+        "ac",
+        "proficiencies",
+        "saving_throw_proficiencies",
+        "equipment",
+        "gold",
+    ):
+        if key in player:
+            character[key] = player[key]
+    if "hp" in player:
+        hp = effective_hp(player)
+        character["hp"] = {"current": hp["current"], "max": hp["max"]}
     for key in ("stamina", "focus", "skill_tiers", "admitted_spell_sources", "conditions"):
         if key in player:
             character[key] = player[key]
@@ -134,7 +139,8 @@ def _character_projection(player_id: str, player: dict, favor: dict | None) -> d
         and rules_engine._get_earned_skill_tier(player, "arcana") == "untrained"
     ):
         character["skill_tiers"] = {**player.get("skill_tiers", {}), "arcana": "trained"}
-        character["proficiencies"] = [*character["proficiencies"], "arcana"]
+        if "proficiencies" in character:
+            character["proficiencies"] = [*character["proficiencies"], "arcana"]
     return character
 
 

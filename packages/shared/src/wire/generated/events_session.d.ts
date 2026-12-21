@@ -132,7 +132,7 @@ export interface Character {
   ac: number;
   proficiencies: Proficiencies;
   saving_throw_proficiencies: SavingThrowProficiencies;
-  equipment: HttpsSchemasDivineruinInvalidPlayerEquipmentSchemaJson;
+  equipment: Equipment;
   gold: number;
   divine_favor: DivineFavor;
   stamina?: ResourcePool;
@@ -159,12 +159,12 @@ export interface Attributes {
   charisma: number;
   [k: string]: unknown;
 }
-export interface HttpsSchemasDivineruinInvalidPlayerEquipmentSchemaJson {
-  main_hand?: Weapon | null;
-  armor?: Armor | null;
-  shield?: Armor | null;
+export interface Equipment {
+  main_hand?: EquippedWeapon | null;
+  armor?: EquippedArmor | null;
+  shield?: EquippedArmor | null;
 }
-export interface Weapon {
+export interface EquippedWeapon {
   id?: string;
   name: string;
   damage?: string;
@@ -177,7 +177,7 @@ export interface Weapon {
   governing_attribute?:
     "strength" | "dexterity" | "constitution" | "intelligence" | "wisdom" | "charisma";
 }
-export interface Armor {
+export interface EquippedArmor {
   id?: string;
   name: string;
   ac_bonus?: number;
