@@ -43,13 +43,11 @@ class Containment:
 
 
 class VerdictRefusal(Protocol):
-    def __call__(self, state: CombatState, target_id: str, *, hidden: set[str], protected: set[str]) -> str | None: ...
+    def __call__(self, state: CombatState, target_id: str) -> str | None: ...
 
 
 class WrathExclusions(Protocol):
-    def __call__(
-        self, state: CombatState, candidates: list[CombatParticipant], *, hidden: set[str], protected: set[str]
-    ) -> tuple[set[str], list[str]]: ...
+    def __call__(self, state: CombatState, candidates: list[CombatParticipant]) -> tuple[set[str], list[str]]: ...
 
 
 @dataclass(frozen=True)
@@ -245,22 +243,20 @@ def hidden_ids(state: CombatState) -> set[str]:
 
 
 def verdict_refusal(state: CombatState, target_id: str) -> str | None:
-    hidden, protected = hidden_ids(state), protected_ids(state)
     for effects in effect_registrations():
         if effects.verdict_refusal is not None:
-            reason = effects.verdict_refusal(state, target_id, hidden=hidden, protected=protected)
+            reason = effects.verdict_refusal(state, target_id)
             if reason is not None:
                 return reason
     return None
 
 
 def wrath_exclusions(state: CombatState, candidates: list[CombatParticipant]) -> tuple[set[str], list[str]]:
-    hidden, protected = hidden_ids(state), protected_ids(state)
     excluded: set[str] = set()
     spared: list[str] = []
     for effects in effect_registrations():
         if effects.wrath_exclusions is not None:
-            ids, cues = effects.wrath_exclusions(state, candidates, hidden=hidden, protected=protected)
+            ids, cues = effects.wrath_exclusions(state, candidates)
             excluded.update(ids)
             spared.extend(cues)
     return excluded, spared

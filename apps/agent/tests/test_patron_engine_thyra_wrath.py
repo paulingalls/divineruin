@@ -237,8 +237,8 @@ async def test_encounter_protection(world, monkeypatch, encounter, registered_wo
             reason = "shielded by the registered core"
             cue = f"{owner.name} is {reason}."
 
-            def registered_exclusions(state, candidates, **protection):
-                excluded, cues = original(state, candidates, **protection)
+            def registered_exclusions(state, candidates):
+                excluded, cues = original(state, candidates)
                 return excluded, [cue for _ in cues]
 
             replace_family(monkeypatch, "choir", effects=replace(effects, wrath_exclusions=registered_exclusions))
@@ -246,6 +246,13 @@ async def test_encounter_protection(world, monkeypatch, encounter, registered_wo
         foe = fighter("marauder")
         add_foe(state, foe)
         if still:
+            effects = next(family.effects for family in installed_families() if family.key == "architect")
+            assert effects is not None
+            replace_family(
+                monkeypatch,
+                "architect",
+                effects=replace(effects, hidden_ids=lambda state: {foe.id}, protected_ids=lambda state: {foe.id}),
+            )
             anchor_id = still["anchor_ids"][0]
             still["revealed_ids"].append(anchor_id)
         await checkpoint(world)

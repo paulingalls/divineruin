@@ -5,16 +5,14 @@ from combat_participant import CombatParticipant
 from combat_state import CombatState
 
 
-def verdict_refusal(state: CombatState, target_id: str, *, hidden: set[str], protected: set[str]) -> str | None:
+def verdict_refusal(state: CombatState, target_id: str) -> str | None:
     choir = choir_encounter.read_record(state)
     if choir is not None and target_id == choir["owner_id"] and choir["phase"] != "exposed":
         return "The Choir is protected until its core is exposed."
     return None
 
 
-def wrath_exclusions(
-    state: CombatState, candidates: list[CombatParticipant], *, hidden: set[str], protected: set[str]
-) -> tuple[set[str], list[str]]:
+def wrath_exclusions(state: CombatState, candidates: list[CombatParticipant]) -> tuple[set[str], list[str]]:
     choir = choir_encounter.read_record(state)
     if choir is not None and choir["phase"] != "exposed":
         owners = [foe for foe in candidates if foe.id == choir["owner_id"]]

@@ -371,8 +371,8 @@ async def test_encounter_protections_refuse_verdict(
             assert effects is not None and effects.verdict_refusal is not None
             original = effects.verdict_refusal
 
-            def registered_refusal(state, target_id, **protection):
-                return reason if original(state, target_id, **protection) is not None else None
+            def registered_refusal(state, target_id):
+                return reason if original(state, target_id) is not None else None
 
             replace_family(monkeypatch, "still", effects=replace(effects, verdict_refusal=registered_refusal))
         await refuse(world, call, reason, target_id=target)
@@ -396,11 +396,16 @@ async def test_legacy_checkpoint_refuses_verdict(world, history: str) -> None:
 
 
 @pytest.mark.parametrize("exposed", [False, True])
-async def test_choir_protection_applies_only_to_unexposed_core(world, exposed: bool) -> None:
+async def test_choir_protection_applies_only_to_unexposed_core(world, monkeypatch, exposed: bool) -> None:
     async with fight(world, fighter(FOE), encounter="hollow_choir") as call:
         choir = active(world).family_records["choir"]
         if exposed:
             choir["phase"] = "exposed"
+            effects = next(family.effects for family in installed_families() if family.key == "choir")
+            assert effects is not None
+            replace_family(
+                monkeypatch, "choir", effects=replace(effects, protected_ids=lambda state: {choir["owner_id"]})
+            )
             await checkpoint(world)
         target = choir["owner_id"] if exposed else FOE
         result = await activate(call, target)
