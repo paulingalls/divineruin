@@ -1,15 +1,14 @@
 // Agent-only casting internals stay excluded until a TypeScript consumer needs them.
 
 import type { ReactionWindow } from "./ability";
-import type { CreatureStatBlock } from "./creature";
-import type { CONDITION_NAMES } from "./encounter";
+import type { CONDITION_NAMES } from "../vocabulary";
 import type { Attributes } from "./role_archetype";
 
 export type SaveConditionProfile = {
   condition: (typeof CONDITION_NAMES)[number];
   resave: keyof Attributes | null;
   recipients?: { shape: "cube"; side_ft: number };
-  target_category?: CreatureStatBlock["category"];
+  target_category?: string;
   hp_ceiling?: number;
 } & ({ save: null; attribute?: never } | { save: keyof Attributes; attribute: keyof Attributes });
 

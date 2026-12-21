@@ -3,11 +3,6 @@
 // per-archetype combat stats, services, inventory pool, knowledge domains, and disposition
 // baseline. create_npc_from_archetype (story-002, Python rules engine) merges these
 // defaults with per-NPC overrides into a complete stat block.
-//
-// Combat fields are INLINED here (no CreatureStatBlock until Phase 7 Bestiary refactors to
-// a shared base) and the CombatStats/CombatAction shapes are shared with the Npc schema —
-// they match the untyped combat_stats already present in npcs.json that
-// apps/agent/combat_init.py consumes.
 
 export type Disposition = string;
 
