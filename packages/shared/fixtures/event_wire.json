@@ -618,6 +618,34 @@
     }
   },
   "session_init_deltas": {
+    "native_transport_session_init": {
+      "character": {
+        "player_id": "native-transport-player",
+        "name": "Upgrade Test Hero",
+        "location_id": "upgrade_test_room"
+      },
+      "location": {
+        "id": "upgrade_test_room",
+        "name": "Upgrade Test Room",
+        "atmosphere": "controlled native transport fixture",
+        "region": "Acceptance",
+        "tags": ["test", "safe"],
+        "ambient_sounds": "silence",
+        "tier": 1,
+        "district": "transport",
+        "region_type": "city",
+        "terrain": "urban",
+        "exits": {},
+        "corruption_level": 0,
+        "map_position": {
+          "x": 0,
+          "y": 0,
+          "label": "Upgrade Test Room",
+          "region": "Acceptance"
+        }
+      },
+      "player_id": "native-transport-player"
+    },
     "temp_hp_session_set": {
       "character": {
         "hp": {

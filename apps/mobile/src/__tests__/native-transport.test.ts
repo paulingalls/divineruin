@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from "bun:test";
-import fixture from "../../../agent/tests/native_transport/session_init_fixture.json";
+import { composeWireEvents } from "../../../../packages/shared/fixtures/event-wire";
 
 import { handleGameEventMessage } from "@/audio/game-event-handler";
 import { fetchTransportFixture, fetchPatronFixture } from "@/audio/native-transport-observation";
@@ -36,11 +36,12 @@ test("release mode rejects before fixture fetch", async () => {
 });
 
 test("shared SESSION_INIT fixture crosses the production initializer", () => {
+  const fixture = composeWireEvents().native_transport_session_init;
   const { playerId } = authStore.getState();
   authStore.setState({ playerId: fixture.character.player_id });
   try {
     handleGameEventMessage({
-      payload: new TextEncoder().encode(JSON.stringify({ type: "session_init", ...fixture })),
+      payload: new TextEncoder().encode(JSON.stringify(fixture)),
       from: { isAgent: true },
     } as never);
     expect(characterStore.getState().character?.name).toBe("Upgrade Test Hero");
