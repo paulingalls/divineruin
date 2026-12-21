@@ -18,6 +18,7 @@ from sample_fixtures import make_mock_room
 import db
 import db_mutations
 import event_types as E
+from choir_capstone_probe import choir_session_init
 from db_mutations_divine import update_divine_favor
 from db_mutations_inventory import credit_player_gold
 from db_session_queries import get_session_init_payload
@@ -91,9 +92,7 @@ async def main() -> None:
             packets = {
                 **payloads,
                 "native": session_init_hydration("native-replay"),
-                "choir": session_init_hydration(
-                    "choir-replay", hp=caster["hp"], xp=caster["xp"], level=caster["level"]
-                ),
+                "choir": await choir_session_init(caster["player_id"]),
             }
             print(json.dumps({case: await capture(payload) for case, payload in packets.items()}))
     finally:

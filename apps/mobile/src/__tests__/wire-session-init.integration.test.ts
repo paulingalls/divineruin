@@ -98,6 +98,11 @@ test.each(["caster", "wanderer", "native", "choir"])(
       expect(packet.companion).not.toBeNull();
       expect(packet.portraits.companion).not.toBeNull();
     }
+    if (name === "choir") {
+      expect(character.player_id).toBe(capture("caster").character.player_id);
+      expect(packet.player_id).toBe(character.player_id);
+      expect(character.hp).toEqual({ current: 28, max: 33 });
+    }
     resetStores();
     if (name !== "wanderer") authStore.setState({ playerId: character.player_id });
     const error = spyOn(console, "error").mockImplementation(() => {});
