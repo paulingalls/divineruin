@@ -61,7 +61,6 @@ def standalone_import_task(graph: dict, runtime_sources: set[str]) -> dict:
     sources = {path for path in graph if Path(path).parent == Path("apps/agent")}
     closure = {dependency for path in sources for dependency in graph[path]["closure"]}
     runtime_schemas = {"schema/vocabulary.schema.json"} & runtime_sources
-    wire_fixture = "packages/shared/fixtures/event_wire.json"
     runtime_schemas.update({"schema/wire/game_event.schema.json", "schema/wire/player_hints.schema.json"})
     return {
         "run": agent_environment(
@@ -73,12 +72,11 @@ def standalone_import_task(graph: dict, runtime_sources: set[str]) -> dict:
             runner,
             "scripts/proof_python_units.py",
             "apps/agent/**/*.py",
-            wire_fixture,
             "schema/**/*.json",
             "apps/agent/pyproject.toml",
             "apps/agent/uv.lock",
             "apps/agent/.python-version",
             ".python-version",  # The agent pin links to the repository pin.
         ],
-        "keyed": sorted(sources | closure | runtime_schemas | {runner, "scripts/proof_python_units.py", wire_fixture}),
+        "keyed": sorted(sources | closure | runtime_schemas | {runner, "scripts/proof_python_units.py"}),
     }

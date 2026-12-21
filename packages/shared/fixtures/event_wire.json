@@ -58,7 +58,26 @@
         "portrait_url": null,
         "divine_favor": null
       },
-      "location": null,
+      "location": {
+        "id": "accord",
+        "name": "Upgrade Test Room",
+        "atmosphere": "controlled native transport fixture",
+        "region": "Acceptance",
+        "tags": ["test", "safe"],
+        "ambient_sounds": "silence",
+        "tier": 1,
+        "district": "transport",
+        "region_type": "city",
+        "terrain": "urban",
+        "exits": {},
+        "corruption_level": 0,
+        "map_position": {
+          "x": 0,
+          "y": 0,
+          "label": "Upgrade Test Room",
+          "region": "Acceptance"
+        }
+      },
       "player_id": "player_1",
       "world_state": {
         "time": "evening"
@@ -625,24 +644,7 @@
         "location_id": "upgrade_test_room"
       },
       "location": {
-        "id": "upgrade_test_room",
-        "name": "Upgrade Test Room",
-        "atmosphere": "controlled native transport fixture",
-        "region": "Acceptance",
-        "tags": ["test", "safe"],
-        "ambient_sounds": "silence",
-        "tier": 1,
-        "district": "transport",
-        "region_type": "city",
-        "terrain": "urban",
-        "exits": {},
-        "corruption_level": 0,
-        "map_position": {
-          "x": 0,
-          "y": 0,
-          "label": "Upgrade Test Room",
-          "region": "Acceptance"
-        }
+        "id": "upgrade_test_room"
       },
       "player_id": "native-transport-player"
     },
@@ -680,23 +682,7 @@
       },
       "location": {
         "id": "accord_market_square",
-        "name": "Accord Market Square",
-        "atmosphere": "controlled native transport fixture",
-        "region": "Acceptance",
-        "tags": ["test", "safe"],
-        "ambient_sounds": "silence",
-        "tier": 1,
-        "district": "transport",
-        "region_type": "city",
-        "terrain": "urban",
-        "exits": {},
-        "corruption_level": 0,
-        "map_position": {
-          "x": 0,
-          "y": 0,
-          "label": "Upgrade Test Room",
-          "region": "Acceptance"
-        }
+        "name": "Accord Market Square"
       },
       "world_state": {
         "time": "morning"
